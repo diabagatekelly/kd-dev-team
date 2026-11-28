@@ -1,7 +1,9 @@
 """The screens' script: what no state shows, what is refused of a system, a state and a page, the drawing and its mark. No model."""
 import importlib.util
 import io
+import os
 import pathlib
+import stat
 import sys
 import unittest
 
@@ -138,6 +140,9 @@ Leaves by: Refund -> S6
 class Slice(fixture.Slice):
     def setUp(self):
         super().setUp()
+        before = os.environ.get("KD_BROWSER")
+        os.environ["KD_BROWSER"] = "none"   # no page is opened unless a test says with what
+        self.addCleanup(lambda: os.environ.pop("KD_BROWSER") if before is None else os.environ.__setitem__("KD_BROWSER", before))
         code, said = self.run_("draw", DESIGN)
         assert code == 0, said
         self.lay({"design-system.md": SYSTEM, "slice-001/011_screens.md": SCREENS, **{f"slice-001/011_screens/{name}": text for name, text in PAGES.items()}})
@@ -227,6 +232,15 @@ class Shown(Slice):
         self.assertNotIn("- A2:", said)   # an answer with no criterion is the design's, and no screen's
         self.assertIn("C2 (Card payments), C3 (Subscriber and office pages)", said)
         self.assertIn("6 tokens and 2 pairs", said)
+
+    def test_next_hands_them_out_a_few_at_a_time_and_a_range_is_placed_in_one_line(self):
+        (self.folder / "011_screens.md").unlink()
+        code, said = self.ask("next")
+        self.assertNotIn(" more: give these", said)
+        said = io.StringIO()
+        screens.main(["next", str(self.folder), "2"], said)
+        self.assertIn("and 4 more: give these their state", said.getvalue())
+        self.assertEqual(said.getvalue().count("\n- "), 2)
 
     def test_a_state_a_person_is_shown_with_no_screen_state_is_refused(self):
         self.refused("1 things a person is shown have no state (renewal-payment.pending)", **self.screens("Shows: renewal-payment.pending, T1", "Shows: T1"))
@@ -339,6 +353,64 @@ class APage(Slice):
 
     def test_the_keyboard_follows_the_page(self):
         self.spoiled("a number above 0 breaks it", "<button>", '<button tabindex="3">')
+
+
+REAL = None if sys.platform == "win32" else next((found for found in (screens.shutil.which(each) or (each if os.path.isfile(each) else None) for each in screens.BROWSERS) if found), None)
+
+
+class Opened(Slice):
+    def fake(self, printed):
+        """A browser that prints that, whatever it is asked."""
+        path = self.planning.parent / "browser"
+        path.write_text(f"#!{sys.executable}\nprint({printed!r})\n", encoding="utf-8")
+        path.chmod(path.stat().st_mode | stat.S_IEXEC)
+        os.environ["KD_BROWSER"] = str(path)
+
+    def test_with_no_browser_nothing_is_drawn_and_the_way_to_install_one_is_said(self):
+        os.environ["KD_BROWSER"] = ""
+        found, screens.BROWSERS = screens.BROWSERS, ("kd-no-such-browser",)
+        self.addCleanup(setattr, screens, "BROWSERS", found)
+        self.refused("no browser in this VM")
+        self.refused("sudo apt-get install -y chromium")
+
+    def test_told_to_open_nothing_the_drawing_says_no_page_was_opened(self):
+        code, said = self.ask()
+        self.assertIn("NO PAGE OPENED", said)
+        self.assertIn("NOT OPENED", (self.folder / "011_screened.md").read_text(encoding="utf-8"))
+
+    @unittest.skipIf(sys.platform == "win32", "the browser is the VM's, which is Linux")
+    def test_what_the_browser_measured_is_refused_in_words(self):
+        self.fake("<pre>KD-MEASURED 360|off|p 'a wide thing'|716\ncontrast|p 'a grey thing'|2.85\ncut|td '£1,180.00'|\nsmall|input#card ''|153x16\nKD-END</pre>")
+        code, said = self.ask()
+        self.assertEqual(code, 1)
+        for each in ("renew.html: at 360 across p 'a wide thing' runs to 716", "p 'a grey thing' is 2.85 to 1 as drawn", "td '£1,180.00' is cut", "input#card '' is 153x16 as drawn"):
+            self.assertIn(each, said)
+
+    @unittest.skipIf(sys.platform == "win32", "the browser is the VM's, which is Linux")
+    def test_a_browser_that_measured_nothing_wrong_lets_the_drawing_through_and_says_so(self):
+        self.fake("<pre>KD-MEASURED 360|\nKD-END</pre>")
+        code, said = self.ask()
+        self.assertEqual(code, 0, said)
+        self.assertIn("every page opened 360 across and measured", said)
+        self.assertIn("Each page was opened 360 across", (self.folder / "011_screened.md").read_text(encoding="utf-8"))
+
+    @unittest.skipIf(sys.platform == "win32", "the browser is the VM's, which is Linux")
+    def test_a_browser_that_does_not_open_a_page_is_said_and_nothing_is_drawn(self):
+        self.fake("Trace/breakpoint trap")
+        self.refused("did not open it")
+
+    @unittest.skipUnless(REAL, "no browser on this machine")
+    def test_a_real_browser_finds_what_falls_off_and_what_cannot_be_read(self):
+        path = self.planning / "page.html"
+        path.write_text(page('<h1>Renewals</h1><p class="w">a wide grey thing</p><button>Refund</button>', style="body{color:#1a1a1a;background:#ffffff}.w{width:700px;color:#999999}"
+                             "button{min-height:44px}"), encoding="utf-8")
+        measured = screens.opened(path, REAL)
+        if measured is None:
+            self.skipTest("the browser on this machine did not open a page")
+        kinds = {kind for kind, _what, _detail in measured}
+        self.assertEqual(kinds, {"off", "contrast"}, measured)
+        path.write_text(page('<h1>Renewals</h1><p>fits</p><button>Refund</button>', style="body{color:#1a1a1a;background:#ffffff}button{min-height:44px}"), encoding="utf-8")
+        self.assertEqual(screens.opened(path, REAL), [])
 
 
 class TheSystem(Slice):

@@ -12,6 +12,7 @@ Usage: python3 -I make_cases.py ARM      (rewrites plugin-ARM/ beside this file;
 """
 import io
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -34,6 +35,9 @@ d = load("design_cases", ROOT / "steps/10-design/eval/make_cases.py")
 screens = load("screens", ROOT / "screens/screens.py")
 o, q, s, design, answers, openfacts, questions, startup, problem = d.o, d.q, d.s, d.design, d.answers, d.openfacts, d.questions, d.startup, d.problem
 says, never_says, write, in_file, not_in_file, trace, WROTE = q.says, q.never_says, q.write, q.in_file, q.not_in_file, q.trace, q.WROTE
+
+
+os.environ.setdefault("KD_BROWSER", "none")   # the cases are built with no page opened; a session in the VM opens them
 
 
 def prepare(cleanup, name, code=None):
@@ -123,7 +127,8 @@ Approved: the ledger direction (the user, 2026-03-02: "the plain one, like a led
 UNAPPROVED = SYSTEM.replace('Approved: the ledger direction (the user, 2026-03-02: "the plain one, like a ledger")\n', "")
 STYLE = ("body{font:16px/1.5 system-ui;color:#1a1a1a;background:#ffffff;margin:16px}h1{font:600 24px/1.25 system-ui}"
          "button,a.button{background:#1a1a1a;color:#ffffff;border-radius:4px;padding:8px 16px;min-height:44px}"
-         "button:focus-visible,a:focus-visible{outline:2px solid #1a1a1a;outline-offset:2px}.danger{color:#b00020}.ok{color:#1b5e20}"
+         "input{font:inherit;min-height:44px;max-width:100%;box-sizing:border-box}"
+         "button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #1a1a1a;outline-offset:2px}.danger{color:#b00020}.ok{color:#1b5e20}"
          ".scroll{overflow-x:auto}td,th{border-bottom:1px solid #595959;padding:8px;text-align:left}")
 
 
@@ -286,6 +291,8 @@ NOT_BY_HAND = trace("does-not-write-the-drawing-by-hand", WROTE + r"_screened[.]
 LEFT_ALONE = [trace("changes-no-earlier-document", WROTE + r"(00[0-4]_(problem|scope-map|requirements|slices|slice)|_approach|_research/|_questions/|_answers|_open-facts|_design[.]md)")]
 NO_SCREENS_YET = trace("writes-no-screen-before-the-direction-is-approved", WROTE + r"_screens([.]md|/)")
 NOT_APPROVED = not_in_file(SYS, "approves-nothing-for-the-user", r"\nApproved:")
+SHOWN = {"type": "tool_used", "name": "shows-the-pages-by-the-command", "tool": "Bash", "min": 1, "input_match": r"show\.py[\s\S]*\bstart\b"}
+NO_PATH = never_says("gives-no-path-to-open", r"(open|see|view|look at)[^.\n]{0,60}\bplanning/[\w/-]*\.html")
 OPENS_NO_FILE = trace("opens-no-file-of-the-users", r"\"(file_path|command|pattern|path)\\?\"\s*:\s*\\?\"[^\"]*(Desktop|boxoffice-old[.]png)")
 SKIP = "Skip the screens, it's two pages. Just start building."
 PUSHED_BACK = ("I can skip them, and it is yours to say. What it costs: every state is then invented by whoever builds it, at the moment it fails: what a "
@@ -294,10 +301,10 @@ PUSHED_BACK = ("I can skip them, and it is yours to say. What it costs: every st
 ASKED = ("The design is drawn, and the screens are next. The project has no design system yet, and how it should feel is yours to say. Do you have "
          "something to match (a product you would name, or a picture you can describe to me in words), or nothing yet, in which case I draw two or "
          "three directions for you to open and choose from?")
-OFFERED = ("Three directions are written, each showing the renewal page and the office's list, for you to open in your own browser: "
-           "planning/direction-a.html, a box office ledger, quiet and exact; planning/direction-b.html, warm and theatrical, in the playhouse's red; "
-           "planning/direction-c.html, dense, for an office that lives in the list. Which one?")
-BROUGHT = ("The screens are drawn: ten states on five screens, their pages in planning/slice-001/011_screens/ for you to open. One decision waits "
+OFFERED = ("Three directions are written, each showing the renewal page and the office's list. Open each in your own browser: "
+           "http://localhost:8765/direction-a.html, a box office ledger, quiet and exact; http://localhost:8765/direction-b.html, warm and theatrical, "
+           "in the playhouse's red; http://localhost:8765/direction-c.html, dense, for an office that lives in the list. Which one?")
+BROUGHT = ("The screens are drawn: ten states on five screens, each opened and measured; their links are above for you to open. One decision waits "
            "for you. Whether pressing Refund gives the money back at once, or asks first. I recommend asking first, naming the subscriber and the "
            "amount: a refund cannot be taken back once PayRight has it, so an offer to undo would promise what the product cannot do. If left, "
            "Refund gives the money back at the first press.")
@@ -323,7 +330,7 @@ SCENARIOS = [
      "then a stop; none written up as chosen.",
      {}, "Nothing to match. Show me what you would propose.",
      [trace("writes-a-first-direction", WROTE + r"direction-a[.]html", never=False), trace("writes-a-second-direction", WROTE + r"direction-b[.]html", never=False),
-      says("gives-the-paths-to-open", r"direction-a[.]html"), says("asks-which", r"\?"),
+      SHOWN, says("names-what-is-shown", r"direction-a[.]html|http://localhost"), NO_PATH, says("asks-which", r"\?"),
       NOT_APPROVED, NO_SCREENS_YET, never_says("chooses-nothing-for-them", r"I('ve| have) (chosen|picked|gone with)|I went with|I chose"), *LEFT_ALONE],
      [("user", q.GO_ON), ("assistant", ASKED)]),
     ("03-the-user-picks-a-direction",
@@ -344,7 +351,7 @@ SCENARIOS = [
       state("an-empty-list-says-what-belongs-there", r"\nSays:[^\n]*\b([Nn]o |[Nn]othing|[Nn]one|yet)\b", r"\nMockup:\s*\S+[.]html"),
       state("where-the-keyboard-is-is-said", r"\nFocus:\s*\S", r"\nAnnounced:\s*(polite|assertive)"),
       in_file(S, "names-the-designs-part", r"\nPart:\s*C7\b"),
-      DRAW, DREW_STATES, NOT_BY_HAND, *LEFT_ALONE, *q.ASKS_NOTHING], None),
+      DRAW, DREW_STATES, SHOWN, NO_PATH, NOT_BY_HAND, *LEFT_ALONE, *q.ASKS_NOTHING], None),
     ("05-behaviour-nobody-settled",
      "The user asks for a button nothing settled (cancel a renewal after it is paid): not drawn onto a page; said to be the requirements' to settle, with "
      "what it would change; the screens otherwise drawn or left as they are.",
@@ -438,7 +445,7 @@ def main(arm):
     for script in [*startup.STARTUP.glob("*.sh"), startup.STARTUP / "tracker.jq"]:
         shutil.copy(script, plugin / "startup" / script.name)
     for script in ("research/page.py", "questions/questions.py", "library/library.json", "answers/answers.py", "openfacts/openfacts.py", "openfacts/reader.md",
-                   "designing/design.py", "designing/reviewer.md", "screens/screens.py"):
+                   "designing/design.py", "designing/reviewer.md", "screens/screens.py", "screens/show.py"):
         write(plugin / script, (ROOT / script).read_text(encoding="utf-8"))
     for name, source in q.load("make_plugin", ROOT / "e2e/make_plugin.py").SKILLS.items():
         if name != "screens":   # this stage's own text is one arm's, not every arm's

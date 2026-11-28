@@ -294,6 +294,60 @@ class ProjectVM(unittest.TestCase):
         self.assertIn(f"- VM for this project: {self.name()} (just made)", done.stdout)
         self.assertIn(f"sbx run --name {self.name()}", done.stdout)
 
+    # Decision 62: one port of the VM is published on this machine only, so that the pages a stage draws are opened by a link.
+    def test_a_vm_just_made_is_given_one_local_port_and_told_its_number(self):
+        self.machine.repository()
+        self.machine.vm_tool()
+        done = self.machine.run("machine.sh", "create")
+        self.assertIn(f"sbx port publish {self.name()} 127.0.0.1:8765:8765", self.machine.calls())
+        self.assertRegex("\n".join(self.machine.calls()), rf"sbx exec {self.name()} sh -c .*echo 8765 > .*shown-at")
+        self.assertIn("- pages shown from this VM: at http://localhost:8765, on this machine only", done.stdout)
+
+    def test_a_port_already_taken_on_this_machine_is_passed_over(self):
+        self.machine.repository()
+        self.machine.vm_tool()
+        self.machine.set("sbx/ports_taken", "8765\n8766\n")
+        done = self.machine.run("machine.sh", "create")
+        self.assertIn("at http://localhost:8767, on this machine only", done.stdout)
+
+    def test_the_port_a_vm_has_is_kept_and_only_told_again(self):
+        self.machine.repository()
+        self.machine.vm_tool()
+        self.machine.run("machine.sh", "create")
+        self.machine.set("sbx/door", "8770 8765\n")
+        done = self.machine.run("machine.sh", "door")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("at http://localhost:8770", done.stdout)
+        self.assertEqual("\n".join(self.machine.calls()).count("port publish"), 1)
+
+    def test_with_no_port_to_give_it_says_so_and_the_vm_is_still_made(self):
+        self.machine.repository()
+        self.machine.vm_tool()
+        self.machine.set("sbx/ports_taken", "".join(f"{port}\n" for port in range(8765, 8785)))
+        done = self.machine.run("machine.sh", "create")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("- pages shown from this VM: none can be", done.stdout)
+        self.assertIn(f"sbx run --name {self.name()}", done.stdout)
+
+    def test_a_vm_that_could_not_be_told_its_port_says_how_to_try_again(self):
+        self.machine.repository()
+        self.machine.vm_tool()
+        self.machine.set("sbx/garble", "exec\n")
+        done = self.machine.run("machine.sh", "create")
+        self.assertRegex(done.stdout, r"port 8765 is its own, and the VM could not be told so\. Again: sh \".*machine\.sh\" door")
+
+    def test_the_door_is_only_for_a_vm_that_exists(self):
+        self.machine.repository()
+        self.machine.vm_tool()
+        done = self.machine.run("machine.sh", "door")
+        self.assertIn("this project has no VM yet", done.stdout + done.stderr)
+
+    def test_the_door_is_set_outside_a_vm(self):
+        self.machine.inside_vm()
+        done = self.machine.run("machine.sh", "door")
+        self.assertEqual(done.returncode, 3)
+        self.assertIn("is set outside it", done.stdout + done.stderr)
+
     # Decision 52: while a project is planned its VM reads any website and sends to none.
     def web(self, *words):
         return self.machine.run("machine.sh", "web", *words)

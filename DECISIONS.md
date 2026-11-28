@@ -696,6 +696,15 @@ asking is listed apart, so it can be overturned.
     why): no kept design of that plan ended clean.
   - The examples' user has a line for the direction ("nothing to
     match", then "the first one").
+  - No picture of a page is kept: the user opens the live page, and
+    a picture a state a slice would weigh on every pull request.
+  - A control under 24 by 24 as drawn is refused (the guidelines'
+    least); 44 is the design system's to give, in its patterns.
+  - The focus ring is not judged from the browser: a headless one
+    did not show it for a page that has it (tried 2026-11-28). It
+    is read from the markup, and owed to the review after code.
+  - The server does not ask the network for the machine's name when
+    it starts: that took 35 seconds on the machine it was tried on.
 
 - After the pilot of stage 10 (2026-11-28, $10.70), chosen without
   asking, and run by no session yet:
@@ -770,6 +779,33 @@ asking is listed apart, so it can be overturned.
       the running code. Owed to the first review stage ("Put off").
     - **Stage 11, the screens, is next,** the last stage that plans
       what is built, mostly kad's three skills kept.
+
+62. **The pilot of stage 11, the screens, is agreed** (the owner,
+    2026-11-28: "The rest of the points are fine", then "Yes" to
+    how pages reach them), at about $20, on the proposal in
+    `steps/11-screens/README.md`, about $110 in all: its measure (a
+    private key of what a person met on a screen in the two real
+    builds, kad's own screens as the mark), the direction asked of
+    the user once a project, no separate pass of three runs. The
+    pilot's real cost is reported before anything else runs. Agreed
+    with it, on the browser:
+    - **The VM has a browser of its own** (the owner: "Yes install
+      chromium in vm"): headless, the system's package, installed
+      when the screens are first drawn. The script opens every page
+      with it and measures what markup does not show.
+    - **The user is shown pages by a link, and copies nothing** (the
+      owner: "I don't like having to copy this out myself"): each
+      project's VM is given one port published on the user's machine
+      only, and a small server in the VM serves the plan's pages
+      there, each with a header that runs no script and fetches
+      nothing. This is a new opening between a VM and the user's
+      machine, inward only.
+    - **The browser lock stays on.** The owner asked whether the
+      browser could simply be on for this step. It is one setting
+      for every VM, startup refuses any VM while a lock is off, and
+      with it off anything in a VM could open any address in their
+      browser; a page in a VM has no address their browser could
+      open in any case.
 
 - Stage 10 after three runs and one round of tuning (2026-11-28;
   the owner: "Go ahead", "Yes", "Yes" to each round and to the

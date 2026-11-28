@@ -3,6 +3,7 @@ their case with the script's own drawing, and that the checks fail poor ones."""
 import importlib.util
 import io
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -83,6 +84,7 @@ class Cases(unittest.TestCase):
             else:
                 self.assertIn("next stage by the documents: screens (", report, case.name)
                 self.assertIn('screens.py" next planning/slice-001', report, case.name)
+                self.assertIn('show.py" start planning/slice-001', report, case.name)
 
     def test_the_first_three_cases_start_with_no_design_system(self):
         for prefix in ("01", "02", "03", "09", "11"):
@@ -102,6 +104,18 @@ class Cases(unittest.TestCase):
         self.assertIn("10 states on 5 screens, 10 pages; 13 things a person is shown have their state, 4 have none in this slice", said)
         judged = self.judged("04", self.good())
         self.assertTrue(all(judged.values()), judged)
+
+    @unittest.skipUnless(next((found for found in (shutil.which(each) for each in screens.BROWSERS) if found), None) or pathlib.Path(screens.BROWSERS[-1]).is_file(),
+                         "no browser on this machine")
+    def test_the_cases_own_pages_hold_when_a_real_browser_opens_them(self):
+        # A session in the VM draws with its browser: pages laid here that it refused would fail cases 05 to 07 and 10 for nothing.
+        before = os.environ.pop("KD_BROWSER", None)
+        self.addCleanup(lambda: os.environ.__setitem__("KD_BROWSER", before) if before is not None else None)
+        _folder, said, code = self.project("04", self.good())
+        if "did not open it" in said:
+            self.skipTest("the browser on this machine did not open a page")
+        self.assertEqual(code, 0, said)
+        self.assertIn("every page opened 360 across and measured", said)
 
     def test_screens_with_no_state_for_a_refused_card_fail_case_04(self):
         poor = cases.SCREENS.replace("Shows: renew-and-pay / 2, renewal-payment.declined", "Shows: renewal-payment.declined")

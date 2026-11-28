@@ -30,6 +30,8 @@ OPEN="python3 \"$(cd "$(dirname "$0")" && pwd)/../openfacts/openfacts.py\""
 DESIGN="python3 \"$(cd "$(dirname "$0")" && pwd)/../designing/design.py\""
 # And the one that says what no state of a screen shows yet, reads each page as written, and draws the screens.
 SCREENS="python3 \"$(cd "$(dirname "$0")" && pwd)/../screens/screens.py\""
+# And the one that serves the pages of the plan, so that the user opens them by a link in their own browser.
+SHOW="python3 \"$(cd "$(dirname "$0")" && pwd)/../screens/show.py\""
 store="${CLAUDE_PLUGIN_DATA:-$HOME/.kd-dev-team}/planning-folders"
 
 inside() { case "$1" in /*|[A-Za-z]:*) say "$1" ;; *) say "$root/$1" ;; esac; }
@@ -691,7 +693,8 @@ STAGES
     screens*)
       say "- what a person is shown that no state of a screen shows yet, and what does not hold as written (the design system, a state, a page): $SCREENS next $folder/$slice"
       say "  the project's design system is $folder/design-system.md, written once and approved by the user; a state's page is a file of HTML in the folder beside the screens' document, of the same name without its ending"
-      say "  the screens are checked and drawn by script, never written by hand: $SCREENS draw $folder/$slice"
+      say "  the screens are checked, each page opened in this VM's browser and measured, and drawn by script, never written by hand: $SCREENS draw $folder/$slice"
+      say "- a page is shown to the user by a link, never by a path (the project's files are not on their machine): $SHOW start $folder/$slice [PAGE ...] serves the pages and prints the links to give them; $SHOW stop ends it"
       [ -z "$sbrought" ] || say "- a decision the owner takes on the screens' list is recorded on that decision in $folder/$sdone (\`Decided: <the choice> (the user, DATE: \"their words\")\`), and the screens drawn again: $SCREENS draw $folder/$slice"
       [ -z "$ddone" ] || say "- the design is changed only in $folder/$ddone, and drawn again by script: $DESIGN draw $folder/$slice" ;;
     *)

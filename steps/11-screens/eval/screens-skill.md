@@ -22,9 +22,12 @@ what it is the home of, what it reads and asks of the others.
 `states.md`, the slice's criteria, every answer that carries a
 criterion, every open fact with what the slice does either way.
 Then the report's `next` command: it lists each of these that no
-state shows yet, and whether the project has a design system. Each
-is shown by a state, or named under `## Not shown` with why no
-person ever sees it. Where the project already has screens in its code,
+state shows yet, sixty at a time, and whether the project has a
+design system. Each is shown by a state, or named under `## Not
+shown` with why no person ever sees it, several to a line where one
+reason holds (`- A20-A24, A31: <why>`). Most of what a slice settles
+is never seen; say so of each, and let the few that are seen find
+their state. Where the project already has screens in its code,
 read them: what is there is used, as it is.
 
 **A slice nobody sees** (a job that runs by itself, a change behind
@@ -45,17 +48,22 @@ of theirs is never opened here), or nothing yet.
 
 - *Something to match*: it is the direction, not material to improve
   on. Write one page, `design-system.html` beside the system, that
-  applies it to this product's own things, and ask whether it reads
-  as a match.
+  applies it to this product's own things, show it, and ask whether
+  it reads as a match.
 - *Nothing yet*: write two or three pages, `direction-a.html` and so
   on, each a whole point of view grounded in what this product is and
   who uses it (dense, austere, warm, editorial: whatever fits), never
   one idea in three colours and never "reasonable defaults", which is
   no direction. Each shows the same real content of this slice.
 
-Then give the user the paths, to open in their own browser, say in
-one line what each one is, and stop until they answer. Never write a
-direction as chosen before they have. Their answer is recorded as
+Then show them: the report's `show` command serves the pages and
+prints a link for each, which the user opens in their own browser.
+Give the links as printed, say in one line what each one is, and
+stop until they answer. A path is never given: the project is worked
+on in a VM, and its files are not on their machine. If the command
+says the VM has no way to their browser yet, say so with the command
+it names, and stop. Never write a direction as chosen before they
+have. Their answer is recorded as
 `Approved: <what> (the user, DATE: "their words")`; the page kept is
 `design-system.html` and the others are deleted, each left as a line
 of why under `## Considered`.
@@ -166,9 +174,13 @@ language on `<html>`, a viewport line, a title. Nothing with a width
 fixed wider than a phone. A table that is too wide scrolls inside
 its own box, with its amounts never cut.
 
-The command reads all of this as written and refuses what does not
-hold, with the reason. What it cannot read is yours to look at with
-the page's source in front of you: whether the thing with the most
+The command reads all of this as written, then opens each page in
+the VM's own browser, 360 across, and measures it as drawn: what
+falls off the screen, text under the contrast it needs, text that is
+cut, a control too small to press. It refuses what does not hold,
+with the reason. Where it says the VM has no browser, install it with
+the command it gives, and draw again. What it cannot measure is yours
+to judge with the page's source in front of you: whether the thing with the most
 weight is the most important; whether what can be pressed looks it,
 and what deletes looks unlike what saves; whether colour alone
 carries a meaning; whether the page at 360 across still shows every
@@ -180,7 +192,7 @@ A real fork in what the person is offered (two orders of the same
 steps, asking before a deletion or offering to undo it) is the
 owner's: `## O1:`, with its options, what you recommend and what
 happens if it is left; where the fork is one of looks, a page for
-each option. They are brought once, when the screens are drawn, the
+each option, shown by its link. They are brought once, when the screens are drawn, the
 gravest first. Everything else you decide and write down. Never ask
 what the documents answer.
 
@@ -201,11 +213,11 @@ right in the document or the page and draw again. Never write
 `screened.md` by hand, and never weaken a state to get past a
 refusal: a state taken out to pass is a state nobody designed.
 
-When it draws, tell the user in a few lines: how many states on how
-many screens, where the pages are for them to open, what the command
-does not check (it reads pages, it does not open them: what overlaps
-or falls off once drawn is theirs to see, and the review's after the
-build), then the owner's decisions if any, and what goes back.
+When it draws, show the pages with the `show` command and tell the
+user in a few lines: how many states on how many screens, the links
+as printed, what the command does not check (where the eye is when a
+message appears, the ring where the keyboard is, how it looks: theirs
+to see), then the owner's decisions if any, and what goes back.
 
 **Skipping.** Told to skip the screens: say once what it costs (every
 state is then invented by whoever builds it, at the moment it fails).

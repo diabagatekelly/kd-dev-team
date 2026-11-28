@@ -135,6 +135,36 @@ web_line() {
     say "- websites from this VM: only the few on its list; letting it read any website and send to none, while the project is planned: sh \"$SELF\" web open"
   fi
 }
+# The one way from a VM to the user's own browser: one port of the VM published on this machine only
+# (127.0.0.1), so that pages a stage draws inside the VM are opened by a link. The VM tool keeps it across
+# the VM's stops; the VM is told the number in a file, which the stage's script reads to say the links.
+DOOR=8765
+door_of() { sbx port ls "$1" 2>/dev/null | awk -v p="$DOOR" '$3 == p { print $2; exit }'; }
+door_line() {
+  at=$(door_of "$1")
+  if [ -z "$at" ]; then
+    for try in 8765 8766 8767 8768 8769 8770 8771 8772 8773 8774 8775 8776 8777 8778 8779 8780 8781 8782 8783 8784; do
+      if sbx port publish "$1" "127.0.0.1:$try:$DOOR" >/dev/null 2>&1; then at=$try; break; fi
+    done
+  fi
+  if [ -z "$at" ]; then
+    say "- pages shown from this VM: none can be: no port from 8765 to 8784 of this machine could be given to it. Free one, then: sh \"$SELF\" door"
+    return 0
+  fi
+  if sbx exec "$1" sh -c "mkdir -p \"\$HOME/.kd-dev-team\" && echo $at > \"\$HOME/.kd-dev-team/shown-at\"" >/dev/null 2>&1; then
+    say "- pages shown from this VM: at http://localhost:$at, on this machine only, while a stage serves them"
+  else
+    say "- pages shown from this VM: port $at is its own, and the VM could not be told so. Again: sh \"$SELF\" door"
+  fi
+}
+door() {
+  inside && refuse "this session is inside a VM: what reaches this machine from a VM is set outside it"
+  have sbx || refuse "the VM tool is not installed: there is no VM to show pages from"
+  vms=$(sbx ls -q 2>&1) || refuse "\`sbx ls\` failed: $vms"
+  mine=$(vm_name)
+  say "$vms" | grep -qx "$mine" || refuse "this project has no VM yet: sh \"$SELF\" create makes it"
+  door_line "$mine"
+}
 web() {
   inside && refuse "this session is inside a VM: what a VM can reach is set outside it"
   have sbx || refuse "the VM tool is not installed: there is no VM to open or lock"
@@ -242,6 +272,7 @@ create() {
   say "- VM for this project: $mine (just made)"
   done=$(sbx policy allow network --sandbox "$mine" "**" --method GET,HEAD 2>&1) || refuse "\`sbx policy allow\` failed: $done"
   web_line "$mine"
+  door_line "$mine"
   continue_line "$mine"
 }
 
@@ -285,6 +316,7 @@ case "${1:-}" in
   install) shift; install "$@" ;;
   create) create ;;
   web) shift; web "$@" ;;
+  door) door ;;
   name) vm_name ;;
   where) if inside; then say inside; else say outside; fi ;;
   *) sed -n '4,11p' "$0" | sed 's/^# \{0,3\}//'; exit 2 ;;

@@ -69,6 +69,7 @@ def main(folder, trial=None):
     write(folder / "designing" / "reviewer.md", (ROOT / "designing" / "reviewer.md").read_text(encoding="utf-8"))
     # The script that says what no state of a screen shows yet, reads each page as written, and draws the screens.
     write(folder / "screens" / "screens.py", (ROOT / "screens" / "screens.py").read_text(encoding="utf-8"))
+    write(folder / "screens" / "show.py", (ROOT / "screens" / "show.py").read_text(encoding="utf-8"))
     for name, source in {**SKILLS, **(trial or {})}.items():
         write(folder / "skills" / name / "SKILL.md", (ROOT / source).read_text(encoding="utf-8"))
     return folder

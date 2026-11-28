@@ -46,20 +46,26 @@ A slice with nothing for a person to see: the file is one line, `No screen: <why
 A user who says to skip the stage: one line, `Skipped at the user's word, DATE: "their words"`.
 
 Usage:
-    python3 -I screens.py next SLICE     what no state shows yet, and what does not hold as written
+    python3 -I screens.py next SLICE [HOW-MANY]   what no state shows yet (sixty at a time), and what does not hold as written
     python3 -I screens.py draw SLICE     refuse what does not hold; else write NNN_screened.md beside it
     python3 -I screens.py state SLICE    none | written N of M | drawn, N waiting, N back | stale
 
-A page is read as written, not opened in a browser: what only a rendered page shows (what overlaps,
-what falls off a narrow screen, where the eye is when a message appears) is not checked here.
+A page is read as written, and at `draw` opened in the VM's own browser, 360 across, and measured as
+drawn: what falls off the screen, text under the contrast it needs, text cut, a control too small to
+press. Where the eye is when a message appears, and whether it looks right, nothing here checks: the
+user sees the pages themselves (`show.py` beside this file).
 
 No model, no cost.
 """
 import html.parser
 import importlib.util
+import os
 import pathlib
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 
 _spec = importlib.util.spec_from_file_location("design", pathlib.Path(__file__).resolve().parent.parent / "designing" / "design.py")
 design = importlib.util.module_from_spec(_spec)
@@ -306,6 +312,75 @@ def page_problems(page, colours):
     return found
 
 
+# Run inside the page once it is drawn 360 across; what it finds is handed to the page around it, which the browser prints.
+MEASURE = r"""(function () {
+  var out = [], W = window.innerWidth;
+  function name(e) { return (e.tagName || "").toLowerCase() + (e.id ? "#" + e.id : "") + " '" + (e.textContent || e.value || "").trim().slice(0, 30) + "'"; }
+  function rgb(s) { var m = s.match(/[\d.]+/g) || []; return m.map(Number); }
+  function lum(c) { var p = c.slice(0, 3).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2]; }
+  function back(e) { for (; e; e = e.parentElement) { var c = rgb(getComputedStyle(e).backgroundColor); if (c.length < 4 || c[3] > 0.99) return c; } return [255, 255, 255]; }
+  function scrolls(e) { for (e = e.parentElement; e; e = e.parentElement) { var o = getComputedStyle(e).overflowX; if (o === "auto" || o === "scroll") return true; } return false; }
+  var all = document.body.querySelectorAll("*");
+  for (var i = 0; i < all.length; i++) {
+    var e = all[i], s = getComputedStyle(e), r = e.getBoundingClientRect();
+    if (s.display === "none" || s.visibility === "hidden" || !r.width) continue;
+    if (r.right > W + 1 && !scrolls(e)) out.push("off|" + name(e) + "|" + Math.round(r.right));
+    var own = Array.prototype.some.call(e.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); });
+    if (own) {
+      var f = rgb(s.color), b = back(e), hi = Math.max(lum(f), lum(b)), lo = Math.min(lum(f), lum(b)), ratio = (hi + 0.05) / (lo + 0.05);
+      var size = parseFloat(s.fontSize), large = size >= 24 || (size >= 18.66 && parseInt(s.fontWeight, 10) >= 700);
+      if (ratio < (large ? 3 : 4.5) || parseFloat(s.opacity) < 1) out.push("contrast|" + name(e) + "|" + ratio.toFixed(2) + (parseFloat(s.opacity) < 1 ? " dimmed to " + s.opacity : ""));
+      if (e.scrollWidth > e.clientWidth + 1 && (s.overflowX === "hidden" || s.textOverflow === "ellipsis")) out.push("cut|" + name(e) + "|");
+    }
+  }
+  var can = document.body.querySelectorAll("button, a[href], input:not([type=hidden]), select, textarea, [tabindex]");
+  for (var j = 0; j < can.length; j++) {
+    var c = can[j], cs = getComputedStyle(c), cr = c.getBoundingClientRect();
+    if (cs.display === "none" || !cr.width) continue;
+    if (c.tagName !== "A" && (cr.height < 24 || cr.width < 24)) out.push("small|" + name(c) + "|" + Math.round(cr.width) + "x" + Math.round(cr.height));
+  }
+  parent.postMessage("KD-MEASURED " + W + "|" + out.join("\n") + "\nKD-END", "*");
+})();
+"""
+WRAP = ('<!doctype html><html><body style="margin:0"><iframe src="%s" style="width:360px;height:800px;border:0"></iframe>'
+        '<script>addEventListener("message",function(e){var p=document.createElement("pre");p.textContent=e.data;document.body.appendChild(p);});</script></body></html>')
+BROWSERS = ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+INSTALL = "sudo apt-get update && sudo apt-get install -y chromium"
+MEASURED = {"off": "at 360 across {what} runs to {detail}: it falls off the screen, with nothing to scroll it by. A most (`max-width`), or a box of its own that scrolls",
+            "contrast": "{what} is {detail} to 1 as drawn: text needs 4.5 (3 when large). Dimming a thing dims its words too",
+            "cut": "{what} is cut where it does not fit: it wraps, or the box scrolls",
+            "small": "{what} is {detail} as drawn: under 24 by 24, too small to press"}
+
+
+def browser():
+    """The browser pages are opened with: a command, None where there is none, or "none" where the user of this script says to open nothing."""
+    named = os.environ.get("KD_BROWSER", "")
+    if named:
+        return named
+    return next((found for found in (shutil.which(each) or (each if os.path.isfile(each) else None) for each in BROWSERS) if found), None)
+
+
+def opened(path, command):
+    """What a page shows once drawn 360 across: [(kind, what, detail)], or None when the browser did not open it."""
+    text = path.read_text(encoding="utf-8", errors="replace")
+    script = "<script>" + MEASURE + "</script>"
+    inner = text.replace("</body>", script + "</body>") if "</body>" in text else text + script
+    with tempfile.TemporaryDirectory() as folder:
+        folder = pathlib.Path(folder)
+        (folder / "page.html").write_text(inner, encoding="utf-8")
+        (folder / "around.html").write_text(WRAP % "page.html", encoding="utf-8")
+        try:
+            said = subprocess.run([command, "--headless", "--disable-gpu", "--no-sandbox", "--virtual-time-budget=3000", "--window-size=800,900",
+                                   f"--user-data-dir={folder / 'profile'}", "--dump-dom", (folder / "around.html").as_uri()],
+                                  capture_output=True, text=True, timeout=90, errors="replace").stdout
+        except (OSError, subprocess.SubprocessError):
+            return None
+    found = re.search(r"KD-MEASURED \d+\|([\s\S]*?)\n?KD-END", said)
+    if not found:
+        return None
+    return [tuple((line.split("|") + ["", ""])[:3]) for line in found.group(1).replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").splitlines() if line.strip()]
+
+
 def find(folder):
     """The slice's screens, where its pages are and where its drawing goes, each a path or None."""
     folder = pathlib.Path(folder).resolve()
@@ -394,8 +469,8 @@ def sentences(block):
     return [plain(each) for line in block["fields"].get("Says", []) for each in re.findall(r'"([^"]+)"', plain(line))]
 
 
-def problems(read_):
-    """(every reason the screens cannot be drawn from, a line each; what no state shows: {id: what it is})."""
+def problems(read_, command=None):
+    """(every reason the screens cannot be drawn from, a line each; what no state shows: {id: what it is}); with a browser's command, each page is opened too."""
     found = [f"design system: {each}" for each in system_problems(read_["system"])]
     colours = {value.lower()[:7] for name, value in (read_["system"]["tokens"] if read_["system"] else {}).items() if kind_of(name) == "colour"}
     colours |= {"#" + "".join(digit * 2 for digit in each[1:]) for each in colours if len(each) == 4}
@@ -456,6 +531,13 @@ def problems(read_):
             text = plain(page.text)
             for each in page_problems(page, colours):
                 say(f"{mockup}: {each}")
+            if command:
+                measured = opened(read_["files"][mockup], command)
+                if measured is None:
+                    say(f"{mockup}: the browser ({command}) did not open it: say so; it is not drawn unopened")
+                for kind, what, detail in dict.fromkeys(measured or []):
+                    if kind in MEASURED:
+                        say(f"{mockup}: " + MEASURED[kind].format(what=what, detail=detail))
             for each in words:
                 if each not in text:
                     say(f"\"{each[:50]}\" is not on its page {mockup}: the words are written once, and the page and this agree")
@@ -493,7 +575,7 @@ def problems(read_):
     return found, left
 
 
-def drawing(read_):
+def drawing(read_, command=None):
     """The text of NNN_screened.md and the line said of it."""
     needed, (given, none) = wanted(read_), shown(read_)
     states = [block for block in read_["blocks"] if block["letter"] == "S"]
@@ -527,8 +609,10 @@ def drawing(read_):
     lines += ["", "## Goes back", ""]
     lines += [f"- {line}" for line in back(read_)] or ["Nothing."]
     lines += ["", "## Not checked here", "",
-              "The pages were read as written, not opened: what overlaps, what falls off a narrow screen once drawn, and where the eye is when a message appears "
-              "are for whoever opens them, and for the review after the build."]
+              ("Each page was opened 360 across and measured as drawn (what falls off, contrast, text cut, controls too small). Not checked: the ring where the "
+               "keyboard is, where the eye is when a message appears, how it looks: the user's to see, and the review's after the build." if command else
+               "The pages were read as written and NOT OPENED: what falls off a narrow screen, contrast as drawn and what is cut are unchecked, with everything "
+               "only an eye can judge.")]
     said = (f"{len(states)} states on {len(screens)} screens, {len(read_['files'])} pages; {len([name for name in needed if name in given])} things a person is shown "
             f"have their state, {len([name for name in needed if name in none])} have none in this slice; {len(waiting(read_))} decisions wait for the owner; "
             f"{len(back(read_))} go back to an earlier stage")
@@ -578,8 +662,12 @@ def main(arguments, out=sys.stdout):
         found, left = problems(read_) if read_["document"] and not quiet else ([f"design system: {each}" for each in system_problems(read_["system"])], needed)
         print(f"{len(needed) - len(left)} of {len(needed)} things a person is shown have their state; {len(left)} are left. Each is named in a state's "
               "`Shows:`, or under `## Not shown` with why:", file=out)
-        for name, what in left.items():
-            print(f"- {name}: {what}", file=out)
+        many = int(arguments[2]) if len(arguments) > 2 else 60
+        for name, what in list(left.items())[:many]:
+            print(f"- {name}: {what[:160]}", file=out)
+        if len(left) > many:
+            print(f"and {len(left) - many} more: give these their state, or their line under `## Not shown` (several to a line where one reason holds: "
+                  "`- A20-A24, A31: <why>`), then ask again.", file=out)
         candidates = [f"{block['name']} ({block['title']})" for block in read_["design"] if block["letter"] == "C" and one(block, "Side").lower().startswith("tactical")]
         if not read_["parts"]:
             print("\nThe design's tactical parts, one of which is what the person sees (`Part: C7`): " + (", ".join(candidates) or "none: the design was skipped"), file=out)
@@ -597,12 +685,17 @@ def main(arguments, out=sys.stdout):
                            f"None of the {len(wanted(read_))} things a person is shown has a state: what they see is left to whoever builds it." if why != "no screen"
                            else "Nothing of this slice is seen by a person.", ""])
         return keep(read_, drawn, f"{why}: no state is drawn", out)
-    found, _left = problems(read_)
+    command = browser()
+    if command is None:
+        print(f"no browser in this VM, and the pages are opened before they are drawn. Install it (it takes a minute or two), then draw again: {INSTALL}", file=out)
+        return 1
+    command = None if command == "none" else command
+    found, _left = problems(read_, command)
     if found:
         print("\n".join(found), file=out)
         return 1
-    drawn, said = drawing(read_)
-    return keep(read_, drawn, said, out)
+    drawn, said = drawing(read_, command)
+    return keep(read_, drawn, said + ("; every page opened 360 across and measured" if command else "; NO PAGE OPENED"), out)
 
 
 if __name__ == "__main__":
