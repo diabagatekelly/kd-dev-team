@@ -437,5 +437,52 @@ class Command(Slice):
         self.assertIn("nothing to design from yet", said.getvalue())
 
 
+
+
+class Review(Slice):
+    """A fresh session is handed the design and what was settled; only findings that name a block and a settled thing are kept."""
+    SAID = ("## R1: A payment taken twice\nAgainst: C1\nFails: A6\nKind: not specific\nCase: The save fails and nothing says what is left.\n\n"
+            "## R2: A worry tied to nothing\nAgainst: C1\nFails: good practice\nKind: not specific\nCase: It might be slow.\n\n"
+            "## R3: A block that is not there\nAgainst: C9\nFails: A6\nKind: knows\nCase: It knows the provider.\n\n"
+            "## R4: No such kind\nAgainst: C1\nFails: T1\nKind: untidy\nCase: It is untidy.\n")
+
+    def reviewer(self, said):
+        fake = pathlib.Path(self._tmp.name) / "reviewer.py"
+        fake.write_text("import json, sys\nasked = sys.stdin.read()\nopen(sys.argv[1], 'w', encoding='utf-8').write(asked)\n"
+                        f"print(json.dumps({{'result': {said!r}, 'total_cost_usd': 0.25}}))\n", encoding="utf-8")
+        return [sys.executable, str(fake), str(pathlib.Path(self._tmp.name) / "asked.txt")]
+
+    def test_findings_that_name_a_block_and_a_settled_thing_are_kept_and_the_rest_dropped(self):
+        self.lay({"slice-001/010_design.md": DESIGN})
+        said = io.StringIO()
+        self.assertEqual(design.review(self.folder, said, command=self.reviewer(self.SAID), model="a-model"), 0)
+        self.assertIn("- review: 1 findings kept, 3 dropped for naming no block of the design or nothing settled (a-model, $0.25)", said.getvalue())
+        kept = (self.folder / "010_review.md").read_text(encoding="utf-8")
+        self.assertIn("## R1: A payment taken twice\nAgainst: C1\nFails: A6\nKind: not specific", kept)
+        self.assertNotIn("tied to nothing", kept)
+        self.assertRegex(kept, r"<!-- review of: \d+; by: a-model; kept: 1; dropped: 3 -->")
+
+    def test_the_reviewer_is_handed_the_design_and_each_settled_thing_with_its_home(self):
+        self.lay({"slice-001/010_design.md": DESIGN})
+        design.review(self.folder, io.StringIO(), command=self.reviewer("none"), model="a-model")
+        asked = (pathlib.Path(self._tmp.name) / "asked.txt").read_text(encoding="utf-8")
+        self.assertIn("You did not write the design", asked)
+        self.assertIn("## C1:", asked)
+        self.assertRegex(asked, r"- A6 \(home: C1\): ")
+        self.assertRegex(asked, r"- T1 \(home: C\d\): an open fact")
+
+    def test_a_reviewer_that_finds_nothing_leaves_an_empty_review(self):
+        self.lay({"slice-001/010_design.md": DESIGN})
+        said = io.StringIO()
+        self.assertEqual(design.review(self.folder, said, command=self.reviewer("none"), model="a-model"), 0)
+        self.assertIn("0 findings kept, 0 dropped", said.getvalue())
+
+    def test_a_reviewer_that_cannot_be_run_is_said_and_nothing_is_kept(self):
+        self.lay({"slice-001/010_design.md": DESIGN})
+        said = io.StringIO()
+        self.assertEqual(design.review(self.folder, said, command=["kd-no-such-reviewer"], model="a-model"), 1)
+        self.assertIn("not reviewed: the reviewer could not be run", said.getvalue())
+        self.assertFalse((self.folder / "010_review.md").exists())
+
 if __name__ == "__main__":
     unittest.main()

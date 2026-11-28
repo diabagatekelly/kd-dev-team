@@ -444,7 +444,7 @@ def main(arm):
     for script in [*startup.STARTUP.glob("*.sh"), startup.STARTUP / "tracker.jq"]:
         shutil.copy(script, plugin / "startup" / script.name)
     for script in ("research/page.py", "questions/questions.py", "library/library.json", "answers/answers.py", "openfacts/openfacts.py", "openfacts/reader.md",
-                   "designing/design.py"):
+                   "designing/design.py", "designing/reviewer.md"):
         write(plugin / script, (ROOT / script).read_text(encoding="utf-8"))
     for name, source in q.load("make_plugin", ROOT / "e2e/make_plugin.py").SKILLS.items():
         if name != "design":   # this stage's own text is one arm's, not every arm's

@@ -65,6 +65,7 @@ def main(folder, trial=None):
     write(folder / "openfacts" / "reader.md", (ROOT / "openfacts" / "reader.md").read_text(encoding="utf-8"))
     # The script that says what has no home in the design yet, and draws it: the stage script names it once the open facts are drawn.
     write(folder / "designing" / "design.py", (ROOT / "designing" / "design.py").read_text(encoding="utf-8"))
+    write(folder / "designing" / "reviewer.md", (ROOT / "designing" / "reviewer.md").read_text(encoding="utf-8"))
     for name, source in {**SKILLS, **(trial or {})}.items():
         write(folder / "skills" / name / "SKILL.md", (ROOT / source).read_text(encoding="utf-8"))
     return folder

@@ -541,7 +541,73 @@ def keep(read, text, said, out):
     return 0
 
 
+REVIEWER = pathlib.Path(__file__).resolve().with_name("reviewer.md")
+FINDINGS = ("not specific", "order not walked", "deletes", "knows", "not done")
+REVIEW_STAMP = "<!-- review of: %s; by: %s; kept: %d; dropped: %d -->"
+
+
+def findings(said, read):
+    """(the findings that name a block of the design, a thing settled before and a kind, as blocks of text; how many did not and are dropped)."""
+    blocks = {block["name"] for block in read["blocks"]}
+    settled = set(wanted(read))
+    kept, dropped = [], 0
+    for found in re.split(r"(?m)^(?=## R\d+:)", said):
+        if not found.startswith("## R"):
+            continue
+        fields = dict(re.findall(r"(?m)^(Against|Fails|Kind|Case):[ \t]*(.*)$", found))
+        against = re.findall(r"\b[CBD]\d+\b", fields.get("Against", ""))
+        fails = [name for name in settled if re.search(r"(?<![\w.-])" + re.escape(name) + r"(?![\w-])", fields.get("Fails", ""))]
+        kind = next((each for each in FINDINGS if fields.get("Kind", "").strip().lower().startswith(each)), None)
+        if against and all(name in blocks for name in against) and fails and kind and fields.get("Case", "").strip():
+            title = found.splitlines()[0].split(":", 1)[1].strip()
+            kept.append(f"## R{len(kept) + 1}: {title}\nAgainst: {', '.join(against)}\nFails: {', '.join(sorted(fails))}\nKind: {kind}\nCase: {fields['Case'].strip()}\n")
+        else:
+            dropped += 1
+    return kept, dropped
+
+
+def review(folder, out=sys.stdout, command=None, model=None):
+    """Hand the design, with what was settled before and its homes, to a fresh session that looks for what it would let through; keep what holds."""
+    read = load(folder)
+    if read["document"] is None or not read["blocks"]:
+        print("no design yet: there is nothing to review", file=out)
+        return 1
+    given, none = homes(read)
+    settled = "\n".join(f"- {name} (home: {', '.join(given.get(name, [])) or ('none: ' + none[name] if name in none else 'none')}): {what}"
+                        for name, what in wanted(read).items())
+    prompt = (REVIEWER.read_text(encoding="utf-8") + "\n\nThe design:\n\n" + read["document"].read_text(encoding="utf-8")
+              + "\n\nWhat was settled before, each with its home:\n\n" + settled + "\n")
+    command = command or openfacts.reader_command()
+    model = model or os.environ.get("KD_READER_MODEL") or "claude-sonnet-5-5"
+    path = read["document"].with_name(read["document"].name.replace("_design.md", "_review.md"))
+    try:
+        with __import__("tempfile").TemporaryDirectory() as nowhere:   # a session of its own, with no document to look at but what it is handed
+            done = __import__("subprocess").run([*command, "-p", "--model", model, "--output-format", "json", "--max-turns", "1"], input=prompt, cwd=nowhere,
+                                                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
+        answer = __import__("json").loads(done.stdout)
+        said, cost = answer.get("result") or "", answer.get("total_cost_usd") or 0.0
+        if answer.get("is_error") or not (re.search(r"(?m)^## R\d+:", said) or re.match(r"\W*none\b", said.strip(), re.I)):
+            raise ValueError(f"it answered with no review: {said[:120] or done.stderr[:120]}")
+    except (OSError, ValueError, __import__("subprocess").TimeoutExpired) as error:
+        print(f"- review: not reviewed: the reviewer could not be run ({type(error).__name__}: {str(error)[:160]})", file=out)
+        return 1
+    kept, dropped = findings(said, read)
+    text = "\n".join(["# Review", "", REVIEW_STAMP % (read["mark"], model, len(kept), dropped), "",
+                      "Kept by script from what a fresh session found the design would let through. Never written by hand.", "", *kept])
+    try:
+        path.write_text(text, encoding="utf-8", newline="\n")
+        where = f"kept in {path}"
+    except OSError as error:
+        where = f"not kept ({error.strerror})"
+    print(f"- review: {len(kept)} findings kept, {dropped} dropped for naming no block of the design or nothing settled ({model}, ${cost:.2f}); {where}", file=out)
+    for each in kept:
+        print(each, file=out)
+    return 0
+
+
 def main(arguments, out=sys.stdout):
+    if len(arguments) >= 2 and arguments[0] == "review":
+        return review(arguments[1], out)
     if len(arguments) < 2 or arguments[0] not in ("next", "draw", "state"):
         print(__doc__, file=out)
         return 2
