@@ -53,7 +53,8 @@ browser, 360 across, and measured as drawn: what falls off the
 screen with nothing to scroll it by, text under the contrast it
 needs (dimming counted), text cut, a control under 24 by 24. With no
 browser in the VM nothing is drawn, and the command to install one
-is said (`chromium`, the system's own package, which a VM that reads
+is said (`chromium`, the system's own package without its
+recommended extras, which a VM that reads
 any website while a project is planned can fetch: no host is added).
 Not measured, and said in the drawing every time: the ring where the
 keyboard is (a headless browser does not show it truthfully), where

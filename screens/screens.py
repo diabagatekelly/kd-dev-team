@@ -345,7 +345,8 @@ MEASURE = r"""(function () {
 WRAP = ('<!doctype html><html><body style="margin:0"><iframe src="%s" style="width:360px;height:800px;border:0"></iframe>'
         '<script>addEventListener("message",function(e){var p=document.createElement("pre");p.textContent=e.data;document.body.appendChild(p);});</script></body></html>')
 BROWSERS = ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
-INSTALL = "sudo apt-get update && sudo apt-get install -y chromium"
+# Without what it recommends: in the VM's image those extras name versions no source gives, and the whole install fails (met 2026-11-28).
+INSTALL = "sudo apt-get update && sudo apt-get install -y --no-install-recommends chromium"
 MEASURED = {"off": "at 360 across {what} runs to {detail}: it falls off the screen, with nothing to scroll it by. A most (`max-width`), or a box of its own that scrolls",
             "contrast": "{what} is {detail} to 1 as drawn: text needs 4.5 (3 when large). Dimming a thing dims its words too",
             "cut": "{what} is cut where it does not fit: it wraps, or the box scrolls",

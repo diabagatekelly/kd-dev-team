@@ -371,7 +371,7 @@ class Opened(Slice):
         found, screens.BROWSERS = screens.BROWSERS, ("kd-no-such-browser",)
         self.addCleanup(setattr, screens, "BROWSERS", found)
         self.refused("no browser in this VM")
-        self.refused("sudo apt-get install -y chromium")
+        self.refused("sudo apt-get install -y --no-install-recommends chromium")
 
     def test_told_to_open_nothing_the_drawing_says_no_page_was_opened(self):
         code, said = self.ask()
