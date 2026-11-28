@@ -701,6 +701,47 @@ asking is listed apart, so it can be overturned.
     go in one push a round; an example started from kept documents
     is stopped past $5.
 
+61. **Stage 10, the design, holds on Sonnet 5.5** (the owner: "Yes
+    good on all 4 points", 2026-11-28, to four points put together),
+    with the text of 270 lines in
+    `steps/10-design/eval/design-skill.md` and the script
+    `designing/design.py`: about $115, where about $125 was thought
+    after the pilot and $160 first said. Its text is adopted and its
+    fourteen cases join the regression build. The four points:
+    - **It is adopted as it stands, limits on record.** Known and
+      accepted with it: 68 of 70 on the cases, not 70 (67 as first
+      graded; the kept runs graded again once a check that failed
+      good answers was put right), and Haiku does not hold the
+      stage (62 of 70, the case with code missed in three runs of
+      five); on the two real plans 7 to
+      9 of twelve and 3 to 5 of eight items of the private key held
+      (kad's own designs: 1 and 1), both bars missed once (the
+      block below); the three runs of a plan do not agree on
+      how copies are kept apart; rows replaced after a refused
+      position are still replaced without asking. The owner, asked
+      whether more tuning was worth it: planning is taken as good as
+      it gets here, and what is left is looked for after code is
+      written.
+    - **The fresh reviewer of a design is not part of the stage.**
+      Built and run once on six kept designs ($1.57, 70 findings,
+      none dropped by the command; four of five read by hand were
+      right): of about seventeen places where the key says a design
+      half answers, it found about three, and a third of its "not
+      done" findings repeat a detail a design need not carry. A
+      second reader of the same paper guesses at behaviour as the
+      author did. `design.py review` and `designing/reviewer.md`
+      stay, tested, and no text or script calls them. Whether an
+      author who answers the findings makes a better design was not
+      run ($4, not spent).
+    - **What the design leaves open is carried to the review after
+      code is written,** where a finding is shown by running it: the
+      design's `## Tests`, each decision's orders (two at once, a
+      crash, stopped while waiting, a leftover, a reused name) and
+      the reviewer's five kinds are what that review walks against
+      the running code. Owed to the first review stage ("Put off").
+    - **Stage 11, the screens, is next,** the last stage that plans
+      what is built, mostly kad's three skills kept.
+
 - Stage 10 after three runs and one round of tuning (2026-11-28;
   the owner: "Go ahead", "Yes", "Yes" to each round and to the
   closing passes, about $63, with the bars missed on record), $47
@@ -976,6 +1017,11 @@ asking is listed apart, so it can be overturned.
   in its own "goes back", as the design does to the stages before
   it. A behaviour the screen would add goes back to the answers or
   the requirements instead. Owed to stage 11.
+- **What a design leaves open, walked against the running code**
+  (decision 61): the design's `## Tests`, each decision's orders and
+  the five kinds of `designing/reviewer.md` (not specific, order
+  not walked, deletes, knows, not done), each finding shown by
+  running it. Owed to the first review stage after code.
 - **The architecture map** kad's design consulted first: no map
   exists before a build; owed when the build makes one.
 - **A decision of the design taken mid-build under a delegation**

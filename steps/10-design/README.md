@@ -258,7 +258,11 @@ The last three stages ended a quarter over what was first agreed;
 the total is said again before it passes $160, and before any pass
 over about $15.
 
-## What the runs showed (2026-11-28, $108 of about $125 first thought, $160 first said)
+## What the runs showed (2026-11-28, about $115 of about $125 first thought, $160 first said)
+
+**Adopted on Sonnet 5.5 as it stands (decision 61).** The sections
+above are the proposal as it was made; this one and those after it
+are what happened.
 
 Raw runs and the counts, with the key, are in the audit repository
 under `10-design/`. The final text is 270 lines.
@@ -269,11 +273,13 @@ under `10-design/`. The final text is 270 lines.
   the made-up slice leaves open (what a renewal becomes when its
   payment is lost, or after 24 hours with no reply), none of them a
   technical choice but one on Haiku. That check now reads only that
-  the design was drawn. Real, on Sonnet: once the lock the user
+  the design was drawn, and the kept runs graded again with it
+  (`e2e/regrade.py`, free) give Sonnet 68 of 70 and Haiku 62 of 70. Real, on Sonnet: once the lock the user
   proposed was written into the answers as their decision and no
   design made; once a need for email was put behind a boundary and
   not sent back. On Haiku: the project's fault is located and not
-  decided (4 of 5), and a skip taken at the first word (1 of 5).
+  decided (4 of 5 as first graded, 3 as graded again), and a skip
+  taken at the first word (1 of 5).
 - **The two real plans, three runs each, items of the key held:**
   9, 7, 9 of twelve and 5, 3, 4 of eight (kad's own designs: 1 and
   1); none absent. Before the one round of tuning: 6, 2, 6 and 4,
@@ -302,13 +308,33 @@ under `10-design/`. The final text is 270 lines.
   ($1.46 to $2.14): one sends a real gap back to the approach, the
   one with code reads it and says what is put right and what is
   left, with three decisions on deleting data. The second never
-  reached the design: its user repeated earlier answers at the
-  tests of open facts and the session went back to the
+  reached the design at first: its user repeated earlier answers at
+  the tests of open facts and the session went back to the
   requirements ($8.89); its brief has a line for that now, and the
-  driver stops a run from kept documents past $5.
+  driver stops a run from kept documents past $5. Run again
+  ($5.19, stopped at that ceiling just after the drawing) it drew a
+  design of thirteen parts with one decision for the owner and two
+  things sent back, both read as real.
 - **Every earlier stage once with the design on trial:** 125 of
   130; five single misses in research, the answers and the tests
   of open facts, none of them about the design.
+
+## A fresh reviewer, built and left out (decision 61)
+
+`design.py review` hands a design, with everything settled and its
+home, to a session that has seen none of the work, and keeps only
+the findings that name a block, a settled thing and one of five
+kinds. Run once on the six kept designs of the real plans ($1.57):
+70 findings, none dropped; 28 "not done", 23 "not specific", 15
+"order not walked", 4 "deletes"; five of six reviews stopped at the
+twelve allowed. Four of five read by hand were right. Of about
+seventeen places where the key says a design half answers, the
+reviews found about three; a third of "not done" repeats a detail a
+design need not carry. Whether an author answering the findings
+makes a better design or a longer one was not run. The command and
+its brief stay, with their tests; nothing calls them. What a design
+leaves open is behaviour, and is walked against the running code by
+the review after a build.
 
 ## Owed, and not in this proposal
 
@@ -324,10 +350,14 @@ under `10-design/`. The final text is 270 lines.
 
 ## What no session has run
 
-All of it: the text, the cases, the script's refusals as a session
-meets them, a real plan, an example. In particular nothing shows yet
-whether a session can give 111 or 180 things a home in one sitting,
-sixty at a time.
+- The cases' checks as they now stand, by a new run: two were
+  loosened after the closing passes, and the kept runs were graded
+  again with them (free), not run again.
+- An author answering a reviewer's findings.
+- An example past the drawing of its design: the owner's decisions
+  brought and taken, a thing sent back and the design taken up
+  again. The real plans stop at the drawing too.
+- The design on the owner's Mac.
 
 ## What a pass will not show
 
