@@ -518,6 +518,17 @@ class Run(unittest.TestCase):
         # Not at turn 15 (the open facts drawn) nor at 16 (the design drawn, a decision of its own waiting).
         self.assertEqual((summary["ended"], summary["session_turns"]), ("the design was drawn, with no decision waiting and nothing going back", 17))
 
+    # Carried on through the screens (stage 11): drawn the turn after the design, with nothing waiting.
+    SCREENS = DESIGN.replace('    if n == 99:\n', '    if n == 18:\n'
+        '        pathlib.Path("plans/slice-002/011_screens.md").write_text("# Screens\\n")\n'
+        '        pathlib.Path("plans/slice-002/011_screened.md").write_text("<!-- drawn from: 3; waiting: 0; back: 0 -->\\n")\n'
+        '    if n == 99:\n')
+
+    def test_carried_through_the_screens_it_ends_once_they_are_drawn_with_nothing_waiting(self):
+        summary, _ = self.through(fake=self.SCREENS, brief=self.SPOKEN, through="screens", turns=24)
+        # Not at turn 17, where the design is drawn: the run goes on to the screens.
+        self.assertEqual((summary["ended"], summary["session_turns"]), ("the screens were drawn, with no decision waiting and nothing going back", 18))
+
     def test_a_design_that_sends_something_back_ends_the_run_two_turns_later(self):
         fake = self.DESIGN.replace("waiting: 1; back: 0", "waiting: 0; back: 1").replace("waiting: 0; back: 0", "waiting: 0; back: 1")
         summary, _ = self.through(fake=fake, brief=self.SPOKEN, through="design", turns=24)

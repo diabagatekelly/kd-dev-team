@@ -668,6 +668,35 @@ asking is listed apart, so it can be overturned.
     tactical part, with what it reads and asks of the others; how
     it looks is not said there.
 
+- Stage 11, the screens, as built (2026-11-28, free; proposed in
+  `steps/11-screens/README.md`, not agreed; no session has run it),
+  chosen without asking:
+  - One stage and one text (213 lines) where kad had three skills:
+    the design system once for the project (`design-system.md` in
+    the planning folder, not numbered: it is made late and lasts),
+    then the slice's states and a page of HTML each. What kad's
+    review checked by driving a page is the script's as far as
+    markup shows it, and no further.
+  - What a screen must answer for: every criterion of the slice,
+    every state research found, every answer that carries a
+    criterion and every open fact, each shown by a state or under
+    `## Not shown` with why. Not only what the design's part for
+    the screens is the home of: in the designs kept, that part is
+    the home of almost nothing, the criteria being homed where the
+    rule lives.
+  - The drawing gives four criteria a state (shown, heard, focus,
+    out) in place of kad's file of accessibility criteria and its
+    pointer in the slice.
+  - `disabled` is refused on any page (kad's fourth slice): what is
+    unavailable stays reachable and says why.
+  - A slice nobody sees is one line, `No screen: <why>`, taken at
+    the session's word.
+  - A real run on the second plan would start from a design with
+    its line of "goes back" taken out by hand (the README says
+    why): no kept design of that plan ended clean.
+  - The examples' user has a line for the direction ("nothing to
+    match", then "the first one").
+
 - After the pilot of stage 10 (2026-11-28, $10.70), chosen without
   asking, and run by no session yet:
   - The script says when the project already has code, in `next`,

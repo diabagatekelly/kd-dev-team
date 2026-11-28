@@ -1,0 +1,377 @@
+"""The screens' script: what no state shows, what is refused of a system, a state and a page, the drawing and its mark. No model."""
+import importlib.util
+import io
+import pathlib
+import sys
+import unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))   # found beside this file under -I
+import screens  # noqa: E402
+
+_spec = importlib.util.spec_from_file_location("design_fixture", pathlib.Path(__file__).resolve().parent.parent / "designing" / "test_design.py")
+fixture = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(fixture)
+
+DESIGN = fixture.DESIGN.replace("## B1:", """## C3: Subscriber and office pages
+Side: tactical
+Does: Shows a renewal and its payment as they stand, and takes the renewal and the refund.
+Home of: renew-and-pay / 1, refund-a-renewal / 1
+Uses: C1
+
+## B1:""", 1)
+SYSTEM = """# Design system
+Platform: a browser, on a desk and on a phone
+Direction: quiet and exact, like a well kept ledger
+Not: playful; nothing moves that does not have to
+Approved: the ledger direction (the user, 2026-11-28: "yes, that one")
+
+## Tokens
+| Token | Value | For |
+|---|---|---|
+| colour-ink | #1a1a1a | body text |
+| colour-paper | #ffffff | the page |
+| colour-danger | #b00020 | a failure |
+| type-body | 16px/1.5 system-ui | body text |
+| space-2 | 8px | between related things |
+| radius-1 | 4px | buttons and fields |
+
+## Pairs
+| Text | On | Use |
+|---|---|---|
+| colour-ink | colour-paper | body |
+| colour-danger | colour-paper | body |
+
+## Patterns
+- button: ink on paper, radius-1, space-2 inside; focus: a 2px ink outline; unavailable: aria-disabled with the reason beside it
+- field: a label above, in words; an error below it in danger
+- message: a region that is announced, above what it speaks of
+
+## None, deliberately
+- shadow: nothing floats
+- motion: nothing moves
+"""
+
+
+def page(body, style="body{color:#1a1a1a;background:#ffffff}", head='<meta name="viewport" content="width=device-width, initial-scale=1"><title>Season tickets</title>',
+         lang=' lang="en"'):
+    return f"<!doctype html><html{lang}><head>{head}<style>{style}</style></head><body>{body}</body></html>"
+
+
+ROWS = "".join(f"<tr><td>Renewal {n}</td><td>paid</td></tr>" for n in range(20))
+PAGES = {
+    "renew.html": page('<h1>Renew your season ticket</h1><form><label for="card">Card number</label><input id="card"><button>Pay and renew</button></form>'),
+    "recorded.html": page('<h1>Your renewal</h1><p role="status">Your renewal is recorded.</p><a href="#">Back to your tickets</a>'),
+    "pending.html": page('<h1>Your renewal</h1><p role="status">We are still waiting to hear whether your payment went through.</p><button>Look again</button>'),
+    "office.html": page(f'<h1>Renewals</h1><table><thead><tr><th>Renewal</th><th>State</th></tr></thead><tbody>{ROWS}</tbody></table><button>Refund</button>'),
+    "office-empty.html": page('<h1>Renewals</h1><p>No renewals yet.</p><table><thead><tr><th>Renewal</th><th>State</th></tr></thead><tbody></tbody></table>'),
+    "refunded.html": page(f'<h1>Renewals</h1><p role="status">Refunded.</p><table><thead><tr><th>Renewal</th></tr></thead><tbody>{ROWS}</tbody></table>'),
+}
+SCREENS = """# Screens: slice 1
+
+Part: C3
+
+## S1: Ready to renew
+Screen: Renew
+Shows: renew-and-pay / 1
+Mockup: renew.html
+Enters by: opening the renewal page
+Says: "Renew your season ticket"
+Announced: no: the page has just loaded
+Focus: the first heading
+Leaves by: Pay and renew -> S2; Pay and renew -> S3
+
+## S2: Renewal recorded
+Screen: Your renewal
+Shows: renew-and-pay / 1, A1
+Mockup: recorded.html
+Enters by: the payment is taken
+Says: "Your renewal is recorded."
+Announced: polite
+Focus: the message
+Leaves by: Back to your tickets -> S1
+
+## S3: Payment not yet known
+Screen: Your renewal
+Shows: renewal-payment.pending, T1
+Mockup: pending.html
+Enters by: the payment request got no reply
+Says: "We are still waiting to hear whether your payment went through."
+Announced: polite
+Focus: the message
+Leaves by: Look again -> S2; Look again -> S3
+
+## S4: The office's renewals
+Screen: Renewals
+Shows: refund-a-renewal / 1
+Mockup: office.html
+Enters by: the office opens the list
+Says: "Renewals"
+Announced: no: the page has just loaded
+Focus: the first heading
+Leaves by: Refund -> S6
+
+## S5: No renewals yet
+Screen: Renewals
+Shows: refund-a-renewal / 1
+Mockup: office-empty.html
+Enters by: the office opens the list before anyone has renewed
+Says: "No renewals yet."
+Announced: no: the page has just loaded
+Focus: the first heading
+Leaves by: nothing: there is nothing to act on until someone renews
+
+## S6: Refunded
+Screen: Renewals
+Shows: refund-a-renewal / 1
+Mockup: refunded.html
+Enters by: the office refunds a renewal
+Says: "Refunded."
+Announced: polite
+Focus: the row refunded
+Leaves by: Refund -> S6
+
+## Not shown
+- renewal-payment.lost: a dispute is not in this slice; nothing of it reaches a screen yet.
+"""
+
+
+class Slice(fixture.Slice):
+    def setUp(self):
+        super().setUp()
+        code, said = self.run_("draw", DESIGN)
+        assert code == 0, said
+        self.lay({"design-system.md": SYSTEM, "slice-001/011_screens.md": SCREENS, **{f"slice-001/011_screens/{name}": text for name, text in PAGES.items()}})
+
+    def ask(self, command="draw", **files):
+        self.lay({(name if "/" in name or name == "design-system.md" else f"slice-001/011_screens/{name}"): text for name, text in files.items()})
+        said = io.StringIO()
+        code = screens.main([command, str(self.folder)], said)
+        return code, said.getvalue()
+
+    def screens(self, old, new):
+        assert old in SCREENS, old
+        return {"slice-001/011_screens.md": SCREENS.replace(old, new)}
+
+    def system(self, old, new):
+        assert old in SYSTEM, old
+        return {"design-system.md": SYSTEM.replace(old, new)}
+
+    def refused(self, words, **files):
+        code, said = self.ask(**files)
+        self.assertEqual(code, 1, said)
+        self.assertIn(words, said)
+
+
+class Draw(Slice):
+    def test_screens_that_hold_are_drawn_with_a_criterion_for_each_state(self):
+        code, said = self.ask()
+        self.assertEqual(code, 0, said)
+        self.assertIn("6 states on 3 screens, 6 pages; 5 things a person is shown have their state, 1 have none in this slice; 0 decisions wait for the owner; 0 go back", said)
+        drawn = (self.folder / "011_screened.md").read_text(encoding="utf-8")
+        self.assertRegex(drawn, r"<!-- drawn from: \d+; waiting: 0; back: 0 -->")
+        self.assertIn('- **S3 / shown**: Given the payment request got no reply, then the screen says "We are still waiting to hear whether your payment went through.".', drawn)
+        self.assertIn("- **S3 / heard**: it is announced (polite) without the page loading again.", drawn)
+        self.assertIn("- **S5 / out**: nothing: there is nothing to act on until someone renews", drawn)
+        self.assertIn("Page: 011_screens/pending.html", drawn)
+        self.assertIn("## Not checked here", drawn)
+        self.assertEqual(screens.state(self.folder), "drawn, 0 waiting, 0 back")
+
+    def test_a_page_changed_after_the_drawing_makes_it_stale(self):
+        self.ask()
+        self.lay({"slice-001/011_screens/renew.html": PAGES["renew.html"].replace("Pay and renew", "Pay")})
+        self.assertIn("stale", screens.state(self.folder))
+
+    def test_the_design_system_changed_after_the_drawing_makes_it_stale(self):
+        self.ask()
+        self.lay(self.system("quiet and exact", "calm and exact"))
+        self.assertIn("stale", screens.state(self.folder))
+
+    def test_with_no_design_drawn_there_is_nothing_to_show(self):
+        (self.folder / "010_designed.md").unlink()
+        self.refused("no design drawn")
+
+    def test_a_slice_with_no_screen_says_so_in_a_line(self):
+        code, said = self.ask(**{"slice-001/011_screens.md": "No screen: the slice is a nightly job; nobody sees it.\n"})
+        self.assertEqual(code, 0, said)
+        self.assertIn("no screen: no state is drawn", said)
+        self.assertEqual(screens.state(self.folder), "drawn, 0 waiting, 0 back")
+
+    def test_a_skip_at_the_users_word_is_drawn_as_a_risk(self):
+        code, said = self.ask(**{"slice-001/011_screens.md": "Skipped at the user's word, 2026-11-28: \"Skip the screens.\"\n"})
+        self.assertEqual(code, 0, said)
+        self.assertIn("left to whoever builds it", (self.folder / "011_screened.md").read_text(encoding="utf-8"))
+
+    def test_a_decision_for_the_owner_waits_and_is_counted(self):
+        code, said = self.ask(**self.screens("## Not shown", "## O1: Whether a refund asks first\nSays: Whether Refund asks \"are you sure\".\nOptions: ask | do it and offer undo\n"
+                                                             "Recommended: ask.\nIf left: it asks.\nHarm: low\n\n## Not shown"))
+        self.assertEqual(code, 0, said)
+        self.assertIn("1 decisions wait for the owner", said)
+        self.assertEqual(screens.state(self.folder), "drawn, 1 waiting, 0 back")
+
+    def test_what_goes_back_names_its_stage_the_design_among_them(self):
+        code, said = self.ask(**self.screens("## Not shown", "## Goes back\n- design: the office's list needs renewals with their subscriber's name, and no part offers both.\n\n## Not shown"))
+        self.assertEqual(code, 0, said)
+        self.assertEqual(screens.state(self.folder), "drawn, 0 waiting, 1 back")
+        self.refused("names the stage whose it is", **self.screens("## Not shown", "## Goes back\n- the build: sort it out.\n\n## Not shown"))
+
+
+class Shown(Slice):
+    def test_next_lists_what_no_state_shows_and_the_tactical_parts(self):
+        (self.folder / "011_screens.md").unlink()
+        code, said = self.ask("next")
+        self.assertEqual(code, 0)
+        self.assertIn("0 of 6 things a person is shown have their state; 6 are left", said)
+        self.assertIn("- renewal-payment.lost: a state of A renewal payment", said)
+        self.assertIn("- A1: chosen: Every payment request", said)
+        self.assertIn("- T1: an open fact (high)", said)
+        self.assertNotIn("- A2:", said)   # an answer with no criterion is the design's, and no screen's
+        self.assertIn("C2 (Card payments), C3 (Subscriber and office pages)", said)
+        self.assertIn("6 tokens and 2 pairs", said)
+
+    def test_a_state_a_person_is_shown_with_no_screen_state_is_refused(self):
+        self.refused("1 things a person is shown have no state (renewal-payment.pending)", **self.screens("Shows: renewal-payment.pending, T1", "Shows: T1"))
+
+    def test_not_shown_needs_its_reason(self):
+        self.refused("renewal-payment.lost is under `## Not shown` with no reason", **self.screens("a dispute is not in this slice; nothing of it reaches a screen yet.", ""))
+
+    def test_something_shown_that_the_slice_does_not_have_is_refused(self):
+        self.refused("'A99' is shown and is nothing the slice has", **self.screens("Shows: refund-a-renewal / 1\nMockup: refunded.html", "Shows: refund-a-renewal / 1, A99\nMockup: refunded.html"))
+
+    def test_the_part_named_is_a_tactical_part_of_the_design(self):
+        self.refused("names C1, a strategic part", **self.screens("Part: C3", "Part: C1"))
+        self.refused("the design has no such part", **self.screens("Part: C3", "Part: C9"))
+        self.refused("`Part: C7` names the design's part", **self.screens("Part: C3\n", ""))
+
+
+class State(Slice):
+    def test_a_state_with_no_page_is_refused(self):
+        self.refused("its page 'gone.html' is not in 011_screens/", **self.screens("Mockup: pending.html", "Mockup: gone.html"))
+
+    def test_words_that_are_not_on_the_page_are_refused(self):
+        # kad's build: the page and its document disagreed on what a failure says.
+        self.refused('"Your renewal is saved." is not on its page recorded.html', **self.screens('"Your renewal is recorded."', '"Your renewal is saved."'))
+
+    def test_a_state_with_no_way_out_is_refused(self):
+        self.refused("names each way out and the state it leads to", **self.screens("Leaves by: Look again -> S2; Look again -> S3", "Leaves by: the person waits"))
+        self.refused("it leads to S9, and there is no such state", **self.screens("Leaves by: Look again -> S2; Look again -> S3", "Leaves by: Look again -> S9"))
+
+    def test_two_causes_with_the_same_words_are_refused(self):
+        files = self.screens('Says: "We are still waiting to hear whether your payment went through."', 'Says: "Your renewal is recorded."')
+        files["pending.html"] = PAGES["recorded.html"]
+        self.refused("it says exactly what S2 says and shows something else", **files)
+
+    def test_a_change_announced_needs_its_words_in_a_region_that_is_announced_and_shown(self):
+        self.refused("no words of its `Says:` are in a region that is announced", **{"pending.html": PAGES["pending.html"].replace(' role="status"', "")})
+        self.refused("no words of its `Says:` are in a region that is announced", **{"pending.html": PAGES["pending.html"].replace('role="status"', 'role="status" style="display:none"')})
+
+    def test_announced_is_one_of_three(self):
+        self.refused("Announced is `polite`", **self.screens("Announced: polite\nFocus: the row refunded", "Announced: yes\nFocus: the row refunded"))
+
+    def test_one_page_is_one_state(self):
+        self.refused("its page is S4's too", **self.screens("Mockup: office-empty.html", "Mockup: office.html"))
+
+    def test_what_can_grow_is_drawn_full_and_empty(self):
+        few = "".join(f"<tr><td>Renewal {n}</td></tr>" for n in range(3))
+        self.refused("no page of it has 20 rows or more", **{"office.html": PAGES["office.html"].replace(ROWS, few), "refunded.html": PAGES["refunded.html"].replace(ROWS, few)})
+        files = self.screens("## S5: No renewals yet", "## O9: x\nSays: x\nOptions: a | b\nRecommended: a\nIf left: a\nHarm: low\nDecided: a (the user, 2026-11-28: \"a\")\n\n## S5: No renewals yet")
+        files["office-empty.html"] = PAGES["office.html"].replace("<h1>Renewals</h1>", "<h1>Renewals</h1><p>No renewals yet.</p>")
+        self.refused("no state shows it with nothing in it", **files)
+        files.update(self.screens("Leaves by: Refund -> S6\n\n## S5", "Leaves by: Refund -> S6\nNever empty: the list opens only from a renewal.\n\n## S5"))
+        code, said = self.ask(**files)
+        self.assertEqual(code, 0, said)
+
+
+class APage(Slice):
+    def spoiled(self, words, old, new, name="renew.html"):
+        assert old in PAGES[name], old
+        self.refused(words, **{name: PAGES[name].replace(old, new)})
+
+    def test_a_colour_that_is_no_token_is_refused(self):
+        self.spoiled("#777777 is no colour of the design system", "color:#1a1a1a", "color:#777777")
+        self.spoiled("never a name or a formula", "background:#ffffff", "background: white")
+        self.spoiled("never a name or a formula", "background:#ffffff", "background: rgb(255, 255, 255)")
+
+    def test_a_short_colour_is_read_as_its_long_one(self):
+        code, said = self.ask(**{"renew.html": PAGES["renew.html"].replace("#ffffff", "#fff")})
+        self.assertEqual(code, 0, said)
+
+    def test_a_field_with_no_label_is_refused(self):
+        self.spoiled("'card' has no label", '<label for="card">Card number</label>', "")
+        code, said = self.ask(**{"renew.html": PAGES["renew.html"].replace('<label for="card">Card number</label><input id="card">', '<label>Card number <input id="card"></label>')})
+        self.assertEqual(code, 0, said)
+
+    def test_a_button_with_no_words_is_refused(self):
+        self.spoiled("a button has no words", "<button>Pay and renew</button>", "<button><svg></svg></button><p>Pay and renew</p>")
+
+    def test_a_disabled_control_is_refused(self):
+        # kad's fourth slice: `disabled` drops the keyboard and says nothing; caught in planning there.
+        self.spoiled("is `disabled`", "<button>Pay and renew</button>", "<button disabled>Pay and renew</button>")
+
+    def test_headings_one_first_and_none_passed_over(self):
+        self.spoiled("0 first headings", "<h1>Renew your season ticket</h1>", "<h2>Renew your season ticket</h2>")
+        self.spoiled("a heading of level 3 follows one of level 1", "</h1>", "</h1><h3>Card</h3>")
+
+    def test_language_viewport_and_title(self):
+        self.refused("says which language", **{"renew.html": page("<h1>Renew your season ticket</h1><button>Pay and renew</button>", lang="")})
+        self.refused("no `<meta name=\"viewport\"", **{"renew.html": page("<h1>Renew your season ticket</h1><button>Pay and renew</button>", head="<title>x</title>")})
+        self.refused("no `<title>`", **{"renew.html": page("<h1>Renew your season ticket</h1><button>Pay and renew</button>", head='<meta name="viewport" content="width=device-width">')})
+
+    def test_a_fixed_width_wider_than_a_phone_is_refused(self):
+        # kad's second slice: amounts clipped below 360px with no way to scroll.
+        self.spoiled("a width of 720px is fixed", "body{", "form{width:720px}body{")
+        code, said = self.ask(**{"renew.html": PAGES["renew.html"].replace("body{", "form{max-width:720px}@media (min-width: 800px){form{width:720px}}body{")})
+        self.assertEqual(code, 0, said)
+
+    def test_the_focus_ring_is_not_taken_away(self):
+        self.spoiled("`outline: none` with nothing in its place", "body{", "button{outline: none}body{")
+        code, said = self.ask(**{"renew.html": PAGES["renew.html"].replace("body{", "button{outline: none}button:focus-visible{outline:2px solid #1a1a1a}body{")})
+        self.assertEqual(code, 0, said)
+
+    def test_a_page_stands_alone(self):
+        self.spoiled("a page of the plan stands alone", "<style>", '<link rel="stylesheet" href="https://fonts.example/css"><style>')
+
+    def test_an_image_says_what_it_shows(self):
+        self.spoiled("has no `alt`", "<form>", '<img src="logo.png"><form>')
+
+    def test_what_looks_pressable_is_a_real_button(self):
+        self.spoiled("is made to act as a button", "<button>Pay and renew</button>", '<div onclick="pay()">Pay and renew</div>')
+        self.spoiled("is made to act as a button", "<button>Pay and renew</button>", '<span role="button">Pay and renew</span>')
+
+    def test_the_keyboard_follows_the_page(self):
+        self.spoiled("a number above 0 breaks it", "<button>", '<button tabindex="3">')
+
+
+class TheSystem(Slice):
+    def test_with_no_design_system_no_screen_is_drawn(self):
+        (self.planning / "design-system.md").unlink()
+        self.refused("the project has no design system yet")
+
+    def test_the_direction_is_the_users_to_approve(self):
+        self.refused("the direction is the user's", **self.system('Approved: the ledger direction (the user, 2026-11-28: "yes, that one")\n', ""))
+        self.refused("Approved ends with who said it", **self.system('(the user, 2026-11-28: "yes, that one")', "by me"))
+
+    def test_a_pair_under_the_contrast_it_needs_is_refused(self):
+        files = self.system("| colour-danger | #b00020 | a failure |", "| colour-danger | #b00020 | a failure |\n| colour-muted | #999999 | a note |")
+        files["design-system.md"] = files["design-system.md"].replace("| colour-danger | colour-paper | body |", "| colour-danger | colour-paper | body |\n| colour-muted | colour-paper | body |")
+        self.refused("colour-muted on colour-paper is 2.85 to 1, under the 4.5 to 1 that body needs", **files)
+        files["design-system.md"] = files["design-system.md"].replace("| colour-muted | colour-paper | body |", "| colour-muted | colour-paper | large |")
+        self.refused("colour-muted on colour-paper is 2.85 to 1, under the 3 to 1 that large needs", **files)
+
+    def test_contrast_is_computed_as_the_guidelines_do(self):
+        self.assertAlmostEqual(screens.ratio((0, 0, 0), (255, 255, 255)), 21.0, places=2)
+        self.assertAlmostEqual(screens.ratio(screens.rgb("#777"), screens.rgb("#ffffff")), 4.48, places=2)
+
+    def test_every_kind_of_token_is_given_or_left_out_on_purpose(self):
+        self.refused("no token of kind motion", **self.system("- motion: nothing moves\n", ""))
+        self.refused("token 'ink' begins with its kind", **self.system("| colour-ink | #1a1a1a | body text |", "| ink | #1a1a1a | body text |\n| colour-ink | #1a1a1a | body text |"))
+
+    def test_a_colour_is_written_so_that_it_can_be_computed(self):
+        self.refused("a colour is written #rrggbb", **self.system("| colour-danger | #b00020 |", "| colour-danger | crimson |"))
+
+    def test_pairs_and_patterns_are_there(self):
+        self.refused("`## Patterns` says how", **self.system("- field: a label above, in words; an error below it in danger\n", ""))
+        self.refused("names a token the system does not have", **self.system("| colour-danger | colour-paper | body |", "| colour-warn | colour-paper | body |"))
+
+
+if __name__ == "__main__":
+    unittest.main()

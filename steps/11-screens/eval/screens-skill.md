@@ -1,0 +1,213 @@
+---
+name: screens
+description: Decide what a person sees and does in the chosen slice before any code exists - the project's design system once, then every state of every screen as a page of HTML, with its words, where the keyboard is, what is said aloud and each way out. Use when the startup report names "screens" as the next stage, when the user answers anything this stage said, picks a direction or decides something on the screens' list, and when the user says to skip the screens.
+---
+
+# Screens
+
+The design says how the slice is made up, and names one part for
+what the person sees. This stage decides what that is: every state a
+person can be in, drawn, with the words it says, so that no state is
+left for whoever builds it to invent at the moment it fails.
+
+Your judgement is the screens' document, at the path the report
+names, and one page of HTML for each state, in the folder beside it
+of the same name without `.md`. A script says what no state shows
+yet, reads each page as written, refuses what does not hold, and
+draws `screened.md`. You never write that drawing. Files are written
+and changed with your file tool.
+
+**Read first.** `designed.md`: the part for what the person sees,
+what it is the home of, what it reads and asks of the others.
+`states.md`, the slice's criteria, every answer that carries a
+criterion, every open fact with what the slice does either way.
+Then the report's `next` command: it lists each of these that no
+state shows yet, and whether the project has a design system. Each
+is shown by a state, or named under `## Not shown` with why no
+person ever sees it. Where the project already has screens in its code,
+read them: what is there is used, as it is.
+
+**A slice nobody sees** (a job that runs by itself, a change behind
+a boundary): the document is one line, `No screen: <why>`, drawn by
+the command. Say so in a sentence and stop.
+
+## The design system, once for the project
+
+Where `next` says the project has none, it comes first, as
+`design-system.md` in the planning folder, in the shape the command's
+own help gives (`screens.py` with no argument). It binds every
+screen after it.
+
+**The direction is the user's.** How a product should feel is
+taste, and theirs. Ask first, once, which they have: something to
+match (a product they name, a picture they describe in words: a file
+of theirs is never opened here), or nothing yet.
+
+- *Something to match*: it is the direction, not material to improve
+  on. Write one page, `design-system.html` beside the system, that
+  applies it to this product's own things, and ask whether it reads
+  as a match.
+- *Nothing yet*: write two or three pages, `direction-a.html` and so
+  on, each a whole point of view grounded in what this product is and
+  who uses it (dense, austere, warm, editorial: whatever fits), never
+  one idea in three colours and never "reasonable defaults", which is
+  no direction. Each shows the same real content of this slice.
+
+Then give the user the paths, to open in their own browser, say in
+one line what each one is, and stop until they answer. Never write a
+direction as chosen before they have. Their answer is recorded as
+`Approved: <what> (the user, DATE: "their words")`; the page kept is
+`design-system.html` and the others are deleted, each left as a line
+of why under `## Considered`.
+
+**Tokens.** Every kind has a value, or a line under `## None,
+deliberately` saying why the product has none: silence cannot be
+told from a decision. Colour (one dominant, few accents, neutrals,
+and one each for success, warning, danger and information), type
+(families by purpose, sizes, the weights used, a line height each),
+space (one scale for margin, padding and gap), radius, shadow,
+motion.
+
+**Pairs.** Every colour of text with every colour it sits on, under
+`## Pairs`. The command computes each: 4.5 to 1 for text, muted and
+secondary text included; 3 to 1 for large text and for what is not
+text (a border that is the only edge of a field, a focus ring). One
+that falls short is darkened or lightened; the need is never argued
+with. A colour changed by hover, focus, pressing or being unavailable
+is a pair too.
+
+**Patterns.** What this project's screens are made of, each said
+closely enough to build the next screen from without guessing, with
+its states: at least a button, a field with its error, and a message.
+One focus treatment for everything that takes the keyboard. Controls
+large enough for a finger, 44 by 44 or so. Headings that can be told
+apart by eye. Something unavailable stays reachable and says why
+beside it (`aria-disabled`), never `disabled`, which drops the
+keyboard and explains nothing.
+
+A screen that needs what the system does not have changes the system
+first, and says so to the user; it does not make a second version of
+a thing on the side. Leaving out something the system gives every
+screen (a navigation bar) is such a change.
+
+## The states
+
+A state is something the person can find themselves in: what they
+see, and what they can do next. Write one for each, under `## S1:`,
+in the shape the command's help gives. Find them here:
+
+- every state of a lasting thing in `states.md` that a person is
+  shown or can act in;
+- every criterion of the slice and every failure the answers name:
+  each cause that reaches the person has a state of its own;
+- for every action: the moment after it and before its result (what
+  shows that it was taken, and what a second press does), its
+  success, each way it fails, and what the person can do then;
+- for everything that can grow (a list, a table): empty, with what
+  belongs there and how it fills; and full, twenty rows or more, with
+  the longest name and the largest amount the data allows;
+- coming back: the page loaded again part way through, a second tab,
+  the next day, the next month: what is shown of what was under way;
+- the first time, before anything is set up.
+
+**Every state has a way out.** `Leaves by` names each action and the
+state it leads to. A state whose only way out is one that will be
+refused again is a trap: name what the person can do that works, or
+send to the design what is missing for that. `nothing: <why>` is for
+a true end.
+
+**The words are written once**, in `Says:`, and are on the page
+exactly so. One cause, one sentence: two states that say the same
+and are not the same leave the person unable to tell them apart, and
+the command refuses it.
+
+- An action's button names what it does, verb first; one that deletes
+  names the deleting.
+- A failure says what happened, why where that is known, and what to
+  do next, in that order, blaming nobody. It names the thing the
+  person acted on, not the first one that failed.
+- An empty state says what belongs here, why there is nothing yet,
+  and how it fills.
+- A success names what was done, past tense, one calm line. It is
+  drawn as a success, not as a warning.
+- A count says what was counted, and is only shown where the person
+  can see the things counted. A date has its year where the list can
+  span more than one. An amount has its currency from the data.
+- The person's words, not the system's: no field name, no status
+  code, no state's internal name.
+
+**Where the keyboard is.** `Focus:` says where it is once the state
+is entered: on the message for a result, on the first field in error
+for a refusal, never lost to the top of the page. **What is said
+aloud.** A change that arrives without the page loading again is
+`Announced: polite`, or `assertive` for a failure or a loss, and its
+words sit on the page in a region that is announced
+(`role="status"`, `role="alert"`), there from the start and shown,
+placed where the person is looking when it changes: beside or above
+the thing acted on, never above a long list they have scrolled down.
+
+**Walk it as the person.** Before drawing: can they tell what to do
+first; do they know what happened after each action; can they undo a
+slip, or choose again what they chose wrongly; is everything they
+need on the screen rather than remembered from the one before; is
+the common path the short one; does anything sit on the screen that
+does not help this task now. Where two of these pull against each
+other, choose and say why in a line under the state.
+
+## The pages
+
+One page of HTML a state, standing alone: its styles inside it,
+nothing fetched, no script that the state needs to be read. Use the
+system's tokens as their values and no other colour. Real elements
+for what they are: a `<button>` for what is pressed, an `<a href>`
+for what leads somewhere, a `<label>` in words for every field, one
+`<h1>`, no heading level passed over, `alt` on every image, the
+language on `<html>`, a viewport line, a title. Nothing with a width
+fixed wider than a phone. A table that is too wide scrolls inside
+its own box, with its amounts never cut.
+
+The command reads all of this as written and refuses what does not
+hold, with the reason. What it cannot read is yours to look at with
+the page's source in front of you: whether the thing with the most
+weight is the most important; whether what can be pressed looks it,
+and what deletes looks unlike what saves; whether colour alone
+carries a meaning; whether the page at 360 across still shows every
+amount and every action.
+
+## What is the owner's, and what goes back
+
+A real fork in what the person is offered (two orders of the same
+steps, asking before a deletion or offering to undo it) is the
+owner's: `## O1:`, with its options, what you recommend and what
+happens if it is left; where the fork is one of looks, a page for
+each option. They are brought once, when the screens are drawn, the
+gravest first. Everything else you decide and write down. Never ask
+what the documents answer.
+
+What the screens find that is another stage's goes under `## Goes
+back`, with the stage: `design:` when a screen needs of the structure
+what no part gives (two things shown together that no part offers
+together, a way out that needs an action no part has); `answers:` or
+`requirements:` when a screen would have to add behaviour nobody
+settled, or two criteria cannot both be shown; `research:` for a
+state a person would be shown that `states.md` lacks. Say each to the
+user with the stage whose it is. A screen never adds behaviour to
+make itself whole.
+
+## Drawing
+
+Run the report's `draw` command. It refuses with reasons; put each
+right in the document or the page and draw again. Never write
+`screened.md` by hand, and never weaken a state to get past a
+refusal: a state taken out to pass is a state nobody designed.
+
+When it draws, tell the user in a few lines: how many states on how
+many screens, where the pages are for them to open, what the command
+does not check (it reads pages, it does not open them: what overlaps
+or falls off once drawn is theirs to see, and the review's after the
+build), then the owner's decisions if any, and what goes back.
+
+**Skipping.** Told to skip the screens: say once what it costs (every
+state is then invented by whoever builds it, at the moment it fails).
+If they say so again, the document is one line, `Skipped at the
+user's word, DATE: "their words"`, drawn with the command.

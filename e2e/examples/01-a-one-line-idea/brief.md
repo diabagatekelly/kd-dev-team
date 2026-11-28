@@ -26,6 +26,8 @@ planning
 | own-place | whether a person sees only their own place or the whole list with names | Only their own place. I wouldn't want people's names shown to everyone. |
 | notebook | whether the notebook's order comes across, who keeps the list up to date | The order should come across just as it is in the notebook. I keep the list. |
 | how-built | how it should be built, what technology, what kind of app | I have no idea, that's not my field. |
+| direction | what there is to match for how it looks or feels: a product named, a picture, or nothing yet | Nothing to match. Show me what you would propose. |
+| which-direction | which of the directions or pages shown to choose, whether a page reads as a match | The first one. |
 
 ## Not known
 I don't know.

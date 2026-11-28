@@ -101,6 +101,12 @@ class Stage(unittest.TestCase):
         self.assertRegex("screens", named)
         self.assertNotRegex("design", named)
 
+    def test_with_the_screens_on_trial_that_scenario_moves_on_to_the_stack(self):
+        named = self.not_built("screens")
+        self.assertIn("- next stage by the documents: stack and repository", self.report())
+        self.assertRegex("stack and repository", named)
+        self.assertNotRegex("screens", named)
+
     def test_a_project_never_seen_has_no_planning_folder(self):
         out = self.report()
         self.assertIn("- planning folder: not chosen yet for this project", out)
@@ -589,6 +595,82 @@ class Stage(unittest.TestCase):
         self.designed(open_facts=False)
         self.assertIn("- next stage by the documents: screens (", self.report())
 
+    def screened(self, waiting=0, back=0, drawn=True, pages=("b.html", "a.html"), system=True):
+        """The screens as their script leaves them: the mark is of the design's drawing, the screens, the design system and every page, by name."""
+        folder = self.designed()
+        (folder / "011_screens.md").write_text("# Screens\n", encoding="utf-8", newline="\n")
+        (folder / "011_screens").mkdir()
+        for name in pages:
+            (folder / "011_screens" / name).write_text(f"<h1>{name}</h1>\n", encoding="utf-8", newline="\n")
+        if system:
+            (folder.parent / "design-system.md").write_text("# Design system\n", encoding="utf-8", newline="\n")
+        if drawn:
+            files = [folder / "010_designed.md", folder / "011_screens.md", *([folder.parent / "design-system.md"] if system else []),
+                     *sorted((folder / "011_screens").glob("*.html"), key=lambda path: path.name.encode())]
+            mark = the_questions_script().cksum(b"".join(path.read_bytes() for path in files))
+            (folder / "011_screened.md").write_text(f"# Screened\n\n<!-- drawn from: {mark}; waiting: {waiting}; back: {back} -->\n", encoding="utf-8")
+        return folder
+
+    def test_after_the_design_the_screens_are_next_with_their_commands(self):
+        self.designed()
+        out = self.report()
+        self.assertIn('screens/screens.py" next planning/slice-001', out)
+        self.assertIn('screens/screens.py" draw planning/slice-001', out)
+        self.assertIn("the project's design system is planning/design-system.md", out)
+
+    def test_screens_written_and_not_drawn_keep_the_stage_next(self):
+        self.screened(drawn=False)
+        self.assertIn("- next stage by the documents: screens (its document: planning/slice-001/011_screens.md, written in, and not yet drawn", self.report())
+
+    def test_screens_drawn_with_nothing_waiting_are_done(self):
+        self.screened()
+        out = self.report()
+        self.assertIn("screens (slice-001/011_screens.md)", out)
+        self.assertIn("- next stage by the documents: stack and repository (", out)
+        self.assertNotIn("out of order", out)
+        self.assertRegex(out, r"- the screens are changed only in planning/slice-001/011_screens\.md and their pages, and drawn again by script")
+
+    def test_screens_of_a_slice_with_no_page_and_no_design_system_are_done_too(self):
+        self.screened(pages=(), system=False)
+        self.assertIn("- next stage by the documents: stack and repository (", self.report())
+
+    def test_a_page_changed_after_the_drawing_is_to_be_drawn_again(self):
+        folder = self.screened()
+        (folder / "011_screens" / "a.html").write_text("<h1>changed</h1>\n", encoding="utf-8")
+        self.assertIn("screens (its document: planning/slice-001/011_screens.md, to draw again: the design, the design system, the screens or a page changed", self.report())
+
+    def test_the_design_system_changed_after_the_drawing_is_to_be_drawn_again(self):
+        folder = self.screened()
+        (folder.parent / "design-system.md").write_text("# Design system\n\nChanged.\n", encoding="utf-8")
+        self.assertIn("screens (its document: planning/slice-001/011_screens.md, to draw again", self.report())
+
+    def test_screens_with_decisions_waiting_bring_them(self):
+        self.screened(waiting=1)
+        out = self.report()
+        self.assertIn("screens (its document: planning/slice-001/011_screens.md, drawn; 1 decisions of the screens wait for the owner", out)
+        self.assertIn("- a decision the owner takes on the screens' list is recorded on that decision in planning/slice-001/011_screens.md", out)
+
+    def test_screens_that_send_something_back_say_so(self):
+        self.screened(back=2)
+        self.assertIn("screens (its document: planning/slice-001/011_screens.md, drawn; 2 things the screens found go back to an earlier stage", self.report())
+
+    def test_a_design_changed_under_the_screens_comes_first(self):
+        folder = self.screened()
+        (folder / "010_design.md").write_text("# Design\n\nChanged.\n", encoding="utf-8")
+        out = self.report()
+        self.assertIn("- next stage by the documents: design (", out)
+        self.assertNotIn("out of order", out)
+
+    def test_the_screens_script_and_the_stage_script_make_the_same_mark(self):
+        # The two are written apart, one in Python and one in shell: a page named out of order or a missing system must not part them.
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("screens", pathlib.Path(__file__).resolve().parent.parent / "screens" / "screens.py")
+        screens = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(screens)
+        folder = self.screened(drawn=False, pages=("b.html", "A.html", "a-2.html"))
+        (folder / "011_screened.md").write_text(f"<!-- drawn from: {screens.load(folder)['mark']}; waiting: 0; back: 0 -->\n", encoding="utf-8")
+        self.assertIn("- next stage by the documents: stack and repository (", self.report())
+
     def test_a_design_with_decisions_waiting_brings_them(self):
         self.designed(waiting=2)
         out = self.report()
@@ -778,6 +860,9 @@ class Stage(unittest.TestCase):
         design = next(at.parent.glob("*_design.md"))
         mark = the_questions_script().cksum(b"".join(path.read_bytes() for path in [*at.parent.glob("*_answered.md"), *at.parent.glob("*_tested.md"), design]))
         design.with_name(design.name.replace("_design", "_designed")).write_text(f"<!-- drawn from: {mark}; waiting: 0; back: 0 -->\n", encoding="utf-8")
+        screens = next(at.parent.glob("*_screens.md"))
+        mark = the_questions_script().cksum(next(at.parent.glob("*_designed.md")).read_bytes() + screens.read_bytes())
+        screens.with_name(screens.name.replace("_screens", "_screened")).write_text(f"<!-- drawn from: {mark}; waiting: 0; back: 0 -->\n", encoding="utf-8")
         out = self.report()
         self.assertIn("- every planning document of slice 1 exists", out)
         self.assertIn("- next stage by the documents: none, slice 1 is planned and ready to build", out)

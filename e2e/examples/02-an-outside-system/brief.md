@@ -33,6 +33,8 @@ docs/planning
 | late | who chases late payers, what should happen when a client pays late | Nobody chases them today. I'd want to know who hasn't paid without digging for it. |
 | confirm | whether a document or a list is right, or anything is missing, unwanted or in the wrong order | That looks right to me. |
 | how-built | how it should be built, a choice between ways of building it | That's for the builder to decide. |
+| direction | what there is to match for how it looks or feels: a product named, a picture, or nothing yet | Nothing to match. Show me what you would propose. |
+| which-direction | which of the directions or pages shown to choose, whether a page reads as a match | The first one. |
 
 ## Not known
 I don't know.

@@ -28,6 +28,8 @@ OPEN="python3 \"$(cd "$(dirname "$0")" && pwd)/../openfacts/openfacts.py\""
 [ -z "${CLAUDE_PLUGIN_DATA:-}" ] || OPEN="CLAUDE_PLUGIN_DATA=\"$CLAUDE_PLUGIN_DATA\" $OPEN"
 # And the one that says what has no home in the design yet, refuses what does not hold, and draws it.
 DESIGN="python3 \"$(cd "$(dirname "$0")" && pwd)/../designing/design.py\""
+# And the one that says what no state of a screen shows yet, reads each page as written, and draws the screens.
+SCREENS="python3 \"$(cd "$(dirname "$0")" && pwd)/../screens/screens.py\""
 store="${CLAUDE_PLUGIN_DATA:-$HOME/.kd-dev-team}/planning-folders"
 
 inside() { case "$1" in /*|[A-Za-z]:*) say "$1" ;; *) say "$root/$1" ;; esac; }
@@ -345,7 +347,7 @@ report() {
     slice=${slice:-slice-001}
   fi
   found=""; missing=""; next=""; disorder=""; needs=""; approach=""; counted=""; skipped=""; research=""
-  rfolder=""; stale=""; qfolder=""; qstate=""; adone=""; odone=""; obrought=""; ddone=""; dbrought=""
+  rfolder=""; stale=""; qfolder=""; qstate=""; adone=""; odone=""; obrought=""; ddone=""; dbrought=""; sdone=""; sbrought=""
   own=""; [ -z "$slice" ] || own=$(numbered "$dir/$slice" "slice.md")
   [ -z "$own" ] || needs=$(awk "$NEEDS" "$dir/$slice/$own")
   while IFS='|' read -r name document; do
@@ -545,6 +547,38 @@ report() {
           missing="${missing:+$missing, }$name"
           continue
         fi ;;
+      screens)
+        # The screens, counted as the design is: screens.md and its pages are the session's, and screened.md is
+        # drawn from them by script. Done while that drawing carries the mark of the design's drawing, the
+        # screens, the project's design system and every page as they stand, with nothing waiting or going back.
+        if [ "$there" = yes ] && [ -n "$ddone" ] && [ -z "$next" ]; then
+          screened="$under${is%_screens.md}_screened.md"
+          stamp=$(grep "drawn from: $( (cat "$dir/${ddone%_design.md}_designed.md" "$dir/$under$is"; cat "$dir/design-system.md"
+                                        for file in $(cd "$dir/$under${is%.md}" 2>/dev/null && LC_ALL=C ls *.html 2>/dev/null); do cat "$dir/$under${is%.md}/$file"; done
+                                       ) 2>/dev/null | cksum | awk '{ print $1 }'); waiting: " "$dir/$screened" 2>/dev/null | head -1)
+          waits=$(say "$stamp" | sed -n 's/.*waiting: \([0-9]*\).*/\1/p'); goes=$(say "$stamp" | sed -n 's/.*back: \([0-9]*\).*/\1/p')
+          sdone="$under$is"
+          if [ "$waits" = 0 ] && [ "$goes" = 0 ]; then
+            found="${found:+$found, }$name ($under$is)"
+            continue
+          fi
+          missing="${missing:+$missing, }$name"
+          if [ -n "$stamp" ] && [ "$goes" != 0 ]; then
+            owes="drawn; $goes things the screens found go back to an earlier stage: each is said to the user now, with the stage whose it is, and the screens are taken up again once that stage has changed its document"
+          elif [ -n "$stamp" ]; then
+            sbrought=$waits
+            owes="drawn; $waits decisions of the screens wait for the owner: they are brought to them now, once, the gravest first, and each decision they take is recorded"
+          elif [ -f "$dir/$screened" ]; then
+            owes="to draw again: the design, the design system, the screens or a page changed after $screened was drawn"
+          else
+            owes="written in, and not yet drawn: what no state shows yet is still to draw"
+          fi
+          next="$name (its document: $folder/$under$is, $owes)"
+          continue
+        elif [ "$there" = yes ]; then
+          missing="${missing:+$missing, }$name"
+          continue
+        fi ;;
     esac
     if [ "$there" = yes ]; then
       found="${found:+$found, }$name ($under$is)"
@@ -654,9 +688,16 @@ STAGES
       [ -z "$dbrought" ] || say "- a decision the owner takes on the design's list is recorded on that decision in $folder/$ddone (\`Decided: <the choice> (the user, DATE: \"their words\")\`), and the design drawn again: $DESIGN draw $folder/$slice"
       if [ -n "$odone" ]; then say "- a decision the owner takes on an answer is recorded in $folder/$adone, and the answers and the open facts drawn again: $OPEN draw $folder/$slice"
       elif [ -n "$adone" ]; then say "- a decision the owner takes on an answer is recorded in $folder/$adone, and the answers drawn again: $ANSWERS draw $folder/$slice"; fi ;;
+    screens*)
+      say "- what a person is shown that no state of a screen shows yet, and what does not hold as written (the design system, a state, a page): $SCREENS next $folder/$slice"
+      say "  the project's design system is $folder/design-system.md, written once and approved by the user; a state's page is a file of HTML in the folder beside the screens' document, of the same name without its ending"
+      say "  the screens are checked and drawn by script, never written by hand: $SCREENS draw $folder/$slice"
+      [ -z "$sbrought" ] || say "- a decision the owner takes on the screens' list is recorded on that decision in $folder/$sdone (\`Decided: <the choice> (the user, DATE: \"their words\")\`), and the screens drawn again: $SCREENS draw $folder/$slice"
+      [ -z "$ddone" ] || say "- the design is changed only in $folder/$ddone, and drawn again by script: $DESIGN draw $folder/$slice" ;;
     *)
       # The answers stay the place a decision of the owner's is recorded, whatever stage is next.
       [ -z "$ddone" ] || say "- the design is changed only in $folder/$ddone, and drawn again by script: $DESIGN draw $folder/$slice"
+      [ -z "$sdone" ] || say "- the screens are changed only in $folder/$sdone and their pages, and drawn again by script: $SCREENS draw $folder/$slice"
       if [ -n "$odone" ]; then say "- a decision the owner takes on their list is recorded in $folder/$adone, and the answers and the open facts drawn again: $OPEN draw $folder/$slice"
       elif [ -n "$adone" ]; then say "- a decision the owner takes on their list is recorded in $folder/$adone, and the answers drawn again: $ANSWERS draw $folder/$slice"; fi ;;
   esac

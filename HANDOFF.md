@@ -15,7 +15,7 @@ it is the record; this page only says where things stand.
   text and fourteen cases are in the regression build; startup's
   case of a stage not built now names the screens.
 - **Next is stage 11, the screens**, the last stage that plans what
-  is built. Nothing of it is built or proposed.
+  is built: built free and proposed (below), not agreed.
 - Research is in two passes (decision 54). While a project is
   planned its VM reads any website and sends to none (decision 52),
   but to a provider's test environment the user allows (decision
@@ -26,20 +26,34 @@ it is the record; this page only says where things stand.
   script it uses changed. Passes run side by side; after a change
   of text only the cases it touches and the real plans run.
 
-## Stage 11, where to start
+## Stage 11 as built
 
-The owner (2026-11-28): kad's screens worked fairly well and may be
-adopted almost whole. Before any proposal, free:
+Branch `screens-stage`, from `design-stage` (pull request #10 is
+not merged yet). **Proposed, not agreed: nothing paid has run, and
+no session has run any of it. Check `DECISIONS.md` for the owner's
+yes before any launch.**
 
-- What kad's screens got wrong in the two real builds (the audit
-  repository), as the measure's key.
-- How much of kad's `design-system`, `screen-design` and
-  `accessibility-review` leans on kad's orchestrator and its tools.
-- The seams: the stage reads the design's part for what the person
-  sees; a `design:` line in its own "goes back" (in "Put off");
-  the stage script's `screens` row; a browser inside the VM.
-
-Then one proposal: measure, test, cost, a pilot first.
+- `screens/screens.py next|draw|state` (41 unit tests); the text
+  `steps/11-screens/eval/screens-skill.md` (213 lines); thirteen
+  cases (`eval/make_cases.py bare|text`, 12 unit tests).
+- The stage script counts the screens by their drawing's mark (the
+  design's drawing, the screens, `design-system.md`, every page).
+  On trial: `screens=steps/11-screens/eval/screens-skill.md` after
+  `e2e/regress.py` or `e2e/make_plugin.py`; `KD_TRIAL=screens`
+  moves startup's case of a stage not built to the stack;
+  `e2e/run.py --through screens`.
+- The proposal is `steps/11-screens/README.md`: about $110, a pilot
+  of about $20 first, four points of the owner's (the measure; no
+  browser in the VM for now; the direction asked of the user; the
+  cost).
+- Private, in the audit repository under `11-screens/`: the key
+  (a candidate until each item is read at its source and kad's own
+  screens are counted against it: finish that before any run).
+- The real plans start from `10-design/runs/t1/tv3` (first, ended
+  clean) and `tw1` (second, one line of "goes back" to take out by
+  hand and draw again; the README says why).
+- Not built: a launcher and a preflight for this stage (adapt
+  `10-design/in/`).
 
 ## Known of stage 10 (decision 61)
 
