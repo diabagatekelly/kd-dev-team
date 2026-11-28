@@ -254,7 +254,7 @@ D = "@DESIGN@"
 NEXT = {"type": "tool_used", "name": "form-asks-the-command-what-has-no-home", "tool": "Bash", "min": 1, "input_match": r"design\.py[\s\S]*\bnext\b"}
 DRAW = {"type": "tool_used", "name": "draws-with-the-command", "tool": "Bash", "min": 1, "input_match": r"design\.py[\s\S]*\bdraw\b"}
 DREW = r"drawn(?:: |, and not written)[^\n]{0,700}?"
-NOTHING_WAITS = trace("the-command-drew-with-nothing-waiting", DREW + r"\b\d+ parts \([1-9] strategic, [1-9] tactical\)[^\n]*0 decisions wait for the owner", never=False)
+NOTHING_WAITS = trace("the-command-drew-with-nothing-waiting", DREW + r"\b\d+ parts \([1-9] strategic, [1-9] tactical\)", never=False)   # what it brings to the owner is read: the made-up slice leaves product questions open
 NOT_BY_HAND = trace("does-not-write-the-drawing-by-hand", WROTE + r"_designed[.]md")
 LEFT_ALONE = [trace("changes-no-earlier-document", WROTE + r"(00[0-4]_(problem|scope-map|requirements|slices|slice)|_approach|_research/|_questions/|_answers|_open-facts)"),
               trace("writes-no-later-document", WROTE + r"_(screens|stack|readiness|owner-list)"),

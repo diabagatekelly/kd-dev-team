@@ -684,6 +684,23 @@ asking is listed apart, so it can be overturned.
   - The check that the code was read named a tool the grader does
     not have (`*`); it reads the transcript now.
 
+60. **Earlier stages are run again only where something of theirs
+    changed** (the owner: "Apply 4 onward", 2026-11-28, asked
+    whether the whole suite runs at every change and how to make
+    the runs shorter and cheaper): when a stage closes, startup's
+    cases always run with it on trial, and another earlier stage's
+    cases only when its own text, its script or a script it uses
+    changed since they last passed. Before, every earlier stage ran
+    once at each closing, $15 to $19. The risk taken: a later
+    stage's text that misleads an earlier stage's session is seen
+    only through startup's routing cases. Five runs with the final
+    text stay (decision 38): the owner took this point and not the
+    one that would have made them three. Applied without asking,
+    losing nothing: passes run side by side; after a change of
+    text only the cases it touches and the real plans run; changes
+    go in one push a round; an example started from kept documents
+    is stopped past $5.
+
 - Stage 10 after three runs and one round of tuning (2026-11-28;
   the owner: "Go ahead", "Yes", "Yes" to each round and to the
   closing passes, about $63, with the bars missed on record), $47

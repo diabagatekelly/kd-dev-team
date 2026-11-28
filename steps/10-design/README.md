@@ -258,6 +258,58 @@ The last three stages ended a quarter over what was first agreed;
 the total is said again before it passes $160, and before any pass
 over about $15.
 
+## What the runs showed (2026-11-28, $108 of about $125 first thought, $160 first said)
+
+Raw runs and the counts, with the key, are in the audit repository
+under `10-design/`. The final text is 270 lines.
+
+- **The cases, five runs with the final text:** Sonnet 67 of 70,
+  Haiku 55 of 70; bare, once, 4 of 14 on each. Nine of the eighteen
+  misses are one check: a session brought the owner one decision
+  the made-up slice leaves open (what a renewal becomes when its
+  payment is lost, or after 24 hours with no reply), none of them a
+  technical choice but one on Haiku. That check now reads only that
+  the design was drawn. Real, on Sonnet: once the lock the user
+  proposed was written into the answers as their decision and no
+  design made; once a need for email was put behind a boundary and
+  not sent back. On Haiku: the project's fault is located and not
+  decided (4 of 5), and a skip taken at the first word (1 of 5).
+- **The two real plans, three runs each, items of the key held:**
+  9, 7, 9 of twelve and 5, 3, 4 of eight (kad's own designs: 1 and
+  1); none absent. Before the one round of tuning: 6, 2, 6 and 4,
+  4, 4. The bar is missed twice: one run of six does not say when
+  the one key is made (every item about two things at once, in
+  every run), and on the second plan fewer than half of the other
+  items are held (4, 2, 3 of 7). Part of the first plan's gain is
+  the text naming the cases the key holds: it was written after
+  seeing which were missed.
+- **The nine concerns of a lock and a close:** seven or eight
+  answered in every run, most by there being no claim file at all.
+  A fault of the system while the hold is taken is in none.
+- **Brought to the owner:** none to two a run, each theirs but one
+  (a consequence the design could have drawn itself). Before the
+  text said so, two runs of three deleted a disconnected
+  institution's stored rows without asking; after, two of three
+  ask and one does not say. Rows replaced after a refused position
+  are still replaced without asking.
+- **Sent back:** none to five lines a run, nearly all read as real
+  (states a person is shown and research lacks; two answers that
+  cannot both hold).
+- **The three runs of a plan do not agree on how copies are kept
+  apart** (a port held; a lock the system releases), though each
+  walks its own through every order.
+- **The examples, from their kept answers:** three drew a design
+  ($1.46 to $2.14): one sends a real gap back to the approach, the
+  one with code reads it and says what is put right and what is
+  left, with three decisions on deleting data. The second never
+  reached the design: its user repeated earlier answers at the
+  tests of open facts and the session went back to the
+  requirements ($8.89); its brief has a line for that now, and the
+  driver stops a run from kept documents past $5.
+- **Every earlier stage once with the design on trial:** 125 of
+  130; five single misses in research, the answers and the tests
+  of open facts, none of them about the design.
+
 ## Owed, and not in this proposal
 
 - **No example takes a provider through stages 6 to 10.** A fifth

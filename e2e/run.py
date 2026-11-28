@@ -473,7 +473,7 @@ def stale(kept, plugin):
     return sorted(name for name, mark in then.items() if now.get(name) != mark)
 
 
-def run(example, out, plugin, model, sorter_model, max_turns, command=("claude",), through="requirements", start=None):
+def run(example, out, plugin, model, sorter_model, max_turns, command=("claude",), through="requirements", start=None, max_cost=None):
     brief = Brief((example / "brief.md").read_text(encoding="utf-8"))
     project, nowhere = out / "project", out / "nowhere"
     shutil.rmtree(out, ignore_errors=True)
@@ -523,6 +523,10 @@ def run(example, out, plugin, model, sorter_model, max_turns, command=("claude",
             sessions.append(session)
         turn = {"user": said, "session": reply}
         turns.append(turn)
+        # Met with the second example from its kept answers: a user who repeated old answers sent the session back to the requirements, $8.89.
+        if max_cost is not None and cost > max_cost:
+            ended = f"stopped: more than ${max_cost:g} was spent"
+            break
         if had_list:
             ended = "the list was shown and the user's answers taken"
             break
@@ -658,10 +662,12 @@ if __name__ == "__main__":
     parser.add_argument("--max-turns", type=int, default=30)
     parser.add_argument("--through", choices=("merge", "design", "open-facts", "answers", "security", "questions", "research", "approach", "slice", "requirements"), default="merge")
     parser.add_argument("--from", dest="start", choices=DOCUMENTS)
+    parser.add_argument("--max-cost", type=float, help="dollars after which the run is stopped (default: 5 with --from, none from the first message)")
     parser.add_argument("--keep", choices=DOCUMENTS)
     given = parser.parse_args()
     if given.keep:
         print(keep(given.out.resolve(), given.example.resolve(), given.keep, given.plugin.resolve()))
         raise SystemExit(0)
     print(json.dumps(run(given.example.resolve(), given.out.resolve(), given.plugin.resolve(), given.model,
-                         given.sorter_model, given.max_turns, through=given.through, start=given.start), indent=2))
+                         given.sorter_model, given.max_turns, through=given.through, start=given.start,
+                         max_cost=given.max_cost if given.max_cost is not None else (5.0 if given.start else None)), indent=2))

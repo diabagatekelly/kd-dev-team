@@ -597,6 +597,16 @@ class Run(unittest.TestCase):
             summary = run.run(self.example, self.folder / "out", self.folder / "plugin", "m", "s", 30, command=(sys.executable, str(fake)))
         self.assertEqual(summary["ended"], "stuck: 8 turns left no new document")
 
+    def test_a_run_is_stopped_once_more_than_its_ceiling_was_spent(self):
+        fake = self.folder / "fake.py"
+        fake.write_text(FAKE.replace("if n == 3:", "if n == 99:"))
+        (self.folder / "sorter.json").write_text('{"asked": ["today"], "uncovered": 0, "asks": true}')
+        from unittest import mock
+        real_ask = run.ask
+        with mock.patch.object(run, "ask", lambda *given, **more: (lambda got: (got[0], got[1], 2.0))(real_ask(*given, **more))):
+            summary = run.run(self.example, self.folder / "out", self.folder / "plugin", "m", "s", 30, command=(sys.executable, str(fake)), max_cost=5.0)
+        self.assertEqual((summary["ended"], summary["session_turns"]), ("stopped: more than $5 was spent", 2))   # the sorter's call is paid for too
+
     def test_the_questions_never_drawn_end_the_run_as_stuck(self):
         summary, _ = self.through(fake=self.QUESTIONS.replace("if n == 10:", "if n == 98:"), brief=self.SPOKEN, through="questions")
         self.assertEqual((summary["ended"], summary["questions"]), ("stuck: the user had only the same thing to say", []))
