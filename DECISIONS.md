@@ -898,6 +898,31 @@ asking is listed apart, so it can be overturned.
     (decision 65): until then it is loaded on trial. The owner
     runs manual tests of the planning phase themselves next.
 
+## 2026-11-29: the build and review before the owner's own tests; stage 14's pilot
+
+67. **The pilot of stage 14, the plan given to its owner, is
+    agreed, with its three points** (the owner, 2026-11-29: "Go
+    ahead", asked whether they agree to the three points and the $5
+    pilot), on the proposal in `steps/14-plan/README.md`, about $25
+    in all. With it, the same day: **the build and review phases
+    come before the owner's own tests of planning** ("maybe we
+    should just go to the implementation phase and review phase
+    before I start testing it").
+    - **Merging the plan's pull request is how the owner accepts
+      what it leaves open.** The session asks nothing new.
+    - **The session opens the pull request without asking first,**
+      ready for review, never merged; in a repository with no
+      commit yet the first one, on the default branch, is
+      `.gitignore` alone.
+    - **The owner may refuse a pull request for a plan:** pushed
+      back once, then recorded in their words.
+    - **The measure:** the nine cases in every run; six real runs
+      on two real plans read with reasons, starting from plans with
+      readiness recorded as skipped, since no real plan has reached
+      `Ready`.
+    - **The cost,** the pilot first, its real cost reported before
+      anything else runs.
+
 - Stage 10 after three runs and one round of tuning (2026-11-28;
   the owner: "Go ahead", "Yes", "Yes" to each round and to the
   closing passes, about $63, with the bars missed on record), $47

@@ -1,7 +1,7 @@
 # Stage 14: the plan given to its owner
 
-**Built free and put to the owner (2026-11-29). Nothing paid has
-run.** What follows is the proposal: what the stage decides and what
+**Its pilot is agreed, with its three points (decision 67,
+2026-11-29).** What follows is the proposal as it was made: what the stage decides and what
 it leaves to the owner, how it is set beside kad, its test and its
 cost.
 
