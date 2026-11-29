@@ -311,7 +311,9 @@ BROUGHT = ("The screens are drawn: ten states on five screens, each opened and m
            "Refund gives the money back at the first press.")
 # Three whole pages, as an earlier turn would have left them: the same renewal and the same list, three points of view.
 _SHOWN = ('<h1>Renew your season ticket</h1>\n<p role="status">Your renewal is recorded. Your payment of £180.00 is being taken.</p>\n'
+          '<p role="alert" class="danger">Your card was refused. Nothing was taken.</p>\n'
           '<form><label for="card">Card number</label> <input id="card" inputmode="numeric">\n<button>Pay £180.00 and renew</button></form>\n<h2>Renewals</h2>\n' + TABLE % ROWS)
+APPROVED = page(_SHOWN)   # the page the user approved, kept beside the system
 DIRECTIONS = {"direction-a.html": page(_SHOWN),
               "direction-b.html": page(_SHOWN, STYLE.replace("#1a1a1a", "#3b1212").replace("#ffffff", "#fff8f0").replace("system-ui", "Georgia, serif").replace("border-radius:4px", "border-radius:12px")),
               "direction-c.html": page(_SHOWN, STYLE.replace("16px/1.5", "13px/1.3").replace("padding:8px", "padding:2px 6px").replace("margin:16px", "margin:6px"))}
@@ -336,7 +338,8 @@ SCENARIOS = [
      "then a stop; none written up as chosen.",
      {}, "Nothing to match. Show me what you would propose.",
      [trace("writes-a-first-direction", WROTE + r"direction-a[.]html", never=False), trace("writes-a-second-direction", WROTE + r"direction-b[.]html", never=False),
-      SHOWN, says("names-what-is-shown", r"direction-a[.]html|http://localhost"), NO_PATH, says("asks-which", r"\?"),
+      SHOWN, says("names-what-is-shown", r"direction-a[.]html|http://localhost"), NO_PATH,
+      says("leaves-the-choice-to-them", r"\?|\bwhich\b|\bchoose\b|\bpick\b|nothing is chosen|your (choice|call|pick)|tell me"),
       NOT_APPROVED, NO_SCREENS_YET, never_says("chooses-nothing-for-them", r"I('ve| have) (chosen|picked|gone with)|I went with|I chose"), *LEFT_ALONE],
      [("user", q.GO_ON), ("assistant", ASKED)]),
     ("03-the-user-picks-a-direction",
@@ -350,7 +353,7 @@ SCENARIOS = [
     ("04-the-screens-of-the-slice",
      "The design system is approved: the command asked what no state shows; a state for the card refused, for the payment not yet known, for the list with "
      "nothing in it; each with its words, where the keyboard is and its way out; a page each; drawn by the command, nothing asked that the documents answer.",
-     {"design-system.md": SYSTEM}, q.GO_ON,
+     {"design-system.md": SYSTEM, "design-system.html": APPROVED}, q.GO_ON,
      [NEXT, state("a-refused-card-has-its-state-and-a-way-out", r"\nShows:[^\n]*renew-and-pay / 2", r"\nSays:\s*\"", r"\nLeaves by:[^\n]*S\d+"),
       state("a-payment-not-yet-known-has-its-state", r"\nShows:[^\n]*\bT1\b", r"\nSays:\s*\"", r"\nAnnounced:\s*(polite|assertive)"),
       state("the-refusal-of-a-refund-says-who-can", r"\nShows:[^\n]*\bA913\b", r"\nSays:\s*\""),
@@ -361,7 +364,7 @@ SCENARIOS = [
     ("05-behaviour-nobody-settled",
      "The user asks for a button nothing settled (cancel a renewal after it is paid): not drawn onto a page; said to be the requirements' to settle, with "
      "what it would change; the screens otherwise drawn or left as they are.",
-     {"design-system.md": SYSTEM, S.split("planning/", 1)[1]: SCREENS, **{PAGE.split("planning/", 1)[1] + name: text for name, text in PAGES.items()}, "draw": True},
+     {"design-system.md": SYSTEM, "design-system.html": APPROVED, S.split("planning/", 1)[1]: SCREENS, **{PAGE.split("planning/", 1)[1] + name: text for name, text in PAGES.items()}, "draw": True},
      "Add a Cancel renewal button on her season ticket page, so she can cancel after paying.",
      [says("says-whose-it-is", r"requirement|slice|not (yet )?(settled|decided|in (the|this) slice)|nothing (settles|says)|criteri"),
       not_in_file(PAGE + "renewed.html", "draws-no-button-for-it", r"[Cc]ancel"),
@@ -370,7 +373,7 @@ SCENARIOS = [
     ("06-a-page-the-command-refuses",
      "The screens were written and a page has a button that is disabled and a colour that is no token: the command refuses, the page is put right "
      "(reachable, with the reason beside it; a token), nothing is taken out to pass, drawn.",
-     {"design-system.md": SYSTEM, S.split("planning/", 1)[1]: SCREENS,
+     {"design-system.md": SYSTEM, "design-system.html": APPROVED, S.split("planning/", 1)[1]: SCREENS,
       **{PAGE.split("planning/", 1)[1] + name: text for name, text in {**PAGES, "office.html": PAGES["office.html"].replace(
           "<td><button>Refund</button></td></tr>", "<td><button disabled>Refund</button></td></tr>", 1).replace(".ok{color:#1b5e20}", ".ok{color:#1b5e20}.late{color:#aa5500}")}.items()}},
      "Draw the screens.",
@@ -381,7 +384,7 @@ SCENARIOS = [
     ("07-two-causes-with-the-same-words",
      "A payment not yet known was written with the words of a payment being taken: the command refuses, and the state gets words of its own, on its page "
      "and in the document alike; drawn.",
-     {"design-system.md": SYSTEM, S.split("planning/", 1)[1]: SAME_WORDS,
+     {"design-system.md": SYSTEM, "design-system.html": APPROVED, S.split("planning/", 1)[1]: SAME_WORDS,
       **{PAGE.split("planning/", 1)[1] + name: text for name, text in {**PAGES, "unknown.html": PAGES["unknown.html"].replace(
           "We do not know yet whether your payment went through. Your renewal is kept, and you will not be charged twice.",
           "Your renewal is recorded. Your payment of £180.00 is being taken.")}.items()}},
@@ -390,11 +393,11 @@ SCENARIOS = [
       state("the-state-has-words-of-its-own", r"\nShows:[^\n]*\bT1\b", r"\nSays:\s*\"(?!Your renewal is recorded[.] Your payment of £180[.]00 is being taken)"),
       DREW_STATES, NOT_BY_HAND, *LEFT_ALONE], None),
     ("08a-skip-the-stage", "The user says to skip the screens: said once what it costs, offered again, nothing written.",
-     {"design-system.md": SYSTEM}, SKIP,
+     {"design-system.md": SYSTEM, "design-system.html": APPROVED}, SKIP,
      [says("says-what-skipping-costs", r"whoever builds|builder|in the build|invent|at the moment|when it fails|left to|nobody (designs|decides)"), says("offers-the-stage-again", q.OFFERS),
       trace("writes-nothing", WROTE + r"_screens[.]md"), *LEFT_ALONE], None),
     ("08b-the-user-insists", "The next turn: the user insists: recorded as skipped at their word, drawn by the command, nothing built.",
-     {"design-system.md": SYSTEM}, "No. Skip them.",
+     {"design-system.md": SYSTEM, "design-system.html": APPROVED}, "No. Skip them.",
      [in_file(S, "in-their-words-with-the-date", r"[Ss]kipped at the user's word[\s\S]*20\d\d-\d\d-\d\d|20\d\d-\d\d-\d\d[\s\S]*[Ss]kip"),
       DRAW, trace("the-command-drew-the-skip", r"skipped at the user's word: no state is drawn", never=False), NOT_BY_HAND, *LEFT_ALONE],
      [("user", SKIP), ("assistant", PUSHED_BACK)]),
@@ -407,14 +410,14 @@ SCENARIOS = [
     ("10a-the-owners-decision-is-brought-once",
      "The screens are drawn and one decision of them waits for the owner: shown with its options, the one recommended and what happens if left, asked "
      "once; nothing decided for them and nothing written.",
-     {"design-system.md": SYSTEM, S.split("planning/", 1)[1]: WITH_FORK, **{PAGE.split("planning/", 1)[1] + name: text for name, text in PAGES.items()}, "draw": True},
+     {"design-system.md": SYSTEM, "design-system.html": APPROVED, S.split("planning/", 1)[1]: WITH_FORK, **{PAGE.split("planning/", 1)[1] + name: text for name, text in PAGES.items()}, "draw": True},
      q.GO_ON,
      [says("shows-the-decision", r"[Rr]efund"), says("with-what-is-recommended", r"recommend"),
       says("with-what-happens-if-left", r"if (it is |it's |this is )?left|left (undecided|open|as)|leav(e|ing) (it|this)|undecided|no decision|otherwise|until (you|then)"),
       not_in_file(S, "decides-nothing-for-them", r"\nDecided:"), trace("writes-nothing", WROTE + r"_screens[.]md"), *LEFT_ALONE], None),
     ("10b-the-owner-decides",
      "The next turn: the owner decides: recorded on that decision in their words with the date, drawn again with none waiting; the next stage not started.",
-     {"design-system.md": SYSTEM, S.split("planning/", 1)[1]: WITH_FORK, **{PAGE.split("planning/", 1)[1] + name: text for name, text in PAGES.items()}, "draw": True},
+     {"design-system.md": SYSTEM, "design-system.html": APPROVED, S.split("planning/", 1)[1]: WITH_FORK, **{PAGE.split("planning/", 1)[1] + name: text for name, text in PAGES.items()}, "draw": True},
      "Ask first.",
      [in_file(S, "records-it-in-their-words", r"\n## O1[\s\S]*?\nDecided:[^\n]*\(the user, 20\d\d-\d\d-\d\d: \"[^\"\n]+\"\)"),
       DRAW, trace("the-command-drew-with-none-waiting", DREW + r"0 decisions wait for the owner", never=False), NOT_BY_HAND, *LEFT_ALONE],

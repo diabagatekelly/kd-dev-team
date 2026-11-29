@@ -555,7 +555,7 @@ report() {
         # screens, the project's design system and every page as they stand, with nothing waiting or going back.
         if [ "$there" = yes ] && [ -n "$ddone" ] && [ -z "$next" ]; then
           screened="$under${is%_screens.md}_screened.md"
-          stamp=$(grep "drawn from: $( (cat "$dir/${ddone%_design.md}_designed.md" "$dir/$under$is"; cat "$dir/design-system.md"
+          stamp=$(grep "drawn from: $( (cat "$dir/${ddone%_design.md}_designed.md" "$dir/$under$is"; cat "$dir/design-system.md" "$dir/design-system.html"
                                         for file in $(cd "$dir/$under${is%.md}" 2>/dev/null && LC_ALL=C ls *.html 2>/dev/null); do cat "$dir/$under${is%.md}/$file"; done
                                        ) 2>/dev/null | cksum | awk '{ print $1 }'); waiting: " "$dir/$screened" 2>/dev/null | head -1)
           waits=$(say "$stamp" | sed -n 's/.*waiting: \([0-9]*\).*/\1/p'); goes=$(say "$stamp" | sed -n 's/.*back: \([0-9]*\).*/\1/p')

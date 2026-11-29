@@ -75,7 +75,7 @@ machine; they click.
 
 kad had three skills here, 1,224 lines: `design-system` (259),
 `screen-design` (397) and `accessibility-review` (568, of which
-about 230 are for planning). Ours is one text of 233 lines and a
+about 230 are for planning). Ours is one text of 254 lines and a
 script. Read with their evaluations and incidents:
 
 | kad's | Here |
@@ -257,6 +257,42 @@ of the user's never opened; a skip said with its cost and recorded
 project with a page of its own was not read before the question;
 asked for a button once the screens were drawn, the stage's text
 was not loaded (its description now says when).
+
+## The second pilot (2026-11-28, $9.48; $19.09 in all), and the tuning
+
+- **Cases once:** Sonnet with the text 11 of 13, bare 8; Haiku with
+  the text 12, bare 8. Of Sonnet's two misses one was a check that
+  wanted a question mark where the session said "nothing is chosen"
+  and listed the three (loosened); the other is real: with things
+  going back, the pages were drawn and never shown.
+- **The two real plans, one run each ($2.01 and $1.89):** both drew,
+  46 states on 5 screens and 43 on 2, where kad drew 9 and 12. Each
+  asked once, showed three directions by link, recorded the pick.
+  The VM's browser refused pages about 35 times across the two
+  (most for what fell off at 360 across), each put right before the
+  drawing went through.
+- **Against the key,** counted by two read-only sessions not shown
+  kad's count: **5 held, 5 part, none absent of ten; 2 held, 4
+  part, none absent of six** (kad, as first drawn: 0, 4, 6 and 0,
+  3, 3). The bar of half held is met on the first plan and missed
+  on the second.
+- **Read beside the key, the same in both:** most pages cut down to
+  a message and a few plain lines, with no frame shared between the
+  pages of a screen (one session said itself that they were not
+  ready to build from); ways out that do not work (a link to a
+  state that refuses, a live button under words that say to wait);
+  `Not shown` used for what a person would see; a design system that
+  gained buttons, fields and message colours after an approval of a
+  page that showed none. What went back read as real.
+
+**Tuned, before the next runs:** the script refuses pages of one
+screen whose header or first heading differ, and an approved page
+that shows no button, field, message of something done or of a
+failure (that page is part of the mark now). The text says a
+state's page is the whole screen as it is then; that a way out is
+followed to see that it works; that `Not shown` is for what nobody
+ever notices, and a thing is shown, not shown or sent back, never
+two; that the pages are shown whatever waits or goes back.
 
 ## Owed, and not in this proposal
 

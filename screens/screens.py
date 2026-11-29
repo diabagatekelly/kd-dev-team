@@ -112,7 +112,8 @@ def system(planning):
                          if cells and not set("".join(cells)) <= set("-: ")][1:]
     tokens = {cells[0].strip("` "): cells[1].strip("` ") for cells in rows("tokens") if len(cells) >= 2}
     pairs = [(cells[0].strip("` "), cells[1].strip("` "), cells[2].strip("` ").lower()) for cells in rows("pairs") if len(cells) >= 3]
-    return {"path": path, "bytes": path.read_bytes(), "head": head, "sections": sections, "tokens": tokens, "pairs": pairs}
+    page = path.with_suffix(".html")
+    return {"path": path, "bytes": path.read_bytes() + (page.read_bytes() if page.is_file() else b""), "head": head, "sections": sections, "tokens": tokens, "pairs": pairs}
 
 
 def rgb(value):
@@ -166,6 +167,16 @@ def system_problems(found_system):
             found.append(f"{text} on {on} is {ratio(rgb(tokens[text]), rgb(tokens[on])):.2f} to 1, under the {USES[use]:g} to 1 that {use} needs: change a colour, never the need")
     if len([line for line in found_system["sections"].get("patterns", []) if re.match(r"[-*]\s*\S+.*:\s*\S", line)]) < 3:
         found.append("`## Patterns` says how the things every screen is made of are made of the tokens (`- button: ...`), three or more, each with its states")
+    shown = found_system["path"].with_suffix(".html")
+    if not shown.is_file():
+        found.append(f"`{shown.name}` beside the system is the page the user approves: the direction applied to this product's own things")
+    else:
+        page = Page(shown.read_text(encoding="utf-8", errors="replace"))
+        lacks = [what for what, there in (("a button", page.buttons), ("a field with its label", page.controls), ("a message of something done (`role=\"status\"`)", "status" in page.roles),
+                                          ("a message of a failure (`role=\"alert\"`)", "alert" in page.roles)) if not there]
+        if lacks:
+            found.append(f"`{shown.name}`, the page the user approves, shows no {', no '.join(lacks)}: what they have not seen they have not approved, "
+                         "and every screen is made of these. Add them, show the page again, and ask")
     if not head.get("Approved"):
         found.append("the direction is the user's: show it to them (the page beside the system, opened in their own browser), ask once, and record "
                      '`Approved: <what> (the user, YYYY-MM-DD: "their words")`')
@@ -183,6 +194,7 @@ class Page(html.parser.HTMLParser):
         self.lang = self.viewport = self.title = False
         self.headings, self.styles, self.words, self.outside, self.unnamed, self.pictures, self.disabled, self.order, self.dressed = [], [], [], [], [], [], [], [], []
         self.controls, self.labels_for, self.live, self.growing = [], set(), [], []
+        self.first, self.header, self.buttons, self.roles = None, None, 0, set()
         self._stack, self._skip = [], 0
         self.feed(text)
         self.close()
@@ -246,6 +258,14 @@ class Page(html.parser.HTMLParser):
                 self.unnamed.append("a link" if entry["tag"] == "a" else "a button")
             if entry["tag"] == "title" and said:
                 self.title = True
+            if entry["tag"] == "h1" and self.first is None:
+                self.first = said
+            if entry["tag"] == "header" and self.header is None:
+                self.header = said
+            if entry["tag"] == "button" or (entry["tag"] == "a" and "button" in entry["given"].get("class", "")):
+                self.buttons += 1
+            if entry["given"].get("role"):
+                self.roles.add(entry["given"]["role"])
             if entry.get("grows"):
                 self.growing.append(entry["rows"])
             if entry["tag"] == tag:
@@ -556,6 +576,15 @@ def problems(read_, command=None):
             say(f"it says exactly what {said_by[key]['name']} says and shows something else: the person cannot tell the two apart. Each cause has its own words")
         said_by.setdefault(key, block)
     for screen, these in by_screen.items():
+        for what, of in (("first heading (`<h1>`)", lambda page: page.first), ("`<header>`", lambda page: page.header)):
+            said = {}
+            for block, page in these:
+                said.setdefault(" ".join((of(page) or "").split()), []).append(block["name"])
+            if len(said) > 1:
+                most = max(said, key=lambda words: len(said[words]))
+                others = [name for words, names in said.items() if words != most for name in names]
+                found.append(f"the screen '{screen}' has not one {what} on all its pages ({', '.join(others[:6])} differ from the rest): a state is the whole screen as it is "
+                             "then, its frame the same and only what changed changed. A state that is another place is another `Screen:`")
         grows = [(block, max(page.growing)) for block, page in these if page.growing]
         if grows and max(rows for _block, rows in grows) < MANY:
             found.append(f"the screen '{screen}' shows what can grow (a table, a list) and no page of it has {MANY} rows or more: draw it full, where it breaks")

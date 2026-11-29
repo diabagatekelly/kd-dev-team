@@ -668,6 +668,7 @@ class Stage(unittest.TestCase):
         screens = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(screens)
         folder = self.screened(drawn=False, pages=("b.html", "A.html", "a-2.html"))
+        (folder.parent / "design-system.html").write_text("<h1>The page the user approved</h1>\n", encoding="utf-8", newline="\n")
         (folder / "011_screened.md").write_text(f"<!-- drawn from: {screens.load(folder)['mark']}; waiting: 0; back: 0 -->\n", encoding="utf-8")
         self.assertIn("- next stage by the documents: stack and repository (", self.report())
 

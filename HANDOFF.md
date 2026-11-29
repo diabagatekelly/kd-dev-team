@@ -40,7 +40,7 @@ since.
   serves the plan's pages for the user's own browser.
   `startup/machine.sh create` publishes one local port for the VM
   (`door` for a VM made before).
-- The text `steps/11-screens/eval/screens-skill.md` (233 lines);
+- The text `steps/11-screens/eval/screens-skill.md` (254 lines);
   thirteen cases (`eval/make_cases.py bare|text`).
 - The stage script counts the screens by their drawing's mark (the
   design's drawing, the screens, `design-system.md`, every page).

@@ -60,6 +60,8 @@ def page(body, style="body{color:#1a1a1a;background:#ffffff}", head='<meta name=
 
 
 ROWS = "".join(f"<tr><td>Renewal {n}</td><td>paid</td></tr>" for n in range(20))
+APPROVED = page('<h1>Season tickets</h1><p role="status">Your renewal is recorded.</p><p role="alert">Your card was refused.</p>'
+                '<form><label for="card">Card number</label><input id="card"><button>Pay and renew</button></form>')
 PAGES = {
     "renew.html": page('<h1>Renew your season ticket</h1><form><label for="card">Card number</label><input id="card"><button>Pay and renew</button></form>'),
     "recorded.html": page('<h1>Your renewal</h1><p role="status">Your renewal is recorded.</p><a href="#">Back to your tickets</a>'),
@@ -145,10 +147,10 @@ class Slice(fixture.Slice):
         self.addCleanup(lambda: os.environ.pop("KD_BROWSER") if before is None else os.environ.__setitem__("KD_BROWSER", before))
         code, said = self.run_("draw", DESIGN)
         assert code == 0, said
-        self.lay({"design-system.md": SYSTEM, "slice-001/011_screens.md": SCREENS, **{f"slice-001/011_screens/{name}": text for name, text in PAGES.items()}})
+        self.lay({"design-system.md": SYSTEM, "design-system.html": APPROVED, "slice-001/011_screens.md": SCREENS, **{f"slice-001/011_screens/{name}": text for name, text in PAGES.items()}})
 
     def ask(self, command="draw", **files):
-        self.lay({(name if "/" in name or name == "design-system.md" else f"slice-001/011_screens/{name}"): text for name, text in files.items()})
+        self.lay({(name if "/" in name or name.startswith("design-system.") else f"slice-001/011_screens/{name}"): text for name, text in files.items()})
         said = io.StringIO()
         code = screens.main([command, str(self.folder)], said)
         return code, said.getvalue()
@@ -280,6 +282,16 @@ class State(Slice):
 
     def test_announced_is_one_of_three(self):
         self.refused("Announced is `polite`", **self.screens("Announced: polite\nFocus: the row refunded", "Announced: yes\nFocus: the row refunded"))
+
+    def test_the_pages_of_one_screen_share_their_first_heading_and_their_header(self):
+        # The pilot: 29 of 37 pages of one screen were a message and a few plain lines, with no header.
+        self.refused("the screen 'renewals' has not one first heading (`<h1>`) on all its pages (S6 differ",
+                     **{"refunded.html": PAGES["refunded.html"].replace("<h1>Renewals</h1>", "<h1>Refunded</h1>")})
+        with_header = {name: PAGES[name].replace("<h1>Renewals</h1>", "<header>Playhouse office</header><h1>Renewals</h1>") for name in ("office.html", "office-empty.html")}
+        self.refused("has not one `<header>` on all its pages (S6 differ", **with_header)
+        with_header["refunded.html"] = PAGES["refunded.html"].replace("<h1>Renewals</h1>", "<header>Playhouse office</header><h1>Renewals</h1>")
+        code, said = self.ask(**with_header)
+        self.assertEqual(code, 0, said)
 
     def test_one_page_is_one_state(self):
         self.refused("its page is S4's too", **self.screens("Mockup: office-empty.html", "Mockup: office.html"))
@@ -426,6 +438,18 @@ class TheSystem(Slice):
     def test_the_direction_is_the_users_to_approve(self):
         self.refused("the direction is the user's", **self.system('Approved: the ledger direction (the user, 2026-11-28: "yes, that one")\n', ""))
         self.refused("Approved ends with who said it", **self.system('(the user, 2026-11-28: "yes, that one")', "by me"))
+
+    def test_the_page_the_user_approves_shows_what_every_screen_is_made_of(self):
+        # The pilot: a direction approved on a page with no button, field or message, all added after.
+        (self.planning / "design-system.html").unlink()
+        self.refused("`design-system.html` beside the system is the page the user approves")
+        self.refused("shows no a message of a failure", **{"design-system.html": APPROVED.replace('<p role="alert">Your card was refused.</p>', "")})
+        self.refused("shows no a button, no a field with its label", **{"design-system.html": page('<h1>x</h1><p role="status">a</p><p role="alert">b</p>')})
+
+    def test_the_approved_page_changed_after_the_drawing_makes_it_stale(self):
+        self.ask()
+        self.lay({"design-system.html": APPROVED.replace("Season tickets", "Tickets")})
+        self.assertIn("stale", screens.state(self.folder))
 
     def test_a_pair_under_the_contrast_it_needs_is_refused(self):
         files = self.system("| colour-danger | #b00020 | a failure |", "| colour-danger | #b00020 | a failure |\n| colour-muted | #999999 | a note |")

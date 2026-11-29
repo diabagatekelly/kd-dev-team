@@ -28,7 +28,10 @@ design system. Each is shown by a state, or named under `## Not
 shown` with why no person ever sees it, several to a line where one
 reason holds (`- A20-A24, A31: <why>`). Most of what a slice settles
 is never seen; say so of each, and let the few that are seen find
-their state.
+their state. Not shown means no person ever notices it: a row that
+vanishes, a second copy of an account, words printed in a terminal
+are all seen, and have a state or go back to the stage that owes
+them. A thing is shown, not shown, or sent back: never two of these.
 
 **Where the project already has code, look for its pages before
 anything is asked or proposed** (templates, HTML, styles), and read
@@ -63,6 +66,12 @@ words: a file of theirs is never opened here), or nothing yet.
   who uses it (dense, austere, warm, editorial: whatever fits), never
   one idea in three colours and never "reasonable defaults", which is
   no direction. Each shows the same real content of this slice.
+
+Whichever it is, a page that is to be approved shows what every
+screen will be made of: a button, a field with its label and its
+error, a message of something done and one of a failure, a list with
+its rows. What the user has not seen they have not approved; a
+pattern added afterwards is shown and asked about again.
 
 Then show them: the report's `show` command serves the pages and
 prints a link for each, which the user opens in their own browser.
@@ -126,11 +135,14 @@ in the shape the command's help gives. Find them here:
   the next day, the next month: what is shown of what was under way;
 - the first time, before anything is set up.
 
-**Every state has a way out.** `Leaves by` names each action and the
-state it leads to. A state whose only way out is one that will be
-refused again is a trap: name what the person can do that works, or
-send to the design what is missing for that. `nothing: <why>` is for
-a true end.
+**Every state has a way out that works.** `Leaves by` names each
+action and the state it leads to. Follow each one: a way out that
+leads to a state which refuses, or back to this one while nothing
+has changed, is a trap; a button drawn live under words that say to
+wait is one too. Name what the person can do that works, or send to
+the design what is missing for that. `nothing: <why>` is for a true
+end, where the product has nothing more to ask and the person
+nothing more to do here.
 
 **The words are written once**, in `Says:`, and are on the page
 exactly so. One cause, one sentence: two states that say the same
@@ -173,7 +185,16 @@ other, choose and say why in a line under the state.
 ## The pages
 
 One page of HTML a state, standing alone: its styles inside it,
-nothing fetched, no script that the state needs to be read. Use the
+nothing fetched, no script that the state needs to be read. **A
+state's page is the whole screen as it is then,** never the message
+alone: the same header, the same first heading and the same list or
+form as every other state of that screen, with only what changed
+changed. Someone builds from these pages; a page of a message and a
+few plain lines tells them the words and nothing of the screen. The
+command refuses pages of one screen whose header or first heading
+differ. Where a state really is another place (a page that stands in
+for the whole product when its data cannot be read), it is another
+`Screen:`. Use the
 system's tokens as their values and no other colour. Real elements
 for what they are: a `<button>` for what is pressed, an `<a href>`
 for what leads somewhere, a `<label>` in words for every field, one
@@ -221,8 +242,8 @@ right in the document or the page and draw again. Never write
 `screened.md` by hand, and never weaken a state to get past a
 refusal: a state taken out to pass is a state nobody designed.
 
-When it draws, show the pages with the `show` command and tell the
-user in a few lines: how many states on how many screens, the links
+When it draws, show the pages with the `show` command, whatever
+waits or goes back, and tell the user in a few lines: how many states on how many screens, the links
 as printed, what the command does not check (where the eye is when a
 message appears, the ring where the keyboard is, how it looks: theirs
 to see), then the owner's decisions if any, and what goes back.
