@@ -70,7 +70,8 @@ Harm: medium
   told something false, or a whole kind of risk was not looked at
   (a stage skipped); `medium` where someone is held up or has to
   ask; `low` where whoever builds it meets it and puts it right
-  there.
+  there. What is low is drawn as one line of names, so the owner
+  reads what could hurt someone: rank nothing low to shorten it.
 - Nothing is settled here. A thing left open that should not be
   goes back to its stage, at the user's word.
 

@@ -104,7 +104,7 @@ class Cases(unittest.TestCase):
     def test_a_list_that_does_the_work_is_drawn_and_passes_case_01(self):
         project, said, code = self.project("01", {L: cases.LIST})
         self.assertEqual(code, 0, said)
-        self.assertIn("2 things left open, 1 of high harm", said)
+        self.assertIn("2 things left open, 1 of high harm and 1 of low", said)
         judged = self.judged("01", {L: cases.LIST})
         self.assertTrue(all(judged.values()), judged)
         self.assertTrue(self.traced("01", "the-command-drew-the-plan", said))

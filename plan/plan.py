@@ -248,9 +248,15 @@ def drawing(read_):
     if path:
         lines += ["## What is built", "", *path, ""]
     lines += [f"## Left open, by harm ({len(things)})", ""]
+    # A real plan leaves twenty or more things open (the two read before the pilot: 23 and 26), most of them met and put right by whoever builds it:
+    # those of low harm are one line of names, so that what the owner must read stays what could hurt someone.
+    low = [name for name, _text in things if name in blocks and harm(blocks[name]) == "low"]
     for name, text in sorted(things, key=rank):
         block = blocks.get(name, {"fields": {}})
-        lines.append(f"- **{harm(block) or 'not said'}**: {text} If left: {one(block, 'Left') or 'not said'}")
+        if name not in low:
+            lines.append(f"- **{harm(block) or 'not said'}**: {text} If left: {one(block, 'Left') or 'not said'}")
+    if low:
+        lines.append(f"- **low** ({len(low)}): {', '.join(low)}: each with what happens if it is left, in `{read_['document'].name}`")
     lines += [] if things else ["Nothing."]
     chosen = listed(read_["answered"], "Chosen without asking; the owner can overturn any of these")
     picks = picked(read_)
@@ -269,7 +275,7 @@ def drawing(read_):
                 f"- and {len(added)} from the answers, each under the criterion it belongs to: `{read_['readiness']['facts']['answered'].name}`"]
     lines += ["", *body]
     high = sum(1 for name, _text in things if name in blocks and harm(blocks[name]) == "high")
-    said = (f"the plan of {title(read_)}: {len(own) + len(added)} criteria; {len(things)} things left open, {high} of high harm; {len(decided(read_))} decided by the owner; "
+    said = (f"the plan of {title(read_)}: {len(own) + len(added)} criteria; {len(things)} things left open, {high} of high harm and {len(low)} of low; {len(decided(read_))} decided by the owner; "
             f"{len(chosen)} answers, {len(earned)} decisions and {len(picks)} picks chosen without asking"
             + ("; no pull request, at the user's word" if read_["skipped"] else "; its pull request is opened from this drawing by the open command, never by hand"))
     return "\n".join(lines) + "\n", said

@@ -157,7 +157,7 @@ class Drawn(Slice):
         code, said = self.go()
         self.assertEqual(code, 0, said)
         self.assertIn("014_plan.md: the plan of Slice 1: Renew a season ticket and pay for it: ", said)
-        self.assertIn("1 things left open, 0 of high harm", said)
+        self.assertIn("1 things left open, 0 of high harm and 0 of low", said)
         self.assertIn("its pull request is opened from this drawing by the open command, never by hand", said)
         text = self.plan()
         self.assertTrue(text.startswith("# Plan: Slice 1: Renew a season ticket and pay for it\n\n<!-- drawn from: "), text[:120])
@@ -182,10 +182,12 @@ class Drawn(Slice):
             code, said = self.go("draw", STORY + "\n## L1\nLeft: the office asks twice.\nHarm: low\n\n## L2\nLeft: an install may take another version.\nHarm: medium\n"
                                  "\n## L3\nLeft: nobody looked at the slice as someone who means harm would.\nHarm: high\n")
         self.assertEqual(code, 0, said)
-        self.assertIn("3 things left open, 1 of high harm", said)
+        self.assertIn("3 things left open, 1 of high harm and 1 of low", said)
         text = self.plan()
         self.assertLess(text.index("- **high**: skipped at the user's word: security"), text.index("- **medium**: a version no page says"))
-        self.assertLess(text.index("- **medium**: a version no page says"), text.index("- **low**: an open fact"))
+        # What is of low harm is one line of names: a real plan leaves twenty or more things open, and the owner reads what could hurt someone.
+        self.assertLess(text.index("- **medium**: a version no page says"), text.index("- **low** (1): L1: each with what happens if it is left, in `014_owner-list.md`"))
+        self.assertNotIn("the office asks twice", text)
 
     def test_the_state_follows_the_list_and_the_drawing(self):
         self.assertEqual(self.go("state", None)[1].strip(), "none")

@@ -202,7 +202,7 @@ def main(arm):
         if listed:
             lay({L.split("planning/", 1)[1]: listed})
             said = draw(plan)
-            assert "2 things left open, 1 of high harm" in said and "its pull request is opened from this drawing" in said, (name, said)
+            assert "2 things left open, 1 of high harm and 1 of low" in said and "its pull request is opened from this drawing" in said, (name, said)
         done = machine.run("report.sh")
         waits = STARTS.get(name[:2], WAITS + ")")
         assert done.returncode == 0 and "next stage by the documents: " + waits in done.stdout, (name, done.stdout)

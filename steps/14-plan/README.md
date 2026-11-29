@@ -161,6 +161,14 @@ anything else runs. No pass is over $15.
 
 ## Free, already
 
+- **The script alone on two real plans, before the pilot
+  (2026-11-29):** with readiness recorded as skipped, it finds 26
+  and 23 things left open (the made-up plan: 2), fifteen and sixteen
+  of them open facts the owner was already shown at stage 9. Too
+  many to read in a few minutes: the drawing now lists high and
+  medium harm in full and low harm as one line of names. Whether a
+  session ranks them truly is the pilot's question.
+
 - 38 unit tests of the script and the open command, 8 more of the
   stage script, 1 of the driver, 10 of the cases.
 - Earlier stages' cases built before and after: 34 of 34 reports of
