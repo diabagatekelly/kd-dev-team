@@ -39,7 +39,7 @@ it is the record; this page only says where things stand.
   session has run the text.** Its README holds the proposal (about
   $60, a pilot of $11 first) and five points of the owner's, the
   first being whether stage 14 is folded in (recommended: no).
-  Check `DECISIONS.md` for their answer before any launch.
+  Agreed: decision 65.
 - On trial it is loaded with
   `readiness=steps/13-readiness/eval/readiness-skill.md` (and the
   stack's, as above); `KD_TRIAL=stack,readiness` moves startup's
@@ -48,7 +48,10 @@ it is the record; this page only says where things stand.
   (six known faults in stage 12's six real runs, fixed before any
   run), and `in/`: `preflight.sh SHA`, `pilot13.sh`,
   `real13.sh NAME RUN ARM [TURNS]`.
-- **The full set is owed after stage 13's own test,** a separate
+- **Decision 65:** the pilot of stage 13 is agreed with its five
+  points, about $60 in all, a pilot of $11 first.
+- **The full set waits for stage 14** (the owner, decision 65): it
+  is run once for stages 12, 13 and 14 together. A separate
   proposal: adopting 12 and 13, startup's cases with both on trial,
   the screens' case 05, the stack's cases 04, 05 and 09 (their
   reports changed with readiness's commands), every earlier stage

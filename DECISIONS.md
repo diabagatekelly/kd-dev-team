@@ -856,6 +856,28 @@ asking is listed apart, so it can be overturned.
     - **The cost,** the pilot first, its real cost reported before
       anything else runs.
 
+65. **The pilot of stage 13, readiness, is agreed, with its five
+    points; the full set waits for stage 14** (the owner,
+    2026-11-29: "I'm fine, but then hold off on the full set until
+    we can run together 12, 13 and 14", asked whether they agree to
+    the five points and the $11 pilot), on the proposal in
+    `steps/13-readiness/README.md`, about $60 in all:
+    - **Stage 14 stays a stage of its own, after readiness.**
+    - **Readiness asks the owner nothing and sends back without
+      asking;** their one way past is the skip, in their words.
+    - **The way back is printed for the design, the screens and the
+      stack as for readiness.**
+    - **The measure:** seeded faults caught in every run of the
+      cases; a private key of six known faults in stage 12's six
+      real runs, fixed before any run; no false alarm in more than
+      one real run of eleven; one real plan from `Not ready` back
+      to `Ready`.
+    - **The cost,** the pilot first, its real cost reported before
+      anything else runs.
+    - **The full set is run once, for stages 12, 13 and 14
+      together,** after stage 14 is built and tested on its own:
+      not after stage 13, as first proposed.
+
 - Stage 10 after three runs and one round of tuning (2026-11-28;
   the owner: "Go ahead", "Yes", "Yes" to each round and to the
   closing passes, about $63, with the bars missed on record), $47

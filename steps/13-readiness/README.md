@@ -1,7 +1,8 @@
 # Stage 13: readiness
 
-**Proposed (2026-11-29). Built free; nothing paid has run, and no
-session has run the text.** What follows is one proposal: what the
+**Its pilot is agreed, with its five points (decision 65,
+2026-11-29); the full set waits until stages 12, 13 and 14 can be
+run together.** What follows is the proposal as it was made: what the
 stage decides and what it leaves to the owner, how it is set beside
 kad, its test and its cost.
 
@@ -280,9 +281,10 @@ Run on this machine, no session (2026-11-29):
   something back (unit tests only); the examples are owed to the
   full set.
 
-## After this stage's own test: the full set
+## The full set: after stage 14, for 12, 13 and 14 together
 
-A separate proposal with its own cost, not asked now: adopting
+At the owner's word (decision 65), not after this stage. A separate
+proposal with its own cost: adopting
 stage 12 and this one (`make_plugin.SKILLS`, `regress.STAGES`,
 startup's case, which with both on trial already ends at the
 owner's list); startup's cases with both on trial; the screens'
