@@ -561,6 +561,17 @@ class Run(unittest.TestCase):
         # Not at turn 20, where the stack is drawn, nor at 21, where the plan is drawn not ready: the way back is taken.
         self.assertEqual((summary["ended"], summary["session_turns"]), ("the plan was drawn ready, with nothing going back", 23))
 
+    # Carried on to the plan given to its owner (stage 14): the list written the turn after the plan is drawn ready, its drawing the turn after that.
+    PLAN = READINESS.replace('    if n == 99:\n', '    if n == 24:\n'
+        '        pathlib.Path("plans/slice-002/014_owner-list.md").write_text("# The plan\\n")\n'
+        '    if n == 25:\n'
+        '        pathlib.Path("plans/slice-002/014_plan.md").write_text("# Plan: a slice\\n\\n<!-- drawn from: 9; left: 2 -->\\n")\n'
+        '    if n == 99:\n')
+
+    def test_carried_through_the_plan_it_goes_past_readiness_and_ends_once_the_pull_requests_text_is_drawn(self):
+        summary, _ = self.through(fake=self.PLAN, brief=self.SPOKEN, through="plan", turns=34)
+        self.assertEqual((summary["ended"], summary["session_turns"]), ("the plan was drawn for its owner: the text of its pull request", 25))
+
     def test_a_plan_left_not_ready_with_nothing_drawn_again_is_stuck(self):
         fake = self.READINESS.replace('"<!-- drawn from: 8; back: 0 -->', '"<!-- drawn from: 8; back: 1 -->')
         summary, _ = self.through(fake=fake, brief=self.SPOKEN, through="readiness", turns=40)

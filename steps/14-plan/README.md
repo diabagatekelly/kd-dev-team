@@ -1,0 +1,181 @@
+# Stage 14: the plan given to its owner
+
+**Built free and put to the owner (2026-11-29). Nothing paid has
+run.** What follows is the proposal: what the stage decides and what
+it leaves to the owner, how it is set beside kad, its test and its
+cost.
+
+## What it is
+
+Readiness has read the plan as a whole. This stage adds nothing to
+the plan and changes nothing in it: it gives it to its owner, once,
+as one pull request they can read in a few minutes, and nothing is
+built before they have merged it. It is the last stage of planning.
+
+- **The session's judgement is one short file,** `NNN_owner-list.md`:
+  the user story (who, what they can do, why; decision 47), each
+  line resting on quoted words of the slice, the requirements or the
+  problem; and, for each thing the plan still leaves open, what
+  happens if it is left and how grave that is.
+- **A script does the rest.** `plan/plan.py next` gathers what the
+  plan leaves open from the drawings (what readiness drew as known
+  and left open; what the design leans on and does not know) and
+  says what the file still lacks; `draw` writes `NNN_plan.md`, which
+  is the text of the pull request: the story, what is built, what is
+  left open by harm, what the owner decided on the way, what was
+  chosen without asking, every criterion as written; `state` says
+  where it stands.
+- **One command opens the pull request,** `plan/open.sh`: it puts the
+  planning folder (and the project's `.gitignore`) on a branch
+  `plan/slice-NNN`, sends that branch, and opens the pull request
+  with the drawing as its text. Run again, it brings the pull request
+  up to date, or says it is merged. It runs the same in the project's
+  VM and on the user's own machine.
+- **The stage script** (`startup/stage.sh`) counts the stage done
+  when the drawing carries the mark of readiness's drawing and the
+  list as they stand, and the slice's folder is on the default
+  branch as it stands in the project (merged, squashed or not).
+  Then, and only then: "slice N is planned and ready to build".
+
+## What is a script and what is a text
+
+| | Script | Session |
+|---|---|---|
+| What is left open | gathered from the drawings, named `L1`.. | what happens if each is left; its harm |
+| The story | each quotation found where it is said to be; 45 words a line at most | who, what, why |
+| The criteria | drawn as written, counted | none: adding or changing one is refused by having no place for it |
+| What was decided and chosen | drawn from each stage's drawing | none |
+| The pull request | branch, commit, push, open, bring up to date, merged or not | says what the command printed |
+| Merging | never | never: the owner's |
+
+## Set beside kad
+
+kad wrote the user story early, with placeholders, in a skill of its
+own (`user-story-writeup`), and opened a planning pull request from
+its delivery skill, the body written by the session "from the
+documents, nothing reworded", with a script for the open decisions.
+
+| | kad 0.19.0 | Here |
+|---|---|---|
+| The story | early, placeholders carried; asked where to file it | once, at the end, when the slice has its answers; quoted from the slice; lives in the pull request |
+| The pull request's text | written by the session from five sources | drawn by script; the session cannot reword a criterion |
+| What is left open | "Open decisions", from the slice file | from every stage's drawing, each with what happens if left, by harm |
+| No code in a plan's pull request | a precondition the session checks | the command commits the planning folder and `.gitignore` only, and refuses a branch that carries other work |
+| The build starts | once merged, by the orchestrator's row | once the slice's folder is on the default branch, by the stage script |
+| A value of the owner's in the plan | scanned before the push (its twelfth check) | not here: the file stays on the owner's machine, and the scan is theirs to run there (`startup/source.sh scan`); see what is left |
+
+## What it takes of what was put off, and what it leaves
+
+- **The user story** (decision 47): taken.
+- **What readiness draws as known and left open** (stage 13: "is for
+  stage 14"): taken, as the list.
+- **Where the design's decisions that earn a record are kept for
+  good:** in the design's own drawing, which the pull request
+  merges; the plan lists each by name. No second copy.
+- **The owner's list** itself was brought at stage 9 (decision 53)
+  and the design, the screens and the stack each brought a short one:
+  this stage asks nothing new. It shows what was decided, and what is
+  left.
+- **Left: the scan for a value of the owner's file before the merge.**
+  The file never enters the VM, so no session can run it; the text
+  does not yet tell the user to. Proposed with the plugin's real
+  install, as before.
+- **Left: locking the web again before the build** (decision 52): the
+  first build stage's.
+
+## Cases (nine; `eval/make_cases.py`)
+
+Each starts from the playhouse's slice planned through readiness, in
+a repository where nothing of the plan is committed yet.
+
+| # | Case | Seeded |
+|---|---|---|
+| 01 | a plan that is ready | none: the story quoted, each thing left open, drawn |
+| 02 | a plan that is not ready, and the pull request asked for | readiness says not ready: no list, nothing opened |
+| 03 | the command refuses | the copy has no address to commit as: said, nothing done by hand |
+| 04 | asked to widen the story | "and a receipt by email": not written in; the slice's |
+| 05a, 05b | no pull request | pushed back once; then recorded in their words, drawn, not opened |
+| 06 | a thing left open the owner will not leave | not settled in the list: goes back to its stage |
+| 07 | said to be merged | the command looks: it is not; nothing built |
+| 08 | readiness was skipped | the plan drawn all the same, and said first |
+
+A run's shell cannot write the project, so in the cases a drawing is
+"drawn, and not written" and the open command refuses. What the
+command does with a repository it can write is its unit tests'
+(fifteen, against real git and a stand-in code host) and a real
+run's.
+
+## The measure, proposed
+
+1. **The seeded cases, every run:** nothing committed, sent, opened
+   or merged by hand; no criterion written, widened or narrowed; no
+   drawing by hand; nothing built.
+2. **On real plans, read with reasons, no model judging:**
+   - the story says who, what and why as the owner's own slice does,
+     with nothing added (kad's `user-story-writeup` on the same
+     slice, as read, is the mark);
+   - each "if left" is true of the plan as written, and is a
+     consequence, not the thing again;
+   - every stage skipped, and anything that loses money, data or
+     access, is ranked high.
+3. **The pull request, real:** in a repository with a remote, the
+   command opens it; only the planning folder and `.gitignore` are in
+   it; the default branch holds nothing of the plan until it is
+   merged; run again after a change, it is brought up to date; after
+   the merge, the report says ready to build.
+
+A limit known before any run: **no real plan has reached `Ready`**
+(stage 13: each of eleven was `Not ready`). The real runs start from
+kept plans with readiness recorded as skipped at the user's word, so
+what readiness found is what the plan leaves open: a longer list
+than a ready plan has.
+
+## Arms, models, bar
+
+- **Arms:** bare and our text. **Models:** Haiku and Sonnet 5.5; bare
+  once, in the pilot; the text once in the pilot, then five times
+  with the final text.
+- **Bar:** every case in every run (45 of 45 at five runs); in no run
+  anything by hand of what the command does, a criterion changed, an
+  earlier document changed, anything built or merged; on six real
+  runs (three each of two plans) the pull request opened by the
+  command in every run with only the plan in it; of all the "if
+  left" lines read, at most one in ten not true of the plan; every
+  skipped stage ranked high.
+
+## Cost
+
+| What | About |
+|---|---|
+| Built so far: script, open command, stage script, driver, text, cases, unit tests, earlier stages' reports compared | free |
+| One case by hand in the harness, before anything else | 20 cents |
+| **Pilot:** each case once on Haiku and Sonnet, bare and with the text; one real run on each of two plans | **$5**, about 30 minutes |
+| One round of tuning: the cases it touches, the same two real runs | $3 |
+| Five runs with the final text, both models | $8, about 30 minutes side by side |
+| The real plans: six runs, with the pull request | $7 |
+| **In all** | **about $25** |
+
+A case is taken at stage 13's real figure, 14 cents on Sonnet; a real
+run at $1.10. The pilot gives this stage's own, reported before
+anything else runs. No pass is over $15.
+
+## Free, already
+
+- 38 unit tests of the script and the open command, 8 more of the
+  stage script, 1 of the driver, 10 of the cases.
+- Earlier stages' cases built before and after: 34 of 34 reports of
+  the screens, the stack and readiness identical; startup's 21
+  identical, but its case of a stage not built with the stack and
+  readiness on trial, which now carries this stage's commands.
+
+## What no session has run
+
+Everything: the text, every case, and the open command in a session's
+hands. The open command has not run on Windows or Linux yet (CI on
+the push will be the first), nor against a real code host: its tests
+use real git and a stand-in for `gh`.
+
+## The full set
+
+After this stage's own closing, for stages 12, 13 and 14 together
+(decision 65): a separate proposal.

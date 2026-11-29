@@ -111,6 +111,11 @@ class Stage(unittest.TestCase):
         self.assertIn("- next stage by the documents: the owner's list (", self.report())
         self.assertRegex("the owner's list", named)
         self.assertNotRegex("readiness", named)
+        # With the plan given to its owner on trial too it is the build: every planning stage has its text.
+        named = self.not_built("stack,readiness,plan")
+        self.assertIn("- next stage by the documents: none, slice 1 is planned and ready to build", self.report())
+        self.assertRegex("ready to build", named)
+        self.assertNotRegex("the owner's list", named)
 
     def test_a_project_never_seen_has_no_planning_folder(self):
         out = self.report()
@@ -752,6 +757,75 @@ class Stage(unittest.TestCase):
         self.readied(drawn=False)
         self.assertIn("- next stage by the documents: readiness (its document: planning/slice-001/013_readiness.md, written in, and not yet drawn", self.report())
 
+    def committed(self):
+        """Everything in the project committed on its default branch, as a merged pull request leaves it."""
+        if not (self.machine.project / ".git").exists():
+            self.machine.git("init", "-q")
+            self.machine.git("symbolic-ref", "HEAD", "refs/heads/main")
+        self.machine.git("add", "-A")
+        self.machine.git("-c", "user.name=someone", "-c", "user.email=someone@example.org", "commit", "-q", "--allow-empty", "-m", "As it stands")
+
+    def plan_drawn(self, more="", drawn=True):
+        """The plan as its script leaves it: the mark is of readiness's drawing and the list."""
+        folder = self.readied()
+        (folder / "014_owner-list.md").write_text("# The plan of slice 1\n", encoding="utf-8", newline="\n")
+        if drawn:
+            mark = the_questions_script().cksum((folder / "013_ready.md").read_bytes() + (folder / "014_owner-list.md").read_bytes())
+            (folder / "014_plan.md").write_text(f"# Plan: Slice 1\n\n<!-- drawn from: {mark}; left: 2{more} -->\n", encoding="utf-8", newline="\n")
+        return folder
+
+    def test_after_readiness_the_plan_is_next_with_its_commands(self):
+        self.readied()
+        out = self.report()
+        self.assertIn("- next stage by the documents: the owner's list (its document: planning/slice-001/014_owner-list.md)", out)
+        self.assertIn('plan/plan.py" next planning/slice-001', out)
+        self.assertIn('plan/plan.py" draw planning/slice-001', out)
+        self.assertIn('plan/open.sh" planning/slice-001', out)
+        self.assertIn("nothing of the plan is changed from here", out)
+
+    def test_a_list_written_and_not_drawn_keeps_the_stage_next(self):
+        self.plan_drawn(drawn=False)
+        self.assertIn("- next stage by the documents: the owner's list (its document: planning/slice-001/014_owner-list.md, written in, and not yet drawn", self.report())
+
+    def test_a_plan_drawn_waits_for_its_pull_request_to_be_merged(self):
+        self.plan_drawn()
+        out = self.report()
+        self.assertIn("- next stage by the documents: the owner's list (its document: planning/slice-001/014_owner-list.md, drawn; its pull request is opened, brought up to date "
+                      "or found merged with the command below, never by hand, and nothing is built until its owner has merged it)", out)
+        self.assertNotIn("ready to build", out)
+        # Committed on a branch of its own, it is not merged yet.
+        self.committed()
+        self.machine.git("checkout", "-q", "-b", "plan/slice-001")
+        (self.machine.project / "planning/slice-001/014_note.md").write_text("More.\n", encoding="utf-8")
+        self.machine.git("add", "-A")
+        self.machine.git("-c", "user.name=someone", "-c", "user.email=someone@example.org", "commit", "-q", "-m", "More of the plan")
+        self.assertIn("drawn; its pull request is opened", self.report())
+
+    def test_a_plan_on_the_default_branch_as_it_stands_is_merged_and_the_slice_ready_to_build(self):
+        self.plan_drawn()
+        self.committed()
+        out = self.report()
+        self.assertIn("the owner's list (slice-001/014_owner-list.md)", out)
+        self.assertIn("- next stage by the documents: none, slice 1 is planned and ready to build", out)
+        self.assertNotIn('plan/open.sh"', out)
+
+    def test_a_plan_changed_after_its_merge_is_drawn_and_merged_again(self):
+        folder = self.plan_drawn()
+        self.committed()
+        (folder / "014_owner-list.md").write_text("# The plan of slice 1\n\nChanged.\n", encoding="utf-8", newline="\n")
+        self.assertIn("the owner's list (its document: planning/slice-001/014_owner-list.md, to draw again: readiness, or the list, changed after slice-001/014_plan.md was drawn)",
+                      self.report())
+
+    def test_a_plan_with_no_pull_request_at_the_users_word_is_ready_to_build(self):
+        self.plan_drawn(more="; no pull request")
+        self.assertIn("- next stage by the documents: none, slice 1 is planned and ready to build", self.report())
+
+    def test_readiness_to_draw_again_comes_before_the_plan(self):
+        folder = self.plan_drawn()
+        self.committed()
+        (folder / "013_readiness.md").write_text("# Readiness\n\nChanged.\n", encoding="utf-8", newline="\n")
+        self.assertIn("- next stage by the documents: readiness (its document: planning/slice-001/013_readiness.md, to draw again", self.report())
+
     def test_readiness_drawn_with_nothing_going_back_is_done_and_the_owners_list_is_next(self):
         self.readied()
         out = self.report()
@@ -1004,6 +1078,12 @@ class Stage(unittest.TestCase):
         mark = the_questions_script().cksum(b"".join(path.read_bytes() for path in [at / "questions.md", *(next(at.parent.glob(f"*_{name}.md")) for name in (
             "answered", "tested", "designed", "screened", "stacked")), readiness]))
         readiness.with_name(readiness.name.replace("_readiness", "_ready")).write_text(f"<!-- drawn from: {mark}; back: 0 -->\n", encoding="utf-8")
+        # And the plan drawn from readiness's drawing and the list, its pull request merged: the slice's folder is on the default branch as it stands.
+        listed = next(at.parent.glob("*_owner-list.md"))
+        mark = the_questions_script().cksum(next(at.parent.glob("*_ready.md")).read_bytes() + listed.read_bytes())
+        listed.with_name(listed.name.replace("_owner-list", "_plan")).write_text(f"# Plan: Slice 1\n\n<!-- drawn from: {mark}; left: 0 -->\n", encoding="utf-8")
+        self.assertIn("- next stage by the documents: the owner's list (", self.report())
+        self.committed()
         out = self.report()
         self.assertIn("- every planning document of slice 1 exists", out)
         self.assertIn("- next stage by the documents: none, slice 1 is planned and ready to build", out)

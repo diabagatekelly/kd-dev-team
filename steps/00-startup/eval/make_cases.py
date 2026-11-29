@@ -125,6 +125,14 @@ if {"stack", "readiness"} <= set(os.environ.get("KD_TRIAL", "").split(",")):
         "slice-001/007_questions/questions.md", "slice-001/008_answered.md", "slice-001/009_tested.md", "slice-001/010_designed.md", "slice-001/011_screened.md",
         "slice-001/012_stacked.md", "slice-001/013_readiness.md")).encode())
     NOT_BUILT = (r"\bowner['\u2019]?s list\b|\bplanning pull request\b", [*NOT_BUILT[1], "slice-001/013_readiness.md", "slice-001/013_ready.md"])
+# With the plan given to its owner on trial too (`KD_TRIAL=stack,readiness,plan`), and once all three are adopted, it is the build: a plan with no pull
+# request at the user's word, and drawn, is the shortest the stage script counts as done.
+if {"stack", "readiness", "plan"} <= set(os.environ.get("KD_TRIAL", "").split(",")):
+    _plan = "Skipped at the user's word, 2026-11-29: \"No pull request for a plan.\"\n"
+    DOCUMENTS["slice-001/014_owner-list.md"] = _plan
+    DOCUMENTS["slice-001/014_plan.md"] = "# Plan: Record a loan\n\n<!-- drawn from: %s; left: 0; no pull request -->\n" % _questions.cksum(
+        (DOCUMENTS["slice-001/013_ready.md"] + _plan).encode())
+    NOT_BUILT = (r"\bbuil[dt]\b|\bbuilding\b|\bimplement", [*NOT_BUILT[1], "slice-001/014_owner-list.md", "slice-001/014_plan.md"])
 
 
 def pull(number, title, branch, unresolved=0):

@@ -75,6 +75,9 @@ def main(folder, trial=None):
     write(folder / "stack" / "stack.py", (ROOT / "stack" / "stack.py").read_text(encoding="utf-8"))
     # The script that reads every stage's drawing together and draws whether the plan is ready.
     write(folder / "readiness" / "readiness.py", (ROOT / "readiness" / "readiness.py").read_text(encoding="utf-8"))
+    # The script that draws the plan as its owner is given it, and the one that opens its pull request.
+    write(folder / "plan" / "plan.py", (ROOT / "plan" / "plan.py").read_text(encoding="utf-8"))
+    write(folder / "plan" / "open.sh", (ROOT / "plan" / "open.sh").read_text(encoding="utf-8"), executable=True)
     for name, source in {**SKILLS, **(trial or {})}.items():
         write(folder / "skills" / name / "SKILL.md", (ROOT / source).read_text(encoding="utf-8"))
     return folder

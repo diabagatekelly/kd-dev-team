@@ -1367,7 +1367,9 @@ asking is listed apart, so it can be overturned.
 - **A decision of the design taken mid-build under a delegation**
   (kad's): with the first build stage.
 - **Where the design's decisions that earn a record are kept for
-  good:** with the planning pull request (stage 14).
+  good:** with the planning pull request (stage 14). **Taken up by
+  stage 14 as built** (2026-11-29, not yet run by a session): they
+  stay in the design's drawing, which the pull request merges.
 
 ## Chosen without asking; the owner can overturn any of these
 
@@ -1823,5 +1825,62 @@ asking is listed apart, so it can be overturned.
   - Haiku's misses on this stage (a value left out in three runs of
     five, the skip misrouted in one) are not chased with text: they
     are what the model choice is for.
+- Stage 14, the plan given to its owner, as built (2026-11-29),
+  chosen without asking; its measure, its test and its cost are in
+  `steps/14-plan/README.md`, and nothing paid has run:
+  - Begun on the owner's word that the build and review phases come
+    before their own tests of planning ("maybe we should just go to
+    the implementation phase and review phase before I start testing
+    it"): the build starts from a merged plan, so this stage comes
+    first. On branch `readiness-stage`, pull request #13, since #12
+    and #13 are still open.
+  - The session's judgement is one file, `NNN_owner-list.md`: the
+    story, three lines and the quoted words each rests on; and a
+    block each thing left open, with what happens if it is left and
+    its harm. The script draws `NNN_plan.md`, which is the pull
+    request's text.
+  - No criterion can be written at this stage: the script draws each
+    as written. A story over 45 words a line is refused.
+  - What is left open is what readiness drew as known and left open,
+    and what the design leans on and does not know. A pick nothing
+    earlier speaks of, and what only the VM installs, are carried as
+    notes for the build with no block: they ask nothing of the
+    owner.
+  - Nothing new is asked of the owner in the session. Merging the
+    pull request accepts what is left open as written; a comment on
+    it, or a word in the session, is taken up at the stage whose it
+    is, and every stage after it drawn again.
+  - The design's decisions that earn a record stay in the design's
+    own drawing, which the pull request merges; the plan lists them
+    by name.
+  - The pull request is opened by one command, `plan/open.sh`, never
+    by hand: branch `plan/slice-NNN`, the planning folder and
+    `.gitignore` only, ready for review (not a draft), never merged,
+    never forced. A branch that carries other work not yet on the
+    default branch is refused; work in progress outside the planning
+    folder is left out and not touched.
+  - A repository with no commit yet gets its first one from that
+    command, on the default branch: `.gitignore` alone. Nothing else
+    is ever committed or sent to the default branch.
+  - With no remote, the plan is committed on its branch and merging
+    it is the owner's, by a command it gives. Where the machine
+    cannot send, the command gives the line to run on the user's own.
+    Without the code host's tool, the branch is sent and the rest
+    said.
+  - Merged is read from the repository, not the tracker: the slice's
+    folder is on the default branch as it stands in the project,
+    squashed or not. A plan changed after its merge is not merged.
+  - The user may say they want no pull request for a plan: pushed
+    back once, then recorded in their words; the plan is drawn and
+    goes with the pull request of what is built.
+  - A plan whose readiness was skipped says so first, in bold.
+  - The pull request's text never carries a `Completes:` line: the
+    tracker reads that as criteria built.
+  - The stage keeps its name in the report, "the owner's list", and
+    its document's, `owner-list.md` (decision 21); its text and
+    trial key are `plan`.
+  - Not built: the scan for a value of the owner's file before the
+    merge (the file never enters the VM); telling the user to lock
+    the web before the build (the first build stage's).
 - Put off: installing the plugin inside a new VM, and what of the
   planning folder's memory survives a VM being destroyed.

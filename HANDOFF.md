@@ -1,4 +1,4 @@
-# Handoff (2026-11-29, stage 13 holds; stage 12 tested on its own; the full set waits for stage 14)
+# Handoff (2026-11-29, stage 14 built free and put to the owner; stage 13 holds; stage 12 tested on its own)
 
 For the session that takes the work on. Read `DECISIONS.md` first:
 it is the record; this page only says where things stand.
@@ -58,8 +58,19 @@ it is the record; this page only says where things stand.
   record; its text joins `make_plugin.SKILLS` and its cases
   `regress.STAGES` with the full set, and until then it is loaded
   on trial. Its README has each count and what no session has run.
-- **The owner runs manual tests of the planning phase themselves
-  next.** Stage 14 is not begun.
+- **The owner's order changed (2026-11-29):** the build and review
+  phases come before their own tests of planning. Neither phase is
+  designed yet: `design/planning-phase.md` ends at stage 14.
+- **Stage 14, the plan given to its owner, is built free and put to
+  the owner** on the same branch and pull request (#13): the script
+  `plan/plan.py`, the command that opens the pull request
+  `plan/open.sh`, the text `steps/14-plan/eval/plan-skill.md`, nine
+  cases, and the stage script's last stage. Its README is the
+  proposal: about $25, a pilot of $5 first. **Nothing paid has run
+  and no session has run any of it.** On trial it is loaded with
+  `plan=steps/14-plan/eval/plan-skill.md` (and the stack's and
+  readiness's); `KD_TRIAL=stack,readiness,plan` moves startup's case
+  to the build; `e2e/run.py --through plan`.
 - **The full set waits for stage 14** (the owner, decision 65): it
   is run once for stages 12, 13 and 14 together. A separate
   proposal: adopting 12 and 13, startup's cases with both on trial,

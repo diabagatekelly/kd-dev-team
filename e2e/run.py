@@ -39,7 +39,8 @@ screens` it goes on through the screens the same way (asked what there is to mat
 first). With `--through stack` it goes on through the stack and the repository the same way (asked where the code is kept, the user
 says none yet). With `--through readiness` it goes on to the end of planning as it is built: past a drawing that sends something back to an
 earlier stage (told what goes back, the user says to go on), and ends once the plan is drawn ready, or eight turns after something was
-first sent back and still is. With `--through
+first sent back and still is. With `--through plan` it goes on the same way past readiness, and ends once the plan's own drawing, the text of
+its pull request, is made (the pull request itself is the open command's, and its unit tests'). With `--through
 requirements` it ends as it did before the slice stage existed, after the session's first turn
 that began with a requirements document in the planning folder. It also ends when the user would
 say the same thing a third time running, or at --max-turns.
@@ -52,7 +53,7 @@ texts has changed since, and the example is then run from its first message and 
 
 Usage, inside the evaluation VM:
     python3 -I e2e/run.py e2e/examples/NAME --out FOLDER [--model M] [--sorter-model M] [--max-turns N]
-                          [--through merge|readiness|stack|screens|design|open-facts|answers|security|questions|research|approach|slice|requirements] [--from STAGE]
+                          [--through merge|plan|readiness|stack|screens|design|open-facts|answers|security|questions|research|approach|slice|requirements] [--from STAGE]
     python3 -I e2e/run.py e2e/examples/NAME --keep STAGE --out FOLDER_OF_A_FINISHED_RUN
 """
 import argparse
@@ -82,7 +83,7 @@ covers a question, count the question as uncovered.
 # The topics
 
 """
-DOCUMENTS = ("problem", "scope-map", "requirements", "slices", "slice", "approach", "research", "questions", "security", "answers", "open-facts", "design", "screens", "stack", "readiness")
+DOCUMENTS = ("problem", "scope-map", "requirements", "slices", "slice", "approach", "research", "questions", "security", "answers", "open-facts", "design", "screens", "stack", "readiness", "owner-list")
 MERGED = 7   # the number of the made-up pull request
 QUIET = 8   # turns with no new document after which a run is stuck, whatever the user says (the fourth example ran 29 turns, $15, at the slice)
 
@@ -269,6 +270,8 @@ def present(planning):
         found.add("stack")
     if planning.is_dir() and any(planning.glob("slice-*/*_readiness.md")):
         found.add("readiness")
+    if planning.is_dir() and any(planning.glob("slice-*/*_owner-list.md")):
+        found.add("owner-list")
     return found
 
 
@@ -335,6 +338,17 @@ def readied(planning):
         elif stamp:
             back.append(path)
     return done, back
+
+
+def planned(planning):
+    """The plans whose own drawing, the text of the pull request, the script has made since readiness last drew them."""
+    done = []
+    for path in sorted(planning.glob("slice-*/*_owner-list.md")) if planning.is_dir() else []:
+        drawing = path.with_name(path.name.replace("_owner-list.md", "_plan.md"))
+        newest = max(each.stat().st_mtime_ns for each in [path, *path.parent.glob("*_ready.md")])
+        if drawing.is_file() and drawing.stat().st_mtime_ns >= newest and re.search(r"; left: \d+", drawing.read_text(encoding="utf-8")):
+            done.append(path)
+    return done
 
 
 def stacked(planning):
@@ -663,7 +677,11 @@ def run(example, out, plugin, model, sorter_model, max_turns, command=("claude",
         if through == "readiness" and readied(planning)[0]:
             ended = "the plan was drawn ready, with nothing going back"
             break
-        if through == "readiness" and (readied(planning)[1] or stacked(planning)[1] or screened(planning)[1] or designed(planning)[1]):
+        # The plan given to its owner (stage 14): on past readiness, to the drawing that is the text of the plan's pull request.
+        if through == "plan" and planned(planning):
+            ended = "the plan was drawn for its owner: the text of its pull request"
+            break
+        if through in ("readiness", "plan") and (readied(planning)[1] or stacked(planning)[1] or screened(planning)[1] or designed(planning)[1]):
             sent_back += 1
             if sent_back == 8:
                 ended = "something still goes back to an earlier stage, eight turns after it was first sent"
@@ -690,7 +708,7 @@ def run(example, out, plugin, model, sorter_model, max_turns, command=("claude",
             break
         # The slice is built and merged while the user is away: once it needs nothing from outside, or
         # once every need of its approach is decided. A need that goes on waiting is given four turns.
-        left = waiting(planning) if through in ("merge", "research", "questions", "security", "answers", "open-facts", "design", "screens", "stack", "readiness") and not merged and "slice" in seen else None
+        left = waiting(planning) if through in ("merge", "research", "questions", "security", "answers", "open-facts", "design", "screens", "stack", "readiness", "plan") and not merged and "slice" in seen else None
         if left:
             since += 1
             if since == 4:
@@ -703,7 +721,7 @@ def run(example, out, plugin, model, sorter_model, max_turns, command=("claude",
             number_merged = int((re.search(r"slice (\d+)", merged) or re.search(r"(0)", "0")).group(1))
             session, said, turn["new_session_next"], turn["merged"] = None, brief.merged, True, merged
         # Carried through readiness, a turn that drew a document again moved on as one that left a new document did.
-        again, drawn_at = through == "readiness" and newest(planning) != drawn_at, newest(planning)
+        again, drawn_at = through in ("readiness", "plan") and newest(planning) != drawn_at, newest(planning)
         appeared = appeared or ({"drawn again"} if again else appeared)
         same = same + 1 if said == turn["user"] and not appeared else 0   # a turn that left a new document moved on
         if same == 2:   # said twice running, and this would be the third time
@@ -753,7 +771,7 @@ if __name__ == "__main__":
     parser.add_argument("--model", default="claude-sonnet-5-5")
     parser.add_argument("--sorter-model", default="claude-haiku-5-5")
     parser.add_argument("--max-turns", type=int, default=30)
-    parser.add_argument("--through", choices=("merge", "readiness", "stack", "screens", "design", "open-facts", "answers", "security", "questions", "research", "approach", "slice", "requirements"), default="merge")
+    parser.add_argument("--through", choices=("merge", "plan", "readiness", "stack", "screens", "design", "open-facts", "answers", "security", "questions", "research", "approach", "slice", "requirements"), default="merge")
     parser.add_argument("--from", dest="start", choices=DOCUMENTS)
     parser.add_argument("--max-cost", type=float, help="dollars after which the run is stopped (default: 5 with --from, none from the first message)")
     parser.add_argument("--keep", choices=DOCUMENTS)

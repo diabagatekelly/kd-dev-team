@@ -36,6 +36,10 @@ SHOW="python3 \"$(cd "$(dirname "$0")" && pwd)/../screens/show.py\""
 STACK="python3 \"$(cd "$(dirname "$0")" && pwd)/../stack/stack.py\""
 # And the one that reads every stage's drawing together, says what does not hold across them, and draws whether the plan is ready.
 READY="python3 \"$(cd "$(dirname "$0")" && pwd)/../readiness/readiness.py\""
+# And the one that gathers what the plan leaves open, checks the story against the slice's own words, and draws the text of the plan's pull request.
+PLAN="python3 \"$(cd "$(dirname "$0")" && pwd)/../plan/plan.py\""
+# And the one that puts the plan on a branch of its own, sends it and opens its pull request, or says where that stands.
+OPENPLAN="sh \"$(cd "$(dirname "$0")" && pwd)/../plan/open.sh\""
 store="${CLAUDE_PLUGIN_DATA:-$HOME/.kd-dev-team}/planning-folders"
 
 inside() { case "$1" in /*|[A-Za-z]:*) say "$1" ;; *) say "$root/$1" ;; esac; }
@@ -105,6 +109,24 @@ END { close_block(); print "@tests " tests + 0; print "@waiting " waiting + 0 }'
 # its open points and what it says of our documents (lines "- O1" and "- S1"). A fact added afterwards changes none.
 drawn_from() {
   case "$1" in */states.md|states.md) cat "$1" ;; *) before_the_answers "$1" | grep -E '^[[:space:]]*[-*] [OS][0-9]+' | tr -d '\r' ;; esac   # grep on Windows drops the ends of its lines, elsewhere it keeps them
+}
+
+# Whether a folder is on the default branch as it stands here: the plan's pull request merged, squashed or not. The default branch is what
+# the remote says, else what the stack wrote ($2), else the usual names; the remote's copy of it where there is one.
+merged() {
+  ( cd "$1" 2>/dev/null || exit 1
+    [ -n "$(git rev-parse --show-prefix 2>/dev/null)" ] || exit 1
+    base=$(git symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null)
+    if [ -z "$base" ]; then
+      for each in "${2:-}" main master; do
+        [ -n "$each" ] || continue
+        for ref in "origin/$each" "$each"; do
+          if git rev-parse -q --verify "$ref^{commit}" >/dev/null 2>&1; then base=$ref; break 2; fi
+        done
+      done
+    fi
+    [ -n "$base" ] || exit 1
+    [ -z "$(git status --porcelain -- . 2>/dev/null)" ] && git diff --quiet "$base" -- . 2>/dev/null )
 }
 
 # What a drawing sends back to earlier stages: the lines under its "Goes back", as it wrote them.
@@ -356,7 +378,7 @@ report() {
     slice=${slice:-slice-001}
   fi
   found=""; missing=""; next=""; disorder=""; needs=""; approach=""; counted=""; skipped=""; research=""
-  rfolder=""; stale=""; qfolder=""; qstate=""; adone=""; odone=""; obrought=""; ddone=""; dbrought=""; sdone=""; sbrought=""; kdone=""; kbrought=""; sentby=""; sentin=""
+  rfolder=""; stale=""; qfolder=""; qstate=""; adone=""; odone=""; obrought=""; ddone=""; dbrought=""; sdone=""; sbrought=""; kdone=""; kbrought=""; sentby=""; sentin=""; rdone=""
   own=""; [ -z "$slice" ] || own=$(numbered "$dir/$slice" "slice.md")
   [ -z "$own" ] || needs=$(awk "$NEEDS" "$dir/$slice/$own")
   while IFS='|' read -r name document; do
@@ -632,7 +654,7 @@ report() {
                                        ) 2>/dev/null | cksum | awk '{ print $1 }'); back: " "$dir/$ready" 2>/dev/null | head -1)
           goes=$(say "$stamp" | sed -n 's/.*back: \([0-9]*\).*/\1/p')
           if [ "$goes" = 0 ]; then
-            found="${found:+$found, }$name ($under$is)"
+            found="${found:+$found, }$name ($under$is)"; rdone="$ready"
             continue
           fi
           missing="${missing:+$missing, }$name"
@@ -644,6 +666,32 @@ report() {
           else
             owes="written in, and not yet drawn: the picks not yet held against what was settled before them are still to hold"
           fi
+          next="$name (its document: $folder/$under$is, $owes)"
+          continue
+        elif [ "$there" = yes ]; then
+          missing="${missing:+$missing, }$name"
+          continue
+        fi ;;
+      "the owner's list")
+        # The plan, counted as readiness is: owner-list.md is the session's, and plan.md is drawn by script from it and from readiness's drawing. Done
+        # while that drawing carries the mark of both as they stand, and the slice's folder is on the default branch as it stands here (the plan's
+        # pull request merged) or the user wanted no pull request for it.
+        if [ "$there" = yes ] && [ -n "$rdone" ] && [ -z "$next" ]; then
+          plan="$under${is%_owner-list.md}_plan.md"
+          stamp=$(grep "drawn from: $(cat "$dir/$rdone" "$dir/$under$is" 2>/dev/null | cksum | awk '{ print $1 }'); left: " "$dir/$plan" 2>/dev/null | head -1)
+          if [ -n "$stamp" ]; then
+            case "$stamp" in *"no pull request"*) found="${found:+$found, }$name ($under$is)"; continue ;; esac
+            if merged "$dir/$slice" "$(sed -n 's/^[-* ]*Branch:[ 	]*`\{0,1\}\([A-Za-z0-9._/-]*\).*/\1/p' "$dir/$kdone" 2>/dev/null | head -1)"; then
+              found="${found:+$found, }$name ($under$is)"
+              continue
+            fi
+            owes="drawn; its pull request is opened, brought up to date or found merged with the command below, never by hand, and nothing is built until its owner has merged it"
+          elif [ -f "$dir/$plan" ]; then
+            owes="to draw again: readiness, or the list, changed after $plan was drawn"
+          else
+            owes="written in, and not yet drawn: the story, and what happens if each thing left open is left, are still to hold"
+          fi
+          missing="${missing:+$missing, }$name"
           next="$name (its document: $folder/$under$is, $owes)"
           continue
         elif [ "$there" = yes ]; then
@@ -792,6 +840,11 @@ STAGES
       say "- what does not hold across the plan, each with the stage whose it is, and what each pick of the stack is still to be held against: $READY next $folder/$slice"
       say "  the plan is checked as a whole and drawn by script, never written by hand: $READY draw $folder/$slice"
       say "  readiness changes no document of an earlier stage: what does not hold there goes back to its stage, by the drawing" ;;
+    "the owner's list"*)
+      say "- what the plan leaves open with no word yet on what happens if it is left, and what does not hold in the list as written: $PLAN next $folder/$slice"
+      say "  the plan is drawn by script, never written by hand, and its drawing is the text of its pull request: $PLAN draw $folder/$slice"
+      say "  the pull request is opened, brought up to date or found merged by one command, never by hand: $OPENPLAN $folder/$slice"
+      say "  nothing of the plan is changed from here: what the user wants changed is changed at the stage whose it is, and every stage after it drawn again" ;;
   esac
   if [ -n "$sentby" ]; then
     say "- sent back by $sentby ($folder/$sentin), each to the stage whose it is:"
