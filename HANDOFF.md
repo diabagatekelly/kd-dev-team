@@ -1,4 +1,4 @@
-# Handoff (2026-11-29, stage 12 tested on its own, put to the owner)
+# Handoff (2026-11-29, stage 13 built free and proposed; stage 12 tested on its own)
 
 For the session that takes the work on. Read `DECISIONS.md` first:
 it is the record; this page only says where things stand.
@@ -31,7 +31,29 @@ it is the record; this page only says where things stand.
   (`runs/`), and `in/`: `preflight.sh SHA`, `pilot12.sh`,
   `real12.sh NAME PLANNING ARM`, `closing12.sh`, the two starting
   plans.
-- After it: readiness (13) and the planning pull request (14).
+- **Stage 13, readiness, is built free and proposed** on branch
+  `readiness-stage` (from `stack-stage`: #12 was still open), draft
+  pull request #13: `readiness/readiness.py`, the text
+  `steps/13-readiness/eval/readiness-skill.md`, ten cases, and the
+  way back in `startup/stage.sh`. **Nothing paid has run and no
+  session has run the text.** Its README holds the proposal (about
+  $60, a pilot of $11 first) and five points of the owner's, the
+  first being whether stage 14 is folded in (recommended: no).
+  Check `DECISIONS.md` for their answer before any launch.
+- On trial it is loaded with
+  `readiness=steps/13-readiness/eval/readiness-skill.md` (and the
+  stack's, as above); `KD_TRIAL=stack,readiness` moves startup's
+  case to the owner's list; `e2e/run.py --through readiness`.
+- Private, in the audit repository under `13-readiness/`: the key
+  (six known faults in stage 12's six real runs, fixed before any
+  run), and `in/`: `preflight.sh SHA`, `pilot13.sh`,
+  `real13.sh NAME RUN ARM [TURNS]`.
+- **The full set is owed after stage 13's own test,** a separate
+  proposal: adopting 12 and 13, startup's cases with both on trial,
+  the screens' case 05, the stack's cases 04, 05 and 09 (their
+  reports changed with readiness's commands), every earlier stage
+  once, the examples through to the end.
+- After it: the owner's list and the planning pull request (14).
 - Research is in two passes (decision 54). While a project is
   planned its VM reads any website and sends to none (decision 52),
   but to a provider's test environment the user allows (decision

@@ -1169,6 +1169,72 @@ asking is listed apart, so it can be overturned.
     through the stack and every earlier stage once are owed to that
     full set.
 
+- Stage 13, readiness, as built (2026-11-29), chosen without
+  asking; its measure, its test, its cost and five points of the
+  owner's are in `steps/13-readiness/README.md`, and nothing paid
+  has run:
+  - Branched from `stack-stage`, not from main: pull request #12 was
+    still open when the stage was begun. Pull request #13 shows
+    stage 12's commits until #12 is merged.
+  - The session's judgement is one file of blocks, a block a pick of
+    the stack; a script reads every stage's drawing, says what does
+    not hold with the stage whose it is, and draws `NNN_ready.md`.
+    Its folder is `readiness/`.
+  - **What does not hold in the plan is drawn, not refused:**
+    readiness cannot put it right, so the drawing is `Not ready`
+    with each thing going back; what does not hold in the readiness
+    file itself is refused, as at every stage.
+  - Readiness changes no document of an earlier stage, asks the
+    owner nothing and brings no list: what it draws as known and
+    left open is for stage 14.
+  - Every stage's own command is run again over the plan as it
+    stands. A kept page or a research fact changed after a stage
+    was drawn made no drawing stale; here it is met.
+  - A pick is held against quoted words: `Nearest` names an answer,
+    a block of the design, a criterion, an open fact or a limit of
+    the requirements, and the script finds the quotation there. The
+    script lists what a pick is held against by the design's own
+    homes: what forces it, the parts behind that, what has its home
+    there. It does not judge.
+  - A pick that does not hold goes back to the stack, whichever of
+    the two is then changed: the stack's own text sends on to the
+    answers what is theirs.
+  - The tools the checks name are taken by a name followed by a
+    version; one with no version is the text's to ask for. What
+    only the VM's line installs is drawn as known, not sent back.
+  - The approach's quotations are not read here: it quotes
+    candidates that were not committed to. A fact shown by a test
+    is the open facts' command's to hold.
+  - **The way back** (owed since decision 61): the stage script
+    prints what any drawing sends back, as its drawing wrote it,
+    and how each is taken up, for the design, the screens, the
+    stack and readiness alike. No earlier stage's text is changed.
+    Compared free, 164 of 167 earlier reports are the same to the
+    byte; the stack's cases 04, 05 and 09 differ and are owed to
+    the full set.
+  - A thing sent back that its stage's own document settles is
+    held by a sentence of the way back and one case, with no
+    record kept of it.
+  - A skip at the user's word may stand above what was already
+    held: it is drawn with what does not hold as known and
+    accepted, and nothing goes back. This is also the owner's one
+    way past a plan that is not ready.
+  - The made-up plan every stage's cases start from quoted one
+    sentence its made-up page never held. This stage's cases keep a
+    page that holds it; the earlier stages' cases are left, since
+    changing them would stale them.
+  - The end-to-end driver takes `--through readiness`: it goes on
+    past a drawing that sends something back, counts a turn that
+    drew a document again as one that moved, and ends once the plan
+    is drawn ready.
+  - Startup's case of a stage not built ends at the owner's list
+    when the stack and readiness are both on trial
+    (`KD_TRIAL=stack,readiness`).
+  - The key (six known faults in the six real runs of stage 12's
+    closing) is this session's own reading at the source, fixed
+    before any run, private; one fault stage 12's README names was
+    not located and is said so there.
+
 ## Put off to the stage that needs them
 
 - **A pick of the stack that an earlier document settles
@@ -1182,7 +1248,10 @@ asking is listed apart, so it can be overturned.
   the design's own words already settle; what the one check command
   needs that the install command does not install; an install rule
   a picked package cannot meet. Stage 12's command refuses none of
-  these today.
+  these today. **Taken up by stage 13 as built** (2026-11-29, not
+  yet run by a session): two are the session's judgement written
+  down and checked, one is in part the script's, one is a sentence
+  of the way back; `steps/13-readiness/README.md` weighs each.
 - **Locking the web again before the build** (decision 52): the
   first build stage must not start while the VM can read any
   website. The command exists (`machine.sh web lock`, the user's to
@@ -1198,7 +1267,11 @@ asking is listed apart, so it can be overturned.
 - **Where the user finds `source.sh` on their own machine,** and when
   the scan is run (before the planning pull request is merged?):
   with the plugin's real install, which waits for the run on the
-  owner's Mac.
+  owner's Mac. Readiness does not run it (kad's gate did, as its
+  twelfth check): proposed for stage 14.
+- **An issue fix judged only on what it revised** (kad's incident
+  35, its gate's `--fix-base`): readiness reads the whole plan of a
+  slice; owed to the first fix of a built slice.
 - **Approaches the user considered and rejected:** kad's skill asked
   and recorded them; no stage here does yet.
 - **A second slice that commits to a thing already researched**

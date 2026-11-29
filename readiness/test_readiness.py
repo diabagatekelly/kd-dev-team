@@ -360,12 +360,25 @@ class Skipped(Slice):
         self.lay({"slice-001/pages/payright.txt": fixture.PAGES["slice-001/pages/payright.txt"]})
         code, said = self.hold("draw", "Skipped at the user's word, 2026-11-29: \"Skip it, build.\"\n")
         self.assertEqual(code, 0, said)
-        self.assertIn("skipped at the user's word: no pick was held against anything; 1 things the script finds do not hold, and are drawn as known", said)
+        self.assertIn("skipped at the user's word: 0 of 5 picks were held against what was settled before; 1 things do not hold, and are drawn as known and accepted", said)
         drawn = self.drawn()
         self.assertIn("; back: 0 -->", drawn)
         self.assertIn("Skipped at the user's word, 2026-11-29", drawn)
         self.assertIn("- does not hold, and accepted with the skip: research: payright.md:4: not on its page", drawn)
         self.assertEqual(readiness.state(self.folder), "drawn, 0 back")
+        self.assertTrue(drawn.startswith("# Skipped at the user's word\n"))
+
+    def test_a_skip_once_something_goes_back_keeps_what_was_held_and_sends_nothing_back(self):
+        held = READY.replace('install: "sh tools/fetch-gitleaks.sh 8.21.2"', "nothing: no command of the stack installs it")
+        self.assertIn("NOT READY", self.hold("draw", held)[1])
+        code, said = self.hold("draw", "Skipped at the user's word, 2026-11-29: \"Build it anyway.\"\n\n" + held)
+        self.assertEqual(code, 0, said)
+        self.assertIn("skipped at the user's word: 5 of 5 picks were held against what was settled before; 1 things do not hold, and are drawn as known and accepted", said)
+        drawn = self.drawn()
+        self.assertIn("; back: 0 -->", drawn)
+        self.assertIn("| P4: urllib.request | B1 |", drawn)
+        self.assertIn("- does not hold, and accepted with the skip: stack: the check command needs gitleaks 8.21.2 and nothing installs it", drawn)
+        self.assertIn("## Goes back\n\nNothing.\n", drawn)
 
     def test_a_stage_skipped_before_is_named_and_not_read(self):
         self.lay({"slice-001/012_stack.md": "Skipped at the user's word, 2026-11-29: \"Skip the stack.\"\n"})

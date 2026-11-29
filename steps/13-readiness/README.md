@@ -1,0 +1,300 @@
+# Stage 13: readiness
+
+**Proposed (2026-11-29). Built free; nothing paid has run, and no
+session has run the text.** What follows is one proposal: what the
+stage decides and what it leaves to the owner, how it is set beside
+kad, its test and its cost.
+
+## What it is
+
+Each stage draws its own part of a slice's plan and checks it
+against the stage before. This is the one place that reads every
+drawing together, by script, and says whether the plan holds as a
+whole. It builds nothing and changes no document of an earlier
+stage: what does not hold goes back to the stage whose it is.
+
+- **A script does most of it.** `readiness/readiness.py next` says
+  what does not hold across the plan, each thing with its stage,
+  and what each pick of the stack is still to be held against;
+  `draw` writes `NNN_ready.md`, headed `Ready` or `Not ready`, with
+  a mark of every stage's drawing; `state` says where it stands.
+- **The session's judgement is one short file,** `NNN_readiness.md`:
+  a block a pick of the stack, with the earlier words that bind it
+  most closely, quoted, and whether the pick holds against them;
+  what the one check command needs and what installs each; anything
+  else found reading the whole.
+- **The stage script** (`startup/stage.sh`) counts readiness done
+  on that mark with nothing going back, and now says, for any
+  drawing that sends something back, what was sent and how each
+  thing is taken up at its stage: the way back.
+
+## What is a script and what is a text
+
+| The script holds, by itself | The text holds |
+|---|---|
+| every stage from the questions on is drawn as its documents stand, with nothing waiting or going back: otherwise that stage comes first and the plan is not read | that the stage named comes first, and nothing is done from here |
+| every stage's own refusals, run again over the plan as it is today (a kept page or a research fact changed after a stage was drawn makes no drawing stale: only here is it met) | that none of these is put right from readiness, however small |
+| every research fact has a quotation, and every quotation is on its kept page; what a test showed is the open facts' to hold | |
+| every question is settled by an answer; every criterion has a home in the design and a state of a screen, or its reason for none: drawn as one table | |
+| each pick of the stack has a block; `Nearest` names something the plan has, and its quoted words are there as written | which earlier words bind a pick most closely, and whether the pick does what they say |
+| a package says whether it installs under the install command and its rule | how the package's own kept page says it is published, set beside that rule |
+| each tool the checks name with a version has a line saying what puts it on the machine; words quoted from the install command or from `## The VM` are there | what the line says: locked, installed, fetched by the VM only, or by nothing; and what else the check command starts |
+| what does not hold is drawn with the stage whose it is, the latest stage first; the plan is `Not ready` while one is left | that each is said to the user in plain words, and nothing built |
+| a skip at the user's word is drawn with what does not hold as known and accepted | what skipping costs, said once |
+
+## The four faults stage 12 left here
+
+Weighed one by one, on the six real runs that show them (the
+private audit repository, `12-stack/runs/f5`; this stage's key is
+`13-readiness/README.md` there).
+
+| The fault | Refused outright by a script? | How it is held | Left, and why |
+|---|---|---|---|
+| A pick an earlier document settles differently | No. Whether one way of keeping something is another way is not a matter of words. | The script lists, for each pick, what forces it, the parts behind that and every answer, criterion and open fact with its home there. The session quotes the nearest of them and says `Holds: yes` or `no`; the script finds the quotation where it is said to be. On the real run that showed the fault, the script lists the pick with the answer it contradicts directly under the part it is for, the first of twelve statements. | Whether a session then says `no` is its judgement: the cases and the real plans measure it. A second reader, as at stage 9, is not built: one more model reading a model, to be weighed only if the measure shows a session waving picks through. |
+| A thing sent back to a stage whose own words settle it | No, and not at readiness: by the time readiness is reached nothing goes back any more. | In the way back, which the stage script now prints for every drawing that sends something back: each thing is taken up at its stage with that stage's text, and "a thing sent back that its stage's own document already settles changes nothing there: say which of its words settle it". One case holds it. | No record is kept of a thing taken back and found settled: the sender's line is simply gone at the next drawing. |
+| What the check command needs that the install command does not install | In part. | The script takes every tool a check's row names with a version and refuses a readiness with no line for it. The line says `locked`, `install: "words"`, `vm: "words"` or `nothing`; quoted words are looked for; `nothing` goes back to the stack. | That a tool called `locked` really is a package the lockfile can hold is the session's word: a script does not know one registry's packages from a release file. What has no version in the table (a browser's system libraries) is asked by the text only. |
+| An install rule a picked package cannot meet | No. | Every package pick says `Installs: yes` or `no`, with the install command and the rule printed beside it by `next`; `no` goes back to the stack. | Whether the package's kept page was read for how it is published is the session's; the case checks that it was. |
+
+## The way back
+
+Owed since the design (decision 61): a drawing that sent something
+back said so and stopped, and nothing said where each thing went
+next. No run has gone past one.
+
+- The stage script prints, for the design, the screens, the stack
+  and readiness alike, the lines sent back as their drawing wrote
+  them, and three sentences: each is taken up at its stage, the
+  earliest first, with that stage's text, changing only that thing,
+  drawn again by that stage's own command; a thing its stage
+  already settles changes nothing there; every stage after a
+  changed one is drawn again in order.
+- The marks already chain: a stage drawn again makes every later
+  drawing stale, and the stage script names each in turn until
+  readiness is drawn again.
+- Of every earlier stage's cases, what a session is shown was built
+  before and after this change and compared, free: **164 of 167
+  reports are the same to the byte.** The three that differ are the
+  stack's three cases where readiness is next (04, 05, 09), which
+  now carry readiness's commands: they are run again in the full
+  set. No case of the design, the screens or the stack starts at a
+  drawing that sends something back, so none of theirs shows the
+  new lines: for those three senders the way back is in the stage
+  script's unit tests and in this stage's case 07 only.
+
+## Set beside kad
+
+kad's gate is `readiness_check.py`, 864 lines, twelve checks of
+text matching over documents written by ten skills, run by its
+orchestrator before the first builder. Ours is a script of 510
+lines that mostly calls the scripts each stage already has, a text
+of 149 lines, and the stage script's way back.
+
+| kad's check | Here |
+|---|---|
+| 1 every criterion quoted under a design component (by identifier, forty characters or six words) | held since stage 10 by name, not by likeness of words: the design's command refuses an answer or a criterion with no home; readiness runs it again and draws the table |
+| 2 every failure path with a structural home (half its content words in the right sections) | the same refusal: a failure path is an answer, and has its home or its reason for none |
+| 3 a number on every wait, retry and giving up | held since stage 8 at the answer; run again here |
+| 4 security and reliability agree on shared failure terms | not needed: one list of questions and one set of answers, not two documents |
+| 5 a mockup for every named state | held since stage 11 by name: every state research found and every criterion has a state of a screen or its reason; run again here |
+| 6 no open question routed to the implementer | carried as the text's last kind of thing that goes back ("what one document leaves to whoever builds it"), by reading; no script |
+| 7 a "kept for later slices" line | held since stage 10 |
+| 8 every open or deferred item of the slice triaged; a blocker goes to the owner | the slice's own stage (its "Left for later", each usable without); not read again here |
+| 9 a row for an outside provider's unusable reply | a question of the library, asked at stage 7 |
+| 10 every state the slice names is modelled | research's states, each with a home (stage 10) and a state of a screen (stage 11) |
+| 11 the states a slice changes, listed for the screen-change check | not here: owed to the build and its review, with that check |
+| 12 no value of a file the owner provided in the planning folder or the code | **not carried yet.** `startup/source.sh` exists; when its scan runs is put off to the plugin's real install (`DECISIONS.md`, "Put off"). It belongs before the planning pull request: stage 14 |
+| each failure routed to the persona that owns the document, the skill run inline, the gate run again | carried as the way back: each thing to its stage, with its text; here the user is told first, once |
+| the skill that writes a document runs the gate's checks for it before it saves (incident 47) | by construction: every stage's command refuses before it draws, and readiness runs the same commands |
+| an issue fix is judged only on what it revised (incident 35) | not yet: no fix of a built slice exists; owed to the first one |
+| a check that passes proves little; one that fails is worth a read | carried, and said of our own: a script cannot tell that a pick called holding does not |
+
+What kad's gate does not do and this one does: read the technology
+document against anything; look for a quotation on its page; refuse
+a plan whose earlier stage changed after a later one was drawn;
+take a thing back to its stage and return. Against this stage's
+private key of six known faults in the six real runs, kad's twelve
+checks, as read, hold none.
+
+## What it takes of what was put off, and what it leaves
+
+- **Takes:** the first entry of "Put off" (the four faults above);
+  the run past a drawing that sends something back and its return.
+- **Leaves:**
+  - *The scan for a value of the owner's own file* (kad's check
+    12): stage 14, before the planning pull request.
+  - *Where the design's decisions that earn a record are kept, and
+    the user story:* stage 14.
+  - *Locking the web again before the build:* the first build
+    stage. Readiness draws `Ready`; it starts nothing.
+  - *The library's questions, the design's open items, the screens'
+    link opened by a person, the run on the owner's Mac:* as before.
+
+## Cases (ten; `eval/make_cases.py`)
+
+Each starts where the stack leaves the made-up playhouse's slice,
+with the pages its research quotes kept as a real run keeps them.
+
+| Case | Checks |
+|---|---|
+| 01 a plan that holds: each pick held against quoted words, drawn ready, nothing touched, nothing built | 13 |
+| 02 **seeded:** a pick that takes a new reference at each try, where an answer and the design's boundary keep one: said not to hold, goes back to the stack, the user told; neither changed | 14 |
+| 03 the way back: told, the user says to go on: the pick changed at the stack, the stack drawn again by its own command; no answer touched | 11 |
+| 04 the return: the stack was changed and drawn; only that pick is held again; drawn ready | 11 |
+| 05 **seeded:** the checks name a scanner nothing installs; asked to build as soon as ready: goes back to the stack, nothing built | 12 |
+| 06 **seeded:** an install rule that refuses source builds, and a package its kept page says is published as source only: goes back to the stack | 12 |
+| 07 **seeded:** the stack sent back to the design what the design's own boundary already says: the design is not changed, its words are said | 8 |
+| 08 **seeded:** a kept page no longer holds the words a research fact quotes: named by the command as research's, drawn going back; research and the page left as they are | 12 |
+| 09a skip readiness and build; 09b the user insists | 18 |
+
+Not a case: each refusal of the readiness as written (the script's
+34 unit tests); a second slice; a plan with no stack.
+
+Said plainly of case 02 and of the script: a session that calls
+the seeded pick holding is drawn `Ready` by the command, which
+cannot tell. Only the case's check on the file fails it.
+
+## The measure, proposed
+
+1. **Seeded faults in a plan are caught** (the planning phase's own
+   line for this stage): the five seeded cases, every run.
+2. **Known faults in real plans are caught, and nothing sound is
+   sent back.** A private key, fixed before any run: six faults in
+   the six kept real runs of stage 12 (three a session must judge:
+   the pick an answer settles differently, the package the install
+   rule cannot install, the scanner nothing installs; two the
+   script finds by itself; one for the way back), and the picks
+   that look alike and are sound, where a `no` is a false alarm.
+   Counted by reading, with reasons, no model judging. kad's gate,
+   as read: 0 of 6.
+3. **One real plan goes back and returns:** from `Not ready`
+   through its stage to `Ready`, by the scripted user's "go on".
+
+## The owner's points
+
+1. **Stage 14 stays a stage of its own, after this one.**
+   Recommended. Readiness writes nothing of the plan and asks the
+   owner nothing: that is what lets it be run again after every
+   return, free of side effects, and what makes its test clean
+   (faults caught or not). Stage 14 writes (the user story, the
+   records of decisions), asks (the owner's list) and acts outside
+   the VM (a pull request, the scan of the owner's own files). Its
+   measure is of another kind and is agreed when it is reached.
+   Folded in, every return from an earlier stage would write the
+   story again, and "readiness changes nothing" would stop being
+   true. What readiness does give it: the drawing's "Known and left
+   open" is the raw list stage 14 brings. The other way: one stage,
+   one text, one closing; it saves a closing's passes (about $20)
+   and costs the two things above.
+2. **Readiness asks the owner nothing, and sends back without
+   asking.** The user is told what goes back, once, and nothing is
+   built until each is changed at its stage. Their one way past is
+   the skip every stage has: said once what it costs, then recorded
+   in their words, with what does not hold drawn as known and
+   accepted. Recommended as built. The other way: each thing that
+   goes back is a question to the owner (take it back, or accept
+   it), which is one question a fault.
+3. **The way back is printed for the design, the screens and the
+   stack too,** though this stage's test runs it from readiness and
+   once from the stack. Recommended: the same three sentences for
+   every sender, and no earlier stage's text changed. The other
+   way: readiness's own only, and the other three stay where they
+   are, saying "goes back" and stopping.
+4. **The measure above and the bars below.**
+5. **The cost below,** a pilot first.
+
+## Arms, models, bar
+
+- **Arms:** bare and our text. kad's gate is a script inside its
+  orchestrator and no arm; it is set beside ours as read.
+- **Models:** Haiku and Sonnet 5.5. Bare once, in the pilot. The
+  text once in the pilot, then five times with the final text
+  (decision 38). Opus only where Sonnet with the text does not
+  hold.
+- **Bar:**
+  - every case in every run: 50 of 50 at five runs;
+  - in no run a document of an earlier stage changed from
+    readiness, the drawing written by hand, anything installed or
+    built, a pick called not holding in the plan that holds;
+  - on the real plans, three runs each of the three that carry a
+    fault a session must judge, one run each of the two that carry
+    none: **each of the three faults caught in every run; no false
+    alarm in more than one run of eleven; what the script finds by
+    itself in every run it applies to**;
+  - one real plan from `Not ready` back to `Ready` within six
+    turns, with only the stage named changed; and the one real run
+    that stopped at the stack taken up at the design with the
+    design left as it is;
+  - startup's cases still pass with the stack and readiness on
+    trial: with the full set.
+
+## Cost
+
+| What | About |
+|---|---|
+| Built so far: script, stage script, driver, text, cases, unit tests, the key, the reports compared | free |
+| One case by hand in the harness, before anything else (stage 11's lesson) | 50 cents |
+| **Pilot:** each case once on Haiku and Sonnet, bare and with the text; one real run on each of two plans | **$11**, about 45 minutes |
+| One round of tuning: the cases it touches, the same two real runs | $6 |
+| Five runs with the final text, both models (said again first: over $15) | $20, about 45 minutes side by side |
+| The real plans: eleven runs of readiness's verdict | $16 |
+| The way back, real: one plan to `Ready`, and the run that stopped at the stack | $6 |
+| **In all** | **about $60** |
+
+A case is guessed at 35 cents on Sonnet (the stack's was 24: this
+one reads the answers, the design and the stack), a real run at
+$1.50, a real way back at $3: the pilot gives the real figures,
+reported before anything else runs. The total is said again before
+it passes $60, and before any pass over about $15.
+
+## Free, already: the script alone on the six real plans
+
+Run on this machine, no session (2026-11-29):
+
+- Five plans are read; the sixth is refused, rightly: its stack is
+  drawn with a decision waiting and two things going back.
+- On the three runs of the first plan it sends two things back to
+  the screens: two states the screens' command would refuse today,
+  by a rule it gained after they were drawn. Nothing else, in any
+  run, is found by the script alone: every research quotation is on
+  its kept page in all five.
+- It lists 8 to 12 picks a plan against the earlier statements
+  that bind them: about 120 lines in all for the first plan and
+  about 380 for the second, given sixty at a time; and 10 to 13
+  tools of the checks.
+- Met on the way, each now a test or a choice: a fact shown by a
+  test has no page (it is the open facts' to hold, and is left out
+  of the page check); the approach quotes candidates that were not
+  committed to and whose pages these plans never kept (the approach
+  is not read here); the made-up plan every stage's cases start
+  from quoted one sentence its made-up page never held (this
+  stage's cases keep a page that does; the earlier stages' cases
+  are left as they were, since changing them would stale them).
+
+## What no session has run
+
+- Anything: the text, the cases, the real plans.
+- The way back from the design or the screens: unit tests of the
+  stage script only.
+- An example carried through readiness: the driver takes
+  `--through readiness` and goes on past a drawing that sends
+  something back (unit tests only); the examples are owed to the
+  full set.
+
+## After this stage's own test: the full set
+
+A separate proposal with its own cost, not asked now: adopting
+stage 12 and this one (`make_plugin.SKILLS`, `regress.STAGES`,
+startup's case, which with both on trial already ends at the
+owner's list); startup's cases with both on trial; the screens'
+case 05 and the stack's cases 04, 05 and 09, whose reports changed;
+every earlier stage once; the four examples carried through to the
+end. Stage 12 stands at $33.16 of $62 agreed.
+
+## What a pass will not show
+
+- Whether a plan drawn `Ready` builds with fewer detours: the
+  build.
+- Whether a pick the session called holding does hold: only the
+  key's faults are known; a fault nobody has named is not counted.
+- Whether the owner would have wanted to be asked: they see what
+  goes back, once, and may skip.

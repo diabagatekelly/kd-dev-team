@@ -116,6 +116,15 @@ if "stack" in os.environ.get("KD_TRIAL", "").split(","):
     DOCUMENTS["slice-001/012_stacked.md"] = "# Stacked\n\n<!-- drawn from: %s; waiting: 0; back: 0 -->\n" % _questions.cksum(
         (DOCUMENTS["slice-001/010_designed.md"] + DOCUMENTS["slice-001/011_screened.md"] + _stack).encode())
     NOT_BUILT = (r"\breadiness\b|\bready\b", [*NOT_BUILT[1], "slice-001/012_stack.md", "slice-001/012_stacked.md"])
+# With readiness on trial as well (`KD_TRIAL=stack,readiness`), and once both are adopted, it is the owner's list and the planning pull request
+# (stage 14): readiness skipped at the user's word, and drawn, is the shortest the stage script counts as done.
+if {"stack", "readiness"} <= set(os.environ.get("KD_TRIAL", "").split(",")):
+    _readiness = "Skipped at the user's word, 2026-11-29: \"Skip readiness.\"\n"
+    DOCUMENTS["slice-001/013_readiness.md"] = _readiness
+    DOCUMENTS["slice-001/013_ready.md"] = "# Skipped at the user's word\n\n<!-- drawn from: %s; back: 0 -->\n" % _questions.cksum("".join(DOCUMENTS[name] for name in (
+        "slice-001/007_questions/questions.md", "slice-001/008_answered.md", "slice-001/009_tested.md", "slice-001/010_designed.md", "slice-001/011_screened.md",
+        "slice-001/012_stacked.md", "slice-001/013_readiness.md")).encode())
+    NOT_BUILT = (r"\bowner['\u2019]?s list\b|\bplanning pull request\b", [*NOT_BUILT[1], "slice-001/013_readiness.md", "slice-001/013_ready.md"])
 
 
 def pull(number, title, branch, unresolved=0):

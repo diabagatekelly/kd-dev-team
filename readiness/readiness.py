@@ -30,8 +30,8 @@ Usage:
     python3 -I readiness.py state SLICE             none | written N of M | drawn, N back | stale
 
 The drawing says `Ready` only when nothing goes back. A user who says to skip the stage: the file is one line,
-`Skipped at the user's word, DATE: "their words"`; what the script finds by itself is drawn all the same, as known
-and accepted, and no pick is held against anything.
+`Skipped at the user's word, DATE: "their words"`, above anything already written; what does not hold is drawn
+all the same, as known and accepted, and nothing goes back.
 
 No model, no cost.
 """
@@ -120,7 +120,7 @@ def load(folder):
     return {"folder": folder, "stacked": stacked, "screened": screens.load(folder), "designed": design.load(folder), "facts": facts, "slice": stacked["slice"],
             "document": document, "ready": ready, "text": text, "blocks": blocks, "sections": sections,
             "requirements": requirements[-1].read_text(encoding="utf-8") if requirements else "",
-            "skipped": bool(text) and not blocks and bool(answers.SKIPPED.search(text)),
+            "skipped": bool(answers.SKIPPED.search(text)),
             "mark": str(questions.cksum(b"".join(path.read_bytes() for path in drawn if path is not None and path.is_file())))}
 
 
@@ -329,8 +329,6 @@ def problems(read_):
 def back(read_):
     """[(the stage, what goes back to it)]: what the script finds of the plan, what the session found does not hold, and what it wrote besides."""
     found = list(dict.fromkeys(broken(read_)))
-    if read_["skipped"]:
-        return found
     stacked = {block["name"]: block for block in picks(read_)}
     for block in read_["blocks"]:
         if block["name"] not in stacked:
@@ -360,10 +358,11 @@ def drawing(read_):
     given, none = design.homes(read_["designed"])
     shows, hidden = screens.shown(read_["screened"])
     ready = not goes or read_["skipped"]
-    lines = ["# Ready" if ready else "# Not ready", "", STAMP % (read_["mark"], 0 if read_["skipped"] else len(goes)), "",
+    lines = ["# Skipped at the user's word" if read_["skipped"] else "# Ready" if ready else "# Not ready", "", STAMP % (read_["mark"], 0 if read_["skipped"] else len(goes)), "",
              "Drawn by script from every stage's drawing and the readiness. Nothing here is written by hand: what does not hold is changed at its own stage, and drawn again.", ""]
     if read_["skipped"]:
-        lines += [read_["text"].strip(), "", "No pick was held against what was settled before it. What follows is what the script finds by itself.", ""]
+        lines += [next(line for line in read_["text"].splitlines() if answers.SKIPPED.match(line)), "",
+                  "The plan was not read to its end. What follows is what the script finds by itself, and what was held before the skip.", ""]
     lines += ["## The stages", "", "| Stage | As it stands |", "|---|---|", *[f"| {name} | {cell(said)} |" for name, said, _done in found_stages], ""]
     criteria = [*questions.criteria(read_["slice"]["slice"]), *[answer["name"] for answer in facts["answers"] if answer["fields"].get("Criterion")]]
     lines += ["## Each criterion, its home and where it is shown", "", "| Criterion | Home | Shown by |", "|---|---|---|"]
@@ -372,7 +371,7 @@ def drawing(read_):
                      f"{', '.join(shows.get(name, [])) or cell('not shown: ' + hidden.get(name, 'not said'))} |")
     lines += ["", "## Each pick, and the earlier words it is held against", ""]
     blocks = {block["name"]: block for block in read_["blocks"]}
-    if stacked and not read_["skipped"]:
+    if stacked and read_["blocks"]:
         lines += ["| Pick | For | Nearest | Holds | Installs |", "|---|---|---|---|---|"]
         for name, pick in stacked.items():
             block = blocks.get(name, {"fields": {}})
@@ -401,7 +400,8 @@ def drawing(read_):
             f"{sum(1 for block in read_['blocks'] if re.match(r'no', one(block, 'Holds'), re.I))} not holding; {len(needs(read_))} things the check command needs; "
             f"{0 if read_['skipped'] else len(goes)} go back to an earlier stage" + (f" ({', '.join(dict.fromkeys(stage for stage, _text in goes))})" if goes and not read_["skipped"] else ""))
     if read_["skipped"]:
-        said = f"skipped at the user's word: no pick was held against anything; {len(goes)} things the script finds do not hold, and are drawn as known"
+        said = (f"skipped at the user's word: {len([name for name in stacked if name in blocks])} of {len(stacked)} picks were held against what was settled before; "
+                f"{len(goes)} things do not hold, and are drawn as known and accepted")
     return "\n".join(lines) + "\n", said
 
 

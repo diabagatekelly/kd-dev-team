@@ -106,6 +106,11 @@ class Stage(unittest.TestCase):
         self.assertIn("- next stage by the documents: readiness", self.report())
         self.assertRegex("readiness", named)
         self.assertNotRegex("stack and repository", named)
+        # With readiness on trial as well it is the owner's list (stage 14).
+        named = self.not_built("stack,readiness")
+        self.assertIn("- next stage by the documents: the owner's list (", self.report())
+        self.assertRegex("the owner's list", named)
+        self.assertNotRegex("readiness", named)
 
     def test_a_project_never_seen_has_no_planning_folder(self):
         out = self.report()
