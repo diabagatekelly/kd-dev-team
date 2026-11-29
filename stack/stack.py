@@ -265,6 +265,7 @@ def problems(read_):
     """(every reason the stack cannot be drawn from, a line each; what the slice forces that has no pick: {id: what it is})."""
     found, seen = [], set()
     bounds = boundaries(read_)
+    by_address = {address.rstrip("/"): text for address, text in read_["kept"].items()}   # a closing `/` is the same page
     words = answers.plain(" ".join(read_["kept"].values()) + " " + " ".join(read_["slice"]["research"].values()))
     for block in read_["blocks"]:
         name = block["name"]
@@ -323,9 +324,9 @@ def problems(read_):
             elif not address:
                 say("Read at gives the address of a page kept for the slice that says this version (its own site, or the place it is installed from), "
                     "or `not read: <why no page could be read>`: a version is read, never remembered")
-            elif address.group(0).rstrip(".") not in read_["kept"]:
+            elif address.group(0).rstrip("./") not in by_address:
                 say(f"{address.group(0)} is no page kept for the slice: read it with the page command first, so that the version is the page's and not a memory")
-            elif re.search(r"\d+(\.\d+)*", version) and re.search(r"\d+(\.\d+)*", version).group(0) not in read_["kept"][address.group(0).rstrip(".")]:
+            elif re.search(r"\d+(\.\d+)*", version) and re.search(r"\d+(\.\d+)*", version).group(0) not in by_address[address.group(0).rstrip("./")]:
                 say(f"the page kept from {address.group(0)} does not say {re.search(r'[0-9]+([.][0-9]+)*', version).group(0)}: the version is the one the page gives")
         if kind in ("package", "tool"):
             licence = one(block, "Licence")

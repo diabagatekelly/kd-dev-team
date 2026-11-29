@@ -16,7 +16,8 @@ Your judgement is one file, the stack, at the path the report
 names. A script says what the slice forces that has no pick yet,
 refuses what does not hold, and draws `stacked.md` beside it. You
 never write that drawing. Files are written and changed with your
-file tool, whatever the shell says of the folder.
+file tool: a shell that says the folder is read-only does not stop
+it, and is no reason to stop.
 
 **Read first.** The requirements' limits, the approach, the design
 and its drawing, the design system's platform, then the report's
@@ -96,8 +97,9 @@ Advisories: none listed: <where looked, and how many of how many were read>
   installs packages, in the place every machine reads it from.
   A kept page is the page command's own copy, wherever it says it
   saved it: never write or change one yourself. Where no page can be
-  read, `Read at: not read: <why>`: the drawing counts it, and the
-  work goes on. Two picks that must agree are checked against each
+  read, or the command still finds no kept page for one you read,
+  `Read at: not read: <why>`: the drawing counts it, and the work
+  goes on. Two picks that must agree are checked against each
   other on those pages: the language says `Agrees with:` each tool
   picked that reads its version, with the versions that tool's page
   supports as the page gives them, or `none: <why>`.

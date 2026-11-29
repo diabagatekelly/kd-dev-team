@@ -222,6 +222,10 @@ class Next(Slice):
 
 
 class Draw(Slice):
+    def test_a_page_kept_is_the_same_page_with_or_without_a_closing_stroke(self):
+        # The closing: a page kept as .../project/uv, read at .../project/uv/, was "no page kept", and the session could go no further.
+        self.assertEqual(self.go("draw", self.changed("Read at: https://pypi.example/project/uv\n", "Read at: https://pypi.example/project/uv/\n"))[0], 0)
+
     def test_the_language_says_which_tools_read_its_version_and_one_command_runs_every_check(self):
         # The tuning round: both real runs picked a language and a linter and neither set one against the other; kad's builds met that clash mid-build.
         self.refused(self.changed("Agrees with: ruff 0.8.0, whose page says it reads Python 3.8 to 3.13.\n", ""), "the language says `Agrees with:` each tool picked that reads the language's version")
