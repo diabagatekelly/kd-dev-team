@@ -1,4 +1,4 @@
-# Handoff (2026-11-29, stage 13 built free and proposed; stage 12 tested on its own)
+# Handoff (2026-11-29, stages 12 and 13 each tested on their own, put to the owner)
 
 For the session that takes the work on. Read `DECISIONS.md` first:
 it is the record; this page only says where things stand.
@@ -31,15 +31,11 @@ it is the record; this page only says where things stand.
   (`runs/`), and `in/`: `preflight.sh SHA`, `pilot12.sh`,
   `real12.sh NAME PLANNING ARM`, `closing12.sh`, the two starting
   plans.
-- **Stage 13, readiness, is built free and proposed** on branch
+- **Stage 13, readiness,** is on branch
   `readiness-stage` (from `stack-stage`: #12 was still open), draft
   pull request #13: `readiness/readiness.py`, the text
   `steps/13-readiness/eval/readiness-skill.md`, ten cases, and the
-  way back in `startup/stage.sh`. **Nothing paid has run and no
-  session has run the text.** Its README holds the proposal (about
-  $60, a pilot of $11 first) and five points of the owner's, the
-  first being whether stage 14 is folded in (recommended: no).
-  Agreed: decision 65.
+  way back in `startup/stage.sh`. Its README holds the proposal as made and everything that ran.
 - On trial it is loaded with
   `readiness=steps/13-readiness/eval/readiness-skill.md` (and the
   stack's, as above); `KD_TRIAL=stack,readiness` moves startup's
@@ -47,9 +43,19 @@ it is the record; this page only says where things stand.
 - Private, in the audit repository under `13-readiness/`: the key
   (six known faults in stage 12's six real runs, fixed before any
   run), and `in/`: `preflight.sh SHA`, `pilot13.sh`,
-  `real13.sh NAME RUN ARM [TURNS]`.
+  `real13.sh NAME RUN ARM [TURNS]`, `closing13.sh`, `rerun13.sh`; raw runs under `runs/` (hand, pilot, f5, f6).
 - **Decision 65:** the pilot of stage 13 is agreed with its five
-  points, about $60 in all, a pilot of $11 first.
+  points. **Stage 13 is tested on its own and put to the owner:**
+  $26.13 of about $60 (a case by hand, the pilot, the closing, what
+  its fixes touched). Sonnet 48 of 50 on its ten cases; every
+  seeded fault caught in every run; on eleven real verdicts the
+  three faults a session must judge caught every time, and every
+  real plan `Not ready` with 3 to 7 things going back. Missed: two
+  real runs of eleven with a false alarm; the one real thing its
+  stage already settles (the design was changed); no real plan
+  taken all the way back to `Ready` (one stopped at a decision of
+  the owner's). **Not adopted:** whether it holds is the owner's
+  to say; its README has each count and what no session has run.
 - **The full set waits for stage 14** (the owner, decision 65): it
   is run once for stages 12, 13 and 14 together. A separate
   proposal: adopting 12 and 13, startup's cases with both on trial,

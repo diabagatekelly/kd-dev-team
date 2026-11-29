@@ -1257,6 +1257,33 @@ asking is listed apart, so it can be overturned.
     before any run, private; one fault stage 12's README names was
     not located and is said so there.
 
+- Stage 13 as run (decision 65), 2026-11-29; $26.13 of about $60,
+  put to the owner and not adopted:
+  - After the try by hand: this stage's cases start from a made-up
+    stack that says its lint tool is locked; what goes back by
+    itself is not written a second time.
+  - After the pilot: `next` lists again each pick last said not to
+    hold, so that one put right at the stack is held again (the
+    return failed on every model without it); the made-up stack
+    names the provider's own form.
+  - After the closing: two checks corrected and shown right on the
+    kept runs; the made-up stack says how the installer is
+    installed; **what else goes back is only what two documents
+    say differently**, not what one leaves to whoever builds it
+    (kad's sixth check is then not carried here: each stage's own
+    command holds what it leaves open).
+  - The real launcher keeps one session through a run's turns: the
+    first two ways back ($2.48) measured a launcher that started a
+    new session at every turn. With a resumed session the tool's
+    cost is the run's total so far, not the turn's.
+  - Known and left, for the owner's word on whether the stage
+    holds: every real plan comes out `Not ready`, 3 to 7 things a
+    plan; "nothing installs git" in two real runs of eleven; in
+    the one real run of it, a thing the design's own words settle
+    was answered by changing the design; on the way back the stack
+    replaced a package to meet its own install rule without asking;
+    no real plan was taken all the way back to `Ready`.
+
 ## Put off to the stage that needs them
 
 - **A pick of the stack that an earlier document settles

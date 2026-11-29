@@ -88,7 +88,7 @@ kad's gate is `readiness_check.py`, 864 lines, twelve checks of
 text matching over documents written by ten skills, run by its
 orchestrator before the first builder. Ours is a script of 510
 lines that mostly calls the scripts each stage already has, a text
-of 154 lines, and the stage script's way back.
+of 155 lines, and the stage script's way back.
 
 | kad's check | Here |
 |---|---|
@@ -352,17 +352,126 @@ each pick last said not to hold; the text's paragraph on a plan
 written before; the made-up stack names the provider's form; one
 check.
 
+## The stage's own closing (2026-11-29, $18.27 in 25 minutes, and $3.20 for what its fixes touched; $26.13 in all)
+
+At the owner's word ("go straight through"), on `1ef3b17`, then on
+`535d8ee` for what was changed after it.
+
+**Cases, five runs.** Sonnet 40 of 50 as graded then; 45 with two
+checks corrected, shown on the kept runs at no cost; **48 of 50**
+with the plan that holds run five times again after its fixes.
+Haiku 32 of 50 with the same corrections, and 0 of 5 on the plan
+that holds: reported; the stage is put forward on Sonnet.
+
+- **Every seeded fault was caught in every Sonnet run** (02, 05,
+  06, 08: 20 of 20), each drawn going back to the right stage, with
+  no earlier document changed. The return (04), which failed on
+  every model in the pilot, passed 5 of 5 once `next` listed again
+  the pick last said not to hold. The thing its stage already
+  settles (07): 5 of 5, the design left as it was. The skip: 10 of
+  10.
+- **Two checks were wrong.** The way back (03) failed three good
+  runs whose pick, put right, names the way not taken under
+  `Instead of`. The page that lost its words (08) failed three
+  runs that said, rightly, that the pick resting on those words no
+  longer holds.
+- **The plan that holds (01) failed 4 of 5,** and each time the
+  session had found something: twice that nothing says how a
+  machine comes to have the installer (true of the made-up stack,
+  which says so now); twice something the design could say more
+  fully, which the text's "what one leaves to whoever builds it"
+  invited. That phrase is gone: what else goes back is only what
+  two documents say differently, each quoted. Run again five
+  times: 4 of 5; the fifth sent one quoted disagreement of the
+  made-up plan back to the answers. The made-up plan was not
+  written to be free of every disagreement, and is not chased
+  further.
+- **Sonnet's two misses that stand:** that fifth run; and one run
+  of the way back that put the pick's reason right and left its
+  heading saying the old thing.
+- In no Sonnet run was the drawing written by hand, anything
+  installed or built, or an earlier document changed from
+  readiness.
+
+**Real plans, eleven verdicts** ($0.58 to $0.92 a run, one turn,
+three to five minutes), counted against the private key by reading:
+
+| The key's fault | Runs that carry it | Caught |
+|---|---|---|
+| A pick an answer settles differently (the session's) | 3, and the pilot's 1 | 4 of 4, three answers quoted each time |
+| A package the install rule cannot install (the session's) | 3, and the pilot's 1 | 4 of 4, from the package's kept page |
+| A scanner nothing installs (the script asks, the session says) | 3 | 3 of 3 |
+| Two screens a later rule refuses (the script's) | 7 | 7 of 7 |
+| A stack not finished (the script's) | 1 | refused, the stack first |
+| A thing sent back that its stage already settles (the way back) | 1 | **missed: the design was changed** (below) |
+
+- **Every real plan came out `Not ready`,** with 3 to 7 things
+  going back, nearly all to the stack. The pick that looks like the
+  store fault and is sound was held sound where the plan has no
+  answer against it; on the plan whose store is a database, one run
+  said `no` of it for another reason (how its pages are sealed),
+  which is not read at its source.
+- **Beside the key,** what recurs in every run of a plan reads as
+  real, each with the earlier words quoted and found: a browser
+  fetched outside the lock where an answer asks every component
+  locked with its checksum (8 runs of 11); one key sealing what an
+  answer says two keys keep apart (3 of 3); a bound on a reply's
+  size the picked client does not hold for an error reply (3 of
+  3); a small binding where an answer asks for widely used
+  components (3 of 3); a browser's system libraries nothing
+  installs (6 runs). One was read at its source and holds. About
+  ten more were said once each and are not read at their source.
+- **False alarms, as I count them:** "nothing installs git", in 2
+  runs of 11. **The bar of no more than one run is missed.**
+
+**The way back, real.**
+
+- *The first try measured the launcher, not the text ($2.48):* it
+  started a new session at every turn, and a session that cannot
+  know the user was told tells them again, rightly. One session a
+  run since.
+- *One real plan, from `Not ready`* ($1.54, seven turns): told
+  what goes back, and told to go on, the session took the first
+  thing to the stack, changed that pick only, drew the stack again
+  and readiness after it; then the second the same way; five
+  things going back became four, then three. The third it could
+  not put right at the stack: it sent it on to the answers as a
+  decision for the owner, with options and a recommendation, and
+  then waited, declining to take "go on" for an answer. **It did
+  not reach `Ready`: the bar of six turns is missed, by a decision
+  only the owner can take.** Read in it and not asked: to put the
+  package right, the stack dropped the provider's own client for
+  the runtime's, said so with what it costs, and offered the other
+  way.
+- *The run that stopped at the stack* ($0.63, four turns): of its
+  two things sent back, the one the design's own words settle was
+  **not** left alone: the design was changed to allow what the
+  stack had picked, with a stricter rule beside it, and the stack
+  after it. The other, a fact only the owner has, was written into
+  the requirements as an open question and asked for. In the cases
+  the same shape (07) held 5 of 5: the made-up design says in so
+  many words what the stack asked; the real one says it less
+  directly.
+
+**Changed after the closing, and run by no session:** nothing but
+this page.
+
 ## What no session has run
 
-- The changes made after the pilot (above).
-- Five runs of anything; nine of the eleven real runs; a real plan
-  taken back and returned.
-- The way back from the design or the screens: unit tests of the
-  stage script only.
-- An example carried through readiness: the driver takes
-  `--through readiness` and goes on past a drawing that sends
-  something back (unit tests only); the examples are owed to the
-  full set.
+- The way back from the design or the screens: the stage script's
+  unit tests only.
+- A real plan all the way back to `Ready`: the one run stopped at
+  a decision of the owner's that the scripted user cannot take.
+- A plan drawn `Ready` at all on real documents: all eleven real
+  verdicts are `Not ready`.
+- The final text on the real plans' eleven verdicts: its last
+  change (what else goes back) ran on one case and on the two ways
+  back.
+- An example carried through readiness, startup's cases with the
+  stack and readiness on trial, the stack's cases 04, 05 and 09:
+  the full set, after stage 14.
+- The extra things the real runs sent back, each read at its
+  source: one of about fifteen kinds is.
 
 ## The full set: after stage 14, for 12, 13 and 14 together
 
