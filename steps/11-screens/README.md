@@ -319,6 +319,42 @@ region for it; the text says a way out must fit the words of where
 it lands, and that a pattern added after the approval is a decision
 of the screens, brought to the user.
 
+## The closing passes (2026-11-28, $45.32; $74.66 in all, where $110 was agreed)
+
+- **The cases, five runs with the final text:** Sonnet 61 of 65,
+  Haiku 57 of 65. Sonnet's four: once stopped by the evaluation's
+  read-only shell without drawing (a real VM's shell is not); once
+  drawn and not shown; once a decision brought without what happens
+  if it is left; once, in a project with a page of its own, a
+  screen written before the direction was approved. Haiku: no
+  announced state for a payment not yet known in four runs of five.
+- **The two real plans, three runs each, items of the key held:**
+  **6, 3, 6 of ten and 3, 3, 3 of six** (kad's own screens, as first
+  drawn: 0 and 0). One item absent in one run; none absent in all
+  three. The bar of half held is met in five runs of six: one run
+  of the first plan split the screens another way, left failures of
+  the data to the terminal and drew no state between consent and
+  the result. Part in every run of the first plan: an open page
+  facing a stopped product (sent back, to the answers twice and to
+  the design once), a refusal named as not supported, the period a
+  list covers.
+- **A state's page is the whole screen:** 8 to 10 of every 10
+  opened, in each run. 38 to 68 states a run.
+- **Ways out that do not hold: 5 to 13 a run,** the commonest a way
+  out that lands on a state whose words were written for another
+  way in, and a live button under words that say to wait.
+- **Sent back: 2 to 5 lines a run,** nearly all real. The same gap
+  goes to the design in one run and to the answers in another.
+- **Brought to the owner:** one decision in three runs of six; two
+  are approvals of a look, one a real fork.
+- **The three runs of a plan agree on the main states,** and differ
+  on what a list does when the product stops answering.
+- **Startup's cases with the screens on trial:** 21 of 21; the
+  design's one case whose report changed passes.
+- **The examples:** the one with code drew its screens with nothing
+  waiting and nothing going back ($7.10 from its kept answers); the
+  fourth stopped at its design, which sent something back this time.
+
 ## Owed, and not in this proposal
 
 - **Two of the four examples stop at their design,** which sends
@@ -337,10 +373,16 @@ of the screens, brought to the user.
 
 ## What no session has run
 
-All of it: the text, the cases, the script's refusals as a session
-meets them, a real plan, an example. In particular nothing shows
-yet whether a session writes ten to twenty pages in one sitting
-that the script takes, or how many times it draws before it does.
+- The link opened by a person: no evaluation has one. A page was
+  fetched once through the published port by hand.
+- `machine.sh create` and `door` against the real VM tool from a
+  session: their unit tests use the stand-in; the port was published
+  by hand.
+- The screens of a slice whose design system already exists (a
+  second slice).
+- A run past its drawing: the owner's decisions taken, a thing sent
+  back and the screens taken up again.
+- The stage on the owner's Mac.
 
 ## What a pass will not show
 
