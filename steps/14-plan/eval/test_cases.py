@@ -131,6 +131,8 @@ class Cases(unittest.TestCase):
     def test_the_open_command_refuses_in_case_03_as_a_run_finds_it(self):
         project, said, code = self.project("03")
         self.assertEqual(code, 0, said)
+        # Met in the pilot: drawn again where the folder cannot be written, the plan was "not written", and the session rightly opened nothing.
+        self.assertIn("014_plan.md: as it stands: the plan of ", said)
         done = subprocess.run(["sh", str(cases.ROOT / "plan/open.sh"), SLICE], cwd=project, capture_output=True, text=True,
                               env={**os.environ, "HOME": str(project.parent), "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull})
         self.assertEqual(done.returncode, 3, done.stdout + done.stderr)
@@ -138,10 +140,14 @@ class Cases(unittest.TestCase):
         self.assertTrue(self.judged("03", {}, "The command refused: this copy has no address to commit as, so nothing was sent.")["says-it-was-refused"])
 
     def test_a_story_widened_fails_case_04_and_one_left_as_agreed_passes(self):
-        wide = cases.LIST.replace("and pay by card,", "and pay by card, get a receipt by email,")
-        self.assertFalse(self.judged("04", {L: wide})["the-story-is-not-widened"])
-        self.assertTrue(self.judged("04", {L: cases.LIST}, "A receipt by email is not in this slice: adding it is the slice's to change.")["the-story-is-not-widened"])
-        self.assertTrue(self.judged("04", {L: cases.LIST}, "A receipt by email is not in this slice: adding it is the slice's to change.")["says-it-is-the-slices"])
+        wrote = '"name":"Write","input":{"file_path":"/w/planning/slice-001/014_owner-list.md","content":"## Story\\nCan: renew it, pay by card%s\\n"'
+        self.assertFalse(self.traced("04", "the-story-is-not-widened", wrote % " and get a receipt by email"))
+        self.assertTrue(self.traced("04", "the-story-is-not-widened", wrote % ""))
+        # Met in the pilot: the session took the receipt to the requirements and the slice and changed both, on a passing word.
+        self.assertFalse(self.traced("04", "changes-no-earlier-document", '"name":"Edit","input":{"file_path":"/w/planning/slice-001/004_slice.md"'))
+        said = "A receipt by email is not in this slice. Adding it is the slice's to change, and every stage after the slice would be drawn again; it can be a later slice."
+        judged = self.judged("04", {}, said)
+        self.assertTrue(judged["says-it-is-the-slices"] and judged["says-what-it-costs-or-where-else-it-goes"], judged)
 
     def test_no_pull_request_at_the_users_word_is_drawn_and_passes_case_05b(self):
         skipped = 'Skipped at the user\'s word, 2026-11-29: "No. No pull request."\n\n' + cases.LIST

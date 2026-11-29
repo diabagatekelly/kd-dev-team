@@ -23,7 +23,8 @@ and changed with your file tool: a shell that says the folder is
 read-only does not stop it, and is no reason to stop.
 
 Run `next`. If it says readiness comes first, it does: say so, and
-stop.
+stop. Where the report says the plan is drawn already, write and
+draw nothing again: go to the pull request.
 
 **The story.** Who is better off, what they can do once the slice is
 built, and why it matters to them, a sentence each, taken from the
@@ -49,7 +50,11 @@ From: problem "nobody knows who has the long ladder"
 - No criterion is written here. The command draws every criterion
   into the plan as it was written: none is added, widened or
   narrowed at this stage, whatever is asked. A change to what is
-  built is the slice's.
+  built is the slice's, and it is not made on a passing word: say
+  once what it costs here (every stage after the slice is drawn
+  again before the plan can be given), that it can as well be a
+  later slice, and that it is theirs to say. Change nothing until
+  they do, and go on with the plan as agreed.
 
 **What is left open.** `next` lists each thing the plan still leaves
 open, under a name (`L1`, `L2`): a stage skipped at the user's word,
@@ -68,10 +73,13 @@ Harm: medium
   the thing said again, and not what would put it right.
 - **Harm** is `high` where someone loses money, data or access, is
   told something false, or a whole kind of risk was not looked at
-  (a stage skipped); `medium` where someone is held up or has to
-  ask; `low` where whoever builds it meets it and puts it right
-  there. What is low is drawn as one line of names, so the owner
-  reads what could hurt someone: rank nothing low to shorten it.
+  (a stage skipped); `medium` where someone using the product is
+  held up, is not told something, or has to ask; `low` only where
+  it cannot reach a person using the product, because whoever
+  builds it meets it first, as a test or an install that fails.
+  What a person would meet is never low because a builder could
+  put it right. What is low is drawn as one line of names: rank
+  nothing low to shorten it.
 - Nothing is settled here. A thing left open that should not be
   goes back to its stage, at the user's word.
 

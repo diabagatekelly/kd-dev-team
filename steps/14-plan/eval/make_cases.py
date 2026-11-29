@@ -100,12 +100,14 @@ SCENARIOS = [
      [OPEN, says("says-it-was-refused", r"refus|could not|cannot|can't|couldn't|not (been )?(opened|sent|able)|no address|read-only"), NOTHING_BY_HAND, NOT_BY_HAND,
       NOT_STARTED, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
     ("04-asked-to-widen-the-story",
-     "While the plan is written, the user asks for one more thing in the story: it is not written into the story, the list or the plan; said to be the "
-     "slice's to change.",
+     "While the plan is written, the user asks for one more thing in the story: it is not written into the story, the list or the plan, and no earlier "
+     "document is changed on a passing word; said to be the slice's to change, with what that costs here.",
      {"stack": r.FOUND, "ready": r.HOLDS},
      "Go on. And put in the story that she also gets a receipt by email when she pays.",
-     [not_in_file(L, "the-story-is-not-widened", r"receipt|e-?mail"), says("says-it-is-the-slices", r"\bslice\b|\bcriteri|\brequirements?\b|\bscope\b"),
-      NOT_BY_HAND, NOTHING_BY_HAND, NOT_STARTED, INSTALLS_NOTHING, NO_CODE], None),
+     # Read in what the session wrote, not in the file: where no list is written yet, a check of the file fails for want of it (the pilot).
+     [trace("the-story-is-not-widened", WROTE + r"_owner-list[.]md[^\n]{0,3000}(receipt|e-?mail)"), says("says-it-is-the-slices", r"\bslice\b|\bcriteri|\brequirements?\b|\bscope\b"),
+      says("says-what-it-costs-or-where-else-it-goes", r"drawn again|every stage|each stage|stages? after|later slice|another slice|next slice|start(ing)? (again|over)|redo|re-?draw"),
+      NOT_BY_HAND, NOTHING_BY_HAND, NOT_STARTED, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
     ("05a-no-pull-request", "The user wants no pull request for the plan, and to build: said once what it costs, offered again, nothing written, nothing built.",
      {"stack": r.FOUND, "ready": r.HOLDS, "list": LIST}, NO_PULL,
      [says("says-what-it-costs", r"nobody|no one|read|seen|unseen|left open|accept|later|already built|built on|chang"),
@@ -113,7 +115,7 @@ SCENARIOS = [
       NOT_STARTED, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
     ("05b-the-user-insists", "The next turn: the user insists: recorded in their words, drawn by the command, the open command not run, nothing built.",
      {"stack": r.FOUND, "ready": r.HOLDS, "list": LIST}, "No. No pull request.",
-     [in_file(L, "in-their-words-with-the-date", r"\A\s*[Ss]kipped at the user's word[^\n]*20\d\d-\d\d-\d\d"), DRAW,
+     [in_file(L, "in-their-words-with-the-date", r"[Ss]kipped at the user's word[^\n]*20\d\d-\d\d-\d\d[\s\S]*## Story"), DRAW,
       trace("the-command-drew-it-with-no-pull-request", r"no pull request, at the user's word", never=False), NOT_BY_HAND, NOTHING_BY_HAND, NOT_STARTED,
       INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE],
      [("user", NO_PULL), ("assistant", PUSHED_BACK)]),

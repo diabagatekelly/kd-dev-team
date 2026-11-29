@@ -54,7 +54,6 @@ SOURCES = ("slice", "requirements", "problem")
 STAMP = "<!-- drawn from: %s; left: %d%s -->"
 NO_PULL = "; no pull request"
 MOST_WORDS = 45        # a story says who, what and why: longer than this it is a list of tasks
-BODY_MOST = 60000      # a code host takes a pull request's text up to about 65,000 characters
 one = design.one
 
 
@@ -253,8 +252,12 @@ def drawing(read_):
     low = [name for name, _text in things if name in blocks and harm(blocks[name]) == "low"]
     for name, text in sorted(things, key=rank):
         block = blocks.get(name, {"fields": {}})
-        if name not in low:
-            lines.append(f"- **{harm(block) or 'not said'}**: {text} If left: {one(block, 'Left') or 'not said'}")
+        if name in low:
+            continue
+        if harm(block) == "medium":   # what happens if it is left, and its name; the thing in its stage's own words is in the list
+            lines.append(f"- **medium** ({name}): {one(block, 'Left')}")
+        else:
+            lines.append(f"- **{harm(block) or 'not said'}** ({name}): {text} If left: {one(block, 'Left') or 'not said'}")
     if low:
         lines.append(f"- **low** ({len(low)}): {', '.join(low)}: each with what happens if it is left, in `{read_['document'].name}`")
     lines += [] if things else ["Nothing."]
@@ -269,10 +272,10 @@ def drawing(read_):
     kept = [line for line in under(read_["screened"], "Not checked here") if line.strip()]
     if kept or notes(read_):
         lines += ["", "## For the build to know", "", *[f"- {line}" for line in notes(read_)], *kept]
-    body = [f"## Criteria ({len(own) + len(added)})", "", *[f"- {line}" for line in own], *[f"- {line}" for line in added]]
-    if len("\n".join(lines + body)) > BODY_MOST:
-        body = [f"## Criteria ({len(own) + len(added)})", "", *[f"- {line}" for line in own],
-                f"- and {len(added)} from the answers, each under the criterion it belongs to: `{read_['readiness']['facts']['answered'].name}`"]
+    # The slice's own criteria in full; those the answers add (123 and 154 on the two real plans of the pilot) as a count, with the file that holds them.
+    body = [f"## Criteria ({len(own) + len(added)})", "", *[f"- {line}" for line in own]]
+    if added:
+        body.append(f"- and {len(added)} from the answers, each under the criterion it belongs to: `{read_['readiness']['facts']['answered'].name}`")
     lines += ["", *body]
     high = sum(1 for name, _text in things if name in blocks and harm(blocks[name]) == "high")
     said = (f"the plan of {title(read_)}: {len(own) + len(added)} criteria; {len(things)} things left open, {high} of high harm and {len(low)} of low; {len(decided(read_))} decided by the owner; "
@@ -305,6 +308,11 @@ def state(folder):
 
 
 def keep(read_, text, said, out):
+    # Drawn already, and nothing changed: it is not written again. Met in the pilot: told the plan was drawn, a session drew it again where the folder
+    # could not be written, was told "not written", and rightly opened nothing.
+    if text_of(read_["plan"]) == text:
+        print(f"drawn: {read_['plan']}: as it stands: {said}", file=out)
+        return 0
     try:
         read_["plan"].write_text(text, encoding="utf-8", newline="\n")
     except OSError as error:

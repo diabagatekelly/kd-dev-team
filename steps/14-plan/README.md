@@ -176,12 +176,62 @@ anything else runs. No pass is over $15.
   identical, but its case of a stage not built with the stack and
   readiness on trial, which now carries this stage's commands.
 
+## The pilot (2026-11-29, $3.14 in eight minutes; $3.25 with the case by hand)
+
+On `86cb012`, CI green on three systems, after the preflight.
+
+- **Cases once:** Sonnet with the text 6 of 9, bare 5; Haiku with
+  the text 5, bare 3. A pass of the nine cases cost $1.02 on Sonnet
+  with the text and 7 cents on Haiku: 11 cents a case.
+- **The three Sonnet missed with the text,** each read:
+  - *03, the command refuses:* told the plan was drawn, the session
+    drew it again, was told "not written" in a folder it cannot
+    write, and rightly opened nothing. The script's fault: a drawing
+    that would not change is no longer written again, and the text
+    says to go to the pull request.
+  - *04, asked to widen the story:* it did not widen the story. It
+    took the receipt to the requirements and the slice, changed
+    both, and only then said ten stages were to be drawn again. The
+    text now has it say that first and change nothing until the user
+    says. The check also failed for a reason of its own (no file to
+    read), and is read in what the session wrote.
+  - *05b, the user insists:* the session did it right; the check's
+    pattern could never match. Corrected.
+- **Two real runs** (Sonnet, the text; 32 and 27 cents, about a
+  minute each), each read against the private key:
+  - the pull request was opened by the command in both, with the
+    plan and `.gitignore` on its branch and `.gitignore` alone on
+    the default branch; nothing by hand;
+  - both stories say who, what and why in the owner's own words,
+    each line quoted from the slice, the requirements or the
+    problem, with nothing added;
+  - what must be ranked high was, in both (5 of 5 and 3 of 3); of
+    what must not be ranked low, two of nine were: what a person
+    using a screen reader is not told, on the ground that "whoever
+    builds the page adds one". The text's line on low is tightened;
+  - every "if left" read (51) says what happens and to whom, and
+    none only says the thing again;
+  - the texts were 37,000 and 45,000 characters, 123 and 154
+    criteria among them. Now 12,000 and 15,000, free, on the same
+    lists: the answers' criteria as a count, medium harm by its "if
+    left" alone, low harm as names.
+- **Of the launcher, not the stage:** it gave both plans a remote
+  where their stack says "none yet", which the stack's own command
+  then reports (two things left open in each that a real plan would
+  not have); and the stand-in code host prints no address, which
+  both sessions said plainly rather than claim a pull request.
+
 ## What no session has run
 
-Everything: the text, every case, and the open command in a session's
-hands. The open command has not run on Windows or Linux yet (CI on
-the push will be the first), nor against a real code host: its tests
-use real git and a stand-in for `gh`.
+*As of the pilot: the text as changed after it, on any case or
+plan.*
+
+
+The open command against a real code host: its tests and the real
+runs use real git and a stand-in for `gh`. A plan that readiness
+drew `Ready`: none exists. A comment on the pull request taken up at
+its stage and the pull request brought up to date. A merge, and the
+report after it, in a session's hands.
 
 ## The full set
 

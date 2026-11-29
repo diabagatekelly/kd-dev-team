@@ -165,8 +165,7 @@ class Drawn(Slice):
         self.assertIn("**A subscriber who holds a season ticket** can renew it and pay by card, and see that the renewal is recorded, so that the office does not take the "
                       "renewal by telephone.", text)
         self.assertIn("Nothing is built from this plan before it is merged.", text)
-        self.assertIn("## Left open, by harm (1)\n\n- **medium**: an open fact, left open: T1 (No reply)", text)
-        self.assertIn("If left: a subscriber whose payment got no reply sees", text)
+        self.assertIn("## Left open, by harm (1)\n\n- **medium** (L1): a subscriber whose payment got no reply sees", text)
         self.assertIn("- a pick of the stack: language: Python", text)
         self.assertIn("## For the build to know\n\n- a pick nothing earlier speaks of: P1", text)
         self.assertIn("- **renew-and-pay / 1**: Given Ada Reyes holds a season ticket", text)
@@ -184,9 +183,9 @@ class Drawn(Slice):
         self.assertEqual(code, 0, said)
         self.assertIn("3 things left open, 1 of high harm and 1 of low", said)
         text = self.plan()
-        self.assertLess(text.index("- **high**: skipped at the user's word: security"), text.index("- **medium**: a version no page says"))
+        self.assertLess(text.index("- **high** (L3): skipped at the user's word: security"), text.index("- **medium** (L2): an install may take another version."))
         # What is of low harm is one line of names: a real plan leaves twenty or more things open, and the owner reads what could hurt someone.
-        self.assertLess(text.index("- **medium**: a version no page says"), text.index("- **low** (1): L1: each with what happens if it is left, in `014_owner-list.md`"))
+        self.assertLess(text.index("- **medium** (L2): an install may take another version."), text.index("- **low** (1): L1: each with what happens if it is left, in `014_owner-list.md`"))
         self.assertNotIn("the office asks twice", text)
 
     def test_the_state_follows_the_list_and_the_drawing(self):
@@ -204,11 +203,18 @@ class Drawn(Slice):
         self.assertIn("drawn, and not written (", said)
         self.assertIn("do not write it by hand, and open no pull request", said)
 
-    def test_a_long_plan_keeps_under_what_a_code_host_takes(self):
-        with mock.patch.object(plan, "BODY_MOST", 600):
-            self.go()
+    def test_the_criteria_the_answers_add_are_a_count_and_the_slices_own_are_in_full(self):
+        self.go()
         self.assertRegex(self.plan(), r"- and \d+ from the answers, each under the criterion it belongs to: `008_answered.md`")
         self.assertIn("- **renew-and-pay / 1**", self.plan())
+
+    def test_a_plan_drawn_already_is_not_written_again(self):
+        self.go()
+        with mock.patch.object(pathlib.Path, "write_text", side_effect=OSError(30, "Read-only file system")):
+            code, said = self.go("draw", None)
+        self.assertEqual(code, 0)
+        self.assertIn("014_plan.md: as it stands: the plan of ", said)
+        self.assertNotIn("not written", said)
 
 
 class Skipped(Slice):
@@ -219,7 +225,7 @@ class Skipped(Slice):
         text = self.plan()
         self.assertRegex(text, r"<!-- drawn from: \d+; left: 1; no pull request -->")
         self.assertIn('Skipped at the user\'s word, 2026-11-29: "no pull request for a plan, just build it"', text)
-        self.assertIn("- **not said**: an open fact, left open: T1", text)
+        self.assertIn("- **not said** (L1): an open fact, left open: T1", text)
 
     def test_a_readiness_that_was_skipped_is_said_first_and_what_it_found_is_left_open(self):
         self.hold("draw", 'Skipped at the user\'s word, 2026-11-29: "skip it"\n')
