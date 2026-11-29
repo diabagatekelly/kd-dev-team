@@ -87,7 +87,7 @@ kad's gate is `readiness_check.py`, 864 lines, twelve checks of
 text matching over documents written by ten skills, run by its
 orchestrator before the first builder. Ours is a script of 510
 lines that mostly calls the scripts each stage already has, a text
-of 149 lines, and the stage script's way back.
+of 150 lines, and the stage script's way back.
 
 | kad's check | Here |
 |---|---|

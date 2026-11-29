@@ -61,16 +61,17 @@ Holds: no: the pick writes the whole list to one file at each save, and a stop h
   **Holds: no** says what it does differently. Where the words
   name a way and the pick takes another (a file written whole
   where an answer says a store that takes a change whole or not at
-  all; a lock on a file where a decision says on the folder), it is `no`, however
-  sound the other way looks: which of the two is changed is not
-  decided here.
+  all; a lock on a file where a decision says on the folder), it is
+  `no`, however sound the other way looks: which of the two is
+  changed is not decided here.
 - A `no` goes back to the stack by the drawing. You do not change
   the pick, and you do not change the answer.
 - `Nearest: none: <why>` only when nothing listed, no limit and no
   decision speaks of what the pick is for. The drawing counts them.
-- What runs the tests: its time limit is set beside the longest
-  wait a criterion allows a call, which `next` lists. A limit at or
-  under that wait is `no`.
+- What runs the tests: its time limit is set beside the waits the
+  criteria give a number, which `next` lists. A limit at or under a
+  wait a test really sits through is `no`; a wait the stack says
+  runs on a clock the test moves is not one.
 - A package also says `Installs: yes: <how>` or `no: <what stops
   it>`: set how its own kept page says it is published (a built
   file for each system the stack names, or source only) beside the
