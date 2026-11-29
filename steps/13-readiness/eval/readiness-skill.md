@@ -103,7 +103,8 @@ is drawn as known: CI must install it too.
 **Anything else** you meet while reading that no line above covers
 goes under `## Goes back`, `- <stage>: <what, with the two
 statements that do not agree>`. Only what two documents say
-differently, or what one leaves to whoever builds it. A pick that
+differently, each quoted: not what a document could say more
+fully, and not what you would have designed otherwise. A pick that
 does not hold, a package that does not install and a tool nothing
 installs go back by themselves: they are not written here a second
 time. This is not a second review of each stage.

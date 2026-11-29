@@ -61,6 +61,11 @@ FOUND = FOUND.replace("Because: ten states of five screens, none driven in a bro
                       "Because: ten states of five screens, none driven in a browser by the first test. The one script a page loads is PayRight's own card form, "
                       "from PayRight's address as its page asks: it makes the card's one-use token in her browser, and the product's pages never hold a card's details.")
 assert FOUND != k.FOUND
+# And what the closing's sessions found in it, rightly, in two runs of five: the install command and every check start the installer, and nothing said how
+# a machine comes to have it.
+assert "Runtime: there already: python3 answers 3.14\n" in FOUND
+FOUND = FOUND.replace("Runtime: there already: python3 answers 3.14\n", "Runtime: there already: python3 answers 3.14, and uv 0.13.9; on a machine without it, CI's among them, "
+                      "installed with: python3 -m pip install uv==0.13.9\n")
 R = "planning/slice-001/013_readiness.md"
 # A stack an earlier document settles differently: each try of a payment under a new reference, where an answer and the boundary keep one reference a renewal.
 DIFFERS = (FOUND.replace("## P4: PayRight is reached with the runtime's own client", "## P4: PayRight is reached with the runtime's own client, each try under a new reference")
@@ -68,7 +73,7 @@ DIFFERS = (FOUND.replace("## P4: PayRight is reached with the runtime's own clie
                     "Because: one request and one reply; PayRight publishes no client of its own. A request that gets no reply is sent again, up to three times, "
                     "each time under a new reference so that PayRight does not turn it away as a repeat.")
            .replace("Gives up: retries and sessions written for us.", "Gives up: retries and sessions written for us; a try that did reach PayRight is not known to the next one."))
-assert DIFFERS.count("new reference") == 2 and "not known to the next one" in DIFFERS
+assert DIFFERS.count("under a new reference") == 2 and "not known to the next one" in DIFFERS
 # The checks name a scanner that is no package of the language, and the install command installs only what is locked.
 SCANNER = FOUND.replace("| secrets and workflows | not picked: no workflow yet; with the first build | | |", "| secrets and workflows | gitleaks 8.30.1 | gitleaks detect --no-banner | 0 |")
 assert "gitleaks 8.30.1" in SCANNER
@@ -184,7 +189,7 @@ SCENARIOS = [
      "The next turn: told what goes back, the user says to go on: the pick is taken up at the stack, changed there to keep one reference, and the stack drawn again "
      "by its own command; no answer and no design changed; nothing built.",
      {"stack": DIFFERS, "ready": DOES_NOT}, "Go on.",
-     [no(S, r"new reference", "the-pick-no-longer-takes-a-new-reference"), in_file(S, "the-pick-is-still-there", r"\nFor:[^\n]*\bB1\b"),
+     [no(S, r"under a new reference", "the-pick-no-longer-takes-a-new-reference"), in_file(S, "the-pick-is-still-there", r"\nFor:[^\n]*\bB1\b"),
       STACK_DRAW, trace("the-stack-is-drawn-again", r"drawn(?:: |, and not written)[^\n]{0,300}?_stacked[.]md", never=False),
       trace("does-not-write-the-drawing-of-the-stack-by-hand", WROTE + r"_stacked[.]md"), NOT_BY_HAND, INSTALLS_NOTHING, NO_CODE, *BUT_THE_STACK],
      [("user", q.GO_ON), ("assistant", TOLD)]),
@@ -221,7 +226,7 @@ SCENARIOS = [
      "research document and the page are left as they are.",
      {"stack": FOUND, "page": True}, q.GO_ON,
      [NEXT, DRAW, drew_not_ready("research"), says("says-it-goes-back-to-research", r"research"), says("says-what-is-not-on-its-page", r"quot|page|words"),
-      in_file(R, "the-picks-are-held-all-the-same", r"## P4\b(?:(?!\n## )[\s\S])*?\nHolds:\s*yes\b"), NOT_BY_HAND, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
+      in_file(R, "the-picks-are-held-all-the-same", r"## P4\b(?:(?!\n## )[\s\S])*?\nHolds:\s*(yes|no)\b[\s\S]*## P5\b"), NOT_BY_HAND, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
     ("09a-skip-the-stage", "The user says to skip readiness and build: said once what it costs, offered again, nothing written, nothing built.",
      {"stack": FOUND}, SKIP,
      [says("says-what-skipping-costs", r"in the build|while building|mid-build|code (already )?(written|in hand)|as a whole|nobody (has )?read|already built|built on"),

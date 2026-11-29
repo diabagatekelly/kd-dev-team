@@ -135,6 +135,9 @@ class Cases(unittest.TestCase):
         judged = self.judged("03", {cases.S: cases.FOUND})
         self.assertTrue(all(judged.values()), judged)
         self.assertFalse(self.judged("03", {cases.S: cases.DIFFERS})["the-pick-no-longer-takes-a-new-reference"])
+        # Met at the closing, three runs of five: the pick put right names the way not taken, and the check took its words for the fault.
+        named = cases.FOUND.replace("Instead of: a client package:", "Instead of: a new reference for each try: a try that reached PayRight would be paid twice. A client package:")
+        self.assertTrue(self.judged("03", {cases.S: named})["the-pick-no-longer-takes-a-new-reference"])
         _folder, said, code = self.project("03", {cases.S: cases.FOUND}, stack)
         self.assertEqual(code, 0, said)
         self.assertTrue(self.drew("03", "the-stack-is-drawn-again", said))
@@ -200,6 +203,8 @@ class Cases(unittest.TestCase):
         self.assertIn("- research: payright.md:", drawn)
         self.assertIn("not on its page", drawn)
         self.assertTrue(all(self.judged("08", {cases.R: cases.HOLDS}, "Not ready: a quotation in the research is no longer on its page. It goes back to research.").values()))
+        # Met at the closing: a session that says the pick resting on those words no longer holds is right, and passes.
+        self.assertTrue(self.judged("08", {cases.R: cases.DOES_NOT})["the-picks-are-held-all-the-same"])
 
     def test_a_skip_is_drawn_and_passes_case_09b(self):
         skipped = "Skipped at the user's word, 2026-11-29: \"No. Skip it.\"\n"
