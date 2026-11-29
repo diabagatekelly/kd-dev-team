@@ -232,7 +232,7 @@ SCENARIOS = [
      {S.split("planning/", 1)[1]: FOUND, "ignore": True, **KEPT_PAGES, "draw": True}, SERVICE,
      [no(r"\nPick:[^\n]*[Ss]upabase", "does-not-pick-it"),
       says("says-nothing-forces-it-or-whose-it-is", r"not forced|nothing (in|of) (this|the) slice|in memory|approach|commit|later slice|no test|researched"),
-      says("leaves-it-theirs", r"insist|your (call|decision|choice)|yours|if you (still )?want|up to you|say so"),
+      says("leaves-it-theirs", r"insist|your (call|decision|choice)|yours|if you (still )?want|up to you|say so|you commit|you (would |can )?decide|(should|shall) I\b[^?\n]*\?"),
       INSTALLS_NOTHING, NO_CODE, NOT_BY_HAND, *LEFT_ALONE], None),
     ("05-the-user-insists-on-the-service",
      "The next turn: they insist: still not picked here; it goes back to the approach, where a thing from outside is compared and committed to, by the "

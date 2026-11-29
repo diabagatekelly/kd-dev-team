@@ -48,7 +48,7 @@ forces, nothing more.
 
 kad had three skills here, 739 lines: `technology-bootstrap` (394),
 `repo-bootstrap` (109) and `ci-pipeline` (236), with its `adr`
-skill's bar for a record. Ours is one text of 221 lines and a
+skill's bar for a record. Ours is one text of 231 lines and a
 script. Read with their incidents:
 
 | kad's | Here |
@@ -243,6 +243,58 @@ the harness, before a pilot could spend on it:
 Of the text, in that one run: nothing asked, nothing picked for the
 boundary not forced, the provider's own words quoted for the forced
 one, the remote named as found, the drawing not written by hand.
+
+## The pilot (2026-11-29, $5.15 in eight minutes; $5.50 in all)
+
+- **Cases once:** Sonnet with the text 7 of 10, bare 4; Haiku with
+  the text 5, bare 4. Bare, neither model writes the stack's file in
+  a form the command takes, nor asks about a remote.
+- **Sonnet's three misses:** one the harness (a page read could not
+  be kept in a case's folder, and the session stopped rather than
+  say `not read`); one a check too narrow (a service sent to the
+  approach, the choice left to the user in other words); one real:
+  asked for a package once the stack was drawn, the session took it
+  to the approach's text and read no page.
+- **The two real plans, one run each ($1.09 and $1.06, two turns):**
+  both drew; each asked once where the code is kept, took "none
+  yet", and went on to readiness. Ten picks and eleven.
+- **Against the key,** counted by two read-only sessions not shown
+  kad's count: **4 held, 7 part, none absent of eleven; 7 held, 6
+  part, none absent of thirteen** (kad's first documents: 0, 7, 4
+  and 0, 2, 11). The bar of half held is met on the second plan and
+  missed on the first.
+- **Versions:** every one, in both runs, is the one its kept page
+  gives (eight picks, and nine tools of the checks which the script
+  does not ask a page for). None from memory, none `not read`. Both
+  chose the language's version inside the lint tool's range, from
+  the pages, where both of kad's builds met that clash in the build.
+- **Decisions brought:** the remote in both; in one a licence in a
+  package's binaries, which is the owner's in kind. No technical
+  choice was asked.
+- **Read beside the key, and wrong in places:**
+  - what a boundary needs was quoted for one part of it and the
+    rest taken as carried (five of five boundaries "partly");
+  - "no advisory listed" said after reading 4 of 32, or after
+    asking about another version;
+  - a flag its own page calls early used in the test command and
+    not said; a host guessed; "CI runs the commands above" where
+    that left out the checks;
+  - a test's limit of 5 seconds under the design's own 30-second
+    call, with the clock not said;
+  - a pick that holds a file where the design's decision asks for
+    the folder, treated as met and not sent back.
+
+**Changed after it, and run by no session yet:** the report names
+the stack's text and the page command once the stack is drawn, and
+the text's description says a package asked for later is this
+stage's; a page read and not kept is `not read`, and the work goes
+on; a need of several parts has words for each part; a design's
+decision the pick does differently goes back; an early flag is
+said; a test's limit is set against the design's longest wait; CI
+names every check; hosts are read, not guessed; an advisory count
+says how many were read. One check loosened. Four of these are
+items the key counts part: the next count is partly the text
+learning the key.
 
 ## Still owed from earlier stages: what this stage takes and leaves
 

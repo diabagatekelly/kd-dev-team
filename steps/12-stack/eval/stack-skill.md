@@ -1,6 +1,6 @@
 ---
 name: stack
-description: Pick what the chosen slice is built with and settle where its code is kept, before any code exists - the language, what runs the tests, what installs packages, what stands behind each boundary the design says is forced, the checks, the repository and its remote. Use when the startup report names "stack and repository" as the next stage, when the user answers anything this stage said or decides something on the stack's list, when they ask for a technology of their own, and when the user says to skip the stack.
+description: Pick what the chosen slice is built with and settle where its code is kept, before any code exists - the language, what runs the tests, what installs packages, what stands behind each boundary the design says is forced, the checks, the repository and its remote. Use when the startup report names "stack and repository" as the next stage, when the user answers anything this stage said or decides something on the stack's list, when they ask at any later point for a package, a library, a tool, a framework, a database or a language of their own (a package that talks to something already committed to is this stage's, not the approach's), and when the user says to skip the stack.
 ---
 
 # Stack and repository
@@ -70,7 +70,7 @@ Gives up: <what it makes harder, or closes off>
 Built-in: <why the runtime's own cannot do it>
 Meets: "<its documentation's own words>" (<address>)
 Licence: MIT
-Advisories: none listed: <where looked>
+Advisories: none listed: <where looked, and how many of how many were read>
 ```
 
 - **The runtime's own first.** For everything past the first three,
@@ -79,8 +79,9 @@ Advisories: none listed: <where looked>
   this slice forces more. A `package` says under `Built-in:` why the
   runtime's own cannot do it. `Gives up` says what the plain choice
   costs: a router written by hand, a file written whole at each
-  save. A built-in its own documentation calls experimental is said
-  so there.
+  save. A built-in, or a flag of one used in a command below, that
+  its own documentation calls experimental or early is said so
+  there.
 - **A thing the slice is committed to is never picked again.** How
   its part reaches it is: the provider's own client, exactly
   versioned, or the runtime's own where it has none.
@@ -93,14 +94,19 @@ Advisories: none listed: <where looked>
   place it is installed from) and give its address under `Read at`.
   A package and a tool are held to one exact version; so is what
   installs packages, in the place every machine reads it from.
-  Where no page can be read, `Read at: not read: <why>`: the drawing
-  counts it. Two picks that must agree (a checker and the language
+  Where no page can be read, or one was read and its copy could not
+  be kept, `Read at: not read: <why>`: the drawing counts it, and
+  the work goes on. Two picks that must agree (a checker and the language
   version it reads) are checked against each other on those pages.
 - **What a boundary needs rests on the pick's own words.** `next`
   gives each forced boundary's need. `Meets` quotes the pick's
   documentation, from a page you fetched or a research document,
   saying it does that: kept through a restart, two writers at once,
-  who may read the file. Where no page says so, `Meets: unknown:
+  who may read the file. A need of several parts has words for each
+  part, or `unknown:` for the part no page speaks to: one quotation
+  does not carry the rest. Where a decision of the design asks for
+  something the pick does differently, that goes back to the design
+  and is not treated as met. Where no page says so, `Meets: unknown:
   <what is assumed>` with `Either way: <what the slice does so that
   it is safe whichever is true>`. Never "it should".
 - **What installs packages sets how safe every later install is.**
@@ -139,7 +145,9 @@ picked: <why>`:
 ```
 
 What the language's own tools hold comes first, then one tool for
-one job, exactly versioned. In a project with code, what is there
+one job, exactly versioned. A time limit on a test is set against
+the longest wait the design itself allows a call, and says which
+clock the tests use. In a project with code, what is there
 today is the baseline and only a new fault fails: never propose
 clearing it first. Files that are generated or copied in are said
 as left out of the format and the lint.
@@ -152,7 +160,8 @@ as left out of the format and the lint.
   and no other.
 - `## The VM`: `Runtime:` `there already: <what answers here, and
   its version>` (ask it) or `installed with: <command>`; `Hosts:`
-  the hosts an install fetches from. The VM is locked to its list
+  the hosts an install fetches from, each read on a page or seen in
+  an answer, none guessed. The VM is locked to its list
   before a build, and adding a host is the user's to do.
 - `## Repository`: `Branch:` the default branch. `Remote:` the one
   found, or `none yet`. `Commits as:` the address the code host
@@ -163,8 +172,9 @@ as left out of the format and the lint.
   added to `.gitignore` at the project's root with your file tool;
   nothing is taken out of one that exists. `Systems:` two or more
   that the checks will run on, or `<one> only: <what limits it>`.
-  `CI:` when it runs and what: the commands above and nothing they
-  do not have, every action held to a commit, no secret. It is
+  `CI:` when it runs and what: the install, every check's command
+  with its limit, and the tests, each named, and nothing they do not
+  have, every action held to a commit, no secret. It is
   written with the first build, not here: a plan has nothing to
   check.
 

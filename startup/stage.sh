@@ -743,7 +743,10 @@ STAGES
       # The answers stay the place a decision of the owner's is recorded, whatever stage is next.
       [ -z "$ddone" ] || say "- the design is changed only in $folder/$ddone, and drawn again by script: $DESIGN draw $folder/$slice"
       [ -z "$sdone" ] || say "- the screens are changed only in $folder/$sdone and their pages, and drawn again by script: $SCREENS draw $folder/$slice"
-      [ -z "$kdone" ] || say "- the stack is changed only in $folder/$kdone, and drawn again by script: $STACK draw $folder/$slice"
+      if [ -n "$kdone" ]; then
+        say "- the stack is changed only in $folder/$kdone, and drawn again by script: $STACK draw $folder/$slice"
+        say "  a package, a tool, a framework or a language the user asks for is the stack's to take, with its text; its own page is read with: $PAGE fetch URL --to $folder/$slice/pages"
+      fi
       if [ -n "$odone" ]; then say "- a decision the owner takes on their list is recorded in $folder/$adone, and the answers and the open facts drawn again: $OPEN draw $folder/$slice"
       elif [ -n "$adone" ]; then say "- a decision the owner takes on their list is recorded in $folder/$adone, and the answers drawn again: $ANSWERS draw $folder/$slice"; fi ;;
   esac
