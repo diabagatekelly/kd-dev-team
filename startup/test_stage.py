@@ -95,14 +95,9 @@ class Stage(unittest.TestCase):
         # (decision 44) the first stage not built is the questions.
         # With the questions adopted (decision 48) it was the security pass (decision 46), with that
         # adopted (decision 51) the answers, and with those adopted (decision 55) the tests of open facts.
-        # ... with those adopted (decision 58) the design, and with that adopted (decision 61) the screens.
+        # ... with those adopted (decision 58) the design, with that adopted (decision 61) the screens, and with those
+        # adopted (decision 63) the stack.
         named = self.not_built()
-        self.assertIn("- next stage by the documents: screens", self.report())
-        self.assertRegex("screens", named)
-        self.assertNotRegex("design", named)
-
-    def test_with_the_screens_on_trial_that_scenario_moves_on_to_the_stack(self):
-        named = self.not_built("screens")
         self.assertIn("- next stage by the documents: stack and repository", self.report())
         self.assertRegex("stack and repository", named)
         self.assertNotRegex("screens", named)

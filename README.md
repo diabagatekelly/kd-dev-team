@@ -38,6 +38,8 @@ design are recorded under `next-plugin/validation/`.
 | `openfacts/` | stage 9's script and the second reader's instructions: the tests the answers leave, the gravest first; one run only against a test environment its documentation names, what it printed kept under a seal and never a sentence of the script's own; a key typed at a hidden prompt; each claim handed to a fresh reader with only its words; the owner's list read, and what is taken off kept with its line; the drawing |
 | `steps/10-design/eval/design-skill.md` | stage 10's text, 270 lines, adopted on Sonnet 5.5 (decision 61): parts on three sides with what each holds, sees and uses, what the person sees as one part, boundaries, each decision of structure walked through its orders, a home for everything the earlier stages settled, and what goes back to them |
 | `designing/` | stage 10's script: what has no home in the design yet, sixty at a time; the refusals (a direction that does not hold, a home missing, a decision that deletes a person's data and is not the owner's, code there and nothing said of it) and the drawing with what waits and what goes back; a fresh reviewer's brief and command, built, run once and called by nothing (decision 61) |
+| `steps/11-screens/eval/screens-skill.md` | stage 11's text, 261 lines, adopted on Sonnet 5.5 (decision 63): the project's design system once, its direction the user's; then every state a person can be in, a page of HTML each, with its words, where the keyboard is, what is said aloud and each way out |
+| `screens/` | stage 11's scripts: `screens.py` says what may reach a person and no state shows yet, reads each page as written, opens it in the VM's own headless browser 360 across and measures it, refuses what does not hold and draws four criteria a state; `show.py` serves the plan's pages on the one local port of the VM so that the user opens them by a link |
 | `answers/` | stage 8's script: which questions no answer settles yet, what the answers still need looked up, the refusals (a fact on no document, a claim about a thing committed to without its document's own words, a criterion on a guess, a wait with no number, a target chosen for the owner) and the drawing of the criteria, the owner's list, the tests and the choices |
 | `research/` | for stages 5 and 6: `page.py` reads a page of documentation as text through the VM's allowed sites, keeps a copy and checks every quote in a research document against its saved page; unit tests |
 | `e2e/` | the adopted stages run together on whole examples: a driver with a scripted user, the examples, and the table of what each run found and the test it became |
@@ -47,10 +49,10 @@ design are recorded under `next-plugin/validation/`.
 
 ## Where the work stands (2026-11-28)
 
-Stages 0 to 10 hold, all on Sonnet 5.5: startup, the problem, the
+Stages 0 to 11 hold, all on Sonnet 5.5: startup, the problem, the
 scope map, the requirements, the slice, the approach, research,
 the questions with the security pass after them, the answers, the
-tests of open facts, and the design.
+tests of open facts, the design, and the screens.
 Research is done in two passes (decision 54): up front, and again,
 together, for what the answers need of a thing committed to. While
 a project is planned its VM reads any website and sends to none
@@ -60,7 +62,10 @@ a second reader of each claim against its quotation and the owner's
 list read and brought once before the design. **Stage 10, the
 design, holds (decision 61)**, its limits on record; what it leaves
 open is walked against the running code by the review after a
-build. **Next is stage 11, the screens.** `HANDOFF.md` says where
+build. **Stage 11, the screens, holds too (decision 63)**: the VM
+has a browser of its own for measuring pages, and the user opens
+them by a link. **Next is stage 12, the stack and the repository.**
+`HANDOFF.md` says where
 everything is and what is owed.
 
 The table below is the state of 2026-11-23, when the first five

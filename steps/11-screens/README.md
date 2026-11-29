@@ -1,8 +1,10 @@
 # Stage 11: the screens
 
-**Agreed (decision 62, 2026-11-28): the pilot first, its real cost
-reported before anything else runs.** Built free; no session has
-run any of it yet. Its measure, its test and its cost are below. It is the last stage that plans what is
+**Adopted on Sonnet 5.5 as it stands (decision 63, 2026-11-28),
+$74.66 where about $110 was agreed.** What follows is the proposal
+as it was made (decision 62 agreed its pilot); the sections from
+"The pilot" on are what happened, and the last of them is what the
+adoption accepts. It is the last stage that plans what is
 built: after it come the stack, readiness and the planning pull
 request.
 

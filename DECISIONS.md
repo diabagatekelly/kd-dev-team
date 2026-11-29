@@ -814,6 +814,25 @@ asking is listed apart, so it can be overturned.
       browser; a page in a VM has no address their browser could
       open in any case.
 
+63. **Stage 11, the screens, holds on Sonnet 5.5** (the owner:
+    "Good enough, let's adopt", 2026-11-28, to the recommendation
+    that it holds as it stands with its limits recorded), with the
+    text of 261 lines in `steps/11-screens/eval/screens-skill.md`
+    and the scripts `screens/screens.py` and `screens/show.py`:
+    $74.66, where about $110 was agreed. Its text is adopted and
+    its thirteen cases join the regression build. Known and
+    accepted with it: 61 of 65 on the cases, not 65, and Haiku does
+    not hold the stage (57 of 65); on the two real plans 6, 3, 6 of
+    ten and 3, 3, 3 of six items of the private key held (kad's own
+    screens, as first drawn: none), half held in five runs of six;
+    5 to 13 ways out a run that do not hold; 2 to 5 things sent
+    back a run, and no run that takes one back and returns; runs of
+    a plan that differ on some states; only one example of four
+    reaching the screens; no link ever opened by a person. As at
+    stage 10, what is left is behaviour, and is owed to the review
+    after code. The owner merges the pull requests of stages 10 and
+    11 before the last stages are started.
+
 - Stage 10 after three runs and one round of tuning (2026-11-28;
   the owner: "Go ahead", "Yes", "Yes" to each round and to the
   closing passes, about $63, with the bars missed on record), $47

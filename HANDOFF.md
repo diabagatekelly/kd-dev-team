@@ -1,61 +1,71 @@
-# Handoff (2026-11-28, stage 10 adopted)
+# Handoff (2026-11-28, stages 10 and 11 adopted)
 
 For the session that takes the work on. Read `DECISIONS.md` first:
 it is the record; this page only says where things stand.
 
 ## Where it stands
 
-- Pull request #9 (stage 9) is merged. Branch `design-stage` from
-  main, draft pull request #10: stage 10, tested and adopted on
-  it. Merging is the owner's.
-- **Adopted, all on Sonnet 5.5:** stages 0 to 10, with the security
+- Pull request #9 (stage 9) is merged. **Pull requests #10 (stage
+  10, branch `design-stage`) and #11 (stage 11, branch
+  `screens-stage`, based on the first) are adopted and wait for the
+  owner to merge, #10 first.** The owner merges both before the
+  last stages are started: begin stage 12 on a branch from main
+  once they are in.
+- **Adopted, all on Sonnet 5.5:** stages 0 to 11, with the security
   pass (7b) after the questions. Each stage's README under `steps/`
   has its test, what each run met and what no session has run.
-- **Stage 10, the design, holds (decision 61)**, about $115. Its
-  text and fourteen cases are in the regression build; startup's
-  case of a stage not built now names the screens.
-- **Next is stage 11, the screens**, the last stage that plans what
-  is built: built free and proposed (below), not agreed.
+- **Stage 11, the screens, holds (decision 63)**, $74.66. Its text
+  and thirteen cases are in the regression build; startup's case of
+  a stage not built now names the stack.
+- **Next is stage 12, the stack and the repository.** Nothing of it
+  is built or proposed. After it: readiness (13) and the planning
+  pull request (14).
 - Research is in two passes (decision 54). While a project is
   planned its VM reads any website and sends to none (decision 52),
   but to a provider's test environment the user allows (decision
   56). The owner's list is brought once, at the end of stage 9
-  (decision 53); the design brings a second, short one of its own.
+  (decision 53); the design and the screens each bring a short one
+  of their own.
 - **Decision 60:** when a stage closes, startup's cases run with it
-  on trial, and another earlier stage's only where its text or a
-  script it uses changed. Passes run side by side; after a change
-  of text only the cases it touches and the real plans run.
+  on trial, and another earlier stage's only where what its session
+  is shown changed: build every stage's cases before and after and
+  compare the reports, free (stage 11's README says how it went).
+  Passes run side by side.
 
-## Stage 11 as built
+## Stage 12, where to start
 
-Branch `screens-stage`, from `design-stage` (pull request #10 is
-not merged yet), draft pull request #11. **Decision 62: the pilot
-is agreed (about $20 of about $110); its real cost is reported
-before anything else runs.** Check `DECISIONS.md` for what ran
-since.
+Owed to it, in `DECISIONS.md` ("Put off"): picking a technology
+against what each boundary of the design needs, and the way back to
+research for what it picks; the repository's remote. It also meets
+what stage 11 added: the VM's browser is the system's `chromium`,
+installed without its recommended extras; each project VM has one
+local port published for showing pages.
 
-- `screens/screens.py next|draw|state`: at `draw` every page is
-  opened in the VM's headless browser and measured (`KD_BROWSER`
-  names another, or `none`). `screens/show.py start|stop|links`
-  serves the plan's pages for the user's own browser.
-  `startup/machine.sh create` publishes one local port for the VM
-  (`door` for a VM made before).
-- The text `steps/11-screens/eval/screens-skill.md` (261 lines);
-  thirteen cases (`eval/make_cases.py bare|text`).
-- The stage script counts the screens by their drawing's mark (the
-  design's drawing, the screens, `design-system.md`, every page).
-  On trial: `screens=steps/11-screens/eval/screens-skill.md` after
-  `e2e/regress.py` or `e2e/make_plugin.py`; `KD_TRIAL=screens`
-  moves startup's case of a stage not built to the stack;
-  `e2e/run.py --through screens`.
+## Known of stage 11 (decision 63)
+
+- Sonnet passes 61 of 65 on its cases; Haiku does not hold the
+  stage (57 of 65).
+- On the two real plans a run holds 6, 3, 6 of ten and 3, 3, 3 of
+  six items of the private key (kad's screens, as first drawn:
+  none). One run of six missed the bar of half held.
+- **Ways out that do not hold, 5 to 13 a run,** are its main
+  weakness: a way out that lands on a state written for another way
+  in; a live button under words that say to wait.
+- Two to five things are sent back a run, nearly all real; no run
+  takes one back to its stage and returns. The same gap goes to the
+  design in one run and to the answers in another.
+- A scenario of the evaluation has a stand-in browser that measures
+  nothing (its shell can write nowhere): what the real browser
+  measures is in the script's unit tests, the preflight and the
+  real runs. The focus ring is read from markup only.
+- **Nobody has opened a link.** `machine.sh create|door` publish the
+  port; `show.py` serves. Tried once by hand. The first project on
+  the owner's Mac shows it.
+- Only example 3 reaches the screens; 1, 2 and (this time) 4 stop
+  at a design that sends something back.
 - Private, in the audit repository under `11-screens/`: the key,
-  fixed (ten and six items; kad's screens held none as first
-  drawn), and `in/` (preflight, pilot, real runs).
-- The real plans start from `10-design/runs/t1/tv3` (first, ended
-  clean) and `tw1` (second, one line of "goes back" taken out by
-  hand and drawn again; the README says why).
-- The evaluation VM needs `chromium` (installed there by the
-  preflight) and `~/.kd-dev-team/shown-at`.
+  the counts, every raw run, and `in/` (preflight, pilot, real
+  runs, closing passes, the two starting designs).
 
 ## Known of stage 10 (decision 61)
 
@@ -149,12 +159,22 @@ The owner's standing rules are in the memory of this project and in
 | What | Where |
 |---|---|
 | A stage's text, cases and result | `steps/NN-name/eval/` and `steps/NN-name/README.md` |
-| Scripts, with unit tests | `startup/`, `research/`, `questions/`, `answers/`, `openfacts/`, `designing/`, `library/` |
+| Scripts, with unit tests | `startup/`, `research/`, `questions/`, `answers/`, `openfacts/`, `designing/`, `screens/`, `library/` |
 | Every adopted text loaded together | `e2e/make_plugin.py`, `e2e/regress.py` |
 | The four examples and their driver | `e2e/examples/`, `e2e/run.py`, findings in `e2e/README.md` |
 | A stage on trial before it is adopted | `e2e/regress.py NAME=TEXT`; `KD_TRIAL=NAME` moves startup's case of a stage not built |
 | How a pass is launched, checked, copied out and counted; what each costs | the memory's "Evaluation VM runbook" |
 | The two real plans, their keys, raw runs and reads | the audit repository, by stage; launch scripts in `NN-stage/in/` |
+
+## Costs seen at stage 11 (Sonnet 5.5)
+
+One run of the thirteen cases $3.30 to $4.10, about forty minutes
+as one pass (run five as five passes side by side); on Haiku 30
+cents. A real run of the screens from a kept design $1.90 to $3.50,
+38 to 68 states. Example 3 from its kept answers through the
+screens $7.10. Startup's cases once $1.20. The stage in all $74.66
+of $110, of which $9.61 went on a first pilot that measured the
+test and not the text.
 
 ## Costs seen at stage 10 (Sonnet 5.5)
 
