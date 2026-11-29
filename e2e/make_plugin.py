@@ -25,7 +25,8 @@ SKILLS = {"problem": "steps/01-problem/eval/problem-skill.md",
           "questions": "steps/07-questions/eval/questions-skill.md",
           "security": "steps/07b-security/eval/security-skill.md",
           "answers": "steps/08-answers/eval/answers-skill.md",
-          "open-facts": "steps/09-open-facts/eval/open-facts-skill.md"}
+          "open-facts": "steps/09-open-facts/eval/open-facts-skill.md",
+          "design": "steps/10-design/eval/design-skill.md"}
 HOOK = """#!/bin/sh
 # The startup report of this machine and project, then what to do with it.
 sh "${CLAUDE_PLUGIN_ROOT}/startup/report.sh"
@@ -63,6 +64,9 @@ def main(folder, trial=None):
     # The script that sorts the tests the answers leave, runs one and draws them: the stage script names it once the answers are drawn.
     write(folder / "openfacts" / "openfacts.py", (ROOT / "openfacts" / "openfacts.py").read_text(encoding="utf-8"))
     write(folder / "openfacts" / "reader.md", (ROOT / "openfacts" / "reader.md").read_text(encoding="utf-8"))
+    # The script that says what has no home in the design yet, and draws it: the stage script names it once the open facts are drawn.
+    write(folder / "designing" / "design.py", (ROOT / "designing" / "design.py").read_text(encoding="utf-8"))
+    write(folder / "designing" / "reviewer.md", (ROOT / "designing" / "reviewer.md").read_text(encoding="utf-8"))
     for name, source in {**SKILLS, **(trial or {})}.items():
         write(folder / "skills" / name / "SKILL.md", (ROOT / source).read_text(encoding="utf-8"))
     return folder
