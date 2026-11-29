@@ -467,13 +467,21 @@ def main(arguments, out=sys.stdout):
             print("Every pick is held against the requirements' limits: " + ("; ".join(f"limit {number}: {short(line, 120)}" for number, line in enumerate(listed, 1)) if listed else "none is stated"), file=out)
             decided = [f"{block['name']}: {short(block['title'] + ': ' + one(block, 'Says'), 150)}" for block in read_["stacked"]["design"] if block["letter"] == "D"]
             print("And against the design's decisions, listed again under a pick where one names what the pick is for: " + ("; ".join(decided) if decided else "it has none"), file=out)
+        # A pick last said not to hold is listed again: its stage may have changed it since, and nothing else says which picks did (the pilot's case of
+        # the return: with every pick held, `next` listed none, and the block that said `no` of a pick since put right was drawn again as it was).
+        again = [block["name"] for block in read_["blocks"] if block["name"] in stacked and block["name"] not in left
+                 and (re.match(r"no\b", one(block, "Holds"), re.I) or re.match(r"no\b", one(block, "Installs"), re.I))] if not read_["skipped"] else []
+        if again:
+            print(f"\nSaid not to hold when the readiness was last written: {', '.join(again)}. Each is held again from the pick as the stack has it now: where the "
+                  "stack was changed since, its block here is written again; where it was not, it stands and goes back.", file=out)
         shown = 0
-        for name in left:
-            if shown >= many:
+        for name in [*again, *left]:
+            if shown >= many and name in left:
                 print(f"and {len(left) - left.index(name)} more picks: hold these, then ask again.", file=out)
                 break
             pick = stacked[name]
-            print(f"- {name}: {one(pick, 'Pick')} ({one(pick, 'Kind')}, for {one(pick, 'For')}). {short(pick['title'], 120)}. Gives up: {short(one(pick, 'Gives up'), 160)}", file=out)
+            print(f"- {name}: {one(pick, 'Pick')} ({one(pick, 'Kind')}, for {one(pick, 'For')}). {short(pick['title'], 120)}. "
+                  + (f"Because: {short(one(pick, 'Because'), 300)} " if name in again else "") + f"Gives up: {short(one(pick, 'Gives up'), 160)}", file=out)
             says = {answer["name"]: f"{answer['title']}: {one(answer, 'Says')}" for answer in read_["facts"]["answers"]}
             for each in against(read_, pick):
                 print(f"    {each}: {short(says.get(each) or known.get(each, ''))}", file=out)

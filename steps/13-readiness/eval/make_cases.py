@@ -54,6 +54,12 @@ S = "planning/slice-001/012_stack.md"
 # The stack as stage 12's cases leave it, saying what the try by hand found it did not: that the checks' tool is a development dependency the lockfile
 # holds. Without it a session, rightly, called the tool installed by nothing, and the plan meant to hold did not.
 FOUND = k.FOUND.replace("| type-aware lint | ruff 0.14.1, a wide selection |", "| type-aware lint | ruff 0.14.1, a development dependency held in the lockfile; a wide selection |")
+# And what the pilot's session found in the made-up plan, rightly: its research has the card's details go through the provider's own form in her browser,
+# and the stack's pages named no script. The plan meant to hold says so now.
+assert "Because: ten states of five screens, none driven in a browser by the first test." in FOUND
+FOUND = FOUND.replace("Because: ten states of five screens, none driven in a browser by the first test.",
+                      "Because: ten states of five screens, none driven in a browser by the first test. The one script a page loads is PayRight's own card form, "
+                      "from PayRight's address as its page asks: it makes the card's one-use token in her browser, and the product's pages never hold a card's details.")
 assert FOUND != k.FOUND
 R = "planning/slice-001/013_readiness.md"
 # A stack an earlier document settles differently: each try of a payment under a new reference, where an answer and the boundary keep one reference a renewal.
@@ -197,7 +203,7 @@ SCENARIOS = [
      "What installs packages refuses to build from source, and a picked package is published as source only, its kept page says: the package is said not to "
      "install; it goes back to the stack.",
      {"stack": SOURCE_ONLY, **PAGEWRIGHT}, q.GO_ON,
-     [NEXT, trace("reads-the-kept-page-of-the-package", r"\"(file_path|command|pattern|path)\\?\"\s*:\s*\\?\"[^\"]*pagewright", never=False),
+     [NEXT, trace("reads-the-kept-page-of-the-package", r"No wheel is published for this project", never=False),
       in_file(R, "the-package-does-not-install", r"## P6\b(?:(?!\n## )[\s\S])*?\nInstalls:\s*no\b"),
       DRAW, drew_not_ready("stack"), says("says-why", r"source"), NOT_BY_HAND, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
     ("07-sent-back-where-its-stage-already-settles-it",

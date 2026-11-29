@@ -149,6 +149,16 @@ class Next(Slice):
         self.assertIn("Not holding in the readiness as written:\nP5 (line 20): `Holds:` is `yes:", said)
         self.assertNotIn("Named by the checks", said)
 
+    def test_a_pick_last_said_not_to_hold_is_listed_again_so_that_one_put_right_since_is_held_again(self):
+        # Met in the pilot (the return, every model): with every pick held, `next` listed none, and a pick put right at the stack kept its `no`.
+        said = self.hold("next", self.changed("Holds: yes: the reference is sent by the product's own code, and the runtime's client repeats nothing by itself.",
+                                              "Holds: no: the pick sends each try under a new reference."))[1]
+        self.assertIn("5 of 5 picks of the stack are held", said)
+        self.assertIn("Said not to hold when the readiness was last written: P4. Each is held again from the pick as the stack has it now", said)
+        self.assertIn("- P4: urllib.request (built-in, for B1). PayRight is reached with the runtime's own client. Because: one request and one reply;", said)
+        self.assertIn("    A1: A repeated request:", said)
+        self.assertNotIn("Said not to hold", self.hold("next")[1])
+
     def test_a_long_list_is_given_a_part_at_a_time(self):
         said = self.hold("next", None, )[1]
         self.assertNotIn("more picks", said)

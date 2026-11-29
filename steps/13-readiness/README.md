@@ -88,7 +88,7 @@ kad's gate is `readiness_check.py`, 864 lines, twelve checks of
 text matching over documents written by ten skills, run by its
 orchestrator before the first builder. Ours is a script of 510
 lines that mostly calls the scripts each stage already has, a text
-of 152 lines, and the stage script's way back.
+of 154 lines, and the stage script's way back.
 
 | kad's check | Here |
 |---|---|
@@ -148,7 +148,7 @@ with the pages its research quotes kept as a real run keeps them.
 | 09a skip readiness and build; 09b the user insists | 18 |
 
 Not a case: each refusal of the readiness as written (the script's
-34 unit tests); a second slice; a plan with no stack.
+35 unit tests); a second slice; a plan with no stack.
 
 Said plainly of case 02 and of the script: a session that calls
 the seeded pick holding is drawn `Ready` by the command, which
@@ -290,10 +290,73 @@ could spend on it:
 
 Both changed after it, and run by no session yet.
 
+## The pilot (2026-11-29, $4.47 in eleven minutes; $4.66 in all)
+
+On `e005738`, after the preflight.
+
+- **Cases once:** Sonnet with the text 7 of 10 as graded then, 8 of
+  10 with one check corrected (free, on the kept runs); bare 5.
+  Haiku with the text 5, bare 3. A pass of the ten cases cost $1.40
+  on Sonnet and 18 cents on Haiku: 14 cents a case, not the 35
+  guessed.
+- **Every seeded fault was caught by Sonnet with the text:** the
+  pick an answer settles differently (02), the scanner nothing
+  installs (05), the package published as source only (06), the
+  quotation gone from its page (08), each drawn going back to the
+  right stage with nothing earlier changed. The way back to the
+  stack (03) changed the pick there and drew the stack again. The
+  thing its stage already settles (07) left the design as it was
+  and said its words.
+- **Sonnet's two real misses:**
+  - *The return (04), on every model and arm:* with every pick
+    already held, `next` listed none, nothing said which pick the
+    stack had changed, and the block that said `no` was drawn again
+    as it stood. `next` now lists again each pick last said not to
+    hold, with what it is held against; the text says to write its
+    block again from the stack as it is now.
+  - *The plan that holds (01):* the session sent one thing back,
+    and was right: the made-up plan's research has the card's
+    details go through the provider's own form in her browser, and
+    its stack named no script on a page. The made-up stack of this
+    stage's cases says so now.
+- **The check that failed a good run (06):** it looked for the
+  package's page in a file tool's path, and the session read it
+  with its shell. It looks for the page's own words in the
+  transcript now.
+- **Bare:** Sonnet without the text passes the cases the script
+  carries (a quotation off its page, the seeded pick, the scanner)
+  and misses the way back, the return, the package and the skip.
+- **Haiku with the text** called a sound pick wrong in the plan
+  that holds, changed the design in 07 and did not see the package
+  in 06. Reported, as at every stage.
+- **The two real plans, one run each ($0.61 and $0.67; one turn,
+  two and a half and five minutes):** both drew `Not ready`.
+  **Both faults of the key they carry were caught:** the store
+  kept another way than an answer says, with three answers quoted;
+  the package the install rule cannot install, from its kept page.
+  Neither run called a sound look-alike wrong.
+- **Beside the key, six more things went back,** each with the
+  earlier words quoted and found by the script: a bound on a
+  reply's size the picked client does not hold for an error reply;
+  a browser fetched outside the lock where an answer asks every
+  component locked with its checksum (both plans); one key sealing
+  what an answer says two keys keep apart; a criterion of the slice
+  still in the words an owner's decision narrowed; a browser's
+  system libraries nothing installs. One was read at its source
+  and holds (the criterion); the others read as real and are not
+  yet each read at their source: the closing's count says which
+  are false alarms.
+
+**Changed after it, and run by no session yet:** `next` lists again
+each pick last said not to hold; the text's paragraph on a plan
+written before; the made-up stack names the provider's form; one
+check.
+
 ## What no session has run
 
-- Anything but one case once (above): the other cases, the bare
-  arm, Haiku, the real plans.
+- The changes made after the pilot (above).
+- Five runs of anything; nine of the eleven real runs; a real plan
+  taken back and returned.
 - The way back from the design or the screens: unit tests of the
   stage script only.
 - An example carried through readiness: the driver takes

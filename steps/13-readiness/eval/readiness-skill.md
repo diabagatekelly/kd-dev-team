@@ -134,9 +134,11 @@ which words settle it. After a stage is drawn again, read the
 documents again: they name what is next.
 
 **Written before, and something changed.** The report says to draw
-again. Run `next`. Hold again only the picks that changed, with
-`Nearest` and `Holds` written from the pick as it is now; what went
-back and was put right at its stage is no longer listed. Then draw.
+again. Run `next`. It lists again each pick last said not to hold:
+read that pick in the stack as it is now, and write its block again
+from it, `yes` where the stack put it right, `no` where it did not.
+A pick the stack added or changed besides is held the same way; the
+other blocks stand. Then draw.
 
 **Asked to build, or to skip this stage, with the plan not read or
 not ready.** Do not build. Say once what it costs, in this plan's
