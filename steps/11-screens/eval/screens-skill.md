@@ -70,8 +70,10 @@ words: a file of theirs is never opened here), or nothing yet.
 Whichever it is, a page that is to be approved shows what every
 screen will be made of: a button, a field with its label and its
 error, a message of something done and one of a failure, a list with
-its rows. What the user has not seen they have not approved; a
-pattern added afterwards is shown and asked about again.
+its rows. What the user has not seen they have not approved: a
+pattern or a colour the screens turn out to need afterwards is added
+to that page and brought to them as a decision of the screens (`##
+O1:`), never left as a note that it is not yet approved.
 
 Then show them: the report's `show` command serves the pages and
 prints a link for each, which the user opens in their own browser.
@@ -138,7 +140,9 @@ in the shape the command's help gives. Find them here:
 **Every state has a way out that works.** `Leaves by` names each
 action and the state it leads to. Follow each one: a way out that
 leads to a state which refuses, or back to this one while nothing
-has changed, is a trap; a button drawn live under words that say to
+has changed, is a trap; so is one that lands on a state whose words
+were written for another way in (a list said to be incomplete when
+it is whole, "connected" after a retry that only fetched); a button drawn live under words that say to
 wait is one too. Name what the person can do that works, or send to
 the design what is missing for that. `nothing: <why>` is for a true
 end, where the product has nothing more to ask and the person
@@ -170,8 +174,11 @@ for a refusal, never lost to the top of the page. **What is said
 aloud.** A change that arrives without the page loading again is
 `Announced: polite`, or `assertive` for a failure or a loss, and its
 words sit on the page in a region that is announced
-(`role="status"`, `role="alert"`), there from the start and shown,
-placed where the person is looking when it changes: beside or above
+(`role="status"`, `role="alert"`). That region is on the page of the
+state before, empty, where the message will appear: one that arrives
+with its words is often not heard, and the command refuses a page
+that leads to an announcement and has no region for it. It is placed
+where the person is looking when it changes: beside or above
 the thing acted on, never above a long list they have scrolled down.
 
 **Walk it as the person.** Before drawing: can they tell what to do

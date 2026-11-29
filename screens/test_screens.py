@@ -66,7 +66,7 @@ PAGES = {
     "renew.html": page('<h1>Renew your season ticket</h1><form><label for="card">Card number</label><input id="card"><button>Pay and renew</button></form>'),
     "recorded.html": page('<h1>Your renewal</h1><p role="status">Your renewal is recorded.</p><a href="#">Back to your tickets</a>'),
     "pending.html": page('<h1>Your renewal</h1><p role="status">We are still waiting to hear whether your payment went through.</p><button>Look again</button>'),
-    "office.html": page(f'<h1>Renewals</h1><table><thead><tr><th>Renewal</th><th>State</th></tr></thead><tbody>{ROWS}</tbody></table><button>Refund</button>'),
+    "office.html": page(f'<h1>Renewals</h1><p role="status"></p><table><thead><tr><th>Renewal</th><th>State</th></tr></thead><tbody>{ROWS}</tbody></table><button>Refund</button>'),
     "office-empty.html": page('<h1>Renewals</h1><p>No renewals yet.</p><table><thead><tr><th>Renewal</th><th>State</th></tr></thead><tbody></tbody></table>'),
     "refunded.html": page(f'<h1>Renewals</h1><p role="status">Refunded.</p><table><thead><tr><th>Renewal</th></tr></thead><tbody>{ROWS}</tbody></table>'),
 }
@@ -279,6 +279,11 @@ class State(Slice):
     def test_a_change_announced_needs_its_words_in_a_region_that_is_announced_and_shown(self):
         self.refused("no words of its `Says:` are in a region that is announced", **{"pending.html": PAGES["pending.html"].replace(' role="status"', "")})
         self.refused("no words of its `Says:` are in a region that is announced", **{"pending.html": PAGES["pending.html"].replace('role="status"', 'role="status" style="display:none"')})
+
+    def test_a_state_that_leads_to_an_announcement_has_the_region_already(self):
+        # Both real plans, after tuning: every region arrived with its words; on the page before it there was none.
+        self.refused("S4 (line", **{"office.html": PAGES["office.html"].replace('<p role="status"></p>', "")})
+        self.refused("it leads to S6, announced on this same screen, and its page has no region to say it in", **{"office.html": PAGES["office.html"].replace('<p role="status"></p>', "")})
 
     def test_announced_is_one_of_three(self):
         self.refused("Announced is `polite`", **self.screens("Announced: polite\nFocus: the row refunded", "Announced: yes\nFocus: the row refunded"))

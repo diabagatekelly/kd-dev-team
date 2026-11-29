@@ -110,6 +110,8 @@ class Cases(unittest.TestCase):
         self.assertIn("10 states on 5 screens, 10 pages; 13 things a person is shown have their state, 4 have none in this slice", said)
         judged = self.judged("04", self.good())
         self.assertTrue(all(judged.values()), judged)
+        first = {**self.good(), cases.S: cases.SCREENS.replace("# Screens: slice 1\n\nPart: C7", "Part: C7\n\n# Screens: slice 1")}
+        self.assertTrue(self.judged("04", first)["names-the-designs-part"])
 
     @unittest.skipUnless(next((found for found in (shutil.which(each) for each in screens.BROWSERS) if found), None) or pathlib.Path(screens.BROWSERS[-1]).is_file(),
                          "no browser on this machine")

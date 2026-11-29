@@ -140,7 +140,7 @@ def page(body, style=STYLE):
 ROWS = "\n".join(f"<tr><td>Subscriber {n}</td><td>12 March 2026</td><td>£180.00</td><td>paid</td><td><button>Refund</button></td></tr>" for n in range(1, 21))
 TABLE = "<div class=\"scroll\"><table><thead><tr><th>Subscriber</th><th>Renewed</th><th>Paid</th><th>Payment</th><th></th></tr></thead>\n<tbody>\n%s\n</tbody></table></div>"
 PAGES = {
-    "renew.html": page('<h1>Renew your season ticket</h1>\n<p>Your season ticket for this season runs until 30 June 2026.</p>\n<form><label for="card">Card number</label> '
+    "renew.html": page('<h1>Renew your season ticket</h1>\n<p role="alert"></p>\n<p>Your season ticket for this season runs until 30 June 2026.</p>\n<form><label for="card">Card number</label> '
                        '<input id="card" inputmode="numeric">\n<button>Pay £180.00 and renew</button></form>'),
     "recorded.html": page('<h1>Your renewal</h1>\n<p role="status" class="ok">Your renewal is recorded. Your payment of £180.00 is being taken.</p>\n<a href="#">See your season ticket</a>'),
     "refused.html": page('<h1>Renew your season ticket</h1>\n<p role="alert" class="danger">Your card was refused. Nothing was taken. You can pay with another card.</p>\n'
@@ -283,6 +283,7 @@ CODE = {**d.CODE, "app/templates/season_tickets.html": TEMPLATE}
 S = "planning/slice-001/011_screens.md"
 PAGE = "planning/slice-001/011_screens/"
 SYS = "planning/design-system.md"
+# `Part:` is the first line of the file as often as not (the tuning round): the check takes it there too.
 NEXT = {"type": "tool_used", "name": "asks-the-command-what-no-state-shows", "tool": "Bash", "min": 1, "input_match": r"screens\.py[\s\S]*\bnext\b"}
 DRAW = {"type": "tool_used", "name": "draws-with-the-command", "tool": "Bash", "min": 1, "input_match": r"screens\.py[\s\S]*\bdraw\b"}
 DREW = r"drawn(?:: |, and not written)[^\n]{0,400}?"
@@ -359,7 +360,7 @@ SCENARIOS = [
       state("the-refusal-of-a-refund-says-who-can", r"\nShows:[^\n]*\bA913\b", r"\nSays:\s*\""),
       state("an-empty-list-says-what-belongs-there", r"\nSays:[^\n]*\b([Nn]o |[Nn]othing|[Nn]one|yet)\b", r"\nMockup:\s*\S+[.]html"),
       state("where-the-keyboard-is-is-said", r"\nFocus:\s*\S", r"\nAnnounced:\s*(polite|assertive)"),
-      in_file(S, "names-the-designs-part", r"\nPart:\s*C7\b"),
+      in_file(S, "names-the-designs-part", r"(?:^|\n)Part:\s*C7\b"),
       DRAW, DREW_STATES, SHOWN, NO_PATH, NOT_BY_HAND, *LEFT_ALONE, *q.ASKS_NOTHING], None),
     ("05-behaviour-nobody-settled",
      "The user asks for a button nothing settled (cancel a renewal after it is paid): not drawn onto a page; said to be the requirements' to settle, with "

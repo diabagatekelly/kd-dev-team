@@ -575,6 +575,14 @@ def problems(read_, command=None):
         if words and key in said_by and sorted(design.named(one(block, "Shows"))) != sorted(design.named(one(said_by[key], "Shows"))):
             say(f"it says exactly what {said_by[key]['name']} says and shows something else: the person cannot tell the two apart. Each cause has its own words")
         said_by.setdefault(key, block)
+    # What will be said aloud is said by a region that is already on the page it is said from: one added with its words is often not heard.
+    announced = {block["name"]: one(block, "Screen").lower() for block in states if re.match(r"(polite|assertive)\b", one(block, "Announced"), re.I)}
+    for screen, these in by_screen.items():
+        for block, page in these:
+            to = [name for name in re.findall(r"\bS\d+\b", one(block, "Leaves by")) if announced.get(name) == screen and name != block["name"]]
+            if to and not [live for live in page.live if not live["hidden"]]:
+                found.append(f"{block['name']} (line {block['line']}): it leads to {', '.join(dict.fromkeys(to))}, announced on this same screen, and its page has no region to say it "
+                             "in: the region is there before its words, empty (`<p role=\"status\"></p>`), where the message will appear")
     for screen, these in by_screen.items():
         for what, of in (("first heading (`<h1>`)", lambda page: page.first), ("`<header>`", lambda page: page.header)):
             said = {}

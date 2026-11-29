@@ -75,7 +75,7 @@ machine; they click.
 
 kad had three skills here, 1,224 lines: `design-system` (259),
 `screen-design` (397) and `accessibility-review` (568, of which
-about 230 are for planning). Ours is one text of 254 lines and a
+about 230 are for planning). Ours is one text of 261 lines and a
 script. Read with their evaluations and incidents:
 
 | kad's | Here |
@@ -293,6 +293,31 @@ state's page is the whole screen as it is then; that a way out is
 followed to see that it works; that `Not shown` is for what nobody
 ever notices, and a thing is shown, not shown or sent back, never
 two; that the pages are shown whatever waits or goes back.
+
+## The tuning round (2026-11-28, $10.25; $29.34 in all)
+
+- **Cases once with the text:** Sonnet 13 of 13 (12 as first
+  graded: a check missed `Part:` on a file's first line, put right
+  and the kept run graded again); Haiku 10 of 13, its misses real.
+- **The two real plans, one run each ($2.21 and $3.53):** 40 states
+  on 6 screens, drawn clean and on to the stack; 69 states on 5
+  screens, one decision for the owner, three things sent back, each
+  read as real.
+- **Against the key,** counted by two fresh read-only sessions:
+  **5 held, 5 part, none absent of ten; 3 held, 3 part, none absent
+  of six.** Both plans meet the bar in this one run each.
+- **A state's page is the whole screen now:** 37 of 40 pages, and 29
+  of 30 opened of the second plan's.
+- **Still wrong in places:** a live button under words that say to
+  wait; a way out that lands on a state whose words were written
+  for another way in; a region that arrives with its words; patterns
+  used and marked "not yet approved" without being brought.
+
+**Changed after it, and run by no session yet:** the script refuses
+a page that leads to an announcement on its own screen and has no
+region for it; the text says a way out must fit the words of where
+it lands, and that a pattern added after the approval is a decision
+of the screens, brought to the user.
 
 ## Owed, and not in this proposal
 
