@@ -1158,6 +1158,16 @@ asking is listed apart, so it can be overturned.
     command's copy; a kept page written by hand fails a case; the
     shared pattern for "wrote a file" takes `path` as well as
     `file_path` (a write so named passed every stage's check).
+  - At its closing: a kept page is the same page with or without a
+    closing stroke; the two cases that fix touched were run again
+    five times on Sonnet ($3.25) inside the closing the owner
+    agreed, without asking again.
+  - **The owner, 2026-11-29, on the closing:** "Run the closing
+    sets that have to do with this stage only, for now. After we
+    add the last planning stage, we can run the full set." Startup's
+    cases with the stack on trial, the screens' case 05, an example
+    through the stack and every earlier stage once are owed to that
+    full set.
 
 ## Put off to the stage that needs them
 

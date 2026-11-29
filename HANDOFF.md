@@ -1,4 +1,4 @@
-# Handoff (2026-11-29, stage 12 built free and proposed)
+# Handoff (2026-11-29, stage 12 tested on its own, put to the owner)
 
 For the session that takes the work on. Read `DECISIONS.md` first:
 it is the record; this page only says where things stand.
@@ -9,23 +9,28 @@ it is the record; this page only says where things stand.
 - **Adopted, all on Sonnet 5.5:** stages 0 to 11, with the security
   pass (7b) after the questions. Each stage's README under `steps/`
   has its test, what each run met and what no session has run.
-- **Stage 12, the stack and the repository, is built free and
-  proposed** on branch `stack-stage`: `stack/stack.py`, the text
-  and ten cases under `steps/12-stack/eval/`, the stage script, the
-  driver's `--through stack`. **Nothing paid has run and no session
-  has run any of it.** Its README carries the proposal: five points
-  of the owner's, about $62, a pilot of about $11 first. Check
-  `DECISIONS.md` for the owner's yes before any paid run.
+- **Stage 12, the stack and the repository, is tested on its own
+  and put to the owner** on branch `stack-stage`, draft pull request
+  #12: $33.16 of about $62 (pilot, two tuning rounds, its own
+  closing). Sonnet 47 of 50 on its ten cases, and 10 of 10 on the two
+  cases the last fix touched; six real runs drew, counted against
+  the private key. **Not adopted:** its text is not in
+  `make_plugin.SKILLS`, its cases not in `regress.STAGES`, startup's
+  case of a stage not built still ends at the stack. Whether it
+  holds is the owner's to say: check `DECISIONS.md`.
+- **Owed with the full set, after the last planning stage** (the
+  owner, 2026-11-29): startup's cases with the stack on trial, the
+  screens' case 05, an example through the stack, every earlier
+  stage once.
 - On trial it is loaded with
   `stack=steps/12-stack/eval/stack-skill.md` after `e2e/regress.py`
   or `e2e/make_plugin.py`; `KD_TRIAL=stack` moves startup's case of
   a stage not built to readiness.
-- The candidate key is private, in the audit repository under
-  `12-stack/README.md`: each item is still to be read at its source
-  and fixed before any real run. Its preflight is there
-  (`12-stack/in/preflight.sh SHA`), adapted and never run; the
-  pilot's and the real runs' launch scripts are still to write
-  from stage 11's.
+- Private, in the audit repository under `12-stack/`: the key and
+  every count (`README.md`; never changed after a run), the raw runs
+  (`runs/`), and `in/`: `preflight.sh SHA`, `pilot12.sh`,
+  `real12.sh NAME PLANNING ARM`, `closing12.sh`, the two starting
+  plans.
 - After it: readiness (13) and the planning pull request (14).
 - Research is in two passes (decision 54). While a project is
   planned its VM reads any website and sends to none (decision 52),

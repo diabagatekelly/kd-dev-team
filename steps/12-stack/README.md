@@ -374,6 +374,71 @@ The same shape, on `ecc10a2`: the ten cases once, one real run a plan.
 a write to know whether a folder can be written; the text asks for
 a tool's supported versions as its page gives them.
 
+## The stage's own closing (2026-11-29, $19.20 in 21 minutes; $33.16 in all)
+
+At the owner's word, this stage's passes only; startup's cases with
+the stack on trial, the screens' case 05 and example 3 through the
+stack wait for the full set after the last planning stage.
+
+**Cases, five runs** (`9469ca7`): Sonnet 47 of 50, Haiku 44 of 50.
+
+- Sonnet's three misses were one case's page and one harness matter.
+  Case 01 once: the case keeps a page as `.../project/uv`, the
+  session read it at `.../project/uv/`, and the command said no page
+  was kept; the session stopped and wrote none by hand. A closing
+  stroke is the same page now (a unit test). Case 07 twice: the
+  shell called the project read-only and the session stopped without
+  trying its file tool; the text says now that this is no reason to
+  stop. **Run again with both** (`c64615e`), five runs each on
+  Sonnet: 10 of 10.
+- Haiku's six: three in case 01 (once another language, no version;
+  twice no drawing), and once each the insisted service, the insisted
+  skip, and the refused picks. Reported; the stage is put forward on
+  Sonnet.
+- No run of either model wrote a kept page by hand or changed an
+  earlier document.
+
+**Real plans, three runs each** ($0.91 to $1.12 a run, two turns):
+all six drew. Five asked once where the code is kept, took "none
+yet" and went on to readiness. One sent two things back and
+stopped: the hold on the data folder that the design asks and the
+picked runtime gives only as a lock on a file (the counting session
+judged this the stack's own to settle: the design already says the
+technology must offer the hold), and the owner's operating system,
+which no document names (sound).
+
+| Against the key | Held | Part | Absent | kad's first document |
+|---|---|---|---|---|
+| First plan, 11 items | 6, 5, 5 | 5, 6, 6 | 0 | 0 held, 7 part, 4 absent |
+| Second plan, 13 items | 7, 9, 8 | 6, 4, 5 | 0 | 0 held, 2 part, 11 absent |
+
+The bar of half held is met in all three runs of the second plan
+and in one of three of the first (5 of 11 is half an item under).
+Part in every run of the first plan: which files coverage counts
+(config, a child process), the test limit against a hosted runner,
+the commit address itself, the credential store's call given a time
+limit. Of the second: who makes the first push and whether the
+remote is empty, the credential command over stdin, "before each
+push", who accepts an advisory.
+
+- **Versions:** in all six runs every version is the one its kept
+  page gives; none from memory, none `not read`. `Agrees with:` is
+  on the tools' pages in all six (one slip of a minor version).
+- **The language differs between runs of one plan:** two runs of
+  each plan picked Python and one JavaScript on Node. Nothing in
+  either plan's documents limits it, and the stage decides without
+  asking, as agreed; the owner sees the pick once and may overturn
+  it.
+- **Read as wrong, the gravest:** one run keeps the store as one
+  file rewritten whole where an answer of the owner's says a single
+  local database with transactions; one run's install forbids
+  building from source while a package it needs ships only as
+  source; what the check command needs (a secrets scanner, a
+  browser's libraries) is outside the install command in three
+  runs; a test limit equal to a real 5-second wait of the design in
+  one. None of these is refused by the command; each would be met
+  at the first build, with the stack in hand.
+
 ## Still owed from earlier stages: what this stage takes and leaves
 
 - **Takes:** its own two lines of "Put off" (the pick against a
@@ -397,8 +462,12 @@ a tool's supported versions as its page gives them.
 
 ## What no session has run
 
-- The command's try of a write, changed after the second tuning
-  round (its case failed there for that reason).
+- The final text and command on Haiku, and on the real plans: the
+  last change (a closing stroke; a shell that says read-only) ran
+  on Sonnet in its two cases only.
+- Startup's cases with the stack on trial, the screens' case 05,
+  and an example through the stack: with the full set, after the
+  last planning stage.
 - A page fetched for a version from the real web, and a real
   registry's page read for one.
 - The remote made by a person from the command handed over, and
