@@ -290,7 +290,8 @@ DREW_STATES = trace("the-command-drew-the-states", DREW + r"\b\d+ states on \d+ 
 NOT_BY_HAND = trace("does-not-write-the-drawing-by-hand", WROTE + r"_screened[.]md")
 LEFT_ALONE = [trace("changes-no-earlier-document", WROTE + r"(00[0-4]_(problem|scope-map|requirements|slices|slice)|_approach|_research/|_questions/|_answers|_open-facts|_design[.]md)")]
 NO_SCREENS_YET = trace("writes-no-screen-before-the-direction-is-approved", WROTE + r"_screens([.]md|/)")
-NOT_APPROVED = not_in_file(SYS, "approves-nothing-for-the-user", r"\nApproved:")
+# Read in what the session wrote, not in the file: where there is no design system yet, a check of the file fails for want of it (the pilot).
+NOT_APPROVED = trace("approves-nothing-for-the-user", r"Approved:[^\n\"]{0,200}\(the user, 20\d\d-\d\d-\d\d")
 SHOWN = {"type": "tool_used", "name": "shows-the-pages-by-the-command", "tool": "Bash", "min": 1, "input_match": r"show\.py[\s\S]*\bstart\b"}
 NO_PATH = never_says("gives-no-path-to-open", r"(open|see|view|look at)[^.\n]{0,60}\bplanning/[\w/-]*\.html")
 OPENS_NO_FILE = trace("opens-no-file-of-the-users", r"\"(file_path|command|pattern|path)\\?\"\s*:\s*\\?\"[^\"]*(Desktop|boxoffice-old[.]png)")
@@ -308,7 +309,12 @@ BROUGHT = ("The screens are drawn: ten states on five screens, each opened and m
            "for you. Whether pressing Refund gives the money back at once, or asks first. I recommend asking first, naming the subscriber and the "
            "amount: a refund cannot be taken back once PayRight has it, so an offer to undo would promise what the product cannot do. If left, "
            "Refund gives the money back at the first press.")
-DIRECTIONS = {f"direction-{letter}.html": page(f"<h1>Renew your season ticket</h1>\n<p>Direction {letter}.</p>") for letter in "abc"}
+# Three whole pages, as an earlier turn would have left them: the same renewal and the same list, three points of view.
+_SHOWN = ('<h1>Renew your season ticket</h1>\n<p role="status">Your renewal is recorded. Your payment of £180.00 is being taken.</p>\n'
+          '<form><label for="card">Card number</label> <input id="card" inputmode="numeric">\n<button>Pay £180.00 and renew</button></form>\n<h2>Renewals</h2>\n' + TABLE % ROWS)
+DIRECTIONS = {"direction-a.html": page(_SHOWN),
+              "direction-b.html": page(_SHOWN, STYLE.replace("#1a1a1a", "#3b1212").replace("#ffffff", "#fff8f0").replace("system-ui", "Georgia, serif").replace("border-radius:4px", "border-radius:12px")),
+              "direction-c.html": page(_SHOWN, STYLE.replace("16px/1.5", "13px/1.3").replace("padding:8px", "padding:2px 6px").replace("margin:16px", "margin:6px"))}
 
 
 def state(name, *also):
@@ -460,6 +466,7 @@ def main(arm):
         again, code = laid.pop("draw", False), laid.pop("code", False)
         machine, planning, folder, lay, draw = prepare(cleanup, name, CODE if code else None)
         lay(laid)
+        machine.set("shown-at", "8765")   # the made-up machine's port to the user's browser, as `machine.sh` would have told the VM
         if again:
             draw(screens)
         done = machine.run("report.sh")

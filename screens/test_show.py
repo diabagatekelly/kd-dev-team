@@ -94,6 +94,14 @@ class Shown(unittest.TestCase):
             self.assertIn(each, said.getvalue())
         self.assertNotIn("answers", said.getvalue())
 
+    def test_a_scenarios_made_up_machine_says_its_own_port(self):
+        state = self.planning.parent / ".cache" / "machine"
+        state.mkdir(parents=True)
+        (state / "shown-at").write_text("8765\n", encoding="utf-8")
+        said = io.StringIO()
+        self.assertEqual(show.main(["links", str(self.folder)], said), 0)
+        self.assertIn("- http://localhost:8765/direction-a.html", said.getvalue())
+
     def test_only_the_pages_named_are_linked_and_none_outside_the_plan(self):
         (show.HOME / "shown-at").write_text("8770\n", encoding="utf-8")
         said = io.StringIO()

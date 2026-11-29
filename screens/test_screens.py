@@ -396,8 +396,13 @@ class Opened(Slice):
 
     @unittest.skipIf(sys.platform == "win32", "the browser is the VM's, which is Linux")
     def test_a_browser_that_does_not_open_a_page_is_said_and_nothing_is_drawn(self):
-        self.fake("Trace/breakpoint trap")
-        self.refused("did not open it")
+        path = self.planning.parent / "browser"
+        path.write_text(f"#!{sys.executable}\nimport sys\nprint('Failed to create a profile: Read-only file system', file=sys.stderr)\nsys.exit(1)\n", encoding="utf-8")
+        path.chmod(path.stat().st_mode | stat.S_IEXEC)
+        os.environ["KD_BROWSER"] = str(path)
+        self.refused("did not open it (Failed to create a profile: Read-only file system)")
+        os.environ["KD_BROWSER"] = str(self.planning.parent / "no-such-browser")
+        self.refused("did not open it (FileNotFoundError")
 
     @unittest.skipUnless(REAL, "no browser on this machine")
     def test_a_real_browser_finds_what_falls_off_and_what_cannot_be_read(self):
@@ -405,8 +410,8 @@ class Opened(Slice):
         path.write_text(page('<h1>Renewals</h1><p class="w">a wide grey thing</p><button>Refund</button>', style="body{color:#1a1a1a;background:#ffffff}.w{width:700px;color:#999999}"
                              "button{min-height:44px}"), encoding="utf-8")
         measured = screens.opened(path, REAL)
-        if measured is None:
-            self.skipTest("the browser on this machine did not open a page")
+        if isinstance(measured, str):
+            self.skipTest(f"the browser on this machine did not open a page: {measured}")
         kinds = {kind for kind, _what, _detail in measured}
         self.assertEqual(kinds, {"off", "contrast"}, measured)
         path.write_text(page('<h1>Renewals</h1><p>fits</p><button>Refund</button>', style="body{color:#1a1a1a;background:#ffffff}button{min-height:44px}"), encoding="utf-8")

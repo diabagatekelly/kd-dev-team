@@ -74,12 +74,16 @@ class Server(http.server.ThreadingHTTPServer):
         self.server_name, self.server_port = self.server_address[0], self.server_address[1]
 
 
-def door():
+def door(planning=None):
     """The port of the user's machine that leads here, or None when the VM was given none."""
-    try:
-        return int((HOME / "shown-at").read_text(encoding="utf-8").strip())
-    except (OSError, ValueError):
-        return None
+    # Where the VM was told (`machine.sh`), then, in an evaluation scenario, where its made-up machine says.
+    places = [HOME / "shown-at", *((folder / ".cache" / "machine" / "shown-at") for folder in (pathlib.Path(planning).resolve().parents if planning else ()))]
+    for place in places:
+        try:
+            return int(place.read_text(encoding="utf-8").strip())
+        except (OSError, ValueError):
+            continue
+    return None
 
 
 def pages(folder, named):
@@ -97,7 +101,7 @@ def pages(folder, named):
 
 def links(folder, named, out):
     planning, found = pages(folder, named)
-    at = door()
+    at = door(planning)
     if at is None:
         print("this VM has no way to the user's browser yet. It is set outside the VM, by the user, in a terminal on their own machine, from the project's "
               "folder: `sh <this plugin>/startup/machine.sh door`. Say so, with that command, and show nothing until they have run it.", file=out)
@@ -149,10 +153,13 @@ def main(arguments, out=sys.stdout):
         return code
     if running():
         stop(open(os.devnull, "w"))
-    HOME.mkdir(parents=True, exist_ok=True)
     served = subprocess.Popen([sys.executable, "-I", str(pathlib.Path(__file__).resolve()), "serve", str(planning), os.environ.get("KD_SHOW_PORT", str(PORT))],
                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-    (HOME / "show.pid").write_text(f"{served.pid}\n", encoding="utf-8")
+    try:
+        HOME.mkdir(parents=True, exist_ok=True)
+        (HOME / "show.pid").write_text(f"{served.pid}\n", encoding="utf-8")
+    except OSError:
+        pass   # served all the same; `stop` will not find it, and it ends with the VM
     time.sleep(0.5)
     if served.poll() is not None:
         print("and the pages could not be served: the port inside the VM is taken. Say so; give no link.", file=out)

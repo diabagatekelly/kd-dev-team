@@ -705,6 +705,13 @@ asking is listed apart, so it can be overturned.
     is read from the markup, and owed to the review after code.
   - The server does not ask the network for the machine's name when
     it starts: that took 35 seconds on the machine it was tried on.
+  - After the pilot ($9.61; the owner: "Go ahead" to the fixes and
+    a second pilot at about the same): a scenario of the evaluation
+    has a stand-in browser that says it measured nothing wrong, its
+    shell being unable to write or to start a real one. No case
+    therefore shows what the browser measures; the unit tests with
+    a real browser, the preflight and the real runs do. The other
+    fixes are in the stage's README.
 
 - After the pilot of stage 10 (2026-11-28, $10.70), chosen without
   asking, and run by no session yet:

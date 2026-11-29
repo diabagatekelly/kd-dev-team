@@ -1,6 +1,6 @@
 ---
 name: screens
-description: Decide what a person sees and does in the chosen slice before any code exists - the project's design system once, then every state of every screen as a page of HTML, with its words, where the keyboard is, what is said aloud and each way out. Use when the startup report names "screens" as the next stage, when the user answers anything this stage said, picks a direction or decides something on the screens' list, and when the user says to skip the screens.
+description: Decide what a person sees and does in the chosen slice before any code exists - the project's design system once, then every state of every screen as a page of HTML, with its words, where the keyboard is, what is said aloud and each way out. Use when the startup report names "screens" as the next stage, when the user answers anything this stage said, picks a direction or decides something on the screens' list, when they ask for anything on a screen to be added or changed (a button, a message, a page, a colour) whatever stage is next, and when the user says to skip the screens.
 ---
 
 # Screens
@@ -15,7 +15,8 @@ names, and one page of HTML for each state, in the folder beside it
 of the same name without `.md`. A script says what no state shows
 yet, reads each page as written, refuses what does not hold, and
 draws `screened.md`. You never write that drawing. Files are written
-and changed with your file tool.
+and changed with your file tool, whatever the shell says of the
+folder.
 
 **Read first.** `designed.md`: the part for what the person sees,
 what it is the home of, what it reads and asks of the others.
@@ -27,8 +28,12 @@ design system. Each is shown by a state, or named under `## Not
 shown` with why no person ever sees it, several to a line where one
 reason holds (`- A20-A24, A31: <why>`). Most of what a slice settles
 is never seen; say so of each, and let the few that are seen find
-their state. Where the project already has screens in its code,
-read them: what is there is used, as it is.
+their state.
+
+**Where the project already has code, look for its pages before
+anything is asked or proposed** (templates, HTML, styles), and read
+them. What is there is the direction already, and the user is told
+what you found, not asked what to match.
 
 **A slice nobody sees** (a job that runs by itself, a change behind
 a boundary): the document is one line, `No screen: <why>`, drawn by
@@ -42,9 +47,12 @@ own help gives (`screens.py` with no argument). It binds every
 screen after it.
 
 **The direction is the user's.** How a product should feel is
-taste, and theirs. Ask first, once, which they have: something to
-match (a product they name, a picture they describe in words: a file
-of theirs is never opened here), or nothing yet.
+taste, and theirs. Where the project's own pages already have a
+look, that is the thing to match: say what you read (its colours,
+its type, how dense it is), write the one page that applies it, and
+ask whether to keep it. Otherwise ask first, once, which they have:
+something to match (a product they name, a picture they describe in
+words: a file of theirs is never opened here), or nothing yet.
 
 - *Something to match*: it is the direction, not material to improve
   on. Write one page, `design-system.html` beside the system, that

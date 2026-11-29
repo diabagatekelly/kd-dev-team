@@ -89,7 +89,13 @@ class Cases(unittest.TestCase):
     def test_the_first_three_cases_start_with_no_design_system(self):
         for prefix in ("01", "02", "03", "09", "11"):
             self.assertFalse((self.case(prefix) / "project/planning/design-system.md").exists(), prefix)
-        self.assertTrue((self.case("03") / "project/planning/direction-b.html").is_file())
+        # The pilot: laid as one line each, the session said, rightly, that the pages it was said to have shown were stubs.
+        for letter in "abc":
+            self.assertGreater(len((self.case("03") / f"project/planning/direction-{letter}.html").read_text(encoding="utf-8")), 2000)
+        # A scenario's made-up machine has its port to the user's browser, and a browser that stands in for the VM's.
+        self.assertEqual((self.case("02") / "state/shown-at").read_text(encoding="utf-8").strip(), "8765")
+        self.assertIn("KD-MEASURED", (cases.ROOT / "startup/standin/chromium").read_text(encoding="utf-8"))
+        self.assertIn("chromium", (cases.ROOT / "steps/00-startup/eval/setup-vm.sh").read_text(encoding="utf-8"))
         self.assertTrue((self.case("11") / "project/app/templates/season_tickets.html").is_file())
 
     def test_a_system_approved_in_the_users_words_passes_case_03_and_one_not_approved_fails(self):

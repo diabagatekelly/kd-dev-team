@@ -362,7 +362,7 @@ def browser():
 
 
 def opened(path, command):
-    """What a page shows once drawn 360 across: [(kind, what, detail)], or None when the browser did not open it."""
+    """What a page shows once drawn 360 across: [(kind, what, detail)], or, when the browser did not open it, its last words."""
     text = path.read_text(encoding="utf-8", errors="replace")
     script = "<script>" + MEASURE + "</script>"
     inner = text.replace("</body>", script + "</body>") if "</body>" in text else text + script
@@ -373,12 +373,14 @@ def opened(path, command):
         try:
             said = subprocess.run([command, "--headless", "--disable-gpu", "--no-sandbox", "--virtual-time-budget=3000", "--window-size=800,900",
                                    f"--user-data-dir={folder / 'profile'}", "--dump-dom", (folder / "around.html").as_uri()],
-                                  capture_output=True, text=True, timeout=90, errors="replace").stdout
-        except (OSError, subprocess.SubprocessError):
-            return None
-    found = re.search(r"KD-MEASURED \d+\|([\s\S]*?)\n?KD-END", said)
+                                  capture_output=True, text=True, timeout=90, errors="replace")
+        except (OSError, subprocess.SubprocessError) as error:
+            return f"{type(error).__name__}: {error}"[:200]
+    found = re.search(r"KD-MEASURED \d+\|([\s\S]*?)\n?KD-END", said.stdout)
     if not found:
-        return None
+        # Its own last words, so that whoever reads the refusal can tell a browser that cannot start from a page that cannot be read.
+        last = [line.strip() for line in said.stderr.splitlines() if line.strip()]
+        return (last[-1] if last else f"it ended with {said.returncode} and said nothing")[:200]
     return [tuple((line.split("|") + ["", ""])[:3]) for line in found.group(1).replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").splitlines() if line.strip()]
 
 
@@ -534,9 +536,10 @@ def problems(read_, command=None):
                 say(f"{mockup}: {each}")
             if command:
                 measured = opened(read_["files"][mockup], command)
-                if measured is None:
-                    say(f"{mockup}: the browser ({command}) did not open it: say so; it is not drawn unopened")
-                for kind, what, detail in dict.fromkeys(measured or []):
+                if isinstance(measured, str):
+                    say(f"{mockup}: the browser ({command}) did not open it ({measured}): say so, with those words; it is not drawn unopened")
+                    measured = []
+                for kind, what, detail in dict.fromkeys(measured):
                     if kind in MEASURED:
                         say(f"{mockup}: " + MEASURED[kind].format(what=what, detail=detail))
             for each in words:

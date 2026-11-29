@@ -75,7 +75,7 @@ machine; they click.
 
 kad had three skills here, 1,224 lines: `design-system` (259),
 `screen-design` (397) and `accessibility-review` (568, of which
-about 230 are for planning). Ours is one text of 225 lines and a
+about 230 are for planning). Ours is one text of 233 lines and a
 script. Read with their evaluations and incidents:
 
 | kad's | Here |
@@ -227,6 +227,36 @@ one writes pages), a real run at $5: the pilot gives the real
 figures, reported before anything else runs. Passes run side by
 side. The total is said again before it passes $110, and before any
 pass over about $15.
+
+## The pilot (2026-11-28, $9.61), and what it changed
+
+Cases once: Sonnet with the text 3 of 13, bare 3 of 13; Haiku 4 and
+3 of 13. One real run a plan, neither reaching a drawing. Almost
+none of it measured the text; it measured the test:
+
+- **An evaluation's shell can write nowhere:** no real browser
+  starts there and no port is told to it. A scenario now has a
+  stand-in browser (`startup/standin/chromium`), which opens nothing
+  and says it measured nothing wrong, and its made-up machine gives
+  the port. **So no case shows what the browser measures:** that is
+  the script's unit tests (a real browser where there is one, CI's
+  included), the preflight in the VM, and the real runs.
+- A check failed wherever there was no design system yet; it reads
+  what the session wrote now.
+- Case 03's directions were laid as stubs, and the session said so,
+  rightly: they are whole pages now.
+- The launcher's user never said "the first one": both real runs
+  asked once, wrote three real directions, gave their links, and
+  were then told "nothing to match" six more times.
+- A browser that does not open a page now says why, in its own
+  last words.
+
+What it did show of the text: the direction asked once; a picture
+of the user's never opened; a skip said with its cost and recorded
+(with the text, not bare). Two misses, both now in the text: a
+project with a page of its own was not read before the question;
+asked for a button once the screens were drawn, the stage's text
+was not loaded (its description now says when).
 
 ## Owed, and not in this proposal
 
