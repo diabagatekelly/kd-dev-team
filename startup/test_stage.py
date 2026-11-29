@@ -774,6 +774,14 @@ class Stage(unittest.TestCase):
             (folder / "014_plan.md").write_text(f"# Plan: Slice 1\n\n<!-- drawn from: {mark}; left: 2{more} -->\n", encoding="utf-8", newline="\n")
         return folder
 
+    def test_a_folder_remembered_before_the_repository_was_made_is_still_the_projects(self):
+        # Met on Windows by CI: git spells the root C:/... where the shell said /c/..., and the folder remembered before `git init` was not found.
+        self.readied()
+        self.assertIn("- planning folder: planning", self.report())
+        self.committed()
+        self.assertIn("- planning folder: planning", self.report())
+        self.assertNotIn("not chosen yet", self.report())
+
     def test_after_readiness_the_plan_is_next_with_its_commands(self):
         self.readied()
         out = self.report()

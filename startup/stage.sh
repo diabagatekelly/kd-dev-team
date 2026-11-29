@@ -334,7 +334,10 @@ told() { printf '%s\n' "$ledger" | awk -v key="@$1" '$1 == key { print $2 }'; }
 
 report() {
   folder=""
-  [ -f "$store" ] && folder=$(awk -F'\t' -v r="$root" '$1 == r {print $2}' "$store" | tail -1)
+  # A project's root is spelled by git once it has a repository and by the shell before: on Windows the two differ (C:/... and /c/...), and a folder
+  # remembered before the repository was made is still this project's.
+  spelled=$(cd "$root" 2>/dev/null && pwd -P)
+  [ -f "$store" ] && folder=$(awk -F'\t' -v r="$root" -v s="$spelled" '$1 == r || $1 == s {print $2}' "$store" | tail -1)
   if [ -z "$folder" ]; then
     say "- planning folder: not chosen yet for this project"
     say "- to record the folder the user names (it is made if it is not there): $SELF remember FOLDER"
