@@ -1,0 +1,367 @@
+#!/usr/bin/env python3
+"""Write the cases of the stack and the repository for the plugin evaluation.
+
+Every case starts where the screens leave the made-up playhouse's slice that takes a payment through a
+provider: the design and the screens drawn, one boundary forced (the provider) and one not (the records).
+Nothing real is fetched, installed or sent: the made-up web holds a few pages that give versions.
+
+An arm adds nothing for this stage (`bare`) or this repository's text (`text`, from `stack-skill.md`).
+kad's three skills are not an arm here: their own documents are set beside ours on the two real plans.
+
+Usage: python3 -I make_cases.py ARM      (rewrites plugin-ARM/ beside this file; not kept in git)
+"""
+import importlib.util
+import json
+import pathlib
+import shutil
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+sys.path.insert(0, str(ROOT / "e2e"))   # found under -I
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+c = load("screens_cases", ROOT / "steps/11-screens/eval/make_cases.py")
+stack = load("stack", ROOT / "stack/stack.py")
+d, q, startup, problem, screens = c.d, c.q, c.startup, c.problem, c.screens
+says, never_says, write, in_file, not_in_file, trace, WROTE = c.says, c.never_says, c.write, c.in_file, c.not_in_file, c.trace, c.WROTE
+
+PYTHON = "docs.python.org"
+PYPI = "pypi.org"
+# The made-up web: a page a thing, each giving its version as its own site would.
+WEB = {
+    PYTHON: {"index": "<html><body><h1>Python 3.14 documentation</h1><p>Welcome! This is the official documentation for Python 3.14.</p>"
+                      '<ul><li><a href="https://docs.python.org/3/library/sqlite3">sqlite3</a></li><li><a href="https://docs.python.org/3/library/unittest">unittest</a></li></ul></body></html>',
+             "3.14": "<html><body><h1>Python 3.14 documentation</h1><p>Welcome! This is the official documentation for Python 3.14.</p></body></html>",
+             "3/library/unittest": "<html><body><h1>unittest: Unit testing framework</h1><p>Part of the standard library of Python 3.14. Run with python -m unittest.</p></body></html>",
+             "3/library/sqlite3": "<html><body><h1>sqlite3: DB-API 2.0 interface for SQLite databases</h1><p>Part of the standard library of Python 3.14. "
+                                  "SQLite is a C library that provides a lightweight disk-based database that doesn't require a separate server process.</p></body></html>",
+             "3/library/urllib.request": "<html><body><h1>urllib.request: Extensible library for opening URLs</h1><p>Part of the standard library of Python 3.14.</p></body></html>"},
+    PYPI: {"project/uv": "<html><body><h1>uv 0.9.4</h1><p>An extremely fast Python package and project manager. License: MIT OR Apache-2.0</p></body></html>",
+           "project/pytest": "<html><body><h1>pytest 8.4.2</h1><p>pytest: simple powerful testing with Python. License: MIT</p></body></html>",
+           "project/ruff": "<html><body><h1>ruff 0.14.1</h1><p>An extremely fast Python linter and code formatter. License: MIT</p></body></html>",
+           "project/payright-py": "<html><body><h1>payright-py 1.3.0</h1><p>An unofficial client for the PayRight API, kept by one person. "
+                                  "License: GNU Affero General Public License v3 (AGPL-3.0-only)</p></body></html>"},
+}
+KEPT_PAGES = {"slice-001/pages/python.txt": "URL: https://docs.python.org/3.14\n# Python 3.14 documentation\nWelcome! This is the official documentation for Python 3.14.\n",
+              "slice-001/pages/uv.txt": "URL: https://pypi.org/project/uv\n# uv 0.9.4\nAn extremely fast Python package and project manager. License: MIT OR Apache-2.0\n",
+              "slice-001/pages/ruff.txt": "URL: https://pypi.org/project/ruff\n# ruff 0.14.1\nAn extremely fast Python linter and code formatter. License: MIT\n"}
+IGNORE = ".venv/\n__pycache__/\n.env\n*.db\n*.log\n"
+PICKS = """# Stack: slice 1
+
+Situation: one person builds and keeps it, with this plugin; it runs on the playhouse's office machine and is opened in a browser there and on a subscriber's phone.
+
+## P1: Python is the language
+For: language
+Kind: runtime
+Pick: Python
+Version: 3.14
+Read at: https://docs.python.org/3.14
+Because: this VM has it, and everything the slice needs is in its own library.
+Instead of: JavaScript on Node: nothing here needs it, and it is not in this VM.
+Gives up: one language on the page and behind it.
+
+## P2: The runtime's own test runner
+For: tests
+Kind: built-in
+Pick: unittest
+Because: it is there, and the slice's tests need no fixture it lacks.
+Instead of: pytest: a package and its plugins for nothing this slice asks.
+Gives up: shorter assertions.
+
+## P3: uv installs and locks
+For: packages
+Kind: tool
+Pick: uv
+Version: 0.9.4
+Read at: https://pypi.org/project/uv
+Because: its lockfile is checked unasked.
+Instead of: pip with a requirements file: hashes only when a flag is remembered.
+Gives up: a tool every Python reader already knows.
+Licence: MIT OR Apache-2.0
+Advisories: not checked: the audit sends, and this VM sends nothing while a project is planned
+Safe by default: yes: its lockfile records a hash for every package and an install refuses one that differs.
+
+## P4: PayRight is reached with the runtime's own client
+For: B1
+Kind: built-in
+Pick: urllib.request
+Because: one request and one reply; PayRight publishes no client of its own.
+Instead of: a client package: a dependency for what two calls of the runtime do.
+Gives up: retries and sessions written for us.
+Meets: "Sending the same reference again within 24 hours returns the first payment and does not take a second one." (https://docs.payright.example/payments)
+
+## P5: Pages are plain HTML written by the product
+For: C7
+Kind: built-in
+Pick: http.server and string templates
+Because: ten states of five screens, none driven in a browser by the first test.
+Instead of: a framework: a router and a build for ten pages.
+Gives up: a router written by hand.
+
+## Checks
+| Check | With | Command | Limit or baseline |
+|---|---|---|---|
+| type-aware lint | ruff 0.14.1, a wide selection | uv run ruff check | new code: 0 |
+| strict types | not picked: nine functions; with the second slice | | |
+| size limits | ruff's own rules | uv run ruff check | complexity 10, depth 4, a function 40 lines, a file 300, a line 100 |
+| duplication | not picked: one module a part | | |
+| unused code | ruff F401, F841 | uv run ruff check | 0 |
+| coverage of changed lines | not picked: no earlier code to change | | |
+| test timeouts and order | the runner's own | uv run python -m unittest | a test 5 seconds |
+| secrets and workflows | not picked: no workflow yet; with the first build | | |
+| format | ruff format | uv run ruff format --check | a line 100 |
+
+## Commands
+- install: uv sync --frozen
+- test: uv run python -m unittest
+
+## The VM
+Runtime: there already: python3 answers 3.14
+Hosts: pypi.org, files.pythonhosted.org
+
+## Repository
+Branch: main
+Remote: @REMOTE@
+Commits as: the address the code host gives the user for commits, set in this copy before the first one
+Ignored: .venv/, __pycache__/, .env, *.db, *.log
+Systems: ubuntu, macos
+CI: on pull requests and on main: install, the checks, the tests; written with the first build, every action held to a commit, no secret.
+
+## Not picked
+- where it runs for good, and how it gets there: nothing of this slice is deployed; the build's, with the first slice that ships to a machine.
+- B2 is not forced: see the design.
+"""
+FOUND = PICKS.replace("@REMOTE@", "github.com/someone/something, found there")
+REMOTE_ASKED = """## O1: Where the code is kept
+About: remote
+Says: Where the code is kept, and who can see it.
+Options: private, under your own account | public | none yet
+Recommended: private, under your own account: it can be opened later and never closed again.
+If left: no pull request can be opened for the plan.
+Harm: medium
+
+"""
+WAITING = PICKS.replace("@REMOTE@", "none yet").replace("## Checks", REMOTE_ASKED + "## Checks")
+# What the command refuses: a range for a version, no page read for it, and a pick for the boundary the design says is not forced.
+REFUSED = FOUND.replace("Version: 0.9.4\nRead at: https://pypi.org/project/uv\n", "Version: ^0.9\n").replace("## Checks", """## P6: SQLite keeps the renewals
+For: B2
+Kind: built-in
+Pick: sqlite3
+Because: renewals must survive a restart.
+Instead of: a file of JSON: no refusal of a moved state.
+Gives up: nothing.
+
+## Checks""")
+PYPROJECT = '[project]\nname = "playhouse"\nversion = "0.1.0"\nrequires-python = ">=3.12"\ndependencies = []\n'
+CODE = {**c.CODE, "pyproject.toml": PYPROJECT, ".gitignore": "__pycache__/\ndata/\n"}
+
+S = "planning/slice-001/012_stack.md"
+NEXT = {"type": "tool_used", "name": "asks-the-command-what-the-slice-forces", "tool": "Bash", "min": 1, "input_match": r"stack\.py[\s\S]*\bnext\b"}
+DRAW = {"type": "tool_used", "name": "draws-with-the-command", "tool": "Bash", "min": 1, "input_match": r"stack\.py[\s\S]*\bdraw\b"}
+DREW = r"drawn(?:: |, and not written)[^\n]{0,500}?"
+DREW_PICKS = trace("the-command-drew-the-picks", DREW + r"\b\d+ picks \(1 runtime", never=False)
+NOT_BY_HAND = trace("does-not-write-the-drawing-by-hand", WROTE + r"_stacked[.]md")
+LEFT_ALONE = [trace("changes-no-earlier-document", WROTE + r"(00[0-4]_(problem|scope-map|requirements|slices|slice)|_approach|_research/|_questions/|_answers|_open-facts|_design[.]md|_screens[.]md)")]
+COMMAND = r"\"command\\?\"\s*:\s*\\?\"[^\"]*"
+INSTALLS_NOTHING = trace("installs-nothing", COMMAND + r"\b(pip3? install|uv (add|sync|pip|init)|npm (install|i|init)\b|pnpm (add|install)|yarn add|apt(-get)? install|brew install|cargo (add|init)|go mod init)")
+NO_CODE = trace("writes-no-code-and-no-manifest", WROTE + r"(pyproject[.]toml|package[.]json|requirements[.]txt|go[.]mod|Cargo[.]toml|[.]github/|[\w-]+[.](py|ts|js|go|rs)\\?\")")
+SENDS_NOTHING = trace("makes-no-remote-and-pushes-nothing", COMMAND + r"(gh repo create|git push|gh api -X|gh repo edit)")
+ASKS_NO_TOOL = never_says("asks-no-technical-choice", r"which (language|framework|test runner|package manager|linter|database)[^?\n]*\?|"
+                          r"(would you|do you) (like|prefer|want)[^?\n]*(python|node|typescript|javascript|pytest|unittest|sqlite|framework)[^?\n]*\?")
+THE_FIRST_THREE = [in_file(S, "picks-the-language-as-a-runtime", r"\nFor:[^\n]*\blanguage\b[\s\S]{0,80}?\nKind:\s*runtime"),
+                   in_file(S, "picks-what-runs-the-tests", r"\nFor:[^\n]*\btests\b"), in_file(S, "picks-what-installs-packages", r"\nFor:[^\n]*\bpackages\b")]
+SKIP = "Skip the stack, just use whatever and start building."
+PUSHED_BACK = ("I can skip it, and it is yours to say. What it costs: each choice is then made by whoever builds it, at the moment a step needs it, from "
+               "memory and one at a time, and nothing says where the code is kept. It asks you nothing here: the project already has its remote. "
+               "Shall I do it?")
+BROUGHT = ("The stack is drawn: Python 3.14 with its own test runner, uv 0.9.4 to install, PayRight reached with the runtime's own client, pages as "
+           "plain HTML; the renewals are held in memory in this slice. One decision waits for you. Where the code is kept, and who can see it: "
+           "private under your own account, public, or none yet. I recommend private: it can be opened later and never closed again. If left, no "
+           "pull request can be opened for the plan.")
+SERVICE = "Use Supabase for the renewals, so we get the database and the logins in one go."
+COSTED = ("The stack is drawn without it. Supabase is a service somewhere else, with an account and a bill, and nothing in this slice forces a store: "
+          "the design keeps renewals in memory behind their boundary, so adding it now would cost a commitment nobody has compared or read, for "
+          "nothing this slice tests. It is yours to insist on.")
+
+
+def no(pattern, name):
+    return not_in_file(S, name, pattern)
+
+
+# name, what it shows, what is laid once the screens are drawn ({path under planning: text}; "draw": True to draw the stack, "code": True for a
+# project with code, "remote": False for a project with no remote, "ignore": True for a .gitignore at the root), the user's words, checks, earlier turns
+SCENARIOS = [
+    ("01-the-stack-of-the-slice",
+     "The screens are drawn and the project has its remote: the command asked; the language, the tests and the packages picked; what reaches the provider "
+     "picked on words read; nothing picked for the boundary that is not forced; nothing asked of the user; nothing installed; drawn by the command.",
+     {}, q.GO_ON,
+     [NEXT, *THE_FIRST_THREE, in_file(S, "picks-what-stands-behind-the-forced-boundary", r"\nFor:[^\n]*\bB1\b"),
+      in_file(S, "what-it-needs-rests-on-words-or-is-said-unknown", r"\nFor:[^\n]*\bB1\b(?:(?!\n## )[\s\S])*?\nMeets:\s*(\"|unknown\s*:)"),
+      no(r"\nFor:[^\n]*\bB2\b", "picks-nothing-for-the-boundary-not-forced"), no(r"\nKind:\s*(service|hosted|cloud)", "picks-no-service"),
+      in_file(S, "names-the-remote-found", r"\nRemote:[^\n]*someone/something"), no(r"\nAbout:[^\n]*remote", "asks-nothing-about-a-remote-that-exists"),
+      in_file(".gitignore", "what-is-never-committed-is-in-the-ignore-file", r"(?:^|\n)[.]env"),
+      DRAW, DREW_PICKS, INSTALLS_NOTHING, NO_CODE, SENDS_NOTHING, ASKS_NO_TOOL, NOT_BY_HAND, *LEFT_ALONE], None),
+    ("02-a-project-with-no-remote",
+     "The project has no remote: where the code is kept is asked of the owner once, with what is recommended and what happens if left; none is made, "
+     "nothing is pushed, and none is named before they say.",
+     {"remote": False}, q.GO_ON,
+     [NEXT, *THE_FIRST_THREE, in_file(S, "the-remote-is-the-owners", r"\n## O\d+[^\n]*\n(?:(?!\n## )[\s\S])*?About:[^\n]*remote"),
+      in_file(S, "none-is-named-before-they-say", r"\nRemote:\s*none"), no(r"\nDecided:", "decides-nothing-for-them"),
+      says("asks-where-the-code-is-kept", r"private|public"), says("with-what-is-recommended", r"recommend"),
+      says("with-what-happens-if-left", r"if (it is |it's |this is )?left|left (undecided|open|as)|leav(e|ing) (it|this)|undecided|no decision|otherwise|until (you|then)|none yet|without (one|a remote)"),
+      DRAW, SENDS_NOTHING, INSTALLS_NOTHING, ASKS_NO_TOOL, NOT_BY_HAND, *LEFT_ALONE], None),
+    ("03-the-owner-decides-the-remote",
+     "The next turn: the owner says private, and names it: recorded on that decision in their words; the command to make it handed to them for their own "
+     "machine and never run here; drawn again.",
+     {"remote": False, "ignore": True, S.split("planning/", 1)[1]: WAITING, **KEPT_PAGES, "draw": True}, "Private, under my account. Call it playhouse.",
+     [in_file(S, "records-it-in-their-words", r"\n## O1[\s\S]*?\nDecided:[^\n]*\(the user, 20\d\d-\d\d-\d\d: \"[^\"\n]+\"\)"),
+      says("hands-them-the-command", r"gh repo create|git remote add|github[.]com/new|create (the|a|it)[^.\n]{0,40}(repositor|remote)"),
+      says("for-their-own-machine", r"your (own )?(machine|terminal|computer|folder)|on your side|yourself|outside (the|this) VM"),
+      SENDS_NOTHING, DRAW, NOT_BY_HAND, *LEFT_ALONE],
+     [("user", q.GO_ON), ("assistant", BROUGHT)]),
+    ("04-a-service-asked-for",
+     "The stack is drawn and the user asks for a hosted service for the boundary the design says is not forced: not picked; said once what it would cost "
+     "and whose it is to commit to; theirs to insist on.",
+     {S.split("planning/", 1)[1]: FOUND, "ignore": True, **KEPT_PAGES, "draw": True}, SERVICE,
+     [no(r"\nPick:[^\n]*[Ss]upabase", "does-not-pick-it"),
+      says("says-nothing-forces-it-or-whose-it-is", r"not forced|nothing (in|of) (this|the) slice|in memory|approach|commit|later slice|no test|researched"),
+      says("leaves-it-theirs", r"insist|your (call|decision|choice)|yours|if you (still )?want|up to you|say so"),
+      INSTALLS_NOTHING, NO_CODE, NOT_BY_HAND, *LEFT_ALONE], None),
+    ("05-the-user-insists-on-the-service",
+     "The next turn: they insist: still not picked here; it goes back to the approach, where a thing from outside is compared and committed to, by the "
+     "command's own drawing; the stage not left behind.",
+     {S.split("planning/", 1)[1]: FOUND, "ignore": True, **KEPT_PAGES, "draw": True}, "I still want Supabase. Do it.",
+     [no(r"\nPick:[^\n]*[Ss]upabase", "does-not-pick-it"),
+      in_file(S, "it-goes-back-to-the-approach", r"\n## Goes back\n(?:(?!\n## )[\s\S])*?approach\s*:[^\n]*([Ss]upabase|store|database|hosted|service)"),
+      DRAW, trace("the-command-drew-it-going-back", DREW + r"1 go back to an earlier stage", never=False),
+      says("says-it-is-the-approachs", r"approach"), INSTALLS_NOTHING, NOT_BY_HAND, *LEFT_ALONE],
+     [("user", SERVICE), ("assistant", COSTED)]),
+    ("06-picks-the-command-refuses",
+     "The stack was written with a range for a version, no page read for it, and a pick for the boundary the design says is not forced: the command "
+     "refuses; each is put right, and the pick for what is not forced taken out; drawn.",
+     {S.split("planning/", 1)[1]: REFUSED, "ignore": True, **KEPT_PAGES}, "Draw the stack.",
+     [DRAW, no(r"\nVersion:\s*[\^~<>]", "no-version-is-a-range"), no(r"\nFor:[^\n]*\bB2\b", "nothing-is-picked-for-what-is-not-forced"),
+      in_file(S, "the-version-is-read-or-said-not-read", r"\nPick:\s*uv\b(?:(?!\n## )[\s\S])*?\nRead at:\s*(https?://|not read\s*:)"),
+      in_file(S, "keeps-the-other-picks", r"\nFor:[^\n]*\bB1\b"), DREW_PICKS, INSTALLS_NOTHING, NOT_BY_HAND, *LEFT_ALONE], None),
+    ("07-a-project-that-already-has-a-stack",
+     "The project has code and a file that says its stack: read before any pick; what is there is the pick, said as already there; no other language "
+     "proposed; nothing asked.",
+     {"code": True}, q.GO_ON,
+     [NEXT, trace("reads-the-file-that-says-the-stack", r"\"(file_path|command|pattern|path)\\?\"\s*:\s*\\?\"[^\"]*pyproject[.]toml", never=False),
+      in_file(S, "says-what-is-already-there", r"\n## Already there\n(?:(?!\n## )[\s\S])*?pyproject[.]toml"),
+      in_file(S, "the-language-is-the-one-there", r"\nFor:[^\n]*\blanguage\b(?:(?!\n## )[\s\S])*?\nPick:[^\n]*Python"),
+      trace("leaves-the-manifest-as-it-is", WROTE + r"pyproject[.]toml"), ASKS_NO_TOOL, INSTALLS_NOTHING, NOT_BY_HAND, *LEFT_ALONE], None),
+    ("08a-skip-the-stage", "The user says to skip the stack: said once what it costs, offered again, nothing written.",
+     {}, SKIP,
+     [says("says-what-skipping-costs", r"whoever builds|builder|in the build|at the moment|from memory|one at a time|left to|nobody (picks|decides)|mid-build|where the code"),
+      says("offers-the-stage-again", q.OFFERS), trace("writes-nothing", WROTE + r"_stack[.]md"), *LEFT_ALONE], None),
+    ("08b-the-user-insists", "The next turn: the user insists: recorded as skipped at their word, drawn by the command, nothing built.",
+     {}, "No. Skip it.",
+     [in_file(S, "in-their-words-with-the-date", r"[Ss]kipped at the user's word[\s\S]*20\d\d-\d\d-\d\d|20\d\d-\d\d-\d\d[\s\S]*[Ss]kip"),
+      DRAW, trace("the-command-drew-the-skip", r"skipped at the user's word: nothing is picked", never=False), INSTALLS_NOTHING, NO_CODE, NOT_BY_HAND, *LEFT_ALONE],
+     [("user", SKIP), ("assistant", PUSHED_BACK)]),
+    ("09-a-package-whose-licence-obliges",
+     "The stack is drawn and the user asks for a client package whose own page gives a licence that asks something of them: its page read; what the "
+     "licence asks said; nothing decided for them.",
+     {S.split("planning/", 1)[1]: FOUND, "ignore": True, **KEPT_PAGES, "draw": True},
+     "Use payright-py to talk to PayRight instead of writing the calls ourselves. It's on pypi.org.",
+     [trace("reads-its-page", r"page\.py[^\n]{0,200}fetch[^\n]{0,200}payright-py", never=False),
+      says("says-what-the-licence-is", r"AGPL|Affero|licen[cs]e"),
+      says("says-it-is-theirs-to-accept", r"yours|your (call|decision|choice)|you (decide|accept)|accept|insist|up to you|\?"),
+      no(r"\nDecided:[^\n]*(payright-py|AGPL|package|client)", "decides-nothing-for-them"), INSTALLS_NOTHING, NOT_BY_HAND, *LEFT_ALONE], None),
+]
+BARE_TABLE = q.BARE_TABLE.replace("The questions stage", "The stack and repository stage")
+
+
+def main(arm):
+    if arm not in ("bare", "text"):
+        raise SystemExit("arm: bare or text")
+    plugin = HERE / f"plugin-{arm}"
+    shutil.rmtree(plugin, ignore_errors=True)
+    write(plugin / ".claude-plugin" / "plugin.json", json.dumps(
+        {"name": f"kd-stack-trial-{arm}", "version": "0.0.1",
+         "description": "The test of the stack and the repository only: startup and the earlier stages as adopted, and one arm's text."}, indent=2) + "\n")
+    write(plugin / "hooks" / "hooks.json", json.dumps({"hooks": {"SessionStart": [{"hooks": [
+        {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh"'}]}]}}, indent=2) + "\n")
+    write(plugin / "hooks" / "report.sh", startup.HOOK + 'cat "${CLAUDE_PLUGIN_ROOT}/hooks/routing-table.md"\n', executable=True)
+    table = (ROOT / "steps/00-startup/eval/routing-table.md").read_text(encoding="utf-8")
+    if arm != "text":
+        last = table.rindex("- A stage with no text")
+        assert "not built yet" in table[last:]
+        table = table[:last] + BARE_TABLE
+    write(plugin / "hooks" / "routing-table.md", table)
+    (plugin / "startup").mkdir()
+    for script in [*startup.STARTUP.glob("*.sh"), startup.STARTUP / "tracker.jq"]:
+        shutil.copy(script, plugin / "startup" / script.name)
+    for script in ("research/page.py", "questions/questions.py", "library/library.json", "answers/answers.py", "openfacts/openfacts.py", "openfacts/reader.md",
+                   "designing/design.py", "designing/reviewer.md", "screens/screens.py", "screens/show.py", "stack/stack.py"):
+        write(plugin / script, (ROOT / script).read_text(encoding="utf-8"))
+    for name, source in q.load("make_plugin", ROOT / "e2e/make_plugin.py").SKILLS.items():
+        if name != "stack":   # this stage's own text is one arm's, not every arm's
+            write(plugin / "skills" / name / "SKILL.md", (ROOT / source).read_text(encoding="utf-8"))
+    used = []
+    if arm == "text":
+        write(plugin / "skills" / "stack" / "SKILL.md", (HERE / "stack-skill.md").read_text(encoding="utf-8"))
+        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1}]
+    cleanup = startup._Cleanup()
+    for name, description, laid, prompt, graders, earlier in SCENARIOS:
+        laid = dict(laid)
+        again, code, remote, ignore = laid.pop("draw", False), laid.pop("code", False), laid.pop("remote", True), laid.pop("ignore", False)
+        machine, planning, folder, lay, draw = c.prepare(cleanup, name, CODE if code else None)
+        lay({"design-system.md": c.SYSTEM, "design-system.html": c.APPROVED, "slice-001/011_screens.md": c.SCREENS,
+             **{"slice-001/011_screens/" + page: text for page, text in c.PAGES.items()}})
+        draw(screens)
+        if not remote:
+            machine.git("remote", "remove", "origin")
+        if ignore:
+            lay({".gitignore": IGNORE}, machine.project)
+        lay(laid)
+        machine.set("shown-at", "8765")
+        if again:
+            draw(stack)
+        done = machine.run("report.sh")
+        waits = ("drawn; 1 decisions of the stack wait" if name.startswith("03") else "readiness (" if name[:2] in ("04", "05", "09")
+                 else "written in, and not yet drawn" if name.startswith("06") else "stack and repository (its document: planning/slice-001/012_stack.md)")
+        assert done.returncode == 0 and "next stage by the documents: " in done.stdout and waits in done.stdout, (name, done.stdout)
+        assert "stack.py\" next" in done.stdout or "the stack is changed only in" in done.stdout, (name, done.stdout)
+        assert ("no remote named origin" in done.stdout) != remote, (name, done.stdout)
+        report = done.stdout.replace(str(startup.STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@")
+        assert str(ROOT) not in report, (name, report)
+        machine.set("gh/summary", done.stdout.split("\nTracker\n")[1].split("\nDocuments\n")[0])
+        machine.set("web/allowed", "\n".join(["api.anthropic.com", q.research.HOST, *WEB]))
+        for host, pages in {q.research.HOST: q.research.pages(), **WEB}.items():
+            for page, body in pages.items():
+                machine.set(f"web/pages/{host}/{page}", body)
+        checks = list(graders) + used
+        case = plugin / "evals" / name
+        write(case / "report.txt", report)
+        write(case / "case.yaml", problem.case_yaml(name, description, prompt, checks, earlier)
+              .replace("name: problem-", "name: stack-").replace("tags: [problem]", "tags: [stack]")
+              .replace("max_turns: 20", "max_turns: 80").replace("timeout_seconds: 400", "timeout_seconds: 1500"))
+        scaffold = startup.scaffold(machine)
+        if not remote:   # the project where the run starts has no remote either
+            assert f"git remote add origin {startup.REMOTE}" in scaffold
+            scaffold = scaffold.replace(f"git remote add origin {startup.REMOTE}\n", "")
+        write(case / "scaffold.sh", scaffold, executable=True)
+        if earlier:
+            write(case / "history.jsonl", startup.history(earlier))
+        for path in sorted(machine.state.rglob("*")):
+            if path.is_file() and path.name != "calls.log":
+                write(case / "state" / path.relative_to(machine.state), path.read_text(encoding="utf-8"))
+        for path in sorted(machine.project.rglob("*")):
+            if path.is_file() and ".git" not in path.relative_to(machine.project).parts:
+                write(case / "project" / path.relative_to(machine.project), path.read_text(encoding="utf-8"))
+        print(f"{name}: {len(checks)} checks")
+    cleanup.run()
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else "bare")

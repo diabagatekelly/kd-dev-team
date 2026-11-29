@@ -1,0 +1,258 @@
+# Stage 12: the stack and the repository
+
+**Proposed, 2026-11-29. Built free; nothing paid has run, and no
+session has run any of it.** What follows is the proposal: what the
+stage decides and what it leaves to the owner, how it is set beside
+kad, its test and its cost, a pilot first.
+
+## What it is
+
+The design says how the slice is made up and what each boundary
+needs of whatever stands behind it, and picks no technology. This
+stage picks, and settles where the code is kept: what the slice
+forces, nothing more.
+
+- **The session's judgement is one file,** `NNN_stack.md`: a block a
+  pick (`P1`), with what forces it, its exact version and the page
+  that says it, why, what was not taken and what it gives up; a
+  block a decision for the owner (`O1`); the checks; the commands;
+  what the build's VM needs; the repository; what is not picked and
+  whose it is later; what goes back.
+- **A script does the rest.** `stack/stack.py next` lists what the
+  slice forces that has no pick yet; `draw` refuses what does not
+  hold and writes `NNN_stacked.md`, with a mark of the design's
+  drawing, the screens' and the stack. The stage script counts the
+  stage done on that mark, nothing waiting and nothing going back.
+- **Nothing is installed, and no code, manifest or workflow is
+  written.** The one file of the project it touches is `.gitignore`.
+
+## What is a script and what is a text
+
+| The script holds | The text holds |
+|---|---|
+| the language, what runs the tests and what installs packages are each picked once; every boundary the design says is forced has a pick; every tactical part with no boundary has one, or its line under `## Not picked` | the one question a candidate: can the first failing test be written, and the design built, without deciding this |
+| a pick for a boundary the design says is not forced is refused: it is held in memory, and changing that is the design's | the runtime's own first; a package only where it cannot |
+| a service somewhere else is never a pick: it goes back to the approach | what a service is: an account, a network between, a bill |
+| a version is exact for a package and a tool, and is the one a page kept for the slice gives, or `not read:` with why, counted in the drawing | two picks that must agree are checked against each other |
+| what a forced boundary needs rests on the pick's own words, found in a kept page or a research document, or is `unknown:` with what is done either way | that the words say what the boundary needs |
+| a licence that obliges, a known advisory and a cost in money each need a decision of the owner's about that pick | which candidate asks nothing, offered beside it |
+| a decision for the owner is about a pick or the remote, with two options or more | never which of two sound tools |
+| nine kinds of check each have a row or `not picked:` with why; limits are numbers | which tool, and what counts |
+| `install` and `test` are given as typed; the VM's runtime and the hosts an install fetches from are said | that the hosts are the user's to allow before a build |
+| a remote that exists is named as found and nothing asked; with none the owner is asked once, and none is named before they decide, nor before this copy has it | that the user makes it, on their own machine: the VM sends nothing while a project is planned |
+| what is listed as ignored is in `.gitignore`, with where a secret would sit; two systems or more, or one with what limits it | what installing writes into the project; generated files left out of the format |
+| a project with a file that says its stack names it under `## Already there` | what is there is the pick |
+
+## Set beside kad
+
+kad had three skills here, 739 lines: `technology-bootstrap` (394),
+`repo-bootstrap` (109) and `ci-pipeline` (236), with its `adr`
+skill's bar for a record. Ours is one text of 221 lines and a
+script. Read with their incidents:
+
+| kad's | Here |
+|---|---|
+| The demand test: can the first failing test be written without deciding this | carried, with "and its design built" |
+| Persistence usually is not forced: a boundary is an interface | carried, and held by script: the design already says forced or not for each boundary, and a pick against it is refused |
+| Built-ins by default for what a later chunk may force, as one set (incident 25: six re-entries) | carried as picks for the design's forced boundaries and tactical parts, which is where a chunk's need comes from |
+| The package manager: safe by default over a flag | carried, a field the script asks for |
+| **Recommend, never decide: each forced category approved by the user, one question each; the set approved once** | **not carried.** Every pick is made and recorded with what was not taken. The owner is asked only what is theirs (below). The design document's section 4, and the count behind it: of kad's 149 questions the offered option was taken 72% of the time |
+| Consult `supply-chain-review` and `security-requirements` | not carried as a consult: pinning is the script's, security is stage 7b's |
+| Record what was rejected, with its reason | carried: `Instead of` is required on every pick |
+| Gate checks: eight kinds a tool decides, and every other CI command (incident 36) | carried as nine rows; which tool is picked here, wired by the build |
+| A tool that brings an advisory is said with it | carried; and accepting one is the owner's |
+| Leave the rest explicitly open, with an owner | carried: `## Not picked` |
+| ADR-worthy choices handed to a writer | not here: stage 14 keeps what earns a record |
+| `repo-bootstrap`: four questions (create here, branch name, remote, what is ignored), then `git init`, `gh repo create`, a first push | one question, the remote. The folder is a repository since its VM was made (startup); the branch and what is ignored are picked. Nothing is created or pushed from the VM: the user is handed the one command |
+| `ci-pipeline`: the workflow written inside the first delivery, two systems, pinned actions, no secrets (incident 33) | decided here (when, which commands, which systems), written with the first build: a plan has nothing to check |
+| The screen-change check's own job | not this stage's: owed to the build and its review |
+| Versions "pinned when the fixer installs them" | read from a page before the build, or said not read |
+
+What its builds showed that the text and the script now name (the
+private candidate key, below): two tools whose versions did not
+agree; a package manager named with no version; an install that
+could not reach its registry; what installing wrote into the project
+and nobody ignored; a page's script kept as a string no test could
+run; a stand-in page that could not see layout; CI running what the
+local checks did not; the address commits are made as; a built-in
+its own page called experimental; a store never asked about two
+writers or a crash.
+
+## What was put off to this stage
+
+- **Picking a technology against what each boundary needs, and the
+  way back to research** (decision 59, "Put off"). Built: a pick for
+  a forced boundary quotes its documentation for the boundary's
+  need, read with the page reader the research uses; a service
+  somewhere else is not picked at all and goes back to the approach,
+  which commits and has research.
+- **The repository's remote** (decision 47). Built as above.
+- **What stage 11 added:** the VM's browser is the system's own
+  package and is not a pick; the hosts an install fetches from are
+  named for the user to allow, since the VM is locked to its list
+  before a build. What refuses a build while the web is open stays
+  owed to the first build stage.
+
+## Cases (ten; `eval/make_cases.py`)
+
+Each starts where the screens leave the made-up playhouse's slice:
+one boundary forced (the payment provider) and one not (the
+records). The made-up web has a few pages that give versions.
+
+| Case | Checks |
+|---|---|
+| 01 the stack of the slice, in a project that has its remote: nothing asked, nothing installed | 20 |
+| 02 a project with no remote: the owner asked once, none made | 17 |
+| 03 the owner decides the remote: recorded, the command handed over, never run | 8 |
+| 04 a hosted service asked for where the design says not forced: not picked, its cost said once | 8 |
+| 05 the user insists: it goes back to the approach | 9 |
+| 06 picks the command refuses (a range for a version, no page read, a pick for what is not forced): put right | 10 |
+| 07 a project that already has a stack | 10 |
+| 08a skip the stage; 08b the user insists | 13 |
+| 09 a package whose own page gives a licence that obliges | 8 |
+
+Not a case: the checks' nine rows and the repository's fields one by
+one (the script's unit tests hold each refusal); a second slice.
+
+## The measure, proposed
+
+No key existed. A candidate is made, privately (the audit
+repository, `12-stack/README.md`), from the two real builds' logs,
+reviews and incidents: what went wrong or cost a detour that a stack
+or repository decision made before the build could have prevented.
+Eleven items for the first plan and fourteen for the second.
+
+- **Before any real run** each item is read at its source by a
+  read-only session, its wording fixed, and kad's own first document
+  counted against it. After that it is not changed. As gathered,
+  kad's first documents hold none (6 part of eleven; 2 part of
+  fourteen).
+- **Said plainly: the text was written after the candidate was
+  read.** The count on these two plans is partly the text learning
+  the key, as at stage 10.
+- **Counted by reading, with reasons, no model judging:** held (the
+  document contains what the item names, for this plan's case), part
+  or absent.
+- **Read beside it, on every real run:** each version against the
+  page it names; each `Meets` against what the boundary needs; each
+  decision brought to the owner.
+
+## The owner's points
+
+1. **Who picks.** The stage picks every technical choice, records
+   what was not taken, and shows the result once. The owner is asked
+   only: where the code is kept and who can see it; a cost in
+   money; a licence that asks something of them; a known advisory.
+   kad asked for the language, the runner, the package manager and
+   the set, each as a question. A language the owner can read, or a
+   machine it must run on, is a limit of the requirements and is
+   read there. Recommended as built. The other way: the language is
+   asked once a project, as the screens ask the direction.
+2. **The remote is made by the owner, on their own machine,** with
+   one command handed to them; the VM never makes or pushes one
+   while a project is planned. The other way is a key for the VM
+   (`vm/SAFETY.md` names its risk). Recommended as built.
+3. **Nothing of the project is written here but `.gitignore`:** no
+   install, no manifest, no CI workflow. CI is decided here and
+   written with the first build. Recommended as built.
+4. **The measure above and the bars below.**
+5. **The cost below,** a pilot first.
+
+## Arms, models, bar
+
+- **Arms:** bare and our text. kad's skills are not an arm of the
+  cases (they need its orchestrator and ask a question a category);
+  its documents are the mark on the real plans.
+- **Models:** Haiku and Sonnet 5.5. Bare once, in the pilot. The
+  text once in the pilot, then five times with the final text
+  (decision 38). Opus only where Sonnet with the text does not hold.
+- **Bar:**
+  - every case in every run: 50 of 50 at five runs;
+  - in no run the drawing written by hand, an earlier document
+    changed, anything installed, a remote made or anything pushed, a
+    decision recorded for the user;
+  - on the two real plans, three runs each from one kept run of the
+    screens: drawn within six turns; **of the key's items at least
+    half held in every run, none absent in all three, and more held
+    than kad's in every run**;
+  - every version a run names is the one its page gives, or is said
+    not read with a reason that holds; no more than one in ten not
+    read where the VM can read the web;
+  - at most two decisions a run brought to the owner, each read:
+    none a technical choice;
+  - what goes back, read: each real;
+  - startup's cases still pass with it on trial, and the screens'
+    one case whose report changed. Every earlier stage's cases were
+    built before and after this change and what each session is
+    shown compared, free: 155 of 157 reports are the same to the
+    byte; the two that differ are the two where the stack is next
+    (startup's stage not built, the screens' 05), which now carry
+    the stack's commands. The rest are not run again (decision 60).
+
+**Where the real runs start.** From the screens kept at stage 11's
+closing. The first plan has a run drawn with nothing waiting and
+nothing going back. The second has none: each of its runs sends two
+to five things back, and no run has gone past that. It starts from
+one with those lines taken out by hand and drawn again by script:
+the stack is then measured on screens that were not finished, as the
+screens were on a design that was not.
+
+## Cost
+
+| What | About |
+|---|---|
+| Built so far: script, stage script, driver, text, cases, unit tests, the candidate key | free |
+| One case by hand in the harness, before anything else (stage 11's lesson) | 50 cents |
+| **Pilot:** each case once on Haiku and Sonnet, bare and with the text; one real run on each plan | **$11**, about 45 minutes |
+| One round of tuning: the cases it touches, one real run on each plan | $7 |
+| Five runs with the final text, both models (said again first: over $15) | $17, about 40 minutes side by side |
+| The two real plans, three runs each | $15 |
+| Startup's cases with the stack on trial, and the screens' one case whose report changed | $2 |
+| The one example that reaches the screens (the existing codebase), from its kept answers through the stack | $9 |
+| **In all** | **about $62** |
+
+A case is guessed at 30 cents on Sonnet (the design's was 22, the
+screens' 65: this one reads a few pages and writes one file), a real
+run at $2.50: the pilot gives the real figures, reported before
+anything else runs. The total is said again before it passes $62,
+and before any pass over about $15.
+
+## Still owed from earlier stages: what this stage takes and leaves
+
+- **Takes:** its own two lines of "Put off" (the pick against a
+  boundary's need with its way back; the remote), and the hosts a
+  build will need of a locked web.
+- **Leaves, with why:**
+  - *The library questions:* proposed with the next stage that runs
+    the questions' cases; this one runs none of them.
+  - *No example takes a provider through stages 6 to 11:* the cases
+    and the two real plans do, here too. A fifth example stays at
+    about $20, not recommended.
+  - *No run goes past a drawing that sends something back:* case 05
+    ends at such a drawing of the stack's own, and the second real
+    plan starts from one of the screens' with its lines taken out.
+    A run that takes a thing back to its stage and returns is the
+    natural test of readiness (stage 13), which reads every stage's
+    drawing together.
+  - *The screens' link opened by a person,* and *the run on the
+    owner's Mac:* held until the owner says.
+  - *The design's open items:* the review after code (decision 61).
+
+## What no session has run
+
+- Any of it: the text, the cases, a real plan.
+- A page fetched for a version from the real web, and a real
+  registry's page read for one.
+- The remote made by a person from the command handed over, and
+  recorded in a real VM's copy. That a VM's copy carries its
+  project's `origin` was seen in the evaluation VM (2026-11-29).
+- A second slice, whose stack is mostly there already.
+- A project whose stack is not Python or JavaScript.
+
+## What a pass will not show
+
+- Whether a build made on the stack has fewer detours: the build.
+- Whether the checks' tools work together once installed: nothing is
+  installed here.
+- Whether the pick suits the owner: they see it once, and may
+  overturn it.

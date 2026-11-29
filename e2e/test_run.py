@@ -529,6 +529,23 @@ class Run(unittest.TestCase):
         # Not at turn 17, where the design is drawn: the run goes on to the screens.
         self.assertEqual((summary["ended"], summary["session_turns"]), ("the screens were drawn, with no decision waiting and nothing going back", 18))
 
+    # Carried on through the stack (stage 12): drawn the turn after the screens with the remote waiting, then with nothing waiting.
+    STACK = SCREENS.replace('    if n == 99:\n', '    if n == 19:\n'
+        '        pathlib.Path("plans/slice-002/012_stack.md").write_text("# Stack\\n")\n'
+        '        pathlib.Path("plans/slice-002/012_stacked.md").write_text("<!-- drawn from: 4; waiting: 1; back: 0 -->\\n")\n'
+        '    if n == 20:\n'
+        '        pathlib.Path("plans/slice-002/012_stacked.md").write_text("<!-- drawn from: 5; waiting: 0; back: 0 -->\\n")\n'
+        '    if n == 99:\n')
+
+    def test_carried_through_the_stack_it_ends_once_it_is_drawn_with_nothing_waiting(self):
+        summary, _ = self.through(fake=self.STACK, brief=self.SPOKEN, through="stack", turns=26)
+        self.assertEqual((summary["ended"], summary["session_turns"]), ("the stack was drawn, with no decision waiting and nothing going back", 20))
+
+    def test_a_stack_that_sends_something_back_ends_the_run_two_turns_later(self):
+        fake = self.STACK.replace("drawn from: 4; waiting: 1; back: 0", "drawn from: 4; waiting: 0; back: 1").replace("drawn from: 5; waiting: 0; back: 0", "drawn from: 5; waiting: 0; back: 1")
+        summary, _ = self.through(fake=fake, brief=self.SPOKEN, through="stack", turns=26)
+        self.assertEqual((summary["ended"], summary["session_turns"]), ("the stack was drawn and sends something back to an earlier stage", 20))
+
     def test_a_design_that_sends_something_back_ends_the_run_two_turns_later(self):
         fake = self.DESIGN.replace("waiting: 1; back: 0", "waiting: 0; back: 1").replace("waiting: 0; back: 0", "waiting: 0; back: 1")
         summary, _ = self.through(fake=fake, brief=self.SPOKEN, through="design", turns=24)

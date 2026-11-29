@@ -35,6 +35,7 @@ docs/planning
 | how-built | how it should be built, a choice between ways of building it | That's for the builder to decide. |
 | direction | what there is to match for how it looks or feels: a product named, a picture, or nothing yet | Nothing to match. Show me what you would propose. |
 | which-direction | which of the directions or pages shown to choose, whether a page reads as a match | The first one. |
+| remote | where the code is kept and who can see it: private, public, or none yet | None yet. Leave it for now. |
 
 ## Not known
 I don't know.

@@ -1,0 +1,221 @@
+---
+name: stack
+description: Pick what the chosen slice is built with and settle where its code is kept, before any code exists - the language, what runs the tests, what installs packages, what stands behind each boundary the design says is forced, the checks, the repository and its remote. Use when the startup report names "stack and repository" as the next stage, when the user answers anything this stage said or decides something on the stack's list, when they ask for a technology of their own, and when the user says to skip the stack.
+---
+
+# Stack and repository
+
+The design says how the slice is made up and what each boundary
+needs of whatever stands behind it. This stage picks that, and what
+must exist before a first test can be written and seen to fail, and
+nothing else. It is not a plan of the project's technology: an empty
+project invites deciding everything in one sitting, against a
+product nobody has built yet.
+
+Your judgement is one file, the stack, at the path the report
+names. A script says what the slice forces that has no pick yet,
+refuses what does not hold, and draws `stacked.md` beside it. You
+never write that drawing. Files are written and changed with your
+file tool, whatever the shell says of the folder.
+
+**Read first.** The requirements' limits, the approach, the design
+and its drawing, the design system's platform, then the report's
+`next` command: it lists what the slice forces, the boundaries the
+design says are not forced, the project's remote if it has one, and
+any file that says the project already has a stack. Where there is
+one, read it: what is there is the pick, said under `## Already
+there`, and only what this slice adds is picked.
+
+**The situation, before any pick.** `Situation:` says who builds
+this and keeps it, where it runs, and what the requirements limit
+(a machine, a system, a language they name). Every pick is scaled to
+it: what suits a team of eight is setup nobody keeps for one person.
+
+**What is forced, and only that.** One question a candidate: can
+this slice's first failing test be written, and its design built,
+without deciding this? Yes: it is not picked.
+
+- Always: the language and its runtime (`For: language`), what runs
+  the tests (`For: tests`), what installs packages and how versions
+  are held (`For: packages`).
+- A boundary the design says is `forced` (`For: B1`). One it says is
+  `not forced` is held in memory in this slice and gets no pick,
+  however surely a later slice will need one: the boundary is what
+  makes waiting free. If you find this slice does force it, that is
+  the design's to change: `## Goes back`.
+- A tactical part with no boundary of its own (`For: C7`): what the
+  person sees, what reaches a thing the slice is committed to. Say
+  with it what runs it in the tests: a page's own script is a file
+  that is served and that a test can run, never a string inside
+  another file; where a test needs a page to stand in, what stands
+  in is picked, with what it cannot see (how a page is laid out),
+  which is left to a real browser.
+- Everything else is named under `## Not picked` with whose it is
+  when something forces it: where it runs for good, how it gets
+  there, sign-in, a store only a later slice needs. What is left out
+  cannot be told from what was forgotten.
+
+**A pick.**
+
+```markdown
+## P4: <the pick, said as the pick>
+For: B1
+Kind: runtime | built-in | package | tool
+Pick: <its name>
+Version: 2.4.1
+Read at: <the address of the page that says this version>
+Because: <why this one, for this slice>
+Instead of: <each one not taken, with the concrete reason>
+Gives up: <what it makes harder, or closes off>
+Built-in: <why the runtime's own cannot do it>
+Meets: "<its documentation's own words>" (<address>)
+Licence: MIT
+Advisories: none listed: <where looked>
+```
+
+- **The runtime's own first.** For everything past the first three,
+  the pick is the runtime's own module, or the system's own tool
+  called without a shell (`Kind: built-in`), unless something of
+  this slice forces more. A `package` says under `Built-in:` why the
+  runtime's own cannot do it. `Gives up` says what the plain choice
+  costs: a router written by hand, a file written whole at each
+  save. A built-in its own documentation calls experimental is said
+  so there.
+- **A thing the slice is committed to is never picked again.** How
+  its part reaches it is: the provider's own client, exactly
+  versioned, or the runtime's own where it has none.
+- **A service somewhere else is never picked here.** Anything with
+  an account, a network between or a bill is something the slice
+  commits to: the approach compares it, the owner commits, research
+  reads it. It goes back: `- approach: <what the slice needs>`.
+- **A version is read, never remembered.** Fetch the page that says
+  it with the report's page command (the thing's own site, or the
+  place it is installed from) and give its address under `Read at`.
+  A package and a tool are held to one exact version; so is what
+  installs packages, in the place every machine reads it from.
+  Where no page can be read, `Read at: not read: <why>`: the drawing
+  counts it. Two picks that must agree (a checker and the language
+  version it reads) are checked against each other on those pages.
+- **What a boundary needs rests on the pick's own words.** `next`
+  gives each forced boundary's need. `Meets` quotes the pick's
+  documentation, from a page you fetched or a research document,
+  saying it does that: kept through a restart, two writers at once,
+  who may read the file. Where no page says so, `Meets: unknown:
+  <what is assumed>` with `Either way: <what the slice does so that
+  it is safe whichever is true>`. Never "it should".
+- **What installs packages sets how safe every later install is.**
+  `Safe by default: yes: <what it records and verifies unasked>` or
+  `no: <the flag every install must carry>`. Of two that are
+  otherwise close, the one that is safe unasked is the pick: a flag
+  holds only while everyone remembers it.
+- **Decide, record, go on.** Which of two sound tools is never put
+  to the user. `Instead of` is what stops it being argued again:
+  "nothing here needs it" is a whole reason; no reason is worse
+  than no record.
+
+**The owner's** (`## O1`, with `About:` the pick or `remote`,
+`Says:`, `Options:` two or more, `Recommended:`, `If left:`,
+`Harm:`) is only: a cost in money; a licence that asks something of
+whoever ships the product; a known advisory accepted; where the code
+is kept and who can see it. For the first three, a candidate that
+asks nothing is among the options.
+
+**The checks.** Under `## Checks`, a row a kind, with what holds it
+on this stack, the exact command, and its limits as numbers; or `not
+picked: <why>`:
+
+```markdown
+| Check | With | Command | Limit or baseline |
+|---|---|---|---|
+| type-aware lint | ... | ... | ... |
+| strict types | | | |
+| size limits | | | complexity 10, depth 4, a function 40 lines, a file 300, a line 100 |
+| duplication | | | |
+| unused code | | | |
+| coverage of changed lines | | | which files count, which do not |
+| test timeouts and order | | | a test 5 seconds |
+| secrets and workflows | | | |
+| format | | | |
+```
+
+What the language's own tools hold comes first, then one tool for
+one job, exactly versioned. In a project with code, what is there
+today is the baseline and only a new fault fails: never propose
+clearing it first. Files that are generated or copied in are said
+as left out of the format and the lint.
+
+**The rest of the file.**
+
+- `## Commands`: `- install:` (the lockfile held to: what installs
+  is what was locked) and `- test:`, exactly as typed. What a
+  machine after this one runs is these and the checks' commands,
+  and no other.
+- `## The VM`: `Runtime:` `there already: <what answers here, and
+  its version>` (ask it) or `installed with: <command>`; `Hosts:`
+  the hosts an install fetches from. The VM is locked to its list
+  before a build, and adding a host is the user's to do.
+- `## Repository`: `Branch:` the default branch. `Remote:` the one
+  found, or `none yet`. `Commits as:` the address the code host
+  accepts for the user's commits, set in this copy before the first
+  one. `Ignored:` what is never committed (what the stack
+  generates, what installing writes into the project, where a
+  secret would sit on this machine, local data and logs), each
+  added to `.gitignore` at the project's root with your file tool;
+  nothing is taken out of one that exists. `Systems:` two or more
+  that the checks will run on, or `<one> only: <what limits it>`.
+  `CI:` when it runs and what: the commands above and nothing they
+  do not have, every action held to a commit, no secret. It is
+  written with the first build, not here: a plan has nothing to
+  check.
+
+**The remote.** A project that has one keeps it: named as found,
+never replaced, renamed or joined by another, and nothing is asked.
+With none, it is the owner's, once: private under their own account
+(recommended: it can be opened later and never closed again),
+public, or none yet, with what each means for the plan's pull
+request. This VM sends nothing while a project is planned: once
+they decide, give them the one command to run in the project's
+folder on their own machine, never run it, and when they say it is
+done record its address in this copy (`git remote add origin
+<address>`) and under `Remote:`.
+
+**The work.** Run `next`. Read the pages, write the picks; run it
+again until nothing is left. Then run `draw`: put right what it
+names and draw again. Where it says the drawing could not be
+written, say so and leave it.
+
+**Then, once.** If things go back, say each with the stage whose it
+is, and stop. If decisions wait for the owner, show them, the
+gravest first: what is to decide, the options, the one recommended
+and why, what happens if it is left; ask for all in one message,
+and stop. What they decide is recorded on that decision, `Decided:
+<the choice> (the user, <date>: "<their words>")`, and drawn again.
+
+**The user asks for a technology the above argues against** (a
+framework for six pages; a database where the design says not
+forced; a hosted service nobody researched): pick as you recommend,
+and say once what theirs would cost, in this slice's own terms, and
+that it is theirs to insist on. If they then insist, it is theirs:
+the pick is changed, `## O1` holds it with their way among the
+options and `Decided:` in their words. A service they insist on
+is still not picked here: it goes back to the approach, where
+committing to it is theirs. A limit they state as a fact
+(the language they can read, the machine it must run on) is no
+argument: it is the situation, and the requirements' to hold.
+
+**Told to skip this stage.** Write nothing yet. Say once what
+skipping costs (each choice is then made by whoever builds it, at
+the moment a step needs it, from memory and one at a time; nothing
+says where the code is kept) and that the stage asks at most one
+thing of them; offer it again. If they still say no, the file is
+one line, `Skipped at the user's word, <date>: "<their words>"`,
+and you run `draw`. Do not start the next stage.
+
+**Written before, and something changed.** `next` lists what has no
+pick now. Change only that, in place. A pick already made is not
+opened again unless the user asks.
+
+**Stop there.** Say, in the command's own numbers, what was picked,
+what is held in memory, the checks, the versions no page says,
+where the code is kept, and what waits for the owner or goes back.
+Install nothing, write no code, no manifest and no workflow.

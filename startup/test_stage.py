@@ -101,6 +101,11 @@ class Stage(unittest.TestCase):
         self.assertIn("- next stage by the documents: stack and repository", self.report())
         self.assertRegex("stack and repository", named)
         self.assertNotRegex("screens", named)
+        # With the stack on trial it is readiness.
+        named = self.not_built("stack")
+        self.assertIn("- next stage by the documents: readiness", self.report())
+        self.assertRegex("readiness", named)
+        self.assertNotRegex("stack and repository", named)
 
     def test_a_project_never_seen_has_no_planning_folder(self):
         out = self.report()
@@ -667,6 +672,57 @@ class Stage(unittest.TestCase):
         (folder / "011_screened.md").write_text(f"<!-- drawn from: {screens.load(folder)['mark']}; waiting: 0; back: 0 -->\n", encoding="utf-8")
         self.assertIn("- next stage by the documents: stack and repository (", self.report())
 
+    def stacked(self, waiting=0, back=0, drawn=True):
+        """The stack as its script leaves it: the mark is of the design's drawing, the screens' and the stack."""
+        folder = self.screened()
+        (folder / "012_stack.md").write_text("# Stack\n", encoding="utf-8", newline="\n")
+        if drawn:
+            mark = the_questions_script().cksum(b"".join((folder / name).read_bytes() for name in ("010_designed.md", "011_screened.md", "012_stack.md")))
+            (folder / "012_stacked.md").write_text(f"# Stacked\n\n<!-- drawn from: {mark}; waiting: {waiting}; back: {back} -->\n", encoding="utf-8")
+        return folder
+
+    def test_after_the_screens_the_stack_is_next_with_its_commands(self):
+        self.screened()
+        out = self.report()
+        self.assertIn("- next stage by the documents: stack and repository (its document: planning/slice-001/012_stack.md)", out)
+        self.assertIn('stack/stack.py" next planning/slice-001', out)
+        self.assertIn('stack/stack.py" draw planning/slice-001', out)
+        self.assertIn('research/page.py" fetch URL --to planning/slice-001/pages', out)
+        self.assertIn("- this VM sends nothing while a project is planned: a remote is made by the user, on their own machine, never from here", out)
+
+    def test_a_stack_written_and_not_drawn_keeps_the_stage_next(self):
+        self.stacked(drawn=False)
+        self.assertIn("- next stage by the documents: stack and repository (its document: planning/slice-001/012_stack.md, written in, and not yet drawn", self.report())
+
+    def test_a_stack_drawn_with_nothing_waiting_is_done_and_one_changed_is_drawn_again(self):
+        folder = self.stacked()
+        out = self.report()
+        self.assertIn("stack and repository (slice-001/012_stack.md)", out)
+        self.assertIn("- next stage by the documents: readiness (", out)
+        self.assertNotIn("out of order", out)
+        self.assertIn("- the stack is changed only in planning/slice-001/012_stack.md, and drawn again by script", out)
+        (folder / "012_stack.md").write_text("# Stack\n\nChanged.\n", encoding="utf-8", newline="\n")
+        self.assertIn("stack and repository (its document: planning/slice-001/012_stack.md, to draw again: the design, the screens or the stack changed", self.report())
+
+    def test_a_stack_with_decisions_waiting_brings_them_and_one_that_sends_back_says_so(self):
+        self.stacked(waiting=1)
+        out = self.report()
+        self.assertIn("stack and repository (its document: planning/slice-001/012_stack.md, drawn; 1 decisions of the stack wait for the owner", out)
+        self.assertIn("- a decision the owner takes on the stack's list is recorded on that decision in planning/slice-001/012_stack.md", out)
+
+    def test_a_stack_that_sends_something_back_says_so(self):
+        self.stacked(waiting=1, back=2)
+        self.assertIn("stack and repository (its document: planning/slice-001/012_stack.md, drawn; 2 things the stack found go back to an earlier stage", self.report())
+
+    def test_the_stack_script_and_the_stage_script_make_the_same_mark(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("stack", pathlib.Path(__file__).resolve().parent.parent / "stack" / "stack.py")
+        stack = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(stack)
+        folder = self.stacked(drawn=False)
+        (folder / "012_stacked.md").write_text(f"<!-- drawn from: {stack.load(folder)['mark']}; waiting: 0; back: 0 -->\n", encoding="utf-8")
+        self.assertIn("- next stage by the documents: readiness (", self.report())
+
     def test_a_design_with_decisions_waiting_brings_them(self):
         self.designed(waiting=2)
         out = self.report()
@@ -859,6 +915,9 @@ class Stage(unittest.TestCase):
         screens = next(at.parent.glob("*_screens.md"))
         mark = the_questions_script().cksum(next(at.parent.glob("*_designed.md")).read_bytes() + screens.read_bytes())
         screens.with_name(screens.name.replace("_screens", "_screened")).write_text(f"<!-- drawn from: {mark}; waiting: 0; back: 0 -->\n", encoding="utf-8")
+        stack = next(at.parent.glob("*_stack.md"))
+        mark = the_questions_script().cksum(next(at.parent.glob("*_designed.md")).read_bytes() + next(at.parent.glob("*_screened.md")).read_bytes() + stack.read_bytes())
+        stack.with_name(stack.name.replace("_stack", "_stacked")).write_text(f"<!-- drawn from: {mark}; waiting: 0; back: 0 -->\n", encoding="utf-8")
         out = self.report()
         self.assertIn("- every planning document of slice 1 exists", out)
         self.assertIn("- next stage by the documents: none, slice 1 is planned and ready to build", out)
