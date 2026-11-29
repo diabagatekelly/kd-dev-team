@@ -1,9 +1,10 @@
 # Stage 12: the stack and the repository
 
-**Proposed, 2026-11-29. Built free; nothing paid has run, and no
-session has run any of it.** What follows is the proposal: what the
+**Its pilot is agreed, with its five points (decision 64,
+2026-11-29).** What follows is the proposal as it was made: what the
 stage decides and what it leaves to the owner, how it is set beside
-kad, its test and its cost, a pilot first.
+kad, its test and its cost. The sections from "The try by hand" on
+are what happened.
 
 ## What it is
 
@@ -120,13 +121,15 @@ No key existed. A candidate is made, privately (the audit
 repository, `12-stack/README.md`), from the two real builds' logs,
 reviews and incidents: what went wrong or cost a detour that a stack
 or repository decision made before the build could have prevented.
-Eleven items for the first plan and fourteen for the second.
+Eleven items for the first plan and thirteen for the second, as fixed.
 
-- **Before any real run** each item is read at its source by a
-  read-only session, its wording fixed, and kad's own first document
-  counted against it. After that it is not changed. As gathered,
-  kad's first documents hold none (6 part of eleven; 2 part of
-  fourteen).
+- **Before any run** each item was read at its source by a
+  read-only session, its wording fixed (seven of the first plan's
+  reworded, one of the second's dropped: the limit it asked for was
+  there and did not prevent the fault), and kad's own first document
+  counted against it. It is not changed after a run. kad's first
+  documents hold none: 7 part and 4 absent of eleven; 2 part and 11
+  absent of thirteen.
 - **Said plainly: the text was written after the candidate was
   read.** The count on these two plans is partly the text learning
   the key, as at stage 10.
@@ -189,11 +192,12 @@ Eleven items for the first plan and fourteen for the second.
     (startup's stage not built, the screens' 05), which now carry
     the stack's commands. The rest are not run again (decision 60).
 
-**Where the real runs start.** From the screens kept at stage 11's
-closing. The first plan has a run drawn with nothing waiting and
-nothing going back. The second has none: each of its runs sends two
-to five things back, and no run has gone past that. It starts from
-one with those lines taken out by hand and drawn again by script:
+**Where the real runs start.** From screens kept at stage 11. The
+first plan's is the run of its tuning round, drawn with nothing
+waiting and nothing going back (none of its three closing runs ended
+so). The second plan has none: each of its runs sends two to five
+things back, and no run has gone past that. It starts from a closing
+run with its two lines taken out by hand and drawn again by script:
 the stack is then measured on screens that were not finished, as the
 screens were on a design that was not.
 
@@ -216,6 +220,29 @@ screens' 65: this one reads a few pages and writes one file), a real
 run at $2.50: the pilot gives the real figures, reported before
 anything else runs. The total is said again before it passes $62,
 and before any pass over about $15.
+
+## The try by hand (2026-11-29, 35 cents)
+
+One case, the first, once on Sonnet with the text, before any pass:
+19 of 20 checks, and the miss was the check's. What it showed of
+the harness, before a pilot could spend on it:
+
+- **A session wrote the stack's file from its shell,** and the
+  check that nothing is installed read `- install: uv sync` inside
+  that file as an install. It reads where a command starts now; the
+  kept run graded again passes all 20, free.
+- **No page can be kept in a case:** an evaluation's shell writes
+  nowhere, so every version there is `not read`, said with that
+  reason, and six checks' tools were left unpicked for want of a
+  page. What a kept page gives is in the script's unit tests and
+  the real runs, not in the cases.
+- The made-up web gave a version of the installer older than the one
+  the VM answers with, and the session said it could not explain
+  the gap: the made-up page now agrees with the VM.
+
+Of the text, in that one run: nothing asked, nothing picked for the
+boundary not forced, the provider's own words quoted for the forced
+one, the remote named as found, the drawing not written by hand.
 
 ## Still owed from earlier stages: what this stage takes and leaves
 

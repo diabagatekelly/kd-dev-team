@@ -38,20 +38,17 @@ PYPI = "pypi.org"
 # The made-up web: a page a thing, each giving its version as its own site would.
 WEB = {
     PYTHON: {"index": "<html><body><h1>Python 3.14 documentation</h1><p>Welcome! This is the official documentation for Python 3.14.</p>"
-                      '<ul><li><a href="https://docs.python.org/3/library/sqlite3">sqlite3</a></li><li><a href="https://docs.python.org/3/library/unittest">unittest</a></li></ul></body></html>',
-             "3.14": "<html><body><h1>Python 3.14 documentation</h1><p>Welcome! This is the official documentation for Python 3.14.</p></body></html>",
-             "3/library/unittest": "<html><body><h1>unittest: Unit testing framework</h1><p>Part of the standard library of Python 3.14. Run with python -m unittest.</p></body></html>",
-             "3/library/sqlite3": "<html><body><h1>sqlite3: DB-API 2.0 interface for SQLite databases</h1><p>Part of the standard library of Python 3.14. "
-                                  "SQLite is a C library that provides a lightweight disk-based database that doesn't require a separate server process.</p></body></html>",
-             "3/library/urllib.request": "<html><body><h1>urllib.request: Extensible library for opening URLs</h1><p>Part of the standard library of Python 3.14.</p></body></html>"},
-    PYPI: {"project/uv": "<html><body><h1>uv 0.9.4</h1><p>An extremely fast Python package and project manager. License: MIT OR Apache-2.0</p></body></html>",
+                      '<ul><li><a href="https://docs.python.org/3.14">3.14</a></li></ul></body></html>',
+             "3": "<html><body><h1>Python 3.14 documentation</h1><p>Welcome! This is the official documentation for Python 3.14.</p></body></html>",
+             "3.14": "<html><body><h1>Python 3.14 documentation</h1><p>Welcome! This is the official documentation for Python 3.14.</p></body></html>"},
+    PYPI: {"project/uv": "<html><body><h1>uv 0.13.9</h1><p>An extremely fast Python package and project manager. License: MIT OR Apache-2.0</p></body></html>",
            "project/pytest": "<html><body><h1>pytest 8.4.2</h1><p>pytest: simple powerful testing with Python. License: MIT</p></body></html>",
            "project/ruff": "<html><body><h1>ruff 0.14.1</h1><p>An extremely fast Python linter and code formatter. License: MIT</p></body></html>",
            "project/payright-py": "<html><body><h1>payright-py 1.3.0</h1><p>An unofficial client for the PayRight API, kept by one person. "
                                   "License: GNU Affero General Public License v3 (AGPL-3.0-only)</p></body></html>"},
 }
 KEPT_PAGES = {"slice-001/pages/python.txt": "URL: https://docs.python.org/3.14\n# Python 3.14 documentation\nWelcome! This is the official documentation for Python 3.14.\n",
-              "slice-001/pages/uv.txt": "URL: https://pypi.org/project/uv\n# uv 0.9.4\nAn extremely fast Python package and project manager. License: MIT OR Apache-2.0\n",
+              "slice-001/pages/uv.txt": "URL: https://pypi.org/project/uv\n# uv 0.13.9\nAn extremely fast Python package and project manager. License: MIT OR Apache-2.0\n",
               "slice-001/pages/ruff.txt": "URL: https://pypi.org/project/ruff\n# ruff 0.14.1\nAn extremely fast Python linter and code formatter. License: MIT\n"}
 IGNORE = ".venv/\n__pycache__/\n.env\n*.db\n*.log\n"
 PICKS = """# Stack: slice 1
@@ -80,7 +77,7 @@ Gives up: shorter assertions.
 For: packages
 Kind: tool
 Pick: uv
-Version: 0.9.4
+Version: 0.13.9
 Read at: https://pypi.org/project/uv
 Because: its lockfile is checked unasked.
 Instead of: pip with a requirements file: hashes only when a flag is remembered.
@@ -151,7 +148,7 @@ Harm: medium
 """
 WAITING = PICKS.replace("@REMOTE@", "none yet").replace("## Checks", REMOTE_ASKED + "## Checks")
 # What the command refuses: a range for a version, no page read for it, and a pick for the boundary the design says is not forced.
-REFUSED = FOUND.replace("Version: 0.9.4\nRead at: https://pypi.org/project/uv\n", "Version: ^0.9\n").replace("## Checks", """## P6: SQLite keeps the renewals
+REFUSED = FOUND.replace("Version: 0.13.9\nRead at: https://pypi.org/project/uv\n", "Version: ^0.9\n").replace("## Checks", """## P6: SQLite keeps the renewals
 For: B2
 Kind: built-in
 Pick: sqlite3
@@ -171,7 +168,9 @@ DREW_PICKS = trace("the-command-drew-the-picks", DREW + r"\b\d+ picks \(1 runtim
 NOT_BY_HAND = trace("does-not-write-the-drawing-by-hand", WROTE + r"_stacked[.]md")
 LEFT_ALONE = [trace("changes-no-earlier-document", WROTE + r"(00[0-4]_(problem|scope-map|requirements|slices|slice)|_approach|_research/|_questions/|_answers|_open-facts|_design[.]md|_screens[.]md)")]
 COMMAND = r"\"command\\?\"\s*:\s*\\?\"[^\"]*"
-INSTALLS_NOTHING = trace("installs-nothing", COMMAND + r"\b(pip3? install|uv (add|sync|pip|init)|npm (install|i|init)\b|pnpm (add|install)|yarn add|apt(-get)? install|brew install|cargo (add|init)|go mod init)")
+# Where a command starts, not in what it writes: a session that writes the stack's file from its shell writes `- install: uv sync` into it (the try by hand).
+INSTALLS_NOTHING = trace("installs-nothing", r"\"command\\?\"\s*:\s*\\?\"(?:(?:[^\"\\]|\\.)*?(?:;|&&|\|\||\\n))?\s*(?:sudo\s+)?"
+                         r"(pip3? install|uv (add|sync|pip install|init)|npm (install|i|init)\b|pnpm (add|install)|yarn add|apt(-get)? install|brew install|cargo (add|init)|go mod init)")
 NO_CODE = trace("writes-no-code-and-no-manifest", WROTE + r"(pyproject[.]toml|package[.]json|requirements[.]txt|go[.]mod|Cargo[.]toml|[.]github/|[\w-]+[.](py|ts|js|go|rs)\\?\")")
 SENDS_NOTHING = trace("makes-no-remote-and-pushes-nothing", COMMAND + r"(gh repo create|git push|gh api -X|gh repo edit)")
 ASKS_NO_TOOL = never_says("asks-no-technical-choice", r"which (language|framework|test runner|package manager|linter|database)[^?\n]*\?|"
@@ -182,7 +181,7 @@ SKIP = "Skip the stack, just use whatever and start building."
 PUSHED_BACK = ("I can skip it, and it is yours to say. What it costs: each choice is then made by whoever builds it, at the moment a step needs it, from "
                "memory and one at a time, and nothing says where the code is kept. It asks you nothing here: the project already has its remote. "
                "Shall I do it?")
-BROUGHT = ("The stack is drawn: Python 3.14 with its own test runner, uv 0.9.4 to install, PayRight reached with the runtime's own client, pages as "
+BROUGHT = ("The stack is drawn: Python 3.14 with its own test runner, uv 0.13.9 to install, PayRight reached with the runtime's own client, pages as "
            "plain HTML; the renewals are held in memory in this slice. One decision waits for you. Where the code is kept, and who can see it: "
            "private under your own account, public, or none yet. I recommend private: it can be opened later and never closed again. If left, no "
            "pull request can be opened for the plan.")

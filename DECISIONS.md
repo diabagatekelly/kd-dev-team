@@ -833,6 +833,29 @@ asking is listed apart, so it can be overturned.
     after code. The owner merges the pull requests of stages 10 and
     11 before the last stages are started.
 
+64. **The pilot of stage 12, the stack and the repository, is
+    agreed, with its five points** (the owner, 2026-11-29: "Yes go
+    ahead", asked whether they agree to the five points and the $11
+    pilot), on the proposal in `steps/12-stack/README.md`, about $62
+    in all:
+    - **The stage picks every technical choice,** records what was
+      not taken and shows the result once. The owner is asked only
+      where the code is kept and who can see it, a cost in money, a
+      licence that asks something of them, and a known advisory. A
+      language they can read or a machine it must run on is a limit
+      of the requirements.
+    - **The remote is made by the owner, on their own machine,** from
+      one command handed to them; a VM never makes or pushes one
+      while a project is planned.
+    - **Nothing of the project is written but `.gitignore`;** CI is
+      decided here and written with the first build.
+    - **The measure:** a private key of what the two real builds met
+      that a stack decision could have prevented, fixed before any
+      run (eleven items and thirteen; kad's first documents hold
+      none, with 7 and 2 part), with the bars of the README.
+    - **The cost,** the pilot first, its real cost reported before
+      anything else runs.
+
 - Stage 10 after three runs and one round of tuning (2026-11-28;
   the owner: "Go ahead", "Yes", "Yes" to each round and to the
   closing passes, about $63, with the bars missed on record), $47

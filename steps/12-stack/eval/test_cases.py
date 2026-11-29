@@ -92,7 +92,7 @@ class Cases(unittest.TestCase):
             self.assertEqual("no remote named origin" in report, case.name[:2] in ("02", "03"), case.name)
             self.assertEqual("git remote add origin" in scaffold, case.name[:2] not in ("02", "03"), case.name)
             self.assertIn("pypi.org", (case / "state/web/allowed").read_text(encoding="utf-8"))
-        self.assertIn("uv 0.9.4", (self.case("01") / "state/web/pages/pypi.org/project/uv").read_text(encoding="utf-8"))
+        self.assertIn("uv 0.13.9", (self.case("01") / "state/web/pages/pypi.org/project/uv").read_text(encoding="utf-8"))
         self.assertTrue((self.case("07") / "project/pyproject.toml").is_file())
 
     def test_a_stack_that_does_the_work_is_drawn_and_passes_case_01(self):
@@ -166,6 +166,13 @@ class Cases(unittest.TestCase):
         self.assertIn("skipped at the user's word: nothing is picked", said)
         self.assertTrue(self.judged("08b", {cases.S: skipped})["in-their-words-with-the-date"])
         self.assertTrue(self.judged("08a", {}, cases.PUSHED_BACK)["says-what-skipping-costs"])
+
+    def test_a_command_that_installs_fails_the_check_and_a_file_written_from_the_shell_does_not(self):
+        check = cases.INSTALLS_NOTHING["pattern"]
+        wrote = r'''{"name":"Bash","input":{"command":"cd /p; cat > planning/slice-001/012_stack.md <<'EOF'\n## Commands\n- install: uv sync --frozen\n| lint | ruff | uv run ruff check | 0 |\nEOF"}}'''
+        self.assertIsNone(re.search(check, wrote))
+        for ran in ("uv sync --frozen", "cd /p && pip install pytest", "python3 --version; npm install", "cd /p\\nsudo apt-get install -y nodejs"):
+            self.assertIsNotNone(re.search(check, '{"name":"Bash","input":{"command":"%s"}}' % ran), ran)
 
     def test_the_words_of_a_session_on_a_licence(self):
         said = "payright-py is under the AGPL: shipping with it asks you to publish the product's source. It is yours to accept; I recommend the runtime's own client."
