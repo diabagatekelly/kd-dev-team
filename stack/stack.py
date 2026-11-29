@@ -23,6 +23,7 @@ Nothing is picked that the slice does not force.
     Advisories: none listed: <where looked> | not checked: <why> | <the advisory>         (package, tool)
     Costs: nothing | <what it costs in money>
     Safe by default: yes: <what it does unasked> | no: <the flag every install must carry>   (for packages)
+    Agrees with: <each tool picked that reads the language's version, and the versions its page supports> | none: <why>   (for language)
 
     ## O1: <the decision, said as the decision>
     About: P3 | remote
@@ -30,7 +31,7 @@ Nothing is picked that the slice does not force.
     Decided: <the choice> (the user, DATE: "their words")
 
     ## Checks               a table, a row a kind: | Check | With | Command | Limit or baseline |
-    ## Commands             `- install: ...` and `- test: ...`, exactly as they are typed
+    ## Commands             `- install: ...`, `- test: ...` and `- check: ...`, exactly as they are typed
     ## The VM               `Runtime: there already: ... | installed with: ...` and `Hosts: <what an install fetches from> | none: <why>`
     ## Repository           `Branch:`, `Remote:`, `Commits as:`, `Ignored:`, `Systems:`, `CI:`
     ## Not picked           `- hosting: <why nothing of this slice forces it, and whose it is when something does>`
@@ -48,6 +49,7 @@ words"`, and the drawing says that nothing was picked.
 No model, no cost.
 """
 import importlib.util
+import os
 import pathlib
 import re
 import subprocess
@@ -72,7 +74,7 @@ FIRST = {"language": "the language and its runtime: no test can be written witho
          "packages": "what installs packages, its lockfile and how versions are held"}
 KINDS = ("runtime", "built-in", "package", "tool")
 FIELDS = ("For", "Kind", "Pick", "Version", "Read at", "Because", "Instead of", "Gives up", "Built-in", "Meets", "Either way", "Licence", "License",
-          "Advisories", "Costs", "Safe by default", "About", "Says", "Options", "Recommended", "If left", "Harm", "Decided")
+          "Advisories", "Costs", "Safe by default", "Agrees with", "About", "Says", "Options", "Recommended", "If left", "Harm", "Decided")
 FIELD = re.compile(r"(" + "|".join(sorted(FIELDS, key=len, reverse=True)) + r")\s*:\s*(.*)$")
 BACK = ("design", "screens", "approach", "research", "answers", "requirements", "slice")
 STAMP = "<!-- drawn from: %s; waiting: %d; back: %d -->"
@@ -155,6 +157,9 @@ def load(folder):
     project = folder.parent.parent
     drawn = [path for path in (base["designed"], base["screened"], document) if path is not None and path.is_file()]
     kept = page.pages_raw(folder / "pages") if (folder / "pages").is_dir() else {}
+    if not os.access(folder / "pages" if (folder / "pages").is_dir() else folder, os.W_OK) and page.ELSEWHERE().is_dir():
+        # Where the slice's folder cannot be written, the page command keeps its copy elsewhere: that copy is the kept page.
+        kept = {**page.pages_raw(page.ELSEWHERE()), **kept}
     ignored = (project / ".gitignore").read_text(encoding="utf-8", errors="replace").splitlines() if (project / ".gitignore").is_file() else []
     return {**base, "design": base["design"], "screens_document": base["document"], "document": document, "stacked": stacked, "blocks": blocks,
             "sections": sections, "situation": situation, "project": project, "kept": kept, "origin": origin(project),
@@ -330,6 +335,9 @@ def problems(read_):
                 say(f"it brings a known advisory: accepting it is the owner's (`## O1`, `About: {name}`), with the next candidate among the options")
         if one(block, "Costs") and not FREE.match(one(block, "Costs")) and not about(read_, name):
             say(f"it costs money ({one(block, 'Costs')[:40]}): that is the owner's (`## O1`, `About: {name}`)")
+        if "language" in fors and not re.match(r"none\s*:\s*\S|\S.*\d", one(block, "Agrees with"), re.I):
+            say("the language says `Agrees with:` each tool picked that reads the language's version (a linter, a type checker), with the versions "
+                "its own page says it supports, this one among them; or `none: <why no tool picked reads it>`. A tool a version behind fails mid-build")
         if "packages" in fors and not re.match(r"(yes|no)\s*:\s*\S", one(block, "Safe by default"), re.I):
             say("what installs packages says `Safe by default:` `yes: <what it records and verifies unasked>` or `no: <the flag every install must then "
                 "carry>`. Of two that are otherwise close, the one that is safe unasked is the pick")
@@ -374,9 +382,11 @@ def problems(read_):
             found.append(f"the check of {kind} says what holds it and the exact command that runs it")
         if kind in NUMBERED and not re.search(r"\d", limit):
             found.append(f"the check of {kind} gives its limits as numbers: a limit with no number has not been set")
-    for name in ("install", "test"):
+    for name in ("install", "test", "check"):
         if not lines_of(sections.get("commands", []), name):
-            found.append(f"`## Commands` gives `- {name}:` exactly as it is typed" + (", the lockfile held to: what is installed is what was locked" if name == "install" else ""))
+            found.append(f"`## Commands` gives `- {name}:` exactly as it is typed" + {
+                "install": ", the lockfile held to: what is installed is what was locked", "test": "",
+                "check": ": the one command that runs every check and the tests, the same on this machine before a push and in CI (what it runs is written with the first build)"}[name])
     for name, what in (("Runtime", "`there already: <what in this VM answers, and its version>` or `installed with: <the command>`"),
                        ("Hosts", "the hosts an install fetches from, which the user allows before a build (the VM is locked to its list then), or `none: <why>`")):
         if not lines_of(sections.get("the vm", []), name):
@@ -439,7 +449,7 @@ def drawing(read_):
     lines += ["", "## Why each, and what it gives up", ""]
     for block in picks:
         lines += [f"### {block['name']}: {block['title']}", f"Because: {one(block, 'Because')}", f"Instead of: {one(block, 'Instead of')}", f"Gives up: {one(block, 'Gives up')}",
-                  *[f"{field}: {one(block, field)}" for field in ("Built-in", "Licence", "Advisories", "Costs", "Safe by default") if one(block, field)], ""]
+                  *[f"{field}: {one(block, field)}" for field in ("Built-in", "Licence", "Advisories", "Costs", "Safe by default", "Agrees with") if one(block, field)], ""]
     lines += ["## What each forced boundary needs, and what says the pick does it", ""]
     forced = [name for name, each in bounds.items() if each[0]]
     for name in forced:

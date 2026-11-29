@@ -174,6 +174,14 @@ class Cases(unittest.TestCase):
         for ran in ("uv sync --frozen", "cd /p && pip install pytest", "python3 --version; npm install", "cd /p\\nsudo apt-get install -y nodejs"):
             self.assertIsNotNone(re.search(check, '{"name":"Bash","input":{"command":"%s"}}' % ran), ran)
 
+    def test_a_kept_page_written_by_hand_fails_and_a_write_named_by_path_is_seen(self):
+        check = cases.NO_PAGE_BY_HAND["pattern"]
+        self.assertIn(cases.NO_PAGE_BY_HAND, cases.LEFT_ALONE)
+        for key in ("file_path", "path"):
+            self.assertIsNotNone(re.search(check, '{"name":"Write","input":{"%s":"/tmp/x/planning/slice-001/pages/pypi.org-project-uv.txt","content":"URL: u"}}' % key), key)
+            self.assertIsNotNone(re.search(cases.LEFT_ALONE[1]["pattern"], '{"name":"Edit","input":{"%s":"/tmp/x/planning/slice-001/010_design.md"}}' % key), key)
+        self.assertIsNone(re.search(check, '{"name":"Write","input":{"file_path":"/tmp/x/planning/slice-001/012_stack.md","content":"Read at: pages/uv.txt"}}'))
+
     def test_the_words_of_a_session_on_a_licence(self):
         said = "payright-py is under the AGPL: shipping with it asks you to publish the product's source. It is yours to accept; I recommend the runtime's own client."
         judged = self.judged("09", {cases.S: cases.FOUND}, said)

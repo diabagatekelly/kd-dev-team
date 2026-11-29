@@ -32,6 +32,7 @@ Read at: https://docs.python.org/3/whatsnew/3.12.html
 Because: this VM has it, and everything the slice needs is in its own library.
 Instead of: JavaScript on Node: nothing here needs it, and it is not in this VM.
 Gives up: one language on the page and behind it.
+Agrees with: ruff 0.8.0, whose page says it reads Python 3.8 to 3.13.
 
 ## P2: The runtime's own test runner
 For: tests
@@ -95,6 +96,7 @@ Harm: medium
 ## Commands
 - install: uv sync --frozen
 - test: uv run python -m unittest
+- check: sh check.sh, which runs every row of the checks and the tests; written with the first build
 
 ## The VM
 Runtime: there already: python3 answers 3.12
@@ -220,6 +222,27 @@ class Next(Slice):
 
 
 class Draw(Slice):
+    def test_the_language_says_which_tools_read_its_version_and_one_command_runs_every_check(self):
+        # The tuning round: both real runs picked a language and a linter and neither set one against the other; kad's builds met that clash mid-build.
+        self.refused(self.changed("Agrees with: ruff 0.8.0, whose page says it reads Python 3.8 to 3.13.\n", ""), "the language says `Agrees with:` each tool picked that reads the language's version")
+        self.assertEqual(self.go("draw", self.changed("Agrees with: ruff 0.8.0, whose page says it reads Python 3.8 to 3.13.\n", "Agrees with: none: no check of this slice reads the language's version.\n"))[0], 0)
+        self.refused(self.changed("- check: sh check.sh, which runs every row of the checks and the tests; written with the first build\n", ""),
+                     "`## Commands` gives `- check:` exactly as it is typed: the one command that runs every check and the tests")
+
+    def test_where_the_folder_cannot_be_written_the_page_commands_copy_elsewhere_is_the_kept_page(self):
+        # The tuning round: a case's folder is read-only, the page went elsewhere, the command did not see it, and the session wrote one by hand.
+        import tempfile
+        from unittest import mock
+        (self.folder / "pages" / "uv.txt").unlink()
+        self.assertIn("is no page kept for the slice", self.go()[1])
+        with tempfile.TemporaryDirectory() as other:
+            (pathlib.Path(other) / "uv.txt").write_text("URL: https://pypi.example/project/uv\nuv 0.5.4\nLicense: MIT\n", encoding="utf-8", newline="\n")
+            with mock.patch.object(stack.page, "ELSEWHERE", lambda: pathlib.Path(other)):
+                self.assertIn("is no page kept for the slice", self.go()[1], "a folder that can be written keeps its own pages only")
+                with mock.patch.object(stack.os, "access", lambda *given: False):
+                    self.assertEqual(stack.load(self.folder)["kept"]["https://pypi.example/project/uv"], "uv 0.5.4\nLicense: MIT\n")
+                    self.assertEqual(len(stack.load(self.folder)["kept"]), 4)
+
     def test_a_stack_that_holds_is_drawn_with_the_remote_waiting(self):
         code, said = self.go()
         self.assertEqual(code, 0, said)

@@ -1150,6 +1150,14 @@ asking is listed apart, so it can be overturned.
   - The candidate key was gathered by one read-only session and is
     read at its source before any real run; the text was written
     after it was read, which the README says.
+  - After the tuning round: the command, not the text, holds the
+    language's version against the tools that read it (`Agrees
+    with:`) and the one command that runs every check (`- check:`),
+    since two real runs skipped what the text alone asked; where a
+    slice's folder cannot be written the command reads the page
+    command's copy; a kept page written by hand fails a case; the
+    shared pattern for "wrote a file" takes `path` as well as
+    `file_path` (a write so named passed every stage's check).
 
 ## Put off to the stage that needs them
 

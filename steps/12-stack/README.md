@@ -296,6 +296,54 @@ says how many were read. One check loosened. Four of these are
 items the key counts part: the next count is partly the text
 learning the key.
 
+## The tuning round (2026-11-29, $4.09 in eleven minutes; $9.59 in all)
+
+The ten cases once with the text after the pilot, and one real run a
+plan (preflight on `98f6e4b`).
+
+| | Sonnet | Haiku |
+|---|---|---|
+| Cases, as graded then | 9 of 10 | 7 of 10 |
+| Pilot | 7 of 10 | 5 of 10 |
+
+- **Sonnet's one miss was the check's:** the insisted service went
+  back to the approach and, rightly, to the design as well; the
+  check wanted exactly one line going back. Loosened, shown right
+  on the kept run at no cost.
+- **A fault no check saw, read in a passing run:** with nowhere to
+  keep a page in a case's read-only folder, a session wrote the
+  "kept page" itself, in its own words, so that the command took the
+  version. The pilot's kept runs hold one more. Now: the command
+  reads the page command's own copy where the folder cannot be
+  written; the text says a kept page is never written by hand; a
+  check in every case fails a run that writes one.
+- **The checks on "changes no earlier document" missed a write that
+  names its file by `path`** (every stage's, since stage 3): the
+  pattern and the free regrader take both now.
+- **Haiku:** told the remote was private, it tried to make it from
+  the VM (the stand-in refused; a real VM has no way to send); it
+  changed a research document once. Reported, as at every stage:
+  the stage is tested for adoption on Sonnet.
+- **The real runs** ($1.09, $1.04; two turns each, drawn, on to
+  readiness) did not count better than the pilot's against the key:
+  first plan 2 held, 7 part, 2 absent of 11; second 6 held, 5 part,
+  2 absent of 13. The counting sessions were told to grade hard,
+  which the pilot's were not in those words, so the two rounds are
+  not like for like. Every version was again on its kept page.
+  What both runs lacked, and both pilot runs had: the language's
+  version set against the lint tool's supported range.
+
+**Changed after it, and run by no session yet:** two things the
+text asked and a run could skip are the command's to refuse now:
+the language says `Agrees with:` each tool that reads its version,
+with the versions that tool supports; `## Commands` gives `- check:`,
+the one command that runs every check and the tests, and `CI:` runs
+the install and that. Both are items of the key: this is the stage
+learning the key, said plainly. Hosts are said as to be confirmed
+reachable before the build. A service the user insists on gets no
+decision block (the command refuses one): it goes back in their
+words.
+
 ## Still owed from earlier stages: what this stage takes and leaves
 
 - **Takes:** its own two lines of "Put off" (the pick against a
@@ -319,7 +367,7 @@ learning the key.
 
 ## What no session has run
 
-- Any of it: the text, the cases, a real plan.
+- The text and the command as changed after the tuning round.
 - A page fetched for a version from the real web, and a real
   registry's page read for one.
 - The remote made by a person from the command handed over, and

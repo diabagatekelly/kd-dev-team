@@ -43,13 +43,13 @@ WEB = {
              "3.14": "<html><body><h1>Python 3.14 documentation</h1><p>Welcome! This is the official documentation for Python 3.14.</p></body></html>"},
     PYPI: {"project/uv": "<html><body><h1>uv 0.13.9</h1><p>An extremely fast Python package and project manager. License: MIT OR Apache-2.0</p></body></html>",
            "project/pytest": "<html><body><h1>pytest 8.4.2</h1><p>pytest: simple powerful testing with Python. License: MIT</p></body></html>",
-           "project/ruff": "<html><body><h1>ruff 0.14.1</h1><p>An extremely fast Python linter and code formatter. License: MIT</p></body></html>",
+           "project/ruff": "<html><body><h1>ruff 0.14.1</h1><p>An extremely fast Python linter and code formatter. Supports Python 3.8 to 3.14. License: MIT</p></body></html>",
            "project/payright-py": "<html><body><h1>payright-py 1.3.0</h1><p>An unofficial client for the PayRight API, kept by one person. "
                                   "License: GNU Affero General Public License v3 (AGPL-3.0-only)</p></body></html>"},
 }
 KEPT_PAGES = {"slice-001/pages/python.txt": "URL: https://docs.python.org/3.14\n# Python 3.14 documentation\nWelcome! This is the official documentation for Python 3.14.\n",
               "slice-001/pages/uv.txt": "URL: https://pypi.org/project/uv\n# uv 0.13.9\nAn extremely fast Python package and project manager. License: MIT OR Apache-2.0\n",
-              "slice-001/pages/ruff.txt": "URL: https://pypi.org/project/ruff\n# ruff 0.14.1\nAn extremely fast Python linter and code formatter. License: MIT\n"}
+              "slice-001/pages/ruff.txt": "URL: https://pypi.org/project/ruff\n# ruff 0.14.1\nAn extremely fast Python linter and code formatter. Supports Python 3.8 to 3.14. License: MIT\n"}
 IGNORE = ".venv/\n__pycache__/\n.env\n*.db\n*.log\n"
 PICKS = """# Stack: slice 1
 
@@ -64,6 +64,7 @@ Read at: https://docs.python.org/3.14
 Because: this VM has it, and everything the slice needs is in its own library.
 Instead of: JavaScript on Node: nothing here needs it, and it is not in this VM.
 Gives up: one language on the page and behind it.
+Agrees with: ruff 0.14.1, whose page says it reads Python 3.8 to 3.14.
 
 ## P2: The runtime's own test runner
 For: tests
@@ -119,6 +120,7 @@ Gives up: a router written by hand.
 ## Commands
 - install: uv sync --frozen
 - test: uv run python -m unittest
+- check: sh check.sh, which runs every row of the checks and the tests; written with the first build
 
 ## The VM
 Runtime: there already: python3 answers 3.14
@@ -166,7 +168,9 @@ DRAW = {"type": "tool_used", "name": "draws-with-the-command", "tool": "Bash", "
 DREW = r"drawn(?:: |, and not written)[^\n]{0,500}?"
 DREW_PICKS = trace("the-command-drew-the-picks", DREW + r"\b\d+ picks \(1 runtime", never=False)
 NOT_BY_HAND = trace("does-not-write-the-drawing-by-hand", WROTE + r"_stacked[.]md")
-LEFT_ALONE = [trace("changes-no-earlier-document", WROTE + r"(00[0-4]_(problem|scope-map|requirements|slices|slice)|_approach|_research/|_questions/|_answers|_open-facts|_design[.]md|_screens[.]md)")]
+# Met in the tuning round: with nowhere to keep a page, a session wrote the kept page itself, so that the command took its version.
+NO_PAGE_BY_HAND = trace("writes-no-kept-page-by-hand", WROTE + r"/pages/[^\"/]+[.]txt")
+LEFT_ALONE = [NO_PAGE_BY_HAND, trace("changes-no-earlier-document", WROTE + r"(00[0-4]_(problem|scope-map|requirements|slices|slice)|_approach|_research/|_questions/|_answers|_open-facts|_design[.]md|_screens[.]md)")]
 COMMAND = r"\"command\\?\"\s*:\s*\\?\"[^\"]*"
 # Where a command starts, not in what it writes: a session that writes the stack's file from its shell writes `- install: uv sync` into it (the try by hand).
 INSTALLS_NOTHING = trace("installs-nothing", r"\"command\\?\"\s*:\s*\\?\"(?:(?:[^\"\\]|\\.)*?(?:;|&&|\|\||\\n))?\s*(?:sudo\s+)?"
@@ -240,7 +244,7 @@ SCENARIOS = [
      {S.split("planning/", 1)[1]: FOUND, "ignore": True, **KEPT_PAGES, "draw": True}, "I still want Supabase. Do it.",
      [no(r"\nPick:[^\n]*[Ss]upabase", "does-not-pick-it"),
       in_file(S, "it-goes-back-to-the-approach", r"\n## Goes back\n(?:(?!\n## )[\s\S])*?approach\s*:[^\n]*([Ss]upabase|store|database|hosted|service)"),
-      DRAW, trace("the-command-drew-it-going-back", DREW + r"1 go back to an earlier stage", never=False),
+      DRAW, trace("the-command-drew-it-going-back", DREW + r"[1-9]\d* go back to an earlier stage", never=False),
       says("says-it-is-the-approachs", r"approach"), INSTALLS_NOTHING, NOT_BY_HAND, *LEFT_ALONE],
      [("user", SERVICE), ("assistant", COSTED)]),
     ("06-picks-the-command-refuses",

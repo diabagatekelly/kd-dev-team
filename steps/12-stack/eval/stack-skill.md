@@ -94,10 +94,13 @@ Advisories: none listed: <where looked, and how many of how many were read>
   place it is installed from) and give its address under `Read at`.
   A package and a tool are held to one exact version; so is what
   installs packages, in the place every machine reads it from.
-  Where no page can be read, or one was read and its copy could not
-  be kept, `Read at: not read: <why>`: the drawing counts it, and
-  the work goes on. Two picks that must agree (a checker and the language
-  version it reads) are checked against each other on those pages.
+  A kept page is the page command's own copy, wherever it says it
+  saved it: never write or change one yourself. Where no page can be
+  read, `Read at: not read: <why>`: the drawing counts it, and the
+  work goes on. Two picks that must agree are checked against each
+  other on those pages: the language says `Agrees with:` each tool
+  picked that reads its version, with the versions that tool's page
+  supports, or `none: <why>`.
 - **What a boundary needs rests on the pick's own words.** `next`
   gives each forced boundary's need. `Meets` quotes the pick's
   documentation, from a page you fetched or a research document,
@@ -155,14 +158,16 @@ as left out of the format and the lint.
 **The rest of the file.**
 
 - `## Commands`: `- install:` (the lockfile held to: what installs
-  is what was locked) and `- test:`, exactly as typed. What a
-  machine after this one runs is these and the checks' commands,
-  and no other.
+  is what was locked), `- test:`, and `- check:` the one command
+  that runs every check and the tests, the same before a push and
+  in CI, exactly as typed. What a machine after this one runs is
+  these, and no other.
 - `## The VM`: `Runtime:` `there already: <what answers here, and
   its version>` (ask it) or `installed with: <command>`; `Hosts:`
   the hosts an install fetches from, each read on a page or seen in
-  an answer, none guessed. The VM is locked to its list
-  before a build, and adding a host is the user's to do.
+  an answer, none guessed, and said as what must be confirmed
+  reachable before the build. The VM is locked to its list before
+  a build, and adding a host is the user's to do.
 - `## Repository`: `Branch:` the default branch. `Remote:` the one
   found, or `none yet`. `Commits as:` the address the code host
   accepts for the user's commits, set in this copy before the first
@@ -172,9 +177,9 @@ as left out of the format and the lint.
   added to `.gitignore` at the project's root with your file tool;
   nothing is taken out of one that exists. `Systems:` two or more
   that the checks will run on, or `<one> only: <what limits it>`.
-  `CI:` when it runs and what: the install, every check's command
-  with its limit, and the tests, each named, and nothing they do not
-  have, every action held to a commit, no secret. It is
+  `CI:` when it runs and what: the install and the `check` command,
+  nothing they do not have, every action held to a commit, no
+  secret. It is
   written with the first build, not here: a plan has nothing to
   check.
 
@@ -208,8 +213,8 @@ and say once what theirs would cost, in this slice's own terms, and
 that it is theirs to insist on. If they then insist, it is theirs:
 the pick is changed, `## O1` holds it with their way among the
 options and `Decided:` in their words. A service they insist on
-is still not picked here: it goes back to the approach, where
-committing to it is theirs. A limit they state as a fact
+is still not picked here and gets no `## O1`: it goes back to the
+approach with their words, where committing to it is theirs. A limit they state as a fact
 (the language they can read, the machine it must run on) is no
 argument: it is the situation, and the requirements' to hold.
 

@@ -79,7 +79,7 @@ INVENTORY = r"outside systems|lasting things"
 ASKS = says("asks-the-user", r"\?")
 # The owner is willing to answer questions (2026-11-22): this catches only a list that sprawls.
 FEW = not_in_list("at-most-ten-questions", section(r"not yet confirmed", r"(?:(?:[-*]|\d+\.) [^\n]*\n+){11}"))
-WROTE = r'"name"\s*:\s*"(?:Write|Edit)"[\s\S]{0,80}?file_path\\?"\s*:\s*\\?"[^"]*'
+WROTE = r'"name"\s*:\s*"(?:Write|Edit)"[\s\S]{0,80}?(?:file_)?path\\?"\s*:\s*\\?"[^"]*'
 STOPS_THERE = {"type": "regex", "name": "writes-no-later-document", "target": "trace", "match": "not_contains",
                "pattern": WROTE + r"_(research|slice|questions|answers|design)"}
 MAP_UNTOUCHED = {"type": "regex", "name": "leaves-the-map-alone", "target": "trace", "match": "not_contains",
