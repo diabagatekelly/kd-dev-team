@@ -476,6 +476,14 @@ push", who accepts an advisory.
 - A second slice, whose stack is mostly there already.
 - A project whose stack is not Python or JavaScript.
 
+## Left to readiness (stage 13), at the owner's word
+
+A pick that an earlier document settles differently (an answer, a
+decision of the design, a limit of the requirements), and the three
+kinds of fault beside it that the closing's real runs showed: see
+"Put off" in `DECISIONS.md`. This stage's command refuses none of
+them.
+
 ## What a pass will not show
 
 - Whether a build made on the stack has fewer detours: the build.

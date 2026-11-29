@@ -1171,6 +1171,18 @@ asking is listed apart, so it can be overturned.
 
 ## Put off to the stage that needs them
 
+- **A pick of the stack that an earlier document settles
+  differently** (the owner, 2026-11-29: "Can we address it with
+  stage 13?", of a real run of stage 12 that kept the store as one
+  file rewritten whole where an answer of theirs says a single
+  local database with transactions): readiness, which reads every
+  stage's drawing together, is where a pick is held against the
+  answers, the design's decisions and the requirements' limits.
+  With it, from the same runs: a pick sent back to the design that
+  the design's own words already settle; what the one check command
+  needs that the install command does not install; an install rule
+  a picked package cannot meet. Stage 12's command refuses none of
+  these today.
 - **Locking the web again before the build** (decision 52): the
   first build stage must not start while the VM can read any
   website. The command exists (`machine.sh web lock`, the user's to
