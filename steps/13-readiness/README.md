@@ -1,8 +1,9 @@
 # Stage 13: readiness
 
-**Its pilot is agreed, with its five points (decision 65,
-2026-11-29); the full set waits until stages 12, 13 and 14 can be
-run together.** What follows is the proposal as it was made: what the
+**The stage holds on Sonnet 5.5, with its limits on record
+(decision 66, 2026-11-29); its text and cases are adopted with the
+full set, which waits until stages 12, 13 and 14 can be run
+together (decision 65).** What follows is the proposal as it was made: what the
 stage decides and what it leaves to the owner, how it is set beside
 kad, its test and its cost.
 

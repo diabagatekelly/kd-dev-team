@@ -878,6 +878,26 @@ asking is listed apart, so it can be overturned.
       together,** after stage 14 is built and tested on its own:
       not after stage 13, as first proposed.
 
+66. **Stage 13, readiness, holds on Sonnet 5.5** (the owner: "Yes
+    it holds", 2026-11-29, to the recommendation that it holds as
+    it stands with its limits recorded), with the text of 155 lines
+    in `steps/13-readiness/eval/readiness-skill.md`, the script
+    `readiness/readiness.py` and the way back in
+    `startup/stage.sh`: $26.13, where about $60 was agreed. Known
+    and accepted with it: 48 of 50 on the cases, not 50, and Haiku
+    does not hold the stage (32 of 50); every real plan comes out
+    `Not ready`, 3 to 7 things a plan, of which only one beside the
+    key was read at its source; a false alarm in two real runs of
+    eleven; in the one real run of it, a thing the design's own
+    words settle was answered by changing the design; on the way
+    back the stack replaced a package without asking; no real plan
+    taken all the way back to `Ready`; the last change of the text
+    not run on the eleven real verdicts. **Its text joins
+    `make_plugin.SKILLS` and its cases `regress.STAGES` with the
+    full set,** when stages 12, 13 and 14 are run together
+    (decision 65): until then it is loaded on trial. The owner
+    runs manual tests of the planning phase themselves next.
+
 - Stage 10 after three runs and one round of tuning (2026-11-28;
   the owner: "Go ahead", "Yes", "Yes" to each round and to the
   closing passes, about $63, with the bars missed on record), $47

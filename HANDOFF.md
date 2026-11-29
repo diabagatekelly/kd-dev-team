@@ -1,4 +1,4 @@
-# Handoff (2026-11-29, stages 12 and 13 each tested on their own, put to the owner)
+# Handoff (2026-11-29, stage 13 holds; stage 12 tested on its own; the full set waits for stage 14)
 
 For the session that takes the work on. Read `DECISIONS.md` first:
 it is the record; this page only says where things stand.
@@ -54,8 +54,12 @@ it is the record; this page only says where things stand.
   real runs of eleven with a false alarm; the one real thing its
   stage already settles (the design was changed); no real plan
   taken all the way back to `Ready` (one stopped at a decision of
-  the owner's). **Not adopted:** whether it holds is the owner's
-  to say; its README has each count and what no session has run.
+  the owner's). **It holds (decision 66),** with those limits on
+  record; its text joins `make_plugin.SKILLS` and its cases
+  `regress.STAGES` with the full set, and until then it is loaded
+  on trial. Its README has each count and what no session has run.
+- **The owner runs manual tests of the planning phase themselves
+  next.** Stage 14 is not begun.
 - **The full set waits for stage 14** (the owner, decision 65): it
   is run once for stages 12, 13 and 14 together. A separate
   proposal: adopting 12 and 13, startup's cases with both on trial,
