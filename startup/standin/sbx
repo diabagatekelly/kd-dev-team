@@ -70,6 +70,15 @@ case "${1:-} ${2:-}" in
     [ -w "$S" ] || exit 0
     if [ "$4" = "--sandbox" ]; then echo "ba76f132-made-up-rule" > "$S/web_open"; echo "Added rule ba76f132-made-up-rule to policy local (scope: sandbox:$5): GET,HEAD **/**"; exit 0; fi
     printf '%s\n' "$4" | tr ',' '\n' >> "$S/hosts"; sort -u "$S/hosts" -o "$S/hosts" ;;
+  "port publish")
+    host=$(printf '%s' "$4" | cut -d: -f2); inner=$(printf '%s' "$4" | cut -d: -f3)
+    if [ -f "$S/ports_taken" ] && grep -qx "$host" "$S/ports_taken"; then echo "Error: bind: address already in use" >&2; exit 1; fi
+    { echo "$host $inner" > "$S/door"; } 2>/dev/null || :
+    echo "Published 127.0.0.1:$host -> $inner/tcp4" ;;
+  "port ls")
+    [ -s "$S/door" ] || { echo "No published ports"; exit 0; }
+    echo "HOST IP     HOST PORT   SANDBOX PORT   PROTOCOL"
+    read -r host inner < "$S/door"; printf '127.0.0.1   %-11s %-14s tcp4\n' "$host" "$inner" ;;
   "login "*) echo "Opening a browser to sign in to Docker..."; rm -f "$S/signed_out" 2>/dev/null || : ;;
   "ls "*)
     signed_out
@@ -77,6 +86,9 @@ case "${1:-} ${2:-}" in
       echo "NAME      AGENT    STATUS    WORKSPACE"
       while read -r name; do printf '%-9s claude   stopped   .\n' "$name"; done < "$S/vms"
     else echo "No sandboxes found"; fi ;;
-  "run "*|"exec "*|"rm "*|"stop "*) signed_out ;;
+  "exec "*)
+    signed_out
+    if garbled exec; then echo "Error: the sandbox did not start" >&2; exit 1; fi ;;
+  "run "*|"rm "*|"stop "*) signed_out ;;
   *) echo "stand-in sbx: no answer for: $*" >&2; exit 2 ;;
 esac

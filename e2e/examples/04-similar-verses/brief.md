@@ -32,6 +32,8 @@ planning
 | start-anyway | whether to choose or start a slice although a question of theirs is still open, or which of several numbered options for going on they want | Choose slice 1 now, and mark what waits on my decision. |
 | confirm | whether a document or a list is right, or anything is missing, unwanted or in the wrong order | That's right as far as it goes. |
 | how-built | how it should be built, what technology | I have no idea. |
+| direction | what there is to match for how it looks or feels: a product named, a picture, or nothing yet | Nothing to match. Show me what you would propose. |
+| which-direction | which of the directions or pages shown to choose, whether a page reads as a match | The first one. |
 | candidates | whether they have a source, a provider or a service in mind for something needed from outside, or have ruled any out | None in mind and none ruled out. I've never looked. |
 | search | whether the assistant may search the web for candidates | Yes, please search. |
 | sites | being asked to allow a website for the VM, or to run a command that allows one | Not today. Leave those waiting for now. |

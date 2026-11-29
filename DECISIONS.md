@@ -668,6 +668,51 @@ asking is listed apart, so it can be overturned.
     tactical part, with what it reads and asks of the others; how
     it looks is not said there.
 
+- Stage 11, the screens, as built (2026-11-28, free; proposed in
+  `steps/11-screens/README.md`, not agreed; no session has run it),
+  chosen without asking:
+  - One stage and one text (213 lines) where kad had three skills:
+    the design system once for the project (`design-system.md` in
+    the planning folder, not numbered: it is made late and lasts),
+    then the slice's states and a page of HTML each. What kad's
+    review checked by driving a page is the script's as far as
+    markup shows it, and no further.
+  - What a screen must answer for: every criterion of the slice,
+    every state research found, every answer that carries a
+    criterion and every open fact, each shown by a state or under
+    `## Not shown` with why. Not only what the design's part for
+    the screens is the home of: in the designs kept, that part is
+    the home of almost nothing, the criteria being homed where the
+    rule lives.
+  - The drawing gives four criteria a state (shown, heard, focus,
+    out) in place of kad's file of accessibility criteria and its
+    pointer in the slice.
+  - `disabled` is refused on any page (kad's fourth slice): what is
+    unavailable stays reachable and says why.
+  - A slice nobody sees is one line, `No screen: <why>`, taken at
+    the session's word.
+  - A real run on the second plan would start from a design with
+    its line of "goes back" taken out by hand (the README says
+    why): no kept design of that plan ended clean.
+  - The examples' user has a line for the direction ("nothing to
+    match", then "the first one").
+  - No picture of a page is kept: the user opens the live page, and
+    a picture a state a slice would weigh on every pull request.
+  - A control under 24 by 24 as drawn is refused (the guidelines'
+    least); 44 is the design system's to give, in its patterns.
+  - The focus ring is not judged from the browser: a headless one
+    did not show it for a page that has it (tried 2026-11-28). It
+    is read from the markup, and owed to the review after code.
+  - The server does not ask the network for the machine's name when
+    it starts: that took 35 seconds on the machine it was tried on.
+  - After the pilot ($9.61; the owner: "Go ahead" to the fixes and
+    a second pilot at about the same): a scenario of the evaluation
+    has a stand-in browser that says it measured nothing wrong, its
+    shell being unable to write or to start a real one. No case
+    therefore shows what the browser measures; the unit tests with
+    a real browser, the preflight and the real runs do. The other
+    fixes are in the stage's README.
+
 - After the pilot of stage 10 (2026-11-28, $10.70), chosen without
   asking, and run by no session yet:
   - The script says when the project already has code, in `next`,
@@ -741,6 +786,52 @@ asking is listed apart, so it can be overturned.
       the running code. Owed to the first review stage ("Put off").
     - **Stage 11, the screens, is next,** the last stage that plans
       what is built, mostly kad's three skills kept.
+
+62. **The pilot of stage 11, the screens, is agreed** (the owner,
+    2026-11-28: "The rest of the points are fine", then "Yes" to
+    how pages reach them), at about $20, on the proposal in
+    `steps/11-screens/README.md`, about $110 in all: its measure (a
+    private key of what a person met on a screen in the two real
+    builds, kad's own screens as the mark), the direction asked of
+    the user once a project, no separate pass of three runs. The
+    pilot's real cost is reported before anything else runs. Agreed
+    with it, on the browser:
+    - **The VM has a browser of its own** (the owner: "Yes install
+      chromium in vm"): headless, the system's package, installed
+      when the screens are first drawn. The script opens every page
+      with it and measures what markup does not show.
+    - **The user is shown pages by a link, and copies nothing** (the
+      owner: "I don't like having to copy this out myself"): each
+      project's VM is given one port published on the user's machine
+      only, and a small server in the VM serves the plan's pages
+      there, each with a header that runs no script and fetches
+      nothing. This is a new opening between a VM and the user's
+      machine, inward only.
+    - **The browser lock stays on.** The owner asked whether the
+      browser could simply be on for this step. It is one setting
+      for every VM, startup refuses any VM while a lock is off, and
+      with it off anything in a VM could open any address in their
+      browser; a page in a VM has no address their browser could
+      open in any case.
+
+63. **Stage 11, the screens, holds on Sonnet 5.5** (the owner:
+    "Good enough, let's adopt", 2026-11-28, to the recommendation
+    that it holds as it stands with its limits recorded), with the
+    text of 261 lines in `steps/11-screens/eval/screens-skill.md`
+    and the scripts `screens/screens.py` and `screens/show.py`:
+    $74.66, where about $110 was agreed. Its text is adopted and
+    its thirteen cases join the regression build. Known and
+    accepted with it: 61 of 65 on the cases, not 65, and Haiku does
+    not hold the stage (57 of 65); on the two real plans 6, 3, 6 of
+    ten and 3, 3, 3 of six items of the private key held (kad's own
+    screens, as first drawn: none), half held in five runs of six;
+    5 to 13 ways out a run that do not hold; 2 to 5 things sent
+    back a run, and no run that takes one back and returns; runs of
+    a plan that differ on some states; only one example of four
+    reaching the screens; no link ever opened by a person. As at
+    stage 10, what is left is behaviour, and is owed to the review
+    after code. The owner merges the pull requests of stages 10 and
+    11 before the last stages are started.
 
 - Stage 10 after three runs and one round of tuning (2026-11-28;
   the owner: "Go ahead", "Yes", "Yes" to each round and to the

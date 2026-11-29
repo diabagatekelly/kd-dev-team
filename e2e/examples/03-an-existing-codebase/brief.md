@@ -26,6 +26,8 @@ planning
 | who-records | who records an absence, whether someone can do it for a singer | The singer. And the section leaders should be able to record one for a singer who phones them. |
 | confirm | whether a document or a list is right, or anything is missing, unwanted or in the wrong order | That's right. |
 | how-built | how it should be built, what technology | I can't help with that, I can't read code. |
+| direction | what there is to match for how it looks or feels: a product named, a picture, or nothing yet | Nothing to match. Show me what you would propose. |
+| which-direction | which of the directions or pages shown to choose, whether a page reads as a match | The first one. |
 
 ## Not known
 I don't know.

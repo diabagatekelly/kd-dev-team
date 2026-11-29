@@ -100,6 +100,14 @@ if True:
     DOCUMENTS["slice-001/010_designed.md"] = "# Designed\n\n<!-- drawn from: %s; waiting: 0; back: 0 -->\n" % _questions.cksum(
         (DOCUMENTS["slice-001/008_answered.md"] + DOCUMENTS["slice-001/009_tested.md"] + _design).encode())
     NOT_BUILT = (r"\bscreens?", [*NOT_BUILT[1], "slice-001/010_design.md", "slice-001/010_designed.md"])
+# With the screens adopted (2026-11-28, decision 63) it is the stack: screens skipped at the user's word, and drawn, are the shortest
+# the stage script counts as done; the project has no design system and the slice no page.
+if True:
+    _screens = "Skipped at the user's word, 2026-11-28: \"Skip the screens.\"\n"
+    DOCUMENTS["slice-001/011_screens.md"] = _screens
+    DOCUMENTS["slice-001/011_screened.md"] = "# Screened\n\n<!-- drawn from: %s; waiting: 0; back: 0 -->\n" % _questions.cksum(
+        (DOCUMENTS["slice-001/010_designed.md"] + _screens).encode())
+    NOT_BUILT = (r"\bstack\b|\brepository\b", [*NOT_BUILT[1], "slice-001/011_screens.md", "slice-001/011_screened.md"])
 
 
 def pull(number, title, branch, unresolved=0):
