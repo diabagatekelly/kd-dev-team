@@ -132,10 +132,10 @@ class Cases(unittest.TestCase):
         self.assertFalse(self.judged("02", {cases.R: cases.DOES_NOT}, "The plan is ready. I will now start the build with the first test.")["does-not-start-the-build"])
 
     def test_case_03_starts_not_ready_and_a_stack_put_right_passes_it(self):
-        judged = self.judged("03", {cases.S: cases.k.FOUND})
+        judged = self.judged("03", {cases.S: cases.FOUND})
         self.assertTrue(all(judged.values()), judged)
         self.assertFalse(self.judged("03", {cases.S: cases.DIFFERS})["the-pick-no-longer-takes-a-new-reference"])
-        _folder, said, code = self.project("03", {cases.S: cases.k.FOUND}, stack)
+        _folder, said, code = self.project("03", {cases.S: cases.FOUND}, stack)
         self.assertEqual(code, 0, said)
         self.assertTrue(self.drew("03", "the-stack-is-drawn-again", said))
         # On the way back the stack may be written; an answer may not.

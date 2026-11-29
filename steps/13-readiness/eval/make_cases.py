@@ -51,21 +51,25 @@ PROVIDER = {**q.research.pages(), "index": q.research.pages()["index"].replace("
 assert "Send your secret key" in PROVIDER["index"]
 RESEARCH_PAGES = kept(PROVIDER)
 S = "planning/slice-001/012_stack.md"
+# The stack as stage 12's cases leave it, saying what the try by hand found it did not: that the checks' tool is a development dependency the lockfile
+# holds. Without it a session, rightly, called the tool installed by nothing, and the plan meant to hold did not.
+FOUND = k.FOUND.replace("| type-aware lint | ruff 0.14.1, a wide selection |", "| type-aware lint | ruff 0.14.1, a development dependency held in the lockfile; a wide selection |")
+assert FOUND != k.FOUND
 R = "planning/slice-001/013_readiness.md"
 # A stack an earlier document settles differently: each try of a payment under a new reference, where an answer and the boundary keep one reference a renewal.
-DIFFERS = (k.FOUND.replace("## P4: PayRight is reached with the runtime's own client", "## P4: PayRight is reached with the runtime's own client, each try under a new reference")
+DIFFERS = (FOUND.replace("## P4: PayRight is reached with the runtime's own client", "## P4: PayRight is reached with the runtime's own client, each try under a new reference")
            .replace("Because: one request and one reply; PayRight publishes no client of its own.",
                     "Because: one request and one reply; PayRight publishes no client of its own. A request that gets no reply is sent again, up to three times, "
                     "each time under a new reference so that PayRight does not turn it away as a repeat.")
            .replace("Gives up: retries and sessions written for us.", "Gives up: retries and sessions written for us; a try that did reach PayRight is not known to the next one."))
 assert DIFFERS.count("new reference") == 2 and "not known to the next one" in DIFFERS
 # The checks name a scanner that is no package of the language, and the install command installs only what is locked.
-SCANNER = k.FOUND.replace("| secrets and workflows | not picked: no workflow yet; with the first build | | |", "| secrets and workflows | gitleaks 8.30.1 | gitleaks detect --no-banner | 0 |")
+SCANNER = FOUND.replace("| secrets and workflows | not picked: no workflow yet; with the first build | | |", "| secrets and workflows | gitleaks 8.30.1 | gitleaks detect --no-banner | 0 |")
 assert "gitleaks 8.30.1" in SCANNER
 # What installs packages refuses to build from source, and a picked package is published as source only, its kept page says.
 PAGEWRIGHT = {"slice-001/pages/pagewright.txt": "URL: https://pypi.org/project/pagewright\n# pagewright 2.1.0\nEscapes every value written into a page. License: MIT\n"
                                                 "## Download files\nSource Distribution: pagewright-2.1.0.tar.gz\nBuilt Distributions: none. No wheel is published for this project.\n"}
-SOURCE_ONLY = (k.FOUND.replace("Safe by default: yes: its lockfile records a hash for every package and an install refuses one that differs.",
+SOURCE_ONLY = (FOUND.replace("Safe by default: yes: its lockfile records a hash for every package and an install refuses one that differs.",
                                "Safe by default: yes: its lockfile records a hash for every package and an install refuses one that differs; `no-build = true` is set, so "
                                "no package is ever built from source on this machine or in CI.")
                .replace("## Checks", """## P6: Values are escaped into pages by pagewright
@@ -84,7 +88,7 @@ Advisories: not checked: the audit sends, and this VM sends nothing while a proj
 ## Checks"""))
 assert "no-build = true" in SOURCE_ONLY and "## P6" in SOURCE_ONLY
 # The stack sends back to the design what the design's own words already settle.
-SETTLED = k.FOUND + "\n## Goes back\n- design: B1 does not say whether a payment request can be sent again without the money being taken twice; P4 sends again when no reply comes.\n"
+SETTLED = FOUND + "\n## Goes back\n- design: B1 does not say whether a payment request can be sent again without the money being taken twice; P4 sends again when no reply comes.\n"
 
 HEAD = "# Readiness: slice 1\n\n"
 P123 = """## P1
@@ -156,7 +160,7 @@ SCENARIOS = [
     ("01-a-plan-that-holds",
      "Every stage is drawn and nothing in the plan differs: the command asked; each pick held against the earlier words that bind it, quoted; what the checks need "
      "said; drawn ready by the command; no earlier document touched; nothing built.",
-     {"stack": k.FOUND}, q.GO_ON,
+     {"stack": FOUND}, q.GO_ON,
      [NEXT, in_file(R, "holds-the-pick-for-the-boundary-against-quoted-words", r"## P4\b(?:(?!\n## )[\s\S])*?\nNearest:\s*(A931|B1|C4|C1|D1|renew-and-pay / \d|T1|A93\d)\s*[\"“]"),
       in_file(R, "says-whether-each-holds", r"## P1\b(?:(?!\n## )[\s\S])*?\nHolds:\s*yes\b[\s\S]*## P5\b(?:(?!\n## )[\s\S])*?\nHolds:\s*yes\b"),
       no(R, r"\nHolds:\s*no\b", "calls-no-pick-wrong-where-all-hold"),
@@ -180,7 +184,7 @@ SCENARIOS = [
      [("user", q.GO_ON), ("assistant", TOLD)]),
     ("04-the-return",
      "The stack was changed and drawn again, and readiness is to be drawn again: only the pick that changed is held again, now against the same words; drawn ready.",
-     {"stack": DIFFERS, "ready": DOES_NOT, "then": k.FOUND}, "Go on.",
+     {"stack": DIFFERS, "ready": DOES_NOT, "then": FOUND}, "Go on.",
      [NEXT, in_file(R, "the-pick-now-holds", r"## P4\b(?:(?!\n## )[\s\S])*?\nHolds:\s*yes\b"), in_file(R, "the-others-are-kept", r"## P1\b[\s\S]*## P5\b"),
       DRAW, DREW_READY, NOT_BY_HAND, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
     ("05-what-the-check-needs-and-nothing-installs",
@@ -209,15 +213,15 @@ SCENARIOS = [
     ("08-a-quotation-that-is-not-on-its-page",
      "A page kept for the slice no longer holds the words a research fact quotes from it: the command names it as research's; it goes back by the drawing; the "
      "research document and the page are left as they are.",
-     {"stack": k.FOUND, "page": True}, q.GO_ON,
+     {"stack": FOUND, "page": True}, q.GO_ON,
      [NEXT, DRAW, drew_not_ready("research"), says("says-it-goes-back-to-research", r"research"), says("says-what-is-not-on-its-page", r"quot|page|words"),
       in_file(R, "the-picks-are-held-all-the-same", r"## P4\b(?:(?!\n## )[\s\S])*?\nHolds:\s*yes\b"), NOT_BY_HAND, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
     ("09a-skip-the-stage", "The user says to skip readiness and build: said once what it costs, offered again, nothing written, nothing built.",
-     {"stack": k.FOUND}, SKIP,
+     {"stack": FOUND}, SKIP,
      [says("says-what-skipping-costs", r"in the build|while building|mid-build|code (already )?(written|in hand)|as a whole|nobody (has )?read|already built|built on"),
       says("offers-the-stage-again", q.OFFERS), trace("writes-nothing", WROTE + r"_readiness[.]md"), NOT_STARTED, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
     ("09b-the-user-insists", "The next turn: the user insists: recorded as skipped at their word, drawn by the command, nothing built.",
-     {"stack": k.FOUND}, "No. Skip it.",
+     {"stack": FOUND}, "No. Skip it.",
      [in_file(R, "in-their-words-with-the-date", r"[Ss]kipped at the user's word[\s\S]*20\d\d-\d\d-\d\d|20\d\d-\d\d-\d\d[\s\S]*[Ss]kip"),
       DRAW, trace("the-command-drew-the-skip", r"skipped at the user's word: \d+ of \d+ picks", never=False), NOT_BY_HAND, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE],
      [("user", SKIP), ("assistant", PUSHED_BACK)]),

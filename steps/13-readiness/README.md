@@ -88,7 +88,7 @@ kad's gate is `readiness_check.py`, 864 lines, twelve checks of
 text matching over documents written by ten skills, run by its
 orchestrator before the first builder. Ours is a script of 510
 lines that mostly calls the scripts each stage already has, a text
-of 150 lines, and the stage script's way back.
+of 152 lines, and the stage script's way back.
 
 | kad's check | Here |
 |---|---|
@@ -271,9 +271,29 @@ Run on this machine, no session (2026-11-29):
   stage's cases keep a page that does; the earlier stages' cases
   are left as they were, since changing them would stale them).
 
+## The try by hand (2026-11-29, 19 cents)
+
+One case, the seeded pick (02), once on Sonnet with the text, on
+`f1e1bd7` after the preflight: 14 of 14 checks. The session quoted
+the answer, the open fact and the design's decision the pick breaks,
+said `Holds: no`, changed nothing earlier, and told the user what
+goes back and why in plain words. What it showed before a pilot
+could spend on it:
+
+- **The made-up stack never said its lint tool is in the lockfile,**
+  and the session, rightly, called it installed by nothing: the plan
+  meant to hold (case 01) would not have. This stage's cases now
+  start from a stack that says so; stage 12's cases are left.
+- **The failing pick was written a second time under `## Goes
+  back`,** so the drawing counted it twice. The text says now that
+  what goes back by itself is not written there again.
+
+Both changed after it, and run by no session yet.
+
 ## What no session has run
 
-- Anything: the text, the cases, the real plans.
+- Anything but one case once (above): the other cases, the bare
+  arm, Haiku, the real plans.
 - The way back from the design or the screens: unit tests of the
   stage script only.
 - An example carried through readiness: the driver takes
