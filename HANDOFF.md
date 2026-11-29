@@ -1,4 +1,4 @@
-# Handoff (2026-11-29, stage 14 built free and put to the owner; stage 13 holds; stage 12 tested on its own)
+# Handoff (2026-11-29, stage 14 tested on its own and put to the owner; stage 13 holds; stage 12 tested on its own)
 
 For the session that takes the work on. Read `DECISIONS.md` first:
 it is the record; this page only says where things stand.
@@ -69,8 +69,18 @@ it is the record; this page only says where things stand.
   `plan/plan.py`, the command that opens the pull request
   `plan/open.sh`, the text `steps/14-plan/eval/plan-skill.md`, nine
   cases, and the stage script's last stage. Its README is the
-  proposal: about $25, a pilot of $5 first. **Nothing paid has run
-  and no session has run any of it.** On trial it is loaded with
+  proposal, agreed as decision 67. **Tested on its own and put to
+  the owner:** $10.88 of about $25 (a case by hand, the pilot, a
+  tuning round, its closing). Sonnet 43 of 45 on its nine cases; on
+  six real runs the pull request opened by the command every time
+  with only the plan in it, everything the private key says must be
+  ranked high ranked high, nothing a person would meet ranked low.
+  Not met: 45 of 45; a short list of high harm; a text read in a few
+  minutes. **Whether it holds is the owner's to say: check
+  `DECISIONS.md`.** Private, in the audit repository under
+  `14-plan/`: the key, `in/preflight.sh SHA`, `pilot14.sh`,
+  `real14.sh NAME START GITIGNORE ARM`, raw runs under `runs/`
+  (pilot, t1, f5). On trial it is loaded with
   `plan=steps/14-plan/eval/plan-skill.md` (and the stack's and
   readiness's); `KD_TRIAL=stack,readiness,plan` moves startup's case
   to the build; `e2e/run.py --through plan`.

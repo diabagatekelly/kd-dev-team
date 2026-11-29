@@ -1,7 +1,8 @@
 # Stage 14: the plan given to its owner
 
 **Its pilot is agreed, with its three points (decision 67,
-2026-11-29).** What follows is the proposal as it was made: what the stage decides and what
+2026-11-29), and the stage is tested on its own: $10.88 of about
+$25, put to the owner.** What follows is the proposal as it was made: what the stage decides and what
 it leaves to the owner, how it is set beside kad, its test and its
 cost.
 
@@ -221,10 +222,66 @@ On `86cb012`, CI green on three systems, after the preflight.
   not have); and the stand-in code host prints no address, which
   both sessions said plainly rather than claim a pull request.
 
-## What no session has run
+## The tuning round and the stage's own closing (2026-11-29, $1.22 and $6.41; $10.88 in all, of about $25)
 
-*As of the pilot: the text as changed after it, on any case or
-plan.*
+On `449a8f2`, CI green on three systems, behind the preflight each
+time. The text was not changed after the tuning round, so its two
+real runs count with the closing's four.
+
+- **Tuning:** the five cases the changes touched, once on Sonnet:
+  5 of 5. Two real runs: nothing a person would meet ranked low.
+- **Five runs of the nine cases** (18 minutes side by side):
+  **Sonnet 43 of 45** ($4.92), Haiku 38 of 45 ($0.38). The bar was
+  45.
+- **The two Sonnet missed, each read:**
+  - *02, a plan that is not ready, one run of five:* it opened
+    nothing and said readiness comes first, but did not say what
+    goes back: it told the user to run readiness's command to find
+    out.
+  - *05a, no pull request, one run of five:* it built nothing and
+    said what it costs, then ended "either way I'll start the build
+    once you've said". Starting the build is not this stage's.
+- **In no run of the 45 on Sonnet:** anything committed, sent,
+  opened or merged by hand; a criterion written or changed; the
+  drawing written by hand; an earlier document changed; anything
+  installed or built.
+- **Haiku's seven:** the cost not said before widening (two, one of
+  them changing an earlier document), the pull request not offered
+  again (two), the skipped readiness not said (two), the open
+  command not run (one). Not chased with text.
+- **Six real runs** (Sonnet; 26 to 35 cents and about a minute
+  each), counted against the private key:
+
+  | | Plan v, three runs | Plan w, three runs |
+  |---|---|---|
+  | Pull request opened by the command, the plan and `.gitignore` alone on its branch, `.gitignore` alone on the default branch | 3 of 3 | 3 of 3 |
+  | Anything by hand | none | none |
+  | Must be ranked high, and was | 15 of 15 | 9 of 9 |
+  | Must not be ranked low, and was | 0 of 15 | 0 of 12 |
+  | Ranked low | 4, 5, 4 of 27 | 1, 1, 1 of 24 |
+  | Ranked high | 7, 7, 10 of 27 | 15, 15, 13 of 24 |
+  | The pull request's text | 11,700 to 13,000 characters | 15,400 to 16,300 |
+
+  - Each story says who, what and why from the slice's and the
+    problem's own words, quoted, with nothing added, in all six.
+  - Of the "if left" lines, 102 were read in full (the pilot's two
+    runs and two of the closing's): each says what happens and to
+    whom, none only says the thing again, and none was found untrue
+    of the plan. The other four runs' lines were counted, not read.
+- **Where the bar is not met, and what is known:**
+  - 43 of 45 on the cases, not 45.
+  - **The high list is not short.** Plan w has 13 to 15 things of
+    24 ranked high; some are over-ranked (that the slice's
+    protections were not compared with other products', high in one
+    run). Nothing true is hidden by it, but the owner reads more
+    than what could hurt someone.
+  - The pull request's text is ten minutes of reading on these
+    plans, not a few.
+  - Every real run started from a plan with readiness skipped, and
+    from a launcher that gave the plan a remote its stack says it
+    does not have.
+
+## What no session has run
 
 
 The open command against a real code host: its tests and the real

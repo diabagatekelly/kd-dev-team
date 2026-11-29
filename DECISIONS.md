@@ -1907,5 +1907,25 @@ asking is listed apart, so it can be overturned.
   - Not built: the scan for a value of the owner's file before the
     merge (the file never enters the VM); telling the user to lock
     the web before the build (the first build stage's).
+- Stage 14 as run (decision 67), 2026-11-29; $10.88 of about $25,
+  each choice made without asking:
+  - A planning folder remembered before the project had a repository
+    is found under either spelling of the project's root (met by CI
+    on Windows; a fault of the stage script from before this stage).
+  - The pull request's text is kept short: what is of low harm is
+    one line of names, what is of medium harm its "if left" alone,
+    the criteria the answers add a count with their file. Met on
+    two real plans, whose texts were 37,000 and 45,000 characters.
+  - A drawing that would not change is not written again.
+  - A change to what is built, asked for in passing at this stage,
+    is not made until the user has been told what it costs here and
+    says so.
+  - Low harm is only what cannot reach a person using the product.
+  - The real runs start from kept plans with readiness recorded as
+    skipped, on a bare repository beside the project as the remote
+    and a stand-in for the code host's tool.
+  - Not chased with text: Haiku's seven misses of 45; Sonnet's two
+    (one run that did not say what goes back, one that promised to
+    start the build once the user had said).
 - Put off: installing the plugin inside a new VM, and what of the
   planning folder's memory survives a VM being destroyed.
