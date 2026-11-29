@@ -723,6 +723,83 @@ class Stage(unittest.TestCase):
         (folder / "012_stacked.md").write_text(f"<!-- drawn from: {stack.load(folder)['mark']}; waiting: 0; back: 0 -->\n", encoding="utf-8")
         self.assertIn("- next stage by the documents: readiness (", self.report())
 
+    def readied(self, back=0, drawn=True, goes=()):
+        """Readiness as its script leaves it: the mark is of every stage's drawing, from the questions on, and the readiness."""
+        folder = self.stacked()
+        (folder / "013_readiness.md").write_text("# Readiness\n", encoding="utf-8", newline="\n")
+        if drawn:
+            names = [next(folder.glob("*_questions/questions.md")), *(folder / name for name in ("008_answered.md", "009_tested.md", "010_designed.md", "011_screened.md",
+                                                                                               "012_stacked.md", "013_readiness.md"))]
+            mark = the_questions_script().cksum(b"".join(path.read_bytes() for path in names))
+            (folder / "013_ready.md").write_text(f"# Ready\n\n<!-- drawn from: {mark}; back: {back} -->\n\n## Goes back\n\n" + "".join(f"- {line}\n" for line in goes) or "Nothing.\n",
+                                                 encoding="utf-8", newline="\n")
+        return folder
+
+    def test_after_the_stack_readiness_is_next_with_its_commands(self):
+        self.stacked()
+        out = self.report()
+        self.assertIn("- next stage by the documents: readiness (its document: planning/slice-001/013_readiness.md)", out)
+        self.assertIn('readiness/readiness.py" next planning/slice-001', out)
+        self.assertIn('readiness/readiness.py" draw planning/slice-001', out)
+        self.assertIn("readiness changes no document of an earlier stage", out)
+
+    def test_readiness_written_and_not_drawn_keeps_the_stage_next(self):
+        self.readied(drawn=False)
+        self.assertIn("- next stage by the documents: readiness (its document: planning/slice-001/013_readiness.md, written in, and not yet drawn", self.report())
+
+    def test_readiness_drawn_with_nothing_going_back_is_done_and_the_owners_list_is_next(self):
+        self.readied()
+        out = self.report()
+        self.assertIn("readiness (slice-001/013_readiness.md)", out)
+        self.assertIn("- next stage by the documents: the owner's list (", out)
+        self.assertNotIn("out of order", out)
+        self.assertNotIn("sent back by", out)
+
+    def test_a_plan_not_ready_names_what_goes_back_each_with_its_stage_and_the_way_back(self):
+        self.readied(back=2, goes=("stack: P4 does not hold against A931: it retries under a new reference.", "research: payright.md:4: not on its page"))
+        out = self.report()
+        self.assertIn("- next stage by the documents: readiness (its document: planning/slice-001/013_readiness.md, drawn, and not ready; 2 things do not hold and go back", out)
+        self.assertIn("- sent back by readiness (planning/slice-001/013_ready.md), each to the stage whose it is:\n"
+                      "  - stack: P4 does not hold against A931: it retries under a new reference.\n  - research: payright.md:4: not on its page\n", out)
+        self.assertIn("each is taken up at its stage, the earliest stage first, with that stage's text", out)
+        self.assertIn("a thing sent back that its stage's own document already settles changes nothing there", out)
+        self.assertIn("- the stack is changed only in planning/slice-001/012_stack.md, and drawn again by script", out)
+
+    def test_a_stage_changed_under_readiness_comes_first_and_readiness_is_then_drawn_again(self):
+        folder = self.readied()
+        (folder / "012_stack.md").write_text("# Stack\n\nChanged.\n", encoding="utf-8", newline="\n")
+        self.assertIn("- next stage by the documents: stack and repository (its document: planning/slice-001/012_stack.md, to draw again", self.report())
+        mark = the_questions_script().cksum(b"".join((folder / name).read_bytes() for name in ("010_designed.md", "011_screened.md", "012_stack.md")))
+        (folder / "012_stacked.md").write_text(f"# Stacked\n\n<!-- drawn from: {mark}; waiting: 0; back: 0 -->\n", encoding="utf-8")
+        self.assertIn("- next stage by the documents: readiness (its document: planning/slice-001/013_readiness.md, to draw again: a drawing of an earlier stage, or the readiness, "
+                      "changed after slice-001/013_ready.md was drawn", self.report())
+
+    def test_what_the_design_the_screens_or_the_stack_send_back_is_listed_with_the_way_back(self):
+        # Owed since the design (decision 61): a drawing that sends something back said so, and nothing said where each thing went next.
+        folder = self.stacked(back=1)
+        with (folder / "012_stacked.md").open("a", encoding="utf-8", newline="\n") as drawing:
+            drawing.write("\n## Goes back\n\n- design: D1 asks for a hold on the folder, and the runtime gives one on a file.\n\n## Other\n- not this\n")
+        out = self.report()
+        self.assertIn("- sent back by the stack (planning/slice-001/012_stacked.md), each to the stage whose it is:\n  - design: D1 asks for a hold on the folder, and the runtime gives one on a file.\n", out)
+        self.assertNotIn("not this", out)
+        self.assertIn("it is then for the stack to take up again, not the earlier stage", out)
+        self.assertIn("- the design is changed only in planning/slice-001/010_design.md, and drawn again by script", out)
+
+    def test_the_readiness_script_and_the_stage_script_make_the_same_mark(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("readiness", pathlib.Path(__file__).resolve().parent.parent / "readiness" / "readiness.py")
+        readiness = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(readiness)
+        folder = self.readied(drawn=False)
+        (folder / "013_ready.md").write_text(f"<!-- drawn from: {readiness.load(folder)['mark']}; back: 0 -->\n", encoding="utf-8")
+        self.assertIn("- next stage by the documents: the owner's list (", self.report())
+        # Where the answers left nothing to test, there is no drawing of open facts in the mark of either.
+        (folder / "009_open-facts.md").unlink()
+        (folder / "009_tested.md").unlink()
+        self.assertEqual(readiness.load(folder)["mark"], str(the_questions_script().cksum(b"".join(
+            path.read_bytes() for path in [next(folder.glob("*_questions/questions.md")), *(folder / name for name in (
+                "008_answered.md", "010_designed.md", "011_screened.md", "012_stacked.md", "013_readiness.md"))]))))
+
     def test_a_design_with_decisions_waiting_brings_them(self):
         self.designed(waiting=2)
         out = self.report()
@@ -918,6 +995,10 @@ class Stage(unittest.TestCase):
         stack = next(at.parent.glob("*_stack.md"))
         mark = the_questions_script().cksum(next(at.parent.glob("*_designed.md")).read_bytes() + next(at.parent.glob("*_screened.md")).read_bytes() + stack.read_bytes())
         stack.with_name(stack.name.replace("_stack", "_stacked")).write_text(f"<!-- drawn from: {mark}; waiting: 0; back: 0 -->\n", encoding="utf-8")
+        readiness = next(at.parent.glob("*_readiness.md"))
+        mark = the_questions_script().cksum(b"".join(path.read_bytes() for path in [at / "questions.md", *(next(at.parent.glob(f"*_{name}.md")) for name in (
+            "answered", "tested", "designed", "screened", "stacked")), readiness]))
+        readiness.with_name(readiness.name.replace("_readiness", "_ready")).write_text(f"<!-- drawn from: {mark}; back: 0 -->\n", encoding="utf-8")
         out = self.report()
         self.assertIn("- every planning document of slice 1 exists", out)
         self.assertIn("- next stage by the documents: none, slice 1 is planned and ready to build", out)

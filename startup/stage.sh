@@ -34,6 +34,8 @@ SCREENS="python3 \"$(cd "$(dirname "$0")" && pwd)/../screens/screens.py\""
 SHOW="python3 \"$(cd "$(dirname "$0")" && pwd)/../screens/show.py\""
 # And the one that says what the slice forces that has no pick yet, refuses what does not hold, and draws the stack and the repository.
 STACK="python3 \"$(cd "$(dirname "$0")" && pwd)/../stack/stack.py\""
+# And the one that reads every stage's drawing together, says what does not hold across them, and draws whether the plan is ready.
+READY="python3 \"$(cd "$(dirname "$0")" && pwd)/../readiness/readiness.py\""
 store="${CLAUDE_PLUGIN_DATA:-$HOME/.kd-dev-team}/planning-folders"
 
 inside() { case "$1" in /*|[A-Za-z]:*) say "$1" ;; *) say "$root/$1" ;; esac; }
@@ -104,6 +106,9 @@ END { close_block(); print "@tests " tests + 0; print "@waiting " waiting + 0 }'
 drawn_from() {
   case "$1" in */states.md|states.md) cat "$1" ;; *) before_the_answers "$1" | grep -E '^[[:space:]]*[-*] [OS][0-9]+' | tr -d '\r' ;; esac   # grep on Windows drops the ends of its lines, elsewhere it keeps them
 }
+
+# What a drawing sends back to earlier stages: the lines under its "Goes back", as it wrote them.
+sent_back() { awk '/^## / { inside = tolower($0) ~ /^## goes back/; next } inside && /^[-*] / { sub(/\r$/, ""); print "  " $0 }' "$1" 2>/dev/null; }
 
 # The latest numbered entry of that name in a folder, or nothing.
 numbered() { (cd "$1" 2>/dev/null && ls -d [0-9][0-9][0-9]_$2 2>/dev/null | sort | tail -1) | sed 's|/$||'; }
@@ -351,7 +356,7 @@ report() {
     slice=${slice:-slice-001}
   fi
   found=""; missing=""; next=""; disorder=""; needs=""; approach=""; counted=""; skipped=""; research=""
-  rfolder=""; stale=""; qfolder=""; qstate=""; adone=""; odone=""; obrought=""; ddone=""; dbrought=""; sdone=""; sbrought=""; kdone=""; kbrought=""
+  rfolder=""; stale=""; qfolder=""; qstate=""; adone=""; odone=""; obrought=""; ddone=""; dbrought=""; sdone=""; sbrought=""; kdone=""; kbrought=""; sentby=""; sentin=""
   own=""; [ -z "$slice" ] || own=$(numbered "$dir/$slice" "slice.md")
   [ -z "$own" ] || needs=$(awk "$NEEDS" "$dir/$slice/$own")
   while IFS='|' read -r name document; do
@@ -536,6 +541,7 @@ report() {
           missing="${missing:+$missing, }$name"
           if [ -n "$stamp" ] && [ "$goes" != 0 ]; then
             owes="drawn; $goes things the design found go back to an earlier stage: each is said to the user now, with the stage whose it is, and the design is taken up again once that stage has changed its document"
+            sentby="the design"; sentin="$designed"
           elif [ -n "$stamp" ]; then
             dbrought=$waits
             owes="drawn; $waits decisions of the design wait for the owner: they are brought to them now, once, the gravest first, and each decision they take is recorded"
@@ -569,6 +575,7 @@ report() {
           missing="${missing:+$missing, }$name"
           if [ -n "$stamp" ] && [ "$goes" != 0 ]; then
             owes="drawn; $goes things the screens found go back to an earlier stage: each is said to the user now, with the stage whose it is, and the screens are taken up again once that stage has changed its document"
+            sentby="the screens"; sentin="$screened"
           elif [ -n "$stamp" ]; then
             sbrought=$waits
             owes="drawn; $waits decisions of the screens wait for the owner: they are brought to them now, once, the gravest first, and each decision they take is recorded"
@@ -599,6 +606,7 @@ report() {
           missing="${missing:+$missing, }$name"
           if [ -n "$stamp" ] && [ "$goes" != 0 ]; then
             owes="drawn; $goes things the stack found go back to an earlier stage: each is said to the user now, with the stage whose it is, and the stack is taken up again once that stage has changed its document"
+            sentby="the stack"; sentin="$stacked"
           elif [ -n "$stamp" ]; then
             kbrought=$waits
             owes="drawn; $waits decisions of the stack wait for the owner: they are brought to them now, once, the gravest first, and each decision they take is recorded"
@@ -606,6 +614,35 @@ report() {
             owes="to draw again: the design, the screens or the stack changed after $stacked was drawn"
           else
             owes="written in, and not yet drawn: what the slice forces and has no pick yet is still to pick"
+          fi
+          next="$name (its document: $folder/$under$is, $owes)"
+          continue
+        elif [ "$there" = yes ]; then
+          missing="${missing:+$missing, }$name"
+          continue
+        fi ;;
+      readiness)
+        # Readiness, counted as the stack is: readiness.md is the session's, and ready.md is drawn by script from it and from every
+        # stage's drawing. Done while that drawing carries the mark of the questions' drawing, the answers', the open facts', the
+        # design's, the screens', the stack's and the readiness as they stand, with nothing going back.
+        if [ "$there" = yes ] && [ -n "$kdone" ] && [ -z "$next" ]; then
+          ready="$under${is%_readiness.md}_ready.md"
+          stamp=$(grep "drawn from: $( (cat "$dir/$qfolder/questions.md" "$dir/${adone%_answers.md}_answered.md"; [ -z "$odone" ] || cat "$dir/${odone%_open-facts.md}_tested.md"
+                                        cat "$dir/${ddone%_design.md}_designed.md" "$dir/${sdone%_screens.md}_screened.md" "$dir/${kdone%_stack.md}_stacked.md" "$dir/$under$is"
+                                       ) 2>/dev/null | cksum | awk '{ print $1 }'); back: " "$dir/$ready" 2>/dev/null | head -1)
+          goes=$(say "$stamp" | sed -n 's/.*back: \([0-9]*\).*/\1/p')
+          if [ "$goes" = 0 ]; then
+            found="${found:+$found, }$name ($under$is)"
+            continue
+          fi
+          missing="${missing:+$missing, }$name"
+          if [ -n "$stamp" ]; then
+            owes="drawn, and not ready; $goes things do not hold and go back to an earlier stage: each is said to the user now, with the stage whose it is, and nothing is built from the plan until each is changed at its stage and readiness drawn again"
+            sentby="readiness"; sentin="$ready"
+          elif [ -f "$dir/$ready" ]; then
+            owes="to draw again: a drawing of an earlier stage, or the readiness, changed after $ready was drawn; only what the change touches is held again"
+          else
+            owes="written in, and not yet drawn: the picks not yet held against what was settled before them are still to hold"
           fi
           next="$name (its document: $folder/$under$is, $owes)"
           continue
@@ -750,6 +787,19 @@ STAGES
       if [ -n "$odone" ]; then say "- a decision the owner takes on their list is recorded in $folder/$adone, and the answers and the open facts drawn again: $OPEN draw $folder/$slice"
       elif [ -n "$adone" ]; then say "- a decision the owner takes on their list is recorded in $folder/$adone, and the answers drawn again: $ANSWERS draw $folder/$slice"; fi ;;
   esac
+  case "$next" in
+    readiness*)
+      say "- what does not hold across the plan, each with the stage whose it is, and what each pick of the stack is still to be held against: $READY next $folder/$slice"
+      say "  the plan is checked as a whole and drawn by script, never written by hand: $READY draw $folder/$slice"
+      say "  readiness changes no document of an earlier stage: what does not hold there goes back to its stage, by the drawing" ;;
+  esac
+  if [ -n "$sentby" ]; then
+    say "- sent back by $sentby ($folder/$sentin), each to the stage whose it is:"
+    sent_back "$dir/$sentin"
+    say "- once the user has been told and says to go on, each is taken up at its stage, the earliest stage first, with that stage's text: only what was sent back is changed, in that stage's own document, which is then drawn again by its own command"
+    say "  a thing sent back that its stage's own document already settles changes nothing there: say which of its words settle it; it is then for $sentby to take up again, not the earlier stage"
+    say "  every stage after a changed one is then drawn again in its order: read the documents again after each"
+  fi
   if [ -n "$next" ]; then say "- next stage by the documents: $next"; return 0; fi
   # A slice fully planned goes to the build; it is built when merged work names its criteria.
   say "- every planning document of slice ${chosen:-${slice#slice-}} exists"
