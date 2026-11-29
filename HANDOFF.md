@@ -59,8 +59,11 @@ it is the record; this page only says where things stand.
   `regress.STAGES` with the full set, and until then it is loaded
   on trial. Its README has each count and what no session has run.
 - **The owner's order changed (2026-11-29):** the build and review
-  phases come before their own tests of planning. Neither phase is
-  designed yet: `design/planning-phase.md` ends at stage 14.
+  phases come before their own tests of planning. A first design
+  page for both, from kad's agreed outline (its V6 to V8) and what
+  its four builds showed, is `design/build-and-review-phases.md`:
+  nine stages, 15 to 23, six things for the owner to decide.
+  **Nothing in it is decided or built.**
 - **Stage 14, the plan given to its owner, is built free and put to
   the owner** on the same branch and pull request (#13): the script
   `plan/plan.py`, the command that opens the pull request
