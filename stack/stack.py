@@ -49,11 +49,11 @@ words"`, and the drawing says that nothing was picked.
 No model, no cost.
 """
 import importlib.util
-import os
 import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 
 _HERE = pathlib.Path(__file__).resolve().parent
 
@@ -149,6 +149,15 @@ def manifests(project):
     return [name for name in MANIFESTS if (project / name).is_file()]
 
 
+def writable(folder):
+    """Whether a file can be made in the folder. Tried, not asked: in an evaluation's case the system says yes and the write fails."""
+    try:
+        with tempfile.TemporaryFile(dir=folder):
+            return True
+    except OSError:
+        return False
+
+
 def load(folder):
     folder = pathlib.Path(folder).resolve()
     base = screens.load(folder)
@@ -157,7 +166,7 @@ def load(folder):
     project = folder.parent.parent
     drawn = [path for path in (base["designed"], base["screened"], document) if path is not None and path.is_file()]
     kept = page.pages_raw(folder / "pages") if (folder / "pages").is_dir() else {}
-    if not os.access(folder / "pages" if (folder / "pages").is_dir() else folder, os.W_OK) and page.ELSEWHERE().is_dir():
+    if page.ELSEWHERE().is_dir() and not writable(folder):
         # Where the slice's folder cannot be written, the page command keeps its copy elsewhere: that copy is the kept page.
         kept = {**page.pages_raw(page.ELSEWHERE()), **kept}
     ignored = (project / ".gitignore").read_text(encoding="utf-8", errors="replace").splitlines() if (project / ".gitignore").is_file() else []

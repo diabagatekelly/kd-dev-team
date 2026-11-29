@@ -100,7 +100,7 @@ Advisories: none listed: <where looked, and how many of how many were read>
   work goes on. Two picks that must agree are checked against each
   other on those pages: the language says `Agrees with:` each tool
   picked that reads its version, with the versions that tool's page
-  supports, or `none: <why>`.
+  supports as the page gives them, or `none: <why>`.
 - **What a boundary needs rests on the pick's own words.** `next`
   gives each forced boundary's need. `Meets` quotes the pick's
   documentation, from a page you fetched or a research document,

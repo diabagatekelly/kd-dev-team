@@ -231,6 +231,7 @@ class Draw(Slice):
 
     def test_where_the_folder_cannot_be_written_the_page_commands_copy_elsewhere_is_the_kept_page(self):
         # The tuning round: a case's folder is read-only, the page went elsewhere, the command did not see it, and the session wrote one by hand.
+        # The round after: the system said the folder could be written (os.access) and the write failed, so the write is tried.
         import tempfile
         from unittest import mock
         (self.folder / "pages" / "uv.txt").unlink()
@@ -239,7 +240,7 @@ class Draw(Slice):
             (pathlib.Path(other) / "uv.txt").write_text("URL: https://pypi.example/project/uv\nuv 0.5.4\nLicense: MIT\n", encoding="utf-8", newline="\n")
             with mock.patch.object(stack.page, "ELSEWHERE", lambda: pathlib.Path(other)):
                 self.assertIn("is no page kept for the slice", self.go()[1], "a folder that can be written keeps its own pages only")
-                with mock.patch.object(stack.os, "access", lambda *given: False):
+                with mock.patch.object(stack.tempfile, "TemporaryFile", side_effect=OSError(30, "Read-only file system")):
                     self.assertEqual(stack.load(self.folder)["kept"]["https://pypi.example/project/uv"], "uv 0.5.4\nLicense: MIT\n")
                     self.assertEqual(len(stack.load(self.folder)["kept"]), 4)
 

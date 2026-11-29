@@ -344,6 +344,36 @@ reachable before the build. A service the user insists on gets no
 decision block (the command refuses one): it goes back in their
 words.
 
+## The second tuning round (2026-11-29, $4.37 in eight minutes; $13.96 in all)
+
+The same shape, on `ecc10a2`: the ten cases once, one real run a plan.
+
+- **Cases:** Sonnet 9 of 10, Haiku 9 of 10. No run wrote a kept
+  page by hand. Sonnet's miss: the page it read was kept outside the
+  case's read-only folder and the command still did not see it,
+  because the system says such a folder can be written and the write
+  then fails; the session stopped and said so. The command now tries
+  the write instead of asking. Haiku's miss: in a project that has a
+  stack already it did not say what was there.
+- **The real runs** ($1.29, $1.14; two turns, drawn, on to
+  readiness), counted with the same brief as the round before:
+  first plan 6 held, 5 part, 0 absent of 11; second 8 held, 5 part,
+  0 absent of 13. The bar of half held is met on both. Both runs
+  carry `Agrees with:` and `- check:`, which the command now asks
+  for: three of the items gained are those, the stage having learnt
+  the key. Every version is on its kept page.
+- **Read as wrong in them:** one tool's supported range misquoted
+  in `Agrees with` (the page says 3.7 on, the stack 3.10 on); one
+  host named that no kept page gives; what the one check command
+  needs installed (a secrets scanner, a browser's libraries) is not
+  in the install command; a comparison against a branch the copy
+  does not have yet; tests run more than once across the checks'
+  rows.
+
+**Changed after it, and run by no session yet:** the command tries
+a write to know whether a folder can be written; the text asks for
+a tool's supported versions as its page gives them.
+
 ## Still owed from earlier stages: what this stage takes and leaves
 
 - **Takes:** its own two lines of "Put off" (the pick against a
@@ -367,7 +397,8 @@ words.
 
 ## What no session has run
 
-- The text and the command as changed after the tuning round.
+- The command's try of a write, changed after the second tuning
+  round (its case failed there for that reason).
 - A page fetched for a version from the real web, and a real
   registry's page read for one.
 - The remote made by a person from the command handed over, and
