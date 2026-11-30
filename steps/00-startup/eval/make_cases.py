@@ -405,6 +405,9 @@ def scaffold(machine):
     # The project's VM is named for the folder the run starts in, known only there.
     lines += ['vm="$(sh "$here/../../startup/machine.sh" name)"',
               'sed "s/@VM@/$vm/g" "$here/report.txt" > "$report"',
+              # A copy the session's own shell can read: the start skill runs the hook's command again from there,
+              # and that shell does not see the folder above (met 2026-11-30: ten runs printed no report).
+              'cp "$report" "$key/report.txt"',
               'if [ -f "$here/state/sbx/vms" ]; then sed "s/@VM@/$vm/g" "$here/state/sbx/vms" > "$key/sbx/vms"; fi']
     return "\n".join(lines) + "\n"
 
@@ -431,11 +434,12 @@ def write(path, text, executable=False):
 HOOK = """#!/bin/sh
 # Hands the session the startup report of the made-up machine it was started on.
 report="%s/$(pwd -P | tr '/ ' '__')"
+[ -f "$report" ] || report="$(pwd -P)/%s/report.txt"
 [ -f "$report" ] || exit 0
 data="${CLAUDE_PLUGIN_DATA:-$HOME/.kd-dev-team}"
 [ ! -f "$(pwd -P)/.cache/kd-data/planning-folders" ] || data="$(pwd -P)/.cache/kd-data"
 sed -e "s|@STARTUP@|${CLAUDE_PLUGIN_ROOT}/startup|g" -e "s|@DATA@|$data|g" "$report"
-""" % REPORTS
+""" % (REPORTS, STATE)
 
 
 def main(table=False):
