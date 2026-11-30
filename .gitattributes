@@ -2,3 +2,5 @@
 *.sh text eol=lf
 *.jq text eol=lf
 startup/standin/* text eol=lf
+# The released plugin is read by a shell and marked by checksum: the same bytes on every system.
+plugin/** text eol=lf

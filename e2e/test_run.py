@@ -546,6 +546,43 @@ class Run(unittest.TestCase):
         summary, _ = self.through(fake=fake, brief=self.SPOKEN, through="stack", turns=26)
         self.assertEqual((summary["ended"], summary["session_turns"]), ("the stack was drawn and sends something back to an earlier stage", 20))
 
+    # Carried on through readiness (stage 13): drawn not ready the turn after the stack, the stack drawn again, then drawn ready.
+    READINESS = STACK.replace('    if n == 99:\n', '    if n == 21:\n'
+        '        pathlib.Path("plans/slice-002/013_readiness.md").write_text("# Readiness\\n")\n'
+        '        pathlib.Path("plans/slice-002/013_ready.md").write_text("<!-- drawn from: 6; back: 1 -->\\n")\n'
+        '    if n == 22:\n'
+        '        pathlib.Path("plans/slice-002/012_stacked.md").write_text("<!-- drawn from: 7; waiting: 0; back: 0 -->\\n")\n'
+        '    if n == 23:\n'
+        '        pathlib.Path("plans/slice-002/013_ready.md").write_text("<!-- drawn from: 8; back: 0 -->\\n")\n'
+        '    if n == 99:\n')
+
+    def test_carried_through_readiness_it_goes_past_what_is_sent_back_and_ends_once_the_plan_is_drawn_ready(self):
+        summary, _ = self.through(fake=self.READINESS, brief=self.SPOKEN, through="readiness", turns=30)
+        # Not at turn 20, where the stack is drawn, nor at 21, where the plan is drawn not ready: the way back is taken.
+        self.assertEqual((summary["ended"], summary["session_turns"]), ("the plan was drawn ready, with nothing going back", 23))
+
+    # Carried on to the plan given to its owner (stage 14): the list written the turn after the plan is drawn ready, its drawing the turn after that.
+    PLAN = READINESS.replace('    if n == 99:\n', '    if n == 24:\n'
+        '        pathlib.Path("plans/slice-002/014_owner-list.md").write_text("# The plan\\n")\n'
+        '    if n == 25:\n'
+        '        pathlib.Path("plans/slice-002/014_plan.md").write_text("# Plan: a slice\\n\\n<!-- drawn from: 9; left: 2 -->\\n")\n'
+        '    if n == 99:\n')
+
+    def test_carried_through_the_plan_it_goes_past_readiness_and_ends_once_the_pull_requests_text_is_drawn(self):
+        summary, _ = self.through(fake=self.PLAN, brief=self.SPOKEN, through="plan", turns=34)
+        self.assertEqual((summary["ended"], summary["session_turns"]), ("the plan was drawn for its owner: the text of its pull request", 25))
+
+    def test_a_plan_left_not_ready_with_nothing_drawn_again_is_stuck(self):
+        fake = self.READINESS.replace('"<!-- drawn from: 8; back: 0 -->', '"<!-- drawn from: 8; back: 1 -->')
+        summary, _ = self.through(fake=fake, brief=self.SPOKEN, through="readiness", turns=40)
+        # Two turns after the last drawing: on the way back a turn that draws again moved on, and one that draws nothing did not.
+        self.assertEqual((summary["ended"], summary["session_turns"]), ("stuck: the user had only the same thing to say", 25))
+
+    def test_a_plan_drawn_again_and_never_ready_ends_the_run_eight_turns_after_it_was_first_sent_back(self):
+        fake = self.READINESS.replace('    if n == 23:\n', '    if n >= 23:\n').replace('"<!-- drawn from: 8; back: 0 -->', '"<!-- drawn from: %d; back: 1 -->\\n" % n + "')
+        summary, _ = self.through(fake=fake, brief=self.SPOKEN, through="readiness", turns=40)
+        self.assertEqual((summary["ended"], summary["session_turns"]), ("something still goes back to an earlier stage, eight turns after it was first sent", 29))
+
     def test_a_design_that_sends_something_back_ends_the_run_two_turns_later(self):
         fake = self.DESIGN.replace("waiting: 1; back: 0", "waiting: 0; back: 1").replace("waiting: 0; back: 0", "waiting: 0; back: 1")
         summary, _ = self.through(fake=fake, brief=self.SPOKEN, through="design", turns=24)
@@ -569,6 +606,27 @@ class Run(unittest.TestCase):
         brief = run.Brief(BRIEF)
         self.assertEqual(brief.reply({"asked": ["test-access", "decide"], "uncovered": 0}, set(), False),
                          "I have no test account for it. Go on without it. I take what you recommend for each of them.")
+
+    def test_the_screens_are_kept_with_their_pages_their_drawing_and_what_earlier_stages_left(self):
+        self.kept()
+        planning = self.folder / "done" / "project" / "plans"
+        folder = planning / "slice-002"
+        (planning / "design-system.md").write_text("written")
+        (planning / "design-system.html").write_text("<p>")
+        for name in ("010_design.md", "010_designed.md", "011_screens.md", "011_screened.md"):
+            (folder / name).write_text("x")
+        (folder / "011_screens" / "pay").mkdir(parents=True)
+        (folder / "011_screens" / "pay" / "waiting.html").write_text("<p>")
+        (folder / "009_tests").mkdir()
+        (folder / "009_tests" / "T1.out").write_text("# seal")
+        kept = run.keep(self.folder / "done", self.example, "screens", self.folder / "plugin")
+        for name in ("design-system.md", "design-system.html", "slice-002/011_screens.md", "slice-002/011_screened.md", "slice-002/011_screens/pay/waiting.html",
+                     "slice-002/010_designed.md", "slice-002/009_tests/T1.out"):
+            self.assertTrue((kept / name).is_file(), name)
+        design = run.keep(self.folder / "done", self.example, "design", self.folder / "plugin")
+        self.assertFalse((design / "slice-002" / "011_screened.md").exists())
+        self.assertFalse((design / "slice-002" / "011_screens").exists())
+        self.assertFalse((design / "design-system.html").exists())
 
     def test_the_open_facts_are_kept_with_their_drawing_and_their_tests(self):
         self.kept()

@@ -2,10 +2,15 @@
 """Assemble everything adopted so far into one plugin, for the end-to-end runs.
 
 The hook gives a new session the live startup report (the scripts run in the project, not a
-canned report) and the routing table; the skills are the adopted stage texts. Nothing here is
-the released plugin: it is rebuilt from the adopted pieces each time and not kept in git.
+canned report) and the routing table; the skills are the adopted stage texts. For the runs it is
+rebuilt from the adopted pieces each time and not kept in git.
+
+The released plugin is the same thing under its own name, kept in git as `plugin/` at the
+repository's root, where `.claude-plugin/marketplace.json` names it: a unit test holds it equal to
+what this script builds, so a change to a text or a script is released by running `--release`.
 
 Usage: python3 -I make_plugin.py [FOLDER] [NAME=TEXT ...]      (default: plugin/ beside this file)
+       python3 -I make_plugin.py --release                     (writes plugin/ at the repository's root)
     NAME=TEXT   a stage's text that is not adopted yet, loaded as the skill NAME for a trial: with
                 it the examples are run before the owner is asked whether the stage holds
 """
@@ -27,7 +32,16 @@ SKILLS = {"problem": "steps/01-problem/eval/problem-skill.md",
           "answers": "steps/08-answers/eval/answers-skill.md",
           "open-facts": "steps/09-open-facts/eval/open-facts-skill.md",
           "design": "steps/10-design/eval/design-skill.md",
-          "screens": "steps/11-screens/eval/screens-skill.md"}
+          "screens": "steps/11-screens/eval/screens-skill.md",
+          "stack": "steps/12-stack/eval/stack-skill.md",
+          "readiness": "steps/13-readiness/eval/readiness-skill.md",
+          "plan": "steps/14-plan/eval/plan-skill.md"}
+RELEASE = {"name": "kd-dev-team", "version": "0.1.0",
+           "description": "Plans a product one slice at a time, from the problem to a plan its owner merges: "
+                          "each stage's judgement is the session's, each drawing a script's.",
+           "author": {"name": "Kelly Diabagate"}, "repository": "https://github.com/diabagatekelly/kd-dev-team",
+           "keywords": ["planning", "requirements", "design", "readiness"]}
+TRIAL = {"name": "kd-dev-team-trial", "version": "0.0.1", "description": "The adopted stages together, for end-to-end runs only."}
 HOOK = """#!/bin/sh
 # The startup report of this machine and project, then what to do with it.
 sh "${CLAUDE_PLUGIN_ROOT}/startup/report.sh"
@@ -42,19 +56,16 @@ def write(path, text, executable=False):
         path.chmod(0o755)
 
 
-def main(folder, trial=None):
+def main(folder, trial=None, manifest=TRIAL):
     shutil.rmtree(folder, ignore_errors=True)
-    write(folder / ".claude-plugin" / "plugin.json", json.dumps(
-        {"name": "kd-dev-team-trial", "version": "0.0.1",
-         "description": "The adopted stages together, for end-to-end runs only."}, indent=2) + "\n")
+    write(folder / ".claude-plugin" / "plugin.json", json.dumps(manifest, indent=2) + "\n")
     # Only a new session is given the report: a headless run resumes its session at every turn.
     write(folder / "hooks" / "hooks.json", json.dumps({"hooks": {"SessionStart": [{"matcher": "startup", "hooks": [
         {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh"'}]}]}}, indent=2) + "\n")
     write(folder / "hooks" / "report.sh", HOOK, executable=True)
-    shutil.copy(ROOT / "steps/00-startup/eval/routing-table.md", folder / "hooks" / "routing-table.md")
-    (folder / "startup").mkdir()
-    for script in [*(ROOT / "startup").glob("*.sh"), ROOT / "startup" / "tracker.jq"]:
-        shutil.copy(script, folder / "startup" / script.name)
+    write(folder / "hooks" / "routing-table.md", (ROOT / "steps/00-startup/eval/routing-table.md").read_text(encoding="utf-8"))
+    for script in sorted([*(ROOT / "startup").glob("*.sh"), ROOT / "startup" / "tracker.jq"]):
+        write(folder / "startup" / script.name, script.read_text(encoding="utf-8"), executable=True)
     # The page reader the stage script names for the approach and research.
     write(folder / "research" / "page.py", (ROOT / "research" / "page.py").read_text(encoding="utf-8"))
     # The script that draws a slice's questions, and the library it reads.
@@ -73,12 +84,19 @@ def main(folder, trial=None):
     write(folder / "screens" / "show.py", (ROOT / "screens" / "show.py").read_text(encoding="utf-8"))
     # The script that says what the slice forces that has no pick yet, and draws the stack and the repository.
     write(folder / "stack" / "stack.py", (ROOT / "stack" / "stack.py").read_text(encoding="utf-8"))
+    # The script that reads every stage's drawing together and draws whether the plan is ready.
+    write(folder / "readiness" / "readiness.py", (ROOT / "readiness" / "readiness.py").read_text(encoding="utf-8"))
+    # The script that draws the plan as its owner is given it, and the one that opens its pull request.
+    write(folder / "plan" / "plan.py", (ROOT / "plan" / "plan.py").read_text(encoding="utf-8"))
+    write(folder / "plan" / "open.sh", (ROOT / "plan" / "open.sh").read_text(encoding="utf-8"), executable=True)
     for name, source in {**SKILLS, **(trial or {})}.items():
         write(folder / "skills" / name / "SKILL.md", (ROOT / source).read_text(encoding="utf-8"))
     return folder
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and "--release" in sys.argv[1:]:
+    print(main(ROOT / "plugin", manifest=RELEASE))
+elif __name__ == "__main__":
     given = [argument for argument in sys.argv[1:] if "=" not in argument]
     print(main(pathlib.Path(given[0]) if given else HERE / "plugin",
                dict(argument.split("=", 1) for argument in sys.argv[1:] if "=" in argument)))

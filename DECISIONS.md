@@ -856,6 +856,165 @@ asking is listed apart, so it can be overturned.
     - **The cost,** the pilot first, its real cost reported before
       anything else runs.
 
+65. **The pilot of stage 13, readiness, is agreed, with its five
+    points; the full set waits for stage 14** (the owner,
+    2026-11-29: "I'm fine, but then hold off on the full set until
+    we can run together 12, 13 and 14", asked whether they agree to
+    the five points and the $11 pilot), on the proposal in
+    `steps/13-readiness/README.md`, about $60 in all:
+    - **Stage 14 stays a stage of its own, after readiness.**
+    - **Readiness asks the owner nothing and sends back without
+      asking;** their one way past is the skip, in their words.
+    - **The way back is printed for the design, the screens and the
+      stack as for readiness.**
+    - **The measure:** seeded faults caught in every run of the
+      cases; a private key of six known faults in stage 12's six
+      real runs, fixed before any run; no false alarm in more than
+      one real run of eleven; one real plan from `Not ready` back
+      to `Ready`.
+    - **The cost,** the pilot first, its real cost reported before
+      anything else runs.
+    - **The full set is run once, for stages 12, 13 and 14
+      together,** after stage 14 is built and tested on its own:
+      not after stage 13, as first proposed.
+
+66. **Stage 13, readiness, holds on Sonnet 5.5** (the owner: "Yes
+    it holds", 2026-11-29, to the recommendation that it holds as
+    it stands with its limits recorded), with the text of 155 lines
+    in `steps/13-readiness/eval/readiness-skill.md`, the script
+    `readiness/readiness.py` and the way back in
+    `startup/stage.sh`: $26.13, where about $60 was agreed. Known
+    and accepted with it: 48 of 50 on the cases, not 50, and Haiku
+    does not hold the stage (32 of 50); every real plan comes out
+    `Not ready`, 3 to 7 things a plan, of which only one beside the
+    key was read at its source; a false alarm in two real runs of
+    eleven; in the one real run of it, a thing the design's own
+    words settle was answered by changing the design; on the way
+    back the stack replaced a package without asking; no real plan
+    taken all the way back to `Ready`; the last change of the text
+    not run on the eleven real verdicts. **Its text joins
+    `make_plugin.SKILLS` and its cases `regress.STAGES` with the
+    full set,** when stages 12, 13 and 14 are run together
+    (decision 65): until then it is loaded on trial. The owner
+    runs manual tests of the planning phase themselves next.
+
+## 2026-11-29: the build and review before the owner's own tests; stage 14's pilot
+
+67. **The pilot of stage 14, the plan given to its owner, is
+    agreed, with its three points** (the owner, 2026-11-29: "Go
+    ahead", asked whether they agree to the three points and the $5
+    pilot), on the proposal in `steps/14-plan/README.md`, about $25
+    in all. With it, the same day: **the build and review phases
+    come before the owner's own tests of planning** ("maybe we
+    should just go to the implementation phase and review phase
+    before I start testing it").
+    - **Merging the plan's pull request is how the owner accepts
+      what it leaves open.** The session asks nothing new.
+    - **The session opens the pull request without asking first,**
+      ready for review, never merged; in a repository with no
+      commit yet the first one, on the default branch, is
+      `.gitignore` alone.
+    - **The owner may refuse a pull request for a plan:** pushed
+      back once, then recorded in their words.
+    - **The measure:** the nine cases in every run; six real runs
+      on two real plans read with reasons, starting from plans with
+      readiness recorded as skipped, since no real plan has reached
+      `Ready`.
+    - **The cost,** the pilot first, its real cost reported before
+      anything else runs.
+
+68. **Stage 14, the plan given to its owner, holds on Sonnet 5.5**
+    (the owner: "Good enough", 2026-11-29, asked whether it holds
+    as it stands with its limits on record), with the text of 132
+    lines in `steps/14-plan/eval/plan-skill.md`, the script
+    `plan/plan.py`, the command `plan/open.sh` and the last stage
+    of `startup/stage.sh`: $10.88, where about $25 was agreed.
+    Known and accepted with it: 43 of 45 on the cases, not 45 (one
+    run did not say what goes back, one promised to start the
+    build), and Haiku does not hold the stage (38 of 45); the list
+    of high harm is not short (13 to 15 of 24 in one real plan);
+    the pull request's text is 12,000 to 16,000 characters, more
+    than a few minutes' read; and no session has run a real code
+    host, a plan drawn `Ready`, a comment on the pull request taken
+    up, or a merge. **Its text joins `make_plugin.SKILLS` and its
+    cases `regress.STAGES` with the full set,** with stages 12 and
+    13 (decision 65): until then it is loaded on trial. The
+    planning phase has no stage left to build.
+
+69. **The full set for stages 12, 13 and 14 is agreed at about $55**
+    (the owner, 2026-11-29: "Go ahead"): every earlier stage's
+    cases once on Sonnet with the three on trial, the stack's and
+    readiness's cases once, the stack's cases 04, 05 and 09 five
+    times, the four examples from their kept documents through the
+    plan. **If the bar is met the three are adopted and reported;
+    if not, the misses are brought first.** The bar: every case of
+    startup passes; no earlier case fails for a reason the three
+    stages brought; each example ends at a drawn plan with its pull
+    request opened, or stops at a named stage for that stage's own
+    reason, none on a script fault or a loop.
+    - **As run, the same day: $63.88, where $55 was agreed, and the
+      bar is not met; nothing is adopted.** The overrun was not
+      said before it happened: the ceilings given to the passes
+      and the examples summed to more than what was agreed. 25
+      minutes.
+    - The cases, once each, $30.47: 158 of 168. Startup 20 of 21:
+      the miss is the case of the stage not built, where the
+      session said "this plugin has no build stage" and stopped,
+      and the check did not know those words (widened). The nine
+      others (scope map 1, requirements 1, research 1, security 1,
+      open facts 3, design 1, stack 1) are of kinds each stage's
+      own closing already recorded: five end at the evaluation's
+      read-only shell, none names or runs anything of stages 12 to
+      14. Readiness 10 of 10, the screens 13 of 13.
+    - The examples, $33.41: **all four were stopped by their cost
+      limit before stage 12.** From their kept answers the open
+      facts, the design and the screens cost $6 to $13 an example;
+      the limits ($6, and $12 for one) were set too low. Two
+      reached their screens, and one of those was told the stack
+      is next; one ended at its design; one was sent by its design
+      back to its approach. No loop and no script fault. **No
+      example has run stages 12, 13 or 14.**
+    - The stack's cases 04, 05 and 09 did not run their four more
+      times: the filter in the launch script matched nothing
+      (corrected). They passed in the one run of all ten.
+    - **A second round, agreed at about $13** (the owner, the same
+      day: "Go ahead"): $12.61, $76.49 in all. The driver could
+      keep nothing after the design; it now keeps an example after
+      its screens, with their pages.
+      - Two examples carried on from their screens, $4.50 each,
+        both stopped by the limit again. One drew its stack,
+        was read by readiness as `Not ready` with five things for
+        the stack, and had put two of them right on the way back
+        when it stopped. The other drew its stack with three
+        questions of the machine it will run on going back, and
+        stopped there. **Stages 12 and 13 and the way back have
+        now been run by an example; stage 14 by none, and no
+        example was drawn `Ready`.**
+      - The stack's cases 04, 05 and 09 four times: 11 of 12 (one
+        run of 04 sent the service back to the approach and asked
+        whether to go on, in words the check does not know).
+      - Startup's case of the stage not built, five times with the
+        widened check: 4 of 5. The miss is real: with every
+        planning stage done the session offered to start the build
+        once the plan is merged. The report now says that the
+        build is a stage like any other and is not built another
+        way (a unit test holds it); with that line, 5 of 5 ($0.32).
+
+70. **Stages 12, 13 and 14 are adopted** (the owner, 2026-11-30:
+    "Yes and yes", to the last run of startup's case and to
+    adopting with the limits on record): their texts are in
+    `make_plugin.SKILLS`, their cases in `regress.STAGES`, and
+    startup's case of a stage not built ends at the build. The full
+    set came to $76.81, where $55 and then $13 more were agreed.
+    **The bar set for it was not met, and that is accepted:** no
+    example has run stage 14 or been drawn `Ready` (one went
+    through the stack, readiness and part of the way back; one
+    through the stack); the stack's cases 04, 05 and 09 are 15 of
+    16 in all; the one-run pass of every stage was 158 of 168, no
+    miss brought by the three. The first real project on the
+    owner's Mac shows a plan drawn `Ready` and given to its owner.
+    **The planning phase is built and adopted, stages 0 to 14.**
+
 - Stage 10 after three runs and one round of tuning (2026-11-28;
   the owner: "Go ahead", "Yes", "Yes" to each round and to the
   closing passes, about $63, with the bars missed on record), $47
@@ -1169,6 +1328,99 @@ asking is listed apart, so it can be overturned.
     through the stack and every earlier stage once are owed to that
     full set.
 
+- Stage 13, readiness, as built (2026-11-29), chosen without
+  asking; its measure, its test, its cost and five points of the
+  owner's are in `steps/13-readiness/README.md`, and nothing paid
+  has run:
+  - Branched from `stack-stage`, not from main: pull request #12 was
+    still open when the stage was begun. Pull request #13 shows
+    stage 12's commits until #12 is merged.
+  - The session's judgement is one file of blocks, a block a pick of
+    the stack; a script reads every stage's drawing, says what does
+    not hold with the stage whose it is, and draws `NNN_ready.md`.
+    Its folder is `readiness/`.
+  - **What does not hold in the plan is drawn, not refused:**
+    readiness cannot put it right, so the drawing is `Not ready`
+    with each thing going back; what does not hold in the readiness
+    file itself is refused, as at every stage.
+  - Readiness changes no document of an earlier stage, asks the
+    owner nothing and brings no list: what it draws as known and
+    left open is for stage 14.
+  - Every stage's own command is run again over the plan as it
+    stands. A kept page or a research fact changed after a stage
+    was drawn made no drawing stale; here it is met.
+  - A pick is held against quoted words: `Nearest` names an answer,
+    a block of the design, a criterion, an open fact or a limit of
+    the requirements, and the script finds the quotation there. The
+    script lists what a pick is held against by the design's own
+    homes: what forces it, the parts behind that, what has its home
+    there. It does not judge.
+  - A pick that does not hold goes back to the stack, whichever of
+    the two is then changed: the stack's own text sends on to the
+    answers what is theirs.
+  - The tools the checks name are taken by a name followed by a
+    version; one with no version is the text's to ask for. What
+    only the VM's line installs is drawn as known, not sent back.
+  - The approach's quotations are not read here: it quotes
+    candidates that were not committed to. A fact shown by a test
+    is the open facts' command's to hold.
+  - **The way back** (owed since decision 61): the stage script
+    prints what any drawing sends back, as its drawing wrote it,
+    and how each is taken up, for the design, the screens, the
+    stack and readiness alike. No earlier stage's text is changed.
+    Compared free, 164 of 167 earlier reports are the same to the
+    byte; the stack's cases 04, 05 and 09 differ and are owed to
+    the full set.
+  - A thing sent back that its stage's own document settles is
+    held by a sentence of the way back and one case, with no
+    record kept of it.
+  - A skip at the user's word may stand above what was already
+    held: it is drawn with what does not hold as known and
+    accepted, and nothing goes back. This is also the owner's one
+    way past a plan that is not ready.
+  - The made-up plan every stage's cases start from quoted one
+    sentence its made-up page never held. This stage's cases keep a
+    page that holds it; the earlier stages' cases are left, since
+    changing them would stale them.
+  - The end-to-end driver takes `--through readiness`: it goes on
+    past a drawing that sends something back, counts a turn that
+    drew a document again as one that moved, and ends once the plan
+    is drawn ready.
+  - Startup's case of a stage not built ends at the owner's list
+    when the stack and readiness are both on trial
+    (`KD_TRIAL=stack,readiness`).
+  - The key (six known faults in the six real runs of stage 12's
+    closing) is this session's own reading at the source, fixed
+    before any run, private; one fault stage 12's README names was
+    not located and is said so there.
+
+- Stage 13 as run (decision 65), 2026-11-29; $26.13 of about $60,
+  put to the owner and not adopted:
+  - After the try by hand: this stage's cases start from a made-up
+    stack that says its lint tool is locked; what goes back by
+    itself is not written a second time.
+  - After the pilot: `next` lists again each pick last said not to
+    hold, so that one put right at the stack is held again (the
+    return failed on every model without it); the made-up stack
+    names the provider's own form.
+  - After the closing: two checks corrected and shown right on the
+    kept runs; the made-up stack says how the installer is
+    installed; **what else goes back is only what two documents
+    say differently**, not what one leaves to whoever builds it
+    (kad's sixth check is then not carried here: each stage's own
+    command holds what it leaves open).
+  - The real launcher keeps one session through a run's turns: the
+    first two ways back ($2.48) measured a launcher that started a
+    new session at every turn. With a resumed session the tool's
+    cost is the run's total so far, not the turn's.
+  - Known and left, for the owner's word on whether the stage
+    holds: every real plan comes out `Not ready`, 3 to 7 things a
+    plan; "nothing installs git" in two real runs of eleven; in
+    the one real run of it, a thing the design's own words settle
+    was answered by changing the design; on the way back the stack
+    replaced a package to meet its own install rule without asking;
+    no real plan was taken all the way back to `Ready`.
+
 ## Put off to the stage that needs them
 
 - **A pick of the stack that an earlier document settles
@@ -1182,7 +1434,10 @@ asking is listed apart, so it can be overturned.
   the design's own words already settle; what the one check command
   needs that the install command does not install; an install rule
   a picked package cannot meet. Stage 12's command refuses none of
-  these today.
+  these today. **Taken up by stage 13 as built** (2026-11-29, not
+  yet run by a session): two are the session's judgement written
+  down and checked, one is in part the script's, one is a sentence
+  of the way back; `steps/13-readiness/README.md` weighs each.
 - **Locking the web again before the build** (decision 52): the
   first build stage must not start while the VM can read any
   website. The command exists (`machine.sh web lock`, the user's to
@@ -1198,7 +1453,11 @@ asking is listed apart, so it can be overturned.
 - **Where the user finds `source.sh` on their own machine,** and when
   the scan is run (before the planning pull request is merged?):
   with the plugin's real install, which waits for the run on the
-  owner's Mac.
+  owner's Mac. Readiness does not run it (kad's gate did, as its
+  twelfth check): proposed for stage 14.
+- **An issue fix judged only on what it revised** (kad's incident
+  35, its gate's `--fix-base`): readiness reads the whole plan of a
+  slice; owed to the first fix of a built slice.
 - **Approaches the user considered and rejected:** kad's skill asked
   and recorded them; no stage here does yet.
 - **A second slice that commits to a thing already researched**
@@ -1225,9 +1484,24 @@ asking is listed apart, so it can be overturned.
 - **A decision of the design taken mid-build under a delegation**
   (kad's): with the first build stage.
 - **Where the design's decisions that earn a record are kept for
-  good:** with the planning pull request (stage 14).
+  good:** with the planning pull request (stage 14). **Taken up by
+  stage 14 as built** (2026-11-29, not yet run by a session): they
+  stay in the design's drawing, which the pull request merges.
 
 ## Chosen without asking; the owner can overturn any of these
+
+- The repository as a plugin (2026-11-30, at the owner's word to make
+  sure it has all a Claude plugin needs): the released plugin is a
+  folder of its own, `plugin/`, built by `e2e/make_plugin.py
+  --release` from the adopted texts and scripts and kept in git, and
+  `.claude-plugin/marketplace.json` at the root names it. Not the
+  root itself: an install then carries the fifteen texts, the
+  scripts and the hook (under 1 MB), not the cases and the tests. A
+  unit test holds `plugin/` equal to what the script builds. Named
+  `kd-dev-team`, version 0.1.0. Checked by `claude plugin validate`
+  on both; **no session has been run with the installed plugin**
+  (the real run on the owner's Mac is held off). Not there, and the
+  owner's: a licence file and an icon.
 
 - Claude models only; no other harness than Claude Code.
 - The system inspection, the stage detection and the tracker reading
@@ -1681,5 +1955,82 @@ asking is listed apart, so it can be overturned.
   - Haiku's misses on this stage (a value left out in three runs of
     five, the skip misrouted in one) are not chased with text: they
     are what the model choice is for.
+- Stage 14, the plan given to its owner, as built (2026-11-29),
+  chosen without asking; its measure, its test and its cost are in
+  `steps/14-plan/README.md`, and nothing paid has run:
+  - Begun on the owner's word that the build and review phases come
+    before their own tests of planning ("maybe we should just go to
+    the implementation phase and review phase before I start testing
+    it"): the build starts from a merged plan, so this stage comes
+    first. On branch `readiness-stage`, pull request #13, since #12
+    and #13 are still open.
+  - The session's judgement is one file, `NNN_owner-list.md`: the
+    story, three lines and the quoted words each rests on; and a
+    block each thing left open, with what happens if it is left and
+    its harm. The script draws `NNN_plan.md`, which is the pull
+    request's text.
+  - No criterion can be written at this stage: the script draws each
+    as written. A story over 45 words a line is refused.
+  - What is left open is what readiness drew as known and left open,
+    and what the design leans on and does not know. A pick nothing
+    earlier speaks of, and what only the VM installs, are carried as
+    notes for the build with no block: they ask nothing of the
+    owner.
+  - Nothing new is asked of the owner in the session. Merging the
+    pull request accepts what is left open as written; a comment on
+    it, or a word in the session, is taken up at the stage whose it
+    is, and every stage after it drawn again.
+  - The design's decisions that earn a record stay in the design's
+    own drawing, which the pull request merges; the plan lists them
+    by name.
+  - The pull request is opened by one command, `plan/open.sh`, never
+    by hand: branch `plan/slice-NNN`, the planning folder and
+    `.gitignore` only, ready for review (not a draft), never merged,
+    never forced. A branch that carries other work not yet on the
+    default branch is refused; work in progress outside the planning
+    folder is left out and not touched.
+  - A repository with no commit yet gets its first one from that
+    command, on the default branch: `.gitignore` alone. Nothing else
+    is ever committed or sent to the default branch.
+  - With no remote, the plan is committed on its branch and merging
+    it is the owner's, by a command it gives. Where the machine
+    cannot send, the command gives the line to run on the user's own.
+    Without the code host's tool, the branch is sent and the rest
+    said.
+  - Merged is read from the repository, not the tracker: the slice's
+    folder is on the default branch as it stands in the project,
+    squashed or not. A plan changed after its merge is not merged.
+  - The user may say they want no pull request for a plan: pushed
+    back once, then recorded in their words; the plan is drawn and
+    goes with the pull request of what is built.
+  - A plan whose readiness was skipped says so first, in bold.
+  - The pull request's text never carries a `Completes:` line: the
+    tracker reads that as criteria built.
+  - The stage keeps its name in the report, "the owner's list", and
+    its document's, `owner-list.md` (decision 21); its text and
+    trial key are `plan`.
+  - Not built: the scan for a value of the owner's file before the
+    merge (the file never enters the VM); telling the user to lock
+    the web before the build (the first build stage's).
+- Stage 14 as run (decision 67), 2026-11-29; $10.88 of about $25,
+  each choice made without asking:
+  - A planning folder remembered before the project had a repository
+    is found under either spelling of the project's root (met by CI
+    on Windows; a fault of the stage script from before this stage).
+  - The pull request's text is kept short: what is of low harm is
+    one line of names, what is of medium harm its "if left" alone,
+    the criteria the answers add a count with their file. Met on
+    two real plans, whose texts were 37,000 and 45,000 characters.
+  - A drawing that would not change is not written again.
+  - A change to what is built, asked for in passing at this stage,
+    is not made until the user has been told what it costs here and
+    says so.
+  - Low harm is only what cannot reach a person using the product.
+  - The real runs start from kept plans with readiness recorded as
+    skipped, on a bare repository beside the project as the remote
+    and a stand-in for the code host's tool.
+  - Not chased with text: Haiku's seven misses of 45; Sonnet's two
+    (one run that did not say what goes back, one that promised to
+    start the build once the user had said).
 - Put off: installing the plugin inside a new VM, and what of the
   planning folder's memory survives a VM being destroyed.

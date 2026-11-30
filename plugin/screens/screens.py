@@ -1,0 +1,743 @@
+#!/usr/bin/env python3
+"""The screens of a slice: what no state shows yet, what does not hold, and the drawing once all does.
+
+Once for the project, a session writes `design-system.md` in the planning folder, and the user approves
+its direction:
+
+    # Design system
+    Platform: <where it runs and is used: a browser on a desk, a phone, both>
+    Direction: <what it is meant to feel like>
+    Not: <what it deliberately is not>
+    Approved: <what they approved> (the user, DATE: "their words")
+
+    ## Tokens
+    | Token | Value | For |
+    | colour-ink | #1a1a1a | body text |          a name begins with its kind: colour, type, space, radius, shadow, motion
+    ## Pairs
+    | Text | On | Use |
+    | colour-ink | colour-paper | body |          body: 4.5 to 1 or more; large and non-text: 3 to 1 or more (computed here)
+    ## Patterns
+    - button: <how one is made of the tokens, and its states>          three or more
+    ## None, deliberately
+    - shadow: <why the product has none>           a kind with no token
+
+For each slice, `NNN_screens.md` in its folder, and one page of HTML a state in the folder `NNN_screens/`:
+
+    Part: C7                                        the design's part for what the person sees
+    ## S1: <the state, as the person would say it>
+    Screen: <the screen it is a state of>
+    Shows: connection.pending, A12, T2, renew / 2   what settled before it shows: states, answers with a criterion, open facts, criteria
+    Mockup: connecting.html
+    Enters by: <what the person did, or what happened>
+    Says: "<the words on the screen, as written there>"            one line a sentence that matters
+    Announced: polite | assertive | no: <why nothing needs saying>
+    Focus: <where the keyboard is once the state is entered>
+    Leaves by: Try again -> S2; Close -> S1 | nothing: <why this is an end>
+    Never empty: <why what can grow is never shown with nothing in it>      (on one state of a screen, if so)
+
+    ## O1: <a decision of taste or of what the person is offered>
+    Says: ...   Options: <one> | <another>   Recommended: ...   If left: ...   Harm: high | medium | low
+    Decided: <the choice> (the user, DATE: "their words")
+
+    ## Not shown        `- A14, renewal-payment.lost: <why no state of this slice shows it>`
+    ## Goes back        `- design | answers | research | requirements | slice: <what the screens found that is theirs>`
+
+A slice with nothing for a person to see: the file is one line, `No screen: <why>`.
+A user who says to skip the stage: one line, `Skipped at the user's word, DATE: "their words"`.
+
+Usage:
+    python3 -I screens.py next SLICE [HOW-MANY]   what no state shows yet (sixty at a time), and what does not hold as written
+    python3 -I screens.py draw SLICE     refuse what does not hold; else write NNN_screened.md beside it
+    python3 -I screens.py state SLICE    none | written N of M | drawn, N waiting, N back | stale
+
+A page is read as written, and at `draw` opened in the VM's own browser, 360 across, and measured as
+drawn: what falls off the screen, text under the contrast it needs, text cut, a control too small to
+press. Where the eye is when a message appears, and whether it looks right, nothing here checks: the
+user sees the pages themselves (`show.py` beside this file).
+
+No model, no cost.
+"""
+import html.parser
+import importlib.util
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+_spec = importlib.util.spec_from_file_location("design", pathlib.Path(__file__).resolve().parent.parent / "designing" / "design.py")
+design = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(design)
+openfacts, answers, questions = design.openfacts, design.answers, design.questions
+
+KINDS = ("colour", "type", "space", "radius", "shadow", "motion")
+USES = {"body": 4.5, "large": 3.0, "non-text": 3.0}
+FIELDS = ("Screen", "Shows", "Mockup", "Enters by", "Says", "Announced", "Focus", "Leaves by", "Never empty",
+          "Options", "Recommended", "If left", "Harm", "Decided")
+FIELD = re.compile(r"(" + "|".join(sorted(FIELDS, key=len, reverse=True)) + r")\s*:\s*(.*)$")
+BACK = ("design", "answers", "research", "requirements", "slice")
+STAMP = "<!-- drawn from: %s; waiting: %d; back: %d -->"
+NO_SCREEN = re.compile(r"^no screen\s*:\s*\S", re.I | re.M)
+NARROW, MANY = 360, 20
+HEX = re.compile(r"#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b")
+# A colour given by name or by function is one no token declares.
+LOOSE = re.compile(r"\b(?:rgba?|hsla?)\([^)]*\)|(?<![-\w])(?:background(?:-color)?|color|border(?:-[a-z]+)*|outline(?:-color)?|fill|stroke)\s*:[^;}]*?"
+                   r"\b(white|black|red|green|blue|gr[ae]y|yellow|orange|purple|pink|silver|navy|teal|maroon)\b", re.I)
+CONTROLS = ("input", "select", "textarea")
+UNLABELLED = ("hidden", "submit", "button", "reset", "image")
+
+
+def kind_of(token):
+    return "colour" if token.lower().startswith("color") else token.lower().split("-")[0]
+
+
+def system(planning):
+    """The project's design system as written: its lines above the first heading, its tokens, pairs and other sections; None with no file."""
+    path = pathlib.Path(planning) / "design-system.md"
+    if not path.is_file():
+        return None
+    text = path.read_text(encoding="utf-8")
+    head, sections, current = {}, {}, None
+    for line in text.splitlines():
+        if line.startswith("## "):
+            current = sections.setdefault(line[3:].strip().lower(), [])
+        elif current is not None:
+            if line.strip():
+                current.append(line.strip())
+        elif re.match(r"[A-Z][a-z]+\s*:", line):
+            head[line.partition(":")[0].strip()] = line.partition(":")[2].strip()
+    rows = lambda name: [cells for cells in (questions.cells_of(line) for line in sections.get(name, []) if line.startswith("|"))   # noqa: E731
+                         if cells and not set("".join(cells)) <= set("-: ")][1:]
+    tokens = {cells[0].strip("` "): cells[1].strip("` ") for cells in rows("tokens") if len(cells) >= 2}
+    pairs = [(cells[0].strip("` "), cells[1].strip("` "), cells[2].strip("` ").lower()) for cells in rows("pairs") if len(cells) >= 3]
+    page = path.with_suffix(".html")
+    return {"path": path, "bytes": path.read_bytes() + (page.read_bytes() if page.is_file() else b""), "head": head, "sections": sections, "tokens": tokens, "pairs": pairs}
+
+
+def rgb(value):
+    """(r, g, b) of a colour written #rgb or #rrggbb (a fourth pair, its opacity, is not read); None otherwise."""
+    match = re.fullmatch(r"#([0-9a-fA-F]{3,8})", value.strip())
+    if not match or len(match.group(1)) not in (3, 4, 6, 8):
+        return None
+    digits = match.group(1)
+    if len(digits) in (3, 4):
+        digits = "".join(each * 2 for each in digits)
+    return tuple(int(digits[at:at + 2], 16) for at in (0, 2, 4))
+
+
+def ratio(one_, other):
+    """The contrast of two colours as the accessibility guidelines compute it, 1 to 21."""
+    def light(colour):
+        parts = [each / 255 for each in colour]
+        r, g, b = (each / 12.92 if each <= 0.03928 else ((each + 0.055) / 1.055) ** 2.4 for each in parts)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    high, low = sorted((light(one_), light(other)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def system_problems(found_system):
+    """Every reason the design system does not hold as written, a line each."""
+    if found_system is None:
+        return ["the project has no design system yet (`design-system.md` in the planning folder): it comes before any screen, once, and its direction is the user's to approve"]
+    found, head, tokens = [], found_system["head"], found_system["tokens"]
+    for field in ("Platform", "Direction", "Not"):
+        if not head.get(field):
+            found.append(f"the design system says its `{field}:`")
+    kinds = {kind_of(name) for name in tokens}
+    none = {kind_of(line.lstrip("-* ").partition(":")[0].strip()) for line in found_system["sections"].get("none, deliberately", []) if line.partition(":")[2].strip()}
+    for name in tokens:
+        if kind_of(name) not in KINDS:
+            found.append(f"token '{name}' begins with its kind ({', '.join(KINDS)})")
+    for kind in KINDS:
+        if kind not in kinds and kind not in none:
+            found.append(f"no token of kind {kind}: give one, or say under `## None, deliberately` why the product has none (`- {kind}: <why>`)")
+    for name, value in tokens.items():
+        if kind_of(name) == "colour" and rgb(value) is None:
+            found.append(f"{name} is '{value}': a colour is written #rrggbb, so that its contrast can be computed")
+    if not found_system["pairs"]:
+        found.append("`## Pairs` names every colour of text with the colour it is read on (`| colour-ink | colour-paper | body |`): its contrast is computed from the tokens")
+    for text, on, use in found_system["pairs"]:
+        if text not in tokens or on not in tokens:
+            found.append(f"the pair {text} on {on} names a token the system does not have")
+        elif use not in USES:
+            found.append(f"the pair {text} on {on} is for one of {', '.join(USES)}; it says '{use}'")
+        elif rgb(tokens[text]) and rgb(tokens[on]) and ratio(rgb(tokens[text]), rgb(tokens[on])) < USES[use]:
+            found.append(f"{text} on {on} is {ratio(rgb(tokens[text]), rgb(tokens[on])):.2f} to 1, under the {USES[use]:g} to 1 that {use} needs: change a colour, never the need")
+    if len([line for line in found_system["sections"].get("patterns", []) if re.match(r"[-*]\s*\S+.*:\s*\S", line)]) < 3:
+        found.append("`## Patterns` says how the things every screen is made of are made of the tokens (`- button: ...`), three or more, each with its states")
+    shown = found_system["path"].with_suffix(".html")
+    if not shown.is_file():
+        found.append(f"`{shown.name}` beside the system is the page the user approves: the direction applied to this product's own things")
+    else:
+        page = Page(shown.read_text(encoding="utf-8", errors="replace"))
+        lacks = [what for what, there in (("a button", page.buttons), ("a field with its label", page.controls), ("a message of something done (`role=\"status\"`)", "status" in page.roles),
+                                          ("a message of a failure (`role=\"alert\"`)", "alert" in page.roles)) if not there]
+        if lacks:
+            found.append(f"`{shown.name}`, the page the user approves, shows no {', no '.join(lacks)}: what they have not seen they have not approved, "
+                         "and every screen is made of these. Add them, show the page again, and ask")
+    if not head.get("Approved"):
+        found.append("the direction is the user's: show it to them (the page beside the system, opened in their own browser), ask once, and record "
+                     '`Approved: <what> (the user, YYYY-MM-DD: "their words")`')
+    elif not openfacts.BY_THE_USER.search(head["Approved"]):
+        found.append('Approved ends with who said it, when and in which words: (the user, YYYY-MM-DD: "their words")')
+    return found
+
+
+class Page(html.parser.HTMLParser):
+    """A page of HTML as written: what a reader of the markup can tell of it."""
+    VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+
+    def __init__(self, text):
+        super().__init__(convert_charrefs=True)
+        self.lang = self.viewport = self.title = False
+        self.headings, self.styles, self.words, self.outside, self.unnamed, self.pictures, self.disabled, self.order, self.dressed = [], [], [], [], [], [], [], [], []
+        self.controls, self.labels_for, self.live, self.growing = [], set(), [], []
+        self.first, self.header, self.buttons, self.roles = None, None, 0, set()
+        self._stack, self._skip = [], 0
+        self.feed(text)
+        self.close()
+        self.text = " ".join(" ".join(self.words).split())
+
+    def handle_starttag(self, tag, attributes):
+        given = {name: (value or "") for name, value in attributes}
+        entry = {"tag": tag, "given": given, "text": [], "rows": 0}
+        hidden = "hidden" in given or re.search(r"display\s*:\s*none|visibility\s*:\s*hidden", given.get("style", ""))
+        if tag == "html" and given.get("lang"):
+            self.lang = True
+        if tag == "meta" and given.get("name", "").lower() == "viewport":
+            self.viewport = True
+        if re.fullmatch(r"h[1-6]", tag):
+            self.headings.append(int(tag[1]))
+        if given.get("style"):
+            self.styles.append(given["style"])
+        for name in ("src", "href"):
+            if re.match(r"(https?:)?//", given.get(name, "")) and tag in ("script", "link", "img", "iframe", "source", "video", "audio"):
+                self.outside.append(given[name])
+        if tag == "img" and "alt" not in given:
+            self.pictures.append(given.get("src", "an image"))
+        if tag == "label" and given.get("for"):
+            self.labels_for.add(given["for"])
+        if tag in CONTROLS and given.get("type", "").lower() not in UNLABELLED:
+            self.controls.append({"id": given.get("id"), "named": bool(given.get("aria-label") or given.get("aria-labelledby") or given.get("title")),
+                                  "wrapped": any(each["tag"] == "label" for each in self._stack), "what": given.get("name") or given.get("id") or tag})
+        if ("onclick" in given or given.get("role") in ("button", "link")) and tag not in ("button", "a", "input", "select", "textarea", "summary"):
+            self.dressed.append(tag)
+        if "disabled" in given:
+            self.disabled.append(given.get("id") or given.get("name") or tag)
+        if given.get("tabindex", "").lstrip("-").isdigit() and int(given["tabindex"]) > 0:
+            self.order.append(given["tabindex"])
+        if given.get("role") in ("status", "alert", "log") or given.get("aria-live") in ("polite", "assertive"):
+            entry["live"] = {"hidden": bool(hidden), "text": entry["text"]}
+            self.live.append(entry["live"])
+        if tag == "table" or "data-many" in given:
+            entry["grows"] = True
+        for each in self._stack:
+            if each.get("grows") and (tag == "tr" and any(inner["tag"] == "tbody" for inner in self._stack) or "data-row" in given
+                                      or (tag == "li" and each is self._stack[-1])):
+                each["rows"] += 1
+                break
+        for name in ("aria-label", "alt", "placeholder", "value", "title"):
+            if given.get(name) and tag != "meta":
+                self.words.append(given[name])
+        if tag in ("script", "style"):
+            self._skip += 1
+        if tag not in self.VOID:
+            self._stack.append(entry)
+        elif tag == "input" and given.get("type", "").lower() in ("submit", "button", "reset") and not (given.get("value") or given.get("aria-label")):
+            self.unnamed.append("a button")
+
+    def handle_endtag(self, tag):
+        while self._stack:
+            entry = self._stack.pop()
+            if entry["tag"] in ("script", "style"):
+                self._skip -= 1
+            said = " ".join(" ".join(entry["text"]).split())
+            if entry["tag"] in ("button", "a") and not (said or entry["given"].get("aria-label") or entry["given"].get("aria-labelledby") or entry["given"].get("title")):
+                self.unnamed.append("a link" if entry["tag"] == "a" else "a button")
+            if entry["tag"] == "title" and said:
+                self.title = True
+            if entry["tag"] == "h1" and self.first is None:
+                self.first = said
+            if entry["tag"] == "header" and self.header is None:
+                self.header = said
+            if entry["tag"] == "button" or (entry["tag"] == "a" and "button" in entry["given"].get("class", "")):
+                self.buttons += 1
+            if entry["given"].get("role"):
+                self.roles.add(entry["given"]["role"])
+            if entry.get("grows"):
+                self.growing.append(entry["rows"])
+            if entry["tag"] == tag:
+                break
+
+    def handle_data(self, data):
+        if self._stack and self._stack[-1]["tag"] == "style":
+            self.styles.append(data)
+        if self._skip or not data.strip():
+            return
+        self.words.append(data)
+        for entry in self._stack:
+            entry["text"].append(data)
+
+
+def plain(text):
+    return " ".join(text.replace("’", "'").replace("“", '"').replace("”", '"').split())
+
+
+def page_problems(page, colours):
+    """Every reason a page does not hold as written; `colours` the values of the system's colour tokens, in lower case."""
+    found = []
+    style = "\n".join(page.styles)
+    if not page.lang:
+        found.append("`<html lang=...>` says which language it is in: a screen reader reads it in the wrong voice otherwise")
+    if not page.viewport:
+        found.append("no `<meta name=\"viewport\" ...>`: on a phone the page is drawn as a desk's and shrunk")
+    if not page.title:
+        found.append("no `<title>`: it is what a person hears first and sees on the tab")
+    if page.headings.count(1) != 1:
+        found.append(f"{page.headings.count(1)} first headings (`<h1>`): a page has one, saying where the person is")
+    for before, after in zip(page.headings, page.headings[1:]):
+        if after > before + 1:
+            found.append(f"a heading of level {after} follows one of level {before}: no level is passed over")
+            break
+    for control in page.controls:
+        if not (control["named"] or control["wrapped"] or (control["id"] and control["id"] in page.labels_for)):
+            found.append(f"'{control['what']}' has no label: a `<label for=...>` in words, never a placeholder alone")
+    for each in dict.fromkeys(page.unnamed):
+        found.append(f"{each} has no words: a picture alone says nothing to someone who cannot see it (`aria-label`, or words)")
+    for each in page.pictures:
+        found.append(f"'{each}' has no `alt`: what it shows in words, or `alt=\"\"` when it is decoration")
+    for each in page.disabled:
+        found.append(f"'{each}' is `disabled`: the keyboard cannot reach it and nothing says why. `aria-disabled=\"true\"`, with the reason in words beside it")
+    for each in dict.fromkeys(page.dressed):
+        found.append(f"a `<{each}>` is made to act as a button or a link: the keyboard never reaches it. What can be pressed is a `<button>`; what leads somewhere is an `<a href>`")
+    if page.order:
+        found.append(f"`tabindex=\"{page.order[0]}\"`: the keyboard follows the order of the page; a number above 0 breaks it")
+    if re.search(r"outline\s*:\s*(none|0)\b", style) and not re.search(r":focus(-visible)?[^{]*\{[^}]*(outline|box-shadow|border)[^}]*\}", style.replace("outline: none", "").replace("outline:none", "")):
+        found.append("`outline: none` with nothing in its place: where the keyboard is must be seen (`:focus-visible` with an outline of the system's)")
+    for each in page.outside[:1]:
+        found.append(f"it loads {each[:60]}: a page of the plan stands alone, fonts and styles inside it, and nothing is fetched")
+    wide = [int(each) for each in re.findall(r"(?<![-\w])(?:min-)?width\s*:\s*(\d+)px", re.sub(r"@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}", "", style)) if int(each) > NARROW]
+    if wide:
+        found.append(f"a width of {wide[0]}px is fixed: at {NARROW}px across it falls off the screen. A most (`max-width`), or a share of the space")
+    used = {each.lower() for each in HEX.findall(style)}
+    full = {("#" + "".join(digit * 2 for digit in each[1:])) if len(each) in (4, 5) else each for each in used}
+    stray = sorted(each for each in full if each[:7] not in colours)
+    if stray:
+        found.append(f"{', '.join(stray[:4])} {'is' if len(stray) == 1 else 'are'} no colour of the design system: a page uses its tokens, or the system gains one, with its pair")
+    loose = LOOSE.search(style)
+    if loose:
+        found.append(f"'{loose.group(0)[:40]}': a colour is a token of the design system, written as its value (#rrggbb), never a name or a formula")
+    return found
+
+
+# Run inside the page once it is drawn 360 across; what it finds is handed to the page around it, which the browser prints.
+MEASURE = r"""(function () {
+  var out = [], W = window.innerWidth;
+  function name(e) { return (e.tagName || "").toLowerCase() + (e.id ? "#" + e.id : "") + " '" + (e.textContent || e.value || "").trim().slice(0, 30) + "'"; }
+  function rgb(s) { var m = s.match(/[\d.]+/g) || []; return m.map(Number); }
+  function lum(c) { var p = c.slice(0, 3).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2]; }
+  function back(e) { for (; e; e = e.parentElement) { var c = rgb(getComputedStyle(e).backgroundColor); if (c.length < 4 || c[3] > 0.99) return c; } return [255, 255, 255]; }
+  function scrolls(e) { for (e = e.parentElement; e; e = e.parentElement) { var o = getComputedStyle(e).overflowX; if (o === "auto" || o === "scroll") return true; } return false; }
+  var all = document.body.querySelectorAll("*");
+  for (var i = 0; i < all.length; i++) {
+    var e = all[i], s = getComputedStyle(e), r = e.getBoundingClientRect();
+    if (s.display === "none" || s.visibility === "hidden" || !r.width) continue;
+    if (r.right > W + 1 && !scrolls(e)) out.push("off|" + name(e) + "|" + Math.round(r.right));
+    var own = Array.prototype.some.call(e.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); });
+    if (own) {
+      var f = rgb(s.color), b = back(e), hi = Math.max(lum(f), lum(b)), lo = Math.min(lum(f), lum(b)), ratio = (hi + 0.05) / (lo + 0.05);
+      var size = parseFloat(s.fontSize), large = size >= 24 || (size >= 18.66 && parseInt(s.fontWeight, 10) >= 700);
+      if (ratio < (large ? 3 : 4.5) || parseFloat(s.opacity) < 1) out.push("contrast|" + name(e) + "|" + ratio.toFixed(2) + (parseFloat(s.opacity) < 1 ? " dimmed to " + s.opacity : ""));
+      if (e.scrollWidth > e.clientWidth + 1 && (s.overflowX === "hidden" || s.textOverflow === "ellipsis")) out.push("cut|" + name(e) + "|");
+    }
+  }
+  var can = document.body.querySelectorAll("button, a[href], input:not([type=hidden]), select, textarea, [tabindex]");
+  for (var j = 0; j < can.length; j++) {
+    var c = can[j], cs = getComputedStyle(c), cr = c.getBoundingClientRect();
+    if (cs.display === "none" || !cr.width) continue;
+    if (c.tagName !== "A" && (cr.height < 24 || cr.width < 24)) out.push("small|" + name(c) + "|" + Math.round(cr.width) + "x" + Math.round(cr.height));
+  }
+  parent.postMessage("KD-MEASURED " + W + "|" + out.join("\n") + "\nKD-END", "*");
+})();
+"""
+WRAP = ('<!doctype html><html><body style="margin:0"><iframe src="%s" style="width:360px;height:800px;border:0"></iframe>'
+        '<script>addEventListener("message",function(e){var p=document.createElement("pre");p.textContent=e.data;document.body.appendChild(p);});</script></body></html>')
+BROWSERS = ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+# Without what it recommends: in the VM's image those extras name versions no source gives, and the whole install fails (met 2026-11-28).
+INSTALL = "sudo apt-get update && sudo apt-get install -y --no-install-recommends chromium"
+MEASURED = {"off": "at 360 across {what} runs to {detail}: it falls off the screen, with nothing to scroll it by. A most (`max-width`), or a box of its own that scrolls",
+            "contrast": "{what} is {detail} to 1 as drawn: text needs 4.5 (3 when large). Dimming a thing dims its words too",
+            "cut": "{what} is cut where it does not fit: it wraps, or the box scrolls",
+            "small": "{what} is {detail} as drawn: under 24 by 24, too small to press"}
+
+
+def browser():
+    """The browser pages are opened with: a command, None where there is none, or "none" where the user of this script says to open nothing."""
+    named = os.environ.get("KD_BROWSER", "")
+    if named:
+        return named
+    return next((found for found in (shutil.which(each) or (each if os.path.isfile(each) else None) for each in BROWSERS) if found), None)
+
+
+def opened(path, command):
+    """What a page shows once drawn 360 across: [(kind, what, detail)], or, when the browser did not open it, its last words."""
+    text = path.read_text(encoding="utf-8", errors="replace")
+    script = "<script>" + MEASURE + "</script>"
+    inner = text.replace("</body>", script + "</body>") if "</body>" in text else text + script
+    with tempfile.TemporaryDirectory() as folder:
+        folder = pathlib.Path(folder)
+        (folder / "page.html").write_text(inner, encoding="utf-8")
+        (folder / "around.html").write_text(WRAP % "page.html", encoding="utf-8")
+        try:
+            said = subprocess.run([command, "--headless", "--disable-gpu", "--no-sandbox", "--virtual-time-budget=3000", "--window-size=800,900",
+                                   f"--user-data-dir={folder / 'profile'}", "--dump-dom", (folder / "around.html").as_uri()],
+                                  capture_output=True, text=True, timeout=90, errors="replace")
+        except (OSError, subprocess.SubprocessError) as error:
+            return f"{type(error).__name__}: {error}"[:200]
+    found = re.search(r"KD-MEASURED \d+\|([\s\S]*?)\n?KD-END", said.stdout)
+    if not found:
+        # Its own last words, so that whoever reads the refusal can tell a browser that cannot start from a page that cannot be read.
+        last = [line.strip() for line in said.stderr.splitlines() if line.strip()]
+        return (last[-1] if last else f"it ended with {said.returncode} and said nothing")[:200]
+    return [tuple((line.split("|") + ["", ""])[:3]) for line in found.group(1).replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").splitlines() if line.strip()]
+
+
+def find(folder):
+    """The slice's screens, where its pages are and where its drawing goes, each a path or None."""
+    folder = pathlib.Path(folder).resolve()
+    written = sorted(folder.glob("[0-9]*_screens.md"))
+    if not written:
+        return None, None, None
+    return written[-1], written[-1].with_suffix(""), written[-1].with_name(written[-1].name.replace("_screens.md", "_screened.md"))
+
+
+def read(text):
+    """(the blocks as written: [{name, letter, title, line, fields}], the other sections, the parts named)."""
+    blocks, sections, current, last, section, parts = [], {}, None, None, None, []
+    for number, line in enumerate(text.splitlines(), 1):
+        head = re.match(r"## ([SO])(\d+)\s*:?\s*(.*)$", line)
+        if head:
+            current = {"name": head.group(1) + head.group(2), "letter": head.group(1), "title": head.group(3).strip(), "line": number, "fields": {}}
+            blocks.append(current)
+            last, section = None, None
+        elif line.startswith("## "):
+            current, last, section = None, None, sections.setdefault(line[3:].strip().lower(), [])
+        elif line.startswith("#"):
+            current, last, section = None, None, None
+        elif section is not None:
+            if line.strip():
+                section.append(line.strip())
+        elif current is None:
+            if re.match(r"Part\s*:", line):
+                parts += re.findall(r"\bC\d+\b", line)
+        else:
+            field = FIELD.match(line)
+            if field:
+                last = current["fields"].setdefault(field.group(1), [])
+                last.append(field.group(2).strip())
+            elif line.strip() and last is not None and line[:1] in " \t":
+                last[-1] = (last[-1] + " " + line.strip()).strip()
+    return blocks, sections, parts
+
+
+one = design.one
+
+
+def load(folder):
+    folder = pathlib.Path(folder).resolve()
+    base = design.load(folder)
+    document, pages, screened = find(folder)
+    blocks, sections, parts = read(document.read_text(encoding="utf-8")) if document else ([], {}, [])
+    found_system = system(folder.parent)
+    files = sorted(pages.glob("*.html"), key=lambda path: path.name.encode()) if pages and pages.is_dir() else []
+    drawn = [path for path in (base["designed"], document) if path is not None and path.is_file()]
+    mark = questions.cksum(b"".join(path.read_bytes() for path in drawn) + (found_system["bytes"] if found_system else b"") + b"".join(path.read_bytes() for path in files))
+    return {**base, "design": base["blocks"], "document": document, "pages": pages, "screened": screened, "blocks": blocks, "sections": sections,
+            "parts": parts, "system": found_system, "files": {path.name: path for path in files}, "mark": str(mark)}
+
+
+def wanted(read_):
+    """{id: what it is} for what may reach a person: the slice's criteria, the states research found, every answer that carries a criterion, every open fact."""
+    everything = design.wanted({**read_, "blocks": read_["design"]})
+    criteria = {answer["name"] for answer in read_["facts"]["answers"] if answer["fields"].get("Criterion")}
+    return {name: what for name, what in everything.items()
+            if what == "a criterion of the slice" or what.startswith(("a state of ", "an open fact")) or name in criteria}
+
+
+def shown(read_):
+    """({id: the states that show it}, {id: why none does})."""
+    given, none = {}, {}
+    for block in read_["blocks"]:
+        if block["letter"] == "S":
+            for name in design.named(one(block, "Shows")):
+                given.setdefault(name, []).append(block["name"])
+    for line in read_["sections"].get("not shown", []):
+        names, colon, why = line.lstrip("-* ").partition(":")
+        for name in design.named(names) if colon else []:
+            none[name] = why.strip()
+    return given, none
+
+
+def waiting(read_):
+    return [block for block in read_["blocks"] if block["letter"] == "O" and not one(block, "Decided")]
+
+
+def back(read_):
+    return [line.lstrip("-* ") for line in read_["sections"].get("goes back", []) if not re.match(r"[-* ]*(none|nothing)\b", line, re.I)]
+
+
+def sentences(block):
+    return [plain(each) for line in block["fields"].get("Says", []) for each in re.findall(r'"([^"]+)"', plain(line))]
+
+
+def problems(read_, command=None):
+    """(every reason the screens cannot be drawn from, a line each; what no state shows: {id: what it is}); with a browser's command, each page is opened too."""
+    found = [f"design system: {each}" for each in system_problems(read_["system"])]
+    colours = {value.lower()[:7] for name, value in (read_["system"]["tokens"] if read_["system"] else {}).items() if kind_of(name) == "colour"}
+    colours |= {"#" + "".join(digit * 2 for digit in each[1:]) for each in colours if len(each) == 4}
+    states = [block for block in read_["blocks"] if block["letter"] == "S"]
+    names = {block["name"] for block in read_["blocks"]}
+    tactical = {block["name"]: one(block, "Side").lower() for block in read_["design"] if block["letter"] == "C"}
+    if read_["design"] and not read_["parts"]:
+        found.append("`Part: C7` names the design's part for what the person sees: the screens are what it shows, and ask nothing it cannot read")
+    for part in read_["parts"]:
+        if part not in tactical:
+            found.append(f"`Part:` names {part}, and the design has no such part")
+        elif not tactical[part].startswith("tactical"):
+            found.append(f"`Part:` names {part}, a {tactical[part]} part: what the person sees is a tactical one, which reads the others and decides nothing")
+    seen, pages, by_screen, said_by = set(), {}, {}, {}
+    for block in read_["blocks"]:
+        name = block["name"]
+        say = lambda words: found.append(f"{name} (line {block['line']}): {words}")   # noqa: E731
+        if name in seen:
+            say("this name is used twice")
+        seen.add(name)
+        if block["letter"] == "O":
+            for field in ("Says", "Options", "Recommended", "If left", "Harm"):
+                if not one(block, field):
+                    say(f"a decision for the owner says its `{field}`")
+            if one(block, "Options") and len([each for each in one(block, "Options").split("|") if each.strip()]) < 2:
+                say("a decision for the owner has at least two options, separated by `|`: with one, it is chosen and drawn")
+            if one(block, "Harm") and one(block, "Harm").lower().split()[0].strip(".,:;") not in answers.HARMS:
+                say(f"Harm is one of {', '.join(answers.HARMS)}")
+            if one(block, "Decided") and not openfacts.BY_THE_USER.search(one(block, "Decided")):
+                say('Decided ends with who said it, when and in which words: (the user, YYYY-MM-DD: "their words")')
+            continue
+        for field in ("Screen", "Shows", "Mockup", "Enters by", "Says", "Announced", "Focus", "Leaves by"):
+            if not one(block, field):
+                say(f"a state says its `{field}`")
+        words = sentences(block)
+        if one(block, "Says") and not words:
+            say('`Says:` gives the words on the screen in quotes, as they are written there')
+        announced = one(block, "Announced").lower()
+        if announced and not re.match(r"(polite|assertive)\b|no\s*:\s*\S", announced):
+            say("Announced is `polite` (said when the person pauses), `assertive` (said at once: a failure, a loss) or `no: <why nothing needs saying>`")
+        leaves = one(block, "Leaves by")
+        if leaves and not re.match(r"nothing\s*:\s*\S", leaves, re.I):
+            to = re.findall(r"\bS\d+\b", leaves)
+            if not to:
+                say("`Leaves by` names each way out and the state it leads to (`Try again -> S2`), or `nothing: <why this is an end>`: a state with no way out "
+                    "is where a person is left")
+            for each in to:
+                if each not in names:
+                    say(f"it leads to {each}, and there is no such state")
+        mockup = one(block, "Mockup").strip("` ")
+        if mockup and mockup not in read_["files"]:
+            say(f"its page '{mockup}' is not in {read_['pages'].name if read_['pages'] else 'the pages folder'}/: every state is drawn, a page of HTML each")
+        elif mockup:
+            if mockup in pages:
+                say(f"its page is {pages[mockup]}'s too: a state that looks the same is the same state; one that differs has its own page")
+            pages[mockup] = name
+            page = Page(read_["files"][mockup].read_text(encoding="utf-8", errors="replace"))
+            text = plain(page.text)
+            for each in page_problems(page, colours):
+                say(f"{mockup}: {each}")
+            if command:
+                measured = opened(read_["files"][mockup], command)
+                if isinstance(measured, str):
+                    say(f"{mockup}: the browser ({command}) did not open it ({measured}): say so, with those words; it is not drawn unopened")
+                    measured = []
+                for kind, what, detail in dict.fromkeys(measured):
+                    if kind in MEASURED:
+                        say(f"{mockup}: " + MEASURED[kind].format(what=what, detail=detail))
+            for each in words:
+                if each not in text:
+                    say(f"\"{each[:50]}\" is not on its page {mockup}: the words are written once, and the page and this agree")
+            if re.match(r"(polite|assertive)\b", announced):
+                heard = [live for live in page.live if not live["hidden"] and any(each in plain(" ".join(live["text"])) for each in words)]
+                if not heard:
+                    say(f"{mockup}: announced, and no words of its `Says:` are in a region that is announced (`role=\"status\"` or `role=\"alert\"`) and shown: "
+                        "what changes without the page loading is said aloud where it is seen")
+            by_screen.setdefault(one(block, "Screen").lower(), []).append((block, page))
+        key = (one(block, "Screen").lower(), tuple(sorted(words)))
+        if words and key in said_by and sorted(design.named(one(block, "Shows"))) != sorted(design.named(one(said_by[key], "Shows"))):
+            say(f"it says exactly what {said_by[key]['name']} says and shows something else: the person cannot tell the two apart. Each cause has its own words")
+        said_by.setdefault(key, block)
+    # What will be said aloud is said by a region that is already on the page it is said from: one added with its words is often not heard.
+    announced = {block["name"]: one(block, "Screen").lower() for block in states if re.match(r"(polite|assertive)\b", one(block, "Announced"), re.I)}
+    for screen, these in by_screen.items():
+        for block, page in these:
+            to = [name for name in re.findall(r"\bS\d+\b", one(block, "Leaves by")) if announced.get(name) == screen and name != block["name"]]
+            if to and not [live for live in page.live if not live["hidden"]]:
+                found.append(f"{block['name']} (line {block['line']}): it leads to {', '.join(dict.fromkeys(to))}, announced on this same screen, and its page has no region to say it "
+                             "in: the region is there before its words, empty (`<p role=\"status\"></p>`), where the message will appear")
+    for screen, these in by_screen.items():
+        for what, of in (("first heading (`<h1>`)", lambda page: page.first), ("`<header>`", lambda page: page.header)):
+            said = {}
+            for block, page in these:
+                said.setdefault(" ".join((of(page) or "").split()), []).append(block["name"])
+            if len(said) > 1:
+                most = max(said, key=lambda words: len(said[words]))
+                others = [name for words, names in said.items() if words != most for name in names]
+                found.append(f"the screen '{screen}' has not one {what} on all its pages ({', '.join(others[:6])} differ from the rest): a state is the whole screen as it is "
+                             "then, its frame the same and only what changed changed. A state that is another place is another `Screen:`")
+        grows = [(block, max(page.growing)) for block, page in these if page.growing]
+        if grows and max(rows for _block, rows in grows) < MANY:
+            found.append(f"the screen '{screen}' shows what can grow (a table, a list) and no page of it has {MANY} rows or more: draw it full, where it breaks")
+        if grows and min(rows for _block, rows in grows) > 0 and not any(one(block, "Never empty") for block, _page in these):
+            found.append(f"the screen '{screen}' shows what can grow and no state shows it with nothing in it: draw the empty state and what it says, "
+                         "or `Never empty: <why>` on one of its states")
+    needed, (given, none) = wanted(read_), shown(read_)
+    for name in sorted({*given, *none} - set(design.wanted({**read_, "blocks": read_["design"]})) - set(needed)):
+        found.append(f"'{name}' is shown and is nothing the slice has: a criterion (`item / 1`), an answer (`A12`), an open test (`T2`), a state (`thing.state`)")
+    for name, why in none.items():
+        if name in needed and not why:
+            found.append(f"{name} is under `## Not shown` with no reason")
+    left = {name: what for name, what in needed.items() if name not in given and name not in none}
+    if left:
+        found.append(f"{len(left)} things a person is shown have no state ({', '.join(list(left)[:8])}): `next` lists them")
+    if not states:
+        found.append("no state is written (`## S1: ...`): a slice with nothing for a person to see says so in one line, `No screen: <why>`")
+    for line in back(read_):
+        if line.partition(":")[0].strip().lower() not in BACK or not line.partition(":")[2].strip():
+            found.append(f"`## Goes back` names the stage whose it is ({', '.join(BACK)}), then what: '{line[:60]}'")
+    return found, left
+
+
+def drawing(read_, command=None):
+    """The text of NNN_screened.md and the line said of it."""
+    needed, (given, none) = wanted(read_), shown(read_)
+    states = [block for block in read_["blocks"] if block["letter"] == "S"]
+    lines = ["# Screened", "", STAMP % (read_["mark"], len(waiting(read_)), len(back(read_))), "",
+             "Drawn by script from the screens, their pages, the design and the design system. Nothing here is written by hand: change the screens and draw again.", ""]
+    screens = list(dict.fromkeys(one(block, "Screen") for block in states))
+    for screen in screens:
+        lines += [f"## {screen}", ""]
+        for block in states:
+            if one(block, "Screen") != screen:
+                continue
+            said = "; ".join(f'"{each}"' for each in sentences(block))
+            lines += [f"### {block['name']}: {block['title']}", f"Page: {read_['pages'].name}/{one(block, 'Mockup').strip('` ')}", "",
+                      f"- **{block['name']} / shown**: Given {one(block, 'Enters by')}, then the screen says {said}.",
+                      f"- **{block['name']} / heard**: " + (f"it is announced ({one(block, 'Announced').split()[0]}) without the page loading again."
+                                                           if re.match(r"(polite|assertive)\b", one(block, "Announced"), re.I) else f"nothing is announced: {one(block, 'Announced').partition(':')[2].strip()}"),
+                      f"- **{block['name']} / focus**: the keyboard is on {one(block, 'Focus')}",
+                      f"- **{block['name']} / out**: {one(block, 'Leaves by')}",
+                      f"- Shows: {', '.join(design.named(one(block, 'Shows')))}", ""]
+    lines += ["## For the owner, by harm", ""]
+    rank = lambda block: answers.HARMS.index(one(block, "Harm").lower().split()[0].strip(".,:;")) if one(block, "Harm") else 2   # noqa: E731
+    for block in sorted(waiting(read_), key=rank):
+        lines += [f"### {block['name']}: {block['title']} ({one(block, 'Harm')})", one(block, "Says"), "",
+                  *[f"- {each.strip()}" for each in one(block, "Options").split("|") if each.strip()], "",
+                  f"Recommended: {one(block, 'Recommended')}", f"If left: {one(block, 'If left')}", ""]
+    lines += [] if waiting(read_) else ["Nothing.", ""]
+    lines += ["## Decided by the owner", ""]
+    lines += [f"- {block['name']}: {block['title']}: {one(block, 'Decided')}" for block in read_["blocks"] if block["letter"] == "O" and one(block, "Decided")] or ["Nothing."]
+    lines += ["", "## Shown by no state of this slice", ""]
+    lines += [f"- {name}: {why}" for name, why in none.items()] or ["Nothing."]
+    lines += ["", "## Goes back", ""]
+    lines += [f"- {line}" for line in back(read_)] or ["Nothing."]
+    lines += ["", "## Not checked here", "",
+              ("Each page was opened 360 across and measured as drawn (what falls off, contrast, text cut, controls too small). Not checked: the ring where the "
+               "keyboard is, where the eye is when a message appears, how it looks: the user's to see, and the review's after the build." if command else
+               "The pages were read as written and NOT OPENED: what falls off a narrow screen, contrast as drawn and what is cut are unchecked, with everything "
+               "only an eye can judge.")]
+    said = (f"{len(states)} states on {len(screens)} screens, {len(read_['files'])} pages; {len([name for name in needed if name in given])} things a person is shown "
+            f"have their state, {len([name for name in needed if name in none])} have none in this slice; {len(waiting(read_))} decisions wait for the owner; "
+            f"{len(back(read_))} go back to an earlier stage")
+    return "\n".join(lines) + "\n", said
+
+
+def state(folder):
+    read_ = load(folder)
+    if read_["document"] is None:
+        return "none"
+    text = read_["screened"].read_text(encoding="utf-8") if read_["screened"].is_file() else ""
+    match = re.search(r"<!-- drawn from: " + read_["mark"] + r"; waiting: (\d+); back: (\d+) -->", text)
+    if match:
+        return f"drawn, {match.group(1)} waiting, {match.group(2)} back"
+    if text:
+        return "stale: the design, the design system, the screens or a page changed after it was drawn"
+    needed, (given, none) = wanted(read_), shown(read_)
+    return f"written {len([name for name in needed if name in given or name in none])} of {len(needed)}"
+
+
+def keep(read_, text, said, out):
+    try:
+        read_["screened"].write_text(text, encoding="utf-8", newline="\n")
+    except OSError as error:
+        print(f"drawn, and not written ({read_['screened']}: {error.strerror}): {said}. Say so; do not write it by hand.", file=out)
+        return 0
+    print(f"drawn: {read_['screened']}: {said}", file=out)
+    return 0
+
+
+def main(arguments, out=sys.stdout):
+    if len(arguments) < 2 or arguments[0] not in ("next", "draw", "state"):
+        print(__doc__, file=out)
+        return 2
+    command, folder = arguments[0], arguments[1]
+    if command == "state":
+        print(state(folder), file=out)
+        return 0
+    read_ = load(folder)
+    if read_["designed"] is None or not read_["designed"].is_file():
+        print("no design drawn in the slice's folder: the screens show what the design gives them, and it comes first", file=out)
+        return 1
+    text = read_["document"].read_text(encoding="utf-8") if read_["document"] else ""
+    quiet = bool(text) and not read_["blocks"] and (answers.SKIPPED.search(text) or NO_SCREEN.search(text))
+    if command == "next":
+        needed = wanted(read_)
+        found, left = problems(read_) if read_["document"] and not quiet else ([f"design system: {each}" for each in system_problems(read_["system"])], needed)
+        print(f"{len(needed) - len(left)} of {len(needed)} things a person is shown have their state; {len(left)} are left. Each is named in a state's "
+              "`Shows:`, or under `## Not shown` with why:", file=out)
+        many = int(arguments[2]) if len(arguments) > 2 else 60
+        for name, what in list(left.items())[:many]:
+            print(f"- {name}: {what[:160]}", file=out)
+        if len(left) > many:
+            print(f"and {len(left) - many} more: give these their state, or their line under `## Not shown` (several to a line where one reason holds: "
+                  "`- A20-A24, A31: <why>`), then ask again.", file=out)
+        candidates = [f"{block['name']} ({block['title']})" for block in read_["design"] if block["letter"] == "C" and one(block, "Side").lower().startswith("tactical")]
+        if not read_["parts"]:
+            print("\nThe design's tactical parts, one of which is what the person sees (`Part: C7`): " + (", ".join(candidates) or "none: the design was skipped"), file=out)
+        if read_["system"]:
+            print(f"\nThe design system has {len(read_['system']['tokens'])} tokens and {len(read_['system']['pairs'])} pairs: a page uses these and no other colour.", file=out)
+        if found:
+            print("\nNot holding as written:\n" + "\n".join(found), file=out)
+        return 0
+    if read_["document"] is None:
+        print("no screens yet: write NNN_screens.md in the slice's folder, NNN the next number there, and its pages in the folder NNN_screens/", file=out)
+        return 1
+    if quiet:
+        why = "skipped at the user's word" if answers.SKIPPED.search(text) else "no screen"
+        drawn = "\n".join(["# Screened", "", STAMP % (read_["mark"], 0, 0), "", text.strip(), "",
+                           f"None of the {len(wanted(read_))} things a person is shown has a state: what they see is left to whoever builds it." if why != "no screen"
+                           else "Nothing of this slice is seen by a person.", ""])
+        return keep(read_, drawn, f"{why}: no state is drawn", out)
+    command = browser()
+    if command is None:
+        print(f"no browser in this VM, and the pages are opened before they are drawn. Install it (it takes a minute or two), then draw again: {INSTALL}", file=out)
+        return 1
+    command = None if command == "none" else command
+    found, _left = problems(read_, command)
+    if found:
+        print("\n".join(found), file=out)
+        return 1
+    drawn, said = drawing(read_, command)
+    return keep(read_, drawn, said + ("; every page opened 360 across and measured" if command else "; NO PAGE OPENED"), out)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

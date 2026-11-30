@@ -1,0 +1,407 @@
+"""Readiness's script: the stages read together, what goes back and to whom, what is refused of the readiness as written, the drawing and its mark. No model."""
+import importlib.util
+import io
+import pathlib
+import sys
+import unittest
+from unittest import mock
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))   # found beside this file under -I
+import readiness  # noqa: E402
+
+_spec = importlib.util.spec_from_file_location("stack_fixture", pathlib.Path(__file__).resolve().parent.parent / "stack" / "test_stack.py")
+fixture = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(fixture)
+
+# The stack of the fixture with where the code is kept decided, and the scanner its checks name installed by the install command.
+STACK = (fixture.STACK.replace("Harm: medium\n", fixture.LEFT)
+         .replace("- install: uv sync --frozen", "- install: uv sync --frozen && sh tools/fetch-gitleaks.sh 8.21.2"))
+PAGE = {"slice-001/pages/payright.txt": "URL: https://docs.payright.example/payments\nTo take a payment, send POST /v1/payments\n"
+                                        "Sending the same reference again within 24 hours returns the first payment.\n"}
+READY = """# Readiness: slice 1
+
+## P1
+Nearest: none: no document names a language, and the requirements state no limit.
+Holds: yes: nothing earlier speaks of it.
+
+## P2
+Nearest: none: no criterion gives a wait its number.
+Holds: yes: nothing earlier speaks of it.
+
+## P3
+Nearest: none: no earlier document speaks of how packages are installed.
+Holds: yes: nothing earlier speaks of it.
+
+## P4
+Nearest: A1 "Every payment request carries a reference of the product's own"
+Nearest: B1 "a request that can be repeated without taking money twice"
+Holds: yes: the reference is sent by the product's own code, and the runtime's client repeats nothing by itself.
+
+## P5
+Nearest: C3 "Shows a renewal and its payment as they stand"
+Holds: yes: a page is made from the renewal as read, and keeps nothing of its own.
+
+## Check needs
+- ruff 0.8.0: locked: a development dependency in the lockfile, which the install command installs.
+- gitleaks 8.21.2: install: "sh tools/fetch-gitleaks.sh 8.21.2"
+"""
+LIMITS = "# Requirements\n\n- [ ] **renew-and-pay**: A subscriber renews.\n\n## Limits that apply\n- The office reads Python and nothing else.\n- No cost in money each month.\n\n## Not yet confirmed\nNothing.\n"
+
+
+class Slice(fixture.Slice):
+    def setUp(self):
+        super().setUp()
+        self.lay(PAGE)
+        # The fixture lays the questions' drawing by hand, with no mark: here it is taken as drawn, but where a test says otherwise.
+        self.asked = mock.patch.object(readiness.questions, "state", return_value="drawn")
+        self.asked.start()
+        self.addCleanup(mock.patch.stopall)
+        self.stack(STACK)
+
+    def stack(self, text):
+        code, said = fixture.Slice.go(self, "draw", text)
+        assert code == 0, said
+
+    def hold(self, command="draw", text=READY):
+        if text is not None:
+            self.lay({"slice-001/013_readiness.md": text})
+        said = io.StringIO()
+        code = readiness.main([command, str(self.folder)], said)
+        return code, said.getvalue()
+
+    def refused(self, text, *words):
+        code, said = self.hold("draw", text)
+        self.assertEqual(code, 1, said)
+        for each in words:
+            self.assertIn(each, said)
+
+    def changed(self, old, new, text=READY):
+        assert old in text, old
+        return text.replace(old, new)
+
+    def drawn(self):
+        return (self.folder / "013_ready.md").read_text(encoding="utf-8")
+
+
+class Stages(Slice):
+    def test_a_stage_not_drawn_as_its_documents_stand_comes_first(self):
+        mock.patch.stopall()
+        for command in ("next", "draw"):
+            code, said = self.hold(command)
+            self.assertEqual(code, 1)
+            self.assertIn("The plan is not read as a whole while a stage is not drawn as its documents stand", said)
+            self.assertIn("- questions: stale: a document of the slice or kept.md changed after the questions were drawn", said)
+        self.assertFalse((self.folder / "013_ready.md").exists())
+
+    def test_a_stage_with_something_going_back_or_waiting_comes_first(self):
+        self.stack(STACK + "\n## Goes back\n- design: D1 does not say which clock a wait is read on.\n")
+        code, said = self.hold()
+        self.assertEqual(code, 1)
+        self.assertIn("- stack: drawn, 0 waiting, 1 back", said)
+        self.stack(fixture.STACK)
+        self.assertIn("- stack: drawn, 1 waiting, 0 back", self.hold()[1])
+
+    def test_a_document_changed_after_its_drawing_comes_first(self):
+        self.lay({"slice-001/010_design.md": (self.folder / "010_design.md").read_text(encoding="utf-8") + "\nChanged.\n"})
+        code, said = self.hold()
+        self.assertEqual(code, 1)
+        self.assertIn("- design: stale", said)
+
+    def test_answers_that_leave_nothing_to_test_need_no_open_facts(self):
+        read_ = readiness.load(self.folder)
+        with mock.patch.object(readiness.openfacts, "state", return_value="none"):
+            self.assertIn(("open facts", "none", False), readiness.stages(read_))
+            read_["facts"] = {**read_["facts"], "answers": [answer for answer in read_["facts"]["answers"] if answer["name"] != "A5"]}
+            self.assertIn(("open facts", "not needed: the answers leave nothing to test and nothing to decide", True), readiness.stages(read_))
+
+
+class Next(Slice):
+    def test_before_anything_is_written_each_pick_is_listed_with_what_it_is_held_against(self):
+        code, said = self.hold("next", None)
+        self.assertEqual(code, 0)
+        for each in ("Every stage is drawn as its documents stand: questions: drawn; answers: drawn; open facts: drawn, 0 waiting; design: drawn, 0 waiting, 0 back",
+                     "0 things do not hold in the plan as it stands", "0 of 5 picks of the stack are held against what was settled before them; 5 are left",
+                     "Every pick is held against the requirements' limits: none is stated", "- P1: Python (runtime, for language)",
+                     "- P4: urllib.request (built-in, for B1). PayRight is reached with the runtime's own client. Gives up: retries and sessions written for us.",
+                     "    B1: Taking and giving back a payment", "    C2: Card payments", "    A3: The secret key: The key is read from where the product runs",
+                     "    C1: Renewal", "    A1: A repeated request: Every payment request carries a reference of the product's own",
+                     "And against the design's decisions, listed again under a pick where one names what the pick is for: D1: Changes to one renewal payment are made one at a time: Each change names", "- P5: http.server and string templates (built-in, for C3)",
+                     "Named by the checks, with no line under `## Check needs`", "ruff 0.8.0, gitleaks 8.21.2",
+                     "    install: uv sync --frozen && sh tools/fetch-gitleaks.sh 8.21.2", "    the VM: Runtime: there already: python3 answers 3.12"):
+            self.assertIn(each, said)
+        # What forces a pick comes first, then the part behind it and what has its home there, then the part that owns the boundary.
+        self.assertLess(said.index("    C2: Card payments"), said.index("    C1: Renewal"))
+
+    def test_the_requirements_limits_are_listed_and_a_pick_may_be_held_against_one(self):
+        self.lay({"002_requirements.md": LIMITS})
+        said = self.hold("next", None)[1]
+        self.assertIn("limit 1: The office reads Python and nothing else.; limit 2: No cost in money each month.", said)
+        code, said = self.hold("draw", self.changed("Nearest: none: no document names a language, and the requirements state no limit.",
+                                                    'Nearest: limit 1 "The office reads Python and nothing else"'))
+        self.assertEqual(code, 0, said)
+        self.refused(self.changed("Nearest: none: no document names a language, and the requirements state no limit.", 'Nearest: limit 3 "The office reads Python"'),
+                     "P1 (line 3): `Nearest:` names limit 3, and the plan has nothing of that name")
+
+    def test_what_is_written_is_counted_and_what_does_not_hold_as_written_is_said(self):
+        code, said = self.hold("next", self.changed("Holds: yes: a page is made from the renewal as read, and keeps nothing of its own.\n", ""))
+        self.assertEqual(code, 0)
+        self.assertIn("5 of 5 picks of the stack are held", said)
+        self.assertIn("Not holding in the readiness as written:\nP5 (line 20): `Holds:` is `yes:", said)
+        self.assertNotIn("Named by the checks", said)
+
+    def test_a_pick_last_said_not_to_hold_is_listed_again_so_that_one_put_right_since_is_held_again(self):
+        # Met in the pilot (the return, every model): with every pick held, `next` listed none, and a pick put right at the stack kept its `no`.
+        said = self.hold("next", self.changed("Holds: yes: the reference is sent by the product's own code, and the runtime's client repeats nothing by itself.",
+                                              "Holds: no: the pick sends each try under a new reference."))[1]
+        self.assertIn("5 of 5 picks of the stack are held", said)
+        self.assertIn("Said not to hold when the readiness was last written: P4. Each is held again from the pick as the stack has it now", said)
+        self.assertIn("- P4: urllib.request (built-in, for B1). PayRight is reached with the runtime's own client. Because: one request and one reply;", said)
+        self.assertIn("    A1: A repeated request:", said)
+        self.assertNotIn("Said not to hold", self.hold("next")[1])
+
+    def test_a_long_list_is_given_a_part_at_a_time(self):
+        said = self.hold("next", None, )[1]
+        self.assertNotIn("more picks", said)
+        said = io.StringIO()
+        readiness.main(["next", str(self.folder), "3"], said)
+        self.assertIn("more picks: hold these, then ask again.", said.getvalue())
+
+    def test_the_tests_pick_is_held_against_the_answers_that_give_a_wait_its_number(self):
+        read_ = readiness.load(self.folder)
+        read_["facts"]["answers"][0]["fields"]["Criterion"] = ["Given a request with no reply, when 30 seconds pass, then it is shown as not yet known."]
+        self.assertEqual(readiness.timed(read_), ["A1"])
+        self.assertEqual(readiness.against(read_, next(block for block in readiness.picks(read_) if block["name"] == "P2")), ["A1"])
+
+    def test_a_tool_the_checks_name_is_wanted_unless_a_pick_is_it(self):
+        self.assertEqual(readiness.tools(readiness.load(self.folder)), {"ruff": "ruff 0.8.0", "gitleaks": "gitleaks 8.21.2"})
+        self.stack(STACK.replace("| the runner's own | uv run python -m unittest |", "| uv 0.5.4 and pytest-timeout 2.4.0 | uv run python -m unittest |"))
+        self.assertEqual(list(readiness.tools(readiness.load(self.folder))), ["ruff", "pytest-timeout", "gitleaks"])
+
+
+class Draw(Slice):
+    def test_a_plan_that_holds_is_drawn_ready_with_its_mark(self):
+        code, said = self.hold()
+        self.assertEqual(code, 0, said)
+        self.assertIn("013_ready.md: ready: 6 stages drawn as they stand, 0 skipped; 6 questions settled by 6 answers; 3 criteria, each with its home and where it is shown; "
+                      "5 picks held against what was settled before, 0 not holding; 2 things the check command needs; 0 go back to an earlier stage", said)
+        drawn = self.drawn()
+        self.assertTrue(drawn.startswith("# Ready\n\n<!-- drawn from: "))
+        self.assertIn("; back: 0 -->", drawn)
+        self.assertIn("| stack | drawn, 0 waiting, 0 back |", drawn)
+        self.assertIn("| renew-and-pay / 1 | C1, C3 | ", drawn)
+        self.assertIn("| A1 | C1 | ", drawn)
+        self.assertIn('| P4: urllib.request | B1 | A1 "Every payment request carries a reference of the product\'s own"; B1 "a request that can be repeated without taking money twice" | yes:', drawn)
+        self.assertIn('- gitleaks 8.21.2: install: "sh tools/fetch-gitleaks.sh 8.21.2"', drawn)
+        self.assertIn("- an open fact, left open: T1 (No reply): a renewal whose request got no reply is shown as not yet known", drawn)
+        self.assertIn("- a pick nothing earlier speaks of: P1: none: no document names a language", drawn)
+        self.assertIn("## Goes back\n\nNothing.\n", drawn)
+        self.assertEqual(readiness.state(self.folder), "drawn, 0 back")
+
+    def test_before_it_is_written_there_is_nothing_to_draw_and_the_state_says_so(self):
+        self.assertEqual(readiness.state(self.folder), "none")
+        code, said = self.hold("draw", None)
+        self.assertEqual(code, 1)
+        self.assertIn("no readiness yet: write NNN_readiness.md", said)
+        self.lay({"slice-001/013_readiness.md": READY.split("## P3")[0]})
+        self.assertEqual(readiness.state(self.folder), "written 2 of 5")
+
+    def test_a_drawing_is_stale_once_a_stage_is_drawn_again_or_the_readiness_changes(self):
+        self.hold()
+        self.lay({"slice-001/013_readiness.md": READY + "\n"})
+        self.assertEqual(readiness.state(self.folder), "stale: a drawing of an earlier stage, or the readiness, changed after it was drawn")
+        self.hold()
+        self.stack(STACK.replace("Gives up: shorter assertions.", "Gives up: shorter assertions, and fixtures."))
+        self.assertTrue(readiness.state(self.folder).startswith("stale"))
+
+    def test_a_drawing_that_cannot_be_written_is_said_and_not_failed(self):
+        with mock.patch.object(pathlib.Path, "write_text", side_effect=OSError(30, "Read-only file system")):
+            said = io.StringIO()
+            code = readiness.main(["draw", str(self.folder)], said)
+        self.assertEqual(code, 1)   # nothing was written yet: there is no readiness to draw
+        self.hold("next")
+        read_ = readiness.load(self.folder)
+        with mock.patch.object(pathlib.Path, "write_text", side_effect=OSError(30, "Read-only file system")):
+            said = io.StringIO()
+            self.assertEqual(readiness.keep(read_, "text", "ready: all of it", said), 0)
+        self.assertIn("drawn, and not written (", said.getvalue())
+        self.assertIn("ready: all of it. Say so; do not write it by hand.", said.getvalue())
+
+    def test_the_usage_is_printed_for_anything_else(self):
+        said = io.StringIO()
+        self.assertEqual(readiness.main(["hold", str(self.folder)], said), 2)
+        self.assertIn("readiness.py next SLICE", said.getvalue())
+        said = io.StringIO()
+        self.assertEqual(readiness.main(["state", str(self.folder)], said), 0)
+        self.assertEqual(said.getvalue(), "none\n")
+
+
+class GoesBack(Slice):
+    """What does not hold in the plan is drawn, not refused: readiness cannot change it, and each goes back to its stage."""
+
+    def not_ready(self, text, *words, back=1):
+        code, said = self.hold("draw", text)
+        self.assertEqual(code, 0, said)
+        self.assertIn("NOT READY", said)
+        drawn = self.drawn()
+        self.assertTrue(drawn.startswith("# Not ready\n"), drawn[:80])
+        self.assertIn(f"; back: {back} -->", drawn)
+        self.assertEqual(readiness.state(self.folder), f"drawn, {back} back")
+        for each in words:
+            self.assertIn(each, drawn)
+        return said
+
+    def test_a_pick_an_earlier_document_settles_differently_goes_back_to_the_stack(self):
+        said = self.not_ready(self.changed("Holds: yes: the reference is sent by the product's own code, and the runtime's client repeats nothing by itself.",
+                                           "Holds: no: the pick sends each try under a new reference, where the answer keeps one reference a renewal."),
+                              "- stack: P4 (urllib.request) does not hold against A1, B1: the pick sends each try under a new reference, where the answer keeps one reference a "
+                              "renewal. Said there: A1 \"Every payment request carries a reference of the product's own\"")
+        self.assertIn("5 picks held against what was settled before, 1 not holding", said)
+        self.assertIn("1 go back to an earlier stage (stack)", said)
+
+    def test_a_package_the_install_rule_cannot_install_goes_back_to_the_stack(self):
+        self.stack(STACK.replace("## O1:", fixture.PACKAGE + "## O1:"))
+        held = READY.replace("## Check needs", "## P6\nNearest: C3 \"Shows a renewal and its payment as they stand\"\nHolds: yes: a receipt is one more page.\n\n## Check needs")
+        self.refused(held, "P6 (line 24): a package says `Installs:`")
+        said = self.hold("next", held)[1]
+        self.assertNotIn("    installs under:", said)   # every pick has its block: nothing is listed again
+        (self.folder / "013_readiness.md").unlink()
+        self.assertIn("    installs under: uv sync --frozen && sh tools/fetch-gitleaks.sh 8.21.2; the rule: yes: its lockfile records a hash", self.hold("next", None)[1])
+        self.not_ready(held.replace("Holds: yes: a receipt is one more page.", "Holds: yes: a receipt is one more page.\nInstalls: no: its page gives a source archive only, "
+                                    "and the install refuses to build from source."),
+                       "- stack: P6 (paperwork) does not install under the install command as written: its page gives a source archive only")
+        code, said = self.hold("draw", held.replace("Holds: yes: a receipt is one more page.", "Holds: yes: a receipt is one more page.\nInstalls: yes: its page lists a built file "
+                                                    "for Linux and for macOS."))
+        self.assertEqual(code, 0, said)
+        self.assertIn("ready: ", said)
+
+    def test_what_the_check_command_needs_and_nothing_installs_goes_back_to_the_stack(self):
+        self.not_ready(self.changed('install: "sh tools/fetch-gitleaks.sh 8.21.2"', "nothing: the install command installs what is locked, and this is no package of the language"),
+                       "- stack: the check command needs gitleaks 8.21.2 and nothing installs it: the install command installs what is locked")
+
+    def test_what_is_installed_in_the_vm_only_is_known_and_does_not_go_back(self):
+        self.stack(STACK.replace("Runtime: there already: python3 answers 3.12", "Runtime: there already: python3 answers 3.12; gitleaks 8.21.2 from its release page"))
+        code, said = self.hold("draw", self.changed('install: "sh tools/fetch-gitleaks.sh 8.21.2"', 'vm: "gitleaks 8.21.2 from its release page"'))
+        self.assertEqual(code, 0, said)
+        self.assertIn("ready: ", said)
+        self.assertIn("- installed in the VM and not by the install command, so CI installs it too: gitleaks 8.21.2", self.drawn())
+
+    def test_a_quotation_that_is_not_on_its_page_goes_back_to_research_with_no_word_of_the_session(self):
+        self.lay({"slice-001/pages/payright.txt": fixture.PAGES["slice-001/pages/payright.txt"]})
+        said = self.hold("next")[1]
+        self.assertIn('1 things do not hold in the plan as it stands', said)
+        self.assertIn('- research: payright.md:4: not on its page: "To take a payment, send POST /v1/payments"', said)
+        self.not_ready(READY, '- research: payright.md:4: not on its page: "To take a payment, send POST /v1/payments"')
+
+    def test_a_fact_with_no_quotation_goes_back_to_research_and_one_shown_by_a_test_does_not(self):
+        research = self.folder / "006_research" / "payright.md"
+        text = research.read_text(encoding="utf-8")
+        research.write_text(text + "\n## Shown by a test\n- F9: The test environment answers a repeat with the first payment. \"status: 200, the first payment\" (test T1)\n", encoding="utf-8", newline="\n")
+        self.assertEqual([each for each in readiness.broken(readiness.load(self.folder)) if each[0] == "research"], [])
+        research.write_text(text.replace("## Open", "- F7: A refund is asked for by the payment's id.\n\n## Open"), encoding="utf-8", newline="\n")
+        self.assertIn(("research", "payright.md:7: F7 has no quote with its page"), readiness.broken(readiness.load(self.folder)))
+
+    def test_words_a_pick_quotes_that_no_page_has_any_more_go_back_to_the_stack(self):
+        # A research fact or a kept page changed after a stage was drawn makes no drawing stale: only here is it met.
+        research = self.folder / "006_research" / "payright.md"
+        research.write_text(research.read_text(encoding="utf-8").replace("Sending the same reference again within 24 hours returns the first payment",
+                                                                         "A reference seen before within 24 hours returns the first payment"), encoding="utf-8", newline="\n")
+        self.lay({"slice-001/pages/payright.txt": "URL: https://docs.payright.example/payments\nTo take a payment, send POST /v1/payments\n"
+                                                  "A reference seen before within 24 hours returns the first payment.\n"})
+        found = readiness.broken(readiness.load(self.folder))
+        self.assertEqual([stage for stage, _text in found], ["stack"], found)
+        self.assertIn('P4 (line 37): "sending the same reference again within 24 hours r" is in no page kept for the slice and no research document', found[0][1])
+
+    def test_what_the_session_found_besides_goes_back_to_the_stage_it_names(self):
+        self.not_ready(READY + "\n## Goes back\n- design: D1 keeps two changes apart and says nothing of a third.\n- none\n",
+                       "## Goes back\n\n- design: D1 keeps two changes apart and says nothing of a third.\n")
+        self.refused(READY + "\n## Goes back\n- the builder: decide it then.\n", "`## Goes back` names the stage whose it is (stack, screens, design, open facts, answers",
+                     "'the builder: decide it then.'")
+
+    def test_what_goes_back_is_drawn_the_latest_stage_first(self):
+        self.lay({"slice-001/pages/payright.txt": fixture.PAGES["slice-001/pages/payright.txt"]})
+        self.not_ready(self.changed('install: "sh tools/fetch-gitleaks.sh 8.21.2"', "nothing: no command of the stack installs it") + "\n## Goes back\n- answers: A2 names no number.\n",
+                       "- stack: the check command needs gitleaks 8.21.2 and nothing installs it: no command of the stack installs it\n- answers: A2 names no number.\n- research: payright.md:4",
+                       back=3)
+
+
+class Refused(Slice):
+    """What does not hold in the readiness as written is refused: it is the session's own to put right."""
+
+    def test_a_block_for_no_pick_of_the_stack_and_a_name_used_twice(self):
+        self.refused(READY.replace("## P5", "## P9"), "P9 (line 20): the stack has no pick of that name (P1, P2, P3, P4, P5)",
+                     "1 picks of the stack are held against nothing yet (P5)")
+        self.refused(READY.replace("## P5", "## P4"), "P4 (line 20): this name is used twice")
+
+    def test_a_pick_with_no_nearest_words(self):
+        self.refused(self.changed('Nearest: C3 "Shows a renewal and its payment as they stand"\n', ""), "P5 (line 20): `Nearest:` gives the earlier words that bind this pick")
+        self.refused(self.changed('Nearest: C3 "Shows a renewal and its payment as they stand"', "Nearest: the design"), "P5 (line 20): `Nearest:` begins with the name of what says the words")
+        self.refused(self.changed("Nearest: none: no criterion gives a wait its number.", "Nearest: none"), "P2 (line 7): `Nearest:` begins with the name")
+
+    def test_nearest_words_that_are_not_the_documents_own(self):
+        self.refused(self.changed('Nearest: C3 "Shows a renewal and its payment as they stand"', "Nearest: C3 shows what the renewal says"),
+                     "P5 (line 20): `Nearest: C3` gives its own words, in quotes")
+        self.refused(self.changed('Nearest: C3 "Shows a renewal and its payment as they stand"', 'Nearest: C3 "Shows whatever the page framework renders"'),
+                     'P5 (line 20): "shows whatever the page framework renders" is not in C3 as written')
+        self.refused(self.changed('Nearest: C3 "Shows a renewal and its payment as they stand"', 'Nearest: A77 "Shows a renewal and its payment as they stand"'),
+                     "P5 (line 20): `Nearest:` names A77, and the plan has nothing of that name")
+
+    def test_words_in_curly_quotes_and_a_criterion_by_its_name_are_found(self):
+        code, said = self.hold("draw", self.changed('Nearest: C3 "Shows a renewal and its payment as they stand"',
+                                                    "Nearest: renew-and-pay / 1 “when she renews it and pays by card”\nNearest: T1 \"a renewal whose request got no reply is shown as not yet known\""))
+        self.assertEqual(code, 0, said)
+
+    def test_a_pick_that_does_not_say_whether_it_holds(self):
+        self.refused(self.changed("Holds: yes: nothing earlier speaks of it.\n\n## P2", "Holds: yes\n\n## P2"), "P1 (line 3): `Holds:` is `yes: <how the pick does what those words say>` or `no:")
+
+    def test_a_tool_of_the_checks_with_no_line_and_a_line_that_does_not_say_how(self):
+        self.refused(self.changed("- ruff 0.8.0: locked: a development dependency in the lockfile, which the install command installs.\n", ""),
+                     "`## Check needs` has no line for ruff 0.8.0")
+        self.refused(self.changed("ruff 0.8.0: locked: a development dependency", "ruff 0.8.0: with uv: a development dependency"),
+                     "`## Check needs`: '- ruff 0.8.0: with uv: a development dependency", "says how it gets onto the machine")
+
+    def test_words_of_the_install_command_or_the_vm_that_are_not_there(self):
+        self.refused(self.changed('install: "sh tools/fetch-gitleaks.sh 8.21.2"', 'install: "brew install gitleaks"'),
+                     "`## Check needs`: gitleaks 8.21.2 is said installed by the install command, and its words in quotes are not there as the stack writes it")
+        self.refused(self.changed('install: "sh tools/fetch-gitleaks.sh 8.21.2"', 'vm: "gitleaks from its release page"'), "is said installed by `## The VM`")
+
+
+class Skipped(Slice):
+    def test_a_skip_at_the_users_word_is_drawn_with_what_the_script_finds_as_known(self):
+        self.lay({"slice-001/pages/payright.txt": fixture.PAGES["slice-001/pages/payright.txt"]})
+        code, said = self.hold("draw", "Skipped at the user's word, 2026-11-29: \"Skip it, build.\"\n")
+        self.assertEqual(code, 0, said)
+        self.assertIn("skipped at the user's word: 0 of 5 picks were held against what was settled before; 1 things do not hold, and are drawn as known and accepted", said)
+        drawn = self.drawn()
+        self.assertIn("; back: 0 -->", drawn)
+        self.assertIn("Skipped at the user's word, 2026-11-29", drawn)
+        self.assertIn("- does not hold, and accepted with the skip: research: payright.md:4: not on its page", drawn)
+        self.assertEqual(readiness.state(self.folder), "drawn, 0 back")
+        self.assertTrue(drawn.startswith("# Skipped at the user's word\n"))
+
+    def test_a_skip_once_something_goes_back_keeps_what_was_held_and_sends_nothing_back(self):
+        held = READY.replace('install: "sh tools/fetch-gitleaks.sh 8.21.2"', "nothing: no command of the stack installs it")
+        self.assertIn("NOT READY", self.hold("draw", held)[1])
+        code, said = self.hold("draw", "Skipped at the user's word, 2026-11-29: \"Build it anyway.\"\n\n" + held)
+        self.assertEqual(code, 0, said)
+        self.assertIn("skipped at the user's word: 5 of 5 picks were held against what was settled before; 1 things do not hold, and are drawn as known and accepted", said)
+        drawn = self.drawn()
+        self.assertIn("; back: 0 -->", drawn)
+        self.assertIn("| P4: urllib.request | B1 |", drawn)
+        self.assertIn("- does not hold, and accepted with the skip: stack: the check command needs gitleaks 8.21.2 and nothing installs it", drawn)
+        self.assertIn("## Goes back\n\nNothing.\n", drawn)
+
+    def test_a_stage_skipped_before_is_named_and_not_read(self):
+        self.lay({"slice-001/012_stack.md": "Skipped at the user's word, 2026-11-29: \"Skip the stack.\"\n"})
+        said = io.StringIO()
+        self.assertEqual(readiness.stack.main(["draw", str(self.folder)], said), 0, said.getvalue())
+        code, said = self.hold("next", None)
+        self.assertIn("Skipped at the user's word, and not read here: stack", said)
+        self.assertIn("0 of 0 picks of the stack are held", said)
+        code, said = self.hold("draw", "# Readiness: slice 1\n\nThe stack was skipped: there is no pick to hold.\n")
+        self.assertEqual(code, 0, said)
+        self.assertIn("ready: 6 stages drawn as they stand, 1 skipped;", said)
+        self.assertIn("- skipped at the user's word: stack", self.drawn())
+
+
+if __name__ == "__main__":
+    unittest.main()

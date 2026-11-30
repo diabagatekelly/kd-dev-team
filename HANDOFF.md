@@ -1,4 +1,4 @@
-# Handoff (2026-11-29, stage 12 tested on its own, put to the owner)
+# Handoff (2026-11-30, planning built and adopted, stages 0 to 14; the build and review phases are next, undecided)
 
 For the session that takes the work on. Read `DECISIONS.md` first:
 it is the record; this page only says where things stand.
@@ -31,7 +31,79 @@ it is the record; this page only says where things stand.
   (`runs/`), and `in/`: `preflight.sh SHA`, `pilot12.sh`,
   `real12.sh NAME PLANNING ARM`, `closing12.sh`, the two starting
   plans.
-- After it: readiness (13) and the planning pull request (14).
+- **Stage 13, readiness,** is on branch
+  `readiness-stage` (from `stack-stage`: #12 was still open), draft
+  pull request #13: `readiness/readiness.py`, the text
+  `steps/13-readiness/eval/readiness-skill.md`, ten cases, and the
+  way back in `startup/stage.sh`. Its README holds the proposal as made and everything that ran.
+- On trial it is loaded with
+  `readiness=steps/13-readiness/eval/readiness-skill.md` (and the
+  stack's, as above); `KD_TRIAL=stack,readiness` moves startup's
+  case to the owner's list; `e2e/run.py --through readiness`.
+- Private, in the audit repository under `13-readiness/`: the key
+  (six known faults in stage 12's six real runs, fixed before any
+  run), and `in/`: `preflight.sh SHA`, `pilot13.sh`,
+  `real13.sh NAME RUN ARM [TURNS]`, `closing13.sh`, `rerun13.sh`; raw runs under `runs/` (hand, pilot, f5, f6).
+- **Decision 65:** the pilot of stage 13 is agreed with its five
+  points. **Stage 13 is tested on its own and put to the owner:**
+  $26.13 of about $60 (a case by hand, the pilot, the closing, what
+  its fixes touched). Sonnet 48 of 50 on its ten cases; every
+  seeded fault caught in every run; on eleven real verdicts the
+  three faults a session must judge caught every time, and every
+  real plan `Not ready` with 3 to 7 things going back. Missed: two
+  real runs of eleven with a false alarm; the one real thing its
+  stage already settles (the design was changed); no real plan
+  taken all the way back to `Ready` (one stopped at a decision of
+  the owner's). **It holds (decision 66),** with those limits on
+  record; its text joins `make_plugin.SKILLS` and its cases
+  `regress.STAGES` with the full set, and until then it is loaded
+  on trial. Its README has each count and what no session has run.
+- **The owner's order changed (2026-11-29):** the build and review
+  phases come before their own tests of planning. A first design
+  page for both, from kad's agreed outline (its V6 to V8) and what
+  its four builds showed, is `design/build-and-review-phases.md`:
+  nine stages, 15 to 23, six things for the owner to decide.
+  **Nothing in it is decided or built.**
+- **Stage 14, the plan given to its owner, holds (decision 68)**,
+  on the same branch and pull request (#13): the script
+  `plan/plan.py`, the command that opens the pull request
+  `plan/open.sh`, the text `steps/14-plan/eval/plan-skill.md`, nine
+  cases, and the stage script's last stage. Its README is the
+  proposal, agreed as decision 67. **Tested on its own:** $10.88 of about $25 (a case by hand, the pilot, a
+  tuning round, its closing). Sonnet 43 of 45 on its nine cases; on
+  six real runs the pull request opened by the command every time
+  with only the plan in it, everything the private key says must be
+  ranked high ranked high, nothing a person would meet ranked low.
+  Not met: 45 of 45; a short list of high harm; a text read in a few
+  minutes. **It holds, with those limits on record (decision 68:
+  "Good enough"); adopted with the full set.** Private, in the audit repository under
+  `14-plan/`: the key, `in/preflight.sh SHA`, `pilot14.sh`,
+  `real14.sh NAME START GITIGNORE ARM`, raw runs under `runs/`
+  (pilot, t1, f5). On trial it is loaded with
+  `plan=steps/14-plan/eval/plan-skill.md` (and the stack's and
+  readiness's); `KD_TRIAL=stack,readiness,plan` moves startup's case
+  to the build; `e2e/run.py --through plan`.
+- **The full set was run once (decision 69): $63.88 of $55 agreed,
+  the bar not met, nothing adopted.** Cases 158 of 168, no miss
+  brought by stages 12 to 14; the four examples were stopped by
+  their cost limits before stage 12. A second round ($12.61,
+  $76.49 in all): one example through the stack, readiness (`Not
+  ready`) and part of the way back; one through the stack; none
+  through stage 14, none drawn `Ready`; the stack's three cases 11
+  of 12; startup's case 21 4 of 5, and the report's last line
+  changed after it (not run). **The three are adopted with that on record
+  (decision 70, 2026-11-30): planning is built, stages 0 to 14.
+  Next: the build and review phases, the six decisions of
+  `design/build-and-review-phases.md` section 7, one at a time.** Private:
+  audit repository `12-to-14-full-set/` (`in/full.sh SHA`,
+  `in/round2.sh SHA`, raw runs `runs/full1`, `runs/r2`).
+- **What the full set is** (the owner, decision 65): it
+  is run once for stages 12, 13 and 14 together. A separate
+  proposal: adopting 12 and 13, startup's cases with both on trial,
+  the screens' case 05, the stack's cases 04, 05 and 09 (their
+  reports changed with readiness's commands), every earlier stage
+  once, the examples through to the end.
+- After it: the owner's list and the planning pull request (14).
 - Research is in two passes (decision 54). While a project is
   planned its VM reads any website and sends to none (decision 52),
   but to a provider's test environment the user allows (decision

@@ -1,0 +1,15 @@
+{
+  "name": "kd-dev-team",
+  "version": "0.1.0",
+  "description": "Plans a product one slice at a time, from the problem to a plan its owner merges: each stage's judgement is the session's, each drawing a script's.",
+  "author": {
+    "name": "Kelly Diabagate"
+  },
+  "repository": "https://github.com/diabagatekelly/kd-dev-team",
+  "keywords": [
+    "planning",
+    "requirements",
+    "design",
+    "readiness"
+  ]
+}

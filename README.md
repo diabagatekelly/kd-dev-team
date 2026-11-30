@@ -11,6 +11,21 @@ It follows `kad-dev-team` (frozen at 0.19.0 in the
 `kad-dev-team-plugin` repository), where the experiments behind this
 design are recorded under `next-plugin/validation/`.
 
+## Install
+
+The plugin is the folder `plugin/`; this repository is its
+marketplace. In Claude Code:
+
+```
+/plugin install kd-dev-team --marketplace diabagatekelly/kd-dev-team
+```
+
+or, from a clone, `claude --plugin-dir plugin`. It plans (stages 0 to
+14); it builds nothing yet. It needs `sh`, `git`, `python3` and, for
+the pull request of a plan, `gh`. `plugin/` is built from the adopted
+texts and scripts by `python3 -I e2e/make_plugin.py --release`, and a
+unit test fails when it is behind them.
+
 ## Start here
 
 1. `DECISIONS.md`: what the owner has decided, what is put off, and
@@ -64,7 +79,7 @@ design, holds (decision 61)**, its limits on record; what it leaves
 open is walked against the running code by the review after a
 build. **Stage 11, the screens, holds too (decision 63)**: the VM
 has a browser of its own for measuring pages, and the user opens
-them by a link. **Next is stage 12, the stack and the repository.**
+them by a link. **Stages 12 (the stack and the repository), 13 (readiness) and 14 (the plan given to its owner) are adopted (decisions 64, 66, 68 and 70)**, after the full set run once for the three together, with what it did not show on record: no example has run stage 14 or been drawn `Ready`. The planning phase is built, stages 0 to 14.
 `HANDOFF.md` says where
 everything is and what is owed.
 
