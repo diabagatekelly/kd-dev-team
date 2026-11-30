@@ -457,7 +457,7 @@ def main(table=False):
           executable=True)
     if table:
         shutil.copy(HERE / "routing-table.md", plugin / "hooks" / "routing-table.md")
-        # On trial, not adopted: the one skill a user types.
+        # The one skill a user types (adopted 2026-11-30, decision 72).
         write(plugin / "skills" / "start" / "SKILL.md", (HERE / "start-skill.md").read_text(encoding="utf-8"))
     # The scripts the report names: without them the command a report gives would not exist.
     (plugin / "startup").mkdir()

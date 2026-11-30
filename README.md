@@ -28,14 +28,19 @@ unit test fails when it is behind them.
 
 ## Using it
 
-There is no skill to invoke. Start a new Claude Code session in the
-project's folder: a script reads the machine, the tracker and the
-planning folder as the session starts, and the session is told which
-stage is next. Then say what you want, in your own words ("I want to
-plan a product", "what's next"); the session says what it found and
-takes the next stage. The first time, that is making the project's
-VM, with the one command it gives. The stages' skills are loaded by
-the session when it reaches them and are not meant to be typed.
+Open a Claude Code session in the project's folder and type
+
+```
+/kd-dev-team:start
+```
+
+It reads the machine, the tracker and the planning folder, says what
+it found and takes the one thing that is next. The first time, that
+is making the project's VM, and it asks before it does. Type it again
+whenever you come back to a project or do not know what is next;
+saying so in your own words ("what's next") does the same. It is the
+only skill meant to be typed: the stages' skills are loaded by the
+session when it reaches them.
 
 ## Start here
 

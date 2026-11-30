@@ -5,14 +5,14 @@
   },
   "metadata": {
     "description": "The marketplace of the kd-dev-team plugin.",
-    "version": "0.1.1"
+    "version": "0.1.2"
   },
   "plugins": [
     {
       "name": "kd-dev-team",
       "source": "./plugin",
       "description": "Plans a product one slice at a time, from the problem to a plan its owner merges.",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "author": {
         "name": "Kelly Diabagate"
       }
