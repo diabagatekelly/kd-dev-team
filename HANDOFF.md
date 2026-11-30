@@ -83,7 +83,16 @@ it is the record; this page only says where things stand.
   `plan=steps/14-plan/eval/plan-skill.md` (and the stack's and
   readiness's); `KD_TRIAL=stack,readiness,plan` moves startup's case
   to the build; `e2e/run.py --through plan`.
-- **The full set waits for stage 14** (the owner, decision 65): it
+- **The full set was run once (decision 69): $63.88 of $55 agreed,
+  the bar not met, nothing adopted.** Cases 158 of 168, no miss
+  brought by stages 12 to 14; the four examples were stopped by
+  their cost limits before stage 12. Owed: the examples carried
+  from their screens through the plan, the stack's cases 04, 05, 09
+  four more times, startup's case 21 with its widened check. Each
+  needs the owner's yes: the agreed cost is passed. Private:
+  audit repository `12-to-14-full-set/` (`in/full.sh SHA`, raw runs
+  `runs/full1`).
+- **What the full set is** (the owner, decision 65): it
   is run once for stages 12, 13 and 14 together. A separate
   proposal: adopting 12 and 13, startup's cases with both on trial,
   the screens' case 05, the stack's cases 04, 05 and 09 (their

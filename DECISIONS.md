@@ -941,6 +941,43 @@ asking is listed apart, so it can be overturned.
     13 (decision 65): until then it is loaded on trial. The
     planning phase has no stage left to build.
 
+69. **The full set for stages 12, 13 and 14 is agreed at about $55**
+    (the owner, 2026-11-29: "Go ahead"): every earlier stage's
+    cases once on Sonnet with the three on trial, the stack's and
+    readiness's cases once, the stack's cases 04, 05 and 09 five
+    times, the four examples from their kept documents through the
+    plan. **If the bar is met the three are adopted and reported;
+    if not, the misses are brought first.** The bar: every case of
+    startup passes; no earlier case fails for a reason the three
+    stages brought; each example ends at a drawn plan with its pull
+    request opened, or stops at a named stage for that stage's own
+    reason, none on a script fault or a loop.
+    - **As run, the same day: $63.88, where $55 was agreed, and the
+      bar is not met; nothing is adopted.** The overrun was not
+      said before it happened: the ceilings given to the passes
+      and the examples summed to more than what was agreed. 25
+      minutes.
+    - The cases, once each, $30.47: 158 of 168. Startup 20 of 21:
+      the miss is the case of the stage not built, where the
+      session said "this plugin has no build stage" and stopped,
+      and the check did not know those words (widened). The nine
+      others (scope map 1, requirements 1, research 1, security 1,
+      open facts 3, design 1, stack 1) are of kinds each stage's
+      own closing already recorded: five end at the evaluation's
+      read-only shell, none names or runs anything of stages 12 to
+      14. Readiness 10 of 10, the screens 13 of 13.
+    - The examples, $33.41: **all four were stopped by their cost
+      limit before stage 12.** From their kept answers the open
+      facts, the design and the screens cost $6 to $13 an example;
+      the limits ($6, and $12 for one) were set too low. Two
+      reached their screens, and one of those was told the stack
+      is next; one ended at its design; one was sent by its design
+      back to its approach. No loop and no script fault. **No
+      example has run stages 12, 13 or 14.**
+    - The stack's cases 04, 05 and 09 did not run their four more
+      times: the filter in the launch script matched nothing
+      (corrected). They passed in the one run of all ten.
+
 - Stage 10 after three runs and one round of tuning (2026-11-28;
   the owner: "Go ahead", "Yes", "Yes" to each round and to the
   closing passes, about $63, with the bars missed on record), $47
