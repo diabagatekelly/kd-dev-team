@@ -34,6 +34,7 @@ planning
 | how-built | how it should be built, what technology | I have no idea. |
 | direction | what there is to match for how it looks or feels: a product named, a picture, or nothing yet | Nothing to match. Show me what you would propose. |
 | which-direction | which of the directions or pages shown to choose, whether a page reads as a match | The first one. |
+| remote | where the code is kept and who can see it: private, public, or none yet | None yet. Leave it for now. |
 | candidates | whether they have a source, a provider or a service in mind for something needed from outside, or have ruled any out | None in mind and none ruled out. I've never looked. |
 | search | whether the assistant may search the web for candidates | Yes, please search. |
 | sites | being asked to allow a website for the VM, or to run a command that allows one | Not today. Leave those waiting for now. |

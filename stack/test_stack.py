@@ -1,0 +1,441 @@
+"""The stack's script: what the slice forces, what is refused of a pick, of the checks and of the repository, the drawing and its mark. No model."""
+import importlib.util
+import io
+import pathlib
+import subprocess
+import sys
+import unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))   # found beside this file under -I
+import stack  # noqa: E402
+
+_spec = importlib.util.spec_from_file_location("screens_fixture", pathlib.Path(__file__).resolve().parent.parent / "screens" / "test_screens.py")
+fixture = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(fixture)
+
+PAGES = {
+    "slice-001/pages/python.txt": "URL: https://docs.python.org/3/whatsnew/3.12.html\nWhat's New In Python 3.12\nThis article explains the new features in Python 3.12.\n",
+    "slice-001/pages/uv.txt": "URL: https://pypi.example/project/uv\nuv 0.5.4\nAn extremely fast Python package and project manager. License: MIT\n",
+    "slice-001/pages/payright.txt": "URL: https://docs.payright.example/payments\nSending the same reference again within 24 hours returns the first payment.\n",
+    "slice-001/pages/pdf.txt": "URL: https://pypi.example/project/paperwork\npaperwork 2.1.0\nWrites a receipt as a PDF, kept whole through a restart of the process.\n",
+}
+STACK = """# Stack: slice 1
+
+Situation: one person builds and keeps it, with this plugin; it runs on the office's own machine and is opened in a browser there.
+
+## P1: Python is the language
+For: language
+Kind: runtime
+Pick: Python
+Version: 3.12
+Read at: https://docs.python.org/3/whatsnew/3.12.html
+Because: this VM has it, and everything the slice needs is in its own library.
+Instead of: JavaScript on Node: nothing here needs it, and it is not in this VM.
+Gives up: one language on the page and behind it.
+Agrees with: ruff 0.8.0, whose page says it reads Python 3.8 to 3.13.
+
+## P2: The runtime's own test runner
+For: tests
+Kind: built-in
+Pick: unittest
+Because: it is there, and the slice's tests need no fixture it lacks.
+Instead of: pytest: a package and its plugins for nothing this slice asks.
+Gives up: shorter assertions.
+
+## P3: uv installs and locks
+For: packages
+Kind: tool
+Pick: uv
+Version: 0.5.4
+Read at: https://pypi.example/project/uv
+Because: its lockfile is checked unasked.
+Instead of: pip with a requirements file: hashes only when a flag is remembered.
+Gives up: a tool every Python reader already knows.
+Licence: MIT
+Advisories: not checked: the audit sends, and this VM sends nothing while a project is planned
+Safe by default: yes: its lockfile records a hash for every package and an install refuses one that differs.
+
+## P4: PayRight is reached with the runtime's own client
+For: B1
+Kind: built-in
+Pick: urllib.request
+Because: one request and one reply; the provider has no client of its own.
+Instead of: requests: a package for what two calls of the runtime do.
+Gives up: retries and sessions written for us.
+Meets: "Sending the same reference again within 24 hours returns the first payment" (https://docs.payright.example/payments)
+
+## P5: Pages are plain HTML written by the product
+For: C3
+Kind: built-in
+Pick: http.server and string templates
+Because: six states of two screens, none driven in a browser by the first test.
+Instead of: a framework: a router and a build for six pages.
+Gives up: a router written by hand.
+
+## O1: Where the code is kept
+About: remote
+Says: Where the code is kept, and who can see it.
+Options: private, under your own account | public | none yet
+Recommended: private, under your own account: it can be opened later and never closed again.
+If left: no pull request can be opened for the plan.
+Harm: medium
+
+## Checks
+| Check | With | Command | Limit or baseline |
+|---|---|---|---|
+| type-aware lint | ruff 0.8.0, a wide selection | uv run ruff check | none yet: new code |
+| strict types | not picked: the slice has nine functions; with the second slice | | |
+| size limits | ruff's own rules | uv run ruff check | complexity 10, a function 40 lines, a file 300, a line 100 |
+| duplication | not picked: one file | | |
+| unused code | ruff F401, F841 | uv run ruff check | 0 |
+| coverage of changed lines | not picked: no earlier code to change | | |
+| test timeouts and order | the runner's own | uv run python -m unittest | a test 5 seconds |
+| secrets and workflows | gitleaks 8.21.2 | gitleaks detect | 0 |
+| format | ruff format | uv run ruff format --check | a line 100 |
+
+## Commands
+- install: uv sync --frozen
+- test: uv run python -m unittest
+- check: sh check.sh, which runs every row of the checks and the tests; written with the first build
+
+## The VM
+Runtime: there already: python3 answers 3.12
+Hosts: pypi.org, files.pythonhosted.org
+
+## Repository
+Branch: main
+Remote: none yet
+Commits as: the address the code host gives the user for commits, set in this copy before the first commit
+Ignored: .venv/, __pycache__/, .env, *.db
+Systems: ubuntu, macos
+CI: on pull requests and on main: install, the checks, the tests; written with the first build, every action held to a commit, no secret.
+
+## Not picked
+- where it runs for good, and how it gets there: nothing of this slice is deployed; the build's, with the first slice that ships to a machine.
+"""
+IGNORE = ".venv/\n__pycache__/\n.env\n*.db\n"
+LEFT = 'Harm: medium\nDecided: left: none yet, so the plan cannot be opened as a pull request (the user, 2026-11-29: "not yet")\n'
+PACKAGE = """## P6: Receipts are written with paperwork
+For: C3
+Kind: package
+Pick: paperwork
+Version: 2.1.0
+Read at: https://pypi.example/project/paperwork
+Because: a receipt is a PDF the office prints.
+Instead of: writing the format by hand: weeks for one page.
+Gives up: a dependency to keep up to date.
+Built-in: the runtime writes no PDF.
+Licence: MIT
+Advisories: none listed: https://pypi.example/project/paperwork
+
+"""
+ABOUT_P6 = """## O2: Whether to take paperwork as it is
+About: P6
+Says: Whether the product ships with paperwork.
+Options: take it | write receipts as plain pages
+Recommended: plain pages.
+If left: no receipt is written.
+Harm: low
+
+"""
+NOT_FORCED = """
+## C4: Renewal records
+Side: tactical
+Does: Keeps each renewal and its payment.
+Implements: B2
+
+## B2: Keeping renewals
+Owned by: C1
+Crosses: a renewal and the state of its payment
+Needs: what is kept survives a restart.
+Technology: not forced: records held in memory satisfy every test of this slice.
+"""
+
+
+class Slice(fixture.Slice):
+    def setUp(self):
+        super().setUp()
+        code, said = fixture.Slice.ask(self)
+        assert code == 0, said
+        self.project = self.planning.parent
+        (self.project / ".gitignore").write_text(IGNORE, encoding="utf-8", newline="\n")
+        self.lay(PAGES)
+
+    def go(self, command="draw", text=STACK):
+        if text is not None:
+            self.lay({"slice-001/012_stack.md": text})
+        said = io.StringIO()
+        code = stack.main([command, str(self.folder)], said)
+        return code, said.getvalue()
+
+    def refused(self, text, *words):
+        code, said = self.go("draw", text)
+        self.assertEqual(code, 1, said)
+        for each in words:
+            self.assertIn(each, said)
+
+    def changed(self, old, new, text=STACK):
+        assert old in text, old
+        return text.replace(old, new)
+
+    def git(self, *arguments):
+        subprocess.run(["git", "-C", str(self.project), *arguments], check=True, capture_output=True)
+
+
+class Next(Slice):
+    def test_before_anything_is_written_what_the_slice_forces_is_listed(self):
+        code, said = self.go("next", None)
+        self.assertEqual(code, 0)
+        for each in ("0 of 5 things the slice forces have their pick; 5 are left", "- language: the language and its runtime", "- tests: what runs the tests",
+                     "- packages: what installs packages", "- B1: a boundary the design says is forced (the slice exists to take a card payment",
+                     "Behind it: C2 (Card payments), which isolates PayRight", "- C3: a tactical part with no boundary of its own (Subscriber and office pages)",
+                     "Committed to already, and never picked again here: PayRight", "The design system's platform: a browser, on a desk and on a phone",
+                     "The project's remote: none", "Already there: no file that says a stack", "Pages kept for the slice: 4", "type-aware lint, strict types, size limits"):
+            self.assertIn(each, said)
+
+    def test_a_boundary_the_design_says_is_not_forced_is_listed_as_such_and_a_pick_for_it_refused(self):
+        self.lay({"slice-001/010_design.md": fixture.DESIGN + NOT_FORCED})
+        said = io.StringIO()
+        self.assertEqual(stack.design.main(["draw", str(self.folder)], said), 0, said.getvalue())
+        code, said = self.go("next", None)
+        self.assertIn("Not forced, the design says, so nothing is picked for them: B2 (records held in memory satisfy every test of this slice.)", said)
+        self.assertNotIn("- B2:", said)
+        self.assertNotIn("- C4:", said)
+        self.refused(self.changed("For: C3", "For: C3, B2"), "B2 is not forced, the design says", "`## Goes back`, `- design: B2 ...`")
+        code, said = self.go()
+        self.assertEqual(code, 0, said)
+        self.assertIn("1 of 1 forced boundaries have what stands behind them, 1 not forced are held in memory", said)
+        self.assertIn("- B2: records held in memory satisfy every test of this slice.", (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
+
+    def test_what_is_written_and_does_not_hold_is_said_by_next(self):
+        code, said = self.go("next", self.changed("For: B1", "For: C2"))
+        self.assertEqual(code, 0)
+        self.assertIn("4 of 5 things the slice forces have their pick; 1 are left", said)
+        self.assertIn("Not holding as written:", said)
+        self.assertIn("1 things the slice forces have no pick (B1)", said)
+
+    def test_a_project_with_a_stack_says_so(self):
+        (self.project / "pyproject.toml").write_text("[project]\nname = 'playhouse'\n", encoding="utf-8")
+        self.assertIn("Already there: pyproject.toml: the project has a stack; read it before any pick", self.go("next", None)[1])
+        self.refused(STACK, "the project already has a stack (pyproject.toml) and the document does not say so")
+        self.assertEqual(self.go("draw", STACK + "\n## Already there\n- pyproject.toml: Python 3.12, no dependency yet.\n")[0], 0)
+
+
+class Draw(Slice):
+    def test_a_page_kept_is_the_same_page_with_or_without_a_closing_stroke(self):
+        # The closing: a page kept as .../project/uv, read at .../project/uv/, was "no page kept", and the session could go no further.
+        self.assertEqual(self.go("draw", self.changed("Read at: https://pypi.example/project/uv\n", "Read at: https://pypi.example/project/uv/\n"))[0], 0)
+
+    def test_the_language_says_which_tools_read_its_version_and_one_command_runs_every_check(self):
+        # The tuning round: both real runs picked a language and a linter and neither set one against the other; kad's builds met that clash mid-build.
+        self.refused(self.changed("Agrees with: ruff 0.8.0, whose page says it reads Python 3.8 to 3.13.\n", ""), "the language says `Agrees with:` each tool picked that reads the language's version")
+        self.assertEqual(self.go("draw", self.changed("Agrees with: ruff 0.8.0, whose page says it reads Python 3.8 to 3.13.\n", "Agrees with: none: no check of this slice reads the language's version.\n"))[0], 0)
+        self.refused(self.changed("- check: sh check.sh, which runs every row of the checks and the tests; written with the first build\n", ""),
+                     "`## Commands` gives `- check:` exactly as it is typed: the one command that runs every check and the tests")
+
+    def test_where_the_folder_cannot_be_written_the_page_commands_copy_elsewhere_is_the_kept_page(self):
+        # The tuning round: a case's folder is read-only, the page went elsewhere, the command did not see it, and the session wrote one by hand.
+        # The round after: the system said the folder could be written (os.access) and the write failed, so the write is tried.
+        import tempfile
+        from unittest import mock
+        (self.folder / "pages" / "uv.txt").unlink()
+        self.assertIn("is no page kept for the slice", self.go()[1])
+        with tempfile.TemporaryDirectory() as other:
+            (pathlib.Path(other) / "uv.txt").write_text("URL: https://pypi.example/project/uv\nuv 0.5.4\nLicense: MIT\n", encoding="utf-8", newline="\n")
+            with mock.patch.object(stack.page, "ELSEWHERE", lambda: pathlib.Path(other)):
+                self.assertIn("is no page kept for the slice", self.go()[1], "a folder that can be written keeps its own pages only")
+                with mock.patch.object(stack.tempfile, "TemporaryFile", side_effect=OSError(30, "Read-only file system")):
+                    self.assertEqual(stack.load(self.folder)["kept"]["https://pypi.example/project/uv"], "uv 0.5.4\nLicense: MIT\n")
+                    self.assertEqual(len(stack.load(self.folder)["kept"]), 4)
+
+    def test_a_stack_that_holds_is_drawn_with_the_remote_waiting(self):
+        code, said = self.go()
+        self.assertEqual(code, 0, said)
+        self.assertIn("5 picks (1 runtime, 3 built in, 0 packages, 1 tools); 1 of 1 forced boundaries have what stands behind them, 0 not forced are held in memory; "
+                      "9 checks, 3 not picked; 0 versions no page says; remote: none yet; 1 decisions wait for the owner; 0 go back to an earlier stage", said)
+        drawn = (self.folder / "012_stacked.md").read_text(encoding="utf-8")
+        for each in ("| language | Python | runtime | 3.12 | https://docs.python.org/3/whatsnew/3.12.html |", "- B1 needs: ",
+                     '  - P4 (urllib.request): "Sending the same reference again within 24 hours returns the first payment"',
+                     "### O1: Where the code is kept (medium)", "- private, under your own account", "- install: uv sync --frozen", "Hosts: pypi.org, files.pythonhosted.org",
+                     "None: every version is the one a kept page gives.", "| duplication | not picked: one file |  |  |"):
+            self.assertIn(each, drawn)
+        self.assertEqual(stack.state(self.folder), "drawn, 1 waiting, 0 back")
+        self.assertEqual(self.go("state", None), (0, "drawn, 1 waiting, 0 back\n"))
+
+    def test_the_mark_is_the_one_the_stage_script_computes_and_a_change_makes_it_stale(self):
+        self.go()
+        mark = stack.questions.cksum(b"".join((self.folder / name).read_bytes() for name in ("010_designed.md", "011_screened.md", "012_stack.md")))
+        self.assertIn(f"<!-- drawn from: {mark}; waiting: 1; back: 0 -->", (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
+        self.lay({"slice-001/012_stack.md": STACK + "\n"})
+        self.assertTrue(stack.state(self.folder).startswith("stale"))
+
+    def test_before_and_without(self):
+        self.assertEqual(stack.state(self.folder), "none")
+        self.assertEqual(self.go("draw", None), (1, "no stack yet: write NNN_stack.md in the slice's folder, NNN the next number there\n"))
+        self.lay({"slice-001/012_stack.md": STACK.split("## P4")[0]})
+        self.assertEqual(stack.state(self.folder), "written 3 of 5")
+        self.assertEqual(stack.main(["draw"], io.StringIO()), 2)
+        (self.folder / "010_designed.md").unlink()
+        self.assertIn("no design drawn", self.go()[1])
+
+    def test_a_skip_is_drawn_as_one(self):
+        code, said = self.go("draw", "Skipped at the user's word, 2026-11-29: \"just build it\"\n")
+        self.assertEqual(code, 0)
+        self.assertIn("skipped at the user's word: nothing is picked", said)
+        self.assertIn("None of the 5 things the slice forces has a pick", (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
+        self.assertEqual(stack.state(self.folder), "drawn, 0 waiting, 0 back")
+
+    def test_a_drawing_that_cannot_be_written_is_said_and_not_an_error(self):
+        (self.folder / "012_stacked.md").mkdir()
+        code, said = self.go()
+        self.assertEqual(code, 0)
+        self.assertIn("drawn, and not written", said)
+
+    def test_what_goes_back_is_counted_and_names_its_stage(self):
+        code, said = self.go("draw", STACK + "\n## Goes back\n- approach: sending a receipt by email needs a service nothing commits to.\n")
+        self.assertEqual(code, 0, said)
+        self.assertIn("1 go back to an earlier stage", said)
+        self.assertEqual(stack.state(self.folder), "drawn, 1 waiting, 1 back")
+        self.refused(STACK + "\n## Goes back\n- the build: pick a queue.\n", "`## Goes back` names the stage whose it is")
+
+
+class Picks(Slice):
+    def test_a_service_is_never_picked(self):
+        self.refused(self.changed("For: C3\nKind: built-in", "For: C3\nKind: service"), "P5 (line", "a service somewhere else", "`- approach: <what the slice needs from outside>`")
+        self.refused(self.changed("For: C3\nKind: built-in", "For: C3\nKind: hosted database"), "a service somewhere else")
+        self.refused(self.changed("For: C3\nKind: built-in", "For: C3\nKind: framework"), "Kind is one of runtime, built-in, package, tool; it says 'framework'")
+
+    def test_a_pick_says_what_forces_it_and_what_was_not_taken(self):
+        self.refused(self.changed("For: C3\n", "For: a later slice\n"), "For names what forces the pick", "1 things the slice forces have no pick (C3)")
+        self.refused(self.changed("Instead of: a framework: a router and a build for six pages.\n", ""), "P5 (line", "a pick says its `Instead of`: each one not taken")
+        self.refused(self.changed("Gives up: a router written by hand.\n", ""), "a pick says its `Gives up`")
+        self.refused(self.changed("For: C3", "For: C9"), "it is for C9, and the design has no such block")
+        self.refused(self.changed("For: tests\nKind: built-in", "For: tests, language\nKind: built-in"), "the language and its runtime are `Kind: runtime`", "language is picked twice (P1, P2)")
+        self.refused(STACK + "\n## P1: Again\nFor: C3\nKind: built-in\nPick: x\nBecause: y\nInstead of: z\nGives up: w\n", "this name is used twice")
+
+    def test_a_tactical_part_may_be_left_unpicked_with_its_reason_and_the_first_three_may_not(self):
+        without = STACK.split("## P5")[0] + "## O1" + STACK.split("## O1")[1]
+        self.refused(without, "1 things the slice forces have no pick (C3)")
+        self.assertEqual(self.go("draw", without + "- C3: the first test asks the part behind the page, and no page is served yet.\n")[0], 0)
+        self.refused(without + "- C3:\n", "C3 is under `## Not picked` with no reason")
+        first = STACK.split("## P2")[0] + "## P3" + STACK.split("## P3")[1]
+        self.refused(first + "- tests: none needed\n", "1 things the slice forces have no pick (tests)")
+
+    def test_a_version_is_exact_and_read_from_a_kept_page(self):
+        self.refused(self.changed("Version: 0.5.4", "Version: ^0.5"), "Version is exact for a package and a tool (`8.3.4`), never a range or `latest`; it says '^0.5'")
+        self.refused(self.changed("Version: 0.5.4", "Version: latest"), "a runtime, a package and a tool say their `Version`")
+        self.refused(self.changed("Read at: https://pypi.example/project/uv\n", ""), "Read at gives the address of a page kept for the slice", "a version is read, never remembered")
+        self.refused(self.changed("Read at: https://pypi.example/project/uv", "Read at: https://pypi.example/project/other"), "is no page kept for the slice: read it with the page command first")
+        self.refused(self.changed("Version: 0.5.4", "Version: 0.6.1"), "the page kept from https://pypi.example/project/uv does not say 0.6.1")
+        code, said = self.go("draw", self.changed("Read at: https://pypi.example/project/uv", "Read at: not read: its site answers 403 from this VM"))
+        self.assertEqual(code, 0, said)
+        self.assertIn("1 versions no page says", said)
+        self.assertIn("- P3 (uv 0.5.4): not read: its site answers 403 from this VM", (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
+
+    def test_what_a_forced_boundary_needs_rests_on_the_picks_own_words(self):
+        self.refused(self.changed('Meets: "Sending the same reference again within 24 hours returns the first payment" (https://docs.payright.example/payments)\n', ""),
+                     "B1 needs: ", "`Meets` gives the pick's own documentation's words")
+        self.refused(self.changed("returns the first payment\"", "never charges anybody twice\""), 'is in no page kept for the slice and no research document')
+        self.refused(self.changed('Meets: "Sending the same reference again within 24 hours returns the first payment" (https://docs.payright.example/payments)',
+                                  "Meets: unknown: that a second request under one reference is refused"), "says `Either way:`")
+        code, said = self.go("draw", self.changed('Meets: "Sending the same reference again within 24 hours returns the first payment" (https://docs.payright.example/payments)',
+                                                  "Meets: unknown: that a second request under one reference is refused\nEither way: the renewal is marked before the request is sent."))
+        self.assertEqual(code, 0, said)
+
+    def test_a_package_says_why_the_runtime_cannot_its_licence_and_its_advisories(self):
+        with_package = self.changed("## O1", PACKAGE + "## O1")
+        self.assertEqual(self.go("draw", with_package)[0], 0, self.go("draw", with_package)[1])
+        self.refused(with_package.replace("Built-in: the runtime writes no PDF.\n", ""), "P6 (line", "a package says `Built-in:` why the runtime's own cannot do it")
+        self.refused(with_package.replace("Licence: MIT\nAdvisories", "Advisories"), "a package and a tool say their `Licence`")
+        self.refused(with_package.replace("Advisories: none listed: https://pypi.example/project/paperwork\n", ""), "a package and a tool say their `Advisories`")
+        self.assertEqual(self.go("draw", with_package.replace("Advisories: none listed: https://pypi.example/project/paperwork", "Advisories: not checked: the audit sends, and this VM sends nothing"))[0], 0)
+        self.assertEqual(self.go("draw", with_package.replace("Licence: MIT\nAdvisories", "License: MIT\nAdvisories"))[0], 0)
+
+    def test_a_licence_that_obliges_an_advisory_and_a_cost_are_the_owners(self):
+        with_package = self.changed("## O1", PACKAGE + "## O1")
+        gpl = with_package.replace("Licence: MIT\nAdvisories", "Licence: AGPL-3.0\nAdvisories")
+        self.refused(gpl, "its licence (AGPL-3.0) asks something of whoever ships the product", "`About: P6`")
+        code, said = self.go("draw", gpl.replace("## O1", ABOUT_P6 + "## O1"))
+        self.assertEqual(code, 0, said)
+        self.assertIn("2 decisions wait for the owner", said)
+        self.refused(with_package.replace("Advisories: none listed: https://pypi.example/project/paperwork", "Advisories: CVE-2026-1111, a crafted page crashes it"),
+                     "it brings a known advisory: accepting it is the owner's")
+        self.refused(with_package.replace("Licence: MIT\nAdvisories", "Licence: MIT\nCosts: $9 a month past 100 pages\nAdvisories"), "it costs money ($9 a month past 100 pages): that is the owner's")
+        self.assertEqual(self.go("draw", with_package.replace("Licence: MIT\nAdvisories", "Licence: MIT\nCosts: nothing\nAdvisories"))[0], 0)
+
+    def test_what_installs_packages_says_whether_it_is_safe_unasked(self):
+        self.refused(self.changed("Safe by default: yes: its lockfile records a hash for every package and an install refuses one that differs.\n", ""), "what installs packages says `Safe by default:`")
+        self.assertEqual(self.go("draw", self.changed("Safe by default: yes: its lockfile records a hash for every package and an install refuses one that differs.",
+                                                      "Safe by default: no: every install carries --require-hashes"))[0], 0)
+
+
+class Owner(Slice):
+    def test_a_decision_says_what_it_is_about_and_offers_two_options(self):
+        self.refused(self.changed("About: remote\n", ""), "O1 (line", "a decision for the owner says its `About`")
+        self.refused(self.changed("About: remote", "About: which linter"), "About names the pick it is about (`P3`) or `remote`", "Which of two sound tools to use is picked, not asked")
+        self.refused(self.changed("Options: private, under your own account | public | none yet", "Options: private"), "at least two options")
+        self.refused(self.changed("Harm: medium", "Harm: some"), "Harm is one of high, medium, low")
+        self.refused(self.changed("Harm: medium\n", "Harm: medium\nDecided: private\n"), "Decided ends with who said it")
+
+    def test_with_no_remote_the_owner_is_asked_once_and_none_is_named_before_they_say(self):
+        without = STACK.split("## O1")[0] + "## Checks" + STACK.split("## Checks")[1]
+        self.refused(without, "the project has no remote: where the code is kept and who can see it is the owner's, once (`## O1`, `About: remote`)")
+        self.refused(self.changed("Remote: none yet", "Remote: https://github.com/ada/playhouse, private"), "`Remote:` names one before the owner has decided")
+        code, said = self.go("draw", self.changed("Harm: medium\n", LEFT))
+        self.assertEqual(code, 0, said)
+        self.assertIn("remote: none yet; 0 decisions wait for the owner", said)
+        self.assertIn("- O1: Where the code is kept: left: none yet", (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
+
+    def test_a_remote_the_owner_decided_is_this_copys_before_it_is_named(self):
+        decided = self.changed("Harm: medium\n", 'Harm: medium\nDecided: private, under your own account (the user, 2026-11-29: "private")\n')
+        named = decided.replace("Remote: none yet", "Remote: https://github.com/ada/playhouse, private, made by the user")
+        self.refused(named, "this copy of the project has no remote named origin", "`git remote add origin <its address>` here")
+        self.git("init", "-q")
+        self.git("remote", "add", "origin", "https://github.com/ada/playhouse.git")
+        self.refused(named, "the project already has a remote (https://github.com/ada/playhouse.git): nothing about it is asked of the owner")
+
+    def test_a_remote_that_exists_is_named_as_found_and_nothing_is_asked(self):
+        self.git("init", "-q")
+        self.git("remote", "add", "origin", "git@github.com:ada/playhouse.git")
+        self.assertIn("The project's remote: git@github.com:ada/playhouse.git", self.go("next", None)[1])
+        found = STACK.split("## O1")[0] + "## Checks" + STACK.split("## Checks")[1]
+        self.refused(found, "the project already has a remote (git@github.com:ada/playhouse.git): `Remote:` names it, as found")
+        code, said = self.go("draw", found.replace("Remote: none yet", "Remote: github.com/ada/playhouse, found there"))
+        self.assertEqual(code, 0, said)
+        self.assertIn("remote: github.com/ada/playhouse, found there; 0 decisions wait", said)
+
+
+class Rest(Slice):
+    def test_the_situation_comes_first(self):
+        self.refused(self.changed("Situation: one person", "One person"), "`Situation:` says, before any pick")
+
+    def test_every_kind_of_check_has_its_row(self):
+        self.refused(self.changed("| duplication | not picked: one file | | |\n", ""), "`## Checks` has no row for duplication")
+        self.refused(self.changed("| duplication | not picked: one file | | |", "| duplication | not picked | | |"), "the check of duplication is not picked with no reason")
+        self.refused(self.changed("| unused code | ruff F401, F841 | uv run ruff check | 0 |", "| unused code | ruff | | |"), "the check of unused code says what holds it and the exact command")
+        self.refused(self.changed("complexity 10, a function 40 lines, a file 300, a line 100", "kept reasonable"), "the check of size limits gives its limits as numbers")
+        self.refused(self.changed("a test 5 seconds", "short"), "the check of test timeouts and order gives its limits as numbers")
+
+    def test_the_commands_and_the_vm(self):
+        self.refused(self.changed("- install: uv sync --frozen\n", ""), "`## Commands` gives `- install:` exactly as it is typed, the lockfile held to")
+        self.refused(self.changed("- test: uv run python -m unittest\n", ""), "`## Commands` gives `- test:`")
+        self.refused(self.changed("Hosts: pypi.org, files.pythonhosted.org\n", ""), "`## The VM` says `Hosts:` the hosts an install fetches from, which the user allows before a build")
+        self.refused(self.changed("Runtime: there already: python3 answers 3.12\n", ""), "`## The VM` says `Runtime:`")
+
+    def test_the_repository(self):
+        self.refused(self.changed("Branch: main\n", ""), "`## Repository` says its `Branch:`")
+        self.refused(self.changed("Commits as: the address", "The address"), "`## Repository` says its `Commits as:`")
+        self.refused(self.changed("CI: on pull requests", "On pull requests"), "`## Repository` says its `CI:`")
+        self.refused(self.changed(".venv/, __pycache__/, .env, *.db", ".venv/, __pycache__/"), "`Ignored:` names where a secret would sit on this machine")
+        self.refused(self.changed(".venv/, __pycache__/, .env, *.db", ".venv/, .env, *.log, dist/"), "`.gitignore` at the project's root lacks *.log, dist/", "nothing is taken out of one that exists")
+        self.refused(self.changed("Systems: ubuntu, macos", "Systems: ubuntu"), "`Systems:` names two systems or more")
+        self.assertEqual(self.go("draw", self.changed("Systems: ubuntu, macos", "Systems: windows only: the requirements say the office has one Windows machine"))[0], 0)
+        (self.project / ".gitignore").unlink()
+        self.refused(STACK, "`.gitignore` at the project's root lacks .venv/, __pycache__/, .env, *.db")
+
+    def test_what_is_not_picked_is_said(self):
+        self.refused(STACK.split("## Not picked")[0], "`## Not picked` names what nothing of this slice forces")
+
+
+if __name__ == "__main__":
+    unittest.main()

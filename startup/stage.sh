@@ -32,6 +32,8 @@ DESIGN="python3 \"$(cd "$(dirname "$0")" && pwd)/../designing/design.py\""
 SCREENS="python3 \"$(cd "$(dirname "$0")" && pwd)/../screens/screens.py\""
 # And the one that serves the pages of the plan, so that the user opens them by a link in their own browser.
 SHOW="python3 \"$(cd "$(dirname "$0")" && pwd)/../screens/show.py\""
+# And the one that says what the slice forces that has no pick yet, refuses what does not hold, and draws the stack and the repository.
+STACK="python3 \"$(cd "$(dirname "$0")" && pwd)/../stack/stack.py\""
 store="${CLAUDE_PLUGIN_DATA:-$HOME/.kd-dev-team}/planning-folders"
 
 inside() { case "$1" in /*|[A-Za-z]:*) say "$1" ;; *) say "$root/$1" ;; esac; }
@@ -349,7 +351,7 @@ report() {
     slice=${slice:-slice-001}
   fi
   found=""; missing=""; next=""; disorder=""; needs=""; approach=""; counted=""; skipped=""; research=""
-  rfolder=""; stale=""; qfolder=""; qstate=""; adone=""; odone=""; obrought=""; ddone=""; dbrought=""; sdone=""; sbrought=""
+  rfolder=""; stale=""; qfolder=""; qstate=""; adone=""; odone=""; obrought=""; ddone=""; dbrought=""; sdone=""; sbrought=""; kdone=""; kbrought=""
   own=""; [ -z "$slice" ] || own=$(numbered "$dir/$slice" "slice.md")
   [ -z "$own" ] || needs=$(awk "$NEEDS" "$dir/$slice/$own")
   while IFS='|' read -r name document; do
@@ -581,6 +583,36 @@ report() {
           missing="${missing:+$missing, }$name"
           continue
         fi ;;
+      "stack and repository")
+        # The stack, counted as the screens are: stack.md is the session's, and stacked.md is drawn from it by script. Done
+        # while that drawing carries the mark of the design's drawing, the screens' and the stack as they stand, with
+        # nothing waiting for the owner and nothing going back.
+        if [ "$there" = yes ] && [ -n "$ddone" ] && [ -n "$sdone" ] && [ -z "$next" ]; then
+          stacked="$under${is%_stack.md}_stacked.md"
+          stamp=$(grep "drawn from: $( (cat "$dir/${ddone%_design.md}_designed.md" "$dir/${sdone%_screens.md}_screened.md" "$dir/$under$is") 2>/dev/null | cksum | awk '{ print $1 }'); waiting: " "$dir/$stacked" 2>/dev/null | head -1)
+          waits=$(say "$stamp" | sed -n 's/.*waiting: \([0-9]*\).*/\1/p'); goes=$(say "$stamp" | sed -n 's/.*back: \([0-9]*\).*/\1/p')
+          kdone="$under$is"
+          if [ "$waits" = 0 ] && [ "$goes" = 0 ]; then
+            found="${found:+$found, }$name ($under$is)"
+            continue
+          fi
+          missing="${missing:+$missing, }$name"
+          if [ -n "$stamp" ] && [ "$goes" != 0 ]; then
+            owes="drawn; $goes things the stack found go back to an earlier stage: each is said to the user now, with the stage whose it is, and the stack is taken up again once that stage has changed its document"
+          elif [ -n "$stamp" ]; then
+            kbrought=$waits
+            owes="drawn; $waits decisions of the stack wait for the owner: they are brought to them now, once, the gravest first, and each decision they take is recorded"
+          elif [ -f "$dir/$stacked" ]; then
+            owes="to draw again: the design, the screens or the stack changed after $stacked was drawn"
+          else
+            owes="written in, and not yet drawn: what the slice forces and has no pick yet is still to pick"
+          fi
+          next="$name (its document: $folder/$under$is, $owes)"
+          continue
+        elif [ "$there" = yes ]; then
+          missing="${missing:+$missing, }$name"
+          continue
+        fi ;;
     esac
     if [ "$there" = yes ]; then
       found="${found:+$found, }$name ($under$is)"
@@ -657,7 +689,7 @@ STAGES
       fi ;;
   esac
   case "$next" in
-    approach*|research*|answers*|"tests of open facts"*)
+    approach*|research*|answers*|"tests of open facts"*|"stack and repository"*)
       say "- a page of documentation is read with: $PAGE fetch URL --to $folder/$slice/pages"
       say "  and every quote written from one is then looked for in its saved page: $PAGE check $folder/$slice/pages DOCUMENT"
       kept=$(ls "$dir/$slice/pages"/*.txt 2>/dev/null | wc -l | tr -d ' ')
@@ -697,10 +729,24 @@ STAGES
       say "- a page is shown to the user by a link, never by a path (the project's files are not on their machine): $SHOW start $folder/$slice [PAGE ...] serves the pages and prints the links to give them; $SHOW stop ends it"
       [ -z "$sbrought" ] || say "- a decision the owner takes on the screens' list is recorded on that decision in $folder/$sdone (\`Decided: <the choice> (the user, DATE: \"their words\")\`), and the screens drawn again: $SCREENS draw $folder/$slice"
       [ -z "$ddone" ] || say "- the design is changed only in $folder/$ddone, and drawn again by script: $DESIGN draw $folder/$slice" ;;
+    "stack and repository"*)
+      say "- what the slice forces to be picked and has no pick yet, and what does not hold as written (a pick, the checks, the repository): $STACK next $folder/$slice"
+      say "  a version, and what a boundary needs of a pick, are read from a page kept with the page command above, never remembered"
+      say "  the stack is checked and drawn by script, never written by hand: $STACK draw $folder/$slice"
+      say "- this VM sends nothing while a project is planned: a remote is made by the user, on their own machine, never from here"
+      [ -z "$kbrought" ] || say "- a decision the owner takes on the stack's list is recorded on that decision in $folder/$kdone (\`Decided: <the choice> (the user, DATE: \"their words\")\`), and the stack drawn again: $STACK draw $folder/$slice"
+      [ -z "$ddone" ] || say "- the design is changed only in $folder/$ddone, and drawn again by script: $DESIGN draw $folder/$slice"
+      [ -z "$sdone" ] || say "- the screens are changed only in $folder/$sdone and their pages, and drawn again by script: $SCREENS draw $folder/$slice"
+      if [ -n "$odone" ]; then say "- a decision the owner takes on their list is recorded in $folder/$adone, and the answers and the open facts drawn again: $OPEN draw $folder/$slice"
+      elif [ -n "$adone" ]; then say "- a decision the owner takes on their list is recorded in $folder/$adone, and the answers drawn again: $ANSWERS draw $folder/$slice"; fi ;;
     *)
       # The answers stay the place a decision of the owner's is recorded, whatever stage is next.
       [ -z "$ddone" ] || say "- the design is changed only in $folder/$ddone, and drawn again by script: $DESIGN draw $folder/$slice"
       [ -z "$sdone" ] || say "- the screens are changed only in $folder/$sdone and their pages, and drawn again by script: $SCREENS draw $folder/$slice"
+      if [ -n "$kdone" ]; then
+        say "- the stack is changed only in $folder/$kdone, and drawn again by script: $STACK draw $folder/$slice"
+        say "  a package, a tool, a framework or a language the user asks for is the stack's to take, with its text; its own page is read with: $PAGE fetch URL --to $folder/$slice/pages"
+      fi
       if [ -n "$odone" ]; then say "- a decision the owner takes on their list is recorded in $folder/$adone, and the answers and the open facts drawn again: $OPEN draw $folder/$slice"
       elif [ -n "$adone" ]; then say "- a decision the owner takes on their list is recorded in $folder/$adone, and the answers drawn again: $ANSWERS draw $folder/$slice"; fi ;;
   esac

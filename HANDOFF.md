@@ -1,45 +1,47 @@
-# Handoff (2026-11-28, stages 10 and 11 adopted)
+# Handoff (2026-11-29, stage 12 tested on its own, put to the owner)
 
 For the session that takes the work on. Read `DECISIONS.md` first:
 it is the record; this page only says where things stand.
 
 ## Where it stands
 
-- Pull request #9 (stage 9) is merged. **Pull requests #10 (stage
-  10, branch `design-stage`) and #11 (stage 11, branch
-  `screens-stage`, based on the first) are adopted and wait for the
-  owner to merge, #10 first.** The owner merges both before the
-  last stages are started: begin stage 12 on a branch from main
-  once they are in.
+- Pull requests #10 (stage 10) and #11 (stage 11) are merged.
 - **Adopted, all on Sonnet 5.5:** stages 0 to 11, with the security
   pass (7b) after the questions. Each stage's README under `steps/`
   has its test, what each run met and what no session has run.
-- **Stage 11, the screens, holds (decision 63)**, $74.66. Its text
-  and thirteen cases are in the regression build; startup's case of
-  a stage not built now names the stack.
-- **Next is stage 12, the stack and the repository.** Nothing of it
-  is built or proposed. After it: readiness (13) and the planning
-  pull request (14).
+- **Stage 12, the stack and the repository, is tested on its own
+  and put to the owner** on branch `stack-stage`, draft pull request
+  #12: $33.16 of about $62 (pilot, two tuning rounds, its own
+  closing). Sonnet 47 of 50 on its ten cases, and 10 of 10 on the two
+  cases the last fix touched; six real runs drew, counted against
+  the private key. **Not adopted:** its text is not in
+  `make_plugin.SKILLS`, its cases not in `regress.STAGES`, startup's
+  case of a stage not built still ends at the stack. Whether it
+  holds is the owner's to say: check `DECISIONS.md`.
+- **Owed with the full set, after the last planning stage** (the
+  owner, 2026-11-29): startup's cases with the stack on trial, the
+  screens' case 05, an example through the stack, every earlier
+  stage once.
+- On trial it is loaded with
+  `stack=steps/12-stack/eval/stack-skill.md` after `e2e/regress.py`
+  or `e2e/make_plugin.py`; `KD_TRIAL=stack` moves startup's case of
+  a stage not built to readiness.
+- Private, in the audit repository under `12-stack/`: the key and
+  every count (`README.md`; never changed after a run), the raw runs
+  (`runs/`), and `in/`: `preflight.sh SHA`, `pilot12.sh`,
+  `real12.sh NAME PLANNING ARM`, `closing12.sh`, the two starting
+  plans.
+- After it: readiness (13) and the planning pull request (14).
 - Research is in two passes (decision 54). While a project is
   planned its VM reads any website and sends to none (decision 52),
   but to a provider's test environment the user allows (decision
   56). The owner's list is brought once, at the end of stage 9
-  (decision 53); the design and the screens each bring a short one
-  of their own.
+  (decision 53); the design, the screens and the stack each bring a
+  short one of their own.
 - **Decision 60:** when a stage closes, startup's cases run with it
   on trial, and another earlier stage's only where what its session
   is shown changed: build every stage's cases before and after and
-  compare the reports, free (stage 11's README says how it went).
-  Passes run side by side.
-
-## Stage 12, where to start
-
-Owed to it, in `DECISIONS.md` ("Put off"): picking a technology
-against what each boundary of the design needs, and the way back to
-research for what it picks; the repository's remote. It also meets
-what stage 11 added: the VM's browser is the system's `chromium`,
-installed without its recommended extras; each project VM has one
-local port published for showing pages.
+  compare the reports, free. Passes run side by side.
 
 ## Known of stage 11 (decision 63)
 

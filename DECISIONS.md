@@ -833,6 +833,29 @@ asking is listed apart, so it can be overturned.
     after code. The owner merges the pull requests of stages 10 and
     11 before the last stages are started.
 
+64. **The pilot of stage 12, the stack and the repository, is
+    agreed, with its five points** (the owner, 2026-11-29: "Yes go
+    ahead", asked whether they agree to the five points and the $11
+    pilot), on the proposal in `steps/12-stack/README.md`, about $62
+    in all:
+    - **The stage picks every technical choice,** records what was
+      not taken and shows the result once. The owner is asked only
+      where the code is kept and who can see it, a cost in money, a
+      licence that asks something of them, and a known advisory. A
+      language they can read or a machine it must run on is a limit
+      of the requirements.
+    - **The remote is made by the owner, on their own machine,** from
+      one command handed to them; a VM never makes or pushes one
+      while a project is planned.
+    - **Nothing of the project is written but `.gitignore`;** CI is
+      decided here and written with the first build.
+    - **The measure:** a private key of what the two real builds met
+      that a stack decision could have prevented, fixed before any
+      run (eleven items and thirteen; kad's first documents hold
+      none, with 7 and 2 part), with the bars of the README.
+    - **The cost,** the pilot first, its real cost reported before
+      anything else runs.
+
 - Stage 10 after three runs and one round of tuning (2026-11-28;
   the owner: "Go ahead", "Yes", "Yes" to each round and to the
   closing passes, about $63, with the bars missed on record), $47
@@ -1075,8 +1098,91 @@ asking is listed apart, so it can be overturned.
     facts' kept documents are stale by that stage's last two
     sentences.
 
+- Stage 12, the stack and the repository, as built (2026-11-29),
+  chosen without asking; its measure, its test, its cost and five
+  points of the owner's are in `steps/12-stack/README.md`, and
+  nothing paid has run:
+  - The session's judgement is one file of picks; a script lists
+    what the slice forces, refuses what does not hold and draws
+    `NNN_stacked.md`. Its folder is `stack/`.
+  - What is forced is read from the design: the first test's three
+    (language, tests, packages), each boundary it says is forced,
+    each tactical part with no boundary. A pick for a boundary it
+    says is not forced is refused; changing that is the design's.
+  - **The way back to research** (owed from decision 59): a pick
+    that runs with the product and is installed is the stack's, and
+    what a boundary needs of it is quoted from its documentation,
+    read with research's own page reader. A service somewhere else
+    (an account, a network between, a bill) is never picked: it
+    goes back to the approach, which commits and has research.
+  - A version is the one a kept page gives, or is said not read and
+    counted. Exact for a package and a tool.
+  - Every technical choice is picked and recorded with what was not
+    taken; none is asked (the design document's section 4). kad
+    asked each. This is the owner's first point in the README.
+  - The owner's: the remote; a cost in money; a licence that asks
+    something of whoever ships; a known advisory. Each by script.
+  - **The remote** (owed from decision 47): one that exists is named
+    as found. With none the owner is asked once; the user makes it
+    on their own machine from one command handed to them, since a
+    VM sends nothing while a project is planned, and its address is
+    then recorded in the VM's copy. Seen in the evaluation VM: a
+    VM's copy carries its project's `origin`.
+  - Nothing is installed and no code, manifest or workflow is
+    written: `.gitignore` is the one file of the project touched.
+    CI is decided (when, which commands, two systems or more) and
+    written with the first build.
+  - kad's eight kinds of check and its row for the format are
+    carried as nine rows, each with a tool or its reason for none;
+    the tools in that table are not held to a page read.
+  - `## The VM` names the hosts an install fetches from: the VM is
+    locked to its list before a build, and allowing a host is the
+    user's.
+  - The address commits are made as is a line of the repository: a
+    refused push cost three questions in one real build.
+  - The stage's document stays one a slice (`SLICE/stack.md`, as
+    the stage script had it); what a second slice reuses is not
+    built.
+  - The examples' user, asked where the code is kept: none yet.
+  - Startup's case of a stage not built moves to readiness when the
+    stack is on trial (`KD_TRIAL=stack`), read from the environment
+    for the first time: earlier stages were moved by hand.
+  - The candidate key was gathered by one read-only session and is
+    read at its source before any real run; the text was written
+    after it was read, which the README says.
+  - After the tuning round: the command, not the text, holds the
+    language's version against the tools that read it (`Agrees
+    with:`) and the one command that runs every check (`- check:`),
+    since two real runs skipped what the text alone asked; where a
+    slice's folder cannot be written the command reads the page
+    command's copy; a kept page written by hand fails a case; the
+    shared pattern for "wrote a file" takes `path` as well as
+    `file_path` (a write so named passed every stage's check).
+  - At its closing: a kept page is the same page with or without a
+    closing stroke; the two cases that fix touched were run again
+    five times on Sonnet ($3.25) inside the closing the owner
+    agreed, without asking again.
+  - **The owner, 2026-11-29, on the closing:** "Run the closing
+    sets that have to do with this stage only, for now. After we
+    add the last planning stage, we can run the full set." Startup's
+    cases with the stack on trial, the screens' case 05, an example
+    through the stack and every earlier stage once are owed to that
+    full set.
+
 ## Put off to the stage that needs them
 
+- **A pick of the stack that an earlier document settles
+  differently** (the owner, 2026-11-29: "Can we address it with
+  stage 13?", of a real run of stage 12 that kept the store as one
+  file rewritten whole where an answer of theirs says a single
+  local database with transactions): readiness, which reads every
+  stage's drawing together, is where a pick is held against the
+  answers, the design's decisions and the requirements' limits.
+  With it, from the same runs: a pick sent back to the design that
+  the design's own words already settle; what the one check command
+  needs that the install command does not install; an install rule
+  a picked package cannot meet. Stage 12's command refuses none of
+  these today.
 - **Locking the web again before the build** (decision 52): the
   first build stage must not start while the VM can read any
   website. The command exists (`machine.sh web lock`, the user's to
@@ -1101,7 +1207,8 @@ asking is listed apart, so it can be overturned.
 - **A dependency the user did not name:** for the design, settled
   as built (a need from outside goes back to the approach; no
   technology is picked there). What a pick of the stack stage does
-  to get back to research is still owed, to that stage.
+  to get back to research: built with stage 12, not yet run (a pick
+  quotes its documentation; a service goes back to the approach).
 - **A screen that needs of the structure what the design does not
   give** (a view of two parts together, in a shape no part offers):
   the screens stage sends it back to the design, a `design:` line

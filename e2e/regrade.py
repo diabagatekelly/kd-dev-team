@@ -48,7 +48,7 @@ def replay(record, files):
             elif part.get("type") == "tool_use":
                 given = part.get("input") or {}
                 calls.append((part.get("name"), json.dumps(given)))
-                path = str(given.get("file_path") or "")
+                path = str(given.get("file_path") or given.get("path") or "")
                 key = next((known for known in files if path.endswith("/" + known) or path == known), None)
                 if part.get("name") == "Write":
                     files[key or path] = given.get("content") or ""

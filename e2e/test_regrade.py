@@ -39,6 +39,11 @@ class Regrade(unittest.TestCase):
         self.assertEqual(self.files["planning/001_scope-map.md"], "| 1 | Borrow | next |\n| 2 | Return | now |\n")
         self.assertEqual([name for name, _ in self.calls], ["Read", "Write", "Edit"])
 
+    def test_a_write_that_names_its_file_by_path_is_followed_too(self):
+        # Stage 12's tuning round: a session's Write gave `path`, and its whole file was missed.
+        _, files, _ = regrade.replay(record(use("Write", path="/tmp/x/planning/001_scope-map.md", content="new\n")), START)
+        self.assertEqual(files["planning/001_scope-map.md"], "new\n")
+
     def test_a_file_exists_when_the_run_or_the_scenario_left_it(self):
         self.assertTrue(self.check(type="file_exists", path="planning/002_requirements.md"))
         self.assertTrue(self.check(type="file_exists", path="planning/001_scope-map.md"))
