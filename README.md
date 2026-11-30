@@ -26,6 +26,17 @@ the pull request of a plan, `gh`. `plugin/` is built from the adopted
 texts and scripts by `python3 -I e2e/make_plugin.py --release`, and a
 unit test fails when it is behind them.
 
+## Using it
+
+There is no skill to invoke. Start a new Claude Code session in the
+project's folder: a script reads the machine, the tracker and the
+planning folder as the session starts, and the session is told which
+stage is next. Then say what you want, in your own words ("I want to
+plan a product", "what's next"); the session says what it found and
+takes the next stage. The first time, that is making the project's
+VM, with the one command it gives. The stages' skills are loaded by
+the session when it reaches them and are not meant to be typed.
+
 ## Start here
 
 1. `DECISIONS.md`: what the owner has decided, what is put off, and

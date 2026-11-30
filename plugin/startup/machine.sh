@@ -17,6 +17,15 @@ set -u
 say() { printf '%s\n' "$*"; }
 refuse() { say "- REFUSED: $*"; exit 3; }
 have() { command -v "$1" >/dev/null 2>&1; }
+# The VM tool may add a boxed notice to anything it prints (an update is available: met on
+# a real machine, where it made a VM's name unreadable). No answer of its own starts a line
+# with a box's edge, so those lines and blank ones are dropped before anything is read.
+EDGE=$(printf '\342')
+tool() {
+  _answer=$(command sbx "$@" 2>&1); _status=$?
+  [ -z "$_answer" ] || say "$_answer" | LC_ALL=C grep -v -e "^$EDGE" -e '^[[:space:]]*$'
+  return $_status
+}
 SELF="$(cd "$(dirname "$0")" && pwd)/machine.sh"
 
 # Inside a VM the tool made there is nothing of the tool to inspect: the locks are set outside.
@@ -92,7 +101,7 @@ NETWORK_LOCK="It can reach only the few websites on its list"
 
 # Prints one line per lock that is off; nothing when all are on.
 locks_off() {
-  settings=$(sbx settings ls 2>&1) || refuse "\`sbx settings ls\` failed: $settings"
+  settings=$(tool settings ls 2>&1) || refuse "\`sbx settings ls\` failed: $settings"
   locks | while IFS='|' read -r key words; do
     value=$(say "$settings" | awk -v k="$key" '$1==k {print $2}')
     case "$value" in
@@ -101,10 +110,10 @@ locks_off() {
       *) say "- REFUSED: \`sbx settings ls\` gave '$value' for $key, neither true nor false" ;;
     esac
   done
-  policies=$(sbx policy ls 2>&1) || refuse "\`sbx policy ls\` failed: $policies"
+  policies=$(tool policy ls 2>&1) || refuse "\`sbx policy ls\` failed: $policies"
   case "$policies" in
     *default-deny-all*)
-      rules=$(sbx policy inspect local-policy 2>&1) || refuse "\`sbx policy inspect\` failed: $rules"
+      rules=$(tool policy inspect local-policy 2>&1) || refuse "\`sbx policy inspect\` failed: $rules"
       extra=$(say "$rules" | awk -v list=",$DEFAULT_HOSTS," '
         $1=="allow" && $3=="network" && index(list, "," $2 ",")==0 {printf "%s%s", sep, $2; sep=", "}')
       [ -z "$extra" ] || say "  - OFF: $NETWORK_LOCK (every VM can also reach $extra)" ;;
@@ -117,7 +126,7 @@ locks_off() {
 # whether the rule is there, and the tool's answer names it.
 READ_PROBE="https://kd-web-reading.invalid/"
 web_rule() {
-  answer=$(sbx policy check http --sandbox "$1" "$READ_PROBE" 2>&1)
+  answer=$(tool policy check http --sandbox "$1" "$READ_PROBE" 2>&1)
   case "$answer" in
     *"Allowed:"*)
       rule=$(say "$answer" | awk '$1=="Rule:" {print $2}')
@@ -139,19 +148,19 @@ web_line() {
 # (127.0.0.1), so that pages a stage draws inside the VM are opened by a link. The VM tool keeps it across
 # the VM's stops; the VM is told the number in a file, which the stage's script reads to say the links.
 DOOR=8765
-door_of() { sbx port ls "$1" 2>/dev/null | awk -v p="$DOOR" '$3 == p { print $2; exit }'; }
+door_of() { tool port ls "$1" 2>/dev/null | awk -v p="$DOOR" '$3 == p { print $2; exit }'; }
 door_line() {
   at=$(door_of "$1")
   if [ -z "$at" ]; then
     for try in 8765 8766 8767 8768 8769 8770 8771 8772 8773 8774 8775 8776 8777 8778 8779 8780 8781 8782 8783 8784; do
-      if sbx port publish "$1" "127.0.0.1:$try:$DOOR" >/dev/null 2>&1; then at=$try; break; fi
+      if tool port publish "$1" "127.0.0.1:$try:$DOOR" >/dev/null 2>&1; then at=$try; break; fi
     done
   fi
   if [ -z "$at" ]; then
     say "- pages shown from this VM: none can be: no port from 8765 to 8784 of this machine could be given to it. Free one, then: sh \"$SELF\" door"
     return 0
   fi
-  if sbx exec "$1" sh -c "mkdir -p \"\$HOME/.kd-dev-team\" && echo $at > \"\$HOME/.kd-dev-team/shown-at\"" >/dev/null 2>&1; then
+  if tool exec "$1" sh -c "mkdir -p \"\$HOME/.kd-dev-team\" && echo $at > \"\$HOME/.kd-dev-team/shown-at\"" >/dev/null 2>&1; then
     say "- pages shown from this VM: at http://localhost:$at, on this machine only, while a stage serves them"
   else
     say "- pages shown from this VM: port $at is its own, and the VM could not be told so. Again: sh \"$SELF\" door"
@@ -160,7 +169,7 @@ door_line() {
 door() {
   inside && refuse "this session is inside a VM: what reaches this machine from a VM is set outside it"
   have sbx || refuse "the VM tool is not installed: there is no VM to show pages from"
-  vms=$(sbx ls -q 2>&1) || refuse "\`sbx ls\` failed: $vms"
+  vms=$(tool ls -q 2>&1) || refuse "\`sbx ls\` failed: $vms"
   mine=$(vm_name)
   say "$vms" | grep -qx "$mine" || refuse "this project has no VM yet: sh \"$SELF\" create makes it"
   door_line "$mine"
@@ -168,17 +177,17 @@ door() {
 web() {
   inside && refuse "this session is inside a VM: what a VM can reach is set outside it"
   have sbx || refuse "the VM tool is not installed: there is no VM to open or lock"
-  vms=$(sbx ls -q 2>&1) || refuse "\`sbx ls\` failed: $vms"
+  vms=$(tool ls -q 2>&1) || refuse "\`sbx ls\` failed: $vms"
   mine=$(vm_name)
   say "$vms" | grep -qx "$mine" || refuse "this project has no VM yet: sh \"$SELF\" create makes it"
   rule=$(web_rule "$mine") || { say "$rule"; exit 3; }
   case "${1:-}" in
     open)
-      [ -n "$rule" ] || done=$(sbx policy allow network --sandbox "$mine" "**" --method GET,HEAD 2>&1) \
+      [ -n "$rule" ] || done=$(tool policy allow network --sandbox "$mine" "**" --method GET,HEAD 2>&1) \
         || refuse "\`sbx policy allow\` failed: $done" ;;
     lock)
       while [ -n "$rule" ]; do
-        done=$(sbx policy rm network --force --id "$rule" --sandbox "$mine" 2>&1) || refuse "\`sbx policy rm\` failed: $done"
+        done=$(tool policy rm network --force --id "$rule" --sandbox "$mine" 2>&1) || refuse "\`sbx policy rm\` failed: $done"
         was=$rule; rule=$(web_rule "$mine") || { say "$rule"; exit 3; }
         [ "$rule" != "$was" ] || refuse "the rule $rule is still there after \`sbx policy rm\`"
       done ;;
@@ -231,13 +240,13 @@ inspect() {
     [ -z "$installer" ] || say "- $installer_name, which that command uses: $(have "$installer" && say installed || say "not installed")"
     return 0
   fi
-  version=$(sbx version 2>&1 | head -1)
+  version=$(tool version 2>&1 | head -1)
   case "$version" in
     "sbx version v"[0-9]*) version=${version#sbx version }; version=${version%% *} ;;
     *) refuse "\`sbx version\` answered '$version'" ;;
   esac
   say "- VM tool (Docker Sandboxes, \`sbx\`): installed ($version)"
-  if vms=$(sbx ls -q 2>&1); then :; else
+  if vms=$(tool ls -q 2>&1); then :; else
     case "$vms" in
       *"not signed in"*|*"not authenticated"*)
         say "- signed in to the VM tool: no (\`sbx login\` signs in; it opens a browser and cannot be run by a script)"
@@ -259,7 +268,7 @@ inspect() {
 create() {
   inside && refuse "this session is already inside a VM: none is made from here"
   have sbx || refuse "the VM tool is not installed: no VM can be made"
-  vms=$(sbx ls -q 2>&1) || refuse "\`sbx ls\` failed: $vms"
+  vms=$(tool ls -q 2>&1) || refuse "\`sbx ls\` failed: $vms"
   mine=$(vm_name)
   if say "$vms" | grep -qx "$mine"; then
     say "- VM for this project: $mine (already there; nothing made)"; continue_line "$mine"; return 0
@@ -267,10 +276,10 @@ create() {
   secure >/dev/null || { say "not made: a lock is still off"; lock_lines; return 1; }
   git rev-parse --git-dir >/dev/null 2>&1 || git init -q || refuse "\`git init\` failed in $(pwd -P)"
   mine=$(vm_name)
-  made=$(cd "$(project_root)" && sbx --no-input create --clone --name "$mine" claude . 2>&1) \
+  made=$(cd "$(project_root)" && tool --no-input create --clone --name "$mine" claude . 2>&1) \
     || refuse "\`sbx create\` failed: $made"
   say "- VM for this project: $mine (just made)"
-  done=$(sbx policy allow network --sandbox "$mine" "**" --method GET,HEAD 2>&1) || refuse "\`sbx policy allow\` failed: $done"
+  done=$(tool policy allow network --sandbox "$mine" "**" --method GET,HEAD 2>&1) || refuse "\`sbx policy allow\` failed: $done"
   web_line "$mine"
   door_line "$mine"
   continue_line "$mine"
@@ -278,14 +287,14 @@ create() {
 
 secure() {
   have sbx || refuse "the VM tool is not installed: there is nothing to lock"
-  settings=$(sbx settings ls 2>&1) || refuse "\`sbx settings ls\` failed: $settings"
+  settings=$(tool settings ls 2>&1) || refuse "\`sbx settings ls\` failed: $settings"
   locks | while IFS='|' read -r key words; do
-    [ "$(say "$settings" | awk -v k="$key" '$1==k {print $2}')" = false ] || sbx settings set "$key" false >/dev/null
+    [ "$(say "$settings" | awk -v k="$key" '$1==k {print $2}')" = false ] || tool settings set "$key" false >/dev/null
   done
-  case "$(sbx policy ls 2>&1)" in *default-deny-all*) ;; *) sbx policy init deny-all >/dev/null ;; esac
-  sbx policy allow network "$DEFAULT_HOSTS" >/dev/null
+  case "$(tool policy ls 2>&1)" in *default-deny-all*) ;; *) sbx policy init deny-all >/dev/null ;; esac
+  tool policy allow network "$DEFAULT_HOSTS" >/dev/null
   lock_lines || return 1
-  vms=$(sbx ls -q 2>&1) || refuse "\`sbx ls\` failed: $vms"
+  vms=$(tool ls -q 2>&1) || refuse "\`sbx ls\` failed: $vms"
   all_on=yes; project_lines
 }
 
