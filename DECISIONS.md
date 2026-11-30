@@ -1490,6 +1490,19 @@ asking is listed apart, so it can be overturned.
 
 ## Chosen without asking; the owner can overturn any of these
 
+- The repository as a plugin (2026-11-30, at the owner's word to make
+  sure it has all a Claude plugin needs): the released plugin is a
+  folder of its own, `plugin/`, built by `e2e/make_plugin.py
+  --release` from the adopted texts and scripts and kept in git, and
+  `.claude-plugin/marketplace.json` at the root names it. Not the
+  root itself: an install then carries the fifteen texts, the
+  scripts and the hook (under 1 MB), not the cases and the tests. A
+  unit test holds `plugin/` equal to what the script builds. Named
+  `kd-dev-team`, version 0.1.0. Checked by `claude plugin validate`
+  on both; **no session has been run with the installed plugin**
+  (the real run on the owner's Mac is held off). Not there, and the
+  owner's: a licence file and an icon.
+
 - Claude models only; no other harness than Claude Code.
 - The system inspection, the stage detection and the tracker reading
   are scripts; the model receives one report and acts on it.

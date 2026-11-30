@@ -11,6 +11,21 @@ It follows `kad-dev-team` (frozen at 0.19.0 in the
 `kad-dev-team-plugin` repository), where the experiments behind this
 design are recorded under `next-plugin/validation/`.
 
+## Install
+
+The plugin is the folder `plugin/`; this repository is its
+marketplace. In Claude Code:
+
+```
+/plugin install kd-dev-team --marketplace diabagatekelly/kd-dev-team
+```
+
+or, from a clone, `claude --plugin-dir plugin`. It plans (stages 0 to
+14); it builds nothing yet. It needs `sh`, `git`, `python3` and, for
+the pull request of a plan, `gh`. `plugin/` is built from the adopted
+texts and scripts by `python3 -I e2e/make_plugin.py --release`, and a
+unit test fails when it is behind them.
+
 ## Start here
 
 1. `DECISIONS.md`: what the owner has decided, what is put off, and

@@ -1,0 +1,155 @@
+---
+name: readiness
+description: Read the chosen slice's whole plan together, before anything is built from it - every stage's drawing checked against the others by script, each pick of the stack held against the answers, the design's decisions and the requirements' limits that bind it, and what the check command needs against what the install command installs; what does not hold goes back to the stage whose it is. Use when the startup report names "readiness" as the next stage, when the user answers anything this stage said (told what goes back, and they say to go on or to build anyway), when they ask whether the plan is ready or to start building once the stack is drawn, and when the user says to skip readiness.
+---
+
+# Readiness
+
+Each stage drew its own part of the plan and checked it against the
+stage before. Nobody has read the whole. This stage does, once, and
+says whether the plan holds together. It builds nothing, installs
+nothing, and changes no document of an earlier stage: what does not
+hold there goes back to its stage.
+
+Your judgement is one file, the readiness, at the path the report
+names. A script, whose commands the report gives, reads every
+stage's drawing, says what does not hold across them with the stage
+whose it is, refuses what does not hold in your file, and draws
+`ready.md` beside it. You never write that drawing. Files are
+written and changed with your file tool: a shell that says the
+folder is read-only does not stop it, and is no reason to stop.
+
+**What the script finds by itself.** Run `next`. If it says a stage
+is not drawn as its documents stand, or still has something waiting
+or going back, that stage comes first: say which, and stop. Else it
+lists what does not hold in the plan as it is today: a quotation
+that is not on its kept page, a fact with no quotation, a question
+no answer settles, a criterion with no home or no state of a screen,
+and whatever a stage's own command would refuse now. None of these
+is put right from here, however small: do not touch a research
+document, an answer, the design, a page or the stack. Each goes back
+by the drawing, with nothing written by you.
+
+**What only a reader finds: each pick against what was settled
+before it.** The stack was picked from the design. The answers, the
+decisions and the requirements were not written with a technology
+in mind, and one of them may already say otherwise. For each pick,
+`next` lists what it is held against: what forces it, the parts
+behind that, every answer, criterion and open fact with its home
+there, the decisions that name them; above the picks, the
+requirements' limits and all the design's decisions. `next` prints
+a line of each: read the ones that could bear on the pick in full,
+in their own document.
+
+```markdown
+## P4
+Nearest: A31 "kept in one store that takes a change whole or not at all"
+Nearest: D2 "a change is refused when the state it read has moved"
+Holds: no: the pick writes the whole list to one file at each save, and a stop half way leaves half a file.
+```
+
+- **Nearest** is the earlier statement that would be broken first
+  if the pick were wrong: its own words, in quotes, after its name
+  (`A31`, `D2`, `B1`, `C4`, `renew-and-pay / 1`, `T2`, `limit 1`).
+  One line each; two or three where several bind it. Start from
+  what the pick `Gives up` and from what it is, and look for the
+  statement that promises the opposite: how something is kept, what
+  survives a stop, a wait with its number, who may read a file,
+  what must cost nothing, a machine or a language the requirements
+  name. The script looks for the words where you say they are.
+- **Holds: yes** says how the pick does what those words say.
+  **Holds: no** says what it does differently. Where the words
+  name a way and the pick takes another (a file written whole
+  where an answer says a store that takes a change whole or not at
+  all; a lock on a file where a decision says on the folder), it is
+  `no`, however sound the other way looks: which of the two is
+  changed is not decided here.
+- A `no` goes back to the stack by the drawing. You do not change
+  the pick, and you do not change the answer.
+- `Nearest: none: <why>` only when nothing listed, no limit and no
+  decision speaks of what the pick is for. The drawing counts them.
+- What runs the tests: its time limit is set beside the waits the
+  criteria give a number, which `next` lists. A limit at or under a
+  wait a test really sits through is `no`; a wait the stack says
+  runs on a clock the test moves is not one.
+- A package also says `Installs: yes: <how>` or `no: <what stops
+  it>`: set how its own kept page says it is published (a built
+  file for each system the stack names, or source only) beside the
+  install command and the rule of what installs packages, both
+  printed by `next`. A rule that refuses to build from source and a
+  package published only as source is `no`.
+
+**What the check command needs.** The stack names one `check`
+command, and CI runs the install and that. Under `## Check needs`,
+a line for each tool the checks name (`next` lists them) and for
+anything else that command or the tests start which is not the
+runtime's own: a browser and the system libraries it needs, a
+scanner fetched as a release file.
+
+```markdown
+## Check needs
+- ruff 0.14.1: locked: a development dependency the lockfile holds
+- gitleaks 8.30.1: nothing: a release file; no command of the stack fetches it
+- Chromium: install: "playwright install chromium"
+- Chromium's system libraries: vm: "apt-get install -y libnss3"
+```
+
+`locked:` only for a package of the picked language's own registry.
+`install:` and `vm:` quote the words of the stack's install command
+or of its `## The VM` that put it there; the script looks for them.
+`nothing:` goes back to the stack. What only `## The VM` installs
+is drawn as known: CI must install it too.
+
+**Anything else** you meet while reading that no line above covers
+goes under `## Goes back`, `- <stage>: <what, with the two
+statements that do not agree>`. Only what two documents say
+differently, each quoted: not what a document could say more
+fully, and not what you would have designed otherwise. A pick that
+does not hold, a package that does not install and a tool nothing
+installs go back by themselves: they are not written here a second
+time. This is not a second review of each stage.
+
+**The work.** Run `next`; write the blocks; run it again until no
+pick and no tool is left. Then run `draw`: put right what it
+refuses in your file, and draw again. Where it says the drawing
+could not be written, say so and leave it.
+
+**Then, once.** Say what the command drew, in its own numbers.
+
+- *Ready:* say so, with what is known and left open (an open fact,
+  a version no page says, what is assumed of a pick, a stage that
+  was skipped). Stop.
+- *Not ready:* say each thing that goes back, in plain words, with
+  the stage whose it is and the two statements that do not agree,
+  the gravest first; and that nothing is built from the plan until
+  each is changed at its stage. Stop. Change nothing meanwhile.
+
+**The user says to go on, after being told what goes back.** Read
+the documents again with the report's command. It lists what was
+sent back, and how each is taken up: at its stage, the earliest
+stage first, with that stage's text loaded, changing only that
+thing, in that stage's own document, drawn again by that stage's
+own command. Do that for the first of them. Where that stage's own
+document already settles the thing, change nothing there and say
+which words settle it. After a stage is drawn again, read the
+documents again: they name what is next.
+
+**Written before, and something changed.** The report says to draw
+again. Run `next`. It lists again each pick last said not to hold:
+read that pick in the stack as it is now, and write its block again
+from it, `yes` where the stack put it right, `no` where it did not.
+A pick the stack added or changed besides is held the same way; the
+other blocks stand. Then draw.
+
+**Asked to build, or to skip this stage, with the plan not read or
+not ready.** Do not build. Say once what it costs, in this plan's
+own terms: each thing that goes back is met in the build instead,
+with the code in hand, where putting it right means changing what
+was already built on it; and that it is theirs to say. Offer the
+stage again. If they still say no, the first line of the file is
+`Skipped at the user's word, <date>: "<their words>"`, above
+anything already written, and you run `draw`: what the script finds
+is drawn as known and accepted. Do not start the next stage.
+
+**Stop there.** Write no code, no manifest and no workflow; install
+nothing; open no pull request.
