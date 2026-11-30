@@ -94,7 +94,9 @@ it is the record; this page only says where things stand.
   changed after it (not run). **The three are adopted with that on record
   (decision 70, 2026-11-30): planning is built, stages 0 to 14.
   Next: the build and review phases, the six decisions of
-  `design/build-and-review-phases.md` section 7, one at a time.** Private:
+  `design/build-and-review-phases.md` section 7, one at a time.**
+  **The builder has a plan, `design/builder.md` (decision 71,
+  2026-11-30): nothing of it built; how it is tested is next.** Private:
   audit repository `12-to-14-full-set/` (`in/full.sh SHA`,
   `in/round2.sh SHA`, raw runs `runs/full1`, `runs/r2`).
 - **What the full set is** (the owner, decision 65): it
