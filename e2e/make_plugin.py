@@ -36,7 +36,7 @@ SKILLS = {"problem": "steps/01-problem/eval/problem-skill.md",
           "stack": "steps/12-stack/eval/stack-skill.md",
           "readiness": "steps/13-readiness/eval/readiness-skill.md",
           "plan": "steps/14-plan/eval/plan-skill.md"}
-RELEASE = {"name": "kd-dev-team", "version": "0.1.0",
+RELEASE = {"name": "kd-dev-team", "version": "0.1.1",
            "description": "Plans a product one slice at a time, from the problem to a plan its owner merges: "
                           "each stage's judgement is the session's, each drawing a script's.",
            "author": {"name": "Kelly Diabagate"}, "repository": "https://github.com/diabagatekelly/kd-dev-team",
