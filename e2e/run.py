@@ -521,13 +521,16 @@ def keep(out, example, stage, plugin):
     kept.mkdir(parents=True)
     for path in sorted(planning.rglob("*.md")):
         name = re.sub(r"^\d+_|(-v\d+)?\.md$", "", path.name)
-        if name in wanted or path.name == "sources.md" or (name == "answered" and "answers" in wanted) or (name == "tested" and "open-facts" in wanted) or (name == "designed" and "design" in wanted):
+        if name in wanted or path.name == "sources.md" or (name == "answered" and "answers" in wanted) or (name == "tested" and "open-facts" in wanted) or (name == "designed" and "design" in wanted) or (name in ("screened", "design-system") and "screens" in wanted):
             (kept / path.relative_to(planning)).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(path, kept / path.relative_to(planning))
-    if stage in ("approach", "research", "questions", "security", "answers", "open-facts", "design"):   # the pages its quotes are from: research reads them and does not fetch them again
+    later = stage in DOCUMENTS[DOCUMENTS.index("design"):]   # met on 2026-11-29: nothing after the design was kept with what it reads
+    if stage in ("approach", "research", "questions", "security", "answers", "open-facts") or later:   # the pages its quotes are from: research reads them and does not fetch them again
         for path in [*sorted(planning.glob("slice-*/pages/*.txt")), *(research(planning) if stage != "approach" else []),
-                     *(sorted(planning.glob("slice-*/*_questions/*.md")) if stage in ("questions", "security", "answers", "open-facts", "design") else []),
-                     *(sorted(path for path in planning.glob("slice-*/*_tests/*") if path.is_file()) if stage in ("open-facts", "design") else [])]:
+                     *(sorted(planning.glob("slice-*/*_questions/*.md")) if stage in ("questions", "security", "answers", "open-facts") or later else []),
+                     *(sorted(path for path in planning.glob("slice-*/*_tests/*") if path.is_file()) if stage == "open-facts" or later else []),
+                     # the screens' pages and the design system's own page: the drawing is made from them
+                     *(sorted(path for path in [*planning.glob("slice-*/*_screens/**/*"), *planning.glob("design-system.*")] if path.is_file()) if "screens" in wanted else [])]:
             (kept / path.relative_to(planning)).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(path, kept / path.relative_to(planning))
     # Only the texts of the stages kept, and the table every stage is given: a later stage's text

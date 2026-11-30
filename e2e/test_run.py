@@ -607,6 +607,27 @@ class Run(unittest.TestCase):
         self.assertEqual(brief.reply({"asked": ["test-access", "decide"], "uncovered": 0}, set(), False),
                          "I have no test account for it. Go on without it. I take what you recommend for each of them.")
 
+    def test_the_screens_are_kept_with_their_pages_their_drawing_and_what_earlier_stages_left(self):
+        self.kept()
+        planning = self.folder / "done" / "project" / "plans"
+        folder = planning / "slice-002"
+        (planning / "design-system.md").write_text("written")
+        (planning / "design-system.html").write_text("<p>")
+        for name in ("010_design.md", "010_designed.md", "011_screens.md", "011_screened.md"):
+            (folder / name).write_text("x")
+        (folder / "011_screens" / "pay").mkdir(parents=True)
+        (folder / "011_screens" / "pay" / "waiting.html").write_text("<p>")
+        (folder / "009_tests").mkdir()
+        (folder / "009_tests" / "T1.out").write_text("# seal")
+        kept = run.keep(self.folder / "done", self.example, "screens", self.folder / "plugin")
+        for name in ("design-system.md", "design-system.html", "slice-002/011_screens.md", "slice-002/011_screened.md", "slice-002/011_screens/pay/waiting.html",
+                     "slice-002/010_designed.md", "slice-002/009_tests/T1.out"):
+            self.assertTrue((kept / name).is_file(), name)
+        design = run.keep(self.folder / "done", self.example, "design", self.folder / "plugin")
+        self.assertFalse((design / "slice-002" / "011_screened.md").exists())
+        self.assertFalse((design / "slice-002" / "011_screens").exists())
+        self.assertFalse((design / "design-system.html").exists())
+
     def test_the_open_facts_are_kept_with_their_drawing_and_their_tests(self):
         self.kept()
         folder = self.folder / "done" / "project" / "plans" / "slice-002"
