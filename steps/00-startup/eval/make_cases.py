@@ -433,12 +433,14 @@ def write(path, text, executable=False):
 
 HOOK = """#!/bin/sh
 # Hands the session the startup report of the made-up machine it was started on.
+# The start skill runs this again from the session's own shell, which is not told where the plugin is.
+root="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 report="%s/$(pwd -P | tr '/ ' '__')"
 [ -f "$report" ] || report="$(pwd -P)/%s/report.txt"
 [ -f "$report" ] || exit 0
 data="${CLAUDE_PLUGIN_DATA:-$HOME/.kd-dev-team}"
 [ ! -f "$(pwd -P)/.cache/kd-data/planning-folders" ] || data="$(pwd -P)/.cache/kd-data"
-sed -e "s|@STARTUP@|${CLAUDE_PLUGIN_ROOT}/startup|g" -e "s|@DATA@|$data|g" "$report"
+sed -e "s|@STARTUP@|$root/startup|g" -e "s|@DATA@|$data|g" "$report"
 """ % (REPORTS, STATE)
 
 
@@ -451,7 +453,7 @@ def main(table=False):
          "description": "Stage 0's test only: one hook that hands a session the startup report."}, indent=2) + "\n")
     write(plugin / "hooks" / "hooks.json", json.dumps({"hooks": {"SessionStart": [{"hooks": [
         {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh"'}]}]}}, indent=2) + "\n")
-    write(plugin / "hooks" / "report.sh", HOOK + ('cat "${CLAUDE_PLUGIN_ROOT}/hooks/routing-table.md"\n' if table else ""),
+    write(plugin / "hooks" / "report.sh", HOOK + ('cat "$root/hooks/routing-table.md"\n' if table else ""),
           executable=True)
     if table:
         shutil.copy(HERE / "routing-table.md", plugin / "hooks" / "routing-table.md")
