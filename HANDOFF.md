@@ -86,12 +86,15 @@ it is the record; this page only says where things stand.
 - **The full set was run once (decision 69): $63.88 of $55 agreed,
   the bar not met, nothing adopted.** Cases 158 of 168, no miss
   brought by stages 12 to 14; the four examples were stopped by
-  their cost limits before stage 12. Owed: the examples carried
-  from their screens through the plan, the stack's cases 04, 05, 09
-  four more times, startup's case 21 with its widened check. Each
-  needs the owner's yes: the agreed cost is passed. Private:
-  audit repository `12-to-14-full-set/` (`in/full.sh SHA`, raw runs
-  `runs/full1`).
+  their cost limits before stage 12. A second round ($12.61,
+  $76.49 in all): one example through the stack, readiness (`Not
+  ready`) and part of the way back; one through the stack; none
+  through stage 14, none drawn `Ready`; the stack's three cases 11
+  of 12; startup's case 21 4 of 5, and the report's last line
+  changed after it (not run). **Whether the three are adopted with
+  that on record is the owner's: check `DECISIONS.md`.** Private:
+  audit repository `12-to-14-full-set/` (`in/full.sh SHA`,
+  `in/round2.sh SHA`, raw runs `runs/full1`, `runs/r2`).
 - **What the full set is** (the owner, decision 65): it
   is run once for stages 12, 13 and 14 together. A separate
   proposal: adopting 12 and 13, startup's cases with both on trial,

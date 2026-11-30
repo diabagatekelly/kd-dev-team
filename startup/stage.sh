@@ -860,6 +860,7 @@ STAGES
   # A slice fully planned goes to the build; it is built when merged work names its criteria.
   say "- every planning document of slice ${chosen:-${slice#slice-}} exists"
   say "- next stage by the documents: none, slice ${chosen:-${slice#slice-}} is planned and ready to build"
+  say "  the build is a stage like any other: where it has no text of its own here it is not built yet, and the slice is not built another way"
 }
 
 case "${1:-}" in

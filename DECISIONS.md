@@ -977,6 +977,28 @@ asking is listed apart, so it can be overturned.
     - The stack's cases 04, 05 and 09 did not run their four more
       times: the filter in the launch script matched nothing
       (corrected). They passed in the one run of all ten.
+    - **A second round, agreed at about $13** (the owner, the same
+      day: "Go ahead"): $12.61, $76.49 in all. The driver could
+      keep nothing after the design; it now keeps an example after
+      its screens, with their pages.
+      - Two examples carried on from their screens, $4.50 each,
+        both stopped by the limit again. One drew its stack,
+        was read by readiness as `Not ready` with five things for
+        the stack, and had put two of them right on the way back
+        when it stopped. The other drew its stack with three
+        questions of the machine it will run on going back, and
+        stopped there. **Stages 12 and 13 and the way back have
+        now been run by an example; stage 14 by none, and no
+        example was drawn `Ready`.**
+      - The stack's cases 04, 05 and 09 four times: 11 of 12 (one
+        run of 04 sent the service back to the approach and asked
+        whether to go on, in words the check does not know).
+      - Startup's case of the stage not built, five times with the
+        widened check: 4 of 5. The miss is real: with every
+        planning stage done the session offered to start the build
+        once the plan is merged. The report now says that the
+        build is a stage like any other and is not built another
+        way (a unit test holds it); that line has not been run.
 
 - Stage 10 after three runs and one round of tuning (2026-11-28;
   the owner: "Go ahead", "Yes", "Yes" to each round and to the

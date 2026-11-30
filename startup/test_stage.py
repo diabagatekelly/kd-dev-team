@@ -116,6 +116,8 @@ class Stage(unittest.TestCase):
         self.assertIn("- next stage by the documents: none, slice 1 is planned and ready to build", self.report())
         self.assertRegex("ready to build", named)
         self.assertNotRegex("the owner's list", named)
+        # Met in the full set (2026-11-29): a session offered to start the build once the plan was merged.
+        self.assertIn("it is not built yet, and the slice is not built another way", self.report())
 
     def test_a_project_never_seen_has_no_planning_folder(self):
         out = self.report()
