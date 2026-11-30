@@ -923,6 +923,24 @@ asking is listed apart, so it can be overturned.
     - **The cost,** the pilot first, its real cost reported before
       anything else runs.
 
+68. **Stage 14, the plan given to its owner, holds on Sonnet 5.5**
+    (the owner: "Good enough", 2026-11-29, asked whether it holds
+    as it stands with its limits on record), with the text of 132
+    lines in `steps/14-plan/eval/plan-skill.md`, the script
+    `plan/plan.py`, the command `plan/open.sh` and the last stage
+    of `startup/stage.sh`: $10.88, where about $25 was agreed.
+    Known and accepted with it: 43 of 45 on the cases, not 45 (one
+    run did not say what goes back, one promised to start the
+    build), and Haiku does not hold the stage (38 of 45); the list
+    of high harm is not short (13 to 15 of 24 in one real plan);
+    the pull request's text is 12,000 to 16,000 characters, more
+    than a few minutes' read; and no session has run a real code
+    host, a plan drawn `Ready`, a comment on the pull request taken
+    up, or a merge. **Its text joins `make_plugin.SKILLS` and its
+    cases `regress.STAGES` with the full set,** with stages 12 and
+    13 (decision 65): until then it is loaded on trial. The
+    planning phase has no stage left to build.
+
 - Stage 10 after three runs and one round of tuning (2026-11-28;
   the owner: "Go ahead", "Yes", "Yes" to each round and to the
   closing passes, about $63, with the bars missed on record), $47

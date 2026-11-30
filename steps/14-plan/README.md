@@ -1,8 +1,8 @@
 # Stage 14: the plan given to its owner
 
-**Its pilot is agreed, with its three points (decision 67,
-2026-11-29), and the stage is tested on its own: $10.88 of about
-$25, put to the owner.** What follows is the proposal as it was made: what the stage decides and what
+**The stage holds (decision 68, 2026-11-29: "Good enough"), with
+its limits on record: $10.88 of about $25. Its pilot was agreed
+with its three points (decision 67).** What follows is the proposal as it was made: what the stage decides and what
 it leaves to the owner, how it is set beside kad, its test and its
 cost.
 

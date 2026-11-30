@@ -64,7 +64,7 @@ design, holds (decision 61)**, its limits on record; what it leaves
 open is walked against the running code by the review after a
 build. **Stage 11, the screens, holds too (decision 63)**: the VM
 has a browser of its own for measuring pages, and the user opens
-them by a link. **Stage 12, the stack and the repository, is tested on its own and not yet adopted (decision 64). Stage 13, readiness, holds (decision 66)** (`steps/13-readiness/README.md`). **Stage 14, the plan given to its owner, is tested on its own (decision 67) and put to the owner** (`steps/14-plan/README.md`); both are adopted with the full set, once stage 14 is built.
+them by a link. **Stage 12, the stack and the repository, is tested on its own and not yet adopted (decision 64). Stage 13, readiness, holds (decision 66)** (`steps/13-readiness/README.md`). **Stage 14, the plan given to its owner, holds (decision 68)** (`steps/14-plan/README.md`). Stages 12, 13 and 14 are adopted with the full set, run once for the three together.
 `HANDOFF.md` says where
 everything is and what is owed.
 

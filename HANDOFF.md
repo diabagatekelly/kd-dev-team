@@ -1,4 +1,4 @@
-# Handoff (2026-11-29, stage 14 tested on its own and put to the owner; stage 13 holds; stage 12 tested on its own)
+# Handoff (2026-11-29, stage 14 holds, the last of planning; stage 13 holds; stage 12 tested on its own)
 
 For the session that takes the work on. Read `DECISIONS.md` first:
 it is the record; this page only says where things stand.
@@ -64,20 +64,19 @@ it is the record; this page only says where things stand.
   its four builds showed, is `design/build-and-review-phases.md`:
   nine stages, 15 to 23, six things for the owner to decide.
   **Nothing in it is decided or built.**
-- **Stage 14, the plan given to its owner, is built free and put to
-  the owner** on the same branch and pull request (#13): the script
+- **Stage 14, the plan given to its owner, holds (decision 68)**,
+  on the same branch and pull request (#13): the script
   `plan/plan.py`, the command that opens the pull request
   `plan/open.sh`, the text `steps/14-plan/eval/plan-skill.md`, nine
   cases, and the stage script's last stage. Its README is the
-  proposal, agreed as decision 67. **Tested on its own and put to
-  the owner:** $10.88 of about $25 (a case by hand, the pilot, a
+  proposal, agreed as decision 67. **Tested on its own:** $10.88 of about $25 (a case by hand, the pilot, a
   tuning round, its closing). Sonnet 43 of 45 on its nine cases; on
   six real runs the pull request opened by the command every time
   with only the plan in it, everything the private key says must be
   ranked high ranked high, nothing a person would meet ranked low.
   Not met: 45 of 45; a short list of high harm; a text read in a few
-  minutes. **Whether it holds is the owner's to say: check
-  `DECISIONS.md`.** Private, in the audit repository under
+  minutes. **It holds, with those limits on record (decision 68:
+  "Good enough"); adopted with the full set.** Private, in the audit repository under
   `14-plan/`: the key, `in/preflight.sh SHA`, `pilot14.sh`,
   `real14.sh NAME START GITIGNORE ARM`, raw runs under `runs/`
   (pilot, t1, f5). On trial it is loaded with
