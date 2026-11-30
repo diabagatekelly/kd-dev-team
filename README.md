@@ -26,6 +26,22 @@ the pull request of a plan, `gh`. `plugin/` is built from the adopted
 texts and scripts by `python3 -I e2e/make_plugin.py --release`, and a
 unit test fails when it is behind them.
 
+## Using it
+
+Open a Claude Code session in the project's folder and type
+
+```
+/kd-dev-team:start
+```
+
+It reads the machine, the tracker and the planning folder, says what
+it found and takes the one thing that is next. The first time, that
+is making the project's VM, and it asks before it does. Type it again
+whenever you come back to a project or do not know what is next;
+saying so in your own words ("what's next") does the same. It is the
+only skill meant to be typed: the stages' skills are loaded by the
+session when it reaches them.
+
 ## Start here
 
 1. `DECISIONS.md`: what the owner has decided, what is put off, and

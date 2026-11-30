@@ -41,6 +41,22 @@ class Inspect(unittest.TestCase):
         self.assertIn("- VMs: none", out)
         self.assertNotIn("secure", out)
 
+    def test_a_notice_the_tool_adds_to_its_answers_is_not_read_as_a_vm(self):
+        self.machine.vm_tool(vms=["trial-1"])
+        self.machine.set("sbx/notice", "an update is available")
+        done = self.inspect()
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertIn("- VM tool (Docker Sandboxes, `sbx`): installed (v0.54.0)", done.stdout)
+        self.assertIn("- locks: all 6 on", done.stdout)
+        self.assertIn("- VMs: 1 (trial-1)", done.stdout)
+        self.assertNotIn("Update Available", done.stdout)
+
+    def test_a_line_that_is_no_vms_name_is_still_refused(self):
+        self.machine.vm_tool(vms=["trial-1", "not a name"])
+        done = self.inspect()
+        self.assertEqual(done.returncode, 3)
+        self.assertIn("not a VM's name", done.stdout)
+
     def test_a_lock_that_is_off_is_named_with_the_vm_it_leaves_open(self):
         self.machine.vm_tool(locks_off=["browser.enabled"], vms=["trial-1"])
         out = self.inspect().stdout

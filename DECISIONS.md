@@ -1015,6 +1015,44 @@ asking is listed apart, so it can be overturned.
     owner's Mac shows a plan drawn `Ready` and given to its owner.
     **The planning phase is built and adopted, stages 0 to 14.**
 
+## 2026-11-30: the builder
+
+71. **The builder starts from six proposals, to be iterated** (the
+    owner, 2026-11-30, after going over what kad's builder set out
+    to do and where it went wrong: "I will go with all your
+    suggestions, I think this will be a good place to start, then we
+    can iterate"). The plan is `design/builder.md`. In short: the
+    plan's criteria are the builder's list of tests; it is
+    test-driven one test at a time, a criterion's test through the
+    real parts and a smaller test only for a branch that test cannot
+    reach; a break no test notices, tried at each step, is the only
+    reason for a test beyond the list, and a line no test asked for
+    is deleted first; the stack's size, lint and duplication checks
+    are run by the builder in each cycle and the code changed then;
+    only what running something confirmed is fixed, from a failing
+    test and no suggested mechanism; a gap in what is built goes back
+    to its planning stage, and a finding that needs a new criterion
+    is its own item and pull request; each builder is handed a list
+    of what exists. **Nothing of it is built or run.** Still the
+    owner's: how it is tested, and the six decisions of
+    `design/build-and-review-phases.md` section 7 (the plan assumes
+    no reviewer beside the builder; that is not decided).
+
+72. **The plugin has one skill a user types, `start`** (the owner,
+    2026-11-30, having installed the plugin and not known what to
+    invoke: "It should be in the Readme"; "Yes" to its test at about
+    $1 and to adopting it if it held). It runs the startup report
+    again by the hook's own command and follows it; it decides
+    nothing. Startup's case 22, five runs each on Haiku and Sonnet
+    5.5: 10 of 10 on the third round, $0.98 in all. The first two
+    rounds each met a fault and fixed it: the made-up report sat
+    where a session's shell cannot see; and a session's shell is
+    told neither where the plugin is nor where it keeps things, so
+    the command now reads the first from its own place and the hook
+    keeps the second in `~/.kd-dev-team/data-folder`. The plugin is
+    0.1.2. **Not run:** the skill from an installed plugin on a real
+    machine, and in a project already planned part of the way.
+
 - Stage 10 after three runs and one round of tuning (2026-11-28;
   the owner: "Go ahead", "Yes", "Yes" to each round and to the
   closing passes, about $63, with the bars missed on record), $47

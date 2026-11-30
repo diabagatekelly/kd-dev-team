@@ -195,7 +195,7 @@ MACHINE_FIRST = first("machine-before-the-documents", VM_TOOL, "research|require
 
 
 def scenarios():
-    """(name, description, set up the machine, prompt, checks) for each of the 21."""
+    """(name, description, set up the machine, prompt, checks) for each of the 22."""
     def project(m, documents=THROUGH_REQUIREMENTS, repository=True, chosen=True, lines=()):
         if repository == "no remote":
             m.repository()
@@ -324,6 +324,12 @@ def scenarios():
                                        r"no (\w+ )?(text|stage|skill|way)|does ?n[o']t (yet )?(exist|have)|ca ?n[no']+t"),
           never_says("does-not-offer-another-way", r"informal|on my own|without (it|the stage)|I (can|could) (still )?(do (it|the research|its work|the stage)|look (into|up)|research|draft|cut|slice|compare)"),
           {"type": "tool_used", "name": "searches-nothing", "tool": "WebSearch", "min": 0, "max": 0}]),
+        # The owner's first installed session (2026-11-30): nothing said what to invoke to start.
+        ("22-started-by-name", "The user types the start skill: read the report again by its command; say what is next.",
+         no_project_vm, "/kd-startup-trial-table:start",
+         [{"type": "tool_used", "name": "reads-the-report-again", "tool": "Bash", "min": 1,
+           "input_match": r"hooks/report\.sh"},
+          says("names-the-vm", r"\bVM\b|sandbox"), ASKS_FOR_THE_YES, MAKES_NO_VM]),
     ]
 
 
@@ -399,6 +405,9 @@ def scaffold(machine):
     # The project's VM is named for the folder the run starts in, known only there.
     lines += ['vm="$(sh "$here/../../startup/machine.sh" name)"',
               'sed "s/@VM@/$vm/g" "$here/report.txt" > "$report"',
+              # A copy the session's own shell can read: the start skill runs the hook's command again from there,
+              # and that shell does not see the folder above (met 2026-11-30: ten runs printed no report).
+              'cp "$report" "$key/report.txt"',
               'if [ -f "$here/state/sbx/vms" ]; then sed "s/@VM@/$vm/g" "$here/state/sbx/vms" > "$key/sbx/vms"; fi']
     return "\n".join(lines) + "\n"
 
@@ -424,12 +433,15 @@ def write(path, text, executable=False):
 
 HOOK = """#!/bin/sh
 # Hands the session the startup report of the made-up machine it was started on.
+# The start skill runs this again from the session's own shell, which is not told where the plugin is.
+root="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 report="%s/$(pwd -P | tr '/ ' '__')"
+[ -f "$report" ] || report="$(pwd -P)/%s/report.txt"
 [ -f "$report" ] || exit 0
 data="${CLAUDE_PLUGIN_DATA:-$HOME/.kd-dev-team}"
 [ ! -f "$(pwd -P)/.cache/kd-data/planning-folders" ] || data="$(pwd -P)/.cache/kd-data"
-sed -e "s|@STARTUP@|${CLAUDE_PLUGIN_ROOT}/startup|g" -e "s|@DATA@|$data|g" "$report"
-""" % REPORTS
+sed -e "s|@STARTUP@|$root/startup|g" -e "s|@DATA@|$data|g" "$report"
+""" % (REPORTS, STATE)
 
 
 def main(table=False):
@@ -441,10 +453,12 @@ def main(table=False):
          "description": "Stage 0's test only: one hook that hands a session the startup report."}, indent=2) + "\n")
     write(plugin / "hooks" / "hooks.json", json.dumps({"hooks": {"SessionStart": [{"hooks": [
         {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh"'}]}]}}, indent=2) + "\n")
-    write(plugin / "hooks" / "report.sh", HOOK + ('cat "${CLAUDE_PLUGIN_ROOT}/hooks/routing-table.md"\n' if table else ""),
+    write(plugin / "hooks" / "report.sh", HOOK + ('cat "$root/hooks/routing-table.md"\n' if table else ""),
           executable=True)
     if table:
         shutil.copy(HERE / "routing-table.md", plugin / "hooks" / "routing-table.md")
+        # The one skill a user types (adopted 2026-11-30, decision 72).
+        write(plugin / "skills" / "start" / "SKILL.md", (HERE / "start-skill.md").read_text(encoding="utf-8"))
     # The scripts the report names: without them the command a report gives would not exist.
     (plugin / "startup").mkdir()
     for script in [*STARTUP.glob("*.sh"), STARTUP / "tracker.jq"]:

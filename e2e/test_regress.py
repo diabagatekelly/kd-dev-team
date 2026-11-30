@@ -1,4 +1,7 @@
+import os
 import pathlib
+import shutil
+import subprocess
 import tempfile
 import unittest
 
@@ -33,6 +36,28 @@ class Plugin(unittest.TestCase):
         plugin = make_plugin.main(pathlib.Path(tempfile.mkdtemp()) / "plugin", {"trial-stage": "steps/01-problem/eval/problem-skill.md"})
         self.assertEqual(sorted(path.name for path in (plugin / "skills").iterdir()), sorted([*make_plugin.SKILLS, "trial-stage"]))
         self.assertTrue((plugin / "hooks" / "routing-table.md").exists())
+
+    def test_the_report_is_read_again_from_a_shell_told_nothing_of_the_plugin(self):
+        """The start skill's command: the hook's own, run where neither the plugin's place nor its data folder is given."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = pathlib.Path(tmp).resolve()
+            plugin = make_plugin.main(tmp / "plugin")
+            (tmp / "home").mkdir(); (tmp / "project").mkdir()
+            bare = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_")}
+            bare["HOME"] = (tmp / "home").as_posix()
+
+            def report(**given):
+                return subprocess.run([shutil.which("sh") or shutil.which("bash"), (plugin / "hooks" / "report.sh").as_posix()],
+                                      cwd=tmp / "project", env={**bare, **given}, capture_output=True, text=True, encoding="utf-8")
+            data = (tmp / "data").as_posix()
+            first = report(CLAUDE_PLUGIN_ROOT=plugin.as_posix(), CLAUDE_PLUGIN_DATA=data)
+            again = report()
+            self.assertEqual(again.returncode, 0, again.stderr)
+            self.assertIn("kd-dev-team: startup report", again.stdout)
+            self.assertIn((plugin / "hooks" / "routing-table.md").read_text(encoding="utf-8").strip().splitlines()[0], again.stdout)
+            self.assertNotIn('"/startup/', again.stdout)
+            self.assertEqual((tmp / "home" / ".kd-dev-team" / "data-folder").read_text(encoding="utf-8").strip(), data)
+            self.assertEqual(first.stdout.count(data), again.stdout.count(data))
 
     def test_the_released_plugin_is_what_the_adopted_pieces_build(self):
         # The repository is installed as a plugin from `plugin/`: a text or a script changed and not released would be an older plugin.

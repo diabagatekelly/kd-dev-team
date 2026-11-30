@@ -1,4 +1,15 @@
 #!/bin/sh
 # The startup report of this machine and project, then what to do with it.
-sh "${CLAUDE_PLUGIN_ROOT}/startup/report.sh"
-cat "${CLAUDE_PLUGIN_ROOT}/hooks/routing-table.md"
+# Run by the hook, and again by the start skill from a session's own shell, which is told neither
+# where the plugin is nor where it keeps things: the first is read from this file's place, the
+# second is kept by the hook where the shell can find it.
+root="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
+kept="$HOME/.kd-dev-team/data-folder"
+if [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
+  { mkdir -p "$HOME/.kd-dev-team" && printf '%s
+' "$CLAUDE_PLUGIN_DATA" > "$kept"; } 2>/dev/null || :
+elif [ -f "$kept" ]; then
+  CLAUDE_PLUGIN_DATA=$(cat "$kept"); export CLAUDE_PLUGIN_DATA
+fi
+sh "$root/startup/report.sh"
+cat "$root/hooks/routing-table.md"

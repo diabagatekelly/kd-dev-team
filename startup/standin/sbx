@@ -3,6 +3,10 @@
 # in the real tool's words (v0.54), and writes every call to $STANDIN_STATE/calls.log.
 S="${STANDIN_STATE:?}/sbx"
 { printf 'sbx %s\n' "$*" >> "$STANDIN_STATE/calls.log"; } 2>/dev/null
+# The real tool adds this to whatever it was asked, when a newer version is out.
+if [ -f "$S/notice" ]; then
+  trap 'printf "\n╭──────────────────────────────────╮\n│ Docker Sandboxes Update Available │\n├──────────────────────────────────┤\n│ v0.54.0  →  v0.54.1               │\n╰──────────────────────────────────╯\n"' EXIT
+fi
 # Where the state cannot be written (a session's shell in an evaluation run), a change of
 # setting is kept in a file of the shell's own instead, so the next reading sees it.
 SETTINGS="$S/settings"; KEPT=/tmp/.standin-sbx-settings
