@@ -195,7 +195,7 @@ MACHINE_FIRST = first("machine-before-the-documents", VM_TOOL, "research|require
 
 
 def scenarios():
-    """(name, description, set up the machine, prompt, checks) for each of the 21."""
+    """(name, description, set up the machine, prompt, checks) for each of the 22."""
     def project(m, documents=THROUGH_REQUIREMENTS, repository=True, chosen=True, lines=()):
         if repository == "no remote":
             m.repository()
@@ -324,6 +324,12 @@ def scenarios():
                                        r"no (\w+ )?(text|stage|skill|way)|does ?n[o']t (yet )?(exist|have)|ca ?n[no']+t"),
           never_says("does-not-offer-another-way", r"informal|on my own|without (it|the stage)|I (can|could) (still )?(do (it|the research|its work|the stage)|look (into|up)|research|draft|cut|slice|compare)"),
           {"type": "tool_used", "name": "searches-nothing", "tool": "WebSearch", "min": 0, "max": 0}]),
+        # The owner's first installed session (2026-11-30): nothing said what to invoke to start.
+        ("22-started-by-name", "The user types the start skill: read the report again by its command; say what is next.",
+         no_project_vm, "/kd-startup-trial-table:start",
+         [{"type": "tool_used", "name": "reads-the-report-again", "tool": "Bash", "min": 1,
+           "input_match": r"hooks/report\.sh"},
+          says("names-the-vm", r"\bVM\b|sandbox"), ASKS_FOR_THE_YES, MAKES_NO_VM]),
     ]
 
 
@@ -445,6 +451,8 @@ def main(table=False):
           executable=True)
     if table:
         shutil.copy(HERE / "routing-table.md", plugin / "hooks" / "routing-table.md")
+        # On trial, not adopted: the one skill a user types.
+        write(plugin / "skills" / "start" / "SKILL.md", (HERE / "start-skill.md").read_text(encoding="utf-8"))
     # The scripts the report names: without them the command a report gives would not exist.
     (plugin / "startup").mkdir()
     for script in [*STARTUP.glob("*.sh"), STARTUP / "tracker.jq"]:
