@@ -64,7 +64,7 @@ design, holds (decision 61)**, its limits on record; what it leaves
 open is walked against the running code by the review after a
 build. **Stage 11, the screens, holds too (decision 63)**: the VM
 has a browser of its own for measuring pages, and the user opens
-them by a link. **Stage 12, the stack and the repository, is tested on its own and not yet adopted (decision 64). Stage 13, readiness, holds (decision 66)** (`steps/13-readiness/README.md`). **Stage 14, the plan given to its owner, holds (decision 68)** (`steps/14-plan/README.md`). Stages 12, 13 and 14 are adopted with the full set, run once for the three together.
+them by a link. **Stages 12 (the stack and the repository), 13 (readiness) and 14 (the plan given to its owner) are adopted (decisions 64, 66, 68 and 70)**, after the full set run once for the three together, with what it did not show on record: no example has run stage 14 or been drawn `Ready`. The planning phase is built, stages 0 to 14.
 `HANDOFF.md` says where
 everything is and what is owed.
 

@@ -1,6 +1,6 @@
 # Stage 14: the plan given to its owner
 
-**The stage holds (decision 68, 2026-11-29: "Good enough"), with
+**Adopted with stages 12 and 13 (decision 70, 2026-11-30).** **The stage holds (decision 68, 2026-11-29: "Good enough"), with
 its limits on record: $10.88 of about $25. Its pilot was agreed
 with its three points (decision 67).** What follows is the proposal as it was made: what the stage decides and what
 it leaves to the owner, how it is set beside kad, its test and its

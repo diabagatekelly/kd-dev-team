@@ -1,4 +1,4 @@
-# Handoff (2026-11-29, stage 14 holds, the last of planning; stage 13 holds; stage 12 tested on its own)
+# Handoff (2026-11-30, planning built and adopted, stages 0 to 14; the build and review phases are next, undecided)
 
 For the session that takes the work on. Read `DECISIONS.md` first:
 it is the record; this page only says where things stand.
@@ -91,8 +91,10 @@ it is the record; this page only says where things stand.
   ready`) and part of the way back; one through the stack; none
   through stage 14, none drawn `Ready`; the stack's three cases 11
   of 12; startup's case 21 4 of 5, and the report's last line
-  changed after it (not run). **Whether the three are adopted with
-  that on record is the owner's: check `DECISIONS.md`.** Private:
+  changed after it (not run). **The three are adopted with that on record
+  (decision 70, 2026-11-30): planning is built, stages 0 to 14.
+  Next: the build and review phases, the six decisions of
+  `design/build-and-review-phases.md` section 7, one at a time.** Private:
   audit repository `12-to-14-full-set/` (`in/full.sh SHA`,
   `in/round2.sh SHA`, raw runs `runs/full1`, `runs/r2`).
 - **What the full set is** (the owner, decision 65): it

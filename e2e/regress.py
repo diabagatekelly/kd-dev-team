@@ -25,7 +25,8 @@ STAGES = [("00-startup", ["--table"], "plugin-table"), ("01-problem", ["text"], 
           ("05-approach", ["text"], "plugin-text"), ("06-research", ["text"], "plugin-text"),
           ("07-questions", ["text"], "plugin-text"), ("07b-security", ["text"], "plugin-text"),
           ("08-answers", ["text"], "plugin-text"), ("09-open-facts", ["text"], "plugin-text"),
-          ("10-design", ["text"], "plugin-text"), ("11-screens", ["text"], "plugin-text")]
+          ("10-design", ["text"], "plugin-text"), ("11-screens", ["text"], "plugin-text"),
+          ("12-stack", ["text"], "plugin-text"), ("13-readiness", ["text"], "plugin-text"), ("14-plan", ["text"], "plugin-text")]
 
 
 def overlay(plugin, root=ROOT, trial=None):

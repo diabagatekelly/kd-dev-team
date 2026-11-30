@@ -27,7 +27,10 @@ SKILLS = {"problem": "steps/01-problem/eval/problem-skill.md",
           "answers": "steps/08-answers/eval/answers-skill.md",
           "open-facts": "steps/09-open-facts/eval/open-facts-skill.md",
           "design": "steps/10-design/eval/design-skill.md",
-          "screens": "steps/11-screens/eval/screens-skill.md"}
+          "screens": "steps/11-screens/eval/screens-skill.md",
+          "stack": "steps/12-stack/eval/stack-skill.md",
+          "readiness": "steps/13-readiness/eval/readiness-skill.md",
+          "plan": "steps/14-plan/eval/plan-skill.md"}
 HOOK = """#!/bin/sh
 # The startup report of this machine and project, then what to do with it.
 sh "${CLAUDE_PLUGIN_ROOT}/startup/report.sh"

@@ -97,22 +97,8 @@ class Stage(unittest.TestCase):
         # adopted (decision 51) the answers, and with those adopted (decision 55) the tests of open facts.
         # ... with those adopted (decision 58) the design, with that adopted (decision 61) the screens, and with those
         # adopted (decision 63) the stack.
+        # With the stack, readiness and the plan given to its owner adopted (decision 70) it is the build: every planning stage has its text.
         named = self.not_built()
-        self.assertIn("- next stage by the documents: stack and repository", self.report())
-        self.assertRegex("stack and repository", named)
-        self.assertNotRegex("screens", named)
-        # With the stack on trial it is readiness.
-        named = self.not_built("stack")
-        self.assertIn("- next stage by the documents: readiness", self.report())
-        self.assertRegex("readiness", named)
-        self.assertNotRegex("stack and repository", named)
-        # With readiness on trial as well it is the owner's list (stage 14).
-        named = self.not_built("stack,readiness")
-        self.assertIn("- next stage by the documents: the owner's list (", self.report())
-        self.assertRegex("the owner's list", named)
-        self.assertNotRegex("readiness", named)
-        # With the plan given to its owner on trial too it is the build: every planning stage has its text.
-        named = self.not_built("stack,readiness,plan")
         self.assertIn("- next stage by the documents: none, slice 1 is planned and ready to build", self.report())
         self.assertRegex("ready to build", named)
         self.assertNotRegex("the owner's list", named)

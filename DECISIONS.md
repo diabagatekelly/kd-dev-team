@@ -998,7 +998,22 @@ asking is listed apart, so it can be overturned.
         planning stage done the session offered to start the build
         once the plan is merged. The report now says that the
         build is a stage like any other and is not built another
-        way (a unit test holds it); that line has not been run.
+        way (a unit test holds it); with that line, 5 of 5 ($0.32).
+
+70. **Stages 12, 13 and 14 are adopted** (the owner, 2026-11-30:
+    "Yes and yes", to the last run of startup's case and to
+    adopting with the limits on record): their texts are in
+    `make_plugin.SKILLS`, their cases in `regress.STAGES`, and
+    startup's case of a stage not built ends at the build. The full
+    set came to $76.81, where $55 and then $13 more were agreed.
+    **The bar set for it was not met, and that is accepted:** no
+    example has run stage 14 or been drawn `Ready` (one went
+    through the stack, readiness and part of the way back; one
+    through the stack); the stack's cases 04, 05 and 09 are 15 of
+    16 in all; the one-run pass of every stage was 158 of 168, no
+    miss brought by the three. The first real project on the
+    owner's Mac shows a plan drawn `Ready` and given to its owner.
+    **The planning phase is built and adopted, stages 0 to 14.**
 
 - Stage 10 after three runs and one round of tuning (2026-11-28;
   the owner: "Go ahead", "Yes", "Yes" to each round and to the
