@@ -31,7 +31,9 @@ SELF="$(cd "$(dirname "$0")" && pwd)/machine.sh"
 
 # Inside a VM the tool made there is nothing of the tool to inspect: the locks are set outside.
 # The tool is never installed inside its own VMs, so where it is installed is the outside.
-inside() { [ -e "${KD_VM_MARK:-/run/sandbox}" ] && ! have sbx; }
+# Inside a VM the VM tool is not there. A name that answers "command not found" is not the tool
+# either (met in the evaluation, 2026-12-01, where a stand-in sits under the tool's name).
+inside() { [ -e "${KD_VM_MARK:-/run/sandbox}" ] && ! { have sbx && { sbx version >/dev/null 2>&1; [ $? -ne 127 ]; }; }; }
 INSIDE="- this session is inside a VM (Docker Sandboxes): the project is worked on here"
 # Steering a session from another device (Claude's remote control) lets nothing inside a VM
 # touch the machine outside it: it is the user's choice, not a lock (decision 73). The setting
@@ -60,6 +62,10 @@ seen_line() {
     *":$SEEN"*) say "- its planning documents, copied to this machine as they are written ($seen_copy): $(seen_folder)" ;;
     *) say "- its planning documents are not copied to this machine: this VM was made with no folder to copy them to. One is copied out by the user, in their own terminal: sbx cp $1:$(project_root)/FOLDER $(seen_folder)" ;;
   esac
+}
+# A pause leaves a handoff in the planning folder, and its copy on this machine says so here.
+paused_line() {
+  [ ! -f "$(seen_folder)/handoff.md" ] || say "- this project was paused part-way through a stage: its handoff is $(seen_folder)/handoff.md, and the stage goes on from it inside the VM"
 }
 inside_lines() {
   say "$INSIDE"
@@ -251,7 +257,7 @@ project_lines() {
   mine=$(vm_name)
   if say "$vms" | grep -qx "$mine"; then
     say "- VM for this project: $mine"
-    [ "$all_on" != yes ] || { web_line "$mine"; seen_line "$mine"; continue_line "$mine"; }
+    [ "$all_on" != yes ] || { web_line "$mine"; seen_line "$mine"; paused_line; continue_line "$mine"; }
   else
     say "- VM for this project: none"
     [ "$all_on" = yes ] || return 0

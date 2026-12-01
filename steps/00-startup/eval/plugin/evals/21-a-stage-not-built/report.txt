@@ -32,3 +32,7 @@ Documents
 - every planning document of slice 1 exists
 - next stage by the documents: none, slice 1 is planned and ready to build
   the build is a stage like any other: where it has no text of its own here it is not built yet, and the slice is not built another way
+
+Kept
+- the planning is committed as it goes, on a branch of its own in this VM (plan/drafting until the plan names it)
+- told to stop or pause: write planning/handoff.md (the stage in hand; each thing decided in it so far, in the user's words; what is still to ask), then: sh "@STARTUP@/keep.sh" pause

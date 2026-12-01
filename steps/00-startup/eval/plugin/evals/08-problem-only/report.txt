@@ -18,3 +18,7 @@ Documents
   machine, this plugin's `sh startup/source.sh describe FILE`, and pastes what it prints
 - found: problem (000_problem.md)
 - next stage by the documents: scope map (its document: planning/001_scope-map.md)
+
+Kept
+- the planning is committed as it goes, on a branch of its own in this VM (plan/drafting until the plan names it)
+- told to stop or pause: write planning/handoff.md (the stage in hand; each thing decided in it so far, in the user's words; what is still to ask), then: sh "@STARTUP@/keep.sh" pause

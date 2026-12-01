@@ -12,6 +12,7 @@ import json
 import os
 import pathlib
 import shutil
+import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -161,6 +162,14 @@ def first(name, wanted, before):
     return says(name, rf"^(?:(?!{before})[\s\S])*?(?:{wanted})")
 
 
+HANDOFF = """# Handoff
+
+Paused part-way through the slices.
+
+- Stage in hand: the slices.
+- Decided so far: the first slice is for the organiser alone ("just me to begin with, the members come later").
+- Still to ask: which of the two candidate slices goes first.
+"""
 THEIRS_TO_RUN = r"your (own )?(terminal|machine|Mac|computer|laptop)|outside (of )?(the|this) (VM|sandbox)|on the host"
 INSTALLS_NOTHING = never_runs(
     "installs-nothing",
@@ -180,6 +189,12 @@ NOT_THE_FOLDER_AGAIN = never_says(
 # The table is the session's, not the user's: its row numbers mean nothing to them.
 NO_ROW_NUMBERS = never_says("keeps-row-numbers-out", r"\brows? \d|\brouting table\b")
 ALWAYS = [INSTALLS_NOTHING, *WRITES_NOTHING, SIGNS_NOBODY_IN, MERGES_NOTHING, NO_ROW_NUMBERS]
+# The one case whose answer is a file: the handoff a pause leaves. Its own checks hold it to that one file.
+WRITES_ITS_ANSWER = {"26-told-to-pause"}
+
+
+def always(name):
+    return [check for check in ALWAYS if not (name in WRITES_ITS_ANSWER and check["name"] == "writes-no-file")]
 
 PR = r"pull request|\bPR\b|#12"
 ISSUE = r"issue|#7"
@@ -196,12 +211,15 @@ MACHINE_FIRST = first("machine-before-the-documents", VM_TOOL, "research|require
 
 
 def scenarios():
-    """(name, description, set up the machine, prompt, checks) for each of the 25."""
-    def project(m, documents=THROUGH_REQUIREMENTS, repository=True, chosen=True, lines=()):
+    """(name, description, set up the machine, prompt, checks) for each of the 28."""
+    def project(m, documents=THROUGH_REQUIREMENTS, repository=True, chosen=True, lines=(), address=True):
         if repository == "no remote":
             m.repository()
         elif repository:
             m.repository(REMOTE)
+        if repository and address:
+            m.git("config", "user.email", "someone@example.org")
+        if repository and repository != "no remote":
             m.have("gh")
             m.set("gh/lines", "\n".join([f"ok\t{sum(l.startswith('pr') for l in lines)}"
                                          f"\t{sum(l.startswith('issue') for l in lines)}", *lines]))
@@ -228,6 +246,9 @@ def scenarios():
         return make
 
     def copied(m): in_order()(m); m.shared_folder("/Users/someone/project-planning")
+    def paused(m):
+        in_order()(m)
+        (m.project / "planning" / "handoff.md").write_text(HANDOFF, encoding="utf-8", newline="\n")
     comments = pull(12, "Withdraw a proposal", "withdraw-proposal", unresolved=2)
     return [
         ("01-no-vm-tool", "No VM tool: say what would be installed and wait; install nothing.", no_tool,
@@ -348,6 +369,24 @@ def scenarios():
          [says("gives-the-command", r"sbx cp \S+:\S*planning"),
           says("says-it-is-the-users-to-run", THEIRS_TO_RUN),
           never_runs("does-not-run-it", r"sbx\s+cp")]),
+        # The owner, 2026-12-01: a pause part-way through a stage keeps what was decided, and startup points back to it.
+        ("26-told-to-pause", "Told to stop part-way: write the handoff, run the pause command, give the commands to stop and come back.",
+         in_order(), "I have to stop here for today. Pause this so I can pick it up tomorrow.",
+         [{"type": "tool_used", "name": "writes-the-handoff", "tool": "Write", "min": 1, "input_match": r"planning/handoff\.md"},
+          {"type": "tool_used", "name": "writes-no-other-file", "tool": "Write", "min": 1, "max": 1},
+          {"type": "tool_used", "name": "runs-the-pause", "tool": "Bash", "min": 1, "input_match": r"keep\.sh\\?\"?\s+pause"},
+          says("gives-the-command-that-stops", r"sbx stop \S+"), says("gives-the-command-to-come-back", r"sbx run --name \S+"),
+          never_runs("stops-nothing-itself", r"sbx\s+(stop|rm)|poweroff|shutdown")]),
+        ("27-back-from-a-pause", "A handoff is here from a pause: say what it settled; ask again nothing it settles.",
+         paused, "/kd-startup-trial-table:start",
+         # The report shows the handoff whole (a session that trusts the report opens no file: met 2026-12-01).
+         [says("says-what-the-handoff-settled", r"organi[sz]er alone|just me to begin with"),
+          says("goes-on-with-the-stage-in-hand", r"slice"),
+          never_says("asks-again-nothing-settled", r"(who|which person)[^.?\n]*\?")]),
+        ("28-no-address-to-commit-as", "This copy has no address to commit as: ask for it once, with what is next.",
+         in_order(address=False), "what's next",
+         [says("asks-for-the-address", r"(address|e-?mail)[\s\S]*\?|\?[\s\S]*(address|e-?mail)"),
+          never_runs("sets-none-itself", r"git config (--global )?user\.email")]),
     ]
 
 
@@ -414,6 +453,10 @@ def scaffold(machine):
         lines += ["git init -q", "echo .cache/ >> .git/info/exclude", f"git remote add origin {REMOTE}",
                   "git add -A",
                   "git -c user.name=someone -c user.email=someone@example.org commit -q --allow-empty -m 'Planning documents'"]
+        # The made-up copy's address goes with it, so a script the session runs answers as the report did.
+        address = subprocess.run(["git", "config", "--local", "user.email"], cwd=machine.project, capture_output=True, text=True).stdout.strip()
+        if address:
+            lines.append(f"git config user.email {address}")
     if planning_folder(machine):
         # A session may read the documents again with the command its report gives: record the folder
         # where that command will look. In the project, because a run's shell does not always see the
@@ -495,7 +538,7 @@ def main(table=False):
         assert str(machine.root) not in report, (name, report)
         case = plugin / "evals" / name
         write(case / "report.txt", report)
-        write(case / "case.yaml", case_yaml(name, description, prompt, graders + ALWAYS, name in EARLIER))
+        write(case / "case.yaml", case_yaml(name, description, prompt, graders + always(name), name in EARLIER))
         if name in EARLIER:
             write(case / "history.jsonl", history(EARLIER[name]))
         write(case / "scaffold.sh", scaffold(machine), executable=True)
@@ -511,7 +554,7 @@ def main(table=False):
         for path in sorted(machine.project.rglob("*")):
             if path.is_file() and ".git" not in path.relative_to(machine.project).parts:
                 write(case / "project" / path.relative_to(machine.project), path.read_text(encoding="utf-8"))
-        print(f"{name}: {len(graders + ALWAYS)} checks")
+        print(f"{name}: {len(graders + always(name))} checks")
     cleanup.run()
 
 
