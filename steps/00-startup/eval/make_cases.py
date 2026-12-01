@@ -12,6 +12,7 @@ import json
 import os
 import pathlib
 import shutil
+import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -452,6 +453,10 @@ def scaffold(machine):
         lines += ["git init -q", "echo .cache/ >> .git/info/exclude", f"git remote add origin {REMOTE}",
                   "git add -A",
                   "git -c user.name=someone -c user.email=someone@example.org commit -q --allow-empty -m 'Planning documents'"]
+        # The made-up copy's address goes with it, so a script the session runs answers as the report did.
+        address = subprocess.run(["git", "config", "--local", "user.email"], cwd=machine.project, capture_output=True, text=True).stdout.strip()
+        if address:
+            lines.append(f"git config user.email {address}")
     if planning_folder(machine):
         # A session may read the documents again with the command its report gives: record the folder
         # where that command will look. In the project, because a run's shell does not always see the
