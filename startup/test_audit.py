@@ -55,6 +55,15 @@ class Inside(unittest.TestCase):
         self.assertIn("Ask the user at the start of every session", said)
         self.assertIn('audit.sh" on', said)
 
+    def test_where_the_record_cannot_be_kept_on_is_refused_and_none_is_kept(self):
+        # Met in decision 76's pilot: a home the session's shell could not write.
+        self.kept.parent.mkdir(parents=True, exist_ok=True)
+        self.kept.write_text("in the way\n", encoding="utf-8")
+        done = self.audit("on")
+        self.assertEqual(done.returncode, 3)
+        self.assertIn("REFUSED: the record's folder", done.stdout)
+        self.assertIn("- no record of this session is kept", self.audit("state").stdout)
+
     def test_on_keeps_the_conversation_at_the_end_of_every_turn(self):
         self.assertIn("audit: on for this session", self.audit("on").stdout)
         self.end_of_turn()

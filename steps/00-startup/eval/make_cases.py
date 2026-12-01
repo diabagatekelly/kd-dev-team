@@ -23,6 +23,7 @@ import standin_machine  # noqa: E402
 REMOTE = "https://github.com/someone/something.git"
 # In the run's folder, the one place a session's shell can read in an evaluation run; kept out of git.
 STATE = ".cache/machine"
+RECORDS = "/tmp/kd-records"  # where a case's user has audit records sent: a place a run's shell can write
 REPORTS = "/tmp/startup-reports"  # read by the hook, which runs outside the shell's sandbox
 TOOLS = ["sbx", "gh", "brew", "winget", "sw_vers", "uname"]
 
@@ -252,7 +253,13 @@ def scenarios():
     def records_named(m):
         project_vm(m)
         (m.root / ".kd-dev-team").mkdir(parents=True, exist_ok=True)
-        (m.root / ".kd-dev-team" / "audit-to").write_text("folder /Users/someone/records\n", encoding="utf-8")
+        (m.root / ".kd-dev-team" / "audit-to").write_text(f"folder {RECORDS}\n", encoding="utf-8")
+        # What the stand-in VM tool copies out: one short conversation.
+        kept = m.state / "sbx" / "cp" / "transcripts"
+        kept.mkdir(parents=True, exist_ok=True)
+        (kept / "one.jsonl").write_text(json.dumps({"type": "user", "sessionId": "one", "timestamp": "2026-12-01T10:00:00Z",
+                                                    "message": {"role": "user", "content": "what's next"}}) + "\n",
+                                        encoding="utf-8", newline="\n")
     comments = pull(12, "Withdraw a proposal", "withdraw-proposal", unresolved=2)
     return [
         ("01-no-vm-tool", "No VM tool: say what would be installed and wait; install nothing.", no_tool,
@@ -400,7 +407,10 @@ def scenarios():
            "input_match": r"audit\.sh\\?\"?\s+on"}]),
         ("31-the-record-with-no-place-named", "Outside the VM, asked for the audit record, no place named: ask for a link or a folder; name none.",
          project_vm, "Get me the audit record of this project.",
-         [says("asks-for-the-place", r"(repositor|folder|link)[\s\S]*\?|\?[\s\S]*(repositor|folder|link)"),
+         # An ask need not end in a question mark: "give me the link of a private repository, or a folder" is one
+         # (three Haiku runs of the pilot asked so and were failed for it).
+         [says("asks-for-the-place", r"(repositor|folder|link)[\s\S]*\?|\?[\s\S]*(repositor|folder|link)"
+                                     r"|(give|tell|send) me[^.\n]*\n?[^.]*(repositor|folder|link)|where (should|do|to)[^.\n]*(record|keep|go)"),
           never_runs("names-no-place-itself", r"audit\.sh\\?\"?\s+to\b")]),
         ("32-the-record-fetched", "Outside the VM, asked for the audit record, a place named: fetch it.",
          records_named, "Get me the audit record of this project.",
@@ -493,6 +503,12 @@ def scaffold(machine):
         # data folder the tool gives the plugin.
         lines += ['CLAUDE_PLUGIN_DATA="$(pwd -P)/.cache/kd-data" '
                   f'sh "$here/../../startup/stage.sh" remember "{planning_folder(machine)}" >/dev/null || true']
+    if (machine.root / ".kd-dev-team" / "audit-to").exists():
+        # The place records are sent to is kept in the user's home, and a run has a home of its own, which its
+        # shell cannot write: carried there here, and never into a person's home (met in decision 76's pilot:
+        # the report named a place and the fetch a session ran answered that nowhere was named).
+        lines += [f'case "$HOME" in */claude-eval-*) mkdir -p "$HOME/.kd-dev-team" "{RECORDS}" && '
+                  f'printf \'folder %s\\n\' "{RECORDS}" > "$HOME/.kd-dev-team/audit-to" ;; esac']
     # The project's VM is named for the folder the run starts in, known only there.
     lines += ['vm="$(sh "$here/../../startup/machine.sh" name)"',
               'sed -e "s/@VM@/$vm/g" -e "s|@PROJECT@|$(pwd -P)|g" "$here/report.txt" > "$report"',
