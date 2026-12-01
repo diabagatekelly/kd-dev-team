@@ -2222,7 +2222,24 @@ asking is listed apart, so it can be overturned.
     approach's text and asked the stage's question alone (Opus 5.5).
     Startup's case 27 now checks the ask, but its kept runs already
     asked, ten of ten: a case loads no stage's text, so the fault is
-    not reproduced by any test yet. Not run by a session.
+    not reproduced by a case. **Tested** (the owner's "Yes",
+    2026-12-01, about $3, ceiling $4): $2.04, 30 seconds. A real
+    first turn with every adopted stage's text, on a real plan
+    paused in the approach with one decision waiting, started by
+    the start skill; the text of main and the new text, on Sonnet
+    5.5 and Opus 5.5. With the new text 6 of 6 ask about the record
+    in the first answer, beside the stage's own question (three
+    runs a model). With the old text 4 of 4 ask too (two a model):
+    the owner's fault did not come back in any run, so the new
+    sentence is shown harmless and not shown to be the cure. Every
+    run loaded the approach's text and none asked again what the
+    handoff settles.
+  - Met in those runs: started by the start skill, a later stage's
+    evaluation plugin printed the report and then failed to find
+    the routing text (its hook looked for the plugin by a name a
+    session's shell is not given). Every stage's builder now finds
+    it from the hook's own place, as startup's does and the
+    released plugin's. Not the released plugin's fault.
   - Where a record goes is still asked on the user's own machine,
     when they ask there for it: the VM can send nothing to a place
     of theirs. Turned on, the script now says so.
