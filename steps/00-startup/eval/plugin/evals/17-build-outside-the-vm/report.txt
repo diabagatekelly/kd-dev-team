@@ -10,7 +10,7 @@ Machine
 - VMs: 1 (@VM@)
 - VM for this project: @VM@
 - websites from this VM: only the few on its list; letting it read any website and send to none, while the project is planned: sh "@STARTUP@/machine.sh" web open
-- its planning documents are not copied to this machine: this VM was made before copies were kept. One is copied out by the user, in their own terminal: sbx cp @VM@:@PROJECT@/FOLDER @PROJECT@-planning
+- its planning documents are not copied to this machine: this VM was made with no folder to copy them to. One is copied out by the user, in their own terminal: sbx cp @VM@:@PROJECT@/FOLDER @PROJECT@-planning
 - continuing inside it (the user's to run, in their own terminal): sbx run --name @VM@
 
 The tracker and the documents are read inside the project's VM, not here.

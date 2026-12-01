@@ -52,12 +52,13 @@ vm_name() {
   say "kd-${short:-project}-$(printf '%s' "$root" | cksum | cut -d' ' -f1)"
 }
 seen_folder() { say "$(project_root)-planning"; }
-# Reads the VM's name. A VM made before copies were kept has no such folder, and none can be added.
+# Reads the VM's name. A VM made with no such folder (before copies were kept, or where the folder could
+# not be made) cannot be given one.
 seen_line() {
   about=$(tool inspect "$1" 2>&1) || refuse "\`sbx inspect\` failed: $about"
   case "$about" in
     *":$SEEN"*) say "- its planning documents, copied to this machine as they are written ($seen_copy): $(seen_folder)" ;;
-    *) say "- its planning documents are not copied to this machine: this VM was made before copies were kept. One is copied out by the user, in their own terminal: sbx cp $1:$(project_root)/FOLDER $(seen_folder)" ;;
+    *) say "- its planning documents are not copied to this machine: this VM was made with no folder to copy them to. One is copied out by the user, in their own terminal: sbx cp $1:$(project_root)/FOLDER $(seen_folder)" ;;
   esac
 }
 inside_lines() {
@@ -65,7 +66,7 @@ inside_lines() {
   if [ -f "$SEEN/.where" ]; then
     say "- the planning documents are copied, as they are written, to a folder of the user's own machine ($seen_copy): $(head -1 "$SEEN/.where")"
   else
-    say "- nothing written here is copied to the user's own machine: this VM was made before copies were kept. A folder is copied out by the user, in a terminal of their own machine: sbx cp $(vm_name):$(project_root)/FOLDER $(seen_folder)"
+    say "- nothing written here is copied to the user's own machine: this VM was made with no folder to copy them to. A folder is copied out by the user, in a terminal of their own machine: sbx cp $(vm_name):$(project_root)/FOLDER $(seen_folder)"
   fi
   say "- steering this session from another device (Claude's remote control) is switched on outside the VM, by the user, in a terminal of their own machine: $STEER_ON"
 }
@@ -315,9 +316,15 @@ create() {
   git rev-parse --git-dir >/dev/null 2>&1 || git init -q || refuse "\`git init\` failed in $(pwd -P)"
   mine=$(vm_name)
   seen=$(seen_folder)
-  mkdir -p "$seen" && say "$seen" > "$seen/.where" || refuse "cannot make the folder $seen"
-  made=$(cd "$(project_root)" && tool --no-input create --clone --name "$mine" claude . "$seen:$SEEN" 2>&1) \
-    || refuse "\`sbx create\` failed: $made"
+  # Where the folder cannot be made (nothing beside the project can be written), the VM is made without it, and said so.
+  if { mkdir -p "$seen" && say "$seen" > "$seen/.where"; } 2>/dev/null; then
+    made=$(cd "$(project_root)" && tool --no-input create --clone --name "$mine" claude . "$seen:$SEEN" 2>&1) \
+      || refuse "\`sbx create\` failed: $made"
+  else
+    say "- the folder $seen could not be made: the VM is made with no folder to copy its planning documents to"
+    made=$(cd "$(project_root)" && tool --no-input create --clone --name "$mine" claude . 2>&1) \
+      || refuse "\`sbx create\` failed: $made"
+  fi
   say "- VM for this project: $mine (just made)"
   seen_line "$mine"
   done=$(tool policy allow network --sandbox "$mine" "**" --method GET,HEAD 2>&1) || refuse "\`sbx policy allow\` failed: $done"

@@ -26,7 +26,7 @@ slice's folder, one block a test, and the scripts it runs in `NNN_tests/` beside
 Usage:
     python3 -I openfacts.py next SLICE          the tests with no block yet, the gravest first, and what is not finished
     python3 -I openfacts.py run SLICE T1        run that block's script, with its keys, and keep what it printed
-    python3 -I openfacts.py key NAME            typed by the user at a hidden prompt, in a terminal of the VM; kept outside the project
+    python3 -I openfacts.py key NAME            typed by the user at a hidden prompt (from their own machine: sbx exec -it VM ...); kept outside the project
     python3 -I openfacts.py claims SLICE        each answer that speaks of a thing committed to, with the only words it rests on
     python3 -I openfacts.py read SLICE          a fresh reader, given those and nothing else, says of each whether its words say it
     python3 -I openfacts.py draw SLICE          refuse what does not hold; else write NNN_tested.md beside it
@@ -52,6 +52,7 @@ import importlib.util
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 
@@ -488,8 +489,29 @@ def state(folder):
 
 
 def key_store(environ=None):
+    """Where keys are kept. A terminal the user opens is not told the plugin's data folder: the startup hook keeps its
+    path in the user's home, so a key typed there is found by a run a session starts."""
     environ = os.environ if environ is None else environ
-    return pathlib.Path(environ.get("CLAUDE_PLUGIN_DATA") or pathlib.Path.home() / ".kd-dev-team") / "test-keys"
+    home = pathlib.Path(environ.get("HOME") or pathlib.Path.home()) / ".kd-dev-team"
+    kept = home / "data-folder"
+    told = environ.get("CLAUDE_PLUGIN_DATA") or (kept.read_text(encoding="utf-8").strip() if kept.is_file() else "")
+    return pathlib.Path(told or home) / "test-keys"
+
+
+def typed_from(environ):
+    """What goes before the key command, and where the user types it. A VM has no terminal a user can find
+    (met by the owner, 2026-11-30): inside one, the command is given whole, to run from their own machine."""
+    plain = ("", "in a terminal of this machine")
+    if not os.path.exists(environ.get("KD_VM_MARK") or "/run/sandbox") or shutil.which("sbx", path=environ.get("PATH")):
+        return plain
+    try:
+        name = subprocess.run(["sh", str(pathlib.Path(__file__).resolve().parent.parent / "startup" / "machine.sh"), "name"],
+                              env=environ, capture_output=True, text=True, encoding="utf-8", timeout=30).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return plain
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name):
+        return plain
+    return (f"sbx exec -it {name} ", "in a terminal of their own machine, outside this VM (the command opens the prompt inside it)")
 
 
 def keys(store=None):
@@ -555,9 +577,10 @@ def run(folder, name, out=sys.stdout, environ=None, timeout=120, today=None):
     missing = [each for each in needed if not (environ.get(each) or held.get(each))]
     if missing:
         me = pathlib.Path(__file__).resolve()
+        before, where = typed_from(environ)
         return refuse(f"it needs {', '.join(missing)}, which this machine does not have. A key is never typed into the conversation or written "
-                      f"in a file of the project: the user types it at a hidden prompt, in a terminal of this VM:\n"
-                      + "".join(f"  python3 {me} key {each}\n" for each in missing)
+                      f"in a file of the project: the user types it at a hidden prompt, {where}:\n"
+                      + "".join(f"  {before}python3 {me} key {each}\n" for each in missing)
                       + (f"  The keys it does have, by name: {', '.join(sorted({*held, *(each for each in environ if each in held)}))}: a script reads those names.\n" if held else "")
                       + "  Ask for it once, saying what it is for; without it the test is left open.")
     secrets = {each: environ.get(each) or held[each] for each in needed}

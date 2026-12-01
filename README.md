@@ -53,6 +53,12 @@ itself reaches your folder as commits, at the end of planning. A VM
 made by a version before 0.1.3 has no such folder, and none can be
 added to it; the report gives the command that copies a folder out.
 
+**Giving a key.** A test of a provider's test environment may need a
+key of yours. It is never typed into the conversation. The session
+gives you one command to run in a terminal of your own machine; it
+opens a hidden prompt inside the VM, and the key is kept there,
+outside the project.
+
 **Steering from another device.** Claude's remote control is off in
 every VM until you switch it on, in a terminal of your own machine:
 `sbx settings set claude.remoteControl true`. It is your choice, and

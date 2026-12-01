@@ -1067,11 +1067,31 @@ asking is listed apart, so it can be overturned.
     to, beside the project and named for it; after each thing a
     session writes or runs, a hook copies what changed in the
     planning folder there. The project itself stays a private copy.
-    The plugin is 0.1.3. **Not run by a session:** any of it; cases
-    23 to 25 of startup are written and wait for the owner's yes.
-    **Not run at all:** remote control inside a VM once switched on;
-    the shared folder on Windows, where a path carries a colon of
-    its own.
+    The plugin is 0.1.3. Tested on the owner's "go ahead" (about
+    $3.10, ceiling $4): startup's new cases 23 to 25 and the six
+    whose answer rests on the changed lines (3, 15 to 18, 22), five
+    runs each on Haiku and Sonnet 5.5, the table's text unchanged.
+    First round, $2.69 in 49 seconds: 23 to 25 and 3, 15 to 17 all
+    10 of 10; 22 9 of 10 (one Sonnet run named a row's number, a
+    check of form); 18 0 of 10, a fault of the script's: where the
+    folder beside the project could not be made the VM was refused.
+    It is now made without the folder, and said so. **Not run at
+    all:** remote control inside a VM once switched on; the shared
+    folder on Windows, where a path carries a colon of its own.
+
+74. **A key is typed from the user's own machine, by one whole
+    command** (the owner, 2026-11-30: "trying to provide plaid
+    secrets to the vm, I did not figure out where the vm terminal
+    is. Need to find an easy way"). A run refused for a key said to
+    type it "in a terminal of this VM", and a VM has none a user can
+    find. Inside a VM the line is now the whole command for their own
+    machine (`sbx exec -it <the VM> python3 ... key NAME`), which
+    opens the hidden prompt inside it. A key typed that way is kept
+    where a session's run looks: a terminal is not told the plugin's
+    data folder, so its path is read from where the startup hook
+    keeps it. **Not run by a session:** stage 9's cases that refuse a
+    run for a key, with the new line; nor the command on a real VM
+    with a real key, which is the owner's to type.
 
 - Stage 10 after three runs and one round of tuning (2026-11-28;
   the owner: "Go ahead", "Yes", "Yes" to each round and to the
@@ -2102,6 +2122,9 @@ asking is listed apart, so it can be overturned.
     its copy.
   - A VM made before this has no folder and is not remade by the
     plugin: the report gives the command that copies a folder out.
+    The same where the folder cannot be made: the VM is made
+    without it rather than refused (met in the first round: an
+    evaluation's shell can write nothing beside the project).
   - The hook runs after a file is written or a command run, and
     does nothing where there is no folder to copy to: outside a VM,
     and in every evaluation so far.

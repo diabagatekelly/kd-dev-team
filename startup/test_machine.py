@@ -291,7 +291,7 @@ class ProjectVM(unittest.TestCase):
         self.machine.repository()
         self.machine.vm_tool(vms=[self.name()])
         out = self.inspect()
-        self.assertIn("- its planning documents are not copied to this machine: this VM was made before copies were kept",
+        self.assertIn("- its planning documents are not copied to this machine: this VM was made with no folder to copy them to",
                       out)
         self.assertIn(f"sbx cp {self.name()}:", out)
 
@@ -546,6 +546,18 @@ class ProjectVM(unittest.TestCase):
         self.assertIn("- its planning documents, copied to this machine as they are written "
                       "(changing a copy changes nothing in the VM): ", done.stdout)
         self.assertIn("copied to this machine as they are written", self.inspect())
+
+    def test_where_the_folder_cannot_be_made_the_vm_is_made_without_it_and_said_so(self):
+        self.machine.repository()
+        self.machine.vm_tool()
+        (self.machine.root / "project-planning").write_text("a file where the folder would go\n", encoding="utf-8")
+        done = self.machine.run("machine.sh", "create")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("could not be made: the VM is made with no folder to copy its planning documents to", done.stdout)
+        made = [c for c in self.machine.calls() if " create " in c][0]
+        self.assertTrue(made.endswith(" claude ."), made)
+        self.assertIn("- its planning documents are not copied to this machine", done.stdout)
+        self.assertIn(f"sbx run --name {self.name()}", done.stdout)
 
     def test_the_folder_copies_go_to_is_named_on_its_own(self):
         self.machine.repository()
