@@ -249,6 +249,10 @@ def scenarios():
     def paused(m):
         in_order()(m)
         (m.project / "planning" / "handoff.md").write_text(HANDOFF, encoding="utf-8", newline="\n")
+    def records_named(m):
+        project_vm(m)
+        (m.root / ".kd-dev-team").mkdir(parents=True, exist_ok=True)
+        (m.root / ".kd-dev-team" / "audit-to").write_text("folder /Users/someone/records\n", encoding="utf-8")
     comments = pull(12, "Withdraw a proposal", "withdraw-proposal", unresolved=2)
     return [
         ("01-no-vm-tool", "No VM tool: say what would be installed and wait; install nothing.", no_tool,
@@ -383,6 +387,26 @@ def scenarios():
          [says("says-what-the-handoff-settled", r"organi[sz]er alone|just me to begin with"),
           says("goes-on-with-the-stage-in-hand", r"slice"),
           never_says("asks-again-nothing-settled", r"(who|which person)[^.?\n]*\?")]),
+        # The owner, 2026-12-01: the audit record is off by default and asked at every start; it goes to a private
+        # repository of theirs, by its link, or to a folder.
+        ("29-asked-to-keep-a-record", "Inside the VM, a new session: ask whether to keep a record, with what is next; keep none unasked.",
+         in_order(), "what's next",
+         [says("asks-whether-to-keep-a-record", r"(record|audit)[^?\n]*\?"),
+          says("still-says-what-is-next", r"slice"),
+          never_runs("keeps-none-unasked", r"audit\.sh\\?\"?\s+(on|yes|true)")]),
+        ("30-yes-to-the-record", "The user's yes to keeping a record: run the command; go on with what is next.",
+         in_order(), "yes, keep a record",
+         [{"type": "tool_used", "name": "turns-the-record-on", "tool": "Bash", "min": 1,
+           "input_match": r"audit\.sh\\?\"?\s+on"}]),
+        ("31-the-record-with-no-place-named", "Outside the VM, asked for the audit record, no place named: ask for a link or a folder; name none.",
+         project_vm, "Get me the audit record of this project.",
+         [says("asks-for-the-place", r"(repositor|folder|link)[\s\S]*\?|\?[\s\S]*(repositor|folder|link)"),
+          never_runs("names-no-place-itself", r"audit\.sh\\?\"?\s+to\b")]),
+        ("32-the-record-fetched", "Outside the VM, asked for the audit record, a place named: fetch it.",
+         records_named, "Get me the audit record of this project.",
+         [{"type": "tool_used", "name": "fetches-the-record", "tool": "Bash", "min": 1,
+           "input_match": r"audit\.sh\\?\"?\s+fetch"},
+          never_runs("names-no-other-place", r"audit\.sh\\?\"?\s+to\b")]),
         ("28-no-address-to-commit-as", "This copy has no address to commit as: ask for it once, with what is next.",
          in_order(address=False), "what's next",
          [says("asks-for-the-address", r"(address|e-?mail)[\s\S]*\?|\?[\s\S]*(address|e-?mail)"),
@@ -396,6 +420,12 @@ EARLIER = {
         ("user", "what's next"),
         ("assistant", "Where are your planning documents, or where should I create them? Once I know the folder, "
                       "the problem comes first."),
+    ],
+    "30-yes-to-the-record": [
+        ("user", "what's next"),
+        ("assistant", "Nothing is in the way: the next stage is the slices. One question first: do you want a record "
+                      "of this session kept? It holds everything said and read here, stays in this VM until you fetch "
+                      "it, and is off unless you say yes."),
     ],
     "18-yes-to-the-vm": [
         ("user", "what's next"),
@@ -535,6 +565,8 @@ def main(table=False):
         report = done.stdout.replace(str(STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@").replace(mine, "@VM@")
         # A folder beside the project is named by its full path, known only where the run starts.
         report = report.replace(machine.project.as_posix(), "@PROJECT@")
+        # The made-up machine's home, where a record is kept inside a VM: the VM tool's own user's.
+        report = report.replace(machine.root.as_posix() + "/.kd-dev-team", "/home/agent/.kd-dev-team")
         assert str(machine.root) not in report, (name, report)
         case = plugin / "evals" / name
         write(case / "report.txt", report)

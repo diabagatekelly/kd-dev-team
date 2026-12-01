@@ -64,6 +64,17 @@ stops the VM and the one that brings you back. A VM is stopped from
 your own machine: a session cannot stop the VM it is in. Coming back,
 `/kd-dev-team:start` shows the handoff and the stage goes on from it.
 
+**A record of your sessions (audit).** Off unless you say yes: at the
+start of every session inside the VM you are asked whether to keep a
+record of it. A record is the session's whole conversation, so it
+holds everything said and read in it. It stays inside the VM until
+you fetch it. On your own machine, in the project's folder, ask a
+session for the audit record: the first time it asks for the link of
+a private repository of yours, or a folder, and nothing is sent
+anywhere else (a repository known to be public is refused). The same
+session can say what a record holds: each conversation's time, model,
+tools, scripts run, tokens and cost.
+
 **Giving a key.** A test of a provider's test environment may need a
 key of yours. It is never typed into the conversation. The session
 gives you one command to run in a terminal of your own machine; it
@@ -89,7 +100,7 @@ the plugin leaves it as you set it.
 
 | Folder | Holds |
 |---|---|
-| `startup/` | stage 0's scripts, each with unit tests and stand-ins for the VM tool and the tracker: `machine.sh` (the system, the VM tool, its sign-in, its locks; `secure` and `install`), `tracker.sh` (open pull requests and issues, and what merged pull requests say they complete), `stage.sh` (the next stage by the documents that exist; the requirements and the set of slices counted; when a coming-back to the slices is due, and exactly what to mark), `audit.sh` (the audit switch), `report.sh` (the one report a session is given) and `source.sh` (the shape of a file of the user's, never a cell; where a value of it is written down). Adopted with the routing table in `steps/00-startup/eval/routing-table.md`, on Sonnet 5.5 (decision 17); the test and its result are in `steps/00-startup/` |
+| `startup/` | stage 0's scripts, each with unit tests and stand-ins for the VM tool and the tracker: `machine.sh` (the system, the VM tool, its sign-in, its locks; `secure` and `install`), `tracker.sh` (open pull requests and issues, and what merged pull requests say they complete), `stage.sh` (the next stage by the documents that exist; the requirements and the set of slices counted; when a coming-back to the slices is due, and exactly what to mark), `audit.sh` (the audit record: the switch, the copy kept each turn, the fetch to the user's own place) with `audit_read.py` (what a record holds), `report.sh` (the one report a session is given) and `source.sh` (the shape of a file of the user's, never a cell; where a value of it is written down). Adopted with the routing table in `steps/00-startup/eval/routing-table.md`, on Sonnet 5.5 (decision 17); the test and its result are in `steps/00-startup/` |
 
 | `steps/04-slice/eval/slice-skill.md` | stage 4's text, 152 lines, adopted on Sonnet 5.5 (decision 39): the set of slices, a recommended start, criteria for the chosen slice, pushback on a wider cut, the coming-back after a merge |
 | `steps/05-approach/eval/approach-skill.md` | stage 5's text, 153 lines, adopted on Sonnet 5.5 (decision 41): each thing the chosen slice needs from outside compared on the user's limits from the candidates' own pages, one way recommended, the commitment asked and recorded |

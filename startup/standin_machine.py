@@ -12,7 +12,7 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 SH = shutil.which("sh") or shutil.which("bash")
 UTILITIES = ("sh awk sed grep head tail tr cat git sort wc basename dirname mkdir rm mv ls cut "
-             "printf test cksum find xargs cp").split()
+             "printf test cksum find xargs cp mktemp python3").split()
 LOCKS = ["browser.enabled", "claude.chrome", "claude.remoteControl",
          "clipboard.imagePaste", "clipboard.textCopy"]
 DEFAULT_HOSTS = ["api.anthropic.com", "claude.ai", "github.com", "platform.claude.com", "registry.npmjs.org"]
@@ -109,7 +109,7 @@ class Machine:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("A document.\n", encoding="utf-8")
 
-    def run(self, script, *args, cwd=None):
+    def run(self, script, *args, cwd=None, given=None):
         env = {
             "PATH": os.pathsep.join([str(self.bin), *_utilities_path()]),
             "STANDIN_STATE": str(self.state),
@@ -122,5 +122,5 @@ class Machine:
         for kept in ("SYSTEMROOT", "TEMP", "TMP"):
             if kept in os.environ:
                 env[kept] = os.environ[kept]
-        return subprocess.run([SH, str(HERE / script), *args], cwd=cwd or self.project, env=env,
+        return subprocess.run([SH, str(HERE / script), *args], cwd=cwd or self.project, env=env, input=given,
                               capture_output=True, text=True, encoding="utf-8")

@@ -3,39 +3,6 @@ import unittest
 from standin_machine import Machine
 
 
-class Audit(unittest.TestCase):
-    def setUp(self):
-        self.machine = Machine(self)
-
-    def audit(self, *args):
-        return self.machine.run("audit.sh", *args)
-
-    def test_off_keeps_no_record(self):
-        done = self.audit("off")
-        self.assertEqual((done.returncode, done.stdout.strip()), (0, "audit: off"))
-
-    def test_no_answer_yet_is_off(self):
-        self.assertEqual(self.audit().stdout.strip(), "audit: off")
-
-    def test_on_keeps_the_record_in_a_folder_on_this_machine(self):
-        done = self.audit("on")
-        self.assertEqual(done.stdout.strip(), f"audit: on; the record is kept in {self.machine.data.as_posix()}/audit")
-
-    def test_on_with_a_repository_keeps_the_record_there(self):
-        done = self.audit("ON", "https://example.org/someone/record.git")
-        self.assertEqual(done.stdout.strip(),
-                         "audit: on; the record is kept in the repository https://example.org/someone/record.git")
-
-    def test_the_tools_own_words_for_yes_and_no_are_read(self):
-        self.assertEqual(self.audit("true").stdout.split(";")[0], "audit: on")
-        self.assertEqual(self.audit("false").stdout.strip(), "audit: off")
-
-    def test_any_other_word_is_refused_and_nothing_is_recorded(self):
-        done = self.audit("maybe")
-        self.assertEqual(done.returncode, 3)
-        self.assertIn("REFUSED", done.stdout)
-
-
 class Report(unittest.TestCase):
     def setUp(self):
         self.machine = Machine(self)

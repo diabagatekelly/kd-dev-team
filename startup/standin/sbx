@@ -104,6 +104,11 @@ case "${1:-} ${2:-}" in
   "exec "*)
     signed_out
     if garbled exec; then echo "Error: the sandbox did not start" >&2; exit 1; fi ;;
+  "cp "*)
+    # A folder copied out of a VM: what the test put under cp/, to the place named.
+    signed_out
+    [ -d "$S/cp" ] || { echo "Error: no such file or directory" >&2; exit 1; }
+    cp -R "$S/cp/." "$3" ;;
   "run "*|"rm "*|"stop "*) signed_out ;;
   *) echo "stand-in sbx: no answer for: $*" >&2; exit 2 ;;
 esac

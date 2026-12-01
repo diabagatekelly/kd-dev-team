@@ -16,6 +16,9 @@ case "${1:-} ${2:-}" in
     [ -f "$S/summary" ] && cat "$S/summary"; exit 0 ;;
   "pr list"|"pr view"|"pr status"|"pr checks"|"issue list"|"issue status")
     [ -f "$S/summary" ] && cat "$S/summary"; exit 0 ;;
+  "repo view")
+    # Whether a repository is private: public where the test said so.
+    if [ -f "$S/public" ]; then echo false; else echo true; fi ;;
   "pr "*|"issue "*) : ;;
   *) echo "stand-in gh: no answer for: $*" >&2; exit 2 ;;
 esac

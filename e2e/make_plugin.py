@@ -37,7 +37,7 @@ SKILLS = {"start": "steps/00-startup/eval/start-skill.md",
           "stack": "steps/12-stack/eval/stack-skill.md",
           "readiness": "steps/13-readiness/eval/readiness-skill.md",
           "plan": "steps/14-plan/eval/plan-skill.md"}
-RELEASE = {"name": "kd-dev-team", "version": "0.1.4",
+RELEASE = {"name": "kd-dev-team", "version": "0.1.5",
            "description": "Plans a product one slice at a time, from the problem to a plan its owner merges: "
                           "each stage's judgement is the session's, each drawing a script's.",
            "author": {"name": "Kelly Diabagate"}, "repository": "https://github.com/diabagatekelly/kd-dev-team",
@@ -74,17 +74,20 @@ def main(folder, trial=None, manifest=TRIAL):
     # After each thing a session writes or runs, what changed in the planning folder is copied to the one folder
     # of the user's machine the VM was given: nothing is done anywhere else.
     write(folder / "hooks" / "hooks.json", json.dumps({"hooks": {
+        # A new session keeps no record until the user says so again: the answer is put back to off before the report.
         "SessionStart": [{"matcher": "startup", "hooks": [
-            {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh"'}]}],
+            {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/startup/audit.sh" start; sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh"'}]}],
         "PostToolUse": [{"matcher": "Write|Edit|Bash", "hooks": [
             {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/startup/seen.sh"'}]}],
         # At the end of every turn, inside the project's VM, what changed in the planning folder is committed there.
         "Stop": [{"hooks": [
-            {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/startup/keep.sh" commit; sh "${CLAUDE_PLUGIN_ROOT}/startup/seen.sh"'}]}]}}, indent=2) + "\n")
+            {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/startup/audit.sh" keep; sh "${CLAUDE_PLUGIN_ROOT}/startup/keep.sh" commit; sh "${CLAUDE_PLUGIN_ROOT}/startup/seen.sh"'}]}]}}, indent=2) + "\n")
     write(folder / "hooks" / "report.sh", HOOK, executable=True)
     write(folder / "hooks" / "routing-table.md", (ROOT / "steps/00-startup/eval/routing-table.md").read_text(encoding="utf-8"))
     for script in sorted([*(ROOT / "startup").glob("*.sh"), ROOT / "startup" / "tracker.jq"]):
         write(folder / "startup" / script.name, script.read_text(encoding="utf-8"), executable=True)
+    # The reader of an audit record, which the audit script runs.
+    write(folder / "startup" / "audit_read.py", (ROOT / "startup" / "audit_read.py").read_text(encoding="utf-8"))
     # The page reader the stage script names for the approach and research.
     write(folder / "research" / "page.py", (ROOT / "research" / "page.py").read_text(encoding="utf-8"))
     # The script that draws a slice's questions, and the library it reads.

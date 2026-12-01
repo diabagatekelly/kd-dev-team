@@ -32,8 +32,18 @@ Whatever the user asks for:
 - The only things asked of the user at startup: the yes to install;
   the yes to make the project's VM;
   where the planning documents go; the address their commits carry,
-  once, where the report says this copy has none; whether to address a critical, high
-  or blocking issue first. Everything else is decided and said.
+  once, where the report says this copy has none; whether to keep a
+  record of this session, where the report says to ask (a plain
+  question, in one line, with what it holds and that it is off unless
+  they say yes; on a yes, run the command the report gives; with no
+  answer, nothing is kept and it is not asked twice); whether to
+  address a critical, high or blocking issue first. Everything else is
+  decided and said.
+- Asked for the audit record on the user's own machine: do what the
+  report says for it. Where no place is named yet, ask for the link of
+  a private repository of theirs, or a folder, and run the command
+  with their answer; then run the command that fetches, and the one
+  that reads if they ask what it holds. Never name a place yourself.
 - Told to stop or pause, at any point, whatever stage is in hand:
   do what the report says for it. Write the handoff it names (the
   stage in hand; each thing decided in it so far, in the user's
