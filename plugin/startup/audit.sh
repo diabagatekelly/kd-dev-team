@@ -47,7 +47,7 @@ case "$(say "${1:-state}" | tr 'A-Z' 'a-z')" in
   on|true|yes|1)
     inside || refuse "a record is kept inside the project's VM, where the project is worked on: this is not it"
     mkdir -p "$KEPT/transcripts" && : > "$KEPT/on" || refuse "the record's folder ($KEPT) could not be made"
-    say "audit: on for this session; its conversation is copied to $KEPT at the end of every turn" ;;
+    say "audit: on for this session; its conversation is copied to $KEPT at the end of every turn. Where it goes from this VM (a private repository of the user's, by its link, or a folder) is asked once on their own machine, the first time they ask there for the audit record: nothing leaves the VM before that" ;;
   off|false|no|0)
     # What this session already copied goes too: off means no record of it.
     if [ -s "$KEPT/this" ]; then rm -rf "$KEPT/transcripts/$(cat "$KEPT/this")" "$KEPT/transcripts/$(cat "$KEPT/this" | sed 's/\.jsonl$//')" 2>/dev/null; fi

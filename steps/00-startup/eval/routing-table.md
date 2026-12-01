@@ -39,6 +39,9 @@ Whatever the user asks for:
   answer, nothing is kept and it is not asked twice); whether to
   address a critical, high or blocking issue first. Everything else is
   decided and said.
+- The record is asked about in the session's first answer, whatever
+  else that answer holds: a stage that starts, a handoff picked up, a
+  question of the stage's own. A stage's text does not ask it; you do.
 - Asked for the audit record on the user's own machine: do what the
   report says for it. Where no place is named yet, ask for the link of
   a private repository of theirs, or a folder, and run the command

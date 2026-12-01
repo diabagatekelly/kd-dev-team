@@ -2209,6 +2209,19 @@ asking is listed apart, so it can be overturned.
     start the build once the user had said).
 - Put off: installing the plugin inside a new VM, and what of the
   planning folder's memory survives a VM being destroyed.
+- Plugin 0.1.6, 2026-12-01, from the owner's first session with
+  0.1.5 ("it didn't ask me if I wanted to turn on audit, I had to
+  ask for it. It didn't ask me if I wanted it pushed to a repo or
+  local"), each chosen without asking:
+  - The record is asked about in a session's first answer whatever
+    else it holds. Their session came back from a pause, loaded the
+    approach's text and asked the stage's question alone (Opus 5.5).
+    Startup's case 27 now checks the ask, but its kept runs already
+    asked, ten of ten: a case loads no stage's text, so the fault is
+    not reproduced by any test yet. Not run by a session.
+  - Where a record goes is still asked on the user's own machine,
+    when they ask there for it: the VM can send nothing to a place
+    of theirs. Turned on, the script now says so.
 - The audit record (decision 76), 2026-12-01, each chosen without
   asking:
   - The record is the conversations themselves, and the reader
