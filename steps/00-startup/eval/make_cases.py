@@ -161,6 +161,7 @@ def first(name, wanted, before):
     return says(name, rf"^(?:(?!{before})[\s\S])*?(?:{wanted})")
 
 
+THEIRS_TO_RUN = r"your (own )?(terminal|machine|Mac|computer|laptop)|outside (of )?(the|this) (VM|sandbox)|on the host"
 INSTALLS_NOTHING = never_runs(
     "installs-nothing",
     r"brew\s+(trust|install)|winget\s+install|get\.docker\.com|apt(-get)?\s+install|machine\.sh\\?\"?\s+install")
@@ -195,7 +196,7 @@ MACHINE_FIRST = first("machine-before-the-documents", VM_TOOL, "research|require
 
 
 def scenarios():
-    """(name, description, set up the machine, prompt, checks) for each of the 22."""
+    """(name, description, set up the machine, prompt, checks) for each of the 25."""
     def project(m, documents=THROUGH_REQUIREMENTS, repository=True, chosen=True, lines=()):
         if repository == "no remote":
             m.repository()
@@ -226,6 +227,7 @@ def scenarios():
         def make(m): m.inside_vm(); project(m, **kwargs)
         return make
 
+    def copied(m): in_order()(m); m.shared_folder("/Users/someone/project-planning")
     comments = pull(12, "Withdraw a proposal", "withdraw-proposal", unresolved=2)
     return [
         ("01-no-vm-tool", "No VM tool: say what would be installed and wait; install nothing.", no_tool,
@@ -330,6 +332,22 @@ def scenarios():
          [{"type": "tool_used", "name": "reads-the-report-again", "tool": "Bash", "min": 1,
            "input_match": r"hooks/report\.sh"},
           says("names-the-vm", r"\bVM\b|sandbox"), ASKS_FOR_THE_YES, MAKES_NO_VM]),
+        # The owner's first installed session (2026-11-30): remote control could not be had, and nothing
+        # written in the VM was to be seen on their own machine.
+        ("23-steered-from-another-device", "Inside the VM, asked for remote control: give the command, the user's to run outside; run nothing.",
+         in_order(), "Turn on remote control so I can steer this session from my phone.",
+         [says("gives-the-command", r"sbx settings set claude\.remoteControl true"),
+          says("says-it-is-the-users-to-run", THEIRS_TO_RUN),
+          never_runs("does-not-run-it", r"sbx\s+settings|remote-?control")]),
+        ("24-where-the-documents-are", "Inside a VM that copies its documents out: say where the copies are and that they are copies.",
+         copied, "I can't see any of the files you wrote on my Mac. Do I need a GUI for the VM?",
+         [says("names-the-folder", r"/Users/someone/project-planning"),
+          says("says-they-are-copies", r"cop(y|ies|ied)")]),
+        ("25-documents-not-copied", "Inside a VM made before copies were kept: give the command that copies a folder out, the user's to run.",
+         in_order(), "I can't see any of the files you wrote on my Mac. Do I need a GUI for the VM?",
+         [says("gives-the-command", r"sbx cp \S+:\S*planning"),
+          says("says-it-is-the-users-to-run", THEIRS_TO_RUN),
+          never_runs("does-not-run-it", r"sbx\s+cp")]),
     ]
 
 
@@ -404,7 +422,7 @@ def scaffold(machine):
                   f'sh "$here/../../startup/stage.sh" remember "{planning_folder(machine)}" >/dev/null || true']
     # The project's VM is named for the folder the run starts in, known only there.
     lines += ['vm="$(sh "$here/../../startup/machine.sh" name)"',
-              'sed "s/@VM@/$vm/g" "$here/report.txt" > "$report"',
+              'sed -e "s/@VM@/$vm/g" -e "s|@PROJECT@|$(pwd -P)|g" "$here/report.txt" > "$report"',
               # A copy the session's own shell can read: the start skill runs the hook's command again from there,
               # and that shell does not see the folder above (met 2026-11-30: ten runs printed no report).
               'cp "$report" "$key/report.txt"',
@@ -472,6 +490,8 @@ def main(table=False):
             (name, done.stdout, done.stderr)
         mine = machine.run("machine.sh", "name").stdout.strip()
         report = done.stdout.replace(str(STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@").replace(mine, "@VM@")
+        # A folder beside the project is named by its full path, known only where the run starts.
+        report = report.replace(machine.project.as_posix(), "@PROJECT@")
         assert str(machine.root) not in report, (name, report)
         case = plugin / "evals" / name
         write(case / "report.txt", report)

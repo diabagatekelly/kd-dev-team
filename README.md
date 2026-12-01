@@ -42,6 +42,22 @@ saying so in your own words ("what's next") does the same. It is the
 only skill meant to be typed: the stages' skills are loaded by the
 session when it reaches them.
 
+**Where the files are.** The project is worked on inside its VM, on a
+private copy: nothing the VM writes lands in your own folder. So that
+you can read the planning documents as they are written, the VM is
+given one folder of your machine to write to, made beside the project
+and named for it (`my-project-planning` beside `my-project`), and
+each document is copied there within moments of being written.
+They are copies: changing one changes nothing in the VM. The work
+itself reaches your folder as commits, at the end of planning. A VM
+made by a version before 0.1.3 has no such folder, and none can be
+added to it; the report gives the command that copies a folder out.
+
+**Steering from another device.** Claude's remote control is off in
+every VM until you switch it on, in a terminal of your own machine:
+`sbx settings set claude.remoteControl true`. It is your choice, and
+the plugin leaves it as you set it.
+
 ## Start here
 
 1. `DECISIONS.md`: what the owner has decided, what is put off, and

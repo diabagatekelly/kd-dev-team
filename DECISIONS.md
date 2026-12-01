@@ -1053,6 +1053,26 @@ asking is listed apart, so it can be overturned.
     0.1.2. **Not run:** the skill from an installed plugin on a real
     machine, and in a project already planned part of the way.
 
+73. **Remote control is the user's choice, and the planning documents
+    are copied to their machine as they are written** (the owner,
+    2026-11-30, from their first session with the installed plugin:
+    "I couldn't get Claude remote control. I can't see any of the
+    files created"; then "I want the ability to turn on Claude remote
+    control", and, of the files, that they are to be seen between
+    commits). Remote control lets nothing inside a VM touch the
+    machine outside it, so it is no longer one of the locks, which
+    are now five: the report says how it stands and gives the VM
+    tool's own command, the user's to run, and `secure` leaves it as
+    set. A VM is made with one folder of the user's machine to write
+    to, beside the project and named for it; after each thing a
+    session writes or runs, a hook copies what changed in the
+    planning folder there. The project itself stays a private copy.
+    The plugin is 0.1.3. **Not run by a session:** any of it; cases
+    23 to 25 of startup are written and wait for the owner's yes.
+    **Not run at all:** remote control inside a VM once switched on;
+    the shared folder on Windows, where a path carries a colon of
+    its own.
+
 - Stage 10 after three runs and one round of tuning (2026-11-28;
   the owner: "Go ahead", "Yes", "Yes" to each round and to the
   closing passes, about $63, with the bars missed on record), $47
@@ -2072,3 +2092,20 @@ asking is listed apart, so it can be overturned.
     start the build once the user had said).
 - Put off: installing the plugin inside a new VM, and what of the
   planning folder's memory survives a VM being destroyed.
+- Seen and steered (decision 73), 2026-11-30, each chosen without
+  asking:
+  - The folder is beside the project, `<project>-planning`, and not
+    inside it: the VM tool refuses a shared folder inside the
+    private copy (tried on a real VM), and a folder inside the
+    project would be the user's own repository written to.
+  - The copies are one way, and a document deleted in the VM keeps
+    its copy.
+  - A VM made before this has no folder and is not remade by the
+    plugin: the report gives the command that copies a folder out.
+  - The hook runs after a file is written or a command run, and
+    does nothing where there is no folder to copy to: outside a VM,
+    and in every evaluation so far.
+  - Remote control is switched by the VM tool's own command, given
+    in the report, and not by a command of the plugin's: inside a
+    VM, where it is asked for, the plugin's own place outside is
+    not known.

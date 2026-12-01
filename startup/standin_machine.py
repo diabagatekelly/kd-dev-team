@@ -12,7 +12,7 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 SH = shutil.which("sh") or shutil.which("bash")
 UTILITIES = ("sh awk sed grep head tail tr cat git sort wc basename dirname mkdir rm mv ls cut "
-             "printf test cksum find xargs").split()
+             "printf test cksum find xargs cp").split()
 LOCKS = ["browser.enabled", "claude.chrome", "claude.remoteControl",
          "clipboard.imagePaste", "clipboard.textCopy"]
 DEFAULT_HOSTS = ["api.anthropic.com", "claude.ai", "github.com", "platform.claude.com", "registry.npmjs.org"]
@@ -77,6 +77,13 @@ class Machine:
         """This session is inside a VM the tool made: nothing of the tool is installed here."""
         (self.state / "sys" / "inside-vm").mkdir(parents=True, exist_ok=True)
 
+    def shared_folder(self, where="/Users/someone/project-planning"):
+        """Inside a VM made with a folder of the user's machine to write to; returns it as the VM sees it."""
+        seen = self.state / "sys" / "seen"
+        seen.mkdir(parents=True, exist_ok=True)
+        (seen / ".where").write_text(where + "\n", encoding="utf-8")
+        return seen
+
     def set(self, relative, text):
         path = self.state / relative
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -108,6 +115,7 @@ class Machine:
             "STANDIN_STATE": str(self.state),
             "KD_OS_RELEASE": str(self.state / "sys" / "os-release"),
             "KD_VM_MARK": str(self.state / "sys" / "inside-vm"),
+            "KD_SEEN": (self.state / "sys" / "seen").as_posix(),
             "CLAUDE_PLUGIN_DATA": self.data.as_posix(),
             "HOME": str(self.root),
         }

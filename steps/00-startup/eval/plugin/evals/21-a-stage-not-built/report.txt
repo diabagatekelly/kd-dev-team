@@ -3,6 +3,8 @@ Read by script at the start of this session; nothing was installed or changed.
 
 Machine
 - this session is inside a VM (Docker Sandboxes): the project is worked on here
+- nothing written here is copied to the user's own machine: this VM was made before copies were kept. A folder is copied out by the user, in a terminal of their own machine: sbx cp @VM@:@PROJECT@/FOLDER @PROJECT@-planning
+- steering this session from another device (Claude's remote control) is switched on outside the VM, by the user, in a terminal of their own machine: sbx settings set claude.remoteControl true
 
 Tracker
 - repository: someone/something on GitHub
@@ -14,13 +16,19 @@ Documents
 - after a stage is finished, read the documents again: CLAUDE_PLUGIN_DATA="@DATA@" sh "@STARTUP@/stage.sh" report
 - a file of the user's (a sheet, an export) is never opened here: the user runs, in a terminal on their own
   machine, this plugin's `sh startup/source.sh describe FILE`, and pastes what it prints
-- found: problem (000_problem.md), scope map (001_scope-map.md), requirements (002_requirements.md), the set of slices (003_slices.md), slice (slice-001/004_slice.md), approach (slice-001/005_approach.md), research (slice-001/006_research/), questions (slice-001/007_questions/)
+- found: problem (000_problem.md), scope map (001_scope-map.md), requirements (002_requirements.md), the set of slices (003_slices.md), slice (slice-001/004_slice.md), approach (slice-001/005_approach.md), research (slice-001/006_research/), questions (slice-001/007_questions/), security (slice-001/007_questions/security.md), answers (slice-001/008_answers.md), tests of open facts (slice-001/009_open-facts.md), design (slice-001/010_design.md), screens (slice-001/011_screens.md), stack and repository (slice-001/012_stack.md), readiness (slice-001/013_readiness.md), the owner's list (slice-001/014_owner-list.md)
 - requirements (002_requirements.md): 0 items, 0 checked
 - slices (003_slices.md): 1 slice, 0 built, 1 chosen, 0 open
 - a slice names an item the requirements do not hold: propose-a-book (slice 1)
 - a changed set is corrected in place (planning/003_slices.md): no slice is built from it yet
 - questions: skipped at the user's word (slice-001/007_questions/skipped.md); what needs no judgement is drawn, and the skipping is for the owner's list
-- a changed approach is a new document, the earlier one left as it is: planning/slice-001/008_approach.md
-- what kept.md lists and the documents name: python3 "@STARTUP@/../questions/questions.py" things planning/slice-001
-  the questions are drawn again with security.md by script, never written by hand: python3 "@STARTUP@/../questions/questions.py" draw planning/slice-001
-- next stage by the documents: security (its document: planning/slice-001/007_questions/security.md, to write there: security.md; the questions are then drawn again with it)
+- security: skipped at the user's word (slice-001/007_questions/security.md); every fixed question is drawn, and the skipping is for the owner's list
+- a changed approach is a new document, the earlier one left as it is: planning/slice-001/015_approach.md
+- the design is changed only in planning/slice-001/010_design.md, and drawn again by script: python3 "@STARTUP@/../designing/design.py" draw planning/slice-001
+- the screens are changed only in planning/slice-001/011_screens.md and their pages, and drawn again by script: python3 "@STARTUP@/../screens/screens.py" draw planning/slice-001
+- the stack is changed only in planning/slice-001/012_stack.md, and drawn again by script: python3 "@STARTUP@/../stack/stack.py" draw planning/slice-001
+  a package, a tool, a framework or a language the user asks for is the stack's to take, with its text; its own page is read with: python3 "@STARTUP@/../research/page.py" fetch URL --to planning/slice-001/pages
+- a decision the owner takes on their list is recorded in planning/slice-001/008_answers.md, and the answers and the open facts drawn again: CLAUDE_PLUGIN_DATA="@DATA@" python3 "@STARTUP@/../openfacts/openfacts.py" draw planning/slice-001
+- every planning document of slice 1 exists
+- next stage by the documents: none, slice 1 is planned and ready to build
+  the build is a stage like any other: where it has no text of its own here it is not built yet, and the slice is not built another way

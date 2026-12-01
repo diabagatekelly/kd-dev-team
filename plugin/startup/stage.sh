@@ -2,6 +2,7 @@
 # Which planning stage comes next, by the documents that exist in the project's planning folder.
 #
 #   stage.sh report            print the folder, the documents found and the next stage; changes nothing
+#   stage.sh folder            print the planning folder's full path, or nothing where none is chosen
 #   stage.sh remember FOLDER   record FOLDER, inside the project, as its planning folder (asked once per
 #                              project); the folder is made if it is not there
 #
@@ -332,12 +333,18 @@ function sorted(list,    n, each, i, j, t) {
 # What the ledger says of one thing this script needs, from its "@" lines.
 told() { printf '%s\n' "$ledger" | awk -v key="@$1" '$1 == key { print $2 }'; }
 
-report() {
+# Sets folder to the planning folder recorded for this project, or to nothing.
+recorded() {
   folder=""
   # A project's root is spelled by git once it has a repository and by the shell before: on Windows the two differ (C:/... and /c/...), and a folder
   # remembered before the repository was made is still this project's.
   spelled=$(cd "$root" 2>/dev/null && pwd -P)
   [ -f "$store" ] && folder=$(awk -F'\t' -v r="$root" -v s="$spelled" '$1 == r || $1 == s {print $2}' "$store" | tail -1)
+  return 0
+}
+
+report() {
+  recorded
   if [ -z "$folder" ]; then
     say "- planning folder: not chosen yet for this project"
     say "- to record the folder the user names (it is made if it is not there): $SELF remember FOLDER"
@@ -865,6 +872,7 @@ STAGES
 
 case "${1:-}" in
   report) report ;;
+  folder) recorded; [ -z "$folder" ] || [ ! -d "$(inside "$folder")" ] || inside "$folder" ;;
   remember) remember "${2:-}" ;;
-  *) sed -n '4,6p' "$0" | sed 's/^# \{0,3\}//'; exit 2 ;;
+  *) sed -n '4,7p' "$0" | sed 's/^# \{0,3\}//'; exit 2 ;;
 esac
