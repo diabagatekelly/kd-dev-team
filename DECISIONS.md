@@ -1544,6 +1544,58 @@ asking is listed apart, so it can be overturned.
     replaced a package to meet its own install rule without asking;
     no real plan was taken all the way back to `Ready`.
 
+76. **The audit record: off unless the user says yes, every session;
+    sent only where they name** (the owner, 2026-12-01: "we missed
+    something super important, logging and auditing as we go"; and
+    their answers: "off by default but always ask at startup",
+    "private repo, ask for link, or local folder"). Inside the VM
+    the startup report says to ask, at every start, whether to keep
+    a record of the session; a new session is put back to off by a
+    hook before its report. On a yes (`startup/audit.sh on`), a
+    hook copies the session's conversation, and what it handed to
+    others, into the VM's own home at the end of every turn. `off`
+    drops what that session had kept. On the user's machine,
+    `audit.sh to LINK-OR-FOLDER` names where records go, once; a
+    repository known to be public is refused. `audit.sh fetch`
+    copies the record out of the project's VM (`sbx cp`, which
+    needs no folder shared with the VM, so it works on a VM made
+    before today) under the project's name, and commits and pushes
+    a repository. `audit.sh read` says what a record holds, a
+    session a block, read from the conversations by script
+    (`audit_read.py`): when, the model, how often asked and
+    answered, tools, the plugin's scripts run, tokens, and the cost
+    where the conversation records one. The plugin is 0.1.5.
+    **Checked free:** unit tests; the reader on a real record;
+    `sbx cp` of a record's folder out of a real VM. **Tested**
+    (the owner's "Go ahead", 2026-12-01, about $10.60, ceiling
+    $12): $10.83, in about ten minutes of runs. Five runs a case on
+    Haiku and Sonnet 5.5. The bar was each new case 5 of 5 on
+    Sonnet and the 28 older cases no worse than the round before
+    (all passing on Sonnet).
+    - The four new cases on Sonnet: 5 of 5 each (case 32 on its
+      corrected scaffold too). On Haiku: 4 of 5 on case 29 twice
+      (a run that says what is next and does not ask about the
+      record), 4 of 5 on cases 30 and 32 (a row number said aloud),
+      5 of 5 on case 31 once its check took an ask with no question
+      mark (graded again free on the kept runs).
+    - The 28 older cases on Sonnet: 138 of 140; the two say a row
+      number aloud (cases 03 and 21), where the round before had
+      none in 135. On Haiku 130 of 140, against 131 before.
+      Both cases run again on Sonnet at the owner's word ("Rerun
+      then merge", 67 cents): 5 of 5 each, so 148 of 150 in all
+      and $11.50 of $12.
+    - Met and left: a run of a case has a home of its own that its
+      shell cannot write, and a temporary folder its scaffold does
+      not share. So in a case the yes to a record ends in a
+      refusal (said plainly by every session, none went round it),
+      and the fetch ends in "the place is gone". The cases hold the
+      command a session chooses; a record really turned on and a
+      fetch that brings one back are held by the unit tests.
+    **Not run by a session:** a record turned on, kept by the hook
+    and fetched, in an installed plugin on a real VM; `audit.sh to`
+    and `read`. Not rerun: the plan stages' cases and the four
+    end-to-end examples.
+
 ## Put off to the stage that needs them
 
 - **A pick of the stack that an earlier document settles
@@ -2157,6 +2209,21 @@ asking is listed apart, so it can be overturned.
     start the build once the user had said).
 - Put off: installing the plugin inside a new VM, and what of the
   planning folder's memory survives a VM being destroyed.
+- The audit record (decision 76), 2026-12-01, each chosen without
+  asking:
+  - The record is the conversations themselves, and the reader
+    derives the rest by script. kad logged events by hook and had a
+    session write a log, which then needed a checker; nothing here
+    is written by a session to be believed afterwards.
+  - The record waits inside the VM and is pulled from the user's
+    machine. Nothing in a VM can push to a place of the user's, and
+    a second shared folder would not reach a VM already made.
+  - Off drops what the session had already kept: a no part-way is
+    a no to the whole session.
+  - A link the tracker's tool cannot read (not GitHub, or signed
+    out) is taken at the user's word, and said.
+  - The record holds no copy of the planning documents: they are
+    committed in the project's own repository (decision 75).
 - Kept and paused (decision 75), 2026-12-01, each chosen without
   asking:
   - A commit at the end of every turn that changed the planning

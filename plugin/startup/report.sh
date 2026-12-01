@@ -22,5 +22,6 @@ if [ "$(sh "$HERE/machine.sh" where)" = inside ]; then
 else
   printf '\n%s\n' "The tracker and the documents are read inside the project's VM, not here."
 fi
+part Record "$HERE/audit.sh" state
 [ "$refused" -eq 0 ] || printf '\n%s\n' "Startup could not read everything: see REFUSED above."
 exit 0
