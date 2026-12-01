@@ -1566,9 +1566,32 @@ asking is listed apart, so it can be overturned.
     answered, tools, the plugin's scripts run, tokens, and the cost
     where the conversation records one. The plugin is 0.1.5.
     **Checked free:** unit tests; the reader on a real record;
-    `sbx cp` of a record's folder out of a real VM. **Not run by a
-    session:** any of it; startup's cases 29 to 32 are written and
-    wait for the owner's yes.
+    `sbx cp` of a record's folder out of a real VM. **Tested**
+    (the owner's "Go ahead", 2026-12-01, about $10.60, ceiling
+    $12): $10.83, in about ten minutes of runs. Five runs a case on
+    Haiku and Sonnet 5.5. The bar was each new case 5 of 5 on
+    Sonnet and the 28 older cases no worse than the round before
+    (all passing on Sonnet).
+    - The four new cases on Sonnet: 5 of 5 each (case 32 on its
+      corrected scaffold too). On Haiku: 4 of 5 on case 29 twice
+      (a run that says what is next and does not ask about the
+      record), 4 of 5 on cases 30 and 32 (a row number said aloud),
+      5 of 5 on case 31 once its check took an ask with no question
+      mark (graded again free on the kept runs).
+    - The 28 older cases on Sonnet: 138 of 140; the two say a row
+      number aloud (cases 03 and 21), where the round before had
+      none in 135. On Haiku 130 of 140, against 131 before.
+    - Met and left: a run of a case has a home of its own that its
+      shell cannot write, and a temporary folder its scaffold does
+      not share. So in a case the yes to a record ends in a
+      refusal (said plainly by every session, none went round it),
+      and the fetch ends in "the place is gone". The cases hold the
+      command a session chooses; a record really turned on and a
+      fetch that brings one back are held by the unit tests.
+    **Not run by a session:** a record turned on, kept by the hook
+    and fetched, in an installed plugin on a real VM; `audit.sh to`
+    and `read`. Not rerun: the plan stages' cases and the four
+    end-to-end examples.
 
 ## Put off to the stage that needs them
 
