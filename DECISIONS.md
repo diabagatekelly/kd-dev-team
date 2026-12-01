@@ -1118,9 +1118,25 @@ asking is listed apart, so it can be overturned.
     VM** (tried on a real one: the VM tool is not inside it,
     `poweroff` is refused, and a VM did not stop by itself a minute
     after its last command): the stop is one command the user runs.
-    The plugin is 0.1.4. **Not run by a session:** any of it;
-    startup's cases 26 to 28 are written and wait for the owner's
-    yes.
+    The plugin is 0.1.4. **Tested** (the owner's yes of
+    2026-12-01, $9.76 of $10, in two rounds of 8 and 2 minutes).
+    The first round, all 28 startup cases, five runs each on Haiku
+    and Sonnet 5.5: on Sonnet the 25 earlier cases and case 28
+    passed every run; cases 26 and 27 failed on both models, and
+    the runs were right. The pause command could not find the
+    planning folder from a session's own shell (it now carries the
+    data folder); a session trusts the report and opens no file, so
+    a handoff went unread (the report now shows it whole, but for
+    the way back); the pause said "committed" where the commit had
+    failed. The second round, cases 26 and 27 on the corrected
+    text: five of five on both models. Haiku in the first round:
+    8 of 125 runs of the earlier cases failed (cases 07, 11, 14 and
+    20) and one of case 28; there is no Haiku run of those cases on
+    the text before to hold it against. **Not run again:** the
+    other 26 cases after the one sentence of the startup text that
+    changed between the rounds; the plan stage's cases and the four
+    examples. **Not run by anyone:** a pause in an installed
+    session on a real VM; a handoff picked up by a real stage.
 
 - Stage 10 after three runs and one round of tuning (2026-11-28;
   the owner: "Go ahead", "Yes", "Yes" to each round and to the
