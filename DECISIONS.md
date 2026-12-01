@@ -1581,6 +1581,9 @@ asking is listed apart, so it can be overturned.
     - The 28 older cases on Sonnet: 138 of 140; the two say a row
       number aloud (cases 03 and 21), where the round before had
       none in 135. On Haiku 130 of 140, against 131 before.
+      Both cases run again on Sonnet at the owner's word ("Rerun
+      then merge", 67 cents): 5 of 5 each, so 148 of 150 in all
+      and $11.50 of $12.
     - Met and left: a run of a case has a home of its own that its
       shell cannot write, and a temporary folder its scaffold does
       not share. So in a case the yes to a record ends in a
