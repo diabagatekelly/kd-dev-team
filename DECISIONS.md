@@ -1075,7 +1075,12 @@ asking is listed apart, so it can be overturned.
     10 of 10; 22 9 of 10 (one Sonnet run named a row's number, a
     check of form); 18 0 of 10, a fault of the script's: where the
     folder beside the project could not be made the VM was refused.
-    It is now made without the folder, and said so. **Not run at
+    It is now made without the folder, and said so. Second round,
+    on the commit with that change, the three cases whose lines
+    changed (16, 18, 25), $0.88 in 41 seconds: 18 and 16 10 of 10;
+    25 9 of 10 (one Haiku run gave the command with the folder's
+    name left for the user to fill, and said so: read as holding).
+    $3.57 of the $4 in all. **Not run at
     all:** remote control inside a VM once switched on; the shared
     folder on Windows, where a path carries a colon of its own.
 
