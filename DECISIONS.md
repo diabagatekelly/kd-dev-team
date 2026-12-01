@@ -1096,7 +1096,31 @@ asking is listed apart, so it can be overturned.
     data folder, so its path is read from where the startup hook
     keeps it. **Not run by a session:** stage 9's cases that refuse a
     run for a key, with the new line; nor the command on a real VM
-    with a real key, which is the owner's to type.
+    with a real key, which is the owner's to type. Merged at the
+    owner's word without those cases run again (2026-12-01).
+
+75. **The planning is committed as it goes, and a pause leaves a
+    handoff** (the owner, 2026-12-01: "commit after each stage is
+    good, and if I indicate stopping or pausing halfway through a
+    stage, it should write a handoff doc holding all the decisions
+    that were made about that stage so far and commit that, then it
+    should cleanly stop the vm"; and "it should document the command
+    to come back as well as tell me, so if I just run startup to
+    resume, the plugin should be able to point me in the right
+    direction"). Inside the VM a hook commits the planning folder at
+    the end of every turn that changed it (`startup/keep.sh`), on
+    the branch `plan/drafting`, which the plan's own command renames
+    for the slice before it opens the pull request. Told to pause,
+    the session writes `handoff.md` and runs `keep.sh pause`, which
+    adds the commands to stop the VM and to come back, commits, and
+    prints both. The report names a handoff inside the VM and, by
+    its copy, on the user's machine. **A session cannot stop its own
+    VM** (tried on a real one: the VM tool is not inside it,
+    `poweroff` is refused, and a VM did not stop by itself a minute
+    after its last command): the stop is one command the user runs.
+    The plugin is 0.1.4. **Not run by a session:** any of it;
+    startup's cases 26 to 28 are written and wait for the owner's
+    yes.
 
 - Stage 10 after three runs and one round of tuning (2026-11-28;
   the owner: "Go ahead", "Yes", "Yes" to each round and to the
@@ -2117,6 +2141,20 @@ asking is listed apart, so it can be overturned.
     start the build once the user had said).
 - Put off: installing the plugin inside a new VM, and what of the
   planning folder's memory survives a VM being destroyed.
+- Kept and paused (decision 75), 2026-12-01, each chosen without
+  asking:
+  - A commit at the end of every turn that changed the planning
+    folder, not only at a stage's end: no script knows a stage has
+    ended without reading the tracker, and a handoff is then
+    committed by the same rule.
+  - The address commits carry is asked once, at the first commit,
+    and is the stack's `Commits as:` too. Put to the owner beside
+    a placeholder author; they did not choose, and this was my
+    recommendation.
+  - The planning branch is left only from the default branch: on a
+    branch of other work nothing is committed, and it is said.
+  - A handoff is deleted by the session once its stage's document
+    is written; no script checks that yet.
 - Seen and steered (decision 73), 2026-11-30, each chosen without
   asking:
   - The folder is beside the project, `<project>-planning`, and not

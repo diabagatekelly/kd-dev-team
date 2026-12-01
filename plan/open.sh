@@ -58,7 +58,7 @@ if [ -z "$default" ]; then
     if known "refs/remotes/origin/$each" || known "refs/heads/$each"; then default=$each; break; fi
   done
 fi
-[ -n "$default" ] || { [ "$current" = "$branch" ] || default=$current; }
+[ -n "$default" ] || case "$current" in "$branch"|plan/drafting) ;; *) default=$current ;; esac
 [ -n "$default" ] || refuse "cannot tell which branch is the default one: the stack says it under \`## Repository\`, as \`Branch:\`"
 base=""
 if known "refs/remotes/origin/$default"; then base="origin/$default"; elif known "refs/heads/$default"; then base=$default; fi
@@ -71,6 +71,11 @@ fi
 
 [ -n "$(git config user.email)" ] || refuse "this copy has no address to commit as: the stack's \`Commits as:\` is set first, with: git config user.email ADDRESS"
 outside() { awk -v p="$planning/" 'index($0, p) != 1 && $0 != ".gitignore"'; }
+# The planning was committed as it went, on a branch of its own: it takes the slice's name here.
+if [ "$current" = plan/drafting ] && ! known "refs/heads/$branch"; then
+  said=$(git branch -m "$branch" 2>&1) || refuse "the planning branch could not be given the slice's name ($(first "$said"))"
+  current=$branch
+fi
 if [ "$current" != "$branch" ] && [ "$current" != "$default" ]; then
   refuse "this copy is on the branch $current, which is neither the default one ($default) nor the plan's ($branch): a plan's pull request carries no other work"
 fi
@@ -92,6 +97,12 @@ if [ "$born" = no ]; then
   if [ -n "$remote" ]; then
     said=$(git push -q -u origin "$default" 2>&1) || refuse "this machine could not send to the remote ($(first "$said")); the user runs, in the project's folder on their own machine: $SELF $planning/$name"
   fi
+fi
+
+# A repository started inside the VM as the planning was committed (keep.sh) has its default branch here and not yet on
+# the remote: it is sent first, since the pull request needs it to open into.
+if [ "$born" = yes ] && [ -n "$remote" ] && ! known "refs/remotes/origin/$default" && known "refs/heads/$default" && [ -z "$(git ls-remote --heads origin 2>/dev/null)" ]; then
+  said=$(git push -q -u origin "$default" 2>&1) || refuse "this machine could not send to the remote ($(first "$said")); the user runs, in the project's folder on their own machine: $SELF $planning/$name"
 fi
 
 if [ "$current" != "$branch" ]; then

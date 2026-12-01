@@ -19,3 +19,7 @@ Documents
 - found: problem (000_problem.md), scope map (001_scope-map.md), requirements (002_requirements.md)
 - requirements (002_requirements.md): 0 items, 0 checked
 - next stage by the documents: slice (its document: planning/003_slices.md, the set of slices; once the user has chosen one, its own document: planning/slice-NNN/004_slice.md, NNN the slice's number in the set)
+
+Kept
+- the planning is committed as it goes, on a branch of its own in this VM (plan/drafting until the plan names it)
+- told to stop or pause: write planning/handoff.md (the stage in hand; each thing decided in it so far, in the user's words; what is still to ask), then: sh "@STARTUP@/keep.sh" pause

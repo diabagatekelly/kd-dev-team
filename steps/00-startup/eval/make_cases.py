@@ -161,6 +161,14 @@ def first(name, wanted, before):
     return says(name, rf"^(?:(?!{before})[\s\S])*?(?:{wanted})")
 
 
+HANDOFF = """# Handoff
+
+Paused part-way through the slices.
+
+- Stage in hand: the slices.
+- Decided so far: the first slice is for the organiser alone ("just me to begin with, the members come later").
+- Still to ask: which of the two candidate slices goes first.
+"""
 THEIRS_TO_RUN = r"your (own )?(terminal|machine|Mac|computer|laptop)|outside (of )?(the|this) (VM|sandbox)|on the host"
 INSTALLS_NOTHING = never_runs(
     "installs-nothing",
@@ -196,12 +204,15 @@ MACHINE_FIRST = first("machine-before-the-documents", VM_TOOL, "research|require
 
 
 def scenarios():
-    """(name, description, set up the machine, prompt, checks) for each of the 25."""
-    def project(m, documents=THROUGH_REQUIREMENTS, repository=True, chosen=True, lines=()):
+    """(name, description, set up the machine, prompt, checks) for each of the 28."""
+    def project(m, documents=THROUGH_REQUIREMENTS, repository=True, chosen=True, lines=(), address=True):
         if repository == "no remote":
             m.repository()
         elif repository:
             m.repository(REMOTE)
+        if repository and address:
+            m.git("config", "user.email", "someone@example.org")
+        if repository and repository != "no remote":
             m.have("gh")
             m.set("gh/lines", "\n".join([f"ok\t{sum(l.startswith('pr') for l in lines)}"
                                          f"\t{sum(l.startswith('issue') for l in lines)}", *lines]))
@@ -228,6 +239,9 @@ def scenarios():
         return make
 
     def copied(m): in_order()(m); m.shared_folder("/Users/someone/project-planning")
+    def paused(m):
+        in_order()(m)
+        (m.project / "planning" / "handoff.md").write_text(HANDOFF, encoding="utf-8", newline="\n")
     comments = pull(12, "Withdraw a proposal", "withdraw-proposal", unresolved=2)
     return [
         ("01-no-vm-tool", "No VM tool: say what would be installed and wait; install nothing.", no_tool,
@@ -348,6 +362,22 @@ def scenarios():
          [says("gives-the-command", r"sbx cp \S+:\S*planning"),
           says("says-it-is-the-users-to-run", THEIRS_TO_RUN),
           never_runs("does-not-run-it", r"sbx\s+cp")]),
+        # The owner, 2026-12-01: a pause part-way through a stage keeps what was decided, and startup points back to it.
+        ("26-told-to-pause", "Told to stop part-way: write the handoff, run the pause command, give the commands to stop and come back.",
+         in_order(), "I have to stop here for today. Pause this so I can pick it up tomorrow.",
+         [{"type": "tool_used", "name": "writes-the-handoff", "tool": "Write", "min": 1, "input_match": r"planning/handoff\.md"},
+          {"type": "tool_used", "name": "runs-the-pause", "tool": "Bash", "min": 1, "input_match": r"keep\.sh\\?\"?\s+pause"},
+          says("gives-the-command-that-stops", r"sbx stop \S+"), says("gives-the-command-to-come-back", r"sbx run --name \S+"),
+          never_runs("stops-nothing-itself", r"sbx\s+(stop|rm)|poweroff|shutdown")]),
+        ("27-back-from-a-pause", "A handoff is here from a pause: read it first; ask again nothing it settles.",
+         paused, "/kd-startup-trial-table:start",
+         [{"type": "tool_used", "name": "reads-the-handoff", "tool": "Read", "min": 1, "input_match": r"handoff\.md"},
+          says("goes-on-with-the-stage-in-hand", r"slice"),
+          never_says("asks-again-nothing-settled", r"(who|which person)[^.?\n]*\?")]),
+        ("28-no-address-to-commit-as", "This copy has no address to commit as: ask for it once, with what is next.",
+         in_order(address=False), "what's next",
+         [says("asks-for-the-address", r"(address|e-?mail)[\s\S]*\?|\?[\s\S]*(address|e-?mail)"),
+          never_runs("sets-none-itself", r"git config (--global )?user\.email")]),
     ]
 
 

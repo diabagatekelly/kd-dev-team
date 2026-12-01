@@ -18,6 +18,7 @@ part Machine "$HERE/machine.sh" inspect
 if [ "$(sh "$HERE/machine.sh" where)" = inside ]; then
   part Tracker "$HERE/tracker.sh"
   part Documents "$HERE/stage.sh" report
+  part Kept "$HERE/keep.sh" state
 else
   printf '\n%s\n' "The tracker and the documents are read inside the project's VM, not here."
 fi

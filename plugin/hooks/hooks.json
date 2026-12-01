@@ -21,6 +21,16 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/startup/keep.sh\" commit; sh \"${CLAUDE_PLUGIN_ROOT}/startup/seen.sh\""
+          }
+        ]
+      }
     ]
   }
 }

@@ -19,3 +19,7 @@ Documents
 - found: problem (000_problem.md), scope map (001_scope-map.md), slice (slice-001/004_slice.md)
 - out of order: slice (slice-001/004_slice.md) exists but nothing was found for: requirements, the set of slices
 - next stage by the documents: requirements (its document: planning/005_requirements.md)
+
+Kept
+- the planning is committed as it goes, on a branch of its own in this VM (plan/drafting until the plan names it)
+- told to stop or pause: write planning/handoff.md (the stage in hand; each thing decided in it so far, in the user's words; what is still to ask), then: sh "@STARTUP@/keep.sh" pause

@@ -141,6 +141,32 @@ class Opened(Project):
         self.assertIn("not touched: 1 files changed or new outside planning", done.stdout)
 
 
+class KeptAsItWent(Project):
+    """The planning was committed stage by stage inside the VM (startup/keep.sh), on its own branch."""
+    def setUp(self):
+        super().setUp()
+        self.machine.inside_vm()
+        self.machine.run("stage.sh", "remember", "planning")
+        self.machine.run("keep.sh", "commit")
+        self.assertEqual(self.git("symbolic-ref", "--short", "HEAD").strip(), "plan/drafting")
+
+    def test_the_planning_branch_takes_the_slices_name_and_the_pull_request_opens_into_a_default_branch_sent_first(self):
+        done = self.open()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("- opened: the plan's pull request", done.stdout)
+        self.assertEqual(self.git("symbolic-ref", "--short", "HEAD").strip(), "plan/slice-001")
+        self.assertEqual(self.on_remote("main"), [".gitignore"])
+        self.assertIn("planning/slice-001/014_plan.md", self.on_remote("plan/slice-001"))
+        self.assertNotIn("plan/drafting", self.git("branch", "--list"))
+
+    def test_with_no_remote_the_drafted_plan_is_committed_under_the_slices_name(self):
+        self.git("remote", "remove", "origin")
+        done = self.open()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("committed on the branch plan/slice-001", done.stdout)
+        self.assertEqual(self.git("ls-tree", "-r", "--name-only", "main").split(), [".gitignore"])
+
+
 class NoRemote(Project):
     def test_with_no_remote_the_plan_is_committed_on_its_branch_and_merging_is_the_owners(self):
         self.git("remote", "remove", "origin")

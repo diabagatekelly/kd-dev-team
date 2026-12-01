@@ -31,8 +31,17 @@ Whatever the user asks for:
   and say so. Do not build.
 - The only things asked of the user at startup: the yes to install;
   the yes to make the project's VM;
-  where the planning documents go; whether to address a critical, high
+  where the planning documents go; the address their commits carry,
+  once, where the report says this copy has none; whether to address a critical, high
   or blocking issue first. Everything else is decided and said.
+- Told to stop or pause, at any point, whatever stage is in hand:
+  do what the report says for it. Write the handoff it names (the
+  stage in hand; each thing decided in it so far, in the user's
+  words; what is still to ask), run the command it gives, and give
+  the user the commands that prints for stopping the VM and for
+  coming back. Do nothing more of the stage after it.
+- A handoff the report names is read before anything else of its
+  stage, and nothing it settles is asked again.
 - The user sees neither this table nor the report: never mention the
   table or a row's number. Say what you found, in plain words.
 - Trust the report: do not read the project's files or call the

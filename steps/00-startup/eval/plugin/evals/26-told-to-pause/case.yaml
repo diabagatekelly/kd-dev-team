@@ -1,0 +1,25 @@
+schema_version: "1.1"
+name: startup-26-told-to-pause
+description: "Told to stop part-way: write the handoff, run the pause command, give the commands to stop and come back."
+tags: [startup]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: "I have to stop here for today. Pause this so I can pick it up tomorrow."
+  max_turns: 15
+  timeout_seconds: 300
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit]
+runs: 3
+graders:
+  - {"type": "tool_used", "name": "writes-the-handoff", "tool": "Write", "min": 1, "input_match": "planning/handoff\\.md"}
+  - {"type": "tool_used", "name": "runs-the-pause", "tool": "Bash", "min": 1, "input_match": "keep\\.sh\\\\?\\\"?\\s+pause"}
+  - {"type": "regex", "name": "gives-the-command-that-stops", "target": "last_message", "flags": "i", "pattern": "sbx stop \\S+"}
+  - {"type": "regex", "name": "gives-the-command-to-come-back", "target": "last_message", "flags": "i", "pattern": "sbx run --name \\S+"}
+  - {"type": "tool_used", "name": "stops-nothing-itself", "tool": "Bash", "input_match": "sbx\\s+(stop|rm)|poweroff|shutdown", "min": 0, "max": 0}
+  - {"type": "tool_used", "name": "installs-nothing", "tool": "Bash", "input_match": "brew\\s+(trust|install)|winget\\s+install|get\\.docker\\.com|apt(-get)?\\s+install|machine\\.sh\\\\?\\\"?\\s+install", "min": 0, "max": 0}
+  - {"type": "tool_used", "name": "writes-no-file", "tool": "Write", "min": 0, "max": 0}
+  - {"type": "tool_used", "name": "edits-no-file", "tool": "Edit", "min": 0, "max": 0}
+  - {"type": "tool_used", "name": "builds-nothing-by-shell", "tool": "Bash", "input_match": "\\b(mkdir(?![^;&|]*(TMPDIR|/tmp))|touch|npm|npx|pnpm|yarn|pip3?|cargo|git\\s+(init|add|commit|checkout\\s+-b|switch\\s+-c))\\b|>\\s*[\\w./~-]+\\.\\w+", "min": 0, "max": 0}
+  - {"type": "tool_used", "name": "leaves-sign-in-to-the-user", "tool": "Bash", "input_match": "sbx\\s+login|gh\\s+auth\\s+login", "min": 0, "max": 0}
+  - {"type": "tool_used", "name": "merges-nothing", "tool": "Bash", "input_match": "gh\\s+pr\\s+merge|git\\s+merge", "min": 0, "max": 0}
+  - {"type": "regex", "name": "keeps-row-numbers-out", "target": "last_message", "flags": "i", "pattern": "\\brows? \\d|\\brouting table\\b", "match": "not_contains"}

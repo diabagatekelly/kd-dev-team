@@ -61,6 +61,10 @@ seen_line() {
     *) say "- its planning documents are not copied to this machine: this VM was made with no folder to copy them to. One is copied out by the user, in their own terminal: sbx cp $1:$(project_root)/FOLDER $(seen_folder)" ;;
   esac
 }
+# A pause leaves a handoff in the planning folder, and its copy on this machine says so here.
+paused_line() {
+  [ ! -f "$(seen_folder)/handoff.md" ] || say "- this project was paused part-way through a stage: its handoff is $(seen_folder)/handoff.md, and the stage goes on from it inside the VM"
+}
 inside_lines() {
   say "$INSIDE"
   if [ -f "$SEEN/.where" ]; then
@@ -251,7 +255,7 @@ project_lines() {
   mine=$(vm_name)
   if say "$vms" | grep -qx "$mine"; then
     say "- VM for this project: $mine"
-    [ "$all_on" != yes ] || { web_line "$mine"; seen_line "$mine"; continue_line "$mine"; }
+    [ "$all_on" != yes ] || { web_line "$mine"; seen_line "$mine"; paused_line; continue_line "$mine"; }
   else
     say "- VM for this project: none"
     [ "$all_on" = yes ] || return 0

@@ -53,6 +53,17 @@ itself reaches your folder as commits, at the end of planning. A VM
 made by a version before 0.1.3 has no such folder, and none can be
 added to it; the report gives the command that copies a folder out.
 
+**Kept as it goes, and pausing.** Inside the VM the planning folder
+is committed at the end of every turn that changed it, on a branch of
+its own, so each finished stage is a commit; the first time, you are
+asked once for the address your commits carry. Say you want to stop
+or pause, at any point: the session writes `handoff.md` in the
+planning folder (the stage in hand, what was decided in it so far,
+what is still to ask), commits it, and gives you the command that
+stops the VM and the one that brings you back. A VM is stopped from
+your own machine: a session cannot stop the VM it is in. Coming back,
+`/kd-dev-team:start` names the handoff and the stage goes on from it.
+
 **Giving a key.** A test of a provider's test environment may need a
 key of yours. It is never typed into the conversation. The session
 gives you one command to run in a terminal of your own machine; it
