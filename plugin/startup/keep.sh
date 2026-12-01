@@ -17,6 +17,10 @@ set -u
 
 say() { printf '%s\n' "$*"; }
 HERE=$(cd "$(dirname "$0")" && pwd)
+# A session's own shell has no data folder named (only a hook has): the startup hook keeps its path.
+[ -n "${CLAUDE_PLUGIN_DATA:-}" ] || { [ -s "$HOME/.kd-dev-team/data-folder" ] && CLAUDE_PLUGIN_DATA=$(cat "$HOME/.kd-dev-team/data-folder") && export CLAUDE_PLUGIN_DATA; }
+PAUSE="sh \"$HERE/keep.sh\" pause"
+[ -z "${CLAUDE_PLUGIN_DATA:-}" ] || PAUSE="CLAUDE_PLUGIN_DATA=\"$CLAUDE_PLUGIN_DATA\" $PAUSE"
 DRAFT=plan/drafting
 HANDOFF=handoff.md
 
@@ -72,13 +76,17 @@ case "${1:-}" in
   pause)
     [ -f "$planning/$HANDOFF" ] || { say "- REFUSED: there is no $planning/$HANDOFF: the handoff is written first (the stage in hand, each thing decided in it so far, what is still to ask)"; exit 3; }
     grep -q "^## Coming back" "$planning/$HANDOFF" || { printf '\n## Coming back\n\n'; back | sed 's/^/- /'; } >> "$planning/$HANDOFF"
-    said=$(commit) || { say "$said"; say "- the handoff is written and not committed; it is still in the VM"; }
-    say "- paused: $planning/$HANDOFF holds the stage in hand and is committed with the rest of the planning"
+    if said=$(commit); then say "- paused: $planning/$HANDOFF holds the stage in hand and is committed with the rest of the planning"
+    else say "$said"; say "- paused, and not committed: $planning/$HANDOFF holds the stage in hand and is still in the VM, which keeps it when stopped"; fi
     back | sed 's/^/- /' ;;
   state)
     if address; then say "- the planning is committed as it goes, on a branch of its own in this VM ($DRAFT until the plan names it)"
     else say "- the planning is not committed yet: this copy has no address to commit as: $ASK"; fi
-    say "- told to stop or pause: write $planning/$HANDOFF (the stage in hand; each thing decided in it so far, in the user's words; what is still to ask), then: sh \"$HERE/keep.sh\" pause"
-    [ ! -f "$planning/$HANDOFF" ] || say "- a handoff is here from a pause ($planning/$HANDOFF): it is read first and the stage in hand goes on from it, asking again nothing it settles; it is deleted once that stage's document is written" ;;
+    say "- told to stop or pause: write $planning/$HANDOFF (the stage in hand; each thing decided in it so far, in the user's words; what is still to ask), then: $PAUSE"
+    # The handoff is shown whole, here: a session trusts the report and opens no file of the project to check it.
+    [ ! -f "$planning/$HANDOFF" ] || {
+      say "- a handoff is here from a pause ($planning/$HANDOFF): the stage in hand goes on from it, asking again nothing it settles; it is deleted once that stage's document is written. It says:"
+      sed -e '/^## Coming back/,$d' -e '/^[[:space:]]*$/d' -e 's/^/    | /' "$planning/$HANDOFF" | head -80
+    } ;;
   *) sed -n '4,10p' "$0" | sed 's/^# \{0,3\}//'; exit 2 ;;
 esac

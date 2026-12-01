@@ -96,13 +96,36 @@ class Keep(unittest.TestCase):
         self.keep("pause")
         self.assertEqual(handoff.read_text(encoding="utf-8").count("## Coming back"), 1)
 
-    def test_a_handoff_left_by_a_pause_is_named_in_the_report_and_read_first(self):
-        self.address()
+    def test_a_pause_that_cannot_commit_says_so_and_still_gives_the_way_back(self):
+        # Met in the evaluation, 2026-12-01: the pause said "is committed" where nothing could be.
         (self.machine.project / "planning" / "handoff.md").write_text("# Handoff\n", encoding="utf-8")
+        done = self.keep("pause")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("- paused, and not committed: planning/handoff.md", done.stdout)
+        self.assertNotIn("is committed", done.stdout)
+        self.assertIn("sbx stop ", done.stdout)
+        self.assertIn("sbx run --name ", done.stdout)
+
+    def test_a_name_that_answers_command_not_found_is_not_the_vm_tool(self):
+        # Met in the evaluation, 2026-12-01: a stand-in under the tool's name made the session look outside its VM.
+        absent = self.machine.bin / "sbx"
+        absent.write_text("#!/bin/sh\necho 'sbx: command not found' >&2\nexit 127\n", encoding="utf-8")
+        absent.chmod(0o755)
+        self.assertEqual(self.machine.run("machine.sh", "where").stdout.strip(), "inside")
+
+    def test_a_handoff_left_by_a_pause_is_shown_whole_in_the_report(self):
+        self.address()
+        (self.machine.project / "planning" / "handoff.md").write_text(
+            "# Handoff\n\n- Decided so far: the organiser alone.\n\n## Coming back\n\n- sbx stop x\n", encoding="utf-8")
         said = self.machine.run("report.sh").stdout
         self.assertIn("\nKept\n", said)
-        self.assertIn("- a handoff is here from a pause (planning/handoff.md): it is read first", said)
+        self.assertIn("- a handoff is here from a pause (planning/handoff.md): the stage in hand goes on from it", said)
+        # Shown whole but for the way back: a session trusts the report and opens no file (met in the evaluation, 2026-12-01).
+        self.assertIn("    | - Decided so far: the organiser alone.", said)
+        self.assertNotIn("| - sbx stop x", said)
         self.assertIn("- told to stop or pause: write planning/handoff.md", said)
+        # A session's own shell has no data folder named: the command carries it (met in the evaluation, 2026-12-01).
+        self.assertIn(f'then: CLAUDE_PLUGIN_DATA="{self.machine.data.as_posix()}" sh "', said)
 
 
 class Outside(unittest.TestCase):

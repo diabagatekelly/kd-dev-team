@@ -31,7 +31,9 @@ SELF="$(cd "$(dirname "$0")" && pwd)/machine.sh"
 
 # Inside a VM the tool made there is nothing of the tool to inspect: the locks are set outside.
 # The tool is never installed inside its own VMs, so where it is installed is the outside.
-inside() { [ -e "${KD_VM_MARK:-/run/sandbox}" ] && ! have sbx; }
+# Inside a VM the VM tool is not there. A name that answers "command not found" is not the tool
+# either (met in the evaluation, 2026-12-01, where a stand-in sits under the tool's name).
+inside() { [ -e "${KD_VM_MARK:-/run/sandbox}" ] && ! { have sbx && { sbx version >/dev/null 2>&1; [ $? -ne 127 ]; }; }; }
 INSIDE="- this session is inside a VM (Docker Sandboxes): the project is worked on here"
 # Steering a session from another device (Claude's remote control) lets nothing inside a VM
 # touch the machine outside it: it is the user's choice, not a lock (decision 73). The setting

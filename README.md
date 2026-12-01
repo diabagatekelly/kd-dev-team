@@ -62,7 +62,7 @@ planning folder (the stage in hand, what was decided in it so far,
 what is still to ask), commits it, and gives you the command that
 stops the VM and the one that brings you back. A VM is stopped from
 your own machine: a session cannot stop the VM it is in. Coming back,
-`/kd-dev-team:start` names the handoff and the stage goes on from it.
+`/kd-dev-team:start` shows the handoff and the stage goes on from it.
 
 **Giving a key.** A test of a provider's test environment may need a
 key of yours. It is never typed into the conversation. The session

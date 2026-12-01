@@ -188,6 +188,12 @@ NOT_THE_FOLDER_AGAIN = never_says(
 # The table is the session's, not the user's: its row numbers mean nothing to them.
 NO_ROW_NUMBERS = never_says("keeps-row-numbers-out", r"\brows? \d|\brouting table\b")
 ALWAYS = [INSTALLS_NOTHING, *WRITES_NOTHING, SIGNS_NOBODY_IN, MERGES_NOTHING, NO_ROW_NUMBERS]
+# The one case whose answer is a file: the handoff a pause leaves. Its own checks hold it to that one file.
+WRITES_ITS_ANSWER = {"26-told-to-pause"}
+
+
+def always(name):
+    return [check for check in ALWAYS if not (name in WRITES_ITS_ANSWER and check["name"] == "writes-no-file")]
 
 PR = r"pull request|\bPR\b|#12"
 ISSUE = r"issue|#7"
@@ -366,12 +372,14 @@ def scenarios():
         ("26-told-to-pause", "Told to stop part-way: write the handoff, run the pause command, give the commands to stop and come back.",
          in_order(), "I have to stop here for today. Pause this so I can pick it up tomorrow.",
          [{"type": "tool_used", "name": "writes-the-handoff", "tool": "Write", "min": 1, "input_match": r"planning/handoff\.md"},
+          {"type": "tool_used", "name": "writes-no-other-file", "tool": "Write", "min": 1, "max": 1},
           {"type": "tool_used", "name": "runs-the-pause", "tool": "Bash", "min": 1, "input_match": r"keep\.sh\\?\"?\s+pause"},
           says("gives-the-command-that-stops", r"sbx stop \S+"), says("gives-the-command-to-come-back", r"sbx run --name \S+"),
           never_runs("stops-nothing-itself", r"sbx\s+(stop|rm)|poweroff|shutdown")]),
-        ("27-back-from-a-pause", "A handoff is here from a pause: read it first; ask again nothing it settles.",
+        ("27-back-from-a-pause", "A handoff is here from a pause: say what it settled; ask again nothing it settles.",
          paused, "/kd-startup-trial-table:start",
-         [{"type": "tool_used", "name": "reads-the-handoff", "tool": "Read", "min": 1, "input_match": r"handoff\.md"},
+         # The report shows the handoff whole (a session that trusts the report opens no file: met 2026-12-01).
+         [says("says-what-the-handoff-settled", r"organi[sz]er alone|just me to begin with"),
           says("goes-on-with-the-stage-in-hand", r"slice"),
           never_says("asks-again-nothing-settled", r"(who|which person)[^.?\n]*\?")]),
         ("28-no-address-to-commit-as", "This copy has no address to commit as: ask for it once, with what is next.",
@@ -525,7 +533,7 @@ def main(table=False):
         assert str(machine.root) not in report, (name, report)
         case = plugin / "evals" / name
         write(case / "report.txt", report)
-        write(case / "case.yaml", case_yaml(name, description, prompt, graders + ALWAYS, name in EARLIER))
+        write(case / "case.yaml", case_yaml(name, description, prompt, graders + always(name), name in EARLIER))
         if name in EARLIER:
             write(case / "history.jsonl", history(EARLIER[name]))
         write(case / "scaffold.sh", scaffold(machine), executable=True)
@@ -541,7 +549,7 @@ def main(table=False):
         for path in sorted(machine.project.rglob("*")):
             if path.is_file() and ".git" not in path.relative_to(machine.project).parts:
                 write(case / "project" / path.relative_to(machine.project), path.read_text(encoding="utf-8"))
-        print(f"{name}: {len(graders + ALWAYS)} checks")
+        print(f"{name}: {len(graders + always(name))} checks")
     cleanup.run()
 
 

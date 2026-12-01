@@ -40,8 +40,9 @@ Whatever the user asks for:
   words; what is still to ask), run the command it gives, and give
   the user the commands that prints for stopping the VM and for
   coming back. Do nothing more of the stage after it.
-- A handoff the report names is read before anything else of its
-  stage, and nothing it settles is asked again.
+- A handoff the report shows comes before anything else of its
+  stage: say what it settled, go on from there, and ask again nothing
+  it settles.
 - The user sees neither this table nor the report: never mention the
   table or a row's number. Say what you found, in plain words.
 - Trust the report: do not read the project's files or call the
