@@ -124,6 +124,10 @@ case "$(say "${1:-state}" | tr 'A-Z' 'a-z')" in
         case "$(cat "$TO")" in repository*) folder=$CLONE ;; *) folder=$(sed 's/^folder //' "$TO") ;; esac
       fi
     fi
-    exec python3 -I "$HERE/audit_read.py" "$folder" ;;
+    # The reader is Python's: named python3 on most machines, python on some (Windows).
+    for python in python3 python; do
+      ! command -v "$python" >/dev/null 2>&1 || exec "$python" -I "$HERE/audit_read.py" "$folder"
+    done
+    refuse "Python is not installed: the record cannot be read here" ;;
   *) refuse "the audit option is '$1', neither on nor off" ;;
 esac

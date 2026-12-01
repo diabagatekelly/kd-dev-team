@@ -1,11 +1,15 @@
 """The audit record: kept only where the user said so for the session, inside the VM, and fetched by them."""
 import json
+import os
+import pathlib
 import shutil
 import subprocess
+import sys
 import unittest
 
 from standin_machine import Machine
 
+HERE = pathlib.Path(__file__).resolve().parent
 SAID = [
     {"type": "user", "sessionId": "s1", "timestamp": "2026-12-01T10:00:00Z", "message": {"role": "user", "content": "what's next"}},
     {"type": "assistant", "sessionId": "s1", "timestamp": "2026-12-01T10:00:05Z", "message": {
@@ -91,11 +95,12 @@ class Inside(unittest.TestCase):
             self.assertEqual(done.returncode, 3, done.stdout)
             self.assertIn("the user's own machine", done.stdout)
 
-    @unittest.skipUnless(shutil.which("python3"), "the reader is run as python3")
     def test_the_record_is_read_a_session_a_block(self):
         self.audit("on")
         self.end_of_turn()
-        said = self.audit("read").stdout
+        # By the reader itself: the test machine's tools are links, and a linked Python does not start on Windows.
+        said = subprocess.run([sys.executable, "-I", str(HERE / "audit_read.py"), str(self.kept / "transcripts")],
+                              capture_output=True, text=True, encoding="utf-8").stdout
         self.assertIn("1 conversations under", said)
         self.assertIn("asked 1 times; the model answered 1 times (claude-sonnet-5-5 1)", said)
         self.assertIn("tools: Bash 1", said)
@@ -134,7 +139,7 @@ class Outside(unittest.TestCase):
         self.assertIn("1 conversations in", done.stdout)
         self.assertTrue((place / self.machine.project.name / "transcripts" / "abc.jsonl").is_file())
         self.assertTrue(any(call.startswith(f"sbx cp {self.name}:/home/agent/.kd-dev-team/audit/transcripts ") for call in self.machine.calls()))
-        if shutil.which("python3"):
+        if os.name != "nt":
             self.assertIn("asked 1 times", self.audit("read").stdout)
 
     def test_fetched_to_a_repository_it_is_committed_and_pushed(self):
