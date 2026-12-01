@@ -1081,8 +1081,12 @@ asking is listed apart, so it can be overturned.
     25 9 of 10 (one Haiku run gave the command with the folder's
     name left for the user to fill, and said so: read as holding).
     $3.57 of the $4 in all. **Not run at
-    all:** remote control inside a VM once switched on; the shared
+    all:** the shared
     folder on Windows, where a path carries a colon of its own.
+    Remote control inside a VM, switched on, was run by the owner
+    on 2026-12-01 ("Ok remote control works now"), on a VM made by
+    0.1.2: the switch is the VM tool's, for every VM, and a VM made
+    before it needs nothing done to it.
 
 74. **A key is typed from the user's own machine, by one whole
     command** (the owner, 2026-11-30: "trying to provide plaid
