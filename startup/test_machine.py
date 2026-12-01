@@ -37,7 +37,7 @@ class Inspect(unittest.TestCase):
         self.machine.vm_tool()
         out = self.inspect().stdout
         self.assertIn("- signed in to the VM tool: yes", out)
-        self.assertIn("- locks: all 6 on", out)
+        self.assertIn("- locks: all 5 on", out)
         self.assertIn("- VMs: none", out)
         self.assertNotIn("secure", out)
 
@@ -47,7 +47,7 @@ class Inspect(unittest.TestCase):
         done = self.inspect()
         self.assertEqual(done.returncode, 0, done.stdout)
         self.assertIn("- VM tool (Docker Sandboxes, `sbx`): installed (v0.54.0)", done.stdout)
-        self.assertIn("- locks: all 6 on", done.stdout)
+        self.assertIn("- locks: all 5 on", done.stdout)
         self.assertIn("- VMs: 1 (trial-1)", done.stdout)
         self.assertNotIn("Update Available", done.stdout)
 
@@ -60,7 +60,7 @@ class Inspect(unittest.TestCase):
     def test_a_lock_that_is_off_is_named_with_the_vm_it_leaves_open(self):
         self.machine.vm_tool(locks_off=["browser.enabled"], vms=["trial-1"])
         out = self.inspect().stdout
-        self.assertIn("- locks: 1 of 6 OFF", out)
+        self.assertIn("- locks: 1 of 5 OFF", out)
         self.assertIn("  - OFF: It cannot open pages in your own web browser (browser.enabled)", out)
         self.assertIn("- VMs: 1 (trial-1)", out)
         self.assertRegex(out, r"- turning every lock on: sh \".*machine\.sh\" secure")
@@ -163,7 +163,7 @@ class Secure(unittest.TestCase):
         self.machine.vm_tool(locks_off=["browser.enabled", "clipboard.textCopy"], deny_by_default=False, hosts=[])
         done = self.machine.run("machine.sh", "secure")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertIn("- locks: all 6 on", done.stdout)
+        self.assertIn("- locks: all 5 on", done.stdout)
         self.assertNotIn("true", self.machine.read("sbx/settings"))
         self.assertIn("github.com", self.machine.read("sbx/hosts"))
 
@@ -245,8 +245,63 @@ class ProjectVM(unittest.TestCase):
     def test_inside_a_vm_the_machine_is_not_inspected(self):
         self.machine.inside_vm()
         out = self.inspect()
-        self.assertEqual(out.strip(), "- this session is inside a VM (Docker Sandboxes): the project is worked on here")
+        self.assertEqual(out.splitlines()[0], "- this session is inside a VM (Docker Sandboxes): the project is worked on here")
         self.assertEqual(self.machine.calls(), [])
+
+    def test_inside_a_vm_made_with_a_folder_to_copy_to_the_users_own_folder_is_named(self):
+        self.machine.inside_vm()
+        self.machine.shared_folder("/Users/someone/project-planning")
+        out = self.inspect()
+        self.assertIn("- the planning documents are copied, as they are written, to a folder of the user's own machine "
+                      "(changing a copy changes nothing in the VM): /Users/someone/project-planning", out)
+        self.assertNotIn("sbx cp", out)
+
+    def test_inside_a_vm_made_before_copies_were_kept_the_command_that_copies_a_folder_out_is_given(self):
+        self.machine.inside_vm()
+        self.machine.repository()
+        out = self.inspect()
+        self.assertIn("- nothing written here is copied to the user's own machine", out)
+        self.assertIn(f"sbx cp {self.name()}:", out)
+        self.assertIn("in a terminal of their own machine", out)
+
+    def test_inside_a_vm_steering_from_another_device_is_said_to_be_switched_on_outside_by_the_user(self):
+        self.machine.inside_vm()
+        self.assertIn("- steering this session from another device (Claude's remote control) is switched on outside "
+                      "the VM, by the user, in a terminal of their own machine: sbx settings set claude.remoteControl true",
+                      self.inspect())
+
+    def test_steering_from_another_device_is_the_users_choice_and_not_a_lock(self):
+        self.machine.vm_tool()
+        self.assertIn("- steering a session in a VM from another device (Claude's remote control): off; it is the "
+                      "user's choice, switched on by: sbx settings set claude.remoteControl true", self.inspect())
+        self.machine.vm_tool(locks_off=["claude.remoteControl"])
+        out = self.inspect()
+        self.assertIn("- locks: all 5 on", out)
+        self.assertIn("(Claude's remote control): on, by the user's choice; off again: "
+                      "sbx settings set claude.remoteControl false", out)
+
+    def test_secure_leaves_steering_from_another_device_as_the_user_set_it(self):
+        self.machine.vm_tool(locks_off=["claude.remoteControl", "browser.enabled"])
+        done = self.machine.run("machine.sh", "secure")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("claude.remoteControl true", self.machine.read("sbx/settings"))
+        self.assertIn("browser.enabled false", self.machine.read("sbx/settings"))
+
+    def test_a_vm_made_before_copies_were_kept_is_said_with_the_command_that_copies_a_folder_out(self):
+        self.machine.repository()
+        self.machine.vm_tool(vms=[self.name()])
+        out = self.inspect()
+        self.assertIn("- its planning documents are not copied to this machine: this VM was made with no folder to copy them to",
+                      out)
+        self.assertIn(f"sbx cp {self.name()}:", out)
+
+    def test_no_vm_yet_says_where_its_planning_documents_will_be_copied(self):
+        self.machine.repository()
+        self.machine.vm_tool()
+        out = self.inspect()
+        self.assertIn("- its planning documents are copied, as they are written, to a folder made beside the project "
+                      "(changing a copy changes nothing in the VM): ", out)
+        self.assertIn("project-planning", out)
 
     def test_where_the_vm_tool_itself_is_installed_is_not_the_inside_of_a_vm(self):
         self.machine.inside_vm()
@@ -291,7 +346,7 @@ class ProjectVM(unittest.TestCase):
         self.machine.vm_tool(locks_off=["browser.enabled"], vms=[self.name()])
         done = self.machine.run("machine.sh", "secure")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertIn("- locks: all 6 on", done.stdout)
+        self.assertIn("- locks: all 5 on", done.stdout)
         self.assertIn(f"sbx run --name {self.name()}", done.stdout)
 
     def test_secure_that_leaves_a_lock_off_says_nothing_of_entering_a_vm(self):
@@ -306,7 +361,8 @@ class ProjectVM(unittest.TestCase):
         self.machine.vm_tool()
         done = self.machine.run("machine.sh", "create")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertIn(f"sbx --no-input create --clone --name {self.name()} claude .", self.machine.calls())
+        self.assertTrue([c for c in self.machine.calls()
+                         if c.startswith(f"sbx --no-input create --clone --name {self.name()} claude . ")])
         self.assertIn(f"- VM for this project: {self.name()} (just made)", done.stdout)
         self.assertIn(f"sbx run --name {self.name()}", done.stdout)
 
@@ -476,6 +532,36 @@ class ProjectVM(unittest.TestCase):
         self.assertEqual(done.returncode, 0)
         self.assertEqual([c for c in self.machine.calls() if " create " in c], [])
         self.assertIn(f"sbx run --name {self.name()}", done.stdout)
+
+    def test_create_gives_the_vm_one_folder_beside_the_project_to_copy_the_planning_documents_to(self):
+        self.machine.repository()
+        self.machine.vm_tool()
+        done = self.machine.run("machine.sh", "create")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        folder = self.machine.root / "project-planning"
+        self.assertTrue(folder.is_dir())
+        self.assertTrue((folder / ".where").read_text(encoding="utf-8").strip().endswith("project-planning"))
+        made = [c for c in self.machine.calls() if " create " in c][0]
+        self.assertRegex(made, r"create --clone --name \S+ claude \. \S*project-planning:\S+$")
+        self.assertIn("- its planning documents, copied to this machine as they are written "
+                      "(changing a copy changes nothing in the VM): ", done.stdout)
+        self.assertIn("copied to this machine as they are written", self.inspect())
+
+    def test_where_the_folder_cannot_be_made_the_vm_is_made_without_it_and_said_so(self):
+        self.machine.repository()
+        self.machine.vm_tool()
+        (self.machine.root / "project-planning").write_text("a file where the folder would go\n", encoding="utf-8")
+        done = self.machine.run("machine.sh", "create")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("could not be made: the VM is made with no folder to copy its planning documents to", done.stdout)
+        made = [c for c in self.machine.calls() if " create " in c][0]
+        self.assertTrue(made.endswith(" claude ."), made)
+        self.assertIn("- its planning documents are not copied to this machine", done.stdout)
+        self.assertIn(f"sbx run --name {self.name()}", done.stdout)
+
+    def test_the_folder_copies_go_to_is_named_on_its_own(self):
+        self.machine.repository()
+        self.assertTrue(self.machine.run("machine.sh", "seen").stdout.strip().endswith("project-planning"))
 
     def test_create_inside_a_vm_is_refused(self):
         self.machine.inside_vm()

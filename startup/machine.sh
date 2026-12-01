@@ -8,6 +8,7 @@
 #   machine.sh web [open|lock]  whether this project's VM can read any website; open that while the
 #                               project is planned, lock it again before anything is built
 #   machine.sh name             the name of this project's VM
+#   machine.sh seen             the folder of this machine the VM's planning documents are copied to
 #   machine.sh where            inside or outside a VM
 #
 # Exit 3 with a line starting "REFUSED" when a tool answers in a way this script does not
@@ -32,6 +33,16 @@ SELF="$(cd "$(dirname "$0")" && pwd)/machine.sh"
 # The tool is never installed inside its own VMs, so where it is installed is the outside.
 inside() { [ -e "${KD_VM_MARK:-/run/sandbox}" ] && ! have sbx; }
 INSIDE="- this session is inside a VM (Docker Sandboxes): the project is worked on here"
+# Steering a session from another device (Claude's remote control) lets nothing inside a VM
+# touch the machine outside it: it is the user's choice, not a lock (decision 73). The setting
+# is the VM tool's, for every VM, and is changed outside them.
+STEER=claude.remoteControl
+STEER_ON="sbx settings set $STEER true"
+# The one folder of the user's machine a VM can write to: a folder beside the project, given to
+# the VM when it is made, where the planning documents are copied as they are written
+# (seen.sh, after each thing a session does). The project itself is never shared.
+SEEN="${KD_SEEN:-/kd-seen}"
+seen_copy="changing a copy changes nothing in the VM"
 
 # One VM per project, named for its folder; the number keeps two folders of one name apart.
 project_root() { git rev-parse --show-toplevel 2>/dev/null || pwd -P; }
@@ -39,6 +50,33 @@ vm_name() {
   root=$(project_root)
   short=$(basename "$root" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9\n' '-' | sed 's/^-*//; s/-*$//')
   say "kd-${short:-project}-$(printf '%s' "$root" | cksum | cut -d' ' -f1)"
+}
+seen_folder() { say "$(project_root)-planning"; }
+# Reads the VM's name. A VM made with no such folder (before copies were kept, or where the folder could
+# not be made) cannot be given one.
+seen_line() {
+  about=$(tool inspect "$1" 2>&1) || refuse "\`sbx inspect\` failed: $about"
+  case "$about" in
+    *":$SEEN"*) say "- its planning documents, copied to this machine as they are written ($seen_copy): $(seen_folder)" ;;
+    *) say "- its planning documents are not copied to this machine: this VM was made with no folder to copy them to. One is copied out by the user, in their own terminal: sbx cp $1:$(project_root)/FOLDER $(seen_folder)" ;;
+  esac
+}
+inside_lines() {
+  say "$INSIDE"
+  if [ -f "$SEEN/.where" ]; then
+    say "- the planning documents are copied, as they are written, to a folder of the user's own machine ($seen_copy): $(head -1 "$SEEN/.where")"
+  else
+    say "- nothing written here is copied to the user's own machine: this VM was made with no folder to copy them to. A folder is copied out by the user, in a terminal of their own machine: sbx cp $(vm_name):$(project_root)/FOLDER $(seen_folder)"
+  fi
+  say "- steering this session from another device (Claude's remote control) is switched on outside the VM, by the user, in a terminal of their own machine: $STEER_ON"
+}
+steer_line() {
+  settings=$(tool settings ls 2>&1) || refuse "\`sbx settings ls\` failed: $settings"
+  case "$(say "$settings" | awk -v k="$STEER" '$1==k {print $2}')" in
+    true) say "- steering a session in a VM from another device (Claude's remote control): on, by the user's choice; off again: sbx settings set $STEER false" ;;
+    false) say "- steering a session in a VM from another device (Claude's remote control): off; it is the user's choice, switched on by: $STEER_ON" ;;
+    *) refuse "\`sbx settings ls\` gave neither true nor false for $STEER" ;;
+  esac
 }
 continue_line() { say "- continuing inside it (the user's to run, in their own terminal): sbx run --name $1"; }
 
@@ -92,7 +130,6 @@ locks() {
   cat <<'LOCKS'
 browser.enabled|It cannot open pages in your own web browser
 claude.chrome|It cannot see or control your own browser tabs
-claude.remoteControl|It cannot be steered from another device
 clipboard.imagePaste|It cannot read pictures you copied
 clipboard.textCopy|It cannot put text on your clipboard
 LOCKS
@@ -214,7 +251,7 @@ project_lines() {
   mine=$(vm_name)
   if say "$vms" | grep -qx "$mine"; then
     say "- VM for this project: $mine"
-    [ "$all_on" != yes ] || { web_line "$mine"; continue_line "$mine"; }
+    [ "$all_on" != yes ] || { web_line "$mine"; seen_line "$mine"; continue_line "$mine"; }
   else
     say "- VM for this project: none"
     [ "$all_on" = yes ] || return 0
@@ -222,11 +259,12 @@ project_lines() {
     else what="this folder becomes a git repository first; then a private copy of it, inside a new VM"; fi
     say "- making it ($what): sh \"$SELF\" create"
     say "- a VM just made can read any website and send to none, while the project is planned; it is locked to its list again before anything is built"
+    say "- its planning documents are copied, as they are written, to a folder made beside the project ($seen_copy): $(seen_folder)"
   fi
 }
 
 inspect() {
-  if inside; then say "$INSIDE"; return 0; fi
+  if inside; then inside_lines; return 0; fi
   detect_system
   if [ "$supported" = no ]; then
     say "- system: $system: NOT supported by the VM tool ($why)"
@@ -257,6 +295,7 @@ inspect() {
   say "- signed in to the VM tool: yes"
   all_on=yes; lock_lines || all_on=no
   [ "$all_on" = yes ] || say "- turning every lock on: sh \"$SELF\" secure"
+  steer_line
   if [ -z "$vms" ]; then say "- VMs: none"; else
     say "$vms" | grep -qv '^[A-Za-z0-9][A-Za-z0-9_.-]*$' && refuse "\`sbx ls -q\` gave a line that is not a VM's name: $vms"
     say "- VMs: $(say "$vms" | wc -l | tr -d ' ') ($(say "$vms" | tr '\n' ' ' | sed 's/ $//; s/ /, /g'))"
@@ -276,9 +315,18 @@ create() {
   secure >/dev/null || { say "not made: a lock is still off"; lock_lines; return 1; }
   git rev-parse --git-dir >/dev/null 2>&1 || git init -q || refuse "\`git init\` failed in $(pwd -P)"
   mine=$(vm_name)
-  made=$(cd "$(project_root)" && tool --no-input create --clone --name "$mine" claude . 2>&1) \
-    || refuse "\`sbx create\` failed: $made"
+  seen=$(seen_folder)
+  # Where the folder cannot be made (nothing beside the project can be written), the VM is made without it, and said so.
+  if { mkdir -p "$seen" && say "$seen" > "$seen/.where"; } 2>/dev/null; then
+    made=$(cd "$(project_root)" && tool --no-input create --clone --name "$mine" claude . "$seen:$SEEN" 2>&1) \
+      || refuse "\`sbx create\` failed: $made"
+  else
+    say "- the folder $seen could not be made: the VM is made with no folder to copy its planning documents to"
+    made=$(cd "$(project_root)" && tool --no-input create --clone --name "$mine" claude . 2>&1) \
+      || refuse "\`sbx create\` failed: $made"
+  fi
   say "- VM for this project: $mine (just made)"
+  seen_line "$mine"
   done=$(tool policy allow network --sandbox "$mine" "**" --method GET,HEAD 2>&1) || refuse "\`sbx policy allow\` failed: $done"
   web_line "$mine"
   door_line "$mine"
@@ -327,6 +375,7 @@ case "${1:-}" in
   web) shift; web "$@" ;;
   door) door ;;
   name) vm_name ;;
+  seen) seen_folder ;;
   where) if inside; then say inside; else say outside; fi ;;
-  *) sed -n '4,11p' "$0" | sed 's/^# \{0,3\}//'; exit 2 ;;
+  *) sed -n '4,12p' "$0" | sed 's/^# \{0,3\}//'; exit 2 ;;
 esac

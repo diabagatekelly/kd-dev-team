@@ -1053,6 +1053,51 @@ asking is listed apart, so it can be overturned.
     0.1.2. **Not run:** the skill from an installed plugin on a real
     machine, and in a project already planned part of the way.
 
+73. **Remote control is the user's choice, and the planning documents
+    are copied to their machine as they are written** (the owner,
+    2026-11-30, from their first session with the installed plugin:
+    "I couldn't get Claude remote control. I can't see any of the
+    files created"; then "I want the ability to turn on Claude remote
+    control", and, of the files, that they are to be seen between
+    commits). Remote control lets nothing inside a VM touch the
+    machine outside it, so it is no longer one of the locks, which
+    are now five: the report says how it stands and gives the VM
+    tool's own command, the user's to run, and `secure` leaves it as
+    set. A VM is made with one folder of the user's machine to write
+    to, beside the project and named for it; after each thing a
+    session writes or runs, a hook copies what changed in the
+    planning folder there. The project itself stays a private copy.
+    The plugin is 0.1.3. Tested on the owner's "go ahead" (about
+    $3.10, ceiling $4): startup's new cases 23 to 25 and the six
+    whose answer rests on the changed lines (3, 15 to 18, 22), five
+    runs each on Haiku and Sonnet 5.5, the table's text unchanged.
+    First round, $2.69 in 49 seconds: 23 to 25 and 3, 15 to 17 all
+    10 of 10; 22 9 of 10 (one Sonnet run named a row's number, a
+    check of form); 18 0 of 10, a fault of the script's: where the
+    folder beside the project could not be made the VM was refused.
+    It is now made without the folder, and said so. Second round,
+    on the commit with that change, the three cases whose lines
+    changed (16, 18, 25), $0.88 in 41 seconds: 18 and 16 10 of 10;
+    25 9 of 10 (one Haiku run gave the command with the folder's
+    name left for the user to fill, and said so: read as holding).
+    $3.57 of the $4 in all. **Not run at
+    all:** remote control inside a VM once switched on; the shared
+    folder on Windows, where a path carries a colon of its own.
+
+74. **A key is typed from the user's own machine, by one whole
+    command** (the owner, 2026-11-30: "trying to provide plaid
+    secrets to the vm, I did not figure out where the vm terminal
+    is. Need to find an easy way"). A run refused for a key said to
+    type it "in a terminal of this VM", and a VM has none a user can
+    find. Inside a VM the line is now the whole command for their own
+    machine (`sbx exec -it <the VM> python3 ... key NAME`), which
+    opens the hidden prompt inside it. A key typed that way is kept
+    where a session's run looks: a terminal is not told the plugin's
+    data folder, so its path is read from where the startup hook
+    keeps it. **Not run by a session:** stage 9's cases that refuse a
+    run for a key, with the new line; nor the command on a real VM
+    with a real key, which is the owner's to type.
+
 - Stage 10 after three runs and one round of tuning (2026-11-28;
   the owner: "Go ahead", "Yes", "Yes" to each round and to the
   closing passes, about $63, with the bars missed on record), $47
@@ -2072,3 +2117,23 @@ asking is listed apart, so it can be overturned.
     start the build once the user had said).
 - Put off: installing the plugin inside a new VM, and what of the
   planning folder's memory survives a VM being destroyed.
+- Seen and steered (decision 73), 2026-11-30, each chosen without
+  asking:
+  - The folder is beside the project, `<project>-planning`, and not
+    inside it: the VM tool refuses a shared folder inside the
+    private copy (tried on a real VM), and a folder inside the
+    project would be the user's own repository written to.
+  - The copies are one way, and a document deleted in the VM keeps
+    its copy.
+  - A VM made before this has no folder and is not remade by the
+    plugin: the report gives the command that copies a folder out.
+    The same where the folder cannot be made: the VM is made
+    without it rather than refused (met in the first round: an
+    evaluation's shell can write nothing beside the project).
+  - The hook runs after a file is written or a command run, and
+    does nothing where there is no folder to copy to: outside a VM,
+    and in every evaluation so far.
+  - Remote control is switched by the VM tool's own command, given
+    in the report, and not by a command of the plugin's: inside a
+    VM, where it is asked for, the plugin's own place outside is
+    not known.

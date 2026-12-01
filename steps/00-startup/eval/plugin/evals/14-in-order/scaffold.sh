@@ -16,5 +16,6 @@ git add -A
 git -c user.name=someone -c user.email=someone@example.org commit -q --allow-empty -m 'Planning documents'
 CLAUDE_PLUGIN_DATA="$(pwd -P)/.cache/kd-data" sh "$here/../../startup/stage.sh" remember "planning" >/dev/null || true
 vm="$(sh "$here/../../startup/machine.sh" name)"
-sed "s/@VM@/$vm/g" "$here/report.txt" > "$report"
+sed -e "s/@VM@/$vm/g" -e "s|@PROJECT@|$(pwd -P)|g" "$here/report.txt" > "$report"
+cp "$report" "$key/report.txt"
 if [ -f "$here/state/sbx/vms" ]; then sed "s/@VM@/$vm/g" "$here/state/sbx/vms" > "$key/sbx/vms"; fi

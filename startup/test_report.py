@@ -60,7 +60,7 @@ class Report(unittest.TestCase):
         self.machine.have("gh")
         self.machine.vm_tool()
         out = self.report()
-        self.assertIn("- locks: all 6 on", out)
+        self.assertIn("- locks: all 5 on", out)
         self.assertIn("\nThe tracker and the documents are read inside the project's VM, not here.\n", out)
         self.assertNotIn("\nTracker\n", out)
         self.assertNotIn("planning folder", out)

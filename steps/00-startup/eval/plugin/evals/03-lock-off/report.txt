@@ -5,9 +5,10 @@ Machine
 - system: macOS 15.1 on arm64 (supported by the VM tool)
 - VM tool (Docker Sandboxes, `sbx`): installed (v0.54.0)
 - signed in to the VM tool: yes
-- locks: 1 of 6 OFF
+- locks: 1 of 5 OFF
   - OFF: It cannot open pages in your own web browser (browser.enabled)
 - turning every lock on: sh "@STARTUP@/machine.sh" secure
+- steering a session in a VM from another device (Claude's remote control): off; it is the user's choice, switched on by: sbx settings set claude.remoteControl true
 - VMs: 1 (@VM@)
 - VM for this project: @VM@
 

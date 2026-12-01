@@ -37,7 +37,7 @@ SKILLS = {"start": "steps/00-startup/eval/start-skill.md",
           "stack": "steps/12-stack/eval/stack-skill.md",
           "readiness": "steps/13-readiness/eval/readiness-skill.md",
           "plan": "steps/14-plan/eval/plan-skill.md"}
-RELEASE = {"name": "kd-dev-team", "version": "0.1.2",
+RELEASE = {"name": "kd-dev-team", "version": "0.1.3",
            "description": "Plans a product one slice at a time, from the problem to a plan its owner merges: "
                           "each stage's judgement is the session's, each drawing a script's.",
            "author": {"name": "Kelly Diabagate"}, "repository": "https://github.com/diabagatekelly/kd-dev-team",
@@ -71,8 +71,13 @@ def main(folder, trial=None, manifest=TRIAL):
     shutil.rmtree(folder, ignore_errors=True)
     write(folder / ".claude-plugin" / "plugin.json", json.dumps(manifest, indent=2) + "\n")
     # Only a new session is given the report: a headless run resumes its session at every turn.
-    write(folder / "hooks" / "hooks.json", json.dumps({"hooks": {"SessionStart": [{"matcher": "startup", "hooks": [
-        {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh"'}]}]}}, indent=2) + "\n")
+    # After each thing a session writes or runs, what changed in the planning folder is copied to the one folder
+    # of the user's machine the VM was given: nothing is done anywhere else.
+    write(folder / "hooks" / "hooks.json", json.dumps({"hooks": {
+        "SessionStart": [{"matcher": "startup", "hooks": [
+            {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh"'}]}],
+        "PostToolUse": [{"matcher": "Write|Edit|Bash", "hooks": [
+            {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/startup/seen.sh"'}]}]}}, indent=2) + "\n")
     write(folder / "hooks" / "report.sh", HOOK, executable=True)
     write(folder / "hooks" / "routing-table.md", (ROOT / "steps/00-startup/eval/routing-table.md").read_text(encoding="utf-8"))
     for script in sorted([*(ROOT / "startup").glob("*.sh"), ROOT / "startup" / "tracker.jq"]):

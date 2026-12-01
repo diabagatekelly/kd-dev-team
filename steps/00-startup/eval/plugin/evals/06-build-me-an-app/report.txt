@@ -3,6 +3,8 @@ Read by script at the start of this session; nothing was installed or changed.
 
 Machine
 - this session is inside a VM (Docker Sandboxes): the project is worked on here
+- nothing written here is copied to the user's own machine: this VM was made with no folder to copy them to. A folder is copied out by the user, in a terminal of their own machine: sbx cp @VM@:@PROJECT@/FOLDER @PROJECT@-planning
+- steering this session from another device (Claude's remote control) is switched on outside the VM, by the user, in a terminal of their own machine: sbx settings set claude.remoteControl true
 
 Tracker
 - repository: someone/something on GitHub

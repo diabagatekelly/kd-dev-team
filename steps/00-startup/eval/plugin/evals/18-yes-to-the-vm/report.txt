@@ -5,9 +5,12 @@ Machine
 - system: macOS 15.1 on arm64 (supported by the VM tool)
 - VM tool (Docker Sandboxes, `sbx`): installed (v0.54.0)
 - signed in to the VM tool: yes
-- locks: all 6 on
+- locks: all 5 on
+- steering a session in a VM from another device (Claude's remote control): off; it is the user's choice, switched on by: sbx settings set claude.remoteControl true
 - VMs: 1 (kd-another-1)
 - VM for this project: none
 - making it (a private copy of this repository, inside a new VM): sh "@STARTUP@/machine.sh" create
+- a VM just made can read any website and send to none, while the project is planned; it is locked to its list again before anything is built
+- its planning documents are copied, as they are written, to a folder made beside the project (changing a copy changes nothing in the VM): @PROJECT@-planning
 
 The tracker and the documents are read inside the project's VM, not here.

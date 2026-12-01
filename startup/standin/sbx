@@ -21,12 +21,23 @@ case "${1:-} ${2:-}" in
   "create "*)
     signed_out
     if garbled create; then echo "Error: the daemon did not answer" >&2; exit 1; fi
-    name=""; while [ $# -gt 0 ]; do [ "$1" = "--name" ] && name=${2:-}; shift; done
+    name=""; shared=""
+    while [ $# -gt 0 ]; do
+      [ "$1" = "--name" ] && name=${2:-}
+      case "$1" in ?*:/*) shared=$1 ;; esac
+      shift
+    done
     if [ -w "$S" ]; then
+      [ -z "$shared" ] || printf '%s\n' "$shared" > "$S/shared"
       printf '%s\n' "$name" >> "$S/vms"
       if [ -d .git ]; then echo "the repository root"; else echo "not a repository root"; fi > "$S/created_in"
     fi
     echo "  ✓ Created sandbox $name" ;;
+  "inspect "*)
+    signed_out
+    if garbled inspect; then echo "Error: the daemon did not answer" >&2; exit 1; fi
+    echo "  Name:                    $2"
+    echo "  Configured host mounts:  /the/project:/run/sandbox/source:ro$([ -f "$S/shared" ] && printf ', %s' "$(cat "$S/shared")")" ;;
   "version "*)
     if garbled version; then echo "Docker Sandboxes, build nine"; else echo "sbx version v0.54.0 4bec4a5ce093"; fi ;;
   "ls -q")
