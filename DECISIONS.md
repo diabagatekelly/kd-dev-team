@@ -1800,6 +1800,18 @@ asking is listed apart, so it can be overturned.
     run the look-up was made and the page that says it never
     opened. Telling this round's text from chance takes runs with
     main's text beside it.
+  - **Settled** (the owner's "Let's settle everything", ceiling
+    $4.50; $3.99; $62.79 for the round). The address: 3 of 3 on
+    Sonnet and on Haiku with the reworded line. Answers' case 07 on
+    Sonnet: 3 of 5 with main's answers text and routing text, 1 of
+    5 with this branch's, so this round had made a weak case
+    weaker. The cause was in the text before it: one rule made an
+    open point of the research a look-up first, and a later
+    sentence said "an open point of the research is a test";
+    sessions took the second and looked nothing up. The sentence
+    now says a look-up first, and a test only once its pages have
+    been read again and do not say: 4 of 5, and all five looked it
+    up and read the page that says it.
   - Not taken up: the command for describing a file of the user's
     was given as "run it from the plugin's folder" (0.1.2); two
     context summaries in one slice's plan; the screens made by a
