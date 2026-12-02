@@ -140,7 +140,21 @@ stage.
 ones; `draw` names an answer that settles a question no longer
 asked. Change only those, in place.
 
+**Grown past the slice.** A criterion that belongs to no item of
+the slice is under `new: a-name`, one name for each kind of
+behaviour, and `draw` sends each name back to the slice with its
+size. That is as it should be: never put a criterion under an item
+it does not belong to, split a name, or drop a criterion, to keep
+the count down. Say what goes back, in the command's numbers; the
+slice stage takes it from there, with the user.
+
+**Come back from the slice.** A name the slice took in: draw again,
+and change nothing. A name it cut out to another slice: change in
+place each answer under that name to `not here`, saying which slice
+takes it, with no criterion; put right any answer that leaned on
+one of them; then draw again.
+
 **Stop there.** Say, in the command's own numbers, how many answers
 settle how many questions and of which kinds, how many criteria
-were written, and what waits for the owner, the gravest first. No
-design.
+were written, what goes back to the slice, and what waits for the
+owner, the gravest first. No design.

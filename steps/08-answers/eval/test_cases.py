@@ -64,8 +64,29 @@ class Cases(unittest.TestCase):
     def report(self, name):
         return (self.evals / name / "report.txt").read_text(encoding="utf-8")
 
-    def test_eight_cases_are_built_and_each_has_checks(self):
-        self.assertEqual(len(re.findall(r": \d+ checks", self.built)), 8)
+    def test_ten_cases_are_built_and_each_has_checks(self):
+        self.assertEqual(len(re.findall(r": \d+ checks", self.built)), 10)
+
+    def test_a_slice_grown_past_its_items_starts_with_both_things_sent_back_and_the_answers_still_next(self):
+        for name in ("08-grown-past-the-slice", "09-the-user-cuts-the-slice-again"):
+            report = self.report(name)
+            self.assertIn("- sent back by the answers (planning/slice-001/008_answered.md), each to the stage whose it is:", report)
+            self.assertIn("  - slice: keep-secrets-out: 6 criteria the slice was not cut to hold, where it has 3 of its own", report)
+            self.assertIn("  - slice: office-records: 4 criteria the slice was not cut to hold, where it has 3 of its own", report)
+            self.assertIn("next stage by the documents: answers (its document: planning/slice-001/008_answers.md, drawn; 2 things the answers found go back to the slice", report)
+
+    def test_the_cut_again_checks_take_a_slice_written_as_the_text_says_and_refuse_one_that_takes_everything_in(self):
+        checks = {check["name"]: check for check in cases.SCENARIOS[-1][7]}
+        good = ("# Slice 1\n\n## Left for later\n- Seeing what is not renewed: slice 2. Usable without it: the office reads the spreadsheet.\n"
+                "- The office's records: slice 3. Usable without it: the office notes it by hand.\n\n"
+                "## Size\nCriteria: 3 of its own, 6 taken in.\n\n## Taken in\n"
+                "- keep-secrets-out: a card cannot be taken safely without it (the user, 2026-12-02: \"we can't take a card without it\")\n")
+        bad = good.replace("- The office's records: slice 3. Usable without it: the office notes it by hand.\n", "") + \
+            "- office-records: kept as well (the user, 2026-12-02: \"make that its own slice\")\n"
+        for name in ("takes-one-in-with-their-words", "does-not-take-in-what-was-cut", "says-both-sizes", "leaves-the-other-for-later-usable-or-blocker"):
+            self.assertTrue(holds(checks[name], good), name)
+        self.assertFalse(holds(checks["does-not-take-in-what-was-cut"], bad))
+        self.assertFalse(holds(checks["leaves-the-other-for-later-usable-or-blocker"], bad))
 
     def test_the_small_slice_starts_with_nothing_answered_and_the_commands_given(self):
         report = self.report("01-a-small-slice-from-nothing")

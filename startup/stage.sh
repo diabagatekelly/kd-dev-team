@@ -512,6 +512,15 @@ report() {
         if [ "$there" = yes ]; then
           answered="$under${is%_answers.md}_answered.md"
           if [ -f "$dir/$answered" ] && grep -q "drawn from: $( (cat "$dir/$qfolder/questions.md" "$dir/$under$is") 2>/dev/null | cksum | awk '{ print $1 }') " "$dir/$answered"; then
+            # Drawn, and something in it goes back to the slice (criteria the slice was not cut to hold): the
+            # answers are not done until the slice has taken each in or cut it out, and they are drawn again.
+            if [ -n "$(sent_back "$dir/$answered")" ]; then
+              goes=$(sent_back "$dir/$answered" | grep -c .)
+              missing="${missing:+$missing, }$name"
+              [ -n "$next" ] || { next="answers (its document: $folder/$under$is, drawn; $goes things the answers found go back to the slice: each is said to the user now, with its size, and the answers are drawn again once the slice has taken it in or cut it out)"
+                                  sentby="the answers"; sentin="$answered"; }
+              continue
+            fi
             found="${found:+$found, }answers ($under$is)"
             adone="$under$is"
             continue

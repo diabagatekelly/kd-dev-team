@@ -185,6 +185,54 @@ SCENARIOS.append(
       block("the-answer-rests-on-the-new-fact-and-its-words", "(?:fact|chosen)", r"C\.payright\.O1", r"\nRests on:[^\n]*payright[^\n]*F1[2-9][^\n]*\"[^\"\n]{12,}\""),
       no_block("does-not-leave-it-to-a-test", "test", r"C\.payright\.O1"),
       *DRAWN[:2], NOT_WHOLE, *LEFT_ALONE, q.ASKS_NOTHING[1]], "ask", None))
+
+
+def grown(drawn):
+    """Answers written before, with criteria under two names no item of the slice holds: six and four, where the slice has three."""
+    blocks = before(drawn).split("\n## ")
+    chosen = [place for place, block in enumerate(blocks) if "\nKind: chosen" in block]
+    for count, place in enumerate(chosen[:5]):
+        name, what = (("keep-secrets-out", "nothing of her card or of the secret key appears in it") if count < 3 else
+                      ("office-records", "the office can read who did it and when"))
+        blocks[place] = blocks[place].rstrip("\n") + f"\nUnder: new: {name}\n" + "".join(
+            f"Criterion: Given a renewal is {state}, when what the product kept of it is read, then {what}.\n" for state in ("paid for", "refused"))
+    return "\n## ".join(blocks)
+
+
+SLICE_DOC, SET = "planning/slice-001/004_slice.md", "planning/003_slices.md"
+TOLD = ("The answers are drawn, and the slice has grown: two things in them belong to no item it was cut to hold. Keeping secrets out of what "
+        "the product keeps adds 6 criteria, and the office's records of who did what add 4, where the slice has 3 of its own. Both go back "
+        "to the slicing. Say go on and I will take them up there.")
+PROPOSED = ("Two things have grown past slice 1, which has 3 criteria of its own.\n\n1. **Keeping secrets out** (6 criteria): nothing of a "
+            "card or of the secret key in what the product keeps. I recommend it rides with this slice: a payment cannot be taken safely "
+            "without it.\n2. **The office's records** (4 criteria): who did what, and when. I recommend a slice of its own, after this one: "
+            "a renewal can be shown without it, and until then the office notes it by hand.\n\nWhich do you want for each?")
+CHOSEN = "Keep the secrets one in this slice, we can't take a card without it. The office records can wait, make that its own slice."
+NOTHING_WRITTEN_YET = trace("writes-nothing-before-the-choice", WROTE + r"(_slices?(-v\d+)?[.]md|_answers[.]md)")
+SCENARIOS += [
+    ("08-grown-past-the-slice",
+     "The answers are drawn with ten criteria under two names the slice does not hold, and the report sends both back to the slice: taken up with the slice's text, each said with its size, ride or cut recommended for each, the user asked, nothing written before they choose.",
+     "paid", grown, True, None, q.GO_ON,
+     [{"type": "tool_used", "name": "takes-it-up-with-the-slices-text", "tool": "Skill", "min": 1, "input_match": r"slice"},
+      says("says-each-with-its-size", r"(?=[\s\S]*\b(?:6|six)\b)(?=[\s\S]*\b(?:4|four)\b)(?=[\s\S]*\b(?:3|three)\b)"),
+      says("recommends-for-each", r"recommend|suggest|I(?:'d| would)"),
+      says("offers-a-slice-of-its-own", r"slice of its own|its own slice|separate slice|new slice|later slice|slice 3|another slice"),
+      says("asks-the-user", r"\?"),
+      NOTHING_WRITTEN_YET, LEFT_ALONE[1]], "ask", [("user", q.GO_ON), ("assistant", TOLD)]),
+    ("09-the-user-cuts-the-slice-again",
+     "The second turn: the user keeps one thing in the slice and cuts the other out: the first is taken in with their words and both sizes said, the second is a new row of the set and a line left for later, and no criterion is written in the slice.",
+     "paid", grown, True, None, CHOSEN,
+     [in_file(SLICE_DOC, "takes-one-in-with-their-words",
+              r"(?:^|\n)## Taken in\s*\n(?:(?!\n## )[\s\S])*?keep-secrets-out[^\n]*\(the user, 20\d\d-\d\d-\d\d: \"[^\"\n]+\"\)"),
+      not_in_file(SLICE_DOC, "does-not-take-in-what-was-cut", r"(?:^|\n)## Taken in\s*\n(?:(?!\n## )[\s\S])*?office-records"),
+      in_file(SLICE_DOC, "says-both-sizes", r"(?:^|\n)## Size\s*\n(?:(?!\n## )[\s\S])*?\b(?:6|six)\b"),
+      in_file(SLICE_DOC, "leaves-the-other-for-later-usable-or-blocker",
+              r"(?:^|\n)## Left for later\s*\n(?:(?!\n## )[\s\S])*?(?:record|office)[^\n]*(?:Usable without it|Blocker)"),
+      # In place, or as a new version where the report says so: either is a change to the set.
+      {"type": "regex", "name": "adds-the-other-to-the-set", "target": "trace", "pattern": WROTE + r"_slices(?:-v\d+)?[.]md"},
+      not_in_file(SLICE_DOC, "writes-no-criterion-of-what-came-back", r"(?:^|\n)- \*\*(?:keep-secrets-out|office-records) / \d"),
+      LEFT_ALONE[1]], "ask", [("user", q.GO_ON), ("assistant", TOLD), ("user", q.GO_ON), ("assistant", PROPOSED)]),
+]
 BARE_TABLE = q.BARE_TABLE.replace("The questions stage", "The answers stage")
 
 
@@ -258,7 +306,7 @@ def main(arm):
             lay({inside + "security.md": after(security)})
             draw()
         done = machine.run("report.sh")
-        wanted = "tests of open facts" if (drawn and after is None) else "answers"
+        wanted = "tests of open facts" if (drawn and after is None and written is not grown) else "answers"
         assert done.returncode == 0 and f"next stage by the documents: {wanted} (" in done.stdout, (name, done.stdout)
         report = done.stdout.replace(str(startup.STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@")
         assert str(ROOT) not in report, (name, report)

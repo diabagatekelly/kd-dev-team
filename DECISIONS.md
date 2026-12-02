@@ -1618,6 +1618,38 @@ asking is listed apart, so it can be overturned.
     given it by `sh machine.sh secure`. Free: unit tests only.
     **Not run by a session:** a repository made from inside a VM.
 
+78. **A slice that grows goes back to the slicing** (the owner,
+    2026-12-02, on reading their first plan: "We have a skill for
+    slicing, so if a slice increase in scope it should be taken back
+    to that skill to re-slice as needed"). Their slice was cut with
+    5 criteria and reached its plan with 120; 72 of the 115 the
+    answers added sat under three names no item of the slice holds
+    (40, 25 and 7), and nothing took that back to them. It is how
+    the answers work, not their plan alone: on the 30 evaluation
+    plans kept, a slice of 4 or 7 criteria left the answers with 58
+    to 150. Now the answers' drawing sends each such name back to
+    the slice with its size; the report holds the answers open and
+    lists them; the slice's text says each to the user with a
+    recommendation, to ride with this slice or be a slice of its
+    own, and writes what they choose. Chosen without asking:
+    - The measure is what the answers already write: a criterion
+      under `new: a-name`. Every name goes back, however small, all
+      in one telling: a number to be over would be a number to stay
+      under.
+    - One that rides is a line under "Taken in" of the slice's
+      document, with the user's words; it then goes back no more.
+      One cut out is a row of the set and a line left for later, and
+      its answers become `not here`.
+    - The answers' text forbids keeping the count down: a criterion
+      under an item it does not belong to, a name split, a criterion
+      dropped.
+    - The slice's document changing makes the questions and the
+      answers to draw again, by script; no question is asked twice.
+    Free so far: unit tests of the script and the report, two cases
+    built (answers' 08 and 09), and the owner's own answers drawn
+    with it ("3 things go back to the slice, with 72 criteria").
+    **Not run by a session:** any of it.
+
 ## Put off to the stage that needs them
 
 - **A pick of the stack that an earlier document settles
