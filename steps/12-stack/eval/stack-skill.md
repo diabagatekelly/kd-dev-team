@@ -202,10 +202,11 @@ names and draw again. Where it says the drawing could not be
 written, say so and leave it.
 
 **Then, once.** If things go back, say each with the stage whose it
-is, and stop. If decisions wait for the owner, show them, the
-gravest first: what is to decide, the options, the one recommended
-and why, what happens if it is left; ask for all in one message,
-and stop. What they decide is recorded on that decision, `Decided:
+is, and stop. If decisions wait for the owner, name them, the
+gravest first, a line each; then put the first alone, in full: what
+is to decide, the options, the one recommended and why, what
+happens if it is left. Ask for that one and stop; the next after
+their answer. What they decide is recorded on that decision, `Decided:
 <the choice> (the user, <date>: "<their words>")`, and drawn again.
 
 **The user asks for a technology the above argues against** (a

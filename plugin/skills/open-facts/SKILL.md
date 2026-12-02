@@ -160,14 +160,16 @@ truly theirs stand, and you say how many.
 `tested.md`. Put right what it names and draw again. Where it says
 a drawing could not be written, say so and leave it.
 
-**Bring the list, once.** Once it is drawn and decisions wait (the
-command and the report say how many), show them from `answered.md`,
-the gravest first: for each, what is to
-decide, the options, the one recommended and why, and what happens
-if it is left. After them, each open fact of high harm: what is not
-known, what only they could do to know it, and what the slice does
-either way. Ask for all of it in one message; they may decide some
-and leave others. Then stop. What they decide is recorded as the
+**Bring the list, once, and take it one at a time.** Once it is
+drawn and decisions wait (the command and the report say how many),
+name them all from `answered.md`, the gravest first, a line each:
+what is to decide. Then put the first alone, in full: the options,
+the one recommended and why, and what happens if it is left. Ask
+for that one and stop; the next in full after their answer, and so
+to the last. They may leave any; an answer to several at once
+settles each it speaks to. After the last, each open fact of high
+harm: what is not known, what only they could do to know it, and
+what the slice does either way. Then stop. What they decide is recorded as the
 answers text says: load it. One they leave is recorded too,
 `Decided: left: <what happens then> (the user, <date>: "<their
 words>")`.

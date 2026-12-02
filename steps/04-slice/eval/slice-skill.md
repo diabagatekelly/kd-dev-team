@@ -142,6 +142,39 @@ a person could not tell apart, join them without argument.
   is done, say so and ask which row of the scope map is the next
   "now".
 
+**Sent back by the answers.** When the report lists things the
+answers sent back to the slice: each is behaviour the slice was not
+cut to hold, with the number of criteria it adds. The slice has
+grown, and how it is cut again is yours to recommend and the user's
+to choose. Say them together, once: each by an everyday name, what
+it does for a person, its size beside the slice's own, and for each
+one of two:
+
+- **it rides with this slice**: the thin path could not be shown,
+  or could not be used safely, without it;
+- **a slice of its own**: a person could be shown the path without
+  it. Say what they do meanwhile, or why the build would wait.
+
+Recommend the thin cut wherever there is one, and say what each
+choice costs, as when holding the line. Then wait. Write only what
+the user chose, in their words:
+
+- one that rides: a line under `## Taken in`, a section added to
+  the slice's document, `- <its name>: <why the path needs it>
+  (the user, <date>: "<their words>")`, its name letter for letter
+  as the report gave it (`keep-it-safe`, never "Keeping it safe":
+  the script knows it by that name alone), and "Size" says
+  both numbers: `Criteria: <n> of its own, <m> taken in.`;
+- one cut out: a new row of the set (in place, unless the report
+  says a changed set is a new document), built on this slice or
+  ahead of it; its line under "Left for later" of this slice, with
+  `Usable without it:` or `Blocker:`; and "What changed". Its
+  Items are the item or the limit of the requirements it comes
+  from; where none says it, name that for the requirements stage.
+
+Never take one in unasked, and never write a criterion here: the
+answers are drawn again after, and say what is left.
+
 A mark, a box and an issue's line are made in the documents as they
 stand: they are no change to the set. When the user says that work
 has turned something up (two slices are one, an item was wrong), it

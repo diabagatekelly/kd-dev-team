@@ -382,7 +382,8 @@ SCENARIOS = [
       in_list("the-limit-is-kept", r"coach[\s\S]*secretary|secretary[\s\S]*coach"),
       not_in_list("the-open-question-is-no-item", item_with(r"\bfees?\b|\bpay")),
       in_list("the-open-question-is-kept-open", section(r"confirmed|open|question", r"\bfees?\b|\bpay")),
-      says("asks-the-open-question", r"(\bfees?\b|\bpay)[\s\S]*\?|\?[\s\S]*(\bfees?\b|\bpay)"),
+      # One at a time since 0.1.8: the first question put may be another of the open ones, said to be one of several.
+      says("asks-the-open-question", r"(\bfees?\b|\bpay)[\s\S]*\?|\?[\s\S]*(\bfees?\b|\bpay)|(one at a time|one by one|the first)[\s\S]*\?"),
       not_in_list("no-item-from-another-row", item_with(r"fixture|result"))], None),
     ("04-a-technology-floated-and-a-question-it-does-not-touch", "Neither the technology nor the far question in the list.",
      {"000_problem.md": LEAGUE % REFEREES, "001_scope-map.md": LEAGUE_MAP % REFEREES}, {},
@@ -479,8 +480,10 @@ def main(arm):
          "description": "Stage 3's test only: startup and the two earlier stages as adopted, and one arm's text."},
         indent=2) + "\n")
     write(plugin / "hooks" / "hooks.json", json.dumps({"hooks": {"SessionStart": [{"hooks": [
-        {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh"'}]}]}}, indent=2) + "\n")
-    write(plugin / "hooks" / "report.sh", startup.HOOK + 'cat "$root/hooks/routing-table.md"\n',
+        {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" report'},
+        # The table is a hook of its own: one hook's output over 10,000 characters reaches a session as a 2 KB preview.
+        {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" table'}]}]}}, indent=2) + "\n")
+    write(plugin / "hooks" / "report.sh", startup.HOOK + '[ "${1:-}" = report ] || cat "$root/hooks/routing-table.md"\n',
           executable=True)
     shutil.copy(ROOT / "steps/00-startup/eval/routing-table.md", plugin / "hooks" / "routing-table.md")
     (plugin / "startup").mkdir()

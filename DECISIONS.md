@@ -1618,6 +1618,38 @@ asking is listed apart, so it can be overturned.
     given it by `sh machine.sh secure`. Free: unit tests only.
     **Not run by a session:** a repository made from inside a VM.
 
+78. **A slice that grows goes back to the slicing** (the owner,
+    2026-12-02, on reading their first plan: "We have a skill for
+    slicing, so if a slice increase in scope it should be taken back
+    to that skill to re-slice as needed"). Their slice was cut with
+    5 criteria and reached its plan with 120; 72 of the 115 the
+    answers added sat under three names no item of the slice holds
+    (40, 25 and 7), and nothing took that back to them. It is how
+    the answers work, not their plan alone: on the 30 evaluation
+    plans kept, a slice of 4 or 7 criteria left the answers with 58
+    to 150. Now the answers' drawing sends each such name back to
+    the slice with its size; the report holds the answers open and
+    lists them; the slice's text says each to the user with a
+    recommendation, to ride with this slice or be a slice of its
+    own, and writes what they choose. Chosen without asking:
+    - The measure is what the answers already write: a criterion
+      under `new: a-name`. Every name goes back, however small, all
+      in one telling: a number to be over would be a number to stay
+      under.
+    - One that rides is a line under "Taken in" of the slice's
+      document, with the user's words; it then goes back no more.
+      One cut out is a row of the set and a line left for later, and
+      its answers become `not here`.
+    - The answers' text forbids keeping the count down: a criterion
+      under an item it does not belong to, a name split, a criterion
+      dropped.
+    - The slice's document changing makes the questions and the
+      answers to draw again, by script; no question is asked twice.
+    Free so far: unit tests of the script and the report, two cases
+    built (answers' 08 and 09), and the owner's own answers drawn
+    with it ("3 things go back to the slice, with 72 criteria").
+    **Not run by a session:** any of it.
+
 ## Put off to the stage that needs them
 
 - **A pick of the stack that an earlier document settles
@@ -1686,6 +1718,104 @@ asking is listed apart, so it can be overturned.
   stay in the design's drawing, which the pull request merges.
 
 ## Chosen without asking; the owner can overturn any of these
+
+- The second round from the owner's first plan (2026-12-02, at their
+  word: "I agree with the second round of improvements"), beside
+  decision 78, each chosen without asking:
+  - Where the product runs and who keeps its data, and anything the
+    owner would have to keep running, pay for or look after, is the
+    owner's in the answers, never chosen. On their plan "runs on your
+    own Mac, behind a private network" was chosen, and the session
+    said later "You never asked for this". Text only: no case draws
+    such a question, so no case holds it.
+  - More than one thing to ask or decide is put one at a time, by
+    the routing text, the requirements' text and the open facts'
+    (which said "in one message"). The owner asked for it twice. The
+    list is still named whole first, a line each, the gravest first.
+  - Waiting for the owner's word between stages stays the default: a
+    session that went on by itself would run every stage's cases
+    into the next stage. The routing text has the session say once
+    that it need not wait, and go on from then when told. The
+    owner: "you don't have to wait on my go on all the time".
+  - Inside a VM, origin is the VM tool's own copy of the user's
+    folder. The stack took it for a remote "as found", so where the
+    code is kept was never asked, and the plan's pull request had
+    nowhere to open; the session then searched the owner's account
+    and made a repository by hand. The stack and the plan's script
+    now take that origin for none, and the stack says how one is
+    made and that nothing of the account is searched.
+  - The ask for the address commits carry now says to offer none the
+    user did not give, and that GitHub refuses a push carrying an
+    address kept private, with its private address as the way round.
+    Their own mail address was offered unasked and the push refused.
+  - **Tested** (the owner's "Pilot then full round", ceiling $34;
+    $34.12 spent, 12 cents over): the pilot and its reruns, $3.58.
+    On Sonnet 5.5 the growth put to the user, the user's choice
+    recorded and decisions one at a time are each 5 of 5; on Haiku
+    5.5, 5, 4 and 1 of 5 (it puts the first decision without naming
+    the others). The full round, $30.54, gives no verdict: its
+    ceilings came from passes of one and three runs a case read as
+    five, so each pass stopped at 4 to 9 cases (a five-run round of
+    these six stages on both models is about $66); and it met the
+    next line.
+  - **The startup report was not reaching sessions whole.** One
+    hook printed the report and the routing text; a hook's output
+    over 10,000 characters reaches a session as a 2 KB preview and
+    a file it may not be let read. In the owner's own session
+    (0.1.5) it was 11.1 KB: the routing text was never read at the
+    start, which is the likeliest reason the record was not asked
+    about there. This round's new lines pushed cases over it:
+    "told to pause" failed ten runs of ten, saying "I couldn't open
+    the full startup report". Now two hooks, the report and then
+    the text, each tested to stay under 8,500, and run for real
+    (the owner's "Sure", one cent): "told to pause" on Haiku, 2 of
+    2, neither hook cut to a preview. The line telling the
+    user they need not wait is cut back: it read as a preference
+    asked, where answers' cases forbid one.
+  - **The rerun** (the owner's "Go ahead", ceiling $30; $24.67,
+    26 minutes; $58.80 in all): the 60 cases that failed or were
+    not reached, three runs, both models. Sonnet 5.5: 51 cases of
+    60 pass every run, once a check is put right that took
+    startup's question about the record for a preference asked
+    (regraded free); eight more pass two runs of three, each on a
+    different check; one fails all three, answers' case 07 (what
+    research did not say is looked up: made a test, not looked up),
+    which was 1 of 5 and then 4 of 5 in its own passes and is not
+    explained here. Haiku 5.5: 35 cases of 60 pass every run. With
+    the 25 cases that passed five of five in the cut-short round,
+    Sonnet is 76 of 85 with every run passing.
+  - **The failures read** (the owner's "Investigate", free). Of
+    Sonnet's ten cases short of every run, two are this round's:
+    one run put the record's question and held the address back
+    (the routing text now says each startup ask is a line in the
+    first answer and none waits for another: not run again), and a
+    requirements check wanted one named question first where one
+    at a time may put another (the check takes either; regraded,
+    3 of 3). Two are the evaluation's own (a shell that may not
+    write the project; a site refused). Five are one run of three
+    on checks this round did not touch. Answers' case 07 is not
+    explained: the text it turns on has not changed since
+    2026-11-25, the conditions of its runs are as they were, and
+    the sessions made a test where they had made a look-up; in one
+    run the look-up was made and the page that says it never
+    opened. Telling this round's text from chance takes runs with
+    main's text beside it.
+  - **Settled** (the owner's "Let's settle everything", ceiling
+    $4.50; $3.99; $62.79 for the round). The address: 3 of 3 on
+    Sonnet and on Haiku with the reworded line. Answers' case 07 on
+    Sonnet: 3 of 5 with main's answers text and routing text, 1 of
+    5 with this branch's, so this round had made a weak case
+    weaker. The cause was in the text before it: one rule made an
+    open point of the research a look-up first, and a later
+    sentence said "an open point of the research is a test";
+    sessions took the second and looked nothing up. The sentence
+    now says a look-up first, and a test only once its pages have
+    been read again and do not say: 4 of 5, and all five looked it
+    up and read the page that says it.
+  - Not taken up: the command for describing a file of the user's
+    was given as "run it from the plugin's folder" (0.1.2); two
+    context summaries in one slice's plan; the screens made by a
+    script of the session's own.
 
 - The repository as a plugin (2026-11-30, at the owner's word to make
   sure it has all a Claude plugin needs): the released plugin is a

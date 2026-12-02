@@ -225,7 +225,30 @@ def problems(answers, ids, slice_read):
     return found, taken
 
 
-def drawing(answers, ids, taken, mark):
+def grown(answers, slice_text):
+    """What the answers add that no item of the slice holds: [(name, criteria, answers)], the largest first; and the names "Taken in" has that the answers do not.
+
+    A criterion under `new: a-name` is behaviour the slice was not cut to hold (on the plans read, three
+    criteria in five). Each name goes back to the slice stage, once, until the slice's own document
+    takes it in under "Taken in" or the answers no longer carry it."""
+    taken_in = {line.strip()[2:].split(":")[0].strip(" `*").lower()
+                for heading, lines in questions.sections(slice_text).items() if heading.lower().startswith("taken in")
+                for line in lines if line.strip().startswith(("- ", "* "))}
+    found = {}
+    for answer in answers:
+        under, written = one(answer, "Under").strip("`* "), answer["fields"].get("Criterion", [])
+        if not written or not under.startswith("new:"):
+            continue
+        name = under[4:].strip()
+        if name.lower() not in taken_in:
+            entry = found.setdefault(name, [0, []])
+            entry[0] += len(written)
+            entry[1].append(answer["name"])
+    carried = {one(answer, "Under").strip("`* ")[4:].strip().lower() for answer in answers if one(answer, "Under").strip("`* ").startswith("new:")}
+    return sorted(((name, count, names) for name, (count, names) in found.items()), key=lambda each: -each[1]), sorted(taken_in - carried)
+
+
+def drawing(answers, ids, taken, mark, slice_text=""):
     """The text of NNN_answered.md: the criteria, the owner's list, what to test, what was chosen."""
     by_kind = {kind: [answer for answer in answers if one(answer, "Kind").lower() == kind] for kind in KINDS}
     rank = lambda answer: HARMS.index(one(answer, "Harm").lower().split()[0].strip(".,:;"))   # noqa: E731
@@ -260,8 +283,19 @@ def drawing(answers, ids, taken, mark):
     for answer in by_kind["chosen"]:
         lines.append(f"- {answer['name']}: {one(answer, 'Says')} Because: {one(answer, 'Rests on')}")
     lines += [""] if by_kind["chosen"] else ["Nothing.", ""]
+    (back, unknown), own = grown(answers, slice_text), len(questions.criteria(slice_text))
+    lines += ["## Goes back", ""]
+    for name, count, names in back:
+        lines.append(f"- slice: {name}: {count} criteria the slice was not cut to hold, where it has {own} of its own "
+                     f"({', '.join(names)}): it rides with this slice, said so there under \"Taken in\", or is cut to a slice of its own")
+    if back and unknown:
+        # Met in the pilot: a name taken in as "Keeping secrets out" where it was sent back as `keep-secrets-out`.
+        lines.append(f"- slice: \"Taken in\" there names {', '.join(unknown)}, and the answers carry nothing under that name: "
+                     f"a thing is taken in by the name it was sent back under, letter for letter ({', '.join(each[0] for each in back)})")
+    lines += [""] if back else ["Nothing.", ""]
     said = (f"{len(answers)} answers settle {len(ids)} questions: {len(by_kind['fact'])} facts, {len(by_kind['chosen'])} chosen, "
-            f"{len(waiting)} for the owner, {len(by_kind['owner']) - len(waiting)} decided by the owner, {len(by_kind['test'])} to test, {len(by_kind['not here'])} not here; {number} criteria")
+            f"{len(waiting)} for the owner, {len(by_kind['owner']) - len(waiting)} decided by the owner, {len(by_kind['test'])} to test, {len(by_kind['not here'])} not here; {number} criteria"
+            + (f"; {len(back)} things go back to the slice, with {sum(each[1] for each in back)} criteria" if back else ""))
     return "\n".join(lines), said
 
 
@@ -347,7 +381,7 @@ def main(arguments, out=sys.stdout):
     if found:
         print("\n".join(found), file=out)
         return 1
-    text, said = drawing(answers, ids, taken, mark)
+    text, said = drawing(answers, ids, taken, mark, questions.read_slice(folder)["slice"])
     return keep(answered, text, said, out)
 
 

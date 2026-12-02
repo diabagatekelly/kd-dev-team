@@ -457,6 +457,27 @@ class Stage(unittest.TestCase):
                               r"again: python3 \".*answers\.py\" draw planning/slice-001")
         self.assertNotIn("answers.py\" next", out)
 
+    def test_answers_drawn_with_something_for_the_slice_are_not_done_and_say_what_goes_back(self):
+        # Met on the owner's first plan: a slice of 5 criteria reached its plan with 120, and nothing took the growth back to the slicing.
+        folder = self.answered()
+        with (folder / "008_answered.md").open("a", encoding="utf-8", newline="\n") as drawing:
+            drawing.write("\n## Goes back\n\n- slice: keep-it-safe: 40 criteria the slice was not cut to hold, where it has 5 of its own (A32, A33)\n")
+        out = self.report()
+        self.assertIn("- next stage by the documents: answers (its document: planning/slice-001/008_answers.md, drawn; 1 things the answers found go back to the slice: "
+                      "each is said to the user now, with its size, and the answers are drawn again once the slice has taken it in or cut it out)", out)
+        self.assertIn("- sent back by the answers (planning/slice-001/008_answered.md), each to the stage whose it is:\n"
+                      "  - slice: keep-it-safe: 40 criteria the slice was not cut to hold, where it has 5 of its own (A32, A33)\n", out)
+        self.assertIn("each is taken up at its stage, the earliest stage first, with that stage's text", out)
+        self.assertNotIn("tests of open facts (its document", out)
+
+    def test_answers_whose_drawing_sends_nothing_back_are_done(self):
+        folder = self.answered()
+        with (folder / "008_answered.md").open("a", encoding="utf-8", newline="\n") as drawing:
+            drawing.write("\n## Goes back\n\nNothing.\n")
+        out = self.report()
+        self.assertIn("answers (slice-001/008_answers.md)", out)
+        self.assertNotIn("sent back by", out)
+
     def test_answers_or_questions_changed_after_the_drawing_are_to_be_drawn_again(self):
         folder = self.answered()
         (folder / "008_answers.md").write_text("# Answers\n\nChanged.\n", encoding="utf-8")

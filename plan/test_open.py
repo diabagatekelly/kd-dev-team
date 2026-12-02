@@ -168,6 +168,15 @@ class KeptAsItWent(Project):
 
 
 class NoRemote(Project):
+    @unittest.skipIf(sys.platform == "win32", "a VM is Linux: its paths are compared as its shell writes them")
+    def test_the_vms_own_copy_of_the_users_folder_is_no_remote_and_nothing_is_sent_to_it(self):
+        # Met on the owner's first plan: inside a VM origin was the tool's read-only copy, and the plan had nowhere to open.
+        self.git("remote", "set-url", "origin", (self.machine.state / "sys" / "inside-vm" / "source").as_posix())
+        done = self.open()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("this project has no remote, so no pull request is opened", done.stdout)
+        self.assertEqual(self.asked(), [])
+
     def test_with_no_remote_the_plan_is_committed_on_its_branch_and_merging_is_the_owners(self):
         self.git("remote", "remove", "origin")
         done = self.open()

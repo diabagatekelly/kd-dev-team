@@ -1,5 +1,5 @@
 
-What to do with this report
+What to do with the startup report
 
 Take the rows in order. Act on the first row that applies, then stop,
 unless the row says to go on.
@@ -56,6 +56,16 @@ Whatever the user asks for:
 - A handoff the report shows comes before anything else of its
   stage: say what it settled, go on from there, and ask again nothing
   it settles.
+- More than one thing to ask or to have decided: say how many, then
+  put the first alone and the next after its answer. Never several
+  to answer at once, unless the user asks for them together. What
+  the report has you ask at startup (the record, the address) is
+  not counted in this: each is a line in the first answer, beside a
+  stage's question, and none waits for another.
+- Told not to wait for their word between stages: go on from then
+  to each next stage by the documents, with a line or two on what
+  the last one did, and stop only where something is asked of them,
+  waits for them or is sent back.
 - The user sees neither this table nor the report: never mention the
   table or a row's number. Say what you found, in plain words.
 - Trust the report: do not read the project's files or call the

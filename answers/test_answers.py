@@ -311,6 +311,53 @@ class Drawn(Folder):
         self.assertIn("- A4 (medium): Whether PayRight's library", text)
         self.assertIn("- A2: A renewal with no token is refused before anything is sent. Because: nothing can be charged without it.", text)
 
+    def test_criteria_under_the_slices_own_items_send_nothing_back(self):
+        code, said = self.run_it("draw")
+        self.assertEqual(code, 0, said)
+        self.assertNotIn("go back", said)
+        self.assertIn("## Goes back\n\nNothing.\n", (self.slice / "008_answered.md").read_text())
+
+    def test_criteria_under_a_new_name_go_back_to_the_slice_with_their_size(self):
+        # Met on the owner's first plan: 5 criteria at the slice, 120 at the plan, 72 of them under three new names.
+        new = FACT.replace("Under: renew-and-pay", "Under: new: keep-it-safe")
+        self.write(new + REST)
+        code, said = self.run_it("draw")
+        self.assertEqual(code, 0, said)
+        self.assertIn("1 criteria; 1 things go back to the slice, with 1 criteria", said)
+        self.assertIn("## Goes back\n\n- slice: keep-it-safe: 1 criteria the slice was not cut to hold, where it has 2 of its own (A1): "
+                      "it rides with this slice, said so there under \"Taken in\", or is cut to a slice of its own\n",
+                      (self.slice / "008_answered.md").read_text())
+
+    def test_the_largest_new_name_is_said_first_and_each_names_its_answers(self):
+        more = ("\n## A8: Kept safe\nKind: chosen\nSays: The record is kept whole.\nRests on: a half-written record is worse than none.\n"
+                "Settles: L.call-external-05.refund-request\nUnder: new: saved-data\n"
+                "Criterion: Given a renewal, when the power goes, then the record is whole or absent.\n"
+                "Criterion: Given a full disk, when she renews, then she is shown that nothing was kept.\n")
+        self.write(FACT.replace("Under: renew-and-pay", "Under: new: keep-it-safe").replace("L.call-external-05.*", "L.call-external-05.payment-request") + more + REST)
+        code, said = self.run_it("draw")
+        self.assertEqual(code, 0, said)
+        self.assertIn("2 things go back to the slice, with 3 criteria", said)
+        text = (self.slice / "008_answered.md").read_text()
+        self.assertLess(text.index("- slice: saved-data: 2 criteria"), text.index("- slice: keep-it-safe: 1 criteria"))
+        self.assertIn("(A8)", text)
+
+    def test_a_new_name_the_slice_has_taken_in_goes_back_no_more(self):
+        self.write(FACT.replace("Under: renew-and-pay", "Under: new: keep-it-safe") + REST)
+        (self.slice / "004_slice.md").write_text(SLICE + "\n## Taken in\n- **Keep-it-safe**: nothing can be shown of a renewal without it (the user, 2026-12-02: \"keep it\")\n")
+        code, said = self.run_it("draw")
+        self.assertEqual(code, 0, said)
+        self.assertNotIn("go back", said)
+        self.assertIn("## Goes back\n\nNothing.\n", (self.slice / "008_answered.md").read_text())
+
+    def test_a_name_taken_in_under_other_words_still_goes_back_and_is_said_to_be_unknown(self):
+        self.write(FACT.replace("Under: renew-and-pay", "Under: new: keep-it-safe") + REST)
+        (self.slice / "004_slice.md").write_text(SLICE + "\n## Taken in\n- Keeping it safe: nothing can be shown without it (the user, 2026-12-02: \"keep it\")\n")
+        code, said = self.run_it("draw")
+        self.assertEqual(code, 0, said)
+        self.assertIn("1 things go back to the slice", said)
+        self.assertIn("- slice: \"Taken in\" there names keeping it safe, and the answers carry nothing under that name: "
+                      "a thing is taken in by the name it was sent back under, letter for letter (keep-it-safe)\n", (self.slice / "008_answered.md").read_text())
+
     def test_the_owners_list_is_ranked_by_harm_whatever_the_order_written(self):
         low = ("\n## A7: Wording\nKind: owner\nSays: The wording of a refusal is not said.\nOptions: plain | formal\n"
                "Recommended: plain.\nIf left: plain is used.\nHarm: low\nSettles: L.call-external-05.refund-request\n")

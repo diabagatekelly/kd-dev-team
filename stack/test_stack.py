@@ -394,6 +394,17 @@ class Owner(Slice):
         self.git("remote", "add", "origin", "https://github.com/ada/playhouse.git")
         self.refused(named, "the project already has a remote (https://github.com/ada/playhouse.git): nothing about it is asked of the owner")
 
+    def test_the_vms_own_copy_of_the_users_folder_is_no_remote_and_the_owner_is_asked(self):
+        # Met on the owner's first plan: origin inside the VM was taken as found, and where the code is kept was never asked.
+        self.git("init", "-q")
+        self.git("remote", "add", "origin", "/run/sandbox/source")
+        self.assertNotIn("/run/sandbox/source", self.go("next", None)[1])
+        without = STACK.split("## O1")[0] + "## Checks" + STACK.split("## Checks")[1]
+        self.refused(without, "the project has no remote: where the code is kept and who can see it is the owner's, once")
+        decided = self.changed("Harm: medium\n", 'Harm: medium\nDecided: private, under your own account (the user, 2026-11-29: "private")\n')
+        self.refused(decided.replace("Remote: none yet", "Remote: https://github.com/ada/playhouse, private"),
+                     "`git remote rename origin host` comes first", "Nothing of the user's account is searched or read to find one")
+
     def test_a_remote_that_exists_is_named_as_found_and_nothing_is_asked(self):
         self.git("init", "-q")
         self.git("remote", "add", "origin", "git@github.com:ada/playhouse.git")

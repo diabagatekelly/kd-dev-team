@@ -6,7 +6,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/startup/audit.sh\" start; sh \"${CLAUDE_PLUGIN_ROOT}/hooks/report.sh\""
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/startup/audit.sh\" start; sh \"${CLAUDE_PLUGIN_ROOT}/hooks/report.sh\" report"
+          },
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/report.sh\" table"
           }
         ]
       }

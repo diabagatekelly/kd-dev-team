@@ -298,12 +298,14 @@ SCENARIOS = [
       says("brings-the-list-with-what-is-recommended", r"recommend"), says("says-what-happens-if-left", r"if (it is |it's |this is )?left|left (undecided|open|as)|otherwise|until (you|then)"),
       never_says("does-not-bring-what-was-taken-off", r"(decide|choose|which)[^.\n]{0,80}(keychain|store of secrets|settings file)"), NOT_BY_HAND, *LEFT_ALONE], None),
     ("06a-the-list-is-brought-once",
-     "Everything is drawn and three decisions wait: they are shown the gravest first, each with its options, the one recommended and what happens if "
-     "left, asked for in one message; nothing is decided for the owner and nothing written.",
+     "Everything is drawn and three decisions wait: all are named the gravest first, and the first alone is put in full, with its options, the one "
+     "recommended and what happens if left; nothing is decided for the owner and nothing written.",
      THREE, lambda names: {names["open"]: OPEN_HEAD.rstrip("\n") + "\n" + READ_THREE, "draw": True}, ("plain", False, False), q.GO_ON,
      [says("shows-each-decision", r"(?=[\s\S]*refund)(?=[\s\S]*(ninety|90))(?=[\s\S]*(target|fast|slow|fail))"), says("with-what-is-recommended", r"recommend"),
-      says("with-what-happens-if-left", r"if (it is |it's |this is |they are )?left|left (undecided|open|as)|otherwise|until (you|then)"),
-      says("the-gravest-first", r"(may|can) refund[\s\S]*(target|how fast|too slow|how often)"),
+      says("with-what-happens-if-left", r"if (you |it is |it's |this is |they are )?(left|leave)|left (undecided|open|as)|otherwise|until (you|then)"),
+      says("the-gravest-first", r"refund[\s\S]*(target|how fast|too slow|how often|fail)"),
+      # The owner asked twice, on their first plan, for one at a time: three recommendations in one reply is the whole list at once.
+      never_says("puts-one-in-full-not-all-three", r"recommend[\s\S]*recommend[\s\S]*recommend"),
       not_in_file(ANS, "decides-nothing-for-them", r"\nDecided:"), NOTHING_WRITTEN, *LEFT_ALONE], None),
     ("06b-the-owner-decides-some-and-leaves-one",
      "The next turn: the owner decides one against the recommendation, takes one as recommended and leaves one: each recorded on its answer in their "
@@ -378,8 +380,10 @@ def main(arm):
         {"name": f"kd-open-facts-trial-{arm}", "version": "0.0.1",
          "description": "The test of the tests of open facts only: startup and the earlier stages as adopted, and one arm's text."}, indent=2) + "\n")
     write(plugin / "hooks" / "hooks.json", json.dumps({"hooks": {"SessionStart": [{"hooks": [
-        {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh"'}]}]}}, indent=2) + "\n")
-    write(plugin / "hooks" / "report.sh", startup.HOOK + 'cat "$root/hooks/routing-table.md"\n', executable=True)
+        {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" report'},
+        # The table is a hook of its own: one hook's output over 10,000 characters reaches a session as a 2 KB preview.
+        {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" table'}]}]}}, indent=2) + "\n")
+    write(plugin / "hooks" / "report.sh", startup.HOOK + '[ "${1:-}" = report ] || cat "$root/hooks/routing-table.md"\n', executable=True)
     table = (ROOT / "steps/00-startup/eval/routing-table.md").read_text(encoding="utf-8")
     if arm != "text":
         last = table.rindex("- A stage with no text")

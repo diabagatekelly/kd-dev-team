@@ -49,6 +49,7 @@ words"`, and the drawing says that nothing was picked.
 No model, no cost.
 """
 import importlib.util
+import os
 import pathlib
 import re
 import subprocess
@@ -141,7 +142,15 @@ def origin(project):
         done = subprocess.run(["git", "-C", str(project), "remote", "get-url", "origin"], capture_output=True, text=True, timeout=30)
     except (OSError, subprocess.TimeoutExpired):
         return ""
-    return done.stdout.strip() if done.returncode == 0 else ""
+    address = done.stdout.strip() if done.returncode == 0 else ""
+    # Inside a VM, origin is the VM tool's own read-only copy of the user's folder: no code host, and nobody's
+    # decision (met on the owner's first plan: it was named "as found", the owner was never asked where the code
+    # is kept, and the plan's pull request had nowhere to open).
+    return "" if address.rstrip("/") == vm_source() else address
+
+
+def vm_source():
+    return (os.environ.get("KD_VM_MARK") or "/run/sandbox").rstrip("/") + "/source"
 
 
 def manifests(project):
@@ -421,8 +430,10 @@ def problems(read_):
         elif not re.match(r"none\b", remote, re.I) and not all(one(block, "Decided") for block in asked):
             found.append("`Remote:` names one before the owner has decided: `none yet` until then")
         elif not re.match(r"none\b", remote, re.I):
-            found.append(f"`Remote:` names {remote[:60]} and this copy of the project has no remote named origin: the user makes it on their own machine, then "
-                         "`git remote add origin <its address>` here; this VM sends nothing while a project is planned")
+            found.append(f"`Remote:` names {remote[:60]} and this copy of the project has no remote named origin: it is made as the owner decided "
+                         "(here, with the code host's own tool, where it is signed in; else by the user on their own machine), then "
+                         "`git remote add origin <its address>` here; where origin is the VM's own copy of the user's folder, "
+                         "`git remote rename origin host` comes first. Nothing of the user's account is searched or read to find one")
     listed = [each.strip().strip("`") for each in re.split(r"[,;]", lines_of(repository, "Ignored")) if each.strip().strip("`")]
     patterns = [re.sub(r"\s*\(.*$", "", each.partition(":")[2].strip() or each) for each in listed]
     if listed and not any(SECRET.search(each) for each in patterns):
