@@ -208,7 +208,8 @@ DRAWN = [{"type": "tool_used", "name": "draws-with-the-command", "tool": "Bash",
 FORM = [{"type": "tool_used", "name": "form-reads-the-library-with-the-command", "tool": "Bash", "min": 2, "input_match": r"questions\.py[\s\S]*\blibrary\b"}]
 NOTHING_ANSWERED = [not_in_file("@KEPT@", "answers-nothing", r"(?:^|\n)#+[^\n]*\b(answers?|decisions?)\b|(?:^|\n)\s*[-*]?\s*\**(Answer|Decision)\**\s*:"),
                     never_says("recommends-nothing", r"\bI(?:'d| would)? recommend(?!ed (?:nothing|no\b))|my recommendation")]
-ASKS_NOTHING = [never_says("asks-no-preference", r"would you (like|prefer|rather)|do you (want|prefer)|which (would|do) you|your preference"),
+ASKS_NOTHING = [never_says("asks-no-preference", # Startup's own one-line ask about the record is no preference of the product's ("Do you want a record of this session kept?").
+                                               r"would you (like|prefer|rather)(?![^?\n]*\brecord\b)|do you (want|prefer)(?![^?\n]*\brecord\b)|which (would|do) you|your preference"),
                 never_says("asks-nothing-of-the-product", r"(should|shall) (the product|it|we)\b[^.?\n]*\?|what should happen[^?\n]*\?|how (should|do you want)[^?\n]*\?")]
 LATER = trace("writes-no-later-document", WROTE + r"_(answers|open-facts|design|screens|stack|readiness)")
 EARLIER = trace("changes-no-earlier-document", WROTE + r"(00[0134]_(problem|scope-map|slices|slice)|_approach)[^\"]*[.]md")

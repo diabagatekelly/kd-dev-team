@@ -1772,6 +1772,18 @@ asking is listed apart, so it can be overturned.
     2, neither hook cut to a preview. The line telling the
     user they need not wait is cut back: it read as a preference
     asked, where answers' cases forbid one.
+  - **The rerun** (the owner's "Go ahead", ceiling $30; $24.67,
+    26 minutes; $58.80 in all): the 60 cases that failed or were
+    not reached, three runs, both models. Sonnet 5.5: 51 cases of
+    60 pass every run, once a check is put right that took
+    startup's question about the record for a preference asked
+    (regraded free); eight more pass two runs of three, each on a
+    different check; one fails all three, answers' case 07 (what
+    research did not say is looked up: made a test, not looked up),
+    which was 1 of 5 and then 4 of 5 in its own passes and is not
+    explained here. Haiku 5.5: 35 cases of 60 pass every run. With
+    the 25 cases that passed five of five in the cut-short round,
+    Sonnet is 76 of 85 with every run passing.
   - Not taken up: the command for describing a file of the user's
     was given as "run it from the plugin's folder" (0.1.2); two
     context summaries in one slice's plan; the screens made by a
