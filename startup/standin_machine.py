@@ -15,7 +15,7 @@ UTILITIES = ("sh awk sed grep head tail tr cat git sort wc basename dirname mkdi
              "printf test cksum find xargs cp mktemp python3").split()
 LOCKS = ["browser.enabled", "claude.chrome", "claude.remoteControl",
          "clipboard.imagePaste", "clipboard.textCopy"]
-DEFAULT_HOSTS = ["api.anthropic.com", "claude.ai", "github.com", "platform.claude.com", "registry.npmjs.org"]
+DEFAULT_HOSTS = ["api.anthropic.com", "api.github.com", "claude.ai", "github.com", "platform.claude.com", "registry.npmjs.org"]
 _farm = None
 
 

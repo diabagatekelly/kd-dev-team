@@ -1600,6 +1600,24 @@ asking is listed apart, so it can be overturned.
     and `read`. Not rerun: the plan stages' cases and the four
     end-to-end examples.
 
+77. **A VM can send to the code host's API from the day it is made**
+    (the owner, 2026-12-02: "it can read github but not git init the
+    repo. these permissions should have been on by default").
+    `api.github.com` joins the few websites every VM may send to,
+    beside `github.com`. Until now a VM could push to a repository
+    that existed and could not make one, open a pull request or file
+    an issue: those go to the API, which the list did not hold, and
+    the reading rule of the planning time lets only reads through.
+    Found in the owner's project VM: five requests refused, the
+    token there already allowed to make repositories. Their VM was
+    given the host by a rule of its own the same day, at their word;
+    a write request to the API was then checked as allowed and a
+    signed-in query answered. A machine locked by an earlier version
+    gets the host the next time a VM is made or the locks are turned
+    on; a VM made before, on a machine where neither happens, is
+    given it by `sh machine.sh secure`. Free: unit tests only.
+    **Not run by a session:** a repository made from inside a VM.
+
 ## Put off to the stage that needs them
 
 - **A pick of the stack that an earlier document settles
