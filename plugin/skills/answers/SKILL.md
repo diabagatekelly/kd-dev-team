@@ -56,7 +56,9 @@ Criterion: Given <a state>, when <one action or event>, then <what someone can s
 4. `test`: looked up, and no page says. Say what is not known, the test that would settle it
    (`Test:`), and `Harm:` high, medium or low if the guess is wrong.
    Write no criterion on the guess. An open point of the research
-   is a test, not a fact, however likely it looks.
+   is never a fact, however likely it looks: it is a `look up`
+   first, and a test only once its pages have been read again and
+   do not say.
 5. `owner`: only one of these four. A rule of the product in the
    user's own field that the documents cannot know. A matter of
    taste, or of how they want to experience the product. A risk, a
