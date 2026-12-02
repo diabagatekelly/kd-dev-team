@@ -169,8 +169,10 @@ def main(arm):
          "description": "Stage 1's test only: startup's report and table, and one arm's text for the stage."},
         indent=2) + "\n")
     write(plugin / "hooks" / "hooks.json", json.dumps({"hooks": {"SessionStart": [{"hooks": [
-        {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh"'}]}]}}, indent=2) + "\n")
-    write(plugin / "hooks" / "report.sh", startup.HOOK + 'cat "$root/hooks/routing-table.md"\n',
+        {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" report'},
+        # The table is a hook of its own: one hook's output over 10,000 characters reaches a session as a 2 KB preview.
+        {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" table'}]}]}}, indent=2) + "\n")
+    write(plugin / "hooks" / "report.sh", startup.HOOK + '[ "${1:-}" = report ] || cat "$root/hooks/routing-table.md"\n',
           executable=True)
     shutil.copy(ROOT / "steps/00-startup/eval/routing-table.md", plugin / "hooks" / "routing-table.md")
     (plugin / "startup").mkdir()

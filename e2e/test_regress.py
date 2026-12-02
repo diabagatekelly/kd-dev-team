@@ -59,6 +59,31 @@ class Plugin(unittest.TestCase):
             self.assertEqual((tmp / "home" / ".kd-dev-team" / "data-folder").read_text(encoding="utf-8").strip(), data)
             self.assertEqual(first.stdout.count(data), again.stdout.count(data))
 
+    def test_at_startup_the_report_and_the_table_are_two_hooks_each_small_enough_to_reach_a_session_whole(self):
+        """Met in the owner's own session (plugin 0.1.5): one hook printed 11.1 KB, and a hook's output over 10,000 characters
+        reaches a session as a 2 KB preview: the table was never read."""
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = pathlib.Path(tmp).resolve()
+            plugin = make_plugin.main(tmp / "plugin")
+            commands = [hook["command"] for entry in json.loads((plugin / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]["SessionStart"]
+                        for hook in entry["hooks"]]
+            self.assertEqual(len(commands), 2)
+            self.assertTrue(commands[0].endswith('hooks/report.sh" report') and commands[1].endswith('hooks/report.sh" table'), commands)
+            (tmp / "home").mkdir(); (tmp / "project").mkdir()
+            env = {**{k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_")}, "HOME": (tmp / "home").as_posix()}
+            run = lambda *which: subprocess.run([shutil.which("sh") or shutil.which("bash"), (plugin / "hooks" / "report.sh").as_posix(), *which],   # noqa: E731
+                                                cwd=tmp / "project", env=env, capture_output=True, text=True, encoding="utf-8").stdout
+            table = (plugin / "hooks" / "routing-table.md").read_text(encoding="utf-8")
+            first, second = run("report"), run("table")
+            self.assertIn("kd-dev-team: startup report", first)
+            self.assertNotIn(table.strip().splitlines()[0], first)
+            self.assertEqual(second, table)
+            self.assertEqual(run(), first + second)
+            # Room is kept under the limit: a path on a real machine is longer than one here.
+            self.assertLess(len(table), 8500, "the routing text is near the size at which a session is given a preview of it: shorten it")
+            self.assertLess(len(first), 8500)
+
     def test_the_released_plugin_is_what_the_adopted_pieces_build(self):
         # The repository is installed as a plugin from `plugin/`: a text or a script changed and not released would be an older plugin.
         built = make_plugin.main(pathlib.Path(tempfile.mkdtemp()) / "plugin", manifest=make_plugin.RELEASE)

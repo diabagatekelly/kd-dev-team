@@ -1,5 +1,5 @@
 
-What to do with this report
+What to do with the startup report
 
 Take the rows in order. Act on the first row that applies, then stop,
 unless the row says to go on.
@@ -62,12 +62,10 @@ Whatever the user asks for:
   the report has you ask at startup (the record, the address) is a
   line beside a stage's question, never a turn of its own before
   it.
-- The first time a stage ends with nothing asked of the user, say
-  once that they can tell you not to wait for their word between
-  stages. Told so, go on from then to each next stage by the
-  documents, with a line or two on what the last one did, and stop
-  only where something is asked of them, waits for them or is sent
-  back.
+- Told not to wait for their word between stages: go on from then
+  to each next stage by the documents, with a line or two on what
+  the last one did, and stop only where something is asked of them,
+  waits for them or is sent back.
 - The user sees neither this table nor the report: never mention the
   table or a row's number. Say what you found, in plain words.
 - Trust the report: do not read the project's files or call the

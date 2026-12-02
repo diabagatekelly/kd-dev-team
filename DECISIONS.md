@@ -1748,6 +1748,28 @@ asking is listed apart, so it can be overturned.
     user did not give, and that GitHub refuses a push carrying an
     address kept private, with its private address as the way round.
     Their own mail address was offered unasked and the push refused.
+  - **Tested** (the owner's "Pilot then full round", ceiling $34;
+    $34.12 spent, 12 cents over): the pilot and its reruns, $3.58.
+    On Sonnet 5.5 the growth put to the user, the user's choice
+    recorded and decisions one at a time are each 5 of 5; on Haiku
+    5.5, 5, 4 and 1 of 5 (it puts the first decision without naming
+    the others). The full round, $30.54, gives no verdict: its
+    ceilings came from passes of one and three runs a case read as
+    five, so each pass stopped at 4 to 9 cases (a five-run round of
+    these six stages on both models is about $66); and it met the
+    next line.
+  - **The startup report was not reaching sessions whole.** One
+    hook printed the report and the routing text; a hook's output
+    over 10,000 characters reaches a session as a 2 KB preview and
+    a file it may not be let read. In the owner's own session
+    (0.1.5) it was 11.1 KB: the routing text was never read at the
+    start, which is the likeliest reason the record was not asked
+    about there. This round's new lines pushed cases over it:
+    "told to pause" failed ten runs of ten, saying "I couldn't open
+    the full startup report". Now two hooks, the report and then
+    the text, each tested to stay under 8,500. The line telling the
+    user they need not wait is cut back: it read as a preference
+    asked, where answers' cases forbid one.
   - Not taken up: the command for describing a file of the user's
     was given as "run it from the plugin's folder" (0.1.2); two
     context summaries in one slice's plan; the screens made by a

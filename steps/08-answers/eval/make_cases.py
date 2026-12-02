@@ -246,8 +246,10 @@ def main(arm):
         {"name": f"kd-answers-trial-{arm}", "version": "0.0.1",
          "description": "The answers stage's test only: startup and the earlier stages as adopted, and one arm's text."}, indent=2) + "\n")
     write(plugin / "hooks" / "hooks.json", json.dumps({"hooks": {"SessionStart": [{"hooks": [
-        {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh"'}]}]}}, indent=2) + "\n")
-    write(plugin / "hooks" / "report.sh", startup.HOOK + 'cat "$root/hooks/routing-table.md"\n', executable=True)
+        {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" report'},
+        # The table is a hook of its own: one hook's output over 10,000 characters reaches a session as a 2 KB preview.
+        {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" table'}]}]}}, indent=2) + "\n")
+    write(plugin / "hooks" / "report.sh", startup.HOOK + '[ "${1:-}" = report ] || cat "$root/hooks/routing-table.md"\n', executable=True)
     table = (ROOT / "steps/00-startup/eval/routing-table.md").read_text(encoding="utf-8")
     if arm != "text":
         last = table.rindex("- A stage with no text")

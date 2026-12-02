@@ -55,8 +55,10 @@ if [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
 elif [ -f "$kept" ]; then
   CLAUDE_PLUGIN_DATA=$(cat "$kept"); export CLAUDE_PLUGIN_DATA
 fi
-sh "$root/startup/report.sh"
-cat "$root/hooks/routing-table.md"
+# At startup the two are hooks of their own (`report`, then `table`): one hook's output over 10,000 characters
+# reaches a session as a 2 KB preview and a file (met in the owner's own session: 11.1 KB, and the table never read).
+[ "${1:-}" = table ] || sh "$root/startup/report.sh"
+[ "${1:-}" = report ] || cat "$root/hooks/routing-table.md"
 """
 
 
@@ -76,7 +78,8 @@ def main(folder, trial=None, manifest=TRIAL):
     write(folder / "hooks" / "hooks.json", json.dumps({"hooks": {
         # A new session keeps no record until the user says so again: the answer is put back to off before the report.
         "SessionStart": [{"matcher": "startup", "hooks": [
-            {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/startup/audit.sh" start; sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh"'}]}],
+            {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/startup/audit.sh" start; sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" report'},
+            {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" table'}]}],
         "PostToolUse": [{"matcher": "Write|Edit|Bash", "hooks": [
             {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/startup/seen.sh"'}]}],
         # At the end of every turn, inside the project's VM, what changed in the planning folder is committed there.

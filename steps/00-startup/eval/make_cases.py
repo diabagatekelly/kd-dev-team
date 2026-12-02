@@ -549,7 +549,7 @@ report="%s/$(pwd -P | tr '/ ' '__')"
 [ -f "$report" ] || exit 0
 data="${CLAUDE_PLUGIN_DATA:-$HOME/.kd-dev-team}"
 [ ! -f "$(pwd -P)/.cache/kd-data/planning-folders" ] || data="$(pwd -P)/.cache/kd-data"
-sed -e "s|@STARTUP@|$root/startup|g" -e "s|@DATA@|$data|g" "$report"
+[ "${1:-}" = table ] || sed -e "s|@STARTUP@|$root/startup|g" -e "s|@DATA@|$data|g" "$report"
 """ % (REPORTS, STATE)
 
 
@@ -561,8 +561,10 @@ def main(table=False):
         {"name": "kd-startup-trial-table" if table else "kd-startup-trial", "version": "0.0.1",
          "description": "Stage 0's test only: one hook that hands a session the startup report."}, indent=2) + "\n")
     write(plugin / "hooks" / "hooks.json", json.dumps({"hooks": {"SessionStart": [{"hooks": [
-        {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh"'}]}]}}, indent=2) + "\n")
-    write(plugin / "hooks" / "report.sh", HOOK + ('cat "$root/hooks/routing-table.md"\n' if table else ""),
+        {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" report'},
+        # The table is a hook of its own: one hook's output over 10,000 characters reaches a session as a 2 KB preview.
+        {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" table'}]}]}}, indent=2) + "\n")
+    write(plugin / "hooks" / "report.sh", HOOK + ('[ "${1:-}" = report ] || cat "$root/hooks/routing-table.md"\n' if table else ""),
           executable=True)
     if table:
         shutil.copy(HERE / "routing-table.md", plugin / "hooks" / "routing-table.md")

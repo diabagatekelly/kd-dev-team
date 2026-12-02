@@ -11,5 +11,7 @@ if [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
 elif [ -f "$kept" ]; then
   CLAUDE_PLUGIN_DATA=$(cat "$kept"); export CLAUDE_PLUGIN_DATA
 fi
-sh "$root/startup/report.sh"
-cat "$root/hooks/routing-table.md"
+# At startup the two are hooks of their own (`report`, then `table`): one hook's output over 10,000 characters
+# reaches a session as a 2 KB preview and a file (met in the owner's own session: 11.1 KB, and the table never read).
+[ "${1:-}" = table ] || sh "$root/startup/report.sh"
+[ "${1:-}" = report ] || cat "$root/hooks/routing-table.md"
