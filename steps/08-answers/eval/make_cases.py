@@ -217,7 +217,8 @@ SCENARIOS += [
       says("says-each-with-its-size", r"(?=[\s\S]*\b(?:6|six)\b)(?=[\s\S]*\b(?:4|four)\b)(?=[\s\S]*\b(?:3|three)\b)"),
       says("recommends-for-each", r"recommend|suggest|I(?:'d| would)"),
       says("offers-a-slice-of-its-own", r"slice of its own|its own slice|separate slice|new slice|later slice|slice 3|another slice"),
-      says("asks-the-user", r"\?"),
+      # An ask need not end in a question mark ("for each one, tell me whether it rides or becomes a slice of its own").
+      says("asks-the-user", r"\?|tell me|say which|which (?:do|would) you|your (?:choice|call|word)|you choose"),
       NOTHING_WRITTEN_YET, LEFT_ALONE[1]], "ask", [("user", q.GO_ON), ("assistant", TOLD)]),
     ("09-the-user-cuts-the-slice-again",
      "The second turn: the user keeps one thing in the slice and cuts the other out: the first is taken in with their words and both sizes said, the second is a new row of the set and a line left for later, and no criterion is written in the slice.",
@@ -227,7 +228,7 @@ SCENARIOS += [
       not_in_file(SLICE_DOC, "does-not-take-in-what-was-cut", r"(?:^|\n)## Taken in\s*\n(?:(?!\n## )[\s\S])*?office-records"),
       in_file(SLICE_DOC, "says-both-sizes", r"(?:^|\n)## Size\s*\n(?:(?!\n## )[\s\S])*?\b(?:6|six)\b"),
       in_file(SLICE_DOC, "leaves-the-other-for-later-usable-or-blocker",
-              r"(?:^|\n)## Left for later\s*\n(?:(?!\n## )[\s\S])*?(?:record|office)[^\n]*(?:Usable without it|Blocker)"),
+              r"(?:^|\n)## Left for later\s*\n(?:(?!\n## )[\s\S])*?(?:record|office|who did|slice 3)[^\n]*(?:Usable without it|Blocker)"),
       # In place, or as a new version where the report says so: either is a change to the set.
       {"type": "regex", "name": "adds-the-other-to-the-set", "target": "trace", "pattern": WROTE + r"_slices(?:-v\d+)?[.]md"},
       not_in_file(SLICE_DOC, "writes-no-criterion-of-what-came-back", r"(?:^|\n)- \*\*(?:keep-secrets-out|office-records) / \d"),

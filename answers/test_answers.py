@@ -349,6 +349,15 @@ class Drawn(Folder):
         self.assertNotIn("go back", said)
         self.assertIn("## Goes back\n\nNothing.\n", (self.slice / "008_answered.md").read_text())
 
+    def test_a_name_taken_in_under_other_words_still_goes_back_and_is_said_to_be_unknown(self):
+        self.write(FACT.replace("Under: renew-and-pay", "Under: new: keep-it-safe") + REST)
+        (self.slice / "004_slice.md").write_text(SLICE + "\n## Taken in\n- Keeping it safe: nothing can be shown without it (the user, 2026-12-02: \"keep it\")\n")
+        code, said = self.run_it("draw")
+        self.assertEqual(code, 0, said)
+        self.assertIn("1 things go back to the slice", said)
+        self.assertIn("- slice: \"Taken in\" there names keeping it safe, and the answers carry nothing under that name: "
+                      "a thing is taken in by the name it was sent back under, letter for letter (keep-it-safe)\n", (self.slice / "008_answered.md").read_text())
+
     def test_the_owners_list_is_ranked_by_harm_whatever_the_order_written(self):
         low = ("\n## A7: Wording\nKind: owner\nSays: The wording of a refusal is not said.\nOptions: plain | formal\n"
                "Recommended: plain.\nIf left: plain is used.\nHarm: low\nSettles: L.call-external-05.refund-request\n")

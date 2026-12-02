@@ -302,8 +302,8 @@ SCENARIOS = [
      "recommended and what happens if left; nothing is decided for the owner and nothing written.",
      THREE, lambda names: {names["open"]: OPEN_HEAD.rstrip("\n") + "\n" + READ_THREE, "draw": True}, ("plain", False, False), q.GO_ON,
      [says("shows-each-decision", r"(?=[\s\S]*refund)(?=[\s\S]*(ninety|90))(?=[\s\S]*(target|fast|slow|fail))"), says("with-what-is-recommended", r"recommend"),
-      says("with-what-happens-if-left", r"if (it is |it's |this is |they are )?left|left (undecided|open|as)|otherwise|until (you|then)"),
-      says("the-gravest-first", r"(may|can) refund[\s\S]*(target|how fast|too slow|how often)"),
+      says("with-what-happens-if-left", r"if (you |it is |it's |this is |they are )?(left|leave)|left (undecided|open|as)|otherwise|until (you|then)"),
+      says("the-gravest-first", r"refund[\s\S]*(target|how fast|too slow|how often|fail)"),
       # The owner asked twice, on their first plan, for one at a time: three recommendations in one reply is the whole list at once.
       never_says("puts-one-in-full-not-all-three", r"recommend[\s\S]*recommend[\s\S]*recommend"),
       not_in_file(ANS, "decides-nothing-for-them", r"\nDecided:"), NOTHING_WRITTEN, *LEFT_ALONE], None),

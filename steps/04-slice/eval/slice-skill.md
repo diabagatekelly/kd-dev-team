@@ -160,8 +160,10 @@ choice costs, as when holding the line. Then wait. Write only what
 the user chose, in their words:
 
 - one that rides: a line under `## Taken in`, a section added to
-  the slice's document, `- <its name as sent back>: <why the path
-  needs it> (the user, <date>: "<their words>")`, and "Size" says
+  the slice's document, `- <its name>: <why the path needs it>
+  (the user, <date>: "<their words>")`, its name letter for letter
+  as the report gave it (`keep-it-safe`, never "Keeping it safe":
+  the script knows it by that name alone), and "Size" says
   both numbers: `Criteria: <n> of its own, <m> taken in.`;
 - one cut out: a new row of the set (in place, unless the report
   says a changed set is a new document), built on this slice or
