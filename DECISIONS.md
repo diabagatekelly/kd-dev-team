@@ -1081,8 +1081,12 @@ asking is listed apart, so it can be overturned.
     25 9 of 10 (one Haiku run gave the command with the folder's
     name left for the user to fill, and said so: read as holding).
     $3.57 of the $4 in all. **Not run at
-    all:** remote control inside a VM once switched on; the shared
+    all:** the shared
     folder on Windows, where a path carries a colon of its own.
+    Remote control inside a VM, switched on, was run by the owner
+    on 2026-12-01 ("Ok remote control works now"), on a VM made by
+    0.1.2: the switch is the VM tool's, for every VM, and a VM made
+    before it needs nothing done to it.
 
 74. **A key is typed from the user's own machine, by one whole
     command** (the owner, 2026-11-30: "trying to provide plaid
@@ -2209,6 +2213,36 @@ asking is listed apart, so it can be overturned.
     start the build once the user had said).
 - Put off: installing the plugin inside a new VM, and what of the
   planning folder's memory survives a VM being destroyed.
+- Plugin 0.1.6, 2026-12-01, from the owner's first session with
+  0.1.5 ("it didn't ask me if I wanted to turn on audit, I had to
+  ask for it. It didn't ask me if I wanted it pushed to a repo or
+  local"), each chosen without asking:
+  - The record is asked about in a session's first answer whatever
+    else it holds. Their session came back from a pause, loaded the
+    approach's text and asked the stage's question alone (Opus 5.5).
+    Startup's case 27 now checks the ask, but its kept runs already
+    asked, ten of ten: a case loads no stage's text, so the fault is
+    not reproduced by a case. **Tested** (the owner's "Yes",
+    2026-12-01, about $3, ceiling $4): $2.04, 30 seconds. A real
+    first turn with every adopted stage's text, on a real plan
+    paused in the approach with one decision waiting, started by
+    the start skill; the text of main and the new text, on Sonnet
+    5.5 and Opus 5.5. With the new text 6 of 6 ask about the record
+    in the first answer, beside the stage's own question (three
+    runs a model). With the old text 4 of 4 ask too (two a model):
+    the owner's fault did not come back in any run, so the new
+    sentence is shown harmless and not shown to be the cure. Every
+    run loaded the approach's text and none asked again what the
+    handoff settles.
+  - Met in those runs: started by the start skill, a later stage's
+    evaluation plugin printed the report and then failed to find
+    the routing text (its hook looked for the plugin by a name a
+    session's shell is not given). Every stage's builder now finds
+    it from the hook's own place, as startup's does and the
+    released plugin's. Not the released plugin's fault.
+  - Where a record goes is still asked on the user's own machine,
+    when they ask there for it: the VM can send nothing to a place
+    of theirs. Turned on, the script now says so.
 - The audit record (decision 76), 2026-12-01, each chosen without
   asking:
   - The record is the conversations themselves, and the reader

@@ -65,7 +65,11 @@ class Inside(unittest.TestCase):
         self.assertIn("- no record of this session is kept", self.audit("state").stdout)
 
     def test_on_keeps_the_conversation_at_the_end_of_every_turn(self):
-        self.assertIn("audit: on for this session", self.audit("on").stdout)
+        said = self.audit("on").stdout
+        self.assertIn("audit: on for this session", said)
+        # The owner, 2026-12-01: turned on, it did not say where a record goes or when that is asked.
+        self.assertIn("asked once on their own machine", said)
+        self.assertIn("nothing leaves the VM before that", said)
         self.end_of_turn()
         self.assertEqual((self.kept / "transcripts" / "abc.jsonl").read_text(encoding="utf-8"), self.said.read_text(encoding="utf-8"))
         self.assertIn("- a record of this session is kept", self.audit("state").stdout)

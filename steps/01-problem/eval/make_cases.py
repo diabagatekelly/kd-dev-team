@@ -170,7 +170,7 @@ def main(arm):
         indent=2) + "\n")
     write(plugin / "hooks" / "hooks.json", json.dumps({"hooks": {"SessionStart": [{"hooks": [
         {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh"'}]}]}}, indent=2) + "\n")
-    write(plugin / "hooks" / "report.sh", startup.HOOK + 'cat "${CLAUDE_PLUGIN_ROOT}/hooks/routing-table.md"\n',
+    write(plugin / "hooks" / "report.sh", startup.HOOK + 'cat "$root/hooks/routing-table.md"\n',
           executable=True)
     shutil.copy(ROOT / "steps/00-startup/eval/routing-table.md", plugin / "hooks" / "routing-table.md")
     (plugin / "startup").mkdir()

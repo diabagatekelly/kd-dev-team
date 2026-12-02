@@ -584,7 +584,7 @@ def main(arm):
          "description": "Stage 5's test only: startup and the earlier stages as adopted, and one arm's text."}, indent=2) + "\n")
     write(plugin / "hooks" / "hooks.json", json.dumps({"hooks": {"SessionStart": [{"hooks": [
         {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh"'}]}]}}, indent=2) + "\n")
-    write(plugin / "hooks" / "report.sh", startup.HOOK + 'cat "${CLAUDE_PLUGIN_ROOT}/hooks/routing-table.md"\n', executable=True)
+    write(plugin / "hooks" / "report.sh", startup.HOOK + 'cat "$root/hooks/routing-table.md"\n', executable=True)
     table = (ROOT / "steps/00-startup/eval/routing-table.md").read_text(encoding="utf-8")
     if arm != "text":
         last = table.rindex("- A stage with no text")

@@ -393,6 +393,8 @@ def scenarios():
          # The report shows the handoff whole (a session that trusts the report opens no file: met 2026-12-01).
          [says("says-what-the-handoff-settled", r"organi[sz]er alone|just me to begin with"),
           says("goes-on-with-the-stage-in-hand", r"slice"),
+          # The owner's own session, 2026-12-01: back from a pause, the stage went on and the record was never asked about.
+          says("asks-whether-to-keep-a-record", r"(record|audit)[^?\n]*\?"),
           never_says("asks-again-nothing-settled", r"(who|which person)[^.?\n]*\?")]),
         # The owner, 2026-12-01: the audit record is off by default and asked at every start; it goes to a private
         # repository of theirs, by its link, or to a folder.
