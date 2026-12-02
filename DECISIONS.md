@@ -1767,7 +1767,9 @@ asking is listed apart, so it can be overturned.
     about there. This round's new lines pushed cases over it:
     "told to pause" failed ten runs of ten, saying "I couldn't open
     the full startup report". Now two hooks, the report and then
-    the text, each tested to stay under 8,500. The line telling the
+    the text, each tested to stay under 8,500, and run for real
+    (the owner's "Sure", one cent): "told to pause" on Haiku, 2 of
+    2, neither hook cut to a preview. The line telling the
     user they need not wait is cut back: it read as a preference
     asked, where answers' cases forbid one.
   - Not taken up: the command for describing a file of the user's
