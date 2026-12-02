@@ -34,7 +34,7 @@ cd "./$(git rev-parse --show-cdup)" || exit 0
 vm=$(sh "$HERE/machine.sh" name)
 
 address() { [ -n "$(git config user.email)" ]; }
-ASK="ask the user once for the address their commits carry (it is the stack's \`Commits as:\` too), then: git config user.email ADDRESS"
+ASK="ask the user once for the address their commits carry (it is the stack's \`Commits as:\` too), then: git config user.email ADDRESS. Offer no address of theirs that they did not give here; where their code is on GitHub, say that it refuses a push carrying an address they keep private, and that its private address for them (NUMBER+NAME@users.noreply.github.com, on their GitHub email settings) avoids that"
 
 # Prints nothing when it commits or has nothing to commit; one line when it cannot.
 commit() {

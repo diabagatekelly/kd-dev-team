@@ -61,7 +61,11 @@ Criterion: Given <a state>, when <one action or event>, then <what someone can s
    user's own field that the documents cannot know. A matter of
    taste, or of how they want to experience the product. A risk, a
    cost or an obligation they must accept, and any choice that
-   cannot be taken back once made. What is in or out. Give
+   cannot be taken back once made. What is in or out. Where the
+   product runs and who keeps its data (their own machine, a host,
+   another's service), and anything they would have to keep
+   running, pay for or look after: never chosen for them, however
+   good the practice. Give
    `Options:` (two or more, separated by `|`), `Recommended:` one of
    them and why, `If left:` what happens while it is undecided, and
    `Harm:`. Write no criterion: it waits for them. What the

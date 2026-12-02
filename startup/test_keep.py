@@ -31,6 +31,9 @@ class Keep(unittest.TestCase):
         self.assertIn("- not committed: this copy has no address to commit as", done.stdout)
         said = self.keep("state").stdout
         self.assertIn("- the planning is not committed yet: this copy has no address to commit as: ask the user once", said)
+        # Met on the owner's first plan: their own mail address was offered unasked, and GitHub refused the push that carried it.
+        self.assertIn("Offer no address of theirs that they did not give here", said)
+        self.assertIn("users.noreply.github.com", said)
         self.assertIn("git config user.email ADDRESS", said)
 
     def test_the_first_commit_starts_the_repository_and_puts_the_planning_on_a_branch_of_its_own(self):

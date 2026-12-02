@@ -1719,6 +1719,40 @@ asking is listed apart, so it can be overturned.
 
 ## Chosen without asking; the owner can overturn any of these
 
+- The second round from the owner's first plan (2026-12-02, at their
+  word: "I agree with the second round of improvements"), beside
+  decision 78, each chosen without asking:
+  - Where the product runs and who keeps its data, and anything the
+    owner would have to keep running, pay for or look after, is the
+    owner's in the answers, never chosen. On their plan "runs on your
+    own Mac, behind a private network" was chosen, and the session
+    said later "You never asked for this". Text only: no case draws
+    such a question, so no case holds it.
+  - More than one thing to ask or decide is put one at a time, by
+    the routing text, the requirements' text and the open facts'
+    (which said "in one message"). The owner asked for it twice. The
+    list is still named whole first, a line each, the gravest first.
+  - Waiting for the owner's word between stages stays the default: a
+    session that went on by itself would run every stage's cases
+    into the next stage. The routing text has the session say once
+    that it need not wait, and go on from then when told. The
+    owner: "you don't have to wait on my go on all the time".
+  - Inside a VM, origin is the VM tool's own copy of the user's
+    folder. The stack took it for a remote "as found", so where the
+    code is kept was never asked, and the plan's pull request had
+    nowhere to open; the session then searched the owner's account
+    and made a repository by hand. The stack and the plan's script
+    now take that origin for none, and the stack says how one is
+    made and that nothing of the account is searched.
+  - The ask for the address commits carry now says to offer none the
+    user did not give, and that GitHub refuses a push carrying an
+    address kept private, with its private address as the way round.
+    Their own mail address was offered unasked and the push refused.
+  - Not taken up: the command for describing a file of the user's
+    was given as "run it from the plugin's folder" (0.1.2); two
+    context summaries in one slice's plan; the screens made by a
+    script of the session's own.
+
 - The repository as a plugin (2026-11-30, at the owner's word to make
   sure it has all a Claude plugin needs): the released plugin is a
   folder of its own, `plugin/`, built by `e2e/make_plugin.py

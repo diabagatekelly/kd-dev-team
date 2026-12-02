@@ -56,6 +56,15 @@ Whatever the user asks for:
 - A handoff the report shows comes before anything else of its
   stage: say what it settled, go on from there, and ask again nothing
   it settles.
+- More than one thing to ask or to have decided: say how many, then
+  put the first alone and the next after its answer. Never several
+  to answer at once, unless the user asks for them together.
+- The first time a stage ends with nothing asked of the user, say
+  once that they can tell you not to wait for their word between
+  stages. Told so, go on from then to each next stage by the
+  documents, with a line or two on what the last one did, and stop
+  only where something is asked of them, waits for them or is sent
+  back.
 - The user sees neither this table nor the report: never mention the
   table or a row's number. Say what you found, in plain words.
 - Trust the report: do not read the project's files or call the

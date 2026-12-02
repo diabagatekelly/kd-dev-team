@@ -43,6 +43,8 @@ title=$(sed -n '1s/^# //p' "$plan")
 branch="plan/$name"
 
 remote=""; git remote get-url origin >/dev/null 2>&1 && remote=origin
+# Inside a VM, origin is the VM tool's own read-only copy of the user's folder: no code host, and nothing is sent to it.
+case "$(git remote get-url origin 2>/dev/null)" in "${KD_VM_MARK:-/run/sandbox}/source"|"${KD_VM_MARK:-/run/sandbox}/source/") remote="" ;; esac
 [ -z "$remote" ] || git fetch -q origin >/dev/null 2>&1 || :
 known() { git rev-parse -q --verify "$1^{commit}" >/dev/null 2>&1; }
 current=$(git symbolic-ref -q --short HEAD) || refuse "this copy is on no branch: a plan's pull request is made from the default branch"

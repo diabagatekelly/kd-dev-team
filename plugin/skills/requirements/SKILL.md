@@ -82,10 +82,11 @@ over time (a loan, a booking), only as the documents name them. What
 is used today and would be replaced is neither. The slice and the
 approach start from this list.
 
-**Then ask once.** Show the items and ask whether anything is
-missing, unwanted or not for now, with every question under "Not yet
-confirmed". Make a correction in the document; the other items keep
-their names. An answer settles only what it speaks to: a question it
+**Then ask.** Show the items. Where questions are under "Not yet
+confirmed", say how many there are and put the first, alone; the
+next after each answer, never several to answer at once. With none
+left, ask whether anything is missing, unwanted or not for now. Make
+a correction in the document; the other items keep their names. An answer settles only what it speaks to: a question it
 passes over stays, and is asked again.
 
 **Stop there.** Save it as the document the startup report names for
