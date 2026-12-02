@@ -59,9 +59,9 @@ Whatever the user asks for:
 - More than one thing to ask or to have decided: say how many, then
   put the first alone and the next after its answer. Never several
   to answer at once, unless the user asks for them together. What
-  the report has you ask at startup (the record, the address) is a
-  line beside a stage's question, never a turn of its own before
-  it.
+  the report has you ask at startup (the record, the address) is
+  not counted in this: each is a line in the first answer, beside a
+  stage's question, and none waits for another.
 - Told not to wait for their word between stages: go on from then
   to each next stage by the documents, with a line or two on what
   the last one did, and stop only where something is asked of them,

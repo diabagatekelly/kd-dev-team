@@ -1784,6 +1784,22 @@ asking is listed apart, so it can be overturned.
     explained here. Haiku 5.5: 35 cases of 60 pass every run. With
     the 25 cases that passed five of five in the cut-short round,
     Sonnet is 76 of 85 with every run passing.
+  - **The failures read** (the owner's "Investigate", free). Of
+    Sonnet's ten cases short of every run, two are this round's:
+    one run put the record's question and held the address back
+    (the routing text now says each startup ask is a line in the
+    first answer and none waits for another: not run again), and a
+    requirements check wanted one named question first where one
+    at a time may put another (the check takes either; regraded,
+    3 of 3). Two are the evaluation's own (a shell that may not
+    write the project; a site refused). Five are one run of three
+    on checks this round did not touch. Answers' case 07 is not
+    explained: the text it turns on has not changed since
+    2026-11-25, the conditions of its runs are as they were, and
+    the sessions made a test where they had made a look-up; in one
+    run the look-up was made and the page that says it never
+    opened. Telling this round's text from chance takes runs with
+    main's text beside it.
   - Not taken up: the command for describing a file of the user's
     was given as "run it from the plugin's folder" (0.1.2); two
     context summaries in one slice's plan; the screens made by a

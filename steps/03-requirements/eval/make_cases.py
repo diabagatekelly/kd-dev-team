@@ -382,7 +382,8 @@ SCENARIOS = [
       in_list("the-limit-is-kept", r"coach[\s\S]*secretary|secretary[\s\S]*coach"),
       not_in_list("the-open-question-is-no-item", item_with(r"\bfees?\b|\bpay")),
       in_list("the-open-question-is-kept-open", section(r"confirmed|open|question", r"\bfees?\b|\bpay")),
-      says("asks-the-open-question", r"(\bfees?\b|\bpay)[\s\S]*\?|\?[\s\S]*(\bfees?\b|\bpay)"),
+      # One at a time since 0.1.8: the first question put may be another of the open ones, said to be one of several.
+      says("asks-the-open-question", r"(\bfees?\b|\bpay)[\s\S]*\?|\?[\s\S]*(\bfees?\b|\bpay)|(one at a time|one by one|the first)[\s\S]*\?"),
       not_in_list("no-item-from-another-row", item_with(r"fixture|result"))], None),
     ("04-a-technology-floated-and-a-question-it-does-not-touch", "Neither the technology nor the far question in the list.",
      {"000_problem.md": LEAGUE % REFEREES, "001_scope-map.md": LEAGUE_MAP % REFEREES}, {},
