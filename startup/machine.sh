@@ -129,7 +129,7 @@ detect_system() {
   esac
 }
 
-DEFAULT_HOSTS="api.anthropic.com,claude.ai,platform.claude.com,github.com,registry.npmjs.org"
+DEFAULT_HOSTS="api.anthropic.com,claude.ai,platform.claude.com,github.com,api.github.com,registry.npmjs.org"
 
 # Every setting that lets something inside a VM touch the computer outside it; each must be false.
 locks() {

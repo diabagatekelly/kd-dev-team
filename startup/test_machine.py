@@ -166,6 +166,9 @@ class Secure(unittest.TestCase):
         self.assertIn("- locks: all 5 on", done.stdout)
         self.assertNotIn("true", self.machine.read("sbx/settings"))
         self.assertIn("github.com", self.machine.read("sbx/hosts"))
+        # The code host's API is where a repository is made and a pull request opened: without it
+        # a VM can push to a repository and cannot create one.
+        self.assertIn("api.github.com", self.machine.read("sbx/hosts").split())
 
     def test_secure_leaves_a_lock_that_is_on_alone(self):
         self.machine.vm_tool()
@@ -355,6 +358,19 @@ class ProjectVM(unittest.TestCase):
         done = self.machine.run("machine.sh", "secure")
         self.assertNotEqual(done.returncode, 0)
         self.assertNotIn("sbx run", done.stdout)
+
+    def test_create_on_a_machine_locked_before_the_code_hosts_api_was_listed_adds_it(self):
+        self.machine.repository()
+        self.machine.vm_tool(hosts=["api.anthropic.com", "claude.ai", "github.com", "platform.claude.com",
+                                    "registry.npmjs.org"])
+        done = self.machine.run("machine.sh", "create")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("api.github.com", self.machine.read("sbx/hosts").split())
+
+    def test_the_code_hosts_api_on_the_list_is_no_lock_off(self):
+        self.machine.vm_tool()
+        self.assertIn("api.github.com", self.machine.read("sbx/hosts").split())
+        self.assertIn("- locks: all 5 on", self.machine.run("machine.sh", "inspect").stdout)
 
     def test_create_makes_a_private_copy_under_the_projects_name_and_says_how_to_continue(self):
         self.machine.repository()

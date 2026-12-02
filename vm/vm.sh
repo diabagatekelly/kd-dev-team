@@ -50,7 +50,7 @@ install() {
   say "installed. One step is yours: run 'sbx login' (it opens a browser)."
 }
 
-DEFAULT_HOSTS="api.anthropic.com,claude.ai,platform.claude.com,github.com,registry.npmjs.org"
+DEFAULT_HOSTS="api.anthropic.com,claude.ai,platform.claude.com,github.com,api.github.com,registry.npmjs.org"
 
 # Every setting that lets something inside the VM touch the computer outside it.
 # Each is switched off; the words are what `status` shows the owner.
