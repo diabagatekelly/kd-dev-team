@@ -5,7 +5,9 @@ import os
 import pathlib
 import stat
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))   # found beside this file under -I
 import screens  # noqa: E402
@@ -387,8 +389,23 @@ class Opened(Slice):
         os.environ["KD_BROWSER"] = ""
         found, screens.BROWSERS = screens.BROWSERS, ("kd-no-such-browser",)
         self.addCleanup(setattr, screens, "BROWSERS", found)
+        mark = pathlib.Path(tempfile.mkdtemp())
+        patch = mock.patch.dict(os.environ, {"KD_VM_MARK": str(mark), "PATH": ""})
+        patch.start()
+        self.addCleanup(patch.stop)
         self.refused("no browser in this VM")
         self.refused("sudo apt-get install -y --no-install-recommends chromium")
+
+    def test_with_no_browser_on_the_users_own_machine_nothing_is_installed_for_them(self):
+        # Decision 79: a project is planned on the user's own machine, where nothing is installed for them.
+        os.environ["KD_BROWSER"] = ""
+        found, screens.BROWSERS = screens.BROWSERS, ("kd-no-such-browser",)
+        self.addCleanup(setattr, screens, "BROWSERS", found)
+        patch = mock.patch.dict(os.environ, {"KD_VM_MARK": str(pathlib.Path(tempfile.gettempdir()) / "kd-no-such-mark")})
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.refused("no browser of the Chromium family was found on this machine")
+        self.refused("Install nothing")
 
     def test_told_to_open_nothing_the_drawing_says_no_page_was_opened(self):
         code, said = self.ask()

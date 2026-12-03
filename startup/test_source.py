@@ -54,21 +54,101 @@ class Source(unittest.TestCase):
         self.assertIn('- column 1 "A": mixed, 2 filled', out)
         self.assertIn('- column 2 "B": empty, 0 filled', out)
 
-    def test_a_cell_that_spans_lines_is_refused_not_guessed(self):
+    def test_a_cell_that_spans_lines_is_one_cell(self):
+        # The owner's own sheet, 2026-12-03: refused for a line break in a cell near line 3561, and flattened by hand.
         path = self.machine.root / "notes.csv"
-        path.write_text('Client,Note\nOkafor,"rings twice\nthen waits"\n', encoding="utf-8")
+        path.write_text('Client,Note\nOkafor,"rings twice\nthen waits"\nLindqvist,none\n', encoding="utf-8")
         done = self.run_script("describe", path)
-        self.assertEqual(done.returncode, 3)
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertIn("- rows: 2, columns: 2", done.stdout)
+        self.assertNotIn("Okafor", done.stdout)
+        self.assertNotIn("rings", done.stdout)
+
+    def test_a_quote_never_closed_is_refused_not_guessed(self):
+        path = self.machine.root / "broken.csv"
+        path.write_text('Client,Note\nOkafor,"rings twice\n', encoding="utf-8")
+        done = self.run_script("describe", path)
+        self.assertEqual(done.returncode, 3, done.stdout)
         self.assertIn("REFUSED", done.stdout)
         self.assertNotIn("Okafor", done.stdout)
 
-    def test_a_workbook_or_a_missing_file_is_refused_with_what_to_do(self):
+    def workbook(self, sheets):
+        """A workbook as a spreadsheet program saves it: each sheet a list of rows, a cell a text, a number or ("date", days)."""
+        import zipfile
+        book = self.machine.root / "prices.xlsx"
+        shared = []
+        main = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+        with zipfile.ZipFile(book, "w") as out:
+            out.writestr("xl/workbook.xml", f'<workbook {main} xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'
+                         + "".join(f'<sheet name="{name}" sheetId="{at + 1}" r:id="rId{at + 1}"/>' for at, name in enumerate(sheets)) + "</sheets></workbook>")
+            out.writestr("xl/_rels/workbook.xml.rels", '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                         + "".join(f'<Relationship Id="rId{at + 1}" Target="worksheets/sheet{at + 1}.xml"/>' for at in range(len(sheets))) + "</Relationships>")
+            out.writestr("xl/styles.xml", f'<styleSheet {main}><cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="14"/></cellXfs></styleSheet>')
+            for at, rows in enumerate(sheets.values()):
+                text = ""
+                for number, row in enumerate(rows, 1):
+                    text += f'<row r="{number}">'
+                    for column, cell in enumerate(row):
+                        place = f'{chr(65 + column)}{number}'
+                        if cell is None:
+                            continue
+                        if isinstance(cell, tuple):
+                            text += f'<c r="{place}" s="1"><v>{cell[1]}</v></c>'
+                        elif isinstance(cell, str):
+                            shared.append(cell)
+                            text += f'<c r="{place}" t="s"><v>{len(shared) - 1}</v></c>'
+                        else:
+                            text += f'<c r="{place}"><v>{cell}</v></c>'
+                    text += "</row>"
+                out.writestr(f"xl/worksheets/sheet{at + 1}.xml", f"<worksheet {main}><sheetData>{text}</sheetData></worksheet>")
+            out.writestr("xl/sharedStrings.xml", f"<sst {main}>" + "".join(f"<si><t>{each}</t></si>" for each in shared) + "</sst>")
+        return book
+
+    ROWS = [["Client", "Walk", "Price", "Since"], ["Okafor", "30 minutes, one dog", 14.5, ("date", 45352)],
+            ["Lindqvist", None, 22, ("date", 45245)], ["Okafor", "30 minutes,\ntwo dogs", 21.75, ("date", 45352)]]
+
+    def test_a_workbook_is_read_as_it_is_saved_and_no_cell_is_printed(self):
+        # The owner's own sheet, 2026-12-03: a workbook was refused, and saving its sheet as CSV took them a quarter of an hour.
+        done = self.run_script("describe", self.workbook({"Work": self.ROWS}))
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("- rows: 3, columns: 4", done.stdout)
+        self.assertIn('- column 1 "Client": text, 3 filled, 2 different', done.stdout)
+        self.assertIn('- column 2 "Walk": text, 2 filled, 2 different', done.stdout)
+        self.assertIn('- column 3 "Price": number, 3 filled, 3 different', done.stdout)
+        self.assertIn('- column 4 "Since": date, 3 filled', done.stdout)
+        for value in ("Okafor", "Lindqvist", "14.5", "21.75", "45352", "30 minutes"):
+            self.assertNotIn(value, done.stdout)
+
+    def test_a_workbook_of_several_sheets_is_read_by_the_sheet_named(self):
+        book = self.workbook({"Work": self.ROWS, "Other": [["A"], [1]]})
+        done = self.run_script("describe", book)
+        self.assertEqual(done.returncode, 3)
+        self.assertIn('holds 2 sheets ("Work", "Other"): name the one to read', done.stdout)
+        done = self.run_script("describe", book, "work")
+        self.assertIn("- rows: 3, columns: 4", done.stdout)
+        self.assertIn('sheet "work"', done.stdout)
+        self.assertEqual(self.run_script("describe", book, "Nothing").returncode, 3)
+
+    def test_a_value_of_a_workbook_written_down_is_found(self):
+        book = self.workbook({"Work": self.ROWS})
+        self.write("planning/002_requirements.md", "Lindqvist pays for the long walk.\n")
+        done = self.run_script("scan", book, self.machine.project)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn('planning/002_requirements.md line 1: a value of column "Client"', done.stdout)
+
+    def test_a_file_that_is_no_workbook_or_is_missing_is_refused_with_what_to_do(self):
         book = self.machine.root / "prices.xlsx"
         book.write_bytes(b"PK\x03\x04")
         done = self.run_script("describe", book)
         self.assertEqual(done.returncode, 3)
         self.assertIn("save the sheet as CSV", done.stdout)
         self.assertEqual(self.run_script("describe", self.machine.root / "nothing.csv").returncode, 3)
+        self.assertIn("of a kind not read here", self.run_script("describe", self.write_file("old.xls")).stdout)
+
+    def write_file(self, name):
+        path = self.machine.root / name
+        path.write_bytes(b"x")
+        return path
 
     # scan
     def test_a_value_written_down_is_found_by_where_it_is_never_by_what_it_is(self):
@@ -115,7 +195,7 @@ class Source(unittest.TestCase):
         self.write("notes.md", "Okafor\n")
         bare = self.machine.root / "bare"
         bare.mkdir()
-        for tool in ("awk", "sed", "grep", "basename", "sort", "wc", "tr", "xargs"):
+        for tool in ("awk", "sed", "grep", "basename", "dirname", "sort", "wc", "tr", "xargs", "python3"):
             found = standin_machine.shutil.which(tool)
             if found and os.name != "nt":
                 (bare / tool).symlink_to(found)

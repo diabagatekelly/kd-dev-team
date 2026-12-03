@@ -74,8 +74,18 @@ class Server(http.server.ThreadingHTTPServer):
         self.server_name, self.server_port = self.server_address[0], self.server_address[1]
 
 
+def in_a_vm():
+    """Whether this is a VM the tool made: its mark is there, and the tool itself is not (it is never installed in its own VMs)."""
+    return os.path.exists(os.environ.get("KD_VM_MARK") or "/run/sandbox") and not __import__("shutil").which("sbx")
+
+
+def port():
+    return int(os.environ.get("KD_SHOW_PORT", str(PORT)))
+
+
 def door(planning=None):
-    """The port of the user's machine that leads here, or None when the VM was given none."""
+    """The port of the user's machine that leads here, or None when the VM was given none. On the user's own machine
+    (decision 79: a project is planned there) it is the port the pages are served on, which only that machine reaches."""
     # Where the VM was told (`machine.sh`), then, in an evaluation scenario, where its made-up machine says.
     places = [HOME / "shown-at", *((folder / ".cache" / "machine" / "shown-at") for folder in (pathlib.Path(planning).resolve().parents if planning else ()))]
     for place in places:
@@ -83,7 +93,7 @@ def door(planning=None):
             return int(place.read_text(encoding="utf-8").strip())
         except (OSError, ValueError):
             continue
-    return None
+    return None if in_a_vm() else port()
 
 
 def pages(folder, named):
@@ -141,7 +151,8 @@ def stop(out=sys.stdout):
 
 def main(arguments, out=sys.stdout):
     if arguments[:1] == ["serve"] and len(arguments) == 3:
-        Server(("0.0.0.0", int(arguments[2])), handler(arguments[1])).serve_forever()
+        # Inside a VM the published port comes from outside it; on the user's own machine nothing but that machine is answered.
+        Server(("0.0.0.0" if in_a_vm() else "127.0.0.1", int(arguments[2])), handler(arguments[1])).serve_forever()
         return 0
     if arguments[:1] == ["stop"]:
         return stop(out)
@@ -153,7 +164,7 @@ def main(arguments, out=sys.stdout):
         return code
     if running():
         stop(open(os.devnull, "w"))
-    served = subprocess.Popen([sys.executable, "-I", str(pathlib.Path(__file__).resolve()), "serve", str(planning), os.environ.get("KD_SHOW_PORT", str(PORT))],
+    served = subprocess.Popen([sys.executable, "-I", str(pathlib.Path(__file__).resolve()), "serve", str(planning), str(port())],
                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     try:
         HOME.mkdir(parents=True, exist_ok=True)
@@ -162,7 +173,7 @@ def main(arguments, out=sys.stdout):
         pass   # served all the same; `stop` will not find it, and it ends with the VM
     time.sleep(0.5)
     if served.poll() is not None:
-        print("and the pages could not be served: the port inside the VM is taken. Say so; give no link.", file=out)
+        print(f"and the pages could not be served: the port {port()} is taken on this machine. Say so; give no link.", file=out)
         return 1
     print("They are served until `stop`. The pages run no script and fetch nothing in the user's browser.", file=out)
     return 0

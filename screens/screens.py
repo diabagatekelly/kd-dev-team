@@ -364,7 +364,11 @@ MEASURE = r"""(function () {
 """
 WRAP = ('<!doctype html><html><body style="margin:0"><iframe src="%s" style="width:360px;height:800px;border:0"></iframe>'
         '<script>addEventListener("message",function(e){var p=document.createElement("pre");p.textContent=e.data;document.body.appendChild(p);});</script></body></html>')
-BROWSERS = ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+BROWSERS = ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "chrome", "msedge", "microsoft-edge", "brave-browser",
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+            "/Applications/Chromium.app/Contents/MacOS/Chromium", "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+            *(os.path.join(os.environ.get(root, ""), *where) for root in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA")
+              for where in (("Google", "Chrome", "Application", "chrome.exe"), ("Microsoft", "Edge", "Application", "msedge.exe")) if os.environ.get(root)))
 # Without what it recommends: in the VM's image those extras name versions no source gives, and the whole install fails (met 2026-11-28).
 INSTALL = "sudo apt-get update && sudo apt-get install -y --no-install-recommends chromium"
 MEASURED = {"off": "at 360 across {what} runs to {detail}: it falls off the screen, with nothing to scroll it by. A most (`max-width`), or a box of its own that scrolls",
@@ -728,7 +732,14 @@ def main(arguments, out=sys.stdout):
         return keep(read_, drawn, f"{why}: no state is drawn", out)
     command = browser()
     if command is None:
-        print(f"no browser in this VM, and the pages are opened before they are drawn. Install it (it takes a minute or two), then draw again: {INSTALL}", file=out)
+        if os.path.exists(os.environ.get("KD_VM_MARK") or "/run/sandbox") and not shutil.which("sbx"):
+            print(f"no browser in this VM, and the pages are opened before they are drawn. Install it (it takes a minute or two), then draw again: {INSTALL}", file=out)
+        else:
+            # The user's own machine: nothing is installed on it for them (decision 79).
+            print("no browser of the Chromium family was found on this machine (Chrome, Edge, Chromium, Brave), and the pages are opened before they are "
+                  "drawn. Install nothing: say so to the user. They install one of those, or give the command of the one they have (KD_BROWSER=<command> "
+                  "before the draw command); or, at their word, the pages are drawn as written and measured by nobody (KD_BROWSER=none before it), "
+                  "which the drawing then says.", file=out)
         return 1
     command = None if command == "none" else command
     found, _left = problems(read_, command)

@@ -744,8 +744,16 @@ report() {
 $(stages)
 STAGES
   say "- after a stage is finished, read the documents again: $SELF report"
-  say "- a file of the user's (a sheet, an export) is never opened here: the user runs, in a terminal on their own"
-  say "  machine, this plugin's \`sh startup/source.sh describe FILE\`, and pastes what it prints"
+  source="sh \"$(cd "$(dirname "$0")" && pwd)/source.sh\""
+  if [ "$(sh "$(dirname "$0")/machine.sh" where)" = inside ]; then
+    say "- a file of the user's (a sheet, an export) is not in this VM and is never brought into it: the user runs, in a terminal on their own"
+    say "  machine, this plugin's \`sh startup/source.sh describe FILE\` (a workbook's sheet is named after the file), and pastes what it prints"
+  else
+    say "- a file of the user's (a sheet, an export, a screenshot) that they point to is read where it is, as any file is, and never copied into"
+    say "  the project. Nothing real of it is written in a document: an example is invented, and said to be. It is listed in $folder/sources.md"
+    say "  (what it is, its full path, the date). Before the plan's pull request is opened, each file listed is checked for, and what is found"
+    say "  (the place, never the value) is rewritten or shown to the user: $source scan FILE $folder"
+  fi
   say "- found: ${found:-no planning document}"
   [ -z "$list" ] || count "$dir/$list" "$list"
   if [ -n "$ledger" ]; then

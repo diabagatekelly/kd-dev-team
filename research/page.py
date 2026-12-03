@@ -17,8 +17,10 @@ A fact in a research document is written with its quote and its page together:
 Exit 3 with a line starting "- NOT OPENED" when a page cannot be read.
 """
 import html.parser
+import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -170,6 +172,12 @@ def fetch(url, folder, curl="curl", again=False):
                               capture_output=True, text=True)
         code = (done.stdout or "").strip()[-3:] or "000"
         if code in ("000", "403", "407"):
+            if not (os.path.exists(os.environ.get("KD_VM_MARK") or "/run/sandbox") and not shutil.which("sbx")):
+                # The user's own machine: nothing stands between it and the site but the site.
+                return 3, (f"- NOT OPENED: {url} (answered {code}: {host} did not answer, or refuses a reader that is not a browser)\n"
+                           f"  nothing may be stated from this page. Look for what it would say on another page of the\n"
+                           f"  same source, or by a search, before anything is asked of the user: a page only they can\n"
+                           f"  open (behind their own sign-in) is the one thing asked of them, by its address.\n")
             return 3, (f"- NOT OPENED: {url} (answered {code}: the VM does not allow {host}, or it did not answer)\n"
                        f"  nothing may be stated from this page. If {host} is needed, say which site and why, and the\n"
                        f"  user allows it for this VM from a terminal on their own machine:\n"

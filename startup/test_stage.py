@@ -1418,9 +1418,19 @@ class Stage(unittest.TestCase):
 
     def test_the_report_says_how_a_file_of_the_users_is_described(self):
         self.chosen("000_problem.md")
+        self.machine.inside_vm()
         out = self.report()
-        self.assertIn("- a file of the user's (a sheet, an export) is never opened here", out)
+        self.assertIn("- a file of the user's (a sheet, an export) is not in this VM and is never brought into it", out)
         self.assertRegex(out, r"source\.sh describe FILE")
+
+    def test_on_the_users_own_machine_a_file_of_theirs_is_read_where_it_is_and_checked_for_before_the_plan(self):
+        # The owner, 2026-12-03: "I just need to be able to point Claude at a file and it can read it like it reads any other file".
+        self.chosen("000_problem.md")
+        out = self.report()
+        self.assertIn("is read where it is, as any file is", out)
+        self.assertIn("Nothing real of it is written in a document", out)
+        self.assertRegex(out, r'source\.sh" scan FILE \S*planning')
+        self.assertNotIn("describe FILE", out)
 
     def test_a_remembered_folder_that_is_gone_is_said(self):
         self.chosen()

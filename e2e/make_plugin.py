@@ -91,6 +91,8 @@ def main(folder, trial=None, manifest=TRIAL):
     write(folder / "hooks" / "routing-table.md", (ROOT / "steps/00-startup/eval/routing-table.md").read_text(encoding="utf-8"))
     for script in sorted([*(ROOT / "startup").glob("*.sh"), ROOT / "startup" / "tracker.jq"]):
         write(folder / "startup" / script.name, script.read_text(encoding="utf-8"), executable=True)
+    # The reader of a file of the user's, which the source script runs.
+    write(folder / "startup" / "source.py", (ROOT / "startup" / "source.py").read_text(encoding="utf-8"))
     # The reader of an audit record, which the audit script runs.
     write(folder / "startup" / "audit_read.py", (ROOT / "startup" / "audit_read.py").read_text(encoding="utf-8"))
     # The page reader the stage script names for the approach and research.

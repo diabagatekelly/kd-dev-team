@@ -9,6 +9,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))   # found beside this file under -I
 import show  # noqa: E402
@@ -81,9 +82,18 @@ class Shown(unittest.TestCase):
 
     def test_with_no_way_to_the_users_browser_no_link_is_given_and_the_command_is_said(self):
         said = io.StringIO()
-        self.assertEqual(show.main(["links", str(self.folder)], said), 1)
+        with mock.patch.object(show, "in_a_vm", lambda: True):
+            self.assertEqual(show.main(["links", str(self.folder)], said), 1)
         self.assertIn("machine.sh door", said.getvalue())
         self.assertNotIn("http://", said.getvalue())
+
+    def test_on_the_users_own_machine_the_links_are_to_the_port_served_there(self):
+        # Decision 79: nothing is published and no command is the user's to run.
+        said = io.StringIO()
+        with mock.patch.object(show, "in_a_vm", lambda: False), mock.patch.dict(os.environ, {"KD_SHOW_PORT": "8791"}):
+            self.assertEqual(show.main(["links", str(self.folder)], said), 0, said.getvalue())
+        self.assertIn("- http://localhost:8791/", said.getvalue())
+        self.assertNotIn("machine.sh", said.getvalue())
 
     def test_the_links_use_the_users_port_and_name_the_directions_and_every_page_of_the_slice(self):
         (show.HOME / "shown-at").write_text("8770\n", encoding="utf-8")
