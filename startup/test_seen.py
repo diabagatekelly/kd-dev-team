@@ -28,6 +28,24 @@ class Seen(unittest.TestCase):
         self.assertEqual((seen / "000_problem.md").read_text(encoding="utf-8"), "A document.\n")
         self.assertTrue((seen / "slice-001" / "005_approach.md").is_file())
 
+    def test_a_folder_remembered_by_a_shell_told_of_no_data_folder_is_still_copied(self):
+        # The owner's own session, 2026-12-03: the plugin was installed in a running session, so no startup hook had
+        # kept the data folder's path; the session's shell remembered the folder under the home folder, every hook
+        # looked in the data folder, and nothing was copied or committed all session.
+        seen = self.machine.shared_folder()
+        done = self.machine.run("stage.sh", "remember", "planning", env_={"CLAUDE_PLUGIN_DATA": None})
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.machine.document("000_problem.md")
+        self.copy()
+        self.assertTrue((seen / "000_problem.md").is_file())
+
+    def test_a_folder_remembered_by_a_hook_is_found_by_a_shell_told_of_no_data_folder(self):
+        self.planned()
+        (self.machine.root / ".kd-dev-team").mkdir(exist_ok=True)
+        (self.machine.root / ".kd-dev-team" / "data-folder").write_text(self.machine.data.as_posix() + "\n", encoding="utf-8")
+        found = self.machine.run("stage.sh", "folder", env_={"CLAUDE_PLUGIN_DATA": None}).stdout.strip()
+        self.assertTrue(found.endswith("/planning"), found)
+
     def test_a_folder_of_another_name_is_copied_as_the_planning_folder(self):
         seen = self.machine.shared_folder()
         self.planned("docs/plan")

@@ -109,7 +109,8 @@ class Machine:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("A document.\n", encoding="utf-8")
 
-    def run(self, script, *args, cwd=None, given=None):
+    def run(self, script, *args, cwd=None, given=None, env_=None):
+        """`env_` adds to what the script is told; a name given as None is one it is not told."""
         env = {
             "PATH": os.pathsep.join([str(self.bin), *_utilities_path()]),
             "STANDIN_STATE": str(self.state),
@@ -122,5 +123,7 @@ class Machine:
         for kept in ("SYSTEMROOT", "TEMP", "TMP"):
             if kept in os.environ:
                 env[kept] = os.environ[kept]
+        for name, value in (env_ or {}).items():
+            env.pop(name, None) if value is None else env.update({name: value})
         return subprocess.run([SH, str(HERE / script), *args], cwd=cwd or self.project, env=env, input=given,
                               capture_output=True, text=True, encoding="utf-8")

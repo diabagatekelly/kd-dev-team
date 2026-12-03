@@ -133,10 +133,58 @@ class Outside(unittest.TestCase):
     def audit(self, *args):
         return self.machine.run("audit.sh", *args)
 
-    def test_on_is_refused_outside_the_vm(self):
-        done = self.audit("on")
-        self.assertEqual(done.returncode, 3)
-        self.assertIn("inside the project's VM", done.stdout)
+    def end_of_turn(self, **env):
+        said = conversation(self.machine.root / "said" / "here.jsonl")
+        return self.machine.run("audit.sh", "keep", env_=env or None,
+                                given=json.dumps({"session_id": "here", "transcript_path": said.as_posix(), "hook_event_name": "Stop"}))
+
+    def test_on_the_users_own_machine_a_record_is_kept_there_a_project_apart(self):
+        # Decision 79: the project is planned on the user's own machine, and its record is kept there.
+        kept = self.machine.root / ".kd-dev-team" / "audit-of" / self.name
+        self.assertIn("Ask the user at the start of every session", self.audit("state").stdout)
+        said = self.audit("on").stdout
+        self.assertIn("audit: on for this session", said)
+        self.assertIn("goes nowhere else until the user asks", said)
+        self.end_of_turn()
+        self.assertTrue((kept / "transcripts" / "here.jsonl").is_file())
+        self.assertIn("- a record of this session is kept", self.audit("state").stdout)
+        # Another project on the same machine is not recorded by this one's yes.
+        other = self.machine.root / "another"
+        other.mkdir()
+        self.assertIn("- no record of this session is kept", self.machine.run("audit.sh", "state", cwd=other).stdout)
+
+    def test_what_was_kept_here_is_fetched_with_what_the_vm_holds(self):
+        place = self.machine.root / "records"
+        self.audit("to", place.as_posix())
+        self.audit("on")
+        self.end_of_turn()
+        done = self.audit("fetch")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("2 conversations in", done.stdout)
+        for name in ("here.jsonl", "abc.jsonl"):
+            self.assertTrue((place / self.machine.project.name / "transcripts" / name).is_file(), name)
+
+    def test_with_no_vm_tool_what_was_kept_here_is_still_fetched(self):
+        machine = Machine(self)
+        machine.repository()
+        machine.run("audit.sh", "to", (machine.root / "records").as_posix())
+        machine.run("audit.sh", "on")
+        said = conversation(machine.root / "said" / "here.jsonl")
+        machine.run("audit.sh", "keep", given=json.dumps({"transcript_path": said.as_posix()}))
+        done = machine.run("audit.sh", "fetch")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("1 conversations in", done.stdout)
+
+    def test_a_second_readers_session_neither_ends_the_record_nor_is_kept(self):
+        # The owner's own session, 2026-12-03: the first second reader's start switched the record off.
+        self.audit("on")
+        self.machine.run("audit.sh", "start", env_={"KD_READER_SESSION": "1"})
+        self.assertIn("- a record of this session is kept", self.audit("state").stdout)
+        self.end_of_turn(KD_READER_SESSION="1")
+        self.assertFalse((self.machine.root / ".kd-dev-team" / "audit-of" / self.name / "transcripts" / "here.jsonl").exists())
+        # A session of the user's own still starts with no record kept.
+        self.audit("start")
+        self.assertIn("- no record of this session is kept", self.audit("state").stdout)
 
     def test_with_no_place_named_nothing_is_fetched_and_the_report_says_to_ask(self):
         done = self.audit("fetch")
@@ -191,7 +239,7 @@ class Outside(unittest.TestCase):
         shutil.rmtree(self.machine.state / "sbx" / "cp")
         done = self.audit("fetch")
         self.assertEqual(done.returncode, 3)
-        self.assertIn("nothing could be fetched from the VM", done.stdout)
+        self.assertIn("there is no record of this project to send", done.stdout)
 
 
 if __name__ == "__main__":

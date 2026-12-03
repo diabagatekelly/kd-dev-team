@@ -190,6 +190,11 @@ def verdicts(read):
             re.findall(r"^- (A\d+) \[(\d+)\]: (\w+):?(.*)$", path.read_text(encoding="utf-8"), re.M)}
 
 
+# A reader is a session of its own and not the user's: this plugin's own hooks do nothing in it. Without that its start
+# switched the user's audit record off (the owner's own session, 2026-12-03) and gave every reader the startup report to read.
+READER_SESSION = {"KD_READER_SESSION": "1"}
+
+
 def reader_command():
     return (os.environ.get("KD_READER") or "claude").split()
 
@@ -234,7 +239,8 @@ def second_read(folder, out=sys.stdout, command=None, model=None):
         try:
             with __import__("tempfile").TemporaryDirectory() as nowhere:   # a session of its own, with no document to look at
                 done = subprocess.run([*command, "-p", prompt, "--model", model, "--output-format", "json", "--max-turns", "1"],
-                                      cwd=nowhere, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
+                                      cwd=nowhere, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600,
+                                      env={**os.environ, **READER_SESSION})
             answer = __import__("json").loads(done.stdout)
             said, cost = answer.get("result") or "", cost + (answer.get("total_cost_usd") or 0.0)
             if answer.get("is_error") or not VERDICT.search(said):   # a tool that answered with no reading (not signed in, refused) has read nothing
@@ -354,9 +360,11 @@ def problems(read):
         if still:
             say(f"{answer['name']} is still a `test` in the answers: a settled test changes its answer in place, to a fact or a choice resting on what was shown")
         shown = one(block, "Shows")
-        if not quotes(shown):
+        # What only the person can say is theirs to say in a word: "Yes." is an answer (the owner's own session, 2026-12-03,
+        # was asked to say it again in a sentence). What was run or read still shows the words it printed, at some length.
+        if not quotes(shown) and not (how == "person" and re.search(r'"[^"]*\w[^"]*"', answers.plain(shown))):
             say("a settled test says `Shows:` what it showed, with the words printed or read, in quotes (twelve letters or more; "
-                "in backquotes where they hold quote marks of their own)")
+                "in backquotes where they hold quote marks of their own; what a person said, as they said it, however short)")
             continue
         if how == "run":
             output, why = kept_output(read["tests"], block) if one(block, "Script") else (None, "a test that was run names its `Script:`")

@@ -75,7 +75,26 @@ class Keep(unittest.TestCase):
         machine.document("000_problem.md")
         done = machine.run("keep.sh", "commit")
         self.assertEqual((done.returncode, done.stdout), (0, ""))
-        self.assertIn("nothing is kept from here", machine.run("keep.sh", "state").stdout)
+        import subprocess
+        self.assertEqual(subprocess.run(["git", "status", "--porcelain"], cwd=machine.project, capture_output=True, text=True).stdout[:2], "??")
+        said = machine.run("keep.sh", "state").stdout
+        # The user's own folder and branch: nothing is committed as it goes, and no address is asked for.
+        self.assertIn("nothing is committed as they are written", said)
+        self.assertNotIn("ask the user once for the address", said)
+        self.assertIn('keep.sh" pause', said)
+
+    def test_a_pause_on_the_users_own_machine_keeps_the_handoff_and_names_no_vm(self):
+        machine = Machine(self)
+        machine.repository()
+        machine.run("stage.sh", "remember", "planning")
+        machine.document("handoff.md")
+        done = machine.run("keep.sh", "pause")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("- paused: planning/handoff.md holds the stage in hand", done.stdout)
+        self.assertIn("/kd-dev-team:start", done.stdout)
+        self.assertNotIn("sbx", done.stdout)
+        self.assertNotIn("sbx", (machine.project / "planning" / "handoff.md").read_text(encoding="utf-8"))
+        self.assertIn("a handoff is here from a pause", machine.run("keep.sh", "state").stdout)
 
     def test_a_pause_with_no_handoff_written_is_refused(self):
         self.address()

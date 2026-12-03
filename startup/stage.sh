@@ -41,7 +41,13 @@ READY="python3 \"$(cd "$(dirname "$0")" && pwd)/../readiness/readiness.py\""
 PLAN="python3 \"$(cd "$(dirname "$0")" && pwd)/../plan/plan.py\""
 # And the one that puts the plan on a branch of its own, sends it and opens its pull request, or says where that stands.
 OPENPLAN="sh \"$(cd "$(dirname "$0")" && pwd)/../plan/open.sh\""
+# A hook is told where the plugin keeps its data and a session's own shell is not: a folder remembered by one is
+# found by the other (met in the owner's own session, 2026-12-03: the plugin was installed in a running session, the
+# folder was remembered under the home folder, and every hook looked in the data folder and did nothing). The data
+# folder the startup hook kept the path of is used where the shell names none; both places are read.
+[ -n "${CLAUDE_PLUGIN_DATA:-}" ] || { [ -s "$HOME/.kd-dev-team/data-folder" ] && CLAUDE_PLUGIN_DATA=$(cat "$HOME/.kd-dev-team/data-folder") && export CLAUDE_PLUGIN_DATA; } 2>/dev/null
 store="${CLAUDE_PLUGIN_DATA:-$HOME/.kd-dev-team}/planning-folders"
+other="$HOME/.kd-dev-team/planning-folders"
 
 inside() { case "$1" in /*|[A-Za-z]:*) say "$1" ;; *) say "$root/$1" ;; esac; }
 
@@ -339,7 +345,9 @@ recorded() {
   # A project's root is spelled by git once it has a repository and by the shell before: on Windows the two differ (C:/... and /c/...), and a folder
   # remembered before the repository was made is still this project's.
   spelled=$(cd "$root" 2>/dev/null && pwd -P)
-  [ -f "$store" ] && folder=$(awk -F'\t' -v r="$root" -v s="$spelled" '$1 == r || $1 == s {print $2}' "$store" | tail -1)
+  for each in "$store" "$other"; do
+    [ -z "$folder" ] && [ -f "$each" ] && folder=$(awk -F'\t' -v r="$root" -v s="$spelled" '$1 == r || $1 == s {print $2}' "$each" | tail -1)
+  done
   return 0
 }
 

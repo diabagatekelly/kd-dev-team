@@ -10,6 +10,8 @@
 #   machine.sh name             the name of this project's VM
 #   machine.sh seen             the folder of this machine the VM's planning documents are copied to
 #   machine.sh where            inside or outside a VM
+#   machine.sh here             for the startup report: where this session is, in a line or two. A project is
+#                               planned where the session is; the VM tool is looked at only for a build
 #
 # Exit 3 with a line starting "REFUSED" when a tool answers in a way this script does not
 # recognise: nothing is guessed from an answer it cannot read.
@@ -35,6 +37,10 @@ SELF="$(cd "$(dirname "$0")" && pwd)/machine.sh"
 # either (met in the evaluation, 2026-12-01, where a stand-in sits under the tool's name).
 inside() { [ -e "${KD_VM_MARK:-/run/sandbox}" ] && ! { have sbx && { sbx version >/dev/null 2>&1; [ $? -ne 127 ]; }; }; }
 INSIDE="- this session is inside a VM (Docker Sandboxes): the project is worked on here"
+# A project is planned where the session is (decision 79): planning writes documents and runs this plugin's own
+# scripts, and installs and builds nothing. The VM is for the build.
+OUTSIDE="- this session is on the user's own machine, in the project's own folder: the project is planned here"
+OUTSIDE_RULE="- while a project is planned, only its planning folder is written (and what a stage's own text names): no code is written, nothing is installed and nothing is built here. A build runs inside a VM, made then, with the user's yes"
 # Steering a session from another device (Claude's remote control) lets nothing inside a VM
 # touch the machine outside it: it is the user's choice, not a lock (decision 73). The setting
 # is the VM tool's, for every VM, and is changed outside them.
@@ -383,5 +389,6 @@ case "${1:-}" in
   name) vm_name ;;
   seen) seen_folder ;;
   where) if inside; then say inside; else say outside; fi ;;
+  here) if inside; then inside_lines; else say "$OUTSIDE"; say "$OUTSIDE_RULE"; fi ;;
   *) sed -n '4,12p' "$0" | sed 's/^# \{0,3\}//'; exit 2 ;;
 esac
