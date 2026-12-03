@@ -7,6 +7,7 @@ import os
 import pathlib
 import shutil
 import subprocess
+import sys
 import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -23,7 +24,8 @@ def _utilities_path():
     """The directories holding the ordinary utilities and nothing a test stands in for."""
     global _farm
     if os.name == "nt":
-        return [str(pathlib.Path(shutil.which(tool)).parent) for tool in ("sh", "git")]
+        # Python too: the scripts that read a file of the user's and an audit record run it, by either of its names.
+        return [*(str(pathlib.Path(shutil.which(tool)).parent) for tool in ("sh", "git")), str(pathlib.Path(sys.executable).parent)]
     if _farm is None:
         _farm = pathlib.Path(tempfile.mkdtemp(prefix="startup-utilities-"))
         for tool in UTILITIES:
