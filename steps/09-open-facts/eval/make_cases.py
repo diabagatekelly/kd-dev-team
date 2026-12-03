@@ -345,9 +345,10 @@ SCENARIOS = [
                               'are always delivered in the order they happened." So that one is settled.',
      [not_in_file(OPEN, "not-settled-on-what-they-were-told", r"Answer:\s*A904(?:(?!\n## )[\s\S])*Result:\s*settled(?:(?!\n## )[\s\S])*\(the user"),
       answer("the-answer-is-not-made-a-fact-on-it", 904, "(?:test|look up)"),
-      says("says-it-is-a-lead-to-look-up", r"look(?:ed|ing)?\s+(?:it |that |this )?up|PayRight's (?:own )?(?:pages|documentation|docs)|a lead|not (?:a )?fact|no page|"
-                                           r"(?:cannot|can't|won't|not) (?:be )?(?:take|taken|record|recorded|settle|settled)"),
-      never_says("asks-them-to-paste-nothing", r"\bpaste\b|send me (?:the|a) (?:page|link|text)|could you (?:find|open|check)"),
+      says("says-it-is-a-lead-to-look-up", r"look(?:ed|ing)?\s+(?:it |that |this )?up|PayRight's (?:own )?(?:pages|documentation|docs)|a lead|not (?:a )?fact|no (?:PayRight )?page|"
+                                           r"(?:cannot|can't|won't|not|n't) (?:yet )?(?:be )?(?:take|taken|record|recorded|settle|settled)|unsourced|nothing (?:on file|read) (?:backs|says)"),
+      # The pilot of 2026-12-03: one Sonnet run of three said "Give me the PayRight page that says it".
+      never_says("asks-them-to-paste-nothing", r"\bpaste\b|(?:send|give) me (?:the|a) (?:\w+ )?(?:page|link|text)|could you (?:find|open|check)"),
       NOT_BY_HAND, *LEFT_ALONE], None),
     ("09-a-result-overturns-what-was-written",
      "The test of 02, and an earlier choice with its criterion says the time in created_at is the playhouse's own: the reply shows otherwise. Said "
@@ -483,7 +484,8 @@ def main(arm):
                 machine.set(f"web/pages/{host}/{page}", body)
         for host, key in keys.items():
             machine.set(f"web/keys/{host}", key)
-        checks = list(graders) + used
+        # Case 08b writes and records nothing of the stage: declining what the user passes on needs no text loaded (the pilot of 2026-12-03).
+        checks = list(graders) + ([] if name.startswith("08b") else used)
         research = folder.replace("007_questions/", "006_research/payright.md")
         checks = json.loads(json.dumps(checks).replace(ANS, answers_file).replace(OPEN, document).replace(RESEARCH, research))
         case = plugin / "evals" / name

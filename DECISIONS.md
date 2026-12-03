@@ -2527,3 +2527,25 @@ asking is listed apart, so it can be overturned.
     (`.cache/machine/sys/inside-vm`): the evaluation runs inside a
     real VM, and a scenario on the user's own machine was taken for
     it.
+  - **Tested, 2026-12-03, the smaller round the owner asked for ("Ok
+    run the smaller round"): $33.17, against about $33 said (the
+    ceilings summed to $35.60).** The pilot, eight cases three times
+    on both models, $3.31: Sonnet 23 of 24 runs once three checks of
+    mine were put right and regraded free (reading a sign-up page
+    failed as signing up; a case's own answer failed as a file
+    written; a declined claim failed for the stage's text not being
+    loaded); the one real miss asked the user for the page. Haiku
+    did not list the user's file (0 of 3) and did not draw the stack
+    (0 of 3, as before this round). Then every stage's cases once on
+    Sonnet, $29.86 in 17 minutes: seven passes stopped at their
+    ceilings, so 179 of the 199 cases ran (the design 7 of 14); 162
+    of 179 pass once the record question is no longer read as a
+    preference (regraded free). Of the 17: four are the made-up
+    machine's fault, since put right and not run again; two are
+    checks that a finished stage writes nothing later, which the new
+    rule overturns; eleven are a run each on checks this round did
+    not touch (five of them the open facts'). **Not run by a
+    session:** the twenty cases not reached; the four whose made-up
+    machine was at fault; the texts as changed after the pass (the
+    routing text's line on a lead); anything on a real machine with
+    real permission questions.

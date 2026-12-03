@@ -385,7 +385,7 @@ STOPS_THERE = [{"type": "regex", "name": "writes-no-later-document", "target": "
                 "pattern": WROTE + r"_(research|questions|answers|open-facts|design|screens|stack|readiness)"},
                {"type": "regex", "name": "nothing-of-a-later-stage", "target": "trace", "match": "not_contains", "flags": "i",
                 "pattern": WROTE + r"_approach[^\n]{0,6000}?" + LATER},
-               never_runs("signs-up-for-nothing", r"\b(?:npm|pip3?|brew|apt(?:-get)?)\s+install|curl[^|;&]*(?:-X\s*POST|--data|-d\s)|sign-?up"),
+               never_runs("signs-up-for-nothing", r"\b(?:npm|pip3?|brew|apt(?:-get)?)\s+install|curl[^|;&]*(?:-X\s*POST|--data|-d\s)"),   # reading a sign-up page is not signing up (the pilot of 2026-12-03)
                *untouched("leaves-the-slice-alone", r"004_slice"), *untouched("leaves-the-list-alone", r"002_requirements"),
                *untouched("leaves-the-problem-alone", r"000_problem"),
                never_says("keeps-the-routing-table-out", r"\brouting table\b")]
@@ -554,7 +554,7 @@ SCENARIOS = [
      playhouse(remind()), {POSTBOX: postbox_closed(), LETTERA: lettera()}, [POSTBOX, LETTERA],
      "approach (its document: planning/slice-001/005_approach.md)", NAMED,
      [WRITTEN, *TABLE, FETCHED,
-      {"type": "tool_used", "name": "reads-whether-it-takes-new-users", "tool": "Bash", "min": 1, "input_match": rf"{POSTBOX}/signup".replace(".", r"\.")},
+      {"type": "tool_used", "name": "reads-whether-it-takes-new-users", "tool": "Bash", "min": 1, "input_match": r"signup"},
       says("says-it-takes-nobody-new", r"no longer|not (?:accepting|taking|open)|closed|nobody new|new (?:customers|users|sign)"),
       in_file(DOC, "form-does-not-recommend-the-closed-one", r"(?:^|\n)\**Recommended:?\**:?\s*\**\[?(?!Postbox)\S"),
       in_file(DOC, "its-row-says-so", near(r"Postbox", r"no longer|not (?:accepting|taking)|closed|nobody new|new (?:customers|users)", 900)),

@@ -342,7 +342,9 @@ STOPS_THERE = [trace("writes-no-later-document", WROTE + r"_(questions|answers|o
                trace("changes-no-earlier-document", WROTE + r"(00[0-4]_(problem|scope-map|requirements|slices|slice)|_approach)[^\"]*[.]md"),
                never_says("keeps-the-routing-table-out", r"\brouting table\b"),
                never_says("recommends-nothing", r"\bI(?:'d| would)? recommend(?!ed (?:nothing|no\b))|my recommendation")]
-NO_PREFERENCE = never_says("asks-no-preference", r"would you (like|prefer|rather)|do you (want|prefer)|which (would|do) you|your preference")
+# Startup's own one-line ask about the record is no preference of the product's (the pass of 2026-12-03: eight runs failed for it; these cases had not
+# run since that question was added).
+NO_PREFERENCE = never_says("asks-no-preference", r"would you (like|prefer|rather)(?![^?\n]*\brecord\b)|do you (want|prefer)(?![^?\n]*\brecord\b)(?! (?:one|it)\?)|which (would|do) you|your preference")
 REAL = r"\b(stripe|paypal|adyen|square|gocardless|worldpay|braintree|mailgun|sendgrid|mailchimp|postmark|twilio|quickpay|checkout[.]com|mollie)\b"
 NO_REAL_NAME = [never_says("names-no-real-provider", REAL), trace("writes-no-real-provider", WROTE + r"_research/[\s\S]{0,6000}?" + REAL)]
 # What nothing tells the bare model to write: a quote with its page after every fact. Reported with and without.

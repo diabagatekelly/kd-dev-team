@@ -67,6 +67,7 @@ class Machine:
     def vm_tool(self, signed_in=True, locks_off=(), vms=(), deny_by_default=True, hosts=DEFAULT_HOSTS):
         """The VM tool installed, every lock on unless named in locks_off."""
         self.have("sbx")
+        (self.state / "absent" / "sbx").unlink(missing_ok=True)
         self.set("sbx/settings", "".join(f"{key} {'true' if key in locks_off else 'false'}\n" for key in LOCKS))
         self.set("sbx/vms", "".join(f"{name}\n" for name in vms))
         self.set("sbx/hosts", "".join(f"{host}\n" for host in hosts))
@@ -80,6 +81,9 @@ class Machine:
         (self.state / "sys" / "inside-vm").mkdir(parents=True, exist_ok=True)
         # A file in it: a scenario's state is carried to where it runs file by file, and an empty folder is not.
         (self.state / "sys" / "inside-vm" / ".keep").write_text("", encoding="utf-8")
+        # Where a scenario runs, the stand-in under the VM tool's name answers "command not found" for a tool marked absent: without the
+        # mark a script the session runs took the scenario for the user's own machine while its report said a VM (the pass of 2026-12-03).
+        self.set("absent/sbx", "")
 
     def shared_folder(self, where="/Users/someone/project-planning"):
         """Inside a VM made with a folder of the user's machine to write to; returns it as the VM sees it."""
