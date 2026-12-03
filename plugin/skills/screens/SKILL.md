@@ -78,10 +78,9 @@ O1:`), never left as a note that it is not yet approved.
 Then show them: the report's `show` command serves the pages and
 prints a link for each, which the user opens in their own browser.
 Give the links as printed, say in one line what each one is, and
-stop until they answer. A path is never given: the project is worked
-on in a VM, and its files are not on their machine. If the command
-says the VM has no way to their browser yet, say so with the command
-it names, and stop. Never write a direction as chosen before they
+stop until they answer. Give the links, never a path. If the command
+says there is no way to their browser yet, say so with the command
+it names, and stop; tell them to run nothing it did not name. Never write a direction as chosen before they
 have. Their answer is recorded as
 `Approved: <what> (the user, DATE: "their words")`; the page kept is
 `design-system.html` and the others are deleted, each left as a line
@@ -211,11 +210,11 @@ fixed wider than a phone. A table that is too wide scrolls inside
 its own box, with its amounts never cut.
 
 The command reads all of this as written, then opens each page in
-the VM's own browser, 360 across, and measures it as drawn: what
+a browser of this machine, 360 across, and measures it as drawn: what
 falls off the screen, text under the contrast it needs, text that is
 cut, a control too small to press. It refuses what does not hold,
-with the reason. Where it says the VM has no browser, install it with
-the command it gives, and draw again. What it cannot measure is yours
+with the reason. Where it says there is no browser, do what it says
+of that, and install nothing it does not name. What it cannot measure is yours
 to judge with the page's source in front of you: whether the thing with the most
 weight is the most important; whether what can be pressed looks it,
 and what deletes looks unlike what saves; whether colour alone

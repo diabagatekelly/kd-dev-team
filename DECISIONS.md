@@ -1650,6 +1650,32 @@ asking is listed apart, so it can be overturned.
     with it ("3 things go back to the slice, with 72 criteria").
     **Not run by a session:** any of it.
 
+79. **A project is planned where the session is; the VM is for the
+    build** (the owner, 2026-12-03, on reading their second plan:
+    "I'm wondering if putting this planning phase in the vm. Perhaps
+    only the implementation phase that may spin out agents need it",
+    then "Yes move out"). It reverses decision 19 for planning. About
+    half of what went wrong in both of their own plans was the seam
+    between the VM and their machine, not the planning: the code
+    host's token, making the repository, the address commits carry,
+    documents not reaching their machine, the record fetched out, a
+    sheet described by hand with a second, older copy of the plugin,
+    a port published, hosts the VM refused. Planning installs nothing
+    and runs no code but this plugin's own scripts; the build installs
+    other people's packages, runs what it just wrote and holds real
+    keys. So the startup report no longer looks at the VM tool, and
+    the tracker, the documents, what is kept and the record are read
+    where the session is; a session inside a VM plans there as before.
+    **A file of the user's is read where it is** (the owner, the same
+    day: "I just need to be able to point Claude at a file and it can
+    read it like it reads any other file"), which ends decision 32 on
+    their own machine: nothing real of it is written in a document,
+    and the check that finds a value written down (the place, never
+    the value) is run before the plan's pull request. Inside a VM
+    decision 32 stands. Free so far: the scripts with their unit
+    tests, the texts, and the cases built. **Not run by a session:**
+    any of it. Its test and its cost are put to the owner first.
+
 ## Put off to the stage that needs them
 
 - **A pick of the stack that an earlier document settles
@@ -2440,3 +2466,64 @@ asking is listed apart, so it can be overturned.
     in the report, and not by a command of the plugin's: inside a
     VM, where it is asked for, the plugin's own place outside is
     not known.
+- Planning where the session is (decision 79), 2026-12-03, each
+  chosen without asking:
+  - On the user's own machine nothing is committed as it goes: the
+    folder and its branch are theirs, and a hook that took a branch
+    there would move their work. The plan's own command commits the
+    planning folder on a branch of the slice's name when the pull
+    request is opened. So no address is asked for at the start: it
+    is the stack's, and the plan's command refuses without one.
+    Inside a VM decision 75 stands.
+  - A pause there writes the handoff and names no VM.
+  - A record there is kept in the plugin's own folder under the
+    user's home, a project apart from another's, and sent with the
+    record of a VM where there is one.
+  - A hook lets this plugin's own scripts run without the session's
+    question, and nothing else: only a script named by its full
+    path under the plugin's folder, with plain words after it, its
+    output cut down by a filter that reads no file. Always still
+    asked: fetching a page from a site, running a test script the
+    session wrote, taking a key, opening the plan's pull request,
+    sending a record, anything of the VM tool. A rule of the user's
+    that refuses or asks is kept by the session whatever the hook
+    says (Claude Code's own documentation, read 2026-12-03). **This
+    one is the owner's to overturn before it is released:** without
+    it a plan is some hundreds of questions; with it, the wall the VM
+    was is the session's own questions for everything else.
+  - A test of an open fact that runs with a key runs where the
+    session is, and is asked each time.
+  - Pages are served to the user's own machine only (127.0.0.1), and
+    no browser is installed for them: with none of the Chromium
+    family there, the draw says so and can be made with no page
+    opened, at their word.
+  - A second reader's session is marked (`KD_READER_SESSION`) and
+    the plugin's hooks do nothing in it: its start had switched the
+    owner's record off three hours before their session ended, and
+    each reader had been handed the startup report.
+  - The planning folder is found wherever it was remembered, the
+    plugin's data folder or the home folder: a plugin installed in a
+    running session had remembered it in one and looked in the
+    other, so nothing was copied or committed all session.
+  - A repository with no commit starts on the branch the stack
+    names.
+  - What an answer counts on and the stack has not picked (a host,
+    a storage account) is left open in the plan, with its own line
+    for the owner, and no longer silent.
+  - The approach finds that a candidate still takes new users before
+    recommending it. An open fact anyone could read is looked up and
+    not handed to the user; what the user passes on about an outside
+    system is a lead to look up; their own short answer stands as
+    said. The language is picked on what the slice needs and never on
+    what is installed; changed lines are covered whole unless the
+    user says another figure. Anything the user would have to do,
+    carry or install each time they use the product is theirs to
+    decide.
+  - A finished stage is not asked about: the session goes on to the
+    next, and stops where something is asked of the user, waits for
+    them or is sent back (the owner said so in both of their plans).
+    No case holds this: a stage's cases load that stage's text alone.
+  - An evaluation scenario says whether its made-up machine is a VM
+    (`.cache/machine/sys/inside-vm`): the evaluation runs inside a
+    real VM, and a scenario on the user's own machine was taken for
+    it.

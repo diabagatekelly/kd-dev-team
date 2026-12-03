@@ -747,7 +747,8 @@ STAGES
   source="sh \"$(cd "$(dirname "$0")" && pwd)/source.sh\""
   if [ "$(sh "$(dirname "$0")/machine.sh" where)" = inside ]; then
     say "- a file of the user's (a sheet, an export) is not in this VM and is never brought into it: the user runs, in a terminal on their own"
-    say "  machine, this plugin's \`sh startup/source.sh describe FILE\` (a workbook's sheet is named after the file), and pastes what it prints"
+    say "  machine, this plugin's script there, found and run by this one line (a workbook's sheet is named after the file), and pastes what it prints:"
+    say "  sh \"\$(find ~/.claude/plugins -path '*kd-dev-team*/startup/source.sh' | sort | tail -1)\" describe FILE"
   else
     say "- a file of the user's (a sheet, an export, a screenshot) that they point to is read where it is, as any file is, and never copied into"
     say "  the project. Nothing real of it is written in a document: an example is invented, and said to be. It is listed in $folder/sources.md"

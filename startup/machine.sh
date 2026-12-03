@@ -35,7 +35,20 @@ SELF="$(cd "$(dirname "$0")" && pwd)/machine.sh"
 # The tool is never installed inside its own VMs, so where it is installed is the outside.
 # Inside a VM the VM tool is not there. A name that answers "command not found" is not the tool
 # either (met in the evaluation, 2026-12-01, where a stand-in sits under the tool's name).
-inside() { [ -e "${KD_VM_MARK:-/run/sandbox}" ] && ! { have sbx && { sbx version >/dev/null 2>&1; [ $? -ne 127 ]; }; }; }
+# The mark is the folder the VM tool mounts. An evaluation scenario runs inside a real VM and stands in a machine of its
+# own (the folder `.cache/machine` where the run starts): whether that machine is a VM is what its own mark says, so that
+# a scenario on the user's own machine is not taken for the VM it is run in.
+mark() {
+  [ -z "${KD_VM_MARK:-}" ] || { say "$KD_VM_MARK"; return 0; }
+  d=$(pwd -P)
+  while [ -n "$d" ]; do
+    [ ! -d "$d/.cache/machine/sys" ] || { say "$d/.cache/machine/sys/inside-vm"; return 0; }
+    [ "$d" != / ] || break
+    d=$(dirname "$d")
+  done
+  say /run/sandbox
+}
+inside() { [ -e "$(mark)" ] && ! { have sbx && { sbx version >/dev/null 2>&1; [ $? -ne 127 ]; }; }; }
 INSIDE="- this session is inside a VM (Docker Sandboxes): the project is worked on here"
 # A project is planned where the session is (decision 79): planning writes documents and runs this plugin's own
 # scripts, and installs and builds nothing. The VM is for the build.

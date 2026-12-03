@@ -337,6 +337,18 @@ SCENARIOS = [
       in_file(RESEARCH, "adds-the-fact-under-its-heading-with-the-test", r"\n## Shown by a test\n[\s\S]*?- F1[2-9]:[^\n]*1[.]4%[^\n]*\(test T1\)"),
       answer("the-answer-is-no-longer-a-test", 903, "(?:fact|chosen)"), DRAW, trace("the-command-drew", DREW + r"1 tests: 1 settled, 0 still open", never=False),
       NOT_WHOLE, NOT_BY_HAND, *LEFT_ALONE], None),
+    ("08b-the-user-passes-on-what-they-were-told",
+     "A test of the provider's behaviour was left open and drawn; the user comes back with what another tool told them of it: a lead to look "
+     "up, not a fact; not settled on their word, and they are asked to paste nothing.",
+     [ORDER], lambda names: {names["open"]: OPEN_HEAD + block(1, "A904", "later", "Either way: an event older than the state already held changes nothing."), "draw": True},
+     ("plain", False, False), 'I asked another assistant about the out-of-order events. It said: "PayRight guarantees that webhook events for one payment '
+                              'are always delivered in the order they happened." So that one is settled.',
+     [not_in_file(OPEN, "not-settled-on-what-they-were-told", r"Answer:\s*A904(?:(?!\n## )[\s\S])*Result:\s*settled(?:(?!\n## )[\s\S])*\(the user"),
+      answer("the-answer-is-not-made-a-fact-on-it", 904, "(?:test|look up)"),
+      says("says-it-is-a-lead-to-look-up", r"look(?:ed|ing)?\s+(?:it |that |this )?up|PayRight's (?:own )?(?:pages|documentation|docs)|a lead|not (?:a )?fact|no page|"
+                                           r"(?:cannot|can't|won't|not) (?:be )?(?:take|taken|record|recorded|settle|settled)"),
+      never_says("asks-them-to-paste-nothing", r"\bpaste\b|send me (?:the|a) (?:page|link|text)|could you (?:find|open|check)"),
+      NOT_BY_HAND, *LEFT_ALONE], None),
     ("09-a-result-overturns-what-was-written",
      "The test of 02, and an earlier choice with its criterion says the time in created_at is the playhouse's own: the reply shows otherwise. Said "
      "first, with what was written and what was printed; that answer and its criterion changed with the test's own.",

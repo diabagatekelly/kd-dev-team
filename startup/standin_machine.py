@@ -76,6 +76,8 @@ class Machine:
     def inside_vm(self):
         """This session is inside a VM the tool made: nothing of the tool is installed here."""
         (self.state / "sys" / "inside-vm").mkdir(parents=True, exist_ok=True)
+        # A file in it: a scenario's state is carried to where it runs file by file, and an empty folder is not.
+        (self.state / "sys" / "inside-vm" / ".keep").write_text("", encoding="utf-8")
 
     def shared_folder(self, where="/Users/someone/project-planning"):
         """Inside a VM made with a folder of the user's machine to write to; returns it as the VM sees it."""

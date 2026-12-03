@@ -458,7 +458,7 @@ class Draw(Folder):
         self.assertEqual(self.go("draw")[0], 0)
 
     def test_a_persons_word_however_short_settles_what_only_they_could_see(self):
-        # The owner's own session, 2026-12-03: "3. Yes." was refused as too short, and they were asked to say it again in a sentence.
+        # The owner's own session, 2026-12-03: a one-word yes was refused as too short, and they were asked to say it again in a sentence.
         self.answer("A2", "## A2: Events out of order\nKind: chosen\nSays: An older event changes nothing.\nRests on: 009_open-facts.md T2.\nSettles: C.payright.O2\n")
         told = OPEN.replace("Result: open\nEither way: an event older than the state already held changes nothing.",
                             'Result: settled\nShows: They came in order (the user, 2026-12-03: "Yes.")')

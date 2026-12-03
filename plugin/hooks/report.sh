@@ -3,6 +3,8 @@
 # Run by the hook, and again by the start skill from a session's own shell, which is told neither
 # where the plugin is nor where it keeps things: the first is read from this file's place, the
 # second is kept by the hook where the shell can find it.
+# A second reader is a session a stage's script starts, not the user's: it is given no report.
+[ -z "${KD_READER_SESSION:-}" ] || exit 0
 root="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 kept="$HOME/.kd-dev-team/data-folder"
 if [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then

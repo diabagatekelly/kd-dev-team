@@ -306,6 +306,20 @@ class ProjectVM(unittest.TestCase):
                       "(changing a copy changes nothing in the VM): ", out)
         self.assertIn("project-planning", out)
 
+    def test_a_scenario_run_inside_a_real_vm_is_where_its_own_made_up_machine_says(self):
+        # The evaluation runs inside a real VM: a scenario on the user's own machine must not be taken for it (decision 79).
+        import os, subprocess
+        import standin_machine
+        scenario = self.machine.root / "run"
+        (scenario / ".cache" / "machine" / "sys").mkdir(parents=True)
+        (scenario / "below").mkdir()
+        env = {"PATH": os.pathsep.join([str(self.machine.bin), *standin_machine._utilities_path()]), "HOME": str(self.machine.root)}
+        where = lambda: subprocess.run([standin_machine.SH, str(standin_machine.HERE / "machine.sh"), "where"], cwd=scenario / "below",   # noqa: E731
+                                       env=env, capture_output=True, text=True).stdout.strip()
+        self.assertEqual(where(), "outside")
+        (scenario / ".cache" / "machine" / "sys" / "inside-vm").mkdir()
+        self.assertEqual(where(), "inside")
+
     def test_where_the_vm_tool_itself_is_installed_is_not_the_inside_of_a_vm(self):
         self.machine.inside_vm()
         self.machine.repository()

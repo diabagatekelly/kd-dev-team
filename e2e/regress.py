@@ -35,7 +35,7 @@ def overlay(plugin, root=ROOT, trial=None):
         make_plugin.write(plugin / "skills" / name / "SKILL.md", (root / source).read_text(encoding="utf-8"))
     shutil.copy(root / "steps/00-startup/eval/routing-table.md", plugin / "hooks" / "routing-table.md")
     # The script the stage script names once the questions are next, and the library it reads.
-    for script in ("questions/questions.py", "library/library.json", "answers/answers.py", "openfacts/openfacts.py", "openfacts/reader.md", "designing/design.py", "designing/reviewer.md", "screens/screens.py", "screens/show.py", "stack/stack.py", "readiness/readiness.py", "plan/plan.py", "plan/open.sh"):
+    for script in ("questions/questions.py", "library/library.json", "answers/answers.py", "openfacts/openfacts.py", "openfacts/reader.md", "designing/design.py", "designing/reviewer.md", "screens/screens.py", "screens/show.py", "stack/stack.py", "readiness/readiness.py", "plan/plan.py", "plan/open.sh", "startup/source.py"):
         make_plugin.write(plugin / script, (root / script).read_text(encoding="utf-8"))
 
 

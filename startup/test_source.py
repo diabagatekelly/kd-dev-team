@@ -55,7 +55,7 @@ class Source(unittest.TestCase):
         self.assertIn('- column 2 "B": empty, 0 filled', out)
 
     def test_a_cell_that_spans_lines_is_one_cell(self):
-        # The owner's own sheet, 2026-12-03: refused for a line break in a cell near line 3561, and flattened by hand.
+        # The owner's own sheet, 2026-12-03: refused for a line break in a cell, and flattened by hand.
         path = self.machine.root / "notes.csv"
         path.write_text('Client,Note\nOkafor,"rings twice\nthen waits"\nLindqvist,none\n', encoding="utf-8")
         done = self.run_script("describe", path)

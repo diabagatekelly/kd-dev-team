@@ -49,6 +49,16 @@ case "$(git remote get-url origin 2>/dev/null)" in "${KD_VM_MARK:-/run/sandbox}/
 known() { git rev-parse -q --verify "$1^{commit}" >/dev/null 2>&1; }
 current=$(git symbolic-ref -q --short HEAD) || refuse "this copy is on no branch: a plan's pull request is made from the default branch"
 born=yes; known HEAD || born=no
+# A repository with no commit yet starts on the branch the stack names, not on whatever this machine's git calls a new one
+# (the owner's own plan, 2026-12-03: the stack said main, and the repository began on master).
+if [ "$born" = no ]; then
+  named=$(last stack.md); [ -z "$named" ] || named=$(sed -n 's/^[-* ]*Branch:[ 	]*`\{0,1\}\([A-Za-z0-9._/-]*\).*/\1/p' "$named" | head -1)
+  case "$current" in "$named"|plan/*) ;; *)
+    if [ -n "$named" ] && { [ -z "$remote" ] || [ -z "$(git ls-remote --heads origin 2>/dev/null)" ]; }; then
+      git symbolic-ref HEAD "refs/heads/$named" >/dev/null 2>&1 && current=$named
+    fi ;;
+  esac
+fi
 
 # The default branch: what the remote says, else what the stack wrote, else the usual names, else the one a new repository starts on.
 default=$(git symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null | sed 's|^origin/||')

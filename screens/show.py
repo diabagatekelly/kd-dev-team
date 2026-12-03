@@ -75,8 +75,13 @@ class Server(http.server.ThreadingHTTPServer):
 
 
 def in_a_vm():
-    """Whether this is a VM the tool made: its mark is there, and the tool itself is not (it is never installed in its own VMs)."""
-    return os.path.exists(os.environ.get("KD_VM_MARK") or "/run/sandbox") and not __import__("shutil").which("sbx")
+    """Whether this is a VM the tool made, as the startup scripts tell it (`machine.sh where`)."""
+    try:
+        told = subprocess.run(["sh", str(pathlib.Path(__file__).resolve().parent.parent / "startup" / "machine.sh"), "where"],
+                              capture_output=True, text=True, timeout=30)
+        return told.stdout.strip() == "inside"
+    except (OSError, subprocess.SubprocessError):
+        return False
 
 
 def port():

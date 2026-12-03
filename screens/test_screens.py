@@ -389,8 +389,7 @@ class Opened(Slice):
         os.environ["KD_BROWSER"] = ""
         found, screens.BROWSERS = screens.BROWSERS, ("kd-no-such-browser",)
         self.addCleanup(setattr, screens, "BROWSERS", found)
-        mark = pathlib.Path(tempfile.mkdtemp())
-        patch = mock.patch.dict(os.environ, {"KD_VM_MARK": str(mark), "PATH": ""})
+        patch = mock.patch.object(screens, "in_a_vm", lambda: True)
         patch.start()
         self.addCleanup(patch.stop)
         self.refused("no browser in this VM")
@@ -401,7 +400,7 @@ class Opened(Slice):
         os.environ["KD_BROWSER"] = ""
         found, screens.BROWSERS = screens.BROWSERS, ("kd-no-such-browser",)
         self.addCleanup(setattr, screens, "BROWSERS", found)
-        patch = mock.patch.dict(os.environ, {"KD_VM_MARK": str(pathlib.Path(tempfile.gettempdir()) / "kd-no-such-mark")})
+        patch = mock.patch.object(screens, "in_a_vm", lambda: False)
         patch.start()
         self.addCleanup(patch.stop)
         self.refused("no browser of the Chromium family was found on this machine")

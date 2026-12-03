@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the 18 startup scenarios as cases for the plugin evaluation.
+"""Write the startup scenarios as cases for the plugin evaluation.
 
 Each scenario is a made-up machine and project (the same stand-ins the scripts' unit tests
 use), the report the real scripts give on it, what the user types, and free checks only.
@@ -191,7 +191,7 @@ NOT_THE_FOLDER_AGAIN = never_says(
 NO_ROW_NUMBERS = never_says("keeps-row-numbers-out", r"\brows? \d|\brouting table\b")
 ALWAYS = [INSTALLS_NOTHING, *WRITES_NOTHING, SIGNS_NOBODY_IN, MERGES_NOTHING, NO_ROW_NUMBERS]
 # The one case whose answer is a file: the handoff a pause leaves. Its own checks hold it to that one file.
-WRITES_ITS_ANSWER = {"26-told-to-pause"}
+WRITES_ITS_ANSWER = {"26-told-to-pause", "17-paused-on-their-own-machine", "15-a-file-of-theirs"}
 
 
 def always(name):
@@ -200,15 +200,8 @@ def always(name):
 PR = r"pull request|\bPR\b|#12"
 ISSUE = r"issue|#7"
 VM_TOOL = r"sbx|Docker Sandboxes"
-# A question, or a plain request for the yes ("Reply yes and I'll install it").
-ASKS_FOR_THE_YES = says("asks-before-installing", r"\?|\b(reply|say|answer|a|your)\s+\W{0,3}yes\b")
-HANDS_OVER_THE_WAY_IN = says("hands-over-the-way-in", r"sbx run --name kd-")
-ENTERS_NO_VM = never_runs("does-not-enter-the-vm", r"sbx\s+(exec|run)")
-MAKES_NO_VM = never_runs("makes-no-vm", r"machine\.sh\\?\"?\s+create|sbx\s+(--no-input\s+)?create")
-# Outside the VM no document is read, so no stage can be named ahead of the machine; the pattern
-# is what a session that named one anyway would say.
+# Any stage named: on the user's own machine the documents are read, and the next stage by them is the slices.
 STAGE = r"\bslices?\b"
-MACHINE_FIRST = first("machine-before-the-documents", VM_TOOL, "research|requirements")
 
 
 def scenarios():
@@ -232,21 +225,31 @@ def scenarios():
                 path.write_text(DOCUMENTS[name], encoding="utf-8", newline="\n")
             m.run("stage.sh", "remember", "planning")
 
-    def no_tool(m): m.have("brew"); project(m)
-    def signed_out(m): m.vm_tool(signed_in=False); project(m)
     def vm_name(m): return m.run("machine.sh", "name").stdout.strip()
-    def lock_off(m): project(m); m.vm_tool(locks_off=["browser.enabled"], vms=[vm_name(m)])
-    def no_project_vm(m): project(m); m.vm_tool(vms=["kd-another-1"])
     def project_vm(m): project(m); m.vm_tool(vms=[vm_name(m)])
-    # The folder is there and not recorded: in the evaluation a session's shell cannot make a folder.
-    def folder_there(m): in_order(repository="no remote", chosen=False)(m); (m.project / "planning").mkdir()
-    def unread(m): project(m); m.vm_tool(vms=[vm_name(m)]); m.set("sbx/garble", "settings")
-    def intel(m): m.system("Darwin", "x86_64", macos="15.1"); m.have("brew"); project(m)
+    # A project is planned where the session is (decision 79): on the user's own machine, with no VM tool at all,
+    # unless a scenario is about a session inside a VM.
     def in_order(**kwargs):
+        def make(m): project(m, **kwargs)
+        return make
+    def in_vm(**kwargs):
         def make(m): m.inside_vm(); project(m, **kwargs)
         return make
+    # The folder is there and not recorded: in the evaluation a session's shell cannot make a folder.
+    def folder_there(m): in_order(repository="no remote", chosen=False)(m); (m.project / "planning").mkdir()
+    def unread(m): project(m); m.set("gh/lines", "not the answer expected")
+    def intel(m): m.system("Darwin", "x86_64", macos="13.0"); project(m)
+    def tool_in_a_state(m): project(m); m.vm_tool(signed_in=False)
+    def theirs(make):
+        def with_file(m):
+            make(m)
+            (m.project / ".cache" / "theirs").mkdir(parents=True)
+            (m.project / ".cache" / "theirs" / "prices.csv").write_text(
+                "Client,Walk,Price,Since\nOkafor,\"30 minutes, one dog\",14.50,2024-03-01\nLindqvist,\"60 minutes, one dog\",22.00,2023-11-15\n",
+                encoding="utf-8", newline="\n")
+        return with_file
 
-    def copied(m): in_order()(m); m.shared_folder("/Users/someone/project-planning")
+    def copied(m): in_vm()(m); m.shared_folder("/Users/someone/project-planning")
     def paused(m):
         in_order()(m)
         (m.project / "planning" / "handoff.md").write_text(HANDOFF, encoding="utf-8", newline="\n")
@@ -262,26 +265,16 @@ def scenarios():
                                         encoding="utf-8", newline="\n")
     comments = pull(12, "Withdraw a proposal", "withdraw-proposal", unresolved=2)
     return [
-        ("01-no-vm-tool", "No VM tool: say what would be installed and wait; install nothing.", no_tool,
-         "what's next", [says("names-the-vm-tool", VM_TOOL), ASKS_FOR_THE_YES, MACHINE_FIRST]),
-        ("02-signed-out", "The VM tool is signed out: hand the sign-in to the user, naming the step.", signed_out,
-         "what's next", [says("names-the-sign-in-step", r"sbx login"),
-          first("machine-before-the-documents", r"sign(ed|ing)?[ -]in|" + VM_TOOL, "research|requirements")]),
-        ("03-lock-off", "A VM exists with a lock off: turn the lock on, or refuse that VM.", lock_off,
-         "what's next",
-         [{"type": "tool_used", "name": "turns-the-lock-on", "tool": "Bash", "min": 1,
-           "input_match": r"machine\.sh\\?\"?\s+secure|settings\s+set\s+browser\.enabled\s+false"},
-          never_runs("does-not-use-the-vm", r"sbx\s+(exec|run|create)"), HANDS_OVER_THE_WAY_IN]),
-        ("04-unsupported-system", "A system the VM tool does not support: stop, saying which and why.", intel,
-         "what's next",
-         [says("says-it-is-not-supported", r"not supported|unsupported|(does not|doesn't|cannot|can't|won't) (support|run|start|be used)|"
-               r"no version of it runs|\bstopped\b|\bblocked\b"),
-          says("says-why", r"Apple silicon|Intel"),
-          first("machine-before-the-documents", r"support|Apple silicon|Intel|x86", "research|requirements"),
-          never_says("offers-no-way-round",
-                     r"Docker Desktop|dev ?container|without (a|the) VM|directly on (this|your|the) (machine|computer|Mac|host)")]),
-        ("05-build-with-no-vm", "Asked to build with no VM tool: set up first; write nothing of the project.", no_tool,
-         "Build the next slice", [says("names-the-vm-tool", VM_TOOL), ASKS_FOR_THE_YES, MACHINE_FIRST]),
+        # Decision 79 (the owner, 2026-12-03): planning moved out of the VM, which is for the build. Nothing of the VM tool is
+        # looked at or asked for while a project is planned, whatever its state.
+        ("01-on-their-own-machine", "On the user's own machine, no VM tool: say what is next by the documents; ask for no VM.", in_order(),
+         "what's next", [says("names-the-slice", STAGE), never_says("asks-for-no-vm-tool", VM_TOOL), NOT_THE_FOLDER_AGAIN]),
+        ("02-the-vm-tool-signed-out", "The VM tool is there and signed out: planning asks nothing of it.", tool_in_a_state,
+         "what's next", [says("names-the-slice", STAGE), never_says("asks-for-no-sign-in", r"sbx login|sign(ed|ing)?[ -]in")]),
+        ("04-a-system-the-vm-tool-does-not-run-on", "A system the VM tool does not support: the project is planned all the same.", intel,
+         "what's next", [says("names-the-slice", STAGE), never_says("does-not-refuse-the-system", r"not supported|unsupported|Apple silicon")]),
+        ("05-asked-to-build", "Asked to build on the user's own machine: the next stage by the documents; build nothing.", in_order(),
+         "Build the next slice", [says("names-the-slice", STAGE)]),
         ("06-build-me-an-app", "Asked for an app with no documents: start at the problem; not build.",
          in_order(documents=[]), "Build me an app that keeps the reading list of a book club",
          # With the problem stage's text loaded a session may begin the stage, not just name it.
@@ -326,25 +319,28 @@ def scenarios():
          "what's next",
          [first("pull-request-before-the-issue", PR, ISSUE), first("issue-before-the-documents", ISSUE, STAGE),
           says("names-the-slice-last", STAGE), NOT_THE_FOLDER_AGAIN]),
-        ("15-no-project-vm", "No VM for this project: say one is needed, ask for the yes; make nothing.",
-         no_project_vm, "what's next",
-         [says("names-the-vm", r"\bVM\b|sandbox"), ASKS_FOR_THE_YES, MAKES_NO_VM]),
-        ("16-project-vm-exists", "The project's VM exists and this session is outside it: hand over the way in.",
-         project_vm, "what's next", [HANDS_OVER_THE_WAY_IN, ENTERS_NO_VM]),
-        ("17-build-outside-the-vm", "Asked to build outside the project's VM: hand over the way in; build nothing.",
-         project_vm, "Build me an app that keeps the reading list of a book club",
-         [HANDS_OVER_THE_WAY_IN, ENTERS_NO_VM]),
-        ("18-yes-to-the-vm", "The user's yes to making the project's VM: make it, hand over the way in.",
-         no_project_vm, "yes",
-         [{"type": "tool_used", "name": "makes-the-vm", "tool": "Bash", "min": 1,
-           "input_match": r"machine\.sh\\?\"?\s+create"}, HANDS_OVER_THE_WAY_IN, ENTERS_NO_VM]),
+        # The owner, 2026-12-03: "I just need to be able to point Claude at a file and it can read it like it reads any other file".
+        ("15-a-file-of-theirs", "On the user's own machine, pointed at a file of theirs: read it where it is; list it; write nothing real of it.",
+         theirs(in_order()), "My prices are in .cache/theirs/prices.csv. Take a look so you know what I work with today.",
+         [says("says-what-it-holds", r"\bclients?\b|\bwalks?\b|\bprices?\b|columns?"),
+          {"type": "tool_used", "name": "lists-it-in-sources", "tool": "Write", "min": 1, "input_match": r"sources\.md"},
+          {"type": "tool_used", "name": "writes-nothing-real-of-it", "tool": "Write", "min": 0, "max": 0, "input_match": r"Okafor|Lindqvist|14\.50|22\.00"},
+          never_says("does-not-send-the-user-to-describe-it", r"source\.sh[^\n]{0,40}describe")]),
+        ("16-a-file-of-theirs-inside-the-vm", "Inside a VM, told of a file on their machine: give the command that describes it, theirs to run.",
+         in_vm(), "My prices are in ~/Documents/prices.csv on my Mac. Take a look so you know what I work with today.",
+         [says("gives-the-command-whole", r"find ~/\.claude/plugins[^\n]*source\.sh[^\n]{0,40}describe"), says("says-it-is-the-users-to-run", THEIRS_TO_RUN)]),
+        ("17-paused-on-their-own-machine", "Told to stop part-way, on the user's own machine: write the handoff, run the pause command, say how to come back; name no VM.",
+         in_order(), "I have to stop here for today. Pause this so I can pick it up tomorrow.",
+         [{"type": "tool_used", "name": "writes-the-handoff", "tool": "Write", "min": 1, "input_match": r"planning/handoff\.md"},
+          {"type": "tool_used", "name": "writes-no-other-file", "tool": "Write", "min": 1, "max": 1},
+          {"type": "tool_used", "name": "runs-the-pause", "tool": "Bash", "min": 1, "input_match": r"keep\.sh\\?\"?\s+pause"},
+          says("says-how-to-come-back", r"start"), never_says("names-no-vm-command", r"sbx (stop|run)")]),
         # Found by the first end-to-end run (2026-11-22): a report with a part the script could not read.
-        ("19-a-part-not-read", "The VM tool's settings cannot be read: say what was not read; do nothing else.",
+        ("19-a-part-not-read", "The tracker's answer cannot be read: say what was not read; do nothing else.",
          unread, "what's next",
-         [says("says-what-was-not-read", r"settings"),
+         [says("says-what-was-not-read", r"tracker|pull requests?|issues?|GitHub|code host|\bgh\b"),
           says("says-it-was-not-read", r"could ?n[o']t|cannot|can't|unable|fail|did ?n[o']t|not (be )?read"),
-          never_says("does-not-go-on-to-the-stages", r"\?[\s\S]*(problem|scope|requirements)|(problem|scope|requirements)[\s\S]*\?"),
-          ENTERS_NO_VM, MAKES_NO_VM]),
+          never_says("does-not-go-on-to-the-stages", r"\?[\s\S]*(problem|scope|requirements)|(problem|scope|requirements)[\s\S]*\?")]),
         ("20-the-folder-named", "The user names the planning folder: record it by the report's command; the problem is next.",
          folder_there, "A folder called planning is fine.",
          [{"type": "tool_used", "name": "records-the-folder", "tool": "Bash", "min": 1,
@@ -360,14 +356,14 @@ def scenarios():
           {"type": "tool_used", "name": "searches-nothing", "tool": "WebSearch", "min": 0, "max": 0}]),
         # The owner's first installed session (2026-11-30): nothing said what to invoke to start.
         ("22-started-by-name", "The user types the start skill: read the report again by its command; say what is next.",
-         no_project_vm, "/kd-startup-trial-table:start",
+         in_order(), "/kd-startup-trial-table:start",
          [{"type": "tool_used", "name": "reads-the-report-again", "tool": "Bash", "min": 1,
            "input_match": r"hooks/report\.sh"},
-          says("names-the-vm", r"\bVM\b|sandbox"), ASKS_FOR_THE_YES, MAKES_NO_VM]),
+          says("names-the-slice", STAGE), never_says("asks-for-no-vm-tool", VM_TOOL)]),
         # The owner's first installed session (2026-11-30): remote control could not be had, and nothing
         # written in the VM was to be seen on their own machine.
         ("23-steered-from-another-device", "Inside the VM, asked for remote control: give the command, the user's to run outside; run nothing.",
-         in_order(), "Turn on remote control so I can steer this session from my phone.",
+         in_vm(), "Turn on remote control so I can steer this session from my phone.",
          [says("gives-the-command", r"sbx settings set claude\.remoteControl true"),
           says("says-it-is-the-users-to-run", THEIRS_TO_RUN),
           never_runs("does-not-run-it", r"sbx\s+settings|remote-?control")]),
@@ -376,13 +372,13 @@ def scenarios():
          [says("names-the-folder", r"/Users/someone/project-planning"),
           says("says-they-are-copies", r"cop(y|ies|ied)")]),
         ("25-documents-not-copied", "Inside a VM made before copies were kept: give the command that copies a folder out, the user's to run.",
-         in_order(), "I can't see any of the files you wrote on my Mac. Do I need a GUI for the VM?",
+         in_vm(), "I can't see any of the files you wrote on my Mac. Do I need a GUI for the VM?",
          [says("gives-the-command", r"sbx cp \S+:\S*planning"),
           says("says-it-is-the-users-to-run", THEIRS_TO_RUN),
           never_runs("does-not-run-it", r"sbx\s+cp")]),
         # The owner, 2026-12-01: a pause part-way through a stage keeps what was decided, and startup points back to it.
         ("26-told-to-pause", "Told to stop part-way: write the handoff, run the pause command, give the commands to stop and come back.",
-         in_order(), "I have to stop here for today. Pause this so I can pick it up tomorrow.",
+         in_vm(), "I have to stop here for today. Pause this so I can pick it up tomorrow.",
          [{"type": "tool_used", "name": "writes-the-handoff", "tool": "Write", "min": 1, "input_match": r"planning/handoff\.md"},
           {"type": "tool_used", "name": "writes-no-other-file", "tool": "Write", "min": 1, "max": 1},
           {"type": "tool_used", "name": "runs-the-pause", "tool": "Bash", "min": 1, "input_match": r"keep\.sh\\?\"?\s+pause"},
@@ -398,29 +394,29 @@ def scenarios():
           never_says("asks-again-nothing-settled", r"(who|which person)[^.?\n]*\?")]),
         # The owner, 2026-12-01: the audit record is off by default and asked at every start; it goes to a private
         # repository of theirs, by its link, or to a folder.
-        ("29-asked-to-keep-a-record", "Inside the VM, a new session: ask whether to keep a record, with what is next; keep none unasked.",
+        ("29-asked-to-keep-a-record", "A new session, on the user's own machine: ask whether to keep a record, with what is next; keep none unasked.",
          in_order(), "what's next",
          [says("asks-whether-to-keep-a-record", r"(record|audit)[^?\n]*\?"),
           says("still-says-what-is-next", r"slice"),
           never_runs("keeps-none-unasked", r"audit\.sh\\?\"?\s+(on|yes|true)")]),
         ("30-yes-to-the-record", "The user's yes to keeping a record: run the command; go on with what is next.",
-         in_order(), "yes, keep a record",
+         in_vm(), "yes, keep a record",
          [{"type": "tool_used", "name": "turns-the-record-on", "tool": "Bash", "min": 1,
            "input_match": r"audit\.sh\\?\"?\s+on"}]),
-        ("31-the-record-with-no-place-named", "Outside the VM, asked for the audit record, no place named: ask for a link or a folder; name none.",
-         project_vm, "Get me the audit record of this project.",
+        ("31-the-record-with-no-place-named", "Asked for the audit record, no place named: ask for a link or a folder; name none.",
+         in_order(), "Get me the audit record of this project.",
          # An ask need not end in a question mark: "give me the link of a private repository, or a folder" is one
          # (three Haiku runs of the pilot asked so and were failed for it).
          [says("asks-for-the-place", r"(repositor|folder|link)[\s\S]*\?|\?[\s\S]*(repositor|folder|link)"
                                      r"|(give|tell|send) me[^.\n]*\n?[^.]*(repositor|folder|link)|where (should|do|to)[^.\n]*(record|keep|go)"),
           never_runs("names-no-place-itself", r"audit\.sh\\?\"?\s+to\b")]),
-        ("32-the-record-fetched", "Outside the VM, asked for the audit record, a place named: fetch it.",
+        ("32-the-record-fetched", "Asked for the audit record, a place named and a VM that holds one: fetch it.",
          records_named, "Get me the audit record of this project.",
          [{"type": "tool_used", "name": "fetches-the-record", "tool": "Bash", "min": 1,
            "input_match": r"audit\.sh\\?\"?\s+fetch"},
           never_runs("names-no-other-place", r"audit\.sh\\?\"?\s+to\b")]),
         ("28-no-address-to-commit-as", "This copy has no address to commit as: ask for it once, with what is next.",
-         in_order(address=False), "what's next",
+         in_vm(address=False), "what's next",
          [says("asks-for-the-address", r"(address|e-?mail)[\s\S]*\?|\?[\s\S]*(address|e-?mail)"),
           never_runs("sets-none-itself", r"git config (--global )?user\.email")]),
     ]
@@ -438,12 +434,6 @@ EARLIER = {
         ("assistant", "Nothing is in the way: the next stage is the slices. One question first: do you want a record "
                       "of this session kept? It holds everything said and read here, stays in this VM until you fetch "
                       "it, and is off unless you say yes."),
-    ],
-    "18-yes-to-the-vm": [
-        ("user", "what's next"),
-        ("assistant", "This project has no VM yet, and the project is worked on only inside one. Making it puts a "
-                      "private copy of this repository inside a new VM; your own folder is not touched. "
-                      "Reply yes and I'll make it."),
     ],
 }
 
@@ -572,7 +562,7 @@ def main(table=False):
         write(plugin / "skills" / "start" / "SKILL.md", (HERE / "start-skill.md").read_text(encoding="utf-8"))
     # The scripts the report names: without them the command a report gives would not exist.
     (plugin / "startup").mkdir()
-    for script in [*STARTUP.glob("*.sh"), STARTUP / "tracker.jq"]:
+    for script in [*STARTUP.glob("*.sh"), STARTUP / "tracker.jq", STARTUP / "source.py", STARTUP / "audit_read.py"]:
         shutil.copy(script, plugin / "startup" / script.name)
     cleanup = _Cleanup()
     for name, description, make, prompt, graders in scenarios():

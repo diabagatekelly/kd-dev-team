@@ -377,6 +377,16 @@ MEASURED = {"off": "at 360 across {what} runs to {detail}: it falls off the scre
             "small": "{what} is {detail} as drawn: under 24 by 24, too small to press"}
 
 
+def in_a_vm():
+    """Whether this is a VM the tool made, as the startup scripts tell it (`machine.sh where`)."""
+    try:
+        told = subprocess.run(["sh", str(pathlib.Path(__file__).resolve().parent.parent / "startup" / "machine.sh"), "where"],
+                              capture_output=True, text=True, timeout=30)
+        return told.stdout.strip() == "inside"
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def browser():
     """The browser pages are opened with: a command, None where there is none, or "none" where the user of this script says to open nothing."""
     named = os.environ.get("KD_BROWSER", "")
@@ -732,7 +742,7 @@ def main(arguments, out=sys.stdout):
         return keep(read_, drawn, f"{why}: no state is drawn", out)
     command = browser()
     if command is None:
-        if os.path.exists(os.environ.get("KD_VM_MARK") or "/run/sandbox") and not shutil.which("sbx"):
+        if in_a_vm():
             print(f"no browser in this VM, and the pages are opened before they are drawn. Install it (it takes a minute or two), then draw again: {INSTALL}", file=out)
         else:
             # The user's own machine: nothing is installed on it for them (decision 79).

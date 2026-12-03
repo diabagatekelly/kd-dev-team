@@ -334,7 +334,7 @@ class Fixtures(unittest.TestCase):
         for arm in arms:
             with self.subTest(arm), contextlib.redirect_stdout(io.StringIO()) as out:
                 cases.main(arm)
-            self.assertEqual(len(out.getvalue().splitlines()), 5 if arm == "kad" else 13)
+            self.assertEqual(len(out.getvalue().splitlines()), 5 if arm == "kad" else 14)
         case = HERE / "plugin-text" / "evals" / "02a-the-user-takes-it"
         self.assertIn("WebSearch", (case / "case.yaml").read_text(encoding="utf-8"))
         # The path's start is the plugin's own folder in the VM; on Windows, where no case is run, the shell writes it its own way.

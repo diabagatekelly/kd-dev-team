@@ -53,7 +53,7 @@ class Fetch(unittest.TestCase):
 
     def test_a_site_that_does_not_answer_on_the_users_own_machine_is_looked_for_elsewhere_first(self):
         # The owner's own session, 2026-12-03: a page behind a bot check, and the user was asked to paste it. Decision 79.
-        with mock.patch.dict(os.environ, {"KD_VM_MARK": str(self.folder / "no-such-mark")}):
+        with mock.patch.object(page, "in_a_vm", lambda: False):
             code, said = self.fetch("403")
         self.assertEqual(code, 3)
         self.assertTrue(said.startswith("- NOT OPENED: https://docs.example/payments"))
@@ -61,9 +61,7 @@ class Fetch(unittest.TestCase):
         self.assertNotIn("sbx", said)
 
     def test_a_refused_site_is_not_opened_and_the_way_to_allow_it_is_the_users(self):
-        mark = self.folder / "inside-vm"
-        mark.mkdir()
-        with mock.patch.dict(os.environ, {"KD_VM_MARK": str(mark)}), mock.patch.object(page.shutil, "which", lambda name, **_: None):
+        with mock.patch.object(page, "in_a_vm", lambda: True):
             code, said = self.fetch("403")
         self.assertEqual(code, 3)
         self.assertTrue(said.startswith("- NOT OPENED: https://docs.example/payments"))
