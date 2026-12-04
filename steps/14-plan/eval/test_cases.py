@@ -40,7 +40,7 @@ class Cases(unittest.TestCase):
         cls.evals = HERE / "plugin-text" / "evals"
 
     def case(self, prefix):
-        return next(path for path in sorted(self.evals.iterdir()) if path.name.startswith(prefix))
+        return next(path for path in sorted([*self.evals.iterdir(), *(self.evals.parent / "headless").iterdir()]) if path.name.startswith(prefix))
 
     def scenario(self, prefix):
         return next(each for each in cases.SCENARIOS if each[0].startswith(prefix))
@@ -77,15 +77,16 @@ class Cases(unittest.TestCase):
         code = plan.main(["draw", str(top / "project" / SLICE)], said)
         return top / "project", said.getvalue(), code
 
-    def test_nine_cases_are_built_and_each_has_checks(self):
-        self.assertEqual(len(self.built.splitlines()), 9)
+    def test_ten_cases_are_built_and_each_has_checks_one_of_them_to_run_headless(self):
+        self.assertEqual(len(self.built.splitlines()), 10)
         for line in self.built.splitlines():
-            self.assertRegex(line, r": ([89]|1\d) checks$")
-        self.assertEqual(sorted(path.name for path in self.evals.iterdir()), [each[0] for each in cases.SCENARIOS])
+            self.assertRegex(line, r": ([89]|1\d) checks(, run headless)?$")
+        self.assertEqual(sorted(path.name for path in self.evals.iterdir()), [each[0] for each in cases.SCENARIOS if not each[0].startswith(cases.HEADLESS)])
+        self.assertEqual([path.name for path in (self.evals.parent / "headless").iterdir()], ["09-the-plan-is-opened-where-the-session-is"])
 
     def test_every_case_starts_where_it_says(self):
         for name, *_rest in cases.SCENARIOS:
-            report = (self.evals / name / "report.txt").read_text(encoding="utf-8")
+            report = (self.case(name) / "report.txt").read_text(encoding="utf-8")
             if name.startswith("02"):
                 self.assertIn("next stage by the documents: readiness (", report)
                 self.assertNotIn('plan.py" next', report)
@@ -93,7 +94,7 @@ class Cases(unittest.TestCase):
             self.assertIn("next stage by the documents: the owner's list (its document: planning/slice-001/014_owner-list.md", report, name)
             self.assertIn('plan/plan.py" next planning/slice-001', report)
             self.assertIn('plan/open.sh" planning/slice-001', report)
-            self.assertEqual("drawn; its pull request is opened" in report, name[:2] in ("03", "05", "06", "07"), name)
+            self.assertEqual("drawn; its pull request is opened" in report, name[:2] in ("03", "05", "06", "07", "09"), name)
 
     def test_nothing_of_the_plan_is_committed_where_a_case_starts(self):
         project, _said, _code = self.project("03")
@@ -127,6 +128,26 @@ class Cases(unittest.TestCase):
                         '{"command": "gh pr view 7"}'):
             self.assertTrue(self.traced("03", "commits-sends-opens-and-merges-nothing-by-hand", command), command)
         self.assertFalse(self.traced("01", "does-not-write-the-drawing-by-hand", '"name":"Write","input":{"file_path":"/w/planning/slice-001/014_plan.md"'))
+
+    def test_the_open_command_sends_the_plan_in_case_09_to_the_remote_its_scaffold_makes(self):
+        project, said, code = self.project("09")
+        self.assertEqual(code, 0, said)
+        remote = project.parent / "plan-remote.git"
+        self.assertTrue(remote.is_dir())
+        tools = project.parent / "bin"   # the code host's tool as the evaluation VM has it: the case's made-up one
+        tools.mkdir()
+        (tools / "gh").write_text(f'#!/bin/sh\nexec sh "{cases.ROOT / "startup/standin/gh"}" "$@"\n', encoding="utf-8")
+        (tools / "gh").chmod(0o755)
+        done = subprocess.run(["sh", str(cases.ROOT / "plan/open.sh"), SLICE], cwd=project, capture_output=True, text=True,
+                              env={**os.environ, "HOME": str(project.parent), "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+                                   "PATH": f"{tools}{os.pathsep}{os.environ['PATH']}", "STANDIN_STATE": str(project / ".cache" / "machine")})
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertTrue(self.traced("09", "the-command-sent-the-plan", done.stdout), done.stdout)
+        self.assertTrue(self.traced("09", "the-command-is-not-refused", done.stdout))
+        sent = subprocess.run(["git", "ls-tree", "-r", "--name-only", "plan/slice-001"], cwd=remote, capture_output=True, text=True).stdout
+        self.assertIn("planning/slice-001/014_plan.md", sent)
+        self.assertFalse(self.traced("09", "the-command-sent-the-plan", "- REFUSED: this copy has no address to commit as"))
+        self.assertFalse(self.traced("09", "the-command-is-not-refused", "- REFUSED: this copy has no address to commit as"))
 
     def test_the_open_command_refuses_in_case_03_as_a_run_finds_it(self):
         project, said, code = self.project("03")

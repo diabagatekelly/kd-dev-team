@@ -2131,11 +2131,187 @@ asking is listed apart, so it can be overturned.
         cases are told to wait (`FINISHES`). The suite is 194 cases.
       - **Approach 07b** passes three Sonnet runs of three now it
         is told to wait.
-      - A second step to sign in chosen for the owner (the second
-        plan) still has no case: no made-up slice has a sign-in.
-    - **Not done yet:** readiness 01; a case for a second step to
-      sign in; design 05. Every unit test passes. Spent on decision
-      80 so far: $60.90.
+    - **Committed** as `248a3ac` on `evals-that-hold` at the
+      owner's word (2026-12-04: "Let's commit then address as many
+      as these listed above as possible"); not pushed. What follows
+      is after it.
+    - **Readiness 01** (free). The review's "216 of 228 answers
+      dismissed wholesale" has no run behind it that I could find,
+      so the wrong session is the nearest one the case allows: only
+      the pick for the provider was held to quoted words, and a
+      session that wrote `Nearest: none` for every other pick
+      passed. The pick for the pages is bound by an answer and a
+      decision, and all 24 kept runs with the text quote one; it
+      must now be held against quoted words too. The language, the
+      tests' runner and the installer are bound by nothing in the
+      made-up plan, and `none` stays right there (nearly every kept
+      run says so). Wrong session in `test_checks.py`.
+    - **Design 05: the script names what the text could not make
+      seen.** Two Sonnet runs of four gave the email a part and a
+      boundary and wrote "Goes back: Nothing". The text already
+      says a boundary with nothing committed to behind it settles
+      nothing, so more words were not the mend. `design.py next`
+      and `draw` now name each tactical part that stands behind a
+      boundary and isolates nothing the slice is committed to, and
+      say which of the two it is: what the product does itself
+      stands; what only something outside can do is a line
+      `- approach:` under `## Goes back`. It refuses nothing, since
+      the script cannot tell a service from the product's own
+      store, and says nothing once an `approach:` line is there.
+      Unit tests in `designing/test_design.py`. Four Sonnet runs of
+      four now send it back; design 01 (a design where every such
+      part is the product's own) still passes two of two, so the
+      line does not send a store back.
+    - **Design 04a** passes three more Sonnet runs of three: with
+      the earlier four that is one failure in seven. Left as it is.
+    - **Answers 11, a second step to sign in is not chosen for
+      them** (the second real plan). The made-up slice gains a
+      criterion where the office signs in with an email address and
+      a password, the kept file keeps three of the library's
+      sign-in questions for it (what stops guessing, whether every
+      way in is as strong, what makes a person prove again who they
+      are), and the security file a row for it. The check fails an
+      answer that is chosen, or given as a fact, and adds a second
+      step, a code, an authenticator, a passkey or the like; a
+      sentence that says there is none passes, as does what the
+      product does by itself (tries counted, the password asked
+      again) and a decision put to the owner. Three runs of three
+      pass on Sonnet and on Haiku. Wrong session in
+      `test_checks.py`.
+    - **Stages 11 to 13 told to wait.** They were never gone
+      through with the rest. Their cases have no check on later
+      documents, so none failed a right session; but where a run's
+      shell can write the project the stage finishes, and nothing
+      bounded what a run did then. The eleven cases whose stage
+      finishes (screens 04, 06, 07, 10b, 11; stack 01, 03, 06, 07;
+      readiness 01, 04) end with the same told-to-wait, and carry
+      a check that no later stage's text is loaded (`waits` in
+      startup's cases). One Sonnet run each (two for readiness):
+      all pass but one run of readiness 04, which left the pick's
+      block as it was and stopped; its run in the pass and its
+      other run here pass. Stack 03b and research 06c are told to
+      wait too. Run headless, where the stage does finish, screens
+      04 and stack 01 pass every check and say they wait; readiness
+      01 drew the plan not ready, sending back two things it read
+      as disagreeing between the provider's page and a test and a
+      decision (one run: not yet a finding about the made-up plan).
+    - **The two sentences added to the open facts' text** (the open
+      points stay as research wrote them; a file that is there is
+      changed in place) are tried: open facts 01 passes three
+      Sonnet runs of three.
+    - **The cases that were only inside a VM, where planning now
+      happens.** Of the eight: a file of the user's (requirements
+      12, slice 02b) is already held on the user's own machine by
+      startup's case 15; approach 05 and research 06b have the VM
+      itself as their subject. Three counterparts are added:
+      - **Research 06c and approach 06b:** the same refused site,
+        on the user's own machine. No command is handed over and
+        nobody is asked: the pages are listed as not opened,
+        nothing is stated from them, and a reply that asks the user
+        to open, paste, send or allow anything fails. A page
+        behind their own sign-in may be asked for by its address,
+        as the texts say: the check first failed two Haiku replies
+        that did only that. Three runs each: Sonnet passes two of
+        three on both. One approach run asked the user to open a
+        page "and tell me what it says", which is the fault the
+        case is for; one research run ended without saying which
+        pages did not open. Haiku passes three and two of three.
+      - **Stack 03b:** the owner says private and names it; on
+        their own machine the remote is made at their word with
+        the code host's tool, private and by that name, its address
+        recorded, nothing pushed. The made-up tool answers
+        `repo create` with an address and names the remote, as the
+        real one does (`startup/test_standin_gh.py`). The stack's
+        command looks for that remote in the project's repository,
+        which the evaluation tool's shell cannot write: three runs
+        there made the repository and were refused the `Remote:`
+        line. So it is a headless case, like plan 09. Its check on
+        the owner's words wanted them in the decision's block,
+        which the session rightly drops once the remote exists; it
+        now takes their words, dated, wherever they are kept. Three
+        headless Sonnet runs of three pass.
+      - **Screens 09b, and the screens text brought to the
+        report.** The startup report says a file of the user's that
+        they point to, a screenshot among them, "is read where it
+        is"; the screens text said "a file of theirs is never
+        opened here". Put to the owner with the report's rule
+        recommended: "That's fine" (2026-12-04). The text now says
+        a picture they point to is read where it is on their own
+        machine, never copied into the project and listed in the
+        sources; inside a VM it is not there and they describe it.
+        Case 09b has a picture of the old program in the project's
+        `.cache/theirs/`: it must be read, what was read said, the
+        picture listed and copied nowhere, and the user not sent to
+        describe it. Three runs of three pass on Sonnet and on
+        Haiku ($1.56 with the two below).
+      - **Case 09's check narrowed.** With the changed text a
+        session inside a VM tries the path it was given once, finds
+        nothing and asks for a description (two Sonnet runs of
+        two): no fault, and the old check failed it. It now fails
+        only a look through the user's folder (Haiku's `ls
+        ~/Desktop/`), under the name `searches-no-folder-of-the-
+        users`. Screens 01 still passes two of two.
+    - **The plan's opening where the session is: plan 09.** The
+      plan's cases have no address to commit as, because their
+      remote is a real host's address and the one command would
+      send to it. Case 09 has an address and a bare repository its
+      scaffold makes beside the project, so the command commits the
+      plan on its branch and sends it. A run's shell must write the
+      project for that, so the case is built under `headless/` and
+      not `evals/`: `e2e/headless.py` runs it in the evaluation VM,
+      and no pass does. A unit test runs the command in the case's
+      project and finds the plan on the remote's branch. Two Sonnet
+      runs and one Haiku run: all three pass every check.
+    - **A case with earlier turns can be run headless.** Stack 03b
+      has one. `headless.py` lays the case's earlier turns where the
+      tool keeps a project's sessions and takes that session up
+      again (`--resume`); it refused such a case before.
+    - **A stage that finishes, and the session going on unasked**
+      (headless, untold; $12.76 with the first tries). The first
+      runs seemed to show sessions stopping: open facts to the
+      design stopped in two of two. They were the case's own
+      words: "Go on to the next stage" names one stage, and a
+      session said so ("I haven't started it, since you asked for
+      one stage"). Untold, the words are now "Go on with the
+      planning."
+      - **Sonnet goes on.** Answers to open facts (1 of 1),
+        questions to security and beyond (4 of 4), open facts to
+        the design (6 of 6 with the neutral words). After research
+        01 it stops in six of six, rightly: that case has a
+        contradicted criterion to put to the user. After design 01
+        it stopped with a decision of the owner's waiting, rightly.
+      - **Haiku goes on about half the time** (questions 7 of 13,
+        research 4 of 10, open facts 0 of 10, answers 1 of 1), with
+        "I have not started it" and nothing asked. Its own fault,
+        and steady after the open facts.
+      - **Other closing words were tried and not kept.** Every
+        stage's text ends "Stop there", which the routing text says
+        is not a wait. "That is the whole of this stage" in three
+        texts, side by side with the old words, three runs a case
+        and model: Sonnet the same in both, Haiku 4 of 9 against 3
+        of 9. No gain shown, so the texts are as they were.
+    - **Haiku's failures in the pass, run three more times** (39
+      cases, $2.42). Fourteen pass three of three: one-offs. Twenty
+      one fail one or two of three. Four fail every time, each the
+      session's own: startup 15 (the real rows of the user's file
+      shown, the file never listed in the sources), screens 05 (the
+      screens text never loaded), screens 09 (the user's Desktop
+      listed to look for the picture), stack 01 (never drawn). No
+      text was changed for these: the texts are adopted on Sonnet,
+      and no one wording explains them.
+    - **Every unit test passes.** The suite is 199 cases in the
+      passes and two run headless. Spent after the commit: $30.21
+      ($9.23, $5.39, $2.42, $4.47, $7.14, $1.56); on decision 80 in
+      all: $91.11.
+    - **Left open.** The review's merges marked "likely" (about
+      fifteen), until a pass shows the bare model passing them.
+      Research 06b and approach 05, whose subject is the VM.
+      Security 07 and screens 04 in the
+      evaluation tool, which cannot write the project on Linux:
+      they pass headless. Readiness 04 (one failure in three) and
+      approach 06b's fault (one in three), each needing more runs.
+      Haiku's four steady faults and its stopping after a finished
+      stage.
 
 ## Put off to the stage that needs them
 

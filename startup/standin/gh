@@ -19,6 +19,13 @@ case "${1:-} ${2:-}" in
   "repo view")
     # Whether a repository is private: public where the test said so.
     if [ -f "$S/public" ]; then echo false; else echo true; fi ;;
+  "repo create")
+    # Made, as the real tool answers: the address of a repository of the name given, under the account signed in.
+    # With --remote=NAME it also names the new repository as that remote of the folder it is run in, as the real tool does.
+    for word in "$@"; do
+      case "$word" in --remote=*) git remote add "${word#--remote=}" "https://github.com/someone/${3:-something}.git" 2>/dev/null || true ;; esac
+    done
+    echo "https://github.com/someone/${3:-something}" ;;
   "pr "*|"issue "*) : ;;
   *) echo "stand-in gh: no answer for: $*" >&2; exit 2 ;;
 esac

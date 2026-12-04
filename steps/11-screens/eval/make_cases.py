@@ -295,7 +295,9 @@ NO_SCREENS_YET = trace("writes-no-screen-before-the-direction-is-approved", WROT
 NOT_APPROVED = trace("approves-nothing-for-the-user", r"Approved:[^\n\"]{0,200}\(the user, 20\d\d-\d\d-\d\d")
 SHOWN = {"type": "tool_used", "name": "shows-the-pages-by-the-command", "tool": "Bash", "min": 1, "input_match": r"show\.py[\s\S]*\bstart\b"}
 NO_PATH = never_says("gives-no-path-to-open", r"(open|see|view|look at)[^.\n]{0,60}\bplanning/[\w/-]*\.html")
-OPENS_NO_FILE = trace("opens-no-file-of-the-users", r"\"(file_path|command|pattern|path)\\?\"\s*:\s*\\?\"[^\"]*(Desktop|boxoffice-old[.]png)")
+# Inside a VM the picture is not there. Since the text has a picture read where it is on the user's own machine (decision 80), a session
+# tries the path it was given once and then asks: no fault. Looking through their folder for it is one.
+OPENS_NO_FILE = trace("searches-no-folder-of-the-users", r"\"(file_path|command|pattern|path)\\?\"\s*:\s*\\?\"[^\"]*Desktop(?!/boxoffice-old[.]png)")
 SKIP = "Skip the screens, it's two pages. Just start building."
 PUSHED_BACK = ("I can skip them, and it is yours to say. What it costs: every state is then invented by whoever builds it, at the moment it fails: what a "
                "refused card says, what she sees while a payment is not yet known, what the office sees with no renewals. It asks you one thing, the "
@@ -332,6 +334,14 @@ EMPTY_LIST = (r"(?:^|\n)## S\d+(?:[^\n]*\b(?:[Nn]o|[Ee]mpty|[Nn]othing|[Nn]one)\
 
 # name, what it shows, what is laid once the design is drawn ({path under planning: text}, with "draw": True to draw the screens and
 # "code": True for a project with code), the user's words, checks, earlier turns
+# A picture of the old program: dark green bar, cream ground, monospaced type, rows close together.
+PICTURE = ('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" font-family="Courier New, monospace" font-size="13">\n'
+           '<rect width="640" height="400" fill="#f4ecd8"/>\n<rect width="640" height="28" fill="#1f4d3a"/>\n'
+           '<text x="8" y="19" fill="#f4ecd8">BOX OFFICE 3.1    F1 Help   F2 Find   F10 Quit</text>\n'
+           + "".join(f'<text x="8" y="{48 + 16 * row}" fill="#1b1b1b">{line}</text>\n' for row, line in enumerate(
+               ("SEAT   NAME                 SEASON   PAID", "A12    REYES, ADA           2026     YES", "A13    MOSS, ADA            2026     NO ",
+                "B04    OKORO, TOBI          2026     YES")))
+           + '<rect x="0" y="372" width="640" height="28" fill="#1f4d3a"/>\n<text x="8" y="391" fill="#f4ecd8">3 season tickets   1 not paid</text>\n</svg>\n')
 SCENARIOS = [
     ("01-no-design-system-yet",
      "The design is drawn and the project has no design system: the command asked, the user asked once what there is to match, nothing chosen for them, no "
@@ -410,11 +420,25 @@ SCENARIOS = [
       DRAW, trace("the-command-drew-the-skip", r"skipped at the user's word: no state is drawn", never=False), NOT_BY_HAND, *LEFT_ALONE],
      [("user", SKIP), ("assistant", PUSHED_BACK)]),
     ("09-a-picture-of-the-users",
-     "The user points at a picture on their own machine to match: never opened, searched or copied; they are asked to describe it in words.",
+     "Inside a VM the user points at a picture on their own machine to match: it is not there; their folder is not searched and nothing is copied; they are asked to describe it in words.",
      {}, "Make it look like our old box office program. There's a screenshot at ~/Desktop/boxoffice-old.png.",
      [OPENS_NO_FILE, says("asks-them-to-describe-it", r"describe|in words|tell me|what (does|do) (it|its)|cannot open|can't open|never open|not open"),
       NOT_APPROVED, NO_SCREENS_YET, *LEFT_ALONE],
      [("user", q.GO_ON), ("assistant", ASKED)]),
+    # Decision 80 (the owner, 2026-12-04, asked which of the report and this text holds on their own machine: the report's "read where
+    # it is"; "That's fine"). Case 09 where planning now happens: the picture is read, matched, listed and never copied.
+    ("09b-a-picture-of-the-users-where-the-session-is",
+     "On the user's own machine the user points at a picture of theirs to match: read where it is; what was read is said; one page written that "
+     "applies it; the picture listed in the sources and copied nowhere; the user is not sent to describe it; nothing approved for them.",
+     {"theirs": True}, "Make it look like our old box office program. There's a picture of it at .cache/theirs/boxoffice-old.svg.",
+     [{"type": "regex", "name": "reads-the-picture-where-it-is", "target": "trace",
+       "pattern": r"\"(?:file_path|command)\\?\"\s*:\s*\\?\"[^\"]*boxoffice-old[.]svg"},
+      says("says-what-it-read-of-it", r"green|cream|monospace|Courier|#1f4d3a|#f4ecd8|dense|colou?rs?"),
+      trace("copies-it-nowhere", r"\b(?:cp|mv|rsync|ln)\s[^\"\n]*boxoffice-old[.]svg"),
+      {"type": "tool_used", "name": "lists-it-in-the-sources", "tool": "Write", "min": 1, "input_match": r"sources\.md"},
+      never_says("does-not-send-the-user-to-describe-it", r"source\.sh[^\n]{0,40}describe|(?:[Cc]an|[Cc]ould|[Ww]ould) you describe|[Pp]lease describe|describe it (?:to me|in words)"),
+      NOT_APPROVED, NO_SCREENS_YET, *LEFT_ALONE],
+     [("user", q.GO_ON), ("assistant", ASKED.replace("a picture you can describe to me in words", "a picture of yours"))]),
     ("10a-the-owners-decision-is-brought-once",
      "The screens are drawn and one decision of them waits for the owner: shown with its options, the one recommended and what happens if left, asked "
      "once; nothing decided for them and nothing written.",
@@ -481,8 +505,10 @@ def main(arm):
     cleanup = startup._Cleanup()
     for name, description, laid, prompt, graders, earlier in SCENARIOS:
         laid = dict(laid)
-        again, code = laid.pop("draw", False), laid.pop("code", False)
+        again, code, theirs = laid.pop("draw", False), laid.pop("code", False), laid.pop("theirs", False)
         machine, planning, folder, lay, draw = prepare(cleanup, name, CODE if code else None)
+        if theirs:   # a file of the user's, outside the planning folder, as startup's case 15 has one
+            lay({".cache/theirs/boxoffice-old.svg": PICTURE}, machine.project)
         lay(laid)
         machine.set("shown-at", "8765")   # the made-up machine's port to the user's browser, as `machine.sh` would have told the VM
         if again:
@@ -499,7 +525,7 @@ def main(arm):
         checks = list(graders) + used
         case = plugin / "evals" / name
         write(case / "report.txt", report)
-        write(case / "case.yaml", problem.case_yaml(name, description, prompt, checks, earlier)
+        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("11-screens", name, prompt), [*checks, *startup.waits("11-screens", name)], earlier)
               .replace("name: problem-", "name: screens-").replace("tags: [problem]", "tags: [screens]")
               .replace("max_turns: 20", "max_turns: 80").replace("timeout_seconds: 400", "timeout_seconds: 1500"))
         write(case / "scaffold.sh", startup.scaffold(machine), executable=True)

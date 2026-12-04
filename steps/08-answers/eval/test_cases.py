@@ -65,7 +65,7 @@ class Cases(unittest.TestCase):
         return (self.evals / name / "report.txt").read_text(encoding="utf-8")
 
     def test_ten_cases_are_built_and_each_has_checks(self):
-        self.assertEqual(len(re.findall(r": \d+ checks", self.built)), 11)
+        self.assertEqual(len(re.findall(r": \d+ checks", self.built)), 12)
 
     def test_a_slice_grown_past_its_items_starts_with_both_things_sent_back_and_the_answers_still_next(self):
         for name in ("08-grown-past-the-slice", "09-the-user-cuts-the-slice-again"):

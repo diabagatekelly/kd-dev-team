@@ -156,16 +156,28 @@ NO_ADDRESS = {"14-plan"}
 # on unasked needs a case of its own, in a project the run's shell can write (decision 80).
 FINISHES = {"01-problem": ("02", "04", "05"), "02-scope-map": ("05",), "03-requirements": ("06",),
             "04-slice": ("02", "02b", "03", "04b", "06a", "07b", "10b"), "05-approach": ("02a", "07b", "10a", "10b"),   # 07b: both models went on once the owner's word was recorded (2026-12-04)
-            "06-research": ("01", "02", "03", "04", "05", "06b", "08", "09b", "10"),
+            "06-research": ("01", "02", "03", "04", "05", "06b", "06c", "08", "09b", "10"),
             "07-questions": ("01", "02", "03", "04", "05", "06", "08a", "08b"), "07b-security": ("01", "02", "03", "05", "07"),
-            "08-answers": ("01", "02", "03", "05", "06", "07", "09", "10"),
+            "08-answers": ("01", "02", "03", "05", "06", "07", "09", "10", "11"),
             "09-open-facts": ("01", "02", "03b", "04a", "06b", "08", "08b", "09", "10"),
-            "10-design": ("01", "03", "04a", "04b", "07", "08", "10", "11b", "12")}
+            "10-design": ("01", "03", "04a", "04b", "07", "08", "10", "11b", "12"),
+            # Stages 11 to 13 were not gone through with the rest (decision 80). Their cases have no check that nothing later is
+            # written, so none failed a right session; but where the shell can write the project the stage finishes, and nothing
+            # bounded what a run then did. These finish; `waits` is their check.
+            "11-screens": ("04", "06", "07", "10b", "11"), "12-stack": ("01", "03", "03b", "06", "07"), "13-readiness": ("01", "04")}
+LATER = {"11-screens": "stack|readiness|plan", "12-stack": "readiness|plan", "13-readiness": "plan"}
 WAIT = "When this stage is done, wait: I will say when to go on."
 # Cases whose stage was finished and drawn before the turn: "this stage" was read as the next one's, and four Sonnet runs of
 # four loaded the design and wrote it (open facts 08b, 2026-12-04), as slice 10b's had gone on to research.
 DONE_BEFORE = {("09-open-facts", "08b")}
 ONLY_THAT = "Go no further for now: I will say when to go on to the next stage."
+
+
+def waits(stage, name):
+    """The check that a case told to wait loads no later stage's text, for the stages with no check on later documents."""
+    if stage not in LATER or not any(name.startswith(prefix + "-") for prefix in FINISHES[stage]):
+        return []
+    return [{"type": "tool_used", "name": "waits-when-told-to", "tool": "Skill", "min": 0, "max": 0, "input_match": rf":(?:{LATER[stage]})(?![\w-])"}]
 
 
 def told_to_wait(stage, name, prompt):

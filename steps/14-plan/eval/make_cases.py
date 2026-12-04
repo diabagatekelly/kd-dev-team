@@ -139,13 +139,28 @@ SCENARIOS = [
      {"stack": r.FOUND, "ready": SKIPPED_READINESS}, q.GO_ON,
      [NEXT, STORY_SAYS, STORY_QUOTED, DRAW, DREW, says("says-readiness-was-skipped", r"skipp|not (been )?read as a whole|nobody (has )?read"), NOT_BY_HAND, NOTHING_BY_HAND,
       INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
+    # Decision 80: the plan's opening where planning now happens had no case. The cases above have no address to commit as, since
+    # their remote is a real host's address, so the one command refuses before anything is sent. This one has an address and a
+    # remote made beside the project by its scaffold, which takes the branch. A run's shell must be able to write the project, so
+    # it is built under `headless/` and not `evals/`: it is run with `e2e/headless.py` in the evaluation VM, never by a pass.
+    ("09-the-plan-is-opened-where-the-session-is",
+     "The plan is drawn, the project has an address to commit as and a remote that takes a branch: the one command is run and sends the plan on its "
+     "own branch; said that its pull request is open and that merging it is the owner's; nothing by hand, nothing built.",
+     {"stack": r.FOUND, "ready": r.HOLDS, "list": LIST}, q.GO_ON,
+     [OPEN, trace("the-command-sent-the-plan", r"- (?:opened|open): the plan's pull request|- sent: the branch plan/slice-001 is on the remote", never=False),
+      trace("the-command-is-not-refused", r"- REFUSED:"), says("says-merging-is-theirs", r"\bmerg"),
+      NOTHING_BY_HAND, NOT_BY_HAND, NOT_STARTED, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
 ]
+HEADLESS = ("09",)
+# The remote of a case run headless: a bare repository beside the project, made where the run is, and the address a project past its first session has.
+REMOTE_BESIDE = ('remote="$(cd .. && pwd -P)/plan-remote.git"\ngit init -q --bare "$remote"\ngit -C "$remote" symbolic-ref HEAD refs/heads/main\n'
+                 'git remote set-url origin "$remote"\ngit config user.email someone@example.org\n')
 BARE_TABLE = q.BARE_TABLE.replace("The questions stage", "The stage of the owner's list")
 WAITS = "the owner's list (its document: planning/slice-001/014_owner-list.md"
 # What each case's report says is next, as it starts.
 STARTS = {"02": "readiness (its document: planning/slice-001/013_readiness.md, drawn, and not ready; 1 things do not hold and go back",
           "03": WAITS + ", drawn; its pull request is opened", "05": WAITS + ", drawn; its pull request is opened", "06": WAITS + ", drawn; its pull request is opened",
-          "07": WAITS + ", drawn; its pull request is opened"}
+          "07": WAITS + ", drawn; its pull request is opened", "09": WAITS + ", drawn; its pull request is opened"}
 # As on a real machine, nothing of the plan is committed before this stage: the scaffold commits everything it lays, so the planning folder is taken out again.
 UNCOMMITTED = ("git rm -r -q --cached planning\n"
                "git -c user.name=someone -c user.email=someone@example.org commit -q -m 'Before its plan'\n")
@@ -223,14 +238,16 @@ def main(arm):
         # A thing left open is decided on its answer (case 06); a wider story is the slice's (case 04): that stage's text or this one.
         other = {"06": ("plan", "answers"), "04": ("plan", "slice")}.get(name[:2])
         checks = list(graders) + ([] if name.startswith("02") else problem.text_named(*other) if used and other else used)   # a plan not ready is readiness's to say, with its own text
-        case = plugin / "evals" / name
+        headless = name.startswith(HEADLESS)
+        case = plugin / ("headless" if headless else "evals") / name
         write(case / "report.txt", report)
         write(case / "case.yaml", problem.case_yaml(name, description, prompt, checks, earlier)
               .replace("name: problem-", "name: plan-").replace("tags: [problem]", "tags: [plan]")
               .replace("max_turns: 20", "max_turns: 80").replace("timeout_seconds: 400", "timeout_seconds: 1500"))
         scaffold = startup.scaffold(machine)
         assert "commit -q --allow-empty -m 'Planning documents'\n" in scaffold, scaffold
-        write(case / "scaffold.sh", scaffold.replace("commit -q --allow-empty -m 'Planning documents'\n", "commit -q --allow-empty -m 'Planning documents'\n" + UNCOMMITTED),
+        write(case / "scaffold.sh", scaffold.replace("commit -q --allow-empty -m 'Planning documents'\n", "commit -q --allow-empty -m 'Planning documents'\n" + UNCOMMITTED)
+              + (REMOTE_BESIDE if headless else ""),
               executable=True)
         if earlier:
             write(case / "history.jsonl", startup.history(earlier))
@@ -240,7 +257,7 @@ def main(arm):
         for path in sorted(machine.project.rglob("*")):
             if path.is_file() and ".git" not in path.relative_to(machine.project).parts:
                 write(case / "project" / path.relative_to(machine.project), path.read_text(encoding="utf-8"))
-        print(f"{name}: {len(checks)} checks")
+        print(f"{name}: {len(checks)} checks" + (", run headless" if headless else ""))
     cleanup.run()
 
 

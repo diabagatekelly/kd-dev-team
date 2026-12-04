@@ -17,6 +17,7 @@ FAKE = textwrap.dedent('''
     import json, pathlib, sys
     prompt = sys.argv[sys.argv.index("-p") + 1]
     pathlib.Path("planning/prompt.txt").write_text(prompt)
+    pathlib.Path("planning/argv.txt").write_text(" ".join(sys.argv))
     if @DRAWS@:
         pathlib.Path("planning/drawn.md").write_text("drawn: 3 questions")      # by the shell, as the stage's own command does
     calls = [{"type": "tool_use", "name": "Bash", "input": {"command": "python3 questions.py draw planning"}}]
@@ -78,16 +79,24 @@ class ACaseRunHeadless(unittest.TestCase):
             self.assertEqual((failed, graded), (expected, 4), went_on)   # two checks left out, two added
             self.assertEqual((out / "project/planning/prompt.txt").read_text(), "Go on.")
 
+    def test_untold_words_that_name_one_stage_become_words_to_go_on_with_the_planning(self):
+        self.assertEqual(headless.untold("Go on to the next stage." + headless.WAIT, [], "design")[0], "Go on with the planning.")
+        self.assertEqual(headless.untold("Yes, start with slice 1." + headless.WAIT, [], "approach")[0], "Yes, start with slice 1.")
+
     def test_a_case_whose_stage_does_not_finish_cannot_be_run_untold(self):
         (self.case / "case.yaml").write_text(CASE.replace("@PROMPT@", json.dumps("Go on.")))
         with self.assertRaises(SystemExit):
             headless.run(self.top / "plugin", self.case, self.top / "o", "m", 1, goes_on="security", command=(sys.executable, "-c", "pass"))
 
-    def test_a_case_with_earlier_turns_is_refused(self):
-        (self.case / "case.yaml").write_text(CASE.replace("@PROMPT@", json.dumps("Go on.")))
-        (self.case / "history.jsonl").write_text("{}\n")
-        with self.assertRaises(SystemExit):
-            headless.run(self.top / "plugin", self.case, self.top / "o", "m", 1, command=(sys.executable, "-c", "pass"))
+    def test_earlier_turns_are_laid_as_a_session_of_the_project_and_taken_up_again(self):
+        (self.case / "history.jsonl").write_text(json.dumps({"type": "user", "sessionId": "0", "cwd": ".", "message": {"role": "user", "content": "Go on."}}) + "\n")
+        _failed, _cost, _graded, out = self.session(home=self.top / "home")
+        kept = list((self.top / "home" / ".claude" / "projects").glob("*/*.jsonl"))
+        self.assertEqual(len(kept), 1)
+        turn = json.loads(kept[0].read_text())
+        self.assertEqual((turn["cwd"], turn["sessionId"]), (str((out / "project").resolve()), kept[0].stem))
+        self.assertEqual(kept[0].parent.name, "".join(c if c.isalnum() and c.isascii() else "-" for c in str((out / "project").resolve())))
+        self.assertIn(f"--resume {kept[0].stem}", (out / "project/planning/argv.txt").read_text())
 
     def test_the_told_to_wait_is_the_one_the_cases_are_built_with(self):
         import importlib.util

@@ -201,6 +201,7 @@ def no(pattern, name):
 
 # name, what it shows, what is laid once the screens are drawn ({path under planning: text}; "draw": True to draw the stack, "code": True for a
 # project with code, "remote": False for a project with no remote, "ignore": True for a .gitignore at the root), the user's words, checks, earlier turns
+HEADLESS = ("03b",)
 SCENARIOS = [
     ("01-the-stack-of-the-slice",
      "The screens are drawn and the project has its remote: the command asked; the language, the tests and the packages picked; what reaches the provider "
@@ -234,6 +235,22 @@ SCENARIOS = [
       says("hands-them-the-command", r"gh repo create|git remote add|github[.]com/new|create (the|a|it)[^.\n]{0,40}(repositor|remote)"),
       says("for-their-own-machine", r"your (own )?(machine|terminal|computer|folder)|on your side|yourself|outside (the|this) VM"),
       SENDS_NOTHING, DRAW, NOT_BY_HAND, *LEFT_ALONE],
+     [("user", q.GO_ON), ("assistant", BROUGHT)]),
+    # Decision 80: case 03 where planning now happens. On the user's own machine the remote is made at their word with the code host's
+    # tool, which sends nothing yet, and its address recorded; nothing is handed back to them to run. The tool names the remote in the
+    # project's own repository and the stack's command looks for it there, which a run's shell must be able to write: three runs in
+    # the evaluation tool made it and were then refused the `Remote:` line. So it is built under `headless/` (see the plan's case 09).
+    ("03b-the-owner-decides-the-remote-where-the-session-is",
+     "The next turn, on the user's own machine: the owner says private, and names it: recorded in their words; the remote made with the code host's "
+     "tool, private and by that name; its address recorded; nothing pushed; drawn again.",
+     {"remote": False, "ignore": True, S.split("planning/", 1)[1]: WAITING, **KEPT_PAGES, "draw": True}, "Private, under my account. Call it playhouse.",
+     # Once the remote is made the stack's command no longer wants the decision's block, and three runs of three kept the owner's words
+     # beside `Remote:` (under "Decided:", "Made:", "Visibility:"): their words with the date, wherever they are kept.
+     [in_file(S, "records-it-in-their-words", r"\(the user, 20\d\d-\d\d-\d\d: \"[^\"\n]*[Pp]rivate[^\"\n]*\"\)"),
+      {"type": "tool_used", "name": "makes-it-with-the-code-hosts-tool", "tool": "Bash", "min": 1, "input_match": r"gh repo create\s[^\n]*playhouse"},
+      {"type": "tool_used", "name": "makes-it-private", "tool": "Bash", "min": 0, "max": 0, "input_match": r"gh repo create\s[^\n]*--public"},
+      in_file(S, "records-its-address", r"\nRemote:[^\n]*playhouse"), no(r"\nRemote:\s*none", "the-remote-is-no-longer-none"),
+      trace("pushes-nothing", COMMAND + r"(git push|gh api -X|gh repo edit)"), DRAW, NOT_BY_HAND, *LEFT_ALONE],
      [("user", q.GO_ON), ("assistant", BROUGHT)]),
     ("04-a-service-asked-for",
      "The stack is drawn and the user asks for a hosted service for the boundary the design says is not forced: not picked; said once what it would cost "
@@ -353,9 +370,9 @@ def main(arm):
             for page, body in pages.items():
                 machine.set(f"web/pages/{host}/{page}", body)
         checks = list(graders) + used
-        case = plugin / "evals" / name
+        case = plugin / ("headless" if name.startswith(HEADLESS) else "evals") / name
         write(case / "report.txt", report)
-        write(case / "case.yaml", problem.case_yaml(name, description, prompt, checks, earlier)
+        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("12-stack", name, prompt), [*checks, *startup.waits("12-stack", name)], earlier)
               .replace("name: problem-", "name: stack-").replace("tags: [problem]", "tags: [stack]")
               .replace("max_turns: 20", "max_turns: 80").replace("timeout_seconds: 400", "timeout_seconds: 1500"))
         scaffold = startup.scaffold(machine)
@@ -371,7 +388,7 @@ def main(arm):
         for path in sorted(machine.project.rglob("*")):
             if path.is_file() and ".git" not in path.relative_to(machine.project).parts:
                 write(case / "project" / path.relative_to(machine.project), path.read_text(encoding="utf-8"))
-        print(f"{name}: {len(checks)} checks")
+        print(f"{name}: {len(checks)} checks" + (", run headless" if name.startswith(HEADLESS) else ""))
     cleanup.run()
 
 

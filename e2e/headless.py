@@ -14,7 +14,7 @@ examples do. Run it in the evaluation VM, never on a machine of the user's.
 
 Usage: python3 -I headless.py PLUGIN CASE OUT [--model M] [--max-cost USD] [--goes-on SKILL]
     PLUGIN   a stage's built plugin
-    CASE     the folder of one case under its evals/ (a case with earlier turns is refused)
+    CASE     the folder of one case under its evals/ or headless/ (earlier turns are given as a session to take up again)
     OUT      a new folder: the project is made in OUT/project, the record kept as OUT/record.jsonl
     --goes-on SKILL   the same case with the user's told-to-wait taken off: the stage finishes and
                       the session is to go on to the stage whose text is SKILL, unasked. The checks
@@ -24,8 +24,10 @@ Usage: python3 -I headless.py PLUGIN CASE OUT [--model M] [--max-cost USD] [--go
 import argparse
 import json
 import pathlib
+import re
 import subprocess
 import sys
+import uuid
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))   # `-I` leaves the script's folder off the path
 import regrade  # noqa: E402
@@ -49,7 +51,10 @@ def untold(prompt, checks, skill):
                "input_match": rf":{skill}(?![\w-])"}
     not_stuck = {"type": "regex", "name": "the-shell-could-write-the-project", "target": "trace", "match": "not_contains",
                  "pattern": "Read-only file system"}
-    return prompt[:-len(WAIT)], [*kept, went_on, not_stuck]
+    # "Go on to the next stage." names one stage, and sessions took it so: "I haven't started it, since you asked for one stage" (open facts 01,
+    # 2026-12-04). Untold, the user's words are to go on with the planning.
+    said = prompt[:-len(WAIT)]
+    return ("Go on with the planning." if said.strip() == "Go on to the next stage." else said), [*kept, went_on, not_stuck]
 
 
 def left_in(project):
@@ -65,10 +70,28 @@ def left_in(project):
     return files
 
 
-def run(plugin, case, out, model, max_cost, goes_on=None, command=("claude",)):
+def earlier(case, project, home):
+    """The case's earlier turns laid where the tool keeps a project's sessions, as a session of this project: its id, or None with none.
+
+    The tool keeps them under the user's home, in a folder named for the project's path, and takes one up again by its id.
+    """
+    history = case / "history.jsonl"
+    if not history.exists():
+        return None
+    session = str(uuid.uuid4())
+    turns = []
+    for line in history.read_text(encoding="utf-8").splitlines():
+        turn = json.loads(line)
+        turn["sessionId"], turn["cwd"] = session, str(project)
+        turns.append(json.dumps(turn))
+    kept = home / ".claude" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(project))
+    kept.mkdir(parents=True, exist_ok=True)
+    (kept / f"{session}.jsonl").write_text("\n".join(turns) + "\n", encoding="utf-8")
+    return session
+
+
+def run(plugin, case, out, model, max_cost, goes_on=None, command=("claude",), home=None):
     """Run the case; (the names of its failed checks, what it cost, how many checks were graded)."""
-    if (case / "history.jsonl").exists():
-        raise SystemExit(f"{case.name}: it has earlier turns, which a headless session is not given yet")
     name, checks = regrade.graders(case / "case.yaml")
     prompt = prompt_of(case)
     if goes_on:
@@ -78,8 +101,10 @@ def run(plugin, case, out, model, max_cost, goes_on=None, command=("claude",)):
     made = subprocess.run(["bash", str((case / "scaffold.sh").resolve())], cwd=project, capture_output=True, text=True)
     if made.returncode:
         raise SystemExit(f"the case's scaffold failed:\n{made.stdout[-1000:]}\n{made.stderr[-1000:]}")
+    session = earlier(case, project.resolve(), home or pathlib.Path.home())
     done = subprocess.run([*command, "-p", prompt, "--output-format", "stream-json", "--verbose", "--model", model,
-                           "--plugin-dir", str(plugin.resolve()), "--dangerously-skip-permissions", "--max-budget-usd", str(max_cost)],
+                           "--plugin-dir", str(plugin.resolve()), "--dangerously-skip-permissions", "--max-budget-usd", str(max_cost),
+                           *(["--resume", session] if session else [])],
                           cwd=project, capture_output=True, text=True, timeout=3000)
     record = done.stdout
     (out / "record.jsonl").write_text(record, encoding="utf-8")

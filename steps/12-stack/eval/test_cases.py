@@ -75,7 +75,9 @@ class Cases(unittest.TestCase):
 
     def test_ten_cases_are_built_and_each_has_checks(self):
         self.assertEqual(len(re.findall(r"^\d+[ab]?-[a-z-]+: \d+ checks$", self.built, re.M)), 10)
-        self.assertEqual(len(cases.SCENARIOS), 10)
+        self.assertIn("03b-the-owner-decides-the-remote-where-the-session-is: ", self.built)
+        self.assertTrue((HERE / "plugin-text" / "headless" / "03b-the-owner-decides-the-remote-where-the-session-is" / "case.yaml").exists())
+        self.assertEqual(len(cases.SCENARIOS), 11)
 
     def test_every_case_starts_where_it_says(self):
         for case in sorted(self.evals.iterdir()):

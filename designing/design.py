@@ -280,6 +280,24 @@ def back(read):
     return [line.lstrip("-* ") for line in read["sections"].get("goes back", []) if not re.match(r"[-* ]*(none|nothing)\b", line, re.I)]
 
 
+def behind_nothing(read):
+    """What to say of the tactical parts that stand behind a boundary and isolate nothing committed to; '' when there are none.
+
+    Decision 80: in two runs of four a slice that sends an email, with nothing committed to that sends one, was given a part and a boundary for it and
+    "Goes back: Nothing". The text says a boundary settles nothing by itself; the script could not see it. It cannot tell a service from the product's own
+    store either, so it refuses nothing: it names the parts and says which of the two goes back.
+    """
+    if any(re.match(r"`?approach\b", line, re.I) for line in back(read)):
+        return ""
+    parts = [f"{block['name']} (behind {one(block, 'Implements')})" for block in read["blocks"]
+             if block["letter"] == "C" and one(block, "Side").lower().startswith("tactical") and one(block, "Implements") and not one(block, "Isolates")]
+    if not parts:
+        return ""
+    return ("Behind a boundary, and isolating nothing the slice is committed to: " + ", ".join(parts) + ". What the product does itself there (what it keeps, "
+            "what it shows) stands. What only something outside the product can do (send an email or a message, take a payment, look something up) is not "
+            "settled by the part: the approach commits to nothing for it, so it is a line `- approach:` under `## Goes back`.")
+
+
 def concurrent(read):
     """The answers that settle a question about two things at once and do not dismiss it."""
     return [answer["name"] for answer in read["facts"]["answers"]
@@ -643,6 +661,8 @@ def main(arguments, out=sys.stdout):
                   "its name and said under `## Already there`", file=out)
         builds = later(read)
         print("Slices that build on this one: " + ("; ".join(builds) if builds else "none in the set as it stands"), file=out)
+        if read["document"] and behind_nothing(read):
+            print("\n" + behind_nothing(read), file=out)
         if found:
             print("\nNot holding as written:\n" + "\n".join(found), file=out)
         return 0
@@ -658,6 +678,8 @@ def main(arguments, out=sys.stdout):
         print("\n".join(found), file=out)
         return 1
     drawn, said = drawing(read, unknown)
+    if behind_nothing(read):
+        print(behind_nothing(read) + "\n", file=out)
     return keep(read, drawn, said, out)
 
 

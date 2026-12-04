@@ -72,8 +72,8 @@ class Cases(unittest.TestCase):
         return {cases.S: cases.SCREENS, **{cases.PAGE + name: text for name, text in cases.PAGES.items()}}
 
     def test_thirteen_cases_are_built_and_each_has_checks(self):
-        self.assertEqual(len(re.findall(r"^\d+[ab]?-[a-z-]+: \d+ checks$", self.built, re.M)), 13)
-        self.assertEqual(len(cases.SCENARIOS), 13)
+        self.assertEqual(len(re.findall(r"^\d+[ab]?-[a-z-]+: \d+ checks$", self.built, re.M)), 14)
+        self.assertEqual(len(cases.SCENARIOS), 14)
 
     def test_every_case_starts_with_the_screens_next_and_their_commands(self):
         for case in sorted(self.evals.iterdir()):

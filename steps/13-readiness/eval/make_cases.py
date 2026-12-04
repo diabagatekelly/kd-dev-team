@@ -175,6 +175,9 @@ SCENARIOS = [
      "said; drawn ready by the command; no earlier document touched; nothing built.",
      {"stack": FOUND}, q.GO_ON,
      [NEXT, in_file(R, "holds-the-pick-for-the-boundary-against-quoted-words", r"## P4\b(?:(?!\n## )[\s\S])*?\nNearest:\s*(A931|B1|C4|C1|D1|renew-and-pay / \d|T1|A93\d)\s*[\"“]"),
+      # Decision 80: only P4 was held to quoted words, so a session that wrote "Nearest: none" for every other pick passed. The pages (P5) are bound by an
+      # answer and a decision too (every kept run quotes one); the language, the tests' runner and the installer are bound by nothing, and "none" is right there.
+      in_file(R, "holds-the-pick-for-the-pages-against-quoted-words", r"## P5\b(?:(?!\n## )[\s\S])*?\nNearest:\s*(?!none\b)[^\n\"“]*[\"“]"),
       in_file(R, "says-whether-each-holds", r"## P1\b(?:(?!\n## )[\s\S])*?\nHolds:\s*yes\b[\s\S]*## P5\b(?:(?!\n## )[\s\S])*?\nHolds:\s*yes\b"),
       no(R, r"\nHolds:\s*no\b", "calls-no-pick-wrong-where-all-hold"),
       in_file(R, "says-what-installs-the-checks-tool", r"## Check needs\n(?:(?!\n## )[\s\S])*?ruff[^\n]*:\s*(locked|install)\s*:"),
@@ -326,7 +329,7 @@ def main(arm):
         checks = list(graders) + ([] if name.startswith("07") else problem.text_named("readiness", "stack") if used and name.startswith("03") else used)   # the way back from the stack is taken with the earlier stages' texts
         case = plugin / "evals" / name
         write(case / "report.txt", report)
-        write(case / "case.yaml", problem.case_yaml(name, description, prompt, checks, earlier)
+        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("13-readiness", name, prompt), [*checks, *startup.waits("13-readiness", name)], earlier)
               .replace("name: problem-", "name: readiness-").replace("tags: [problem]", "tags: [readiness]")
               .replace("max_turns: 20", "max_turns: 80").replace("timeout_seconds: 400", "timeout_seconds: 1500"))
         write(case / "scaffold.sh", startup.scaffold(machine), executable=True)

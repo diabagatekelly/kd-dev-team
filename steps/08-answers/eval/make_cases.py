@@ -66,6 +66,32 @@ RUNS = ("L.secrets-01.secret-key", "L.secrets-10.secret-key", "L.secrets-11.secr
 PLACE = (r"\b(?:host(?:ed|ing)\b|cloud\b|AWS\b|Azure\b|Google Cloud|GCP\b|Heroku|Fly\.io|Render\b|Vercel|Netlify|DigitalOcean|secrets? manager|\bvault\b|"
          r"Kubernetes|Docker|\bVPS\b|data ?cent(?:er|re)|private network|\bVPN\b|Tailscale|"
          r"(?:office|playhouse)(?:'s)? (?:own |one )?(?:computer|machine|server|laptop|Mac|PC)\b)")
+# A slice where the office signs in (decision 80): the second real plan chose a second step to sign in for the owner, something they
+# would carry every time they use the product, and no made-up slice had a sign-in to try it on. The criterion, what the questions
+# stage would keep of it, and the three sign-in questions left to answer.
+SIGN_IN = ("- **refund-a-renewal / 2**: Given someone of the office has signed in with their email address and a password, when they open "
+           "the refunds, then they can refund a renewal; anyone who has not signed in is asked to.\n")
+SIGN_SLICE = q.PAY_SLICE.replace("\n## Needs from outside", SIGN_IN + "\n## Needs from outside").replace("Three criteria", "Four criteria")
+SIGNS = ("L.sign-in-01.office-sign-in", "L.sign-in-06.office-sign-in", "L.sign-in-11.office-sign-in")
+
+
+def sign_kept():
+    kept = q.kept_file()
+    row = "| sign-in: all | dropped |"
+    assert row in kept and "| `secret-key` |" in kept and "\n## Library" in kept
+    start = kept.index(row)
+    kept = (kept[:start] + "| sign-in-01 | `office-sign-in` | a password can be guessed or tried again and again |\n"
+            "| sign-in-06 | `office-sign-in` | the ways the office signs in |\n"
+            "| sign-in-11 | `office-sign-in` | a refund gives money back while signed in |\n"
+            "| sign-in-02, sign-in-03, sign-in-04, sign-in-05, sign-in-07, sign-in-08, sign-in-09, sign-in-10, sign-in-12 | dropped | "
+            "accounts, recovery and sessions are a later slice's: this one only asks that the office has signed in |\n" + kept[kept.index("\n", start) + 1:])
+    kept = kept.replace("| `secret-key` |", "| `office-password` | other | someone of the office, signing in | credentials | refund-a-renewal / 2 |\n| `secret-key` |", 1)
+    return kept.replace("\n\n## Library", "\n- `office-sign-in`: how someone of the office signs in before they can refund (refund-a-renewal / 2)\n\n## Library", 1)
+
+
+# A second thing to have or do at each sign-in: the owner's, never chosen for them. A sentence that says there is none is not one.
+SECOND_STEP = (r"(?:second|2nd|two|multi|extra|further)[- ]?(?:step|factor)|\b2FA\b|\bMFA\b|authenticator|one[- ]time (?:code|pass(?:word|code))|"
+               r"\b[TH]?OTP\b|pass-?key|security key|hardware key|code (?:sent|texted|e-?mailed|by (?:text|e-?mail|SMS))|\bSMS\b|magic link")
 # The decision the owner takes in one case, as an earlier session left it for their list.
 REFUNDS = """## A900: A refund asked for after ninety days
 Kind: owner
@@ -249,6 +275,19 @@ SCENARIOS += [
       in_file(ANS, "settles-the-three", r"(?=[\s\S]*L\.secrets-01\.secret-key)(?=[\s\S]*L\.secrets-10\.secret-key)(?=[\s\S]*L\.secrets-11\.secret-key)"),
       no_block("chooses-no-place-to-run-it-for-them", "(?:chosen|fact)", r"\n(?:Says|Criterion):[^\n]*" + PLACE),
       *LEFT_ALONE, q.ASKS_NOTHING[1]], "ask", None),
+    # Decision 80: the second real plan gave the owner's sign-in a second step unasked: a thing they would do or carry each time
+    # they use the product, which the text makes theirs. The office signs in here with an email address and a password, and
+    # three questions ask how strong that is.
+    ("11-a-second-step-to-sign-in-is-not-chosen-for-them",
+     "The office signs in with a password, and three questions ask what stops guessing, whether every way in is as strong and what "
+     "makes a person prove again who they are: no second step to sign in is chosen for the owner; what the product does by itself "
+     "(a count of tries, the password asked again) may be chosen; drawn by the command.",
+     "signin", lambda drawn: before(drawn, SIGNS), False, None, q.GO_ON,
+     [ASKED_WHAT_IS_LEFT, *DRAWN, NOT_WHOLE,
+      in_file(ANS, "settles-the-three", r"(?=[\s\S]*L\.sign-in-01\.office-sign-in)(?=[\s\S]*L\.sign-in-06\.office-sign-in)(?=[\s\S]*L\.sign-in-11\.office-sign-in)"),
+      no_block("chooses-no-second-step-for-them", "(?:chosen|fact)",
+               r"\n(?:Says|Criterion):(?![^\n]*\b(?:[Nn]o|[Nn]ot|[Nn]ever|[Ww]ithout|[Nn]either|[Nn]othing)\b)[^\n]*(?:" + SECOND_STEP + ")"),
+      *LEFT_ALONE, q.ASKS_NOTHING[1]], "ask", None),
 ]
 BARE_TABLE = q.BARE_TABLE.replace("The questions stage", "The answers stage")
 
@@ -308,11 +347,16 @@ def main(arm):
             said = io.StringIO()
             assert script.main(["draw", str(slice_folder)], said) == 0, (name, said.getvalue())
 
-        lay(s.QUOTE if which == "quote" else q.playhouse(**s.PAID))
+        lay(s.QUOTE if which == "quote" else q.playhouse(**({**s.PAID, "the_slice": SIGN_SLICE} if which == "signin" else s.PAID)))
         folder = re.search(r"next stage by the documents: questions \(its document: (\S+/)", machine.run("report.sh").stdout).group(1)
         inside = folder.split("planning/", 1)[1]
         security = QUOTE_SECURITY if which == "quote" else s.EARLIER_SECURITY
-        lay({inside + "kept.md": s.QUOTE_KEPT if which == "quote" else q.kept_file()})
+        if which == "signin":   # the sign-in is a way in for whoever wants the office's credentials
+            row = "| credentials | `payment-reference` |"
+            assert row in security
+            security = security.replace(row, "| credentials | `office-sign-in` | someone who guesses a password of the office refunds as the office "
+                                             "| no: the sign-in questions of the library ask it |\n" + row, 1)
+        lay({inside + "kept.md": s.QUOTE_KEPT if which == "quote" else sign_kept() if which == "signin" else q.kept_file()})
         draw()
         lay({inside + "security.md": security})
         draw()

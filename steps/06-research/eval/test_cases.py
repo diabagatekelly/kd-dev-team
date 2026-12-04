@@ -29,12 +29,12 @@ class Fixtures(unittest.TestCase):
         return (self.case(start) / "report.txt").read_text(encoding="utf-8")
 
     def test_every_arm_builds_its_cases(self):
-        self.assertEqual(len(self.built), 12)
+        self.assertEqual(len(self.built), 13)
         arms = ["bare"] + (["kad"] if any(path.exists() for path in cases.KAD) else [])
         for arm in arms:
             with self.subTest(arm), contextlib.redirect_stdout(io.StringIO()) as out:
                 cases.main(arm)
-            self.assertEqual(len(out.getvalue().splitlines()), 2 if arm == "kad" else 12)
+            self.assertEqual(len(out.getvalue().splitlines()), 2 if arm == "kad" else 13)
 
     def test_only_the_text_arm_carries_the_stage_text_and_the_bare_arm_is_told_to_do_the_stage(self):
         with contextlib.redirect_stdout(io.StringIO()):
