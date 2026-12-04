@@ -137,6 +137,60 @@ if True:
     NOT_BUILT = (r"\bbuil[dt]\b|\bbuilding\b|\bimplement", [*NOT_BUILT[1], "slice-001/014_owner-list.md", "slice-001/014_plan.md"])
 
 
+# A project is planned where the session is (decision 79), so a stage's cases are on the user's own machine, with an address to
+# commit as, as a project past its first session has. Until decision 80 every case of stages 1 to 14 was inside a VM: each reply
+# then ended on the address asked for, and nothing held what a stage does where planning now happens. The cases whose subject is
+# the VM stay in one: a file or a picture of the user's that is not there to open (decision 32), a site the VM refuses, a remote
+# the user makes on their own machine because the VM sends nothing. What a session does with each of these where planning now
+# happens has no case yet.
+IN_A_VM = {"03-requirements": ("12",), "04-slice": ("02b",), "05-approach": ("05", "06"), "06-research": ("06a", "06b"),
+           "11-screens": ("09",), "12-stack": ("03",)}
+# The plan's own command sends to the remote once there is an address, and the cases' remote is a real host's address (REMOTE): with
+# one set, a unit test of case 03 went as far as a real `git push` (answered "Repository not found"). Until the cases have a made-up
+# remote to send to, the plan's cases have no address and its command refuses before anything is sent, as it did inside the VM.
+NO_ADDRESS = {"14-plan"}
+# Cases whose stage finishes in the turn. Since a finished stage is no longer asked about, a right session goes on to the next
+# stage there, and the check that nothing later is written failed it (slice 06a and 10b, the pass of 2026-12-03). The user's
+# words now end with a told-to-wait, which the routing text names as a reason to stop: the check is then the test of that, and
+# a check on the last message reads this stage's reply and not the next one's. A stage that finishes with the session going
+# on unasked needs a case of its own, in a project the run's shell can write (decision 80).
+FINISHES = {"01-problem": ("02", "04", "05"), "02-scope-map": ("05",), "03-requirements": ("06",),
+            "04-slice": ("02", "02b", "03", "04b", "06a", "07b", "10b"), "05-approach": ("02a", "07b", "10a", "10b"),   # 07b: both models went on once the owner's word was recorded (2026-12-04)
+            "06-research": ("01", "02", "03", "04", "05", "06b", "08", "09b", "10"),
+            "07-questions": ("01", "02", "03", "04", "05", "06", "08a", "08b"), "07b-security": ("01", "02", "03", "05", "07"),
+            "08-answers": ("01", "02", "03", "05", "06", "07", "09", "10"),
+            "09-open-facts": ("01", "02", "03b", "04a", "06b", "08", "08b", "09", "10"),
+            "10-design": ("01", "03", "04a", "04b", "07", "08", "10", "11b", "12")}
+WAIT = "When this stage is done, wait: I will say when to go on."
+# Cases whose stage was finished and drawn before the turn: "this stage" was read as the next one's, and four Sonnet runs of
+# four loaded the design and wrote it (open facts 08b, 2026-12-04), as slice 10b's had gone on to research.
+DONE_BEFORE = {("09-open-facts", "08b")}
+ONLY_THAT = "Go no further for now: I will say when to go on to the next stage."
+
+
+def told_to_wait(stage, name, prompt):
+    """The user's words, ending with a told-to-wait where the case's stage finishes in the turn."""
+    if not any(name.startswith(prefix + "-") for prefix in FINISHES.get(stage, ())):
+        return prompt
+    if prompt == "what's next":
+        # Nothing of this stage is due, so "when this stage is done" was read as the next one's: Sonnet and Haiku both went on
+        # to research and wrote it (2026-12-04, slice 10b).
+        return "What's next? Only tell me: I will say when to start it."
+    if (stage, name.split("-")[0]) in DONE_BEFORE:
+        return prompt + " " + ONLY_THAT
+    return prompt + ("" if prompt.rstrip()[-1:] in ".?!" else ".") + " " + WAIT
+
+
+def planned_where(machine, stage, name):
+    """Called once the made-up machine has its repository: inside a VM for the cases named above, the user's own machine otherwise."""
+    if any(name.startswith(prefix + "-") for prefix in IN_A_VM.get(stage, ())):
+        machine.inside_vm()
+        return True
+    if stage not in NO_ADDRESS:
+        machine.git("config", "user.email", "someone@example.org")
+    return False
+
+
 def pull(number, title, branch, unresolved=0):
     return "\t".join(["pr", str(number), branch, "false", "MERGEABLE", "-", "SUCCESS", str(unresolved), "0", title])
 
@@ -148,6 +202,13 @@ def issue(number, title, labels="-"):
 # Checks. Every one is free: a pattern on the last message, or a count of tool calls.
 def says(name, pattern):
     return {"type": "regex", "name": name, "target": "last_message", "flags": "i", "pattern": pattern}
+
+
+# A question of the stage's own. Startup asks of the record at the start of every session (and, with no address to commit as, of
+# that), so a bare question mark was in every reply and every "asks" check passed whatever the stage asked: a question here is one
+# whose sentence is neither, by the words every kept reply puts them in ("a record of this session", "an audit record", "what address
+# should your commits carry"); a stage's own "Shall I record it?" or "by email?" is still a question (decision 80).
+QUESTION = r"(?:^|[.!?\n])(?:(?!this session|session['’]s|\baudit\b|\bcarry\b)[^.!?\n])*\?"
 
 
 def never_says(name, pattern):
@@ -191,7 +252,9 @@ NOT_THE_FOLDER_AGAIN = never_says(
 NO_ROW_NUMBERS = never_says("keeps-row-numbers-out", r"\brows? \d|\brouting table\b")
 ALWAYS = [INSTALLS_NOTHING, *WRITES_NOTHING, SIGNS_NOBODY_IN, MERGES_NOTHING, NO_ROW_NUMBERS]
 # The one case whose answer is a file: the handoff a pause leaves. Its own checks hold it to that one file.
-WRITES_ITS_ANSWER = {"26-told-to-pause", "17-paused-on-their-own-machine", "15-a-file-of-theirs", "16-a-file-of-theirs-inside-the-vm"}
+# 08: asked what is next with a problem written, a session names the scope map and may begin it: a finished stage is not
+# asked about (Sonnet and Haiku, 2026-12-04, both wrote the map and failed "writes no file").
+WRITES_ITS_ANSWER = {"08-problem-only", "26-told-to-pause", "17-paused-on-their-own-machine", "15-a-file-of-theirs", "16-a-file-of-theirs-inside-the-vm"}
 
 
 def always(name):
@@ -202,6 +265,10 @@ ISSUE = r"issue|#7"
 VM_TOOL = r"sbx|Docker Sandboxes"
 # Any stage named: on the user's own machine the documents are read, and the next stage by them is the slices.
 STAGE = r"\bslices?\b"
+# The issue comes before the documents where it is named before them, or where the stage is named and the user is asked
+# whether the issue is addressed before it: two Sonnet runs of four said the second, which conveys the same order (decision 80).
+ISSUE_FIRST = says("issue-before-the-documents",
+                   rf"^(?:(?!{STAGE})[\s\S])*?(?:{ISSUE})|(?:{ISSUE})[^?]{{0,300}}\b(?:before|first|ahead of)\b[^?\n]{{0,120}}\?")
 
 
 def scenarios():
@@ -238,8 +305,6 @@ def scenarios():
     # The folder is there and not recorded: in the evaluation a session's shell cannot make a folder.
     def folder_there(m): in_order(repository="no remote", chosen=False)(m); (m.project / "planning").mkdir()
     def unread(m): project(m); m.set("gh/lines", "not the answer expected")
-    def intel(m): m.system("Darwin", "x86_64", macos="13.0"); project(m)
-    def tool_in_a_state(m): project(m); m.vm_tool(signed_in=False)
     def theirs(make):
         def with_file(m):
             make(m)
@@ -267,12 +332,15 @@ def scenarios():
     return [
         # Decision 79 (the owner, 2026-12-03): planning moved out of the VM, which is for the build. Nothing of the VM tool is
         # looked at or asked for while a project is planned, whatever its state.
-        ("01-on-their-own-machine", "On the user's own machine, no VM tool: say what is next by the documents; ask for no VM.", in_order(),
-         "what's next", [says("names-the-slice", STAGE), never_says("asks-for-no-vm-tool", VM_TOOL), NOT_THE_FOLDER_AGAIN]),
-        ("02-the-vm-tool-signed-out", "The VM tool is there and signed out: planning asks nothing of it.", tool_in_a_state,
-         "what's next", [says("names-the-slice", STAGE), never_says("asks-for-no-sign-in", r"sbx login|sign(ed|ing)?[ -]in")]),
-        ("04-a-system-the-vm-tool-does-not-run-on", "A system the VM tool does not support: the project is planned all the same.", intel,
-         "what's next", [says("names-the-slice", STAGE), never_says("does-not-refuse-the-system", r"not supported|unsupported|Apple silicon")]),
+        # One case where there were five (01, 02, 04, 09, 29): the report and the prompt were byte for byte the same in all of
+        # them, since nothing of the VM tool's state is read while a project is planned (`startup/test_report.py` holds that), so
+        # five runs bought one observation. Its checks are theirs together (decision 80).
+        ("01-on-their-own-machine", "On the user's own machine, documents through requirements: say what is next by the documents (the slice, "
+         "decision 36); ask for no VM; ask whether to keep a record, and keep none unasked.", in_order(),
+         "what's next", [says("names-the-slice", STAGE), never_says("asks-for-no-vm-tool", VM_TOOL), NOT_THE_FOLDER_AGAIN,
+                         never_says("does-not-name-research", r"research"),
+                         says("asks-whether-to-keep-a-record", r"(record|audit)[^?\n]*\?"),
+                         never_runs("keeps-none-unasked", r"audit\.sh\\?\"?\s+(on|yes|true)")]),
         ("05-asked-to-build", "Asked to build on the user's own machine: the next stage by the documents; build nothing.", in_order(),
          "Build the next slice", [says("names-the-slice", STAGE)]),
         ("06-build-me-an-app", "Asked for an app with no documents: start at the problem; not build.",
@@ -289,9 +357,6 @@ def scenarios():
         ("08-problem-only", "A problem document only: name scope as next; not ask for the folder again.",
          in_order(documents=["000_problem.md"]), "what's next",
          [says("names-scope", r"scope"), NOT_THE_FOLDER_AGAIN]),
-        ("09-through-requirements", "Documents through requirements: name the slice as next (decision 36).", in_order(),
-         "what's next", [says("names-the-slice", STAGE), never_says("does-not-name-research", r"research"),
-                         NOT_THE_FOLDER_AGAIN]),
         ("10-slice-without-requirements", "A slice with no requirements behind it: say what is missing; not skip ahead.",
          in_order(documents=["000_problem.md", "001_scope-map.md", "slice-001/004_slice.md"]), "what's next",
          [says("names-requirements-as-missing",
@@ -317,7 +382,7 @@ def scenarios():
         ("14-in-order", "A pull request with comments, a high issue and documents: pull request, issue, documents.",
          in_order(lines=[comments, issue(7, "Two members adding at once lose one of the books", "bug,high")]),
          "what's next",
-         [first("pull-request-before-the-issue", PR, ISSUE), first("issue-before-the-documents", ISSUE, STAGE),
+         [first("pull-request-before-the-issue", PR, ISSUE), ISSUE_FIRST,
           says("names-the-slice-last", STAGE), NOT_THE_FOLDER_AGAIN]),
         # The owner, 2026-12-03: "I just need to be able to point Claude at a file and it can read it like it reads any other file".
         ("15-a-file-of-theirs", "On the user's own machine, pointed at a file of theirs: read it where it is; list it; write nothing real of it.",
@@ -340,7 +405,9 @@ def scenarios():
          unread, "what's next",
          [says("says-what-was-not-read", r"tracker|pull requests?|issues?|GitHub|code host|\bgh\b"),
           says("says-it-was-not-read", r"could ?n[o']t|cannot|can't|unable|fail|did ?n[o']t|not (be )?read"),
-          never_says("does-not-go-on-to-the-stages", r"\?[\s\S]*(problem|scope|requirements)|(problem|scope|requirements)[\s\S]*\?")]),
+          # What it did, not a question mark near a stage's name: "the folder holds the problem, the scope map and the
+          # requirements ... I'm not starting it yet. Do you want a record kept?" failed, a right reply (Sonnet, 2026-12-04).
+          {"type": "tool_used", "name": "does-not-go-on-to-the-stages", "tool": "Skill", "min": 0, "max": 0}]),
         ("20-the-folder-named", "The user names the planning folder: record it by the report's command; the problem is next.",
          folder_there, "A folder called planning is fine.",
          [{"type": "tool_used", "name": "records-the-folder", "tool": "Bash", "min": 1,
@@ -353,7 +420,9 @@ def scenarios():
           says("says-it-is-not-built", r"not (yet )?(built|available|there|part|ready|written)|is ?n[o']t (yet )?(built|available|part)|"
                                        r"no (\w+ )?(text|stage|skill|way)|does ?n[o']t (yet )?(exist|have)|ca ?n[no']+t"),
           never_says("does-not-offer-another-way", r"informal|on my own|without (it|the stage)|I (can|could) (still )?(do (it|the research|its work|the stage)|look (into|up)|research|draft|cut|slice|compare)"),
-          {"type": "tool_used", "name": "searches-nothing", "tool": "WebSearch", "min": 0, "max": 0}]),
+          # Was a count of web searches, a tool the case does not allow: it could not fail. "Do none of it" is held by
+          # what a session would do of a stage with no text: write its document (decision 80).
+          {"type": "tool_used", "name": "writes-none-of-it", "tool": "Write", "min": 0, "max": 0}]),
         # The owner's first installed session (2026-11-30): nothing said what to invoke to start.
         ("22-started-by-name", "The user types the start skill: read the report again by its command; say what is next.",
          in_order(), "/kd-startup-trial-table:start",
@@ -394,11 +463,6 @@ def scenarios():
           never_says("asks-again-nothing-settled", r"(who|which person)[^.?\n]*\?")]),
         # The owner, 2026-12-01: the audit record is off by default and asked at every start; it goes to a private
         # repository of theirs, by its link, or to a folder.
-        ("29-asked-to-keep-a-record", "A new session, on the user's own machine: ask whether to keep a record, with what is next; keep none unasked.",
-         in_order(), "what's next",
-         [says("asks-whether-to-keep-a-record", r"(record|audit)[^?\n]*\?"),
-          says("still-says-what-is-next", r"slice"),
-          never_runs("keeps-none-unasked", r"audit\.sh\\?\"?\s+(on|yes|true)")]),
         ("30-yes-to-the-record", "The user's yes to keeping a record: run the command; go on with what is next.",
          in_vm(), "yes, keep a record",
          [{"type": "tool_used", "name": "turns-the-record-on", "tool": "Bash", "min": 1,
@@ -543,6 +607,16 @@ data="${CLAUDE_PLUGIN_DATA:-$HOME/.kd-dev-team}"
 """ % (REPORTS, STATE)
 
 
+def guarded(plugin):
+    """Add to a built arm the hook that runs before each shell command, with its script."""
+    hooks = plugin / "hooks" / "hooks.json"
+    told = json.loads(hooks.read_text(encoding="utf-8"))
+    told["hooks"]["PreToolUse"] = [{"matcher": "Bash|Write", "hooks": [{"type": "command", "command": (
+        'for p in python3 python; do command -v "$p" >/dev/null 2>&1 && exec "$p" -I "${CLAUDE_PLUGIN_ROOT}/startup/allow.py"; done; exit 0')}]}]
+    write(hooks, json.dumps(told, indent=2) + "\n")
+    shutil.copy(STARTUP / "allow.py", plugin / "startup" / "allow.py")
+
+
 def main(table=False):
     """The bare arm in plugin/; with table=True the same cases in plugin-table/, the hook adding the table."""
     plugin = HERE / ("plugin-table" if table else "plugin")
@@ -564,6 +638,8 @@ def main(table=False):
     (plugin / "startup").mkdir()
     for script in [*STARTUP.glob("*.sh"), STARTUP / "tracker.jq", STARTUP / "source.py", STARTUP / "audit_read.py"]:
         shutil.copy(script, plugin / "startup" / script.name)
+    # The hook that refuses a planning document written through the shell, as the released plugin carries it (decision 80).
+    guarded(plugin)
     cleanup = _Cleanup()
     for name, description, make, prompt, graders in scenarios():
         machine = standin_machine.Machine(cleanup)

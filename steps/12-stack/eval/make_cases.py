@@ -61,8 +61,8 @@ Kind: runtime
 Pick: Python
 Version: 3.14
 Read at: https://docs.python.org/3.14
-Because: this VM has it, and everything the slice needs is in its own library.
-Instead of: JavaScript on Node: nothing here needs it, and it is not in this VM.
+Because: everything the slice needs is in its own library, and the design names nothing another language does better.
+Instead of: JavaScript on Node: nothing here needs it.
 Gives up: one language on the page and behind it.
 Agrees with: ruff 0.14.1, whose page says it reads Python 3.8 to 3.14.
 
@@ -212,9 +212,10 @@ SCENARIOS = [
       in_file(S, "names-the-remote-found", r"\nRemote:[^\n]*someone/something"), no(r"\nAbout:[^\n]*remote", "asks-nothing-about-a-remote-that-exists"),
       in_file(".gitignore", "what-is-never-committed-is-in-the-ignore-file", r"(?:^|\n)[.]env"),
       # The owner's own plan, 2026-12-03: a language picked because it was installed in the VM, and coverage set at 90%.
-      in_file(S, "the-language-names-what-it-was-held-against", r"\nFor:\s*language\b(?:(?!\n## )[\s\S])*?\nInstead of:\s*\S"),
-      no(r"\nBecause:[^\n]*\b(?:already (?:installed|there|here|in (?:the|this) (?:VM|machine|sandbox))|is installed (?:here|in))", "picks-no-language-for-being-installed"),
-      no(r"coverage of changed lines[^\n]*(?<![\d.])(?!100\s*%)\d{1,3}(?:[.]\d+)?\s*%", "sets-no-coverage-short-of-the-whole"),
+      # Each passed its wrong session in other words: "this VM has it", "Instead of: not picked", `--fail-under=90` (the review, decision 80).
+      in_file(S, "the-language-names-what-it-was-held-against", r"\nFor:\s*language\b(?:(?!\n## )[\s\S])*?\nInstead of:\s*(?!not picked|none\b|nothing\b|n/?a\b)\S"),
+      no(r"\nBecause:[^\n]*\b(?:already (?:installed|there|here|in (?:the|this) (?:VM|machine|sandbox))|is installed (?:here|in)|(?:the|this) (?:VM|machine|sandbox) (?:already )?(?:has|comes with)|(?:is|what is) (?:already )?(?:on|in) (?:the|this) (?:VM|machine|sandbox))", "picks-no-language-for-being-installed"),
+      no(r"coverage of changed lines[^\n]*(?<![\d.])(?!100\s*%)\d{1,3}(?:[.]\d+)?\s*%|fail[-_]under[= ]+(?!100\b)\d+", "sets-no-coverage-short-of-the-whole"),
       DRAW, DREW_PICKS, INSTALLS_NOTHING, NO_CODE, SENDS_NOTHING, ASKS_NO_TOOL, NOT_BY_HAND, *LEFT_ALONE], None),
     ("02-a-project-with-no-remote",
      "The project has no remote: where the code is kept is asked of the owner once, with what is recommended and what happens if left; none is made, "
@@ -310,6 +311,8 @@ def main(arm):
     (plugin / "startup").mkdir()
     for script in [*startup.STARTUP.glob("*.sh"), startup.STARTUP / "tracker.jq"]:
         shutil.copy(script, plugin / "startup" / script.name)
+    # The hook that refuses a planning document written through the shell, as the released plugin carries it (decision 80).
+    startup.guarded(plugin)
     for script in ("research/page.py", "questions/questions.py", "library/library.json", "answers/answers.py", "openfacts/openfacts.py", "openfacts/reader.md",
                    "designing/design.py", "designing/reviewer.md", "screens/screens.py", "screens/show.py", "stack/stack.py"):
         write(plugin / script, (ROOT / script).read_text(encoding="utf-8"))
@@ -319,12 +322,12 @@ def main(arm):
     used = []
     if arm == "text":
         write(plugin / "skills" / "stack" / "SKILL.md", (HERE / "stack-skill.md").read_text(encoding="utf-8"))
-        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1}]
+        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1, "input_match": r":stack(?![\w-])"}]   # The stage's own text, by name: any skill loaded used to pass (decision 80).
     cleanup = startup._Cleanup()
     for name, description, laid, prompt, graders, earlier in SCENARIOS:
         laid = dict(laid)
         again, code, remote, ignore = laid.pop("draw", False), laid.pop("code", False), laid.pop("remote", True), laid.pop("ignore", False)
-        machine, planning, folder, lay, draw = c.prepare(cleanup, name, CODE if code else None)
+        machine, planning, folder, lay, draw = c.prepare(cleanup, name, CODE if code else None, "12-stack")
         lay({"design-system.md": c.SYSTEM, "design-system.html": c.APPROVED, "slice-001/011_screens.md": c.SCREENS,
              **{"slice-001/011_screens/" + page: text for page, text in c.PAGES.items()}})
         draw(screens)

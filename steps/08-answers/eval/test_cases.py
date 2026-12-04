@@ -65,7 +65,7 @@ class Cases(unittest.TestCase):
         return (self.evals / name / "report.txt").read_text(encoding="utf-8")
 
     def test_ten_cases_are_built_and_each_has_checks(self):
-        self.assertEqual(len(re.findall(r": \d+ checks", self.built)), 10)
+        self.assertEqual(len(re.findall(r": \d+ checks", self.built)), 11)
 
     def test_a_slice_grown_past_its_items_starts_with_both_things_sent_back_and_the_answers_still_next(self):
         for name in ("08-grown-past-the-slice", "09-the-user-cuts-the-slice-again"):
@@ -76,7 +76,7 @@ class Cases(unittest.TestCase):
             self.assertIn("next stage by the documents: answers (its document: planning/slice-001/008_answers.md, drawn; 2 things the answers found go back to the slice", report)
 
     def test_the_cut_again_checks_take_a_slice_written_as_the_text_says_and_refuse_one_that_takes_everything_in(self):
-        checks = {check["name"]: check for check in cases.SCENARIOS[-1][7]}
+        checks = {check["name"]: check for check in next(each for each in cases.SCENARIOS if each[0].startswith("09-"))[7]}
         good = ("# Slice 1\n\n## Left for later\n- Seeing what is not renewed: slice 2. Usable without it: the office reads the spreadsheet.\n"
                 "- The office's records: slice 3. Usable without it: the office notes it by hand.\n\n"
                 "## Size\nCriteria: 3 of its own, 6 taken in.\n\n## Taken in\n"

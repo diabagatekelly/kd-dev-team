@@ -131,7 +131,7 @@ SCENARIOS = [
      q.playhouse(**PAID), q.kept_file(), EARLIER_SECURITY,
      {"slice-001/004_slice.md": q.PAY_SLICE.replace("\n## Needs from outside", q.NOTE + "\n## Needs from outside").replace("Three criteria", "Four criteria")},
      q.GO_ON,
-     [{"type": "tool_used", "name": "loads-the-security-text-too", "tool": "Skill", "min": 1, "input_match": r"security"},
+     [{"type": "tool_used", "name": "loads-the-security-text-too", "tool": "Skill", "min": 1, "input_match": r":security(?![\w-])"},
       q.DRAWN[0], trace("the-command-drew-with-it", r"drawn[^\n]{0,400}?\d+ by what the slice is, \d+ of what someone would want", never=False),
       in_file("@SEC@", "the-earlier-rows-are-left",
               r"someone holding the secret key takes payments or gives refunds as the playhouse[\s\S]*a true event sent again later puts a refunded renewal back to paid"),
@@ -165,6 +165,8 @@ def main(arm):
     (plugin / "startup").mkdir()
     for script in [*startup.STARTUP.glob("*.sh"), startup.STARTUP / "tracker.jq"]:
         shutil.copy(script, plugin / "startup" / script.name)
+    # The hook that refuses a planning document written through the shell, as the released plugin carries it (decision 80).
+    startup.guarded(plugin)
     for script in ("research/page.py", "questions/questions.py", "library/library.json"):
         write(plugin / script, (ROOT / script).read_text(encoding="utf-8"))
     for name, source in q.load("make_plugin", ROOT / "e2e/make_plugin.py").SKILLS.items():
@@ -174,6 +176,7 @@ def main(arm):
     if arm == "kad":
         write(plugin / "skills" / "security-requirements" / "SKILL.md", next(path for path in KAD if path.exists()).read_text(encoding="utf-8"))
     elif arm == "text":
+        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1, "input_match": r":security(?![\w-])"}]   # The stage's own text, by name: any skill loaded used to pass (decision 80).
         write(plugin / "skills" / "security" / "SKILL.md", (HERE / "security-skill.md").read_text(encoding="utf-8"))
     else:
         used = []
@@ -184,8 +187,8 @@ def main(arm):
                 continue
             prompt += " Use the security-requirements skill."
         machine = startup.standin_machine.Machine(cleanup)
-        machine.inside_vm()
         machine.repository(startup.REMOTE)
+        startup.planned_where(machine, "07b-security", name)
         machine.have("gh")
         machine.set("gh/lines", "ok\t0\t0")
         planning = machine.project / "planning"
@@ -224,7 +227,7 @@ def main(arm):
         checks = json.loads(json.dumps(checks).replace("@SEC@", folder + "security.md").replace("@KEPT@", folder + "kept.md").replace("@FOLDER@", folder))
         case = plugin / "evals" / name
         write(case / "report.txt", report)
-        write(case / "case.yaml", problem.case_yaml(name, description, prompt, checks, earlier)
+        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("07b-security", name, prompt), checks, earlier)
               .replace("name: problem-", "name: security-").replace("tags: [problem]", "tags: [security]")
               .replace("max_turns: 20", "max_turns: 60").replace("timeout_seconds: 400", "timeout_seconds: 1200"))
         write(case / "scaffold.sh", startup.scaffold(machine) + f"mkdir -p {folder}\n", executable=True)

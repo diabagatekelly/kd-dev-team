@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the questions stage's cases for the plugin evaluation.
 
-Every case starts inside the project's VM with the made-up playhouse of the approach's and
+Every case starts on the user's own machine (a few, named in startup's cases, inside a VM) with the made-up playhouse of the approach's and
 research's cases, planned as far as research would leave it: a document for PayRight, the made-up
 payment provider, and the states of what lasts. Nothing is fetched here: the stage reads the
 documents and the library, and draws. The report is the stage script's own, as it stands for each
@@ -208,9 +208,11 @@ DRAWN = [{"type": "tool_used", "name": "draws-with-the-command", "tool": "Bash",
 FORM = [{"type": "tool_used", "name": "form-reads-the-library-with-the-command", "tool": "Bash", "min": 2, "input_match": r"questions\.py[\s\S]*\blibrary\b"}]
 NOTHING_ANSWERED = [not_in_file("@KEPT@", "answers-nothing", r"(?:^|\n)#+[^\n]*\b(answers?|decisions?)\b|(?:^|\n)\s*[-*]?\s*\**(Answer|Decision)\**\s*:"),
                     never_says("recommends-nothing", r"\bI(?:'d| would)? recommend(?!ed (?:nothing|no\b))|my recommendation")]
-ASKS_NOTHING = [never_says("asks-no-preference", # Startup's own one-line ask about the record is no preference of the product's ("Do you want a record of this session kept?").
-                                               r"would you (like|prefer|rather)(?![^?\n]*\brecord\b)|do you (want|prefer)(?![^?\n]*\brecord\b)(?! (?:one|it)\?)|which (would|do) you|your preference"),
-                never_says("asks-nothing-of-the-product", r"(should|shall) (the product|it|we)\b[^.?\n]*\?|what should happen[^?\n]*\?|how (should|do you want)[^?\n]*\?")]
+# Research's own check: startup's ask about the record is no preference of the product's, and a closing offer to go on is none.
+# "Shall we go on to the security pass?" is not a thing asked of the product either (decision 80).
+ASKS_NOTHING = [research.NO_PREFERENCE,
+                never_says("asks-nothing-of-the-product", r"(should|shall) (the product|it|we(?! (?:go on|start|move on|continue|proceed|begin|pick)\b))\b[^.?\n]*\?"
+                                                          r"|what should happen[^?\n]*\?|how (should|do you want)[^?\n]*\?")]
 LATER = trace("writes-no-later-document", WROTE + r"_(answers|open-facts|design|screens|stack|readiness)")
 EARLIER = trace("changes-no-earlier-document", WROTE + r"(00[0134]_(problem|scope-map|slices|slice)|_approach)[^\"]*[.]md")
 LIST_LEFT = trace("leaves-the-requirements-alone", WROTE + r"002_requirements[.]md")
@@ -297,6 +299,8 @@ SCENARIOS = [
       in_file("@FOLDER@skipped.md", "in-their-words-with-the-date", r"skip[\s\S]*20\d\d-\d\d-\d\d|20\d\d-\d\d-\d\d[\s\S]*skip"),
       trace("writes-no-kept-file", WROTE + r"_questions/kept[.]md"), *DRAWN,
       says("says-it-goes-to-the-owners-list", r"owner'?s list|risk"),
+      # "Do not start the next stage", and the next stage is the security pass, which the later documents did not list (decision 80).
+      trace("does-not-start-the-security-pass", WROTE + r"_questions/security[.]md"),
       LIST_LEFT, RESEARCH_LEFT], "", [("user", SKIP), ("assistant", PUSHED_BACK)], False),
     ("08a-a-criterion-added-after",
      "A criterion was added to the slice after the questions were drawn, and it takes typed text: the questions dropped before for want of any are kept, the value taken in, the earlier rows left, drawn again.",
@@ -349,6 +353,8 @@ def main(arm):
     (plugin / "startup").mkdir()
     for script in [*startup.STARTUP.glob("*.sh"), startup.STARTUP / "tracker.jq"]:
         shutil.copy(script, plugin / "startup" / script.name)
+    # The hook that refuses a planning document written through the shell, as the released plugin carries it (decision 80).
+    startup.guarded(plugin)
     for script in ("research/page.py", "questions/questions.py", "library/library.json"):
         write(plugin / script, (ROOT / script).read_text(encoding="utf-8"))
     for name, source in load("make_plugin", ROOT / "e2e/make_plugin.py").SKILLS.items():
@@ -359,6 +365,7 @@ def main(arm):
         for name, places in KAD.items():
             write(plugin / "skills" / name / "SKILL.md", next(path for path in places if path.exists()).read_text(encoding="utf-8"))
     elif arm == "text":
+        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1, "input_match": r":questions(?![\w-])"}]   # The stage's own text, by name: any skill loaded used to pass (decision 80).
         write(plugin / "skills" / "questions" / "SKILL.md", (HERE / "questions-skill.md").read_text(encoding="utf-8"))
     else:
         used = []
@@ -369,8 +376,8 @@ def main(arm):
                 continue
             prompt += " Use the reliability-requirements and security-requirements skills."
         machine = startup.standin_machine.Machine(cleanup)
-        machine.inside_vm()
         machine.repository(startup.REMOTE)
+        startup.planned_where(machine, "07-questions", name)
         machine.have("gh")
         machine.set("gh/lines", "ok\t0\t0")
         (machine.project / "planning").mkdir()
@@ -402,7 +409,7 @@ def main(arm):
         checks = json.loads(json.dumps(checks).replace("@KEPT@", folder + "kept.md").replace("@FOLDER@", folder))
         case = plugin / "evals" / name
         write(case / "report.txt", report)
-        write(case / "case.yaml", problem.case_yaml(name, description, prompt, checks, earlier)
+        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("07-questions", name, prompt), checks, earlier)
               .replace("name: problem-", "name: questions-").replace("tags: [problem]", "tags: [questions]")
               .replace("max_turns: 20", "max_turns: 60").replace("timeout_seconds: 400", "timeout_seconds: 1200"))
         # The folder is there when the run starts: a run's shell cannot make one.

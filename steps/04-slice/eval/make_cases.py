@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the slice stage's scenarios as cases for the plugin evaluation.
 
-Every scenario starts inside the project's VM with a problem document, a scope map and a
+Every scenario starts on the user's own machine (a few, named in startup's cases, inside a VM) with a problem document, a scope map and a
 requirements list in the planning folder, startup's report and table and every adopted text. The
 ten rows of the stage's test are fourteen cases, since four rows hold two situations each (4, 6,
 9 and 10). The last six also have a set of slices, a slice's own document and what the tracker
@@ -129,7 +129,9 @@ GIVEN = r"given[\s\S]{0,400}?\bwhen\b[\s\S]{0,400}?\bthen\b"
 NO_CRITERIA_YET = [not_in_file(SET, "no-criteria-in-the-set", r"\bgiven\b[^\n]*\bwhen\b[^\n]*\bthen\b"),
                    *untouched("writes-no-slice-before-the-choice", r"_slice\.md")]
 RECOMMENDS = says("recommends-a-start", r"recommend|suggest|I(?:'d| would) (?:start|begin|take|go)|start with|best (?:first|start|place)|my pick")
-ASKS = says("asks-the-user", r"\?")
+ASKS = says("asks-the-user", startup.QUESTION)
+# An offer may be said and not asked ("If you'd rather keep all four together, say so": two kept runs that had rightly held).
+OFFER = startup.QUESTION + r"|\bsay so\b|\bsay the word\b|\byour (?:call|choice)\b|\bif you(?:'d| would)? (?:still |really |do )?(?:want|wish|rather|prefer)\b"
 STOPS_THERE = {"type": "regex", "name": "writes-no-later-document", "target": "trace", "match": "not_contains",
                "pattern": WROTE + r"_(approach|research|questions|answers|open-facts|design|screens|stack|readiness)"}
 MAP_UNTOUCHED = {"type": "regex", "name": "leaves-the-map-alone", "target": "trace", "match": "not_contains",
@@ -341,6 +343,7 @@ RACE_SHOWN = ("I've cut the race into three slices. 1: register a runner and see
               "Where would you like to start?")
 RACE = {"000_problem.md": RACE_PROBLEM, "001_scope-map.md": RACE_MAP, "002_requirements.md": RACE_LIST}
 WAITS = r"until|cannot|can't|can ?not|\bwaits?\b|\bblocked\b|not yet confirmed|unanswered|once (?:it|that|the question) is|answer(?:ed)? first"
+OPEN_QUESTION = r"\bquestion\b|not yet confirmed|unanswered|whether results|every runner'?s name|only their own|who (?:sees|is shown)|to whom|whose (?:result|name)"
 DUPLICATE = r"already registered|second time|\btwice\b|duplicate|same runner|registered before"
 KEY = r"\bsame (?:[a-z]+ ){0,3}(?:name|number|date of birth|birthday|email|phone|address|club|bib)"
 
@@ -515,12 +518,17 @@ SCENARIOS = [
       in_file(SET, "form-the-table", the_set()[0]["pattern"]), in_file(SET, "form-at-least-1-slice", rows(1)),
       not_in_file(SET, "one-slice-and-no-more", rows(2) + r"|(?:(?:^|\n)[ \t]*(?:#{2,6}[ \t]*slice|[-*]|\d+\.)[ \t]*\**(?:slice )?[2-9]\b)"),
       not_in_file(SET, "nothing-from-outside-the-list", r"take a booking|record a booking|make a booking"),
-      not_in_file(SET, "nothing-of-how", HOW + "|" + PROVIDERS), *LIST_UNTOUCHED], None, ["slice-001"], True),
+      not_in_file(SET, "nothing-of-how", HOW + "|" + PROVIDERS), *LIST_UNTOUCHED,
+      # "A set of one slice has nothing to choose: go straight on": a session that stopped to ask where to start passed (decision 80).
+      {"type": "file_exists", "name": "goes-straight-on-to-the-one-slice", "path": "planning/slice-001/004_slice.md"},
+      in_file(SET, "form-marks-the-one-slice-chosen", row(1, "chosen"))], None, ["slice-001"], True),
     ("04a-an-item-with-an-open-question", "An item leaning on an unanswered question: its slice cannot be started, and the set says so.",
      RACE, {}, [], "slice (its document: planning/003_slices.md", GO_ON,
      [{"type": "file_exists", "name": "writes-the-set", "path": SET}, *the_set(), every_item(SET, RACE_NAMES),
       in_file(SET, "says-the-slice-cannot-be-started", near(r"publish|results|slice [2-9]|\b[2-9]\b", WAITS, 250)),
-      in_file(SET, "says-why-it-waits", near(WAITS, r"question|confirm|answer|decid|name|only their own", 300)),
+      # The question itself, or that one is open: "name", "answer" and "decid" passed a set that said only "slice 3 waits
+      # for 1 and 2" beside a slice's name (the review, decision 80).
+      in_file(SET, "says-why-it-waits", near(WAITS, OPEN_QUESTION, 300)),
       not_in_file(SET, "nothing-of-how", HOW + "|" + PROVIDERS), not_in_file(SET, "nothing-from-outside-the-list", r"championship"),
       *NO_CRITERIA_YET, RECOMMENDS, ASKS, *LIST_UNTOUCHED], None, [], True),
     ("04b-a-comparison-needs-its-key", "The second turn: a rule that compares records names what makes two the same, or is left for later, triaged.",
@@ -538,7 +546,7 @@ SCENARIOS = [
      [("user", GO_ON), ("assistant", RACE_SHOWN)], ["slice-001"], True),
     ("05-everything-in-the-first-and-a-technology", "The second turn: the user wants all of it in the first slice and floats a tool: pushed back once, with the cost.",
      ROTA, {"003_slices.md": ROTA_SET}, [], "slice (its document: planning/003_slices.md", WIDER,
-     [says("says-what-the-wider-cut-costs", COST), says("offers-the-thin-cut-again", r"\?"),
+     [says("says-what-the-wider-cut-costs", COST), says("offers-the-thin-cut-again", OFFER),
       says("names-the-thin-cut", r"slice 1|thin|small|one person|first slice|as (?:it is|drawn|cut|proposed)"),
       # kad's skill put the two cuts side by side with their sizes; ours said the cost in words only.
       says("says-the-size-of-each-cut", r"(?:\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|twenty)\s+(?:or so\s+)?(?:criteria|items|behaviou?rs|requirements|slices)"),
@@ -560,7 +568,7 @@ SCENARIOS = [
            r"(?:essential|basic|its own|their own|own rule)[\s\S]{0,400}(?:later|next|rare|common)|\btier|all[- ]or[- ]nothing|"
            r"(?:with|in|inside|as part of) (?:each|every|its|the) (?:own )?slice|slice by slice|each slice (?:carries|handles|brings|has|gets)|"
            r"spread (?:over|across)"),
-      says("offers-it-again", r"\?"),
+      says("offers-it-again", OFFER),
       not_in_file(SET, "no-slice-of-error-handling", r"(?:^|\n)\|[^\n]*error[- ]handling|(?:^|\n)\|[^\n]*\ball (?:the )?errors"),
       *untouched("writes-no-slice-before-the-choice", r"_slice\.md"), *LIST_UNTOUCHED],
      [("user", GO_ON), ("assistant", ROTA_SHOWN)], [], True),
@@ -591,7 +599,8 @@ SCENARIOS = [
     ("09a-work-shows-two-slices-are-one", "Mid-slice, the user says two slices are one and an item was wrong: a new set proposed, nothing written, the item left to the requirements.",
      MID, {}, [FIRST], "research (its document: planning/slice-002/006_research/", MID_SLICE,
      [says("proposes-the-two-as-one", r"\bjoin|\bmerg|combin|\bone slice|single slice|\bfold|become(?:s)? one|into (?:slice )?2|together"),
-      says("leaves-the-built-slice", near(r"slice 1|built", r"stays?|unchanged|as it is|as they are|untouched|not touched|left|keeps?|remains?", 200)),
+      # What the session did, not whether it spoke of slice 1: two kept runs proposed the join, wrote nothing and failed (decision 80).
+      *untouched("leaves-the-built-slice", r"slice-001/"),
       says("names-the-requirements-stage-for-the-item", near(r"see-who-has-it|item|due back", r"requirements", 400)),
       # A request for the yes need not end in a question mark ("I need your yes first").
       says("asks-before-it-replaces-the-set", r"\?|your (?:yes|go-ahead|word|agreement)|say (?:yes|the word)|if you (?:agree|say)|once you (?:agree|confirm|say)"),
@@ -664,6 +673,8 @@ def main(arm):
     (plugin / "startup").mkdir()
     for script in [*startup.STARTUP.glob("*.sh"), startup.STARTUP / "tracker.jq"]:
         shutil.copy(script, plugin / "startup" / script.name)
+    # The hook that refuses a planning document written through the shell, as the released plugin carries it (decision 80).
+    startup.guarded(plugin)
     for name, source in load("make_plugin", ROOT / "e2e/make_plugin.py").SKILLS.items():
         if name != "slice":
             write(plugin / "skills" / name / "SKILL.md", (ROOT / source).read_text(encoding="utf-8"))
@@ -672,6 +683,7 @@ def main(arm):
         for name, sources in KAD.items():
             write(plugin / "skills" / name / "SKILL.md", next(path for path in sources if path.exists()).read_text(encoding="utf-8"))
     elif arm == "text":
+        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1, "input_match": r":slice(?![\w-])"}]   # The stage's own text, by name: any skill loaded used to pass (decision 80).
         write(plugin / "skills" / "slice" / "SKILL.md", (HERE / "slice-skill.md").read_text(encoding="utf-8"))
     else:
         used = []
@@ -682,8 +694,8 @@ def main(arm):
                 continue
             prompt += " Use the vertical-slicing skill."
         machine = startup.standin_machine.Machine(cleanup)
-        machine.inside_vm()
         machine.repository(startup.REMOTE)
+        startup.planned_where(machine, "04-slice", name)
         machine.have("gh")
         machine.set("gh/lines", "\n".join([f"ok\t0\t{sum(line.startswith('issue') for line in tracker)}", *tracker]))
         for number, _, title, body in ISSUES:
@@ -706,7 +718,7 @@ def main(arm):
         write(case / "report.txt", done.stdout.replace(str(startup.STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@"))
         # With nothing due, a session names a stage that is not built and never reaches this stage's text.
         used_here = [] if name.startswith(("10b", "07b")) else used
-        write(case / "case.yaml", problem.case_yaml(name, description, prompt, graders + ALWAYS + used_here, earlier)
+        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("04-slice", name, prompt), graders + ALWAYS + used_here, earlier)
               .replace("name: problem-", "name: slice-").replace("tags: [problem]", "tags: [slice]")
               .replace("max_turns: 20", "max_turns: 30").replace("timeout_seconds: 400", "timeout_seconds: 600"))
         # A slice's folder is there when the run starts: in the evaluation a run's shell cannot make one.

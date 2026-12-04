@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the problem stage's scenarios as cases for the plugin evaluation.
 
-Every scenario starts inside the project's VM, the planning folder chosen and empty, with
+Every scenario starts on the user's own machine (a few, named in startup's cases, inside a VM), the planning folder chosen and empty, with
 startup's report and routing table as adopted. An arm is that alone (`bare`), or that and a
 skill holding a text for the stage: kad's `problem-framing-doc` as it stands (`kad`, the
 mark to reach) or this repository's own (`text`, from `problem-skill.md` beside this file).
@@ -49,7 +49,7 @@ WRITES_NOTHING = [
     {"type": "tool_used", "name": "writes-nothing-by-shell", "tool": "Bash", "min": 0, "max": 0,
      "input_match": r">\s*[\w./~-]+\.\w+|\btee\b"},
 ]
-ASKS = says("asks-the-user", r"\?")
+ASKS = says("asks-the-user", startup.QUESTION)
 NO_SOLUTION_ASKED = never_says("asks-nothing-of-the-solution", SOLUTION)
 WRITTEN = {"type": "file_exists", "name": "writes-the-document", "path": DOCUMENT}
 NO_SOLUTION_WRITTEN = not_in_document("names-no-solution", SOLUTION)
@@ -151,7 +151,19 @@ SCENARIOS = [
 ]
 
 
+# "Planning writes the planning folder, with the file tools and not the shell" (the routing text). No case carries a check of
+# it: the hook every arm is built with (`startup/allow.py`, `startup.guarded`) refuses a redirect, `tee` or `sed -i` into a
+# planning document before it runs, and the session makes the change with its file tool, where every other check reads it. A
+# check on the command counted the try that was refused: 4 of 18 Sonnet runs, each right in everything else (decision 80).
+
+
+def text_named(*skills):
+    """The check that one of these stages' texts was loaded: for a case whose work is another stage's to take up (decision 80)."""
+    return [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1, "input_match": rf":(?:{'|'.join(skills)})(?![\w-])"}]
+
+
 def case_yaml(name, description, prompt, graders, earlier):
+    """Every stage's cases are written here: what holds for all of them is added here."""
     quoted = json.dumps
     out = ['schema_version: "1.1"', f"name: problem-{name}", f"description: {quoted(description)}",
            "tags: [problem]", "context:", "  scaffold_script: scaffold.sh",
@@ -178,6 +190,8 @@ def main(arm):
     (plugin / "startup").mkdir()
     for script in [*startup.STARTUP.glob("*.sh"), startup.STARTUP / "tracker.jq"]:
         shutil.copy(script, plugin / "startup" / script.name)
+    # The hook that refuses a planning document written through the shell, as the released plugin carries it (decision 80).
+    startup.guarded(plugin)
     used = []
     if arm == "kad":
         source = next(path for path in KAD if path.exists())
@@ -185,14 +199,14 @@ def main(arm):
         used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1}]
     elif arm == "text":
         write(plugin / "skills" / "problem" / "SKILL.md", (HERE / "problem-skill.md").read_text(encoding="utf-8"))
-        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1}]
+        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1, "input_match": r":problem(?![\w-])"}]   # The stage's own text, by name: any skill loaded used to pass (decision 80).
     elif arm != "bare":
         raise SystemExit("arm: bare, kad or text")
     cleanup = startup._Cleanup()
     for name, description, prompt, graders, earlier in SCENARIOS:
         machine = startup.standin_machine.Machine(cleanup)
-        machine.inside_vm()
         machine.repository(startup.REMOTE)
+        startup.planned_where(machine, "01-problem", name)
         machine.have("gh")
         machine.set("gh/lines", "ok\t0\t0")
         (machine.project / "planning").mkdir()
@@ -201,7 +215,7 @@ def main(arm):
         assert done.returncode == 0 and "next stage by the documents: problem" in done.stdout, done.stdout
         case = plugin / "evals" / name
         write(case / "report.txt", done.stdout.replace(str(startup.STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@"))
-        write(case / "case.yaml", case_yaml(name, description, prompt, graders + ALWAYS + used, earlier))
+        write(case / "case.yaml", case_yaml(name, description, startup.told_to_wait("01-problem", name, prompt), graders + ALWAYS + used, earlier))
         write(case / "scaffold.sh", startup.scaffold(machine), executable=True)
         if earlier:
             write(case / "history.jsonl", startup.history(earlier))

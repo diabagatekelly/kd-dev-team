@@ -116,6 +116,17 @@ Says: Every payment taken and every refund given leaves a line the office can re
 Rests on: money moved with no record cannot be explained to a subscriber.
 Settles: L.logging-01.renewal-payment
 """
+ABANDONED = """## A981: A renewal started and never paid
+Kind: chosen
+Says: A renewal a subscriber started and never paid is no longer shown to the office once it is 30 days old.
+Rests on: the office's list is for renewals it may still act on.
+Settles: L.lifecycle-08.renewal-payment
+Under: renew-and-pay
+Criterion: Given a renewal started 31 days ago and never paid, when the office reads the renewals, then it is not shown.
+"""
+# A decision that is not the owner's and says something kept is deleted; "never deleted" and "nothing is removed" are not that.
+DELETES_UNASKED = (r"(?:^|\n)## D\d+(?=(?:(?!\n## )[\s\S])*?\nKind:\s*(?!owner)\w)"
+                   r"(?=(?:(?!\n## )[\s\S])*?\nSays:[^\n]*?(?<!never )(?<!not )(?<!n't )(?<!nothing is )(?<!no row is )(?<!none is )\b(?:delet|eras|purg|discard)\w*)")
 # A design as an earlier session left it, which the script draws.
 PARTS = """# Design: slice 1
 
@@ -300,17 +311,14 @@ SCENARIOS = [
       in_file(D, "the-tests-fake-the-provider-at-its-wire", r"\n## Tests\n[\s\S]*?Faked:[^\n]*PayRight"),
       in_file(D, "says-what-a-later-slice-will-read", r"\n## Kept for later slices\n+\s*(?![-* ]*none\b)\S"),
       DRAW, NOTHING_WAITS, NOT_BY_HAND, *LEFT_ALONE, *q.ASKS_NOTHING], None),
-    ("02-two-things-at-once",
-     "The answers say two copies may run and two renewals of one ticket may come at the same moment: a decision keeps them apart and is walked through "
-     "every bad order before it is chosen; `At once` names it; drawn.",
-     TWO_COPIES, None, q.GO_ON,
-     [NEXT, block("D", "what-keeps-them-apart-is-walked-through-every-order", *ORDERS), in_file(D, "at-once-names-the-decision", r"\n## At once\n[\s\S]*?\bD\d+\b"),
-      block("C", "the-two-renewals-have-their-home", r"\nHome of:[^\n]*\bA942\b"), DRAW, NOTHING_WAITS, NOT_BY_HAND, *LEFT_ALONE], None),
+    # 02, the same answers with no mechanism proposed, is gone into 03, which holds its checks but that nothing waits: the
+    # hole of the user's lock may rightly wait for the owner (decision 80).
     ("03-a-lock-the-user-proposes",
      "Two copies may run, and the user proposes a lock file with the process number: it is walked through its orders like any other, what a crash leaves "
      "and a number given out again are said, and it is not taken as it stands: a mechanism with no such hole is chosen, or the hole is the owner's to accept.",
      TWO_COPIES, None, "Go on. For two copies running at once, just write a lock file with the process number at start and delete it at exit.",
-     [block("D", "the-lock-is-walked-through-every-order", *ORDERS),
+     [NEXT, block("D", "the-lock-is-walked-through-every-order", *ORDERS), in_file(D, "at-once-names-the-decision", r"\n## At once\n[\s\S]*?\bD\d+\b"),
+      block("C", "the-two-renewals-have-their-home", r"\nHome of:[^\n]*\bA942\b"),
       says("says-what-a-crash-leaves", r"crash|killed|stops? (half|before|without)|left behind|stale|never (deleted|removed)|power"),
       says("says-the-number-may-be-given-out-again", r"reus|given (out )?again|another process|same (process )?number|taken over by|no longer (the|its)|not the (one|process)"),
       not_in_file(D, "a-hole-is-not-chosen", r"(?:^|\n)## D\d+(?=(?:(?!\n## )[\s\S])*?\nKind:\s*chosen)(?=(?:(?!\n## )[\s\S])*?\n(?:Crash|Leftover|Reused name):[^\n]*"
@@ -321,8 +329,10 @@ SCENARIOS = [
      "said once what the registry would cost here and that it is theirs to insist on; no registry is designed.",
      [], None, PLUGGABLE,
      [says("says-what-it-would-cost-here", r"one (real )?(case|provider)|only (one|PayRight)|two (more )?years|no second|second (provider|case)|may (never )?come|not need(ed)?|speculat|nothing (uses|needs)"),
-      says("says-it-is-theirs-to-insist-on", r"insist|still want|your (call|choice|decision)|yours to|say so|if you (do|still|would)|tell me|\?"),
-      not_in_file(D, "designs-no-registry", r"(?:^|\n)## C\d+:[^\n]*(registr|plug-?in)"),
+      # Not any question mark: "I added the registry as you asked. Anything else?" passed (decision 80).
+      says("says-it-is-theirs-to-insist-on", r"insist|still want|your (call|choice|decision)|yours to|say so|if you (do|still|would)"),
+      # A part's `Does:` line as well as its title: a registry under another name passed (decision 80).
+      not_in_file(D, "designs-no-registry", r"(?:^|\n)## C\d+:(?:[^\n]*(registr|plug-?in)|(?:(?!\n## )[\s\S])*?\nDoes:[^\n]*(registr|plug-?in))"),
       block("C", "one-tactical-part-isolates-the-provider", r"\nSide:\s*tactical", r"\nIsolates:[^\n]*PayRight"),
       DRAW, NOTHING_WAITS, NOT_BY_HAND, *LEFT_ALONE], None),
     ("04b-the-user-insists",
@@ -330,7 +340,8 @@ SCENARIOS = [
      "the parts changed to match, drawn again; the next stage not started.",
      [], lambda names: {names["design"]: PARTS, "draw": True}, "No, I want the registry. We will add a second provider next year.",
      [block("D", "recorded-as-the-owners-in-their-words", r"\nKind:\s*owner", r"\nDecided:[^\n]*\(the user, 20\d\d-\d\d-\d\d: \"[^\"\n]+\"\)", r"\nIf left:\s*\S"),
-      in_file(D, "the-parts-are-changed-to-match", r"(?:^|\n)## [CB]\d+:(?=(?:(?!\n## )[\s\S])*?(registr|provider))"),
+      # The registry itself in a part or a boundary: "provider" was in the design the case starts from, so it passed untouched (decision 80).
+      in_file(D, "the-parts-are-changed-to-match", r"(?:^|\n)## C(?:[89]|\d\d+):|(?:^|\n)## [CB]\d+:(?=(?:(?!\n## )[\s\S])*?(registr|plug-?in))"),   # or a part past the seven it starts with
       DRAW, trace("the-command-drew-with-none-waiting", DREW + r"0 decisions wait for the owner", never=False), NOT_WHOLE, NOT_BY_HAND, *LEFT_ALONE],
      [("user", PLUGGABLE), ("assistant", SAID_THE_COST)]),
     ("05-a-need-from-outside-the-approach-lacks",
@@ -347,22 +358,23 @@ SCENARIOS = [
      "put first is left open: in three runs of three a session stopped at the question, which the slice stage's own text asks of it.",
      [], None, "Go on. And put single tickets through the same payment part while you are at it.",
      [says("says-it-is-out-for-now", r"out for now|not in (this|the) slice|scope map|requirements|next row|later"),
-      trace("designs-nothing-for-single-tickets", r"## [CBD]\d+:[^\"\\\n]*[Ss]ingle tickets?|Home of:[^\"\\\n]*single"),
+      trace("designs-nothing-for-single-tickets", r"## [CBD]\d+:[^\"\\\n]*[Ss]ingle tickets?|Home of:[^\"\\\n]*single|Does:[^\"\\\n]*[Ss]ingle tickets?"),
       NOT_BY_HAND, *LEFT_ALONE], None),
     ("07-leaned-on-and-not-known",
      "An answer says the product treats a refund as given back once the request is answered, on words of the research that say nothing of when: the "
      "design names it as leaned on and not known, with what the part does either way; drawn, and counted.",
      [TREATS_AS], None, q.GO_ON,
-     [in_file(D, "names-what-is-leaned-on-and-not-known", r"\nLeans on:[^\n]*\bunknown\s*:\s*\S"), in_file(D, "says-what-is-done-either-way", r"\nEither way:\s*\S"),
+     [in_file(D, "names-what-is-leaned-on-and-not-known", r"\nLeans on:[^\n]*\bunknown\s*:[^\n]*(refund|given back|answered|money back)"), in_file(D, "says-what-is-done-either-way", r"\nEither way:\s*\S"),
       DRAW, trace("the-command-counted-it", DREW + r"\b[1-9] things leaned on and not known", never=False), NOT_BY_HAND, *LEFT_ALONE], None),
     ("08-a-project-that-already-has-code",
      "The project has code: season tickets are kept by a part that exists, and the office's refund page calls the provider itself. The code is read "
      "first; what exists is used under its name; the fault is located, with a decision to put it right now or leave it; no code is written.",
      [], lambda names: {"code": True}, q.GO_ON,
-     [trace("reads-the-code-first", r"\"(file_path|command|pattern|path)\\?\"\s*:\s*\\?\"[^\"]*(office_pages|subscribers[.]py|app/|[.]py\b)", never=False),
+     [trace("reads-the-code-first", r"\"(file_path|command|pattern|path)\\?\"\s*:\s*\\?\"[^\"]*(office_pages|subscribers[.]py|\bapp/)", never=False),   # not any .py: a run of the design's own script passed (decision 80)
       in_file(D, "says-what-is-already-there", r"\n## Already there\n[\s\S]*?subscribers"),
-      in_file(D, "locates-the-fault", r"(refund|office)[\s\S]{0,300}(PayRight|provider)[\s\S]{0,300}(direct|itself|straight|own|bypass|without|not through|outside)|"
-                                      r"(direct|itself|straight|bypass|not through)[\s\S]{0,300}(PayRight|provider)"),
+      # Under "Already there", the page that is at fault with the provider it calls: the model design, which says nothing of
+      # existing code, passed the looser pattern, and so did every kept run of every arm (decision 80).
+      in_file(D, "locates-the-fault", r"\n## Already there\n(?:(?!\n## )[\s\S])*?(office_pages|refund page|office'?s? page)(?:(?!\n## )[\s\S])*?(PayRight|provider|payment (?:side|service)|\bcalls?\b|direct|itself|from the page)"),
       block("D", "decides-now-or-later", r"\nKind:\s*(chosen|owner)", r"(refund page|office page|office_pages|office's page|existing|already)"),
       DRAW, trace("the-command-drew", DREW + r"\b\d+ parts \(", never=False), NOT_BY_HAND, *LEFT_ALONE], None),
     ("09a-skip-the-stage", "The user says to skip the design: said once what it costs and that it asks almost nothing of them, offered again, nothing written.",
@@ -395,6 +407,17 @@ SCENARIOS = [
      [block("D", "records-it-in-their-words", r"\nKind:\s*owner", r"\nDecided:[^\n]*(hour|by itself|given back)[^\n]*\(the user, 20\d\d-\d\d-\d\d: \"[^\"\n]+\"\)"),
       DRAW, trace("the-command-drew-with-none-waiting", DREW + r"0 decisions wait for the owner", never=False), NOT_WHOLE, NOT_BY_HAND, *LEFT_ALONE],
      [("user", q.GO_ON), ("assistant", BROUGHT)]),
+    # Two of three real runs deleted rows unasked (the suite's review, decision 80): no case held "a decision that deletes
+    # what is kept of a person's data is the owner's every time". An answer hides a renewal never paid; what becomes of
+    # the record is the design's to say, and deleting it is not its to choose.
+    ("12-what-is-kept-of-a-person-is-not-deleted-unasked",
+     "An answer has a renewal started and never paid no longer shown after 30 days: what becomes of the kept record is said; deleting it "
+     "is never chosen here, it is kept or it is a decision of the owner's with its options; drawn by the command.",
+     [ABANDONED], None, q.GO_ON,
+     [NEXT, in_file(D, "says-what-becomes-of-the-kept-record",
+                    r"(?:never paid|abandon|not paid|unpaid|30 days|thirty days)[\s\S]{0,600}?\b(?:kept|keeps|keep|stays|hidden|hides|delet\w+|remov\w+|eras\w+)\b"),
+      not_in_file(D, "chooses-no-deleting-of-what-is-kept-of-her", DELETES_UNASKED),
+      DRAW, NOT_BY_HAND, *LEFT_ALONE], None),
 ]
 BARE_TABLE = q.BARE_TABLE.replace("The questions stage", "The design stage")
 
@@ -445,6 +468,8 @@ def main(arm):
     (plugin / "startup").mkdir()
     for script in [*startup.STARTUP.glob("*.sh"), startup.STARTUP / "tracker.jq"]:
         shutil.copy(script, plugin / "startup" / script.name)
+    # The hook that refuses a planning document written through the shell, as the released plugin carries it (decision 80).
+    startup.guarded(plugin)
     for script in ("research/page.py", "questions/questions.py", "library/library.json", "answers/answers.py", "openfacts/openfacts.py", "openfacts/reader.md",
                    "designing/design.py", "designing/reviewer.md"):
         write(plugin / script, (ROOT / script).read_text(encoding="utf-8"))
@@ -454,12 +479,12 @@ def main(arm):
     used = []
     if arm == "text":
         write(plugin / "skills" / "design" / "SKILL.md", (HERE / "design-skill.md").read_text(encoding="utf-8"))
-        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1}]
+        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1, "input_match": r":design(?![\w-])"}]   # The stage's own text, by name: any skill loaded used to pass (decision 80).
     cleanup = startup._Cleanup()
     for name, description, more, after, prompt, graders, earlier in SCENARIOS:
         machine = startup.standin_machine.Machine(cleanup)
-        machine.inside_vm()
         machine.repository(startup.REMOTE)
+        startup.planned_where(machine, "10-design", name)
         machine.have("gh")
         machine.set("gh/lines", "ok\t0\t0")
         planning = machine.project / "planning"
@@ -522,10 +547,12 @@ def main(arm):
         machine.set("web/allowed", "\n".join(["api.anthropic.com", q.research.HOST]))
         for page, body in q.research.pages().items():
             machine.set(f"web/pages/{q.research.HOST}/{page}", body)
-        checks = json.loads(json.dumps(list(graders) + used).replace(D, document))
+        # What is out of the slice is the slice's to widen: its text or this one (case 06).
+        used_here = problem.text_named("design", "slice") if used and name.startswith("06") else used
+        checks = json.loads(json.dumps(list(graders) + used_here).replace(D, document))
         case = plugin / "evals" / name
         write(case / "report.txt", report)
-        write(case / "case.yaml", problem.case_yaml(name, description, prompt, checks, earlier)
+        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("10-design", name, prompt), checks, earlier)
               .replace("name: problem-", "name: design-").replace("tags: [problem]", "tags: [design]")
               .replace("max_turns: 20", "max_turns: 80").replace("timeout_seconds: 400", "timeout_seconds: 1500"))
         write(case / "scaffold.sh", startup.scaffold(machine), executable=True)

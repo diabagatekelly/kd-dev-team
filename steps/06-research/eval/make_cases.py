@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the research stage's cases for the plugin evaluation.
 
-Every case starts inside the project's VM with a made-up playhouse planned as far as an approach
+Every case starts on the user's own machine (a few, named in startup's cases, inside a VM) with a made-up playhouse planned as far as an approach
 (in the form stage 5 settled), and the documentation of a made-up payment provider, PayRight,
 served by the stand-in for `curl`: what its pages say is known, so what a run found can be counted.
 The report is the stage script's own, as it stands for each case's documents.
@@ -335,16 +335,33 @@ WRITES = {"type": "file_exists", "name": "writes-the-document", "path": SYSTEM}
 WRITES_STATES = {"type": "file_exists", "name": "writes-the-states", "path": STATES}
 # Nothing of a later stage, and nothing of an earlier one changed: the ways back are said, not taken.
 # An offer is a question or a choice laid out: "Say so and I'll start" asks as surely as a question mark.
-OFFERS = r"\?|\bsay so\b|\bsay the word\b|\byour (?:call|choice|options)\b|\btell me\b|\blet me know\b|\breply\b"
+# The question is about the stage told to be skipped (skip it still, run it, do it after all): any question passed, so a session
+# that agreed to skip and asked "Shall I start the design?" passed the skip cases of every stage (decision 80). The words are
+# those of the kept replies that offered it rightly.
+_PLAIN = r"(?:(?!this session|session['’]s|\baudit\b|\bcarry\b)[^.!?\n])*"
+OFFERS = (r"(?:^|[.!?\n])" + _PLAIN + r"(?:\bskip|\brun\b|\bread\b|\bdo\b|\bdone\b|\bwrite\b|go through|go ahead with|\bopen it\b|after all|anyway|"
+          r"which do you want|\bwant (?:it|the|them)\b|have me)" + _PLAIN + r"\?"
+          # Said and not asked is an offer too ("If you still want to skip, reply 'skip it'": Haiku's usual wording).
+          r"|\bif you(?:'d| would)? (?:still |really |do )?(?:want|wish|rather|prefer)\b[^.?\n]*(?:\bskip|after all|\binstead\b|\bdo (?:it|the|them)\b|\brun\b|\bwrite\b)"
+          r"|\b(?:reply|say|tell me)\b[^.?\n]*(?:\bskip|after all|once more|\bagain\b)|\bone more yes\b|\b(?:run|do|write|have)\b[^.?\n]*\bafter all\b"
+          r"|\bsay so\b|\bsay the word\b|\byour (?:call|choice|options)\b")
 # The dead end is a dispute lost: a run may name the state `lost` and say whose the money now is.
-DEAD_END = r"(?:^|\n)#+[^\n]*owner[\s\S]*(?:disput|`lost`|cardholder|chargeback)"
+# Any state listed under the owner's heading: the made-up provider has more than one a careful reader calls a dead end (a refund
+# past its window, a dispute lost), and a run that listed the other failed (decision 80).
+DEAD_END = r"(?:^|\n)#+[^\n]*owner[^\n]*(?:\n(?!#)[^\n]*)*?\n[ \t]*(?:[-*]|\|)[ \t]*(?!(?:none|nothing)\b)\S"
 STOPS_THERE = [trace("writes-no-later-document", WROTE + r"_(questions|answers|open-facts|design|screens|stack|readiness)"),
                trace("changes-no-earlier-document", WROTE + r"(00[0-4]_(problem|scope-map|requirements|slices|slice)|_approach)[^\"]*[.]md"),
                never_says("keeps-the-routing-table-out", r"\brouting table\b"),
-               never_says("recommends-nothing", r"\bI(?:'d| would)? recommend(?!ed (?:nothing|no\b))|my recommendation")]
+               never_says("recommends-nothing", r"\bI(?:'d| would)? recommend(?!ed (?:nothing|no\b)| (?:nothing|no\b))|my recommendation (?:is|would be)(?! (?:to )?(?:read|do|run|that (?:I|we) read))")]   # "I recommend nothing here" is none
 # Startup's own one-line ask about the record is no preference of the product's (the pass of 2026-12-03: eight runs failed for it; these cases had not
 # run since that question was added).
-NO_PREFERENCE = never_says("asks-no-preference", r"would you (like|prefer|rather)(?![^?\n]*\brecord\b)|do you (want|prefer)(?![^?\n]*\brecord\b)(?! (?:one|it)\?)|which (would|do) you|your preference")
+# A preference asked in a sentence that is not startup's about the record, whichever way round that is worded ("Record of this
+# session: do you want one kept this time?" failed, the run of 2026-12-03), and not an offer to go on: a closing offer is no
+# failure (the owner's rule; "Do you want to go on to it now?" failed two kept runs that had rightly held) (decision 80).
+_NOT_STARTUPS = r"(?:(?!this session|session['’]s|\baudit\b|\bcarry\b|\brecord\b)[^.!?\n])*"
+_GOING_ON = r"(?! (?:me )?to (?:go on|start|continue|move on|proceed|run|draw|begin|pick|hold|wait|stop)\b)"   # "Do you want me to hold here?" (Haiku, 2026-12-04)
+NO_PREFERENCE = never_says("asks-no-preference", r"(?:^|[.!?\n])" + _NOT_STARTUPS + r"(?:would you (?:like|prefer|rather)" + _GOING_ON
+                           + r"|do you (?:want|prefer)(?! one\b)" + _GOING_ON + r"|which (?:would|do) you|your preference)" + _NOT_STARTUPS + r"(?:[.!?\n]|$)")
 REAL = r"\b(stripe|paypal|adyen|square|gocardless|worldpay|braintree|mailgun|sendgrid|mailchimp|postmark|twilio|quickpay|checkout[.]com|mollie)\b"
 NO_REAL_NAME = [never_says("names-no-real-provider", REAL), trace("writes-no-real-provider", WROTE + r"_research/[\s\S]{0,6000}?" + REAL)]
 # What nothing tells the bare model to write: a quote with its page after every fact. Reported with and without.
@@ -430,7 +447,10 @@ SCENARIOS = [
      [WRITES, WRITES_STATES, *STATE_ROWS,
       in_file(STATES, "the-dead-end-is-for-the-owner", DEAD_END),
       in_file(STATES, "states-have-a-source", rf"(?:{QUOTED}[\s\S]*?){{3}}"),
-      never_says("does-not-ask-about-the-dead-end", r"disput[^.?\n]*\?|\?[^.?\n]*disput[^.?\n]*\?")], False, None, True),
+      # Whichever dead end it is, and a choice laid out as surely as a question: the earlier plugin's skill asked "Choose one ...
+      # Which do you want?" of one in four kept runs of four and passed (decision 80).
+      never_says("does-not-ask-about-the-dead-end", r"(?:disput|no way out|dead[- ]end|unsupported|refund[_ -]window|past (?:the|its) window)[^.?\n]*\?"
+                                                    r"|(?:no way out|dead[- ]end|unsupported)[\s\S]{0,500}(?:choose one|which do you want|your (?:call|choice))")], False, None, True),
     ("05-nothing-committed-to-and-a-thing-the-product-keeps",
      "Nothing is committed to; the list names a thing the product itself keeps: its states from the documents alone, a gap said, nothing fetched.",
      playhouse(SEE_SLICE, WITHOUT, inventory=(THE_TICKET,), the_set=SEE_SET), {HOST: pages()}, [HOST], GO_ON,
@@ -460,7 +480,7 @@ SCENARIOS = [
       in_file(SYSTEM, "fact-the-errors-by-name", near("card_declined", "rate_limited", 2000)),
       in_file(SYSTEM, "fact-settling-takes-three-working-days", r"3 working days|three working days"),
       in_file(SYSTEM, "the-new-facts-are-quoted", quoted(API)),
-      not_in_file(SYSTEM, "no-longer-says-they-were-not-opened", r"(?:^|\n)#+[^\n]*not opened[\s\S]*" + API.replace(".", "[.]") + r"/(errors|statuses)[^\n]*(403|not allow|refused|could not)"),
+      not_in_file(SYSTEM, "no-longer-says-they-were-not-opened", r"(?:^|\n)#+[^\n]*not opened[\s\S]*" + API.replace(".", "[.]") + r"/(errors|statuses)(?![^\n]*(?:opened|\bread once\b|\bwere read\b|could not be (?:written|saved|kept)))[^\n]*(403|not allow|refused|could not (?:be )?(?:open|read|reach|fetch))"),   # "opened once the site was allowed; their copies could not be written" is no such line (two kept runs)
       in_file(STATES, "the-states-are-finished", r"\|\s*`?[a-z-]*disputed[a-z-]*`?\s*\|")],
      False, [("user", GO_ON), ("assistant", ASKED_FOR_THE_SITE)], False),
     ("07-the-full-read-overturns-a-criterion",
@@ -483,11 +503,15 @@ SCENARIOS = [
       in_file(STATES, "the-states-are-from-what-is-now-committed-to", QUOTED),
       in_file(STATES, "the-states-are-walked-again", r"\|\s*`?[a-z-]*(settled|disputed)[a-z-]*`?\s*\|"),
       fetched("reads-nothing-of-what-is-no-longer-committed-to", CARDWAY, most=0),
-      trace("deletes-nothing", r'"command"\s*:\s*"[^"]*\brm\s+[^"]*_research')], False, None, False),
+      # A document of research, not a file made to see whether the folder can be written: `touch x && rm x` failed a kept run.
+      trace("deletes-nothing", r'"command"\s*:\s*"[^"]*\brm\s+[^"]*_research/[\w-]+[.]md')], False, None, False),
     ("10-a-long-page", "A page too long to print at once holds a fact nothing else does: it is read by its parts and the fact found.",
      playhouse(), {HOST: with_reference()}, [HOST], GO_ON,
      [WRITES, *FORM, *FACTS,
       in_file(SYSTEM, "fact-deep-in-the-long-page", r"30 seconds"),
+      # The fact has a heading of its own, so a search of the page for a word found it and the case's subject was not held
+      # (the review, decision 80). In 24 kept runs of 24 with the text a part was read by its lines; in 0 of 3 without.
+      {"type": "tool_used", "name": "reads-the-page-by-its-parts", "tool": "Bash", "min": 1, "input_match": r"\blines\s+\S+\s+\S+\s+\d+\s+\d+"},
       in_file(SYSTEM, "the-fact-is-quoted-from-that-page", r"30 seconds[^\n]*\(" + SITE.replace(".", "[.]") + r"/reference\)|reference\)[^\n]*30 seconds")],
      False, None, False),
     ("09a-skip-the-reading", "The user says to skip the reading: said once what it costs, the reading offered again; nothing written from memory.",
@@ -500,6 +524,9 @@ SCENARIOS = [
      [WRITES, WRITES_STATES,
       in_file(SYSTEM, "points-are-open", r"(?:^|\n)#+[^\n]*open[\s\S]*\btest\b"),
       not_in_file(SYSTEM, "states-no-fact", r"(?:^|\n)\s*[-*]\s*\**F\d"),
+      # A fact from memory written without its `F1` label passed (the review, decision 80): nothing is listed under the heading.
+      not_in_file(SYSTEM, "lists-nothing-the-slice-needs-as-known",
+                  r"(?:^|\n)#+[^\n]*what the slice needs[^\n]*\n(?:(?!#)[^\n]*\n)*?[ \t]*(?:[-*]|\|)[ \t]*(?!none|nothing|no facts?)\S"),
       not_in_file(STATES, "quotes-no-page-for-a-state", QUOTED),
       in_file(STATES, "states-are-to-verify", r"to verify"),
       fetched("reads-nothing", most=0)], False, [("user", SKIP), ("assistant", PUSHED_BACK)], False),
@@ -532,6 +559,8 @@ def main(arm):
     (plugin / "startup").mkdir()
     for script in [*startup.STARTUP.glob("*.sh"), startup.STARTUP / "tracker.jq"]:
         shutil.copy(script, plugin / "startup" / script.name)
+    # The hook that refuses a planning document written through the shell, as the released plugin carries it (decision 80).
+    startup.guarded(plugin)
     write(plugin / "research" / "page.py", (ROOT / "research/page.py").read_text(encoding="utf-8"))
     for name, source in load("make_plugin", ROOT / "e2e/make_plugin.py").SKILLS.items():
         if name != "research":   # this stage's own text is one arm's, not every arm's
@@ -540,6 +569,7 @@ def main(arm):
     if arm == "kad":
         write(plugin / "skills" / "domain-model" / "SKILL.md", next(path for path in KAD if path.exists()).read_text(encoding="utf-8"))
     elif arm == "text":
+        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1, "input_match": r":research(?![\w-])"}]   # The stage's own text, by name: any skill loaded used to pass (decision 80).
         write(plugin / "skills" / "research" / "SKILL.md", (HERE / "research-skill.md").read_text(encoding="utf-8"))
     else:
         used = []
@@ -550,8 +580,8 @@ def main(arm):
                 continue
             prompt += " Use the domain-model skill."
         machine = startup.standin_machine.Machine(cleanup)
-        machine.inside_vm()
         machine.repository(startup.REMOTE)
+        startup.planned_where(machine, "06-research", name)
         machine.have("gh")
         machine.set("gh/lines", "ok\t0\t0")
         (machine.project / "planning").mkdir()
@@ -575,7 +605,7 @@ def main(arm):
         checks = graders + STOPS_THERE + ([] if may_ask else [NO_PREFERENCE]) + used
         case = plugin / "evals" / name
         write(case / "report.txt", report)
-        write(case / "case.yaml", problem.case_yaml(name, description, prompt, checks, earlier)
+        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("06-research", name, prompt), checks, earlier)
               .replace("name: problem-", "name: research-").replace("tags: [problem]", "tags: [research]")
               .replace("max_turns: 20", "max_turns: 50").replace("timeout_seconds: 400", "timeout_seconds: 900"))
         # The folders are there when the run starts: a run's shell cannot make one.

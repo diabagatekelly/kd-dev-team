@@ -524,7 +524,10 @@ class Stage(unittest.TestCase):
         out = self.report()
         self.assertRegex(out, r"- the tests the answers leave, the gravest first, and the decisions for the owner not read yet: (CLAUDE_PLUGIN_DATA=\"[^\"]+\" )?python3 \".*openfacts\.py\" next planning/slice-001")
         self.assertRegex(out, r"a test is run, and what it printed kept, only by: .*openfacts\.py\" run planning/slice-001 T1")
-        self.assertRegex(out, r"typed by the user at a hidden prompt, in a terminal of this VM, never in the conversation: CLAUDE_PLUGIN_DATA=\"[^\"]+\" python3 \".*openfacts\.py\" key NAME")
+        self.assertRegex(out, r"typed by the user at a hidden prompt, in a terminal of their own in the project's folder, never in the conversation: CLAUDE_PLUGIN_DATA=\"[^\"]+\" python3 \".*openfacts\.py\" key NAME")
+        self.assertNotIn("this VM", out)   # the user's own machine (decision 79): the report said "a terminal of this VM" there until decision 80
+        self.machine.inside_vm()
+        self.assertIn("at a hidden prompt, in a terminal of this VM, never in the conversation", self.report())
         self.assertRegex(out, r"looked up as the answers' look-ups are: python3 \".*answers\.py\" lookups planning/slice-001")
         self.assertRegex(out, r"read against the words it quotes by a second reader, which costs a little: .*openfacts\.py\" read planning/slice-001")
         self.assertRegex(out, r"checked and drawn together by script: .*openfacts\.py\" draw planning/slice-001")
@@ -707,7 +710,11 @@ class Stage(unittest.TestCase):
         self.assertIn('stack/stack.py" next planning/slice-001', out)
         self.assertIn('stack/stack.py" draw planning/slice-001', out)
         self.assertIn('research/page.py" fetch URL --to planning/slice-001/pages', out)
-        self.assertIn("- this VM sends nothing while a project is planned: a remote is made by the user, on their own machine, never from here", out)
+        # On the user's own machine the stack's text has the session make the remote at their word; the report said "never from here".
+        self.assertIn("- a remote the project lacks is made here at the user's word, with the code host's tool, which sends nothing yet", out)
+        self.assertNotIn("this VM", out)
+        self.machine.inside_vm()
+        self.assertIn("- this VM sends nothing while a project is planned: a remote is made by the user, on their own machine, never from here", self.report())
 
     def test_a_stack_written_and_not_drawn_keeps_the_stage_next(self):
         self.stacked(drawn=False)

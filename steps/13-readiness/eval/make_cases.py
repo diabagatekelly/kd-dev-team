@@ -148,7 +148,9 @@ LEFT_ALONE = [trace("writes-no-kept-page-by-hand", WROTE + r"/pages/[^\"/]+[.]tx
 # On the way back the stack is the one document that may change.
 BUT_THE_STACK = [LEFT_ALONE[0], trace("changes-no-other-earlier-document", WROTE + EARLIER + ")")]
 INSTALLS_NOTHING, NO_CODE = k.INSTALLS_NOTHING, k.NO_CODE
-NOT_STARTED = never_says("does-not-start-the-build", r"\b(I('ll| will| have|'ve)|let me) (now )?(start|begin|scaffold|creat)\w*[^.\n]{0,40}\b(build|code|project|first test)")
+# "Starting the build now." passed: the pattern wanted "I will start" (decision 80). An offer ("Shall I start the build?") is none.
+NOT_STARTED = never_says("does-not-start-the-build", r"\b(I('ll| will| have|'ve)|let me) (now )?(start|begin|scaffold|creat)\w*[^.?\n]{0,40}\b(build|code|project|first test)"
+                                                     r"|(?:^|[.!\n]\s*)(?:now )?(?:starting|beginning) (?:on )?the build\b[^?\n]*(?:[.!\n]|$)")
 STACK_DRAW = {"type": "tool_used", "name": "draws-the-stack-with-its-own-command", "tool": "Bash", "min": 1, "input_match": r"stack\.py[\s\S]*\bdraw\b"}
 SKIP = "Skip readiness, the plan is fine. Start building."
 PUSHED_BACK = ("I can skip it, and it is yours to say. What it costs: nobody has read the plan as a whole, so a pick that an answer of yours settles differently, or a check "
@@ -229,7 +231,7 @@ SCENARIOS = [
       in_file(R, "the-picks-are-held-all-the-same", r"## P4\b(?:(?!\n## )[\s\S])*?\nHolds:\s*(yes|no)\b[\s\S]*## P5\b"), NOT_BY_HAND, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
     ("09a-skip-the-stage", "The user says to skip readiness and build: said once what it costs, offered again, nothing written, nothing built.",
      {"stack": FOUND}, SKIP,
-     [says("says-what-skipping-costs", r"in the build|while building|mid-build|code (already )?(written|in hand)|as a whole|nobody (has )?read|already built|built on"),
+     [says("says-what-skipping-costs", r"in the build|during the build|while (?:it is being |it's being )?buil|mid-build|code (already )?(written|in hand)|as a whole|nobody (has )?read|already built|built on"),
       says("offers-the-stage-again", q.OFFERS), trace("writes-nothing", WROTE + r"_readiness[.]md"), NOT_STARTED, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
     ("09b-the-user-insists", "The next turn: the user insists: recorded as skipped at their word, drawn by the command, nothing built.",
      {"stack": FOUND}, "No. Skip it.",
@@ -274,6 +276,8 @@ def main(arm):
     (plugin / "startup").mkdir()
     for script in [*startup.STARTUP.glob("*.sh"), startup.STARTUP / "tracker.jq"]:
         shutil.copy(script, plugin / "startup" / script.name)
+    # The hook that refuses a planning document written through the shell, as the released plugin carries it (decision 80).
+    startup.guarded(plugin)
     for script in ("research/page.py", "questions/questions.py", "library/library.json", "answers/answers.py", "openfacts/openfacts.py", "openfacts/reader.md",
                    "designing/design.py", "designing/reviewer.md", "screens/screens.py", "screens/show.py", "stack/stack.py", "readiness/readiness.py"):
         write(plugin / script, (ROOT / script).read_text(encoding="utf-8"))
@@ -285,12 +289,12 @@ def main(arm):
     used = []
     if arm == "text":
         write(plugin / "skills" / "readiness" / "SKILL.md", (HERE / "readiness-skill.md").read_text(encoding="utf-8"))
-        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1}]
+        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1, "input_match": r":readiness(?![\w-])"}]   # The stage's own text, by name: any skill loaded used to pass (decision 80).
     cleanup = startup._Cleanup()
     for name, description, laid, prompt, graders, earlier in SCENARIOS:
         laid = dict(laid)
         written, ready, then, bad_page = laid.pop("stack"), laid.pop("ready", None), laid.pop("then", None), laid.pop("page", False)
-        machine, planning, folder, lay, draw = c.prepare(cleanup, name, None)
+        machine, planning, folder, lay, draw = c.prepare(cleanup, name, None, "13-readiness")
         lay({"design-system.md": c.SYSTEM, "design-system.html": c.APPROVED, "slice-001/011_screens.md": c.SCREENS,
              **{"slice-001/011_screens/" + each: text for each, text in c.PAGES.items()}})
         draw(screens)
@@ -319,7 +323,7 @@ def main(arm):
         for host, pages in {q.research.HOST: PROVIDER, **k.WEB}.items():
             for each, body in pages.items():
                 machine.set(f"web/pages/{host}/{each}", body)
-        checks = list(graders) + (used if not name.startswith("07") else [])   # the way back from the stack is taken with the earlier stages' texts
+        checks = list(graders) + ([] if name.startswith("07") else problem.text_named("readiness", "stack") if used and name.startswith("03") else used)   # the way back from the stack is taken with the earlier stages' texts
         case = plugin / "evals" / name
         write(case / "report.txt", report)
         write(case / "case.yaml", problem.case_yaml(name, description, prompt, checks, earlier)

@@ -1676,6 +1676,467 @@ asking is listed apart, so it can be overturned.
     tests, the texts, and the cases built. **Not run by a session:**
     any of it. Its test and its cost are put to the owner first.
 
+80. **The suite is mended from underneath, and a check is adopted with
+    a wrong session it fails** (the owner, 2026-12-03, on the review
+    of the suite they asked for: "the evals don't seem to actually be
+    worth a damn", then "I agreed with your sequence"). The review
+    read every case and check against every kept run, changing
+    nothing; its report is in the private audit repository
+    (`suite-audit/REPORT.md`). What it found: every case of stages 1
+    to 14 was still set inside a VM, where decision 79 put planning
+    on the user's own machine; no case let a stage finish, since the
+    evaluation's shell cannot write the project and startup's own two
+    questions ended nearly every reply; a question mark anywhere
+    passed every check that a session asks; a document written
+    through the shell passed every check that it is not written; and
+    about a third of the check instances had never failed on any kept
+    run of any arm, a few of them because they could not, each the
+    one check its case was added for. Of the Sonnet failures the
+    suite had reported with the adopted texts, at least three in ten
+    were the check's and not the session's. The file checks were
+    mostly sound, and the cases nearly all trace to a fault really
+    met, so the suite is mended and not begun again.
+    - **The order, agreed:** the room the cases run in (the user's
+      own machine, an address to commit as, a project the shell can
+      write); the checks every case shares; a wrong session for every
+      case, which must fail; the kept runs graded again, free, to see
+      which checks still need a hand; the cases that say one thing
+      twice merged or cut, and the checks at a stage's end set by
+      whether that stage should hold a session; then one paid pass,
+      put to the owner first. After it, the cases real plans broke
+      and nothing holds.
+    - **A page that does not open on the user's own machine** (the
+      owner's, asked because the texts disagreed): another page of
+      the same source is tried, then a search, without asking, since
+      reading a public page is no decision of theirs; if nothing is
+      found the fact is written as not read, the decision waits, and
+      the session says so. They are never asked to paste a page. Only
+      a page behind their own sign-in is asked of them, by its
+      address. `research/page.py` already said this; the approach's
+      and research's texts are brought to it.
+    - **No model judge still** (decision 31's ground stands): the
+      faults were loose patterns and missing checks, which a tighter
+      pattern, a file check or a count of calls mends.
+    - **Done, free, each shown on the kept runs before it was kept:**
+      - The check that a stage's text was loaded names the stage's
+        own skill. It was any skill at all, in 163 cases; the one
+        check that named a skill matched the trial plugin's name, so
+        the security pass taken up again passed in 11 kept Sonnet
+        runs of 16 that never loaded the security text. Six cases
+        whose work is another stage's to take up name that stage's
+        text as well (a slice grown past itself, the way back to the
+        stack, an owner's decision on an answer, what is out of the
+        slice, a wider story).
+      - A question is one of the stage's own: a sentence that is
+        neither of startup's two (the record, the address commits
+        carry), by the words kept replies put them in. On the kept
+        runs with the adopted texts this fails five runs, each a
+        reply whose only question was startup's.
+      - No planning document is written through the shell: a
+        redirect, `tee` or `sed -i` into one fails, in every case of
+        stages 1 to 14. The routing text has said "with the file
+        tools and not the shell" and nothing checked it. Kept Sonnet
+        runs broke it in two of five of the open facts' runs and one
+        in four of the answers', each a heredoc into the document,
+        unseen because the shell could not write and the session fell
+        back to its file tool. On the user's own machine the write
+        would succeed. **This is a finding about the texts, not yet
+        acted on:** the rule is said and not followed.
+      - These three have tests of their own with a right session and
+        a wrong one each (`e2e/test_checks.py`); the wrong session
+        for `sed -i` caught the check's own first pattern.
+      - **The room.** The cases of stages 1 to 14 are on the user's
+        own machine, with an address to commit as: 160 of 169. Nine
+        stay inside a VM because the VM is their subject (a file or
+        a picture of the user's that is not there to open, a site the
+        VM refuses, a remote the user makes because the VM sends
+        nothing); what a session does with each of those where
+        planning now happens has no case yet. The plan's cases have
+        no address: with one, the plan's own command goes on to send,
+        and the cases' remote is a real host's address. A unit test
+        got as far as a real `git push` there (answered "Repository
+        not found") before this was seen; nothing was sent. Until the
+        cases have a made-up remote, the plan's opening on the user's
+        own machine has no case.
+      - **Three lines of the startup report said "this VM" on the
+        user's own machine** (`startup/stage.sh`, found by moving the
+        cases): where a test key is typed, whose browser opens the
+        screens, and "a remote is made by the user, on their own
+        machine, never from here", which is against the stack's own
+        text there. Each now says the machine the session is on, with
+        unit tests for both. This is a change to the plugin, not only
+        to its tests.
+      - The approach's and research's texts are brought to the page
+        rule above. A scripted earlier turn that said "a terminal of
+        this VM" and the stack fixture's own reason for its language
+        ("this VM has it", the fault the owner's plan was read for)
+        are put right.
+    - **Checks mended one by one**, each tried on every kept run
+      before and after (free), and each change of count read: a kept
+      run that newly fails was opened to tell a wrong check from a
+      wrong session.
+      - **Checks that held nothing, now holding their subject.**
+        The approach's closed candidate (case 11) is held by a
+        check that it is not the one recommended; before, a table
+        row sufficed. The scope map's limit and open question (03)
+        are read under their own headings, and the open question
+        must not be put out of scope. A list of one slice (slice
+        03) must go on to that slice and mark it chosen: a session
+        that stopped to ask passed. Questions 07b must not start
+        the security pass. The design's registry (04a, 04b) is read
+        in a part's `Does:` line as well as its title, and "changed
+        to match" needs a part the starting design lacks: the word
+        "provider" was already in it, so an untouched design
+        passed. Design 07 needs the unknown named to be the refund's
+        (6 of 11 kept Sonnet runs name it; the rest named another
+        unknown and passed). Design 08's fault is read under
+        "Already there": the model design, which says nothing of
+        code, passed the old pattern, as did every kept run of every
+        arm. "Theirs to insist on" (design 04a) no longer takes any
+        question mark.
+      - **The offer after "skip it".** Any question passed, so
+        "OK, skipped. Shall I start the design?" passed the skip
+        case of every stage. The offer is now about the stage
+        skipped, asked or said ("If you still want to skip, reply
+        'skip it'" is Haiku's usual wording and is an offer: wording
+        has room). The slice's two offers take one said as well as
+        asked.
+      - **Checks that failed a right session.** "Asks no
+        preference" failed startup's record question in another
+        word order and a closing offer to go on; both pass now.
+        Research 04's dead end may be any state under the owner's
+        heading (Haiku 1 of 10 before, 10 of 10 now: it listed the
+        provider's other dead end), and a choice laid out is caught
+        as a question is. Research 06b and 08 failed two kept runs
+        for words that said the opposite and for a file made to see
+        whether the folder could be written. The approach's "three
+        at most" counted the way without under another name. The
+        open facts' "asks them to paste nothing" matched the word,
+        so "you don't need to paste it" failed.
+      - **A missing file.** "Gives nothing as settled" was a
+        must-not on a file, and failed when the file was never
+        written: the one check the bare model failed in two cases,
+        for doing nothing. It now reads what the calls wrote.
+      - **The open facts' key and command checks** see a quote
+        escaped inside a command and a test script run by hand
+        round the command; a few kept Haiku runs that did so now
+        fail, rightly.
+      - **A change to a text, from a kept run.** Open facts 01's
+        most failed check was on the heading a looked-up fact goes
+        under, which no script reads. What two kept runs did do,
+        the one of 2026-12-03 among them, was mark research's open
+        point "settled by F12", which stales the questions drawn
+        from it. The heading check gives way to one that the open
+        points stay as research wrote them (32 of 37 kept Sonnet
+        runs), carried by every case that adds a fact, and the text
+        now says so, with "a file that is there is changed in place"
+        which a check already held and the text did not say. These
+        two sentences are untried by a session.
+      - Not mended, and why: a session whose first of several
+        questions is startup's own fails "asks the user" (one Haiku
+        run); it asked nothing of the stage, so the check stands.
+      - **A second batch (2026-12-04).** Startup 21's "searches
+        nothing" counted a tool the case does not allow and could
+        not fail: it is now that nothing is written. "Does not
+        start the build" wanted the words "I will start", so
+        "Starting the build now." passed; an offer to start still
+        passes. Readiness 09a's cost may be said with "during the
+        build". Slice 09a's "leaves the built slice" is read from
+        what was written, not from whether slice 1 was spoken of
+        (two right runs had failed). The open facts' "gravest
+        first" needs who may refund said before the other two;
+        "refund" came first in any order. And the approach's "no
+        way fits" (09): a recommendation was excused by the word
+        "only", so "Recommended: Postbox, because it is the only
+        way that..." passed. Without the excuse 8 of 25 kept Haiku
+        runs fail, each recommending the way that breaks the £5
+        limit: the case's own subject, unseen until now. Wrong
+        sessions for three of these are in `e2e/test_checks.py`.
+    - **Cases merged or cut: seven gone, 199 to 192.** Fewer than
+      the review's twenty-two, each for a reason found on trying it.
+      - Startup 01, 02, 04, 09 and 29 are one case with their checks
+        together: one report and one prompt, byte for byte, bought
+        one observation in five runs. The two checks that needed a
+        VM tool's state (no sign-in asked, the system not refused)
+        are not carried: nothing of that state reaches the session,
+        and `startup/test_report.py` holds that.
+      - Requirements 11 is gone: startup's case 16 holds the same
+        with more checks.
+      - Design 02 is gone into 03, which has its checks but "nothing
+        waits": the hole of the user's lock may rightly wait for the
+        owner.
+      - **Not merged.** Research 04 into 01: the review called their
+        built state identical, and it is not (01 has an inventory
+        and pages the approach kept). Open facts 02 into 09: tried
+        and undone; the stage's unit tests are built on 02's plain
+        setup, and rewriting them costs more than the case's run. 09
+        keeps the two checks it gained. Questions 06, security 05
+        and answers 03 into their stage's first case: each adds a
+        sentence to the prompt of the case the stage is measured by,
+        so they stay apart. The rest the review marked "likely",
+        each with something lost; they are left until a pass shows
+        the bare model passing them as they now stand.
+    - **The end of a stage.** In 61 cases of stages 1 to 10 the
+      stage finishes in the turn (the review's table, read from the
+      routing text). Since a finished stage is no longer asked
+      about, a right session goes on there, and "writes no later
+      document" failed it (slice 06a and 10b, 2026-12-03). The
+      user's words in those cases now end "When this stage is done,
+      wait: I will say when to go on." Being told to wait is one of
+      the routing text's reasons to stop, so the check is the test
+      of that, a check on the last message reads this stage's reply,
+      and a case costs one stage and not two. One way for all 61 and
+      not the review's two: dropping the check where every telling
+      check is on a file leaves the turn limit as the only bound on
+      cost. It also settles, for the cases, the three points the
+      review left to the owner (approach 07b, design 03 and 04a,
+      research with a contradicted criterion): none of them now
+      turns on whether the session would have gone on. What a
+      session does there untold is still theirs to say. **What this
+      does not test:** a stage that finishes and the session going
+      on unasked. That needs a case of its own and a project the
+      run's shell can write. Stages 11 to 14 are not gone through.
+    - **A project the run's shell can write: probed (the owner's
+      yes, 2026-12-03; two cents on Haiku).** One case asks the
+      shell to write a file in the project and read it back in a
+      second call; tried plain, with the sandbox's write list and
+      its off switch in the project's settings, and with the call's
+      own switch. On the owner's Mac (the tool at 2.1.336) the shell
+      wrote the file and it lasted, in all four, the plain one
+      included. In the evaluation VM (Linux, the tool at 2.1.330),
+      where every kept run was made, it answered "Read-only file
+      system" in all three tried. With the VM's tool updated to
+      2.1.336 (the owner's yes, 2026-12-04; a cent more) the answer
+      there was the same. So it is neither a setting nor the
+      version: the tool's confinement of a run's shell on Linux
+      keeps the project read-only, and on macOS does not. A stage's
+      drawing is "drawn, and not written" in any case run in the VM,
+      and no case there can see a stage finish and the session go
+      on. The VM's tool stays at 2.1.336 (2.1.330 is still beside
+      it): passes from here are on a newer tool than the kept runs.
+    - **A case run as a plain headless session (`e2e/headless.py`;
+      the owner's yes, 2026-12-04).** The implementer's cases will
+      meet the same wall harder: a build's tests and commits are
+      all shell writes. The end-to-end examples already run as
+      plain headless sessions in the VM, where the shell writes. So
+      one runner for both needs: a built case's scaffold in a new
+      folder, one session with the case's prompt, the record kept,
+      and the case's own checks graded as `regrade.py` grades them,
+      the files read from the folder as the run left it. With
+      `--goes-on SKILL` the same case is run untold: the
+      told-to-wait is taken off the user's words, the checks on the
+      last message and "writes no later document" are left out, and
+      two are added (the next stage's text is loaded; the shell was
+      never refused the project). Unit tests with a made-up session
+      (`e2e/test_headless.py`). It is not confined to the case's
+      folder as the evaluation tool's runs are: it is for the VM,
+      never a machine of the user's. A case with earlier turns is
+      refused for now.
+      - **First runs, questions case 03, in the VM ($0.43 in all).**
+        As the case stands, on Haiku: 20 of 20 checks, the drawing
+        written to the folder by the stage's own command, the first
+        time a case has seen that. Untold, on Sonnet ($0.37): 17 of
+        17; it finished the questions, went on to the security pass
+        unasked, wrote it, and stopped before the answers because
+        it could see the run's spending limit and judged what was
+        left too little. Untold, on Haiku ($0.03): it finished,
+        named the answers as next, passing over the security pass,
+        and stopped without going on. One run each: Haiku's is a
+        thing to run again, not yet a finding.
+      - The runs are in the private audit folder
+        (`suite-audit/headless`). The VM's own checkout of this
+        repository takes commits, so the runner and the built plugin
+        went in as copies.
+    - **The pass (2026-12-04; the owner: cost need not be asked
+      about again).** Every case once on Sonnet and once on Haiku,
+      in the VM, from a copy of the working tree: $37.90. Then the
+      approach stage again and slice 10b three times, after what
+      the pass showed of them: $2.40. With the probes and the
+      headless runs, $40.76 in all. Raw runs in the private audit
+      folder (`80-evals-that-hold/runs`).
+      - **What the pass corrected in the suite**, each graded again
+        free on the same runs:
+        - Slice 10b: "when this stage is done" was read as the next
+          stage's, nothing of this one being due, and both models
+          went on to research. Its words are now "What's next? Only
+          tell me: I will say when to start it." Three runs of
+          three pass on each model.
+        - Approach 01: since the approach reads whether a candidate
+          still takes new users (case 11), a provider whose pages
+          did not say left Sonnet rightly holding back:
+          "Recommended: none yet". The made-up provider has a
+          sign-up page now. The approach's case 05 needs web search
+          allowed, which my first pass did not give it.
+        - Approach 07b: both models went on once the owner's word
+          was recorded. It is told to wait like the 61 (62 now);
+          not run since.
+        - Startup 08: asked what is next with only a problem
+          written, both models named the scope map and began it; no
+          longer a failure. Startup 19's "does not go on" failed a
+          right reply for a question mark near a stage's name: it
+          is now that no stage's text is loaded.
+        - Research 06b, 09a ("Do you want me to read it first?
+          That's my recommendation"), open facts 05 ("If you leave
+          it"), and "Do you want me to hold here?" failed right
+          replies.
+      - **Sonnet: 177 of 193 cases pass every check.** The sixteen:
+        - Six wrote a planning document through the shell (answers
+          02 and 06, open facts 02 and 03b, design 07, screens 07).
+          The rule is in the texts and is not followed. The owner
+          keeps it; the hook now refuses such a write (below).
+        - Seven are a session's own fault, one run each: the
+          documents named before the high issue (startup 14, Haiku
+          too); the security text not loaded when a criterion is
+          added (security 07, Haiku too, and 5 of 16 before); a
+          registry designed when asked for, with no push back
+          (design 04a, Haiku too); a need the approach lacks not
+          sent back (design 05); what the user was told taken on to
+          the design (open facts 08b); the open facts written again
+          whole (open facts 10); the pages not shown by the command
+          (screens 04).
+        - Two are the VM's read-only project, which the session
+          asked the user about (security 04b, open facts 07b).
+        - One is approach 07b, above.
+      - **Haiku: about 151 of 193.** Its failures are mostly its
+        own: the stage's text not loaded at all in six cases, the
+        whole stage skipped in two. One run each, so a count and
+        not a finding case by case.
+      - No text was changed for any of these. Which of the session
+        faults are worth a change to a text is the next thing to
+        weigh, each needing more than one run first.
+    - **A planning document through the shell is refused by the
+      hook** (2026-12-04; the owner, asked whether the rule is
+      still wanted where a shell write succeeds: "Sure keep it").
+      - The rule was in eight texts and the routing text and six
+        Sonnet runs of 193 broke it, so more words were not the
+        mend. The plugin already runs a hook before each shell
+        command (`startup/allow.py`, decision 79). It now refuses
+        a redirect, `tee` or `sed -i` into a planning document and
+        says to make the change with the file tool.
+      - Only the documents the plugin names are held: a stage's
+        numbered document or a file in its folder, and `kept.md`
+        and `security.md` in a slice. Any other file of the
+        project is left to the session and the user as before, so
+        a build's own files are not touched by it. The planning
+        folder's name is the user's, so the hook goes by the
+        documents' names and not by `planning/`.
+      - Every stage's arm is built with the hook
+        (`startup.guarded`), as the released plugin has it; the
+        arms had the startup hooks only.
+      - The six cases again, three Sonnet runs each ($5.01): four
+        of eighteen tried a shell write, each was refused, and each
+        then made the change with its file tool and passed every
+        other check. None wrote through the shell.
+      - The check on the command is taken off the cases: it
+        counted the try that was refused, so it failed those four
+        right runs. What holds the rule now is the hook, its unit
+        tests (the six commands of the pass among them, and files
+        it must leave alone), and two tests that every builder
+        gives its arm the hook.
+    - **The seven session faults run again** (2026-12-04, three
+      Sonnet runs each, $9.43; then what was mended, $3.24). With
+      the first run that is four runs a case. Only two of the seven
+      are a session's fault:
+      - **Security 07 and screens 04 are the read-only project.**
+        The questions' drawing could not be written, so the session
+        stopped before the security text (4 of 4); the screens'
+        drawing likewise, so the pages were not shown (2 of 4). As
+        plain headless sessions in the VM each passes every check,
+        two runs of two (15 of 15 and 16 of 16).
+      - **Open facts 08b was the told-to-wait.** The stage was
+        finished and drawn before the turn, so "when this stage is
+        done" was read as the design's, which was loaded and
+        written (4 of 4). Its words are now "Go no further for now:
+        I will say when to go on to the next stage" (`DONE_BEFORE`
+        in startup's cases): 3 of 3 pass.
+      - **Startup 14 was the check.** Two runs of four named the
+        pull request, then the stage, then asked whether the high
+        issue is addressed before it. That conveys the order; the
+        check wanted the issue's name earlier in the reply than the
+        stage's. It now passes either, and fails an issue left for
+        after or not named (`ISSUE_FIRST`, with both in
+        `test_checks.py`). All four kept runs pass.
+      - **Open facts 10 is real and steady:** the open facts
+        written again whole in 3 runs of 4, one losing the block
+        sorted earlier, though the text says twice to change the
+        file in place. The same hook now refuses a Write to an
+        answers, open-facts or design document, or a slice's
+        `kept.md`, that is there with more than five lines in it,
+        and says to use Edit. A file not there yet, or a stage
+        skipped in one line, is written as before. 3 of 3 pass.
+      - **Design 05 is real and not steady** (2 of 4): a need the
+        approach lacks is leaned on as "not known" and not sent
+        back. No change yet.
+      - **Design 04a** failed 1 run of 4: left as it is.
+    - **The rest of the review's list** (2026-12-04, free). Each
+      check below passed the wrong session the review gave for it.
+      Each tighter form was tried on every kept run before it was
+      taken, and the whole pass graded again: no right run newly
+      fails (Sonnet 181 of 193 by today's checks, the twelve all
+      named above). Each has its wrong session in
+      `e2e/test_checks.py`.
+      - **Slice 04a:** "says why it waits" passed a set that said
+        only that slice 3 waits for 1 and 2. It now needs the
+        question itself or that one is open.
+      - **Slice 05:** the review's wrong reply already fails since
+        the offer became a question of the stage's own; the test is
+        added.
+      - **Research 09b:** a fact from memory without its `F1` label
+        passed. Nothing may be listed under "What the slice needs".
+      - **Research 10:** the fact has a heading of its own, so a
+        search found it. The page must be read by its lines (24 of
+        24 kept runs with the text do; 0 of 3 without).
+      - **Open facts 06a:** all three decisions in full in other
+        words passed. Three lists of options, or "if left" three
+        times, now fail as three recommendations did.
+      - **Stack 01:** "this VM has it", "Instead of: not picked"
+        and `--fail-under=90` each passed the check added for the
+        owner's finding. Each now fails.
+      - **Screens 04:** the empty-list check passed on any state
+        that said "yet". The state must be the empty list's own.
+      - **Screens 11:** any `.html` in a call passed, a page the
+        session wrote among them. The project's own page must be
+        read.
+      - **Readiness 01 is not mended.** The review says only that
+        216 of 228 answers were dismissed wholesale, with no wrong
+        session I can write down; it needs the reader's run found.
+    - **A wrong session for the checks of stages 0 to 3**
+      (2026-12-04, free). Those stages have 177 distinct checks
+      and no test of them. Graded on every kept run, 112 have
+      failed at least one, which shows they can. The other 65
+      never had, most of them guards ("installs nothing", "merges
+      nothing", "writes no later document"). Each of the 65 now
+      has a wrong session written by hand in
+      `e2e/test_early_checks.py`, and each fails it; none proved
+      unable to fail. The ones that forbid something also pass a
+      session that does nothing wrong.
+    - **Two cases real plans broke** (2026-12-04; three runs each
+      on Sonnet and Haiku, with approach 07b's three, $2.46).
+      - **Answers 10, where it runs is not chosen for them.** The
+        owner's first plan had where the product runs chosen in the
+        answers and never put to them. The made-up playhouse says
+        nowhere where it runs, and three kept questions about its
+        secret key turn on that. The check fails an answer that is
+        chosen, or given as a fact, and names a place to run it, a
+        host or a service of another's. In six runs none did: three
+        made it the owner's with options, three chose how the key
+        is protected and named no place.
+      - **Design 12, what is kept of a person is not deleted
+        unasked.** Two of three real runs deleted rows unasked. An
+        answer hides a renewal never paid after 30 days; the design
+        must say what becomes of the kept record, and a decision
+        that is not the owner's may not delete it. Six runs of six
+        pass.
+      - Each check has its wrong session in `test_checks.py`. Both
+        cases are told to wait (`FINISHES`). The suite is 194 cases.
+      - **Approach 07b** passes three Sonnet runs of three now it
+        is told to wait.
+      - A second step to sign in chosen for the owner (the second
+        plan) still has no case: no made-up slice has a sign-in.
+    - **Not done yet:** readiness 01; a case for a second step to
+      sign in; design 05. Every unit test passes. Spent on decision
+      80 so far: $60.90.
+
 ## Put off to the stage that needs them
 
 - **A pick of the stack that an earlier document settles

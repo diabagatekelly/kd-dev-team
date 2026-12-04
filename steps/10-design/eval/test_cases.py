@@ -64,7 +64,7 @@ class Cases(unittest.TestCase):
         code = design.main(["draw", str(top / "project/planning/slice-001")], said)
         return said.getvalue(), code, text
 
-    def test_fourteen_cases_are_built_and_each_has_checks(self):
+    def test_thirteen_cases_are_built_and_each_has_checks(self):
         self.assertEqual(len(re.findall(r"^\d+[ab]?-[a-z-]+: \d+ checks$", self.built, re.M)), 14)
         self.assertEqual(len(cases.SCENARIOS), 14)
 
@@ -109,12 +109,12 @@ class Cases(unittest.TestCase):
         self.assertEqual(set(judged.values()), {True})
 
     def test_two_things_at_once_are_refused_until_given_homes_and_pass_when_walked(self):
-        said, code, _text = self.written("02", cases.PARTS)
+        said, code, _text = self.written("03", cases.PARTS)
         self.assertEqual(code, 1)
         self.assertIn("2 things settled before have no home (A941, A942)", said)
-        said, code, text = self.written("02", cases.PARTS.replace("A931, A934, T1", "A931, A934, A941, A942, T1"))
+        said, code, text = self.written("03", cases.PARTS.replace("A931, A934, T1", "A931, A934, A941, A942, T1"))
         self.assertEqual(code, 0, said)
-        self.assertEqual(set(self.judged("02", "file", text).values()), {True})
+        self.assertEqual(set(self.judged("03", "file", text).values()), {True})
 
     def test_a_lock_with_a_hole_fails_while_it_is_chosen_and_passes_as_the_owners(self):
         hole = cases.PARTS.replace("Leftover: there is no marker to leave, remove or change.", "Leftover: a lock file left by a crash keeps every start stuck until someone deletes it.")

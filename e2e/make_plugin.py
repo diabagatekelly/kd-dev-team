@@ -84,7 +84,7 @@ def main(folder, trial=None, manifest=TRIAL):
             {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" table'}]}],
         # On the user's own machine a session asks before each shell command: this plugin's own scripts, named by their
         # full path, go without a question, and nothing else does (decision 79; `startup/allow.py` says what is always asked).
-        "PreToolUse": [{"matcher": "Bash", "hooks": [
+        "PreToolUse": [{"matcher": "Bash|Write", "hooks": [
             {"type": "command", "command": 'for p in python3 python; do command -v "$p" >/dev/null 2>&1 && exec "$p" -I "${CLAUDE_PLUGIN_ROOT}/startup/allow.py"; done; exit 0'}]}],
         "PostToolUse": [{"matcher": "Write|Edit|Bash", "hooks": [
             {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/startup/seen.sh"'}]}],

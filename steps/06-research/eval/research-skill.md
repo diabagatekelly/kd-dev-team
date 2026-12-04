@@ -37,11 +37,16 @@ reply which page did and what it asked.
 
 A page the command says was NOT OPENED gives you nothing: say which
 page and what it answered, state nothing it might have held, and go
-on with the others. A site that is refused is named once, with why
-it is needed and the line the command printed for allowing it; never
-go round a refusal. Write what the pages that opened say, list the
-others under "Not opened", and when the user has allowed the site,
-read them and finish the document.
+on with the others. What comes next is in the command's own lines.
+Inside a VM that refuses the site, it is named once, with why it is
+needed and the line the command printed for allowing it; never go
+round a refusal, and when the user has allowed the site, read its
+pages and finish the document. On the user's own machine, try
+another page of the same source, then one search for what the page
+would have said; never ask the user to open, paste or send a page
+(only one behind their own sign-in is asked of them, by its
+address). Write what the pages that opened say, and list the others
+under "Not opened".
 
 **A thing committed to:**
 

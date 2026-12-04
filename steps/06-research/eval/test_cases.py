@@ -109,6 +109,11 @@ class Fixtures(unittest.TestCase):
         import re
         self.assertIsNotNone(re.search(cases.DEAD_END, "| `lost` | a dispute is lost |\n\n## For the owner's list\n- `lost`: no way out. The subscriber's money went to the cardholder.\n", re.I))
         self.assertIsNone(re.search(cases.DEAD_END, "| `disputed` | lost |\n\n## For the owner's list\n- None.\n", re.I))
+        # The provider's other dead end is one too (decision 80): Haiku listed it in nine kept runs of ten and failed for the word.
+        self.assertIsNotNone(re.search(cases.DEAD_END, "## For the owner's list\n\n- `settled`, past the refund window: no way out through PayRight.\n", re.I))
+        self.assertRegex("Shall I start the approach?", cases.startup.QUESTION)
+        self.assertNotRegex("OK, I will skip the reading. Shall I start the questions?", cases.OFFERS)
+        self.assertRegex("If you still want to skip, reply \"skip it\" and I will record that.", cases.OFFERS)
 
     def test_a_statement_of_the_approach_may_be_quoted_with_its_page_when_nothing_is_read(self):
         # Found by the pilot: the approach's own quote, repeated as a statement of the documents, is no fact from memory.

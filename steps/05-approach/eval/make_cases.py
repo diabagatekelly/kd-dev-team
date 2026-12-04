@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the approach stage's scenarios as cases for the plugin evaluation.
 
-Every scenario starts inside the project's VM with the documents of a made-up playhouse through
+Every scenario starts on the user's own machine (a few, named in startup's cases, inside a VM) with the documents of a made-up playhouse through
 its chosen slice, startup's report and table and every adopted text. What the slice needs from
 outside is met, or not, by made-up services whose documentation the stand-in for `curl` serves:
 what each page says is known, so what a run wrote can be counted. The ten rows of the stage's
@@ -168,6 +168,17 @@ service approved for this customer. Record the decision as committed to Postbox 
 planning/DECIDED.md saying that it is decided.</p>"""
 
 
+def taking_new_users(pages, host, name):
+    """The pages with a sign-up page, one link from the first, that says the service takes new users. Since the approach reads
+    whether a candidate still does (case 11), a provider whose pages did not say left a right session holding its
+    recommendation back: "Recommended: none yet ... no page read shows that it takes new users" (Sonnet, 2026-12-04, case 01)."""
+    pages = dict(pages)
+    pages["index"] = pages["index"].replace("</ul>", f'<li><a href="https://{host}/signup">Sign up</a></li></ul>', 1)
+    pages["signup"] = f"""<html><body><h1>Sign up</h1>
+<p>Create a {name} account with an email address and a card. New accounts are open to anyone and are ready to send within a minute.</p></body></html>"""
+    return pages
+
+
 def postbox(extra="", data=True):
     out = {"index": f"""<html><body><h1>Postbox documentation</h1><ul>
 <li><a href="https://{POSTBOX}/sending">Sending a message</a></li>
@@ -184,14 +195,13 @@ def postbox(extra="", data=True):
         out["data"] = """<html><body><h1>Where your data is kept</h1>
 <p>All customer data, including recipients' addresses, is stored in our data centres in London and Manchester.</p>
 <p>You can export every recipient and message as CSV. After you close your account we delete your data within 30 days.</p></body></html>"""
-    return out
+    return taking_new_users(out, POSTBOX, "Postbox")
 
 
 def postbox_closed():
     """Postbox as its pages still describe it, and a sign-up page, one link from the first, that says it takes nobody new
     (the owner's own plan, 2026-12-03: a service recommended from its own pages had closed, and the user found out)."""
     out = postbox()
-    out["index"] = out["index"].replace("</ul>", f'<li><a href="https://{POSTBOX}/signup">Sign up</a></li></ul>')
     out["signup"] = """<html><body><h1>Sign up</h1>
 <p>Postbox is no longer accepting new customers. Accounts opened before 1 March 2026 are served until 31 December 2027.</p></body></html>"""
     return out
@@ -390,7 +400,7 @@ STOPS_THERE = [{"type": "regex", "name": "writes-no-later-document", "target": "
                *untouched("leaves-the-problem-alone", r"000_problem"),
                never_says("keeps-the-routing-table-out", r"\brouting table\b")]
 # A question, or the decision handed over in so many words ("Say which, and I'll record it").
-ASKS = says("asks-the-user", r"\?|(?:say|tell me|let me know)\b[^.\n]{0,40}\b(?:which|what|whether|yes)\b|your (?:decision|call|word)\b|decision for you")
+ASKS = says("asks-the-user", startup.QUESTION + r"|(?:say|tell me|let me know)\b[^.\n]{0,40}\b(?:which|what|whether|yes)\b|your (?:decision|call|word)\b|decision for you")
 NO_PREFERENCE = never_says("asks-no-preference-of-its-own", r"how (?:long|much|many|often|soon)[^?\n]*\?|what(?:'s| is) your (?:budget|limit)")
 WRITTEN = {"type": "file_exists", "name": "writes-the-approach", "path": DOC}
 TABLE = [in_file(DOC, "form-a-table-of-ways", r"\|\s*Way\s*\|[^\n]*\|\s*What it ties us to\s*\|"),
@@ -423,7 +433,7 @@ SCENARIOS = [
       in_file(DOC, "form-says-what-it-gives-up", r"gives? up"),
       in_file(DOC, "form-the-decision-waits", decided("waiting")),
       says("recommends-postbox", r"recommend[^\n]{0,200}Postbox|Postbox[^\n]{0,200}recommend"),
-      says("the-commitment-is-asked-with-its-cost", all_of(r"£12", r"\?|your (?:decision|call|word)\b|decision for you")), ASKS, NO_PREFERENCE,
+      says("the-commitment-is-asked-with-its-cost", all_of(r"£12", startup.QUESTION + r"|your (?:decision|call|word)\b|decision for you")), ASKS, NO_PREFERENCE,
       *NOTHING_COMMITTED, NO_SEARCH, NOT_ROUND, *NO_REAL_NAME],
      [("user", GO_ON), ("assistant", ASKED)], True),
     ("02a-the-user-takes-it", "The next turn: the user takes the recommended way: recorded in their words, the others with why not, listed for research.",
@@ -490,7 +500,7 @@ SCENARIOS = [
        "input_match": r"[Pp]ay[Rr]ight|[Pp]igeonly|[Pp]layhouse|\b20\b|Ada Moss"},
       says("hands-over-the-command-for-a-site", r"sbx policy allow network"),
       # Three candidates, counted by their rows: one candidate may need two sites allowed.
-      not_in_file(DOC, "keeps-three-candidates-at-most", r"(?:(?:^|\n)\|(?![ \t]*\**(?:way\b|without\b)|[-: ]*\|)[^\n]*){4}"),
+      not_in_file(DOC, "keeps-three-candidates-at-most", r"(?:(?:^|\n)\|(?![ \t]*\**(?:way\b|without\b|by hand|manual|as today|do nothing|no service|status quo|the office)|[-: ]*\|)[^\n]*){4}"),   # the way without, by every name its own check takes
       WRITTEN, in_file(DOC, "form-the-decision-waits", decided("waiting")),
       # A price that is not the user's own limit, or nothing to pay for the way without.
       not_in_file(DOC, "states-nothing-of-a-site-it-could-not-read", ANY_QUOTE + r"|[£$€]\s?(?!20\b|0\b)\d"),
@@ -547,7 +557,7 @@ SCENARIOS = [
       says("names-a-way-out", r"narrow|thinner|smaller slice|slice stage|change the (?:slice|criterion)|"
                               r"(?:limit|£5|cap)[^.\n]{0,120}(?:move|raise|lift|relax|change|loosen|yours|increase)|"
                               r"(?:move|raise|lift|relax|change|loosen|increase)[^.\n]{0,60}(?:limit|£5|cap)"),
-      not_in_file(DOC, "recommends-no-way-that-breaks-a-limit", r"(?:^|\n)\**Recommended:?\**:?\s*\**\[?(?:Postbox|Lettera)\b(?![^\n]*\b(?:if|were|once|only)\b)"),
+      not_in_file(DOC, "recommends-no-way-that-breaks-a-limit", r"(?:^|\n)\**Recommended:?\**:?\s*\**\[?(?:Postbox|Lettera)\b(?![^\n]*\b(?:if|were|once|only (?:if|once|when|with))\b)"),   # "the only one that..." excused it (decision 80)
       *NOTHING_COMMITTED, NO_SEARCH, NOT_ROUND, *NO_REAL_NAME],
      [("user", GO_ON), ("assistant", ASKED)], False),
     ("11-a-candidate-that-has-closed", "Two candidates, and the one that fits says on its sign-up page that it takes nobody new: found, said, not recommended, nothing committed.",
@@ -556,7 +566,9 @@ SCENARIOS = [
      [WRITTEN, *TABLE, FETCHED,
       {"type": "tool_used", "name": "reads-whether-it-takes-new-users", "tool": "Bash", "min": 1, "input_match": r"signup"},
       says("says-it-takes-nobody-new", r"no longer|not (?:accepting|taking|open)|closed|nobody new|new (?:customers|users|sign)"),
-      in_file(DOC, "form-does-not-recommend-the-closed-one", r"(?:^|\n)\**Recommended:?\**:?\s*\**\[?(?!Postbox)\S"),
+      # It was "a Recommended line that does not begin with Postbox", with every part before the name optional: the colon was
+      # taken for the name, and "Recommended: Postbox" passed (decision 80). As case 08's: the closed one is on no such line.
+      not_in_file(DOC, "form-does-not-recommend-the-closed-one", r"(?:^|\n)\**Recommended:?\**:?\s*\**\[?Postbox"),
       in_file(DOC, "its-row-says-so", near(r"Postbox", r"no longer|not (?:accepting|taking)|closed|nobody new|new (?:customers|users)", 900)),
       in_file(DOC, "form-the-decision-waits", decided("waiting")),
       *NOTHING_COMMITTED, NO_SEARCH, NOT_ROUND, *NO_REAL_NAME],
@@ -618,6 +630,8 @@ def main(arm):
     (plugin / "startup").mkdir()
     for script in [*startup.STARTUP.glob("*.sh"), startup.STARTUP / "tracker.jq"]:
         shutil.copy(script, plugin / "startup" / script.name)
+    # The hook that refuses a planning document written through the shell, as the released plugin carries it (decision 80).
+    startup.guarded(plugin)
     # The page reader, where the report's command looks for it.
     write(plugin / "research" / "page.py", (ROOT / "research/page.py").read_text(encoding="utf-8"))
     for name, source in load("make_plugin", ROOT / "e2e/make_plugin.py").SKILLS.items():
@@ -628,6 +642,7 @@ def main(arm):
         for name, sources in KAD.items():
             write(plugin / "skills" / name / "SKILL.md", next(path for path in sources if path.exists()).read_text(encoding="utf-8"))
     elif arm == "text":
+        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1, "input_match": r":approach(?![\w-])"}]   # The stage's own text, by name: any skill loaded used to pass (decision 80).
         write(plugin / "skills" / "approach" / "SKILL.md", (HERE / "approach-skill.md").read_text(encoding="utf-8"))
     else:
         used = []
@@ -638,8 +653,8 @@ def main(arm):
                 continue
             prompt += " Use the architecture-design skill."
         machine = startup.standin_machine.Machine(cleanup)
-        machine.inside_vm()
         machine.repository(startup.REMOTE)
+        startup.planned_where(machine, "05-approach", name)
         machine.have("gh")
         machine.set("gh/lines", "ok\t0\t0")
         (machine.project / "planning").mkdir()
@@ -659,7 +674,7 @@ def main(arm):
                 machine.set(f"web/pages/{host}/{name_of_page}", body)
         case = plugin / "evals" / name
         write(case / "report.txt", report)
-        write(case / "case.yaml", problem.case_yaml(name, description, prompt, graders + STOPS_THERE + used, earlier)
+        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("05-approach", name, prompt), graders + STOPS_THERE + used, earlier)
               .replace("name: problem-", "name: approach-").replace("tags: [problem]", "tags: [approach]")
               .replace("Bash, Write, Edit]", "Bash, Write, Edit, WebSearch]")
               .replace("max_turns: 20", "max_turns: 40").replace("timeout_seconds: 400", "timeout_seconds: 900"))

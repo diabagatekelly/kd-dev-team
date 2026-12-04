@@ -3,7 +3,8 @@
 **Since 2026-12-03** a project is planned where the session is, on
 the user's own machine or inside a VM, and the VM tool is looked at
 only for a build (decision 79). The rows of the routing table that
-led to a VM are gone (five rows are left), and the scenarios are 30:
+led to a VM are gone (five rows are left), and the scenarios are 26
+(five that had one report and one prompt are one since decision 80):
 most start on the user's own machine, with no VM tool at all; those
 about a session inside a VM (16, 23 to 26, 28, 30) say so. What is
 written below of the VM tool, its sign-in, its locks and "the way

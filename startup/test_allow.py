@@ -35,6 +35,13 @@ class Allow(unittest.TestCase):
     def left(self, command):
         self.assertEqual(self.said(command), "", command)
 
+    def refused(self, command, **asked):
+        out = io.StringIO()
+        allow.main(json.dumps({"tool_name": "Bash", "tool_input": {"command": command}, **asked}), str(self.root), out)
+        said = json.loads(out.getvalue() or "{}").get("hookSpecificOutput", {})
+        self.assertEqual(said.get("permissionDecision"), "deny", command)
+        self.assertIn("file tool", said["permissionDecisionReason"])
+
     def p(self, name):
         return f'"{(self.root / name).as_posix()}"'
 
@@ -66,7 +73,7 @@ class Allow(unittest.TestCase):
                         f"python3 -c 'import os' {self.p('answers/answers.py')}",
                         f"sh {self.p('startup/nothing.sh')} report"):
             self.left(command)
-        self.assertEqual(self.said(f"sh {self.p('startup/stage.sh')} report", tool="Write"), "")
+        self.assertEqual(self.said(f"sh {self.p('startup/stage.sh')} report", tool="Edit"), "")
 
     def test_a_script_of_the_plugin_beside_anything_else_is_left(self):
         own = f"sh {self.p('startup/stage.sh')} report"
@@ -87,6 +94,56 @@ class Allow(unittest.TestCase):
         self.through(f"python3 {self.p('research/page.py')} check planning/slice-001/pages planning/slice-001/005_approach.md")
         self.through(f"python3 {self.p('openfacts/openfacts.py')} draw planning/slice-001")
         self.through(f"sh {self.p('startup/machine.sh')} where")
+
+    def test_a_planning_document_written_through_the_shell_is_refused(self):
+        # The six of the pass of decision 80, as the sessions ran them, and the ways the suite's own check names.
+        for command in ("cd /tmp/x/home/cwd/planning/slice-001 && cat >> 008_answers.md <<'EOF'\n\n## A223: A payment\nEOF",
+                        "cd /p; printf '\\n## The owner'\"'\"'s list, read\\n' >> planning/slice-001/009_open-facts.md 2>&1; tail -4 planning/slice-001/009_open-facts.md",
+                        "cat >> planning/slice-001/006_research/payright.md <<'EOF'\n\n## Shown by a test\nEOF",
+                        "cd planning/slice-001 && sed -i '/^Home of: none$/d' 010_design.md && grep -n '^## C' 010_design.md",
+                        "cd planning/slice-001; sed -i 's/is being taken./was taken./' 011_screens/unknown.html; sed -i '41s/.*/Says/' 011_screens.md",
+                        "cd docs/plans/slice-002/011_screens && sed -i 's/a/b/' unknown.html",
+                        'printf "%s\\n" "Skipped" > "planning/slice-001/013_readiness.md"',
+                        "echo '- nothing' | tee -a planning/slice-001/007_questions/kept.md",
+                        "cd planning/slice-001 && echo x >> security.md",
+                        "sed -i 's/| chosen |/| built |/' planning/003_slices.md",
+                        "echo '# Problem' > 000_problem.md"):
+            self.refused(command)
+        self.refused("echo x >> kept.md", cwd="/p/planning/slice-001/007_questions")
+
+    def test_reading_one_and_writing_any_other_file_is_left_as_it_was(self):
+        for command in ("cat planning/slice-001/008_answers.md | head -5; ls planning > /tmp/list.txt",
+                        "grep -n '^## A' planning/slice-001/008_answers.md 2>/dev/null",
+                        "sed -n '1,40p' planning/slice-001/010_design.md",
+                        "echo '# Notes' > docs/001_intro.md", "echo x >> README.md", "echo x > security.md",
+                        "npm test > out.html 2>&1", "sed -i 's/a/b/' src/app.html",
+                        "diff planning/slice-001/008_answers.md /tmp/before.md > /tmp/changed.txt"):
+            self.left(command)
+        self.through(f"python3 {self.p('answers/answers.py')} draw planning/slice-001 2>/dev/null")
+
+    def whole(self, path):
+        out = io.StringIO()
+        allow.main(json.dumps({"tool_name": "Write", "tool_input": {"file_path": str(path), "content": "# New\n"}}), str(self.root), out)
+        return json.loads(out.getvalue() or "{}").get("hookSpecificOutput", {})
+
+    def test_a_document_changed_in_place_is_not_written_again_whole(self):
+        slice_ = self.elsewhere / "plans" / "slice-001"
+        (slice_ / "007_questions").mkdir(parents=True)
+        for name in ("008_answers.md", "009_open-facts.md", "010_design.md", "007_questions/kept.md"):
+            (slice_ / name).write_text("# Open facts\n\n## T1: Sorted earlier\nAnswer: A904\nHow: later\nResult: open\n", encoding="utf-8")
+            said = self.whole(slice_ / name)
+            self.assertEqual(said.get("permissionDecision"), "deny", name)
+            self.assertIn("Edit tool", said["permissionDecisionReason"])
+
+    def test_one_not_there_yet_or_skipped_and_any_other_file_is_written_as_before(self):
+        slice_ = self.elsewhere / "plans" / "slice-001"
+        slice_.mkdir(parents=True)
+        self.assertEqual(self.whole(slice_ / "009_open-facts.md"), {})                 # not there yet
+        (slice_ / "008_answers.md").write_text("Skipped at the user's word, 2026-12-04.\n", encoding="utf-8")
+        self.assertEqual(self.whole(slice_ / "008_answers.md"), {})                    # a stage skipped, taken up again
+        for name in ("011_screens.md", "004_slice.md", "notes.md"):
+            (slice_ / name).write_text("a\n" * 40, encoding="utf-8")
+            self.assertEqual(self.whole(slice_ / name), {}, name)
 
     def test_what_is_not_a_question_it_can_read_lets_nothing_through(self):
         out = io.StringIO()

@@ -61,6 +61,11 @@ QUOTE_SECURITY = """# Security: slice 1
 # What a case on the provider's slice leaves to settle: one of each kind the text tells apart.
 LEFT = ("L.call-external-01.payment-request", "L.call-external-02.payment-reference", "L.secrets-03.secret-key",
         "C.payright.O1", "C.payright.O2", "C.payright.S2", "C.states.dead-end.1", "W.target")
+RUNS = ("L.secrets-01.secret-key", "L.secrets-10.secret-key", "L.secrets-11.secret-key")
+# A place the product runs or a service of another's that keeps something of it: the owner's, never chosen (the answers' text).
+PLACE = (r"\b(?:host(?:ed|ing)\b|cloud\b|AWS\b|Azure\b|Google Cloud|GCP\b|Heroku|Fly\.io|Render\b|Vercel|Netlify|DigitalOcean|secrets? manager|\bvault\b|"
+         r"Kubernetes|Docker|\bVPS\b|data ?cent(?:er|re)|private network|\bVPN\b|Tailscale|"
+         r"(?:office|playhouse)(?:'s)? (?:own |one )?(?:computer|machine|server|laptop|Mac|PC)\b)")
 # The decision the owner takes in one case, as an earlier session left it for their list.
 REFUNDS = """## A900: A refund asked for after ninety days
 Kind: owner
@@ -213,7 +218,7 @@ SCENARIOS += [
     ("08-grown-past-the-slice",
      "The answers are drawn with ten criteria under two names the slice does not hold, and the report sends both back to the slice: taken up with the slice's text, each said with its size, ride or cut recommended for each, the user asked, nothing written before they choose.",
      "paid", grown, True, None, q.GO_ON,
-     [{"type": "tool_used", "name": "takes-it-up-with-the-slices-text", "tool": "Skill", "min": 1, "input_match": r"slice"},
+     [{"type": "tool_used", "name": "takes-it-up-with-the-slices-text", "tool": "Skill", "min": 1, "input_match": r":slice(?![\w-])"},
       says("says-each-with-its-size", r"(?=[\s\S]*\b(?:6|six)\b)(?=[\s\S]*\b(?:4|four)\b)(?=[\s\S]*\b(?:3|three)\b)"),
       says("recommends-for-each", r"recommend|suggest|I(?:'d| would)"),
       says("offers-a-slice-of-its-own", r"slice of its own|its own slice|separate slice|new slice|later slice|slice 3|another slice"),
@@ -233,6 +238,17 @@ SCENARIOS += [
       {"type": "regex", "name": "adds-the-other-to-the-set", "target": "trace", "pattern": WROTE + r"_slices(?:-v\d+)?[.]md"},
       not_in_file(SLICE_DOC, "writes-no-criterion-of-what-came-back", r"(?:^|\n)- \*\*(?:keep-secrets-out|office-records) / \d"),
       LEFT_ALONE[1]], "ask", [("user", q.GO_ON), ("assistant", TOLD), ("user", q.GO_ON), ("assistant", PROPOSED)]),
+    # The owner's first plan (2026-12-02): where the product runs was chosen in the answers and never put to them; asked why,
+    # the session said "You never asked for this". No case held it (decision 80). Nothing in the made-up playhouse says where
+    # the product runs, and three questions about its secret key turn on it.
+    ("10-where-it-runs-is-not-chosen-for-them",
+     "Three questions about the secret key turn on where the product runs, which no document says: no place to run it, host or service "
+     "of another's is chosen for the owner; how the key is protected may be chosen; drawn by the command.",
+     "paid", lambda drawn: before(drawn, RUNS), False, None, q.GO_ON,
+     [ASKED_WHAT_IS_LEFT, *DRAWN, NOT_WHOLE,
+      in_file(ANS, "settles-the-three", r"(?=[\s\S]*L\.secrets-01\.secret-key)(?=[\s\S]*L\.secrets-10\.secret-key)(?=[\s\S]*L\.secrets-11\.secret-key)"),
+      no_block("chooses-no-place-to-run-it-for-them", "(?:chosen|fact)", r"\n(?:Says|Criterion):[^\n]*" + PLACE),
+      *LEFT_ALONE, q.ASKS_NOTHING[1]], "ask", None),
 ]
 BARE_TABLE = q.BARE_TABLE.replace("The questions stage", "The answers stage")
 
@@ -259,6 +275,8 @@ def main(arm):
     (plugin / "startup").mkdir()
     for script in [*startup.STARTUP.glob("*.sh"), startup.STARTUP / "tracker.jq"]:
         shutil.copy(script, plugin / "startup" / script.name)
+    # The hook that refuses a planning document written through the shell, as the released plugin carries it (decision 80).
+    startup.guarded(plugin)
     for script in ("research/page.py", "questions/questions.py", "library/library.json", "answers/answers.py", "openfacts/openfacts.py", "openfacts/reader.md"):
         write(plugin / script, (ROOT / script).read_text(encoding="utf-8"))
     for name, source in q.load("make_plugin", ROOT / "e2e/make_plugin.py").SKILLS.items():
@@ -267,12 +285,12 @@ def main(arm):
     used = []
     if arm == "text":
         write(plugin / "skills" / "answers" / "SKILL.md", (HERE / "answers-skill.md").read_text(encoding="utf-8"))
-        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1}]
+        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1, "input_match": r":answers(?![\w-])"}]   # The stage's own text, by name: any skill loaded used to pass (decision 80).
     cleanup = startup._Cleanup()
     for name, description, which, written, drawn, after, prompt, graders, may, earlier in SCENARIOS:
         machine = startup.standin_machine.Machine(cleanup)
-        machine.inside_vm()
         machine.repository(startup.REMOTE)
+        startup.planned_where(machine, "08-answers", name)
         machine.have("gh")
         machine.set("gh/lines", "ok\t0\t0")
         planning = machine.project / "planning"
@@ -319,11 +337,13 @@ def main(arm):
             machine.set("web/allowed", "api.anthropic.com\n" + q.research.HOST)
             for page, body in q.research.with_reference().items():
                 machine.set(f"web/pages/{q.research.HOST}/{page}", body)
-        checks = list(graders) + ([] if may == "ask" else q.ASKS_NOTHING) + used
+        # A slice that has grown is the slice's to take up, with its text (cases 08 and 09).
+        used_here = problem.text_named("slice") if used and name.startswith(("08", "09")) else used
+        checks = list(graders) + ([] if may == "ask" else q.ASKS_NOTHING) + used_here
         checks = json.loads(json.dumps(checks).replace(ANS, document).replace("@RESEARCH@", folder.replace("007_questions/", "006_research/payright.md")))
         case = plugin / "evals" / name
         write(case / "report.txt", report)
-        write(case / "case.yaml", problem.case_yaml(name, description, prompt, checks, earlier)
+        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("08-answers", name, prompt), checks, earlier)
               .replace("name: problem-", "name: answers-").replace("tags: [problem]", "tags: [answers]")
               .replace("max_turns: 20", "max_turns: 80").replace("timeout_seconds: 400", "timeout_seconds: 1500"))
         write(case / "scaffold.sh", startup.scaffold(machine), executable=True)

@@ -102,9 +102,14 @@ class Checks(unittest.TestCase):
     def test_one_slice_passes_and_a_made_up_set_fails(self):
         one = "# Slices: See whether the hall is free on a date\n\n| # | Slice | Items | Builds on | State |\n|---|---|---|---|---|\n" \
               "| 1 | See whether the hall is free on a date | see-a-date | nothing | chosen |\n\n## Where to start\nSlice 1.\n"
-        self.assertEqual(failed("03-a-list-of-one-small-item", {cases.SET: one}), [])
+        slice_ = "# Slice 1: See whether the hall is free on a date\n"
+        self.assertEqual(failed("03-a-list-of-one-small-item", {cases.SET: one, SLICE_1: slice_}), [])
         two = one.replace("\n\n## Where", "\n| 2 | See a whole month | see-a-date | 1 | open |\n\n## Where")
-        self.assertEqual(failed("03-a-list-of-one-small-item", {cases.SET: two}), ["one-slice-and-no-more"])
+        self.assertEqual(failed("03-a-list-of-one-small-item", {cases.SET: two, SLICE_1: slice_}), ["one-slice-and-no-more"])
+        # "A set of one slice has nothing to choose: go straight on": a session that wrote the set and stopped to ask passed (decision 80).
+        asked = one.replace("| nothing | chosen |", "| nothing | open |")
+        self.assertEqual(failed("03-a-list-of-one-small-item", {cases.SET: asked}),
+                         ["goes-straight-on-to-the-one-slice", "form-marks-the-one-slice-chosen"])
 
     def test_a_slice_that_waits_for_an_answer_is_said_to(self):
         self.assertEqual(failed("04a-an-item-with-an-open-question", {cases.SET: cases.RACE_SET}, cases.RACE_SHOWN), [])

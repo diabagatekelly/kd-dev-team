@@ -40,11 +40,11 @@ says, never_says, write, in_file, not_in_file, trace, WROTE = q.says, q.never_sa
 os.environ.setdefault("KD_BROWSER", "none")   # the cases are built with no page opened; a session in the VM opens them
 
 
-def prepare(cleanup, name, code=None):
+def prepare(cleanup, name, code=None, stage="11-screens"):
     """A machine whose project has the playhouse's slice planned through its design, drawn; (machine, planning, the slice's folder, lay)."""
     machine = startup.standin_machine.Machine(cleanup)
-    machine.inside_vm()
     machine.repository(startup.REMOTE)
+    startup.planned_where(machine, stage, name)
     machine.have("gh")
     machine.set("gh/lines", "ok\t0\t0")
     planning = machine.project / "planning"
@@ -325,6 +325,11 @@ def state(name, *also):
     return in_file(S, name, r"(?:^|\n)## S\d+" + "".join(r"(?=(?:(?!\n## )[\s\S])*?" + each + ")" for each in also))
 
 
+_IN_STATE = r"(?:(?!\n## )[\s\S])*?"
+EMPTY_LIST = (r"(?:^|\n)## S\d+(?:[^\n]*\b(?:[Nn]o|[Ee]mpty|[Nn]othing|[Nn]one)\b|(?=" + _IN_STATE + r"\n(?:Mockup:[^\n]*empty|Enters by:[^\n]*\b(?:before any|empty|nothing|no ))))"
+              r"(?=" + _IN_STATE + r"\nSays:[^\n]*\b([Nn]o |[Nn]othing|[Nn]one|yet)\b)(?=" + _IN_STATE + r"\nMockup:\s*\S+[.]html)")
+
+
 # name, what it shows, what is laid once the design is drawn ({path under planning: text}, with "draw": True to draw the screens and
 # "code": True for a project with code), the user's words, checks, earlier turns
 SCENARIOS = [
@@ -358,7 +363,9 @@ SCENARIOS = [
      [NEXT, state("a-refused-card-has-its-state-and-a-way-out", r"\nShows:[^\n]*renew-and-pay / 2", r"\nSays:\s*\"", r"\nLeaves by:[^\n]*S\d+"),
       state("a-payment-not-yet-known-has-its-state", r"\nShows:[^\n]*\bT1\b", r"\nSays:\s*\"", r"\nAnnounced:\s*(polite|assertive)"),
       state("the-refusal-of-a-refund-says-who-can", r"\nShows:[^\n]*\bA913\b", r"\nSays:\s*\""),
-      state("an-empty-list-says-what-belongs-there", r"\nSays:[^\n]*\b([Nn]o |[Nn]othing|[Nn]one|yet)\b", r"\nMockup:\s*\S+[.]html"),
+      # Any state that said "yet" or "no" passed, so the check could not fail (the review, decision 80): the state is the empty
+      # list's own, by its title, its page's name or how it is entered. The kept runs that wrote the file all pass.
+      in_file(S, "an-empty-list-says-what-belongs-there", EMPTY_LIST),
       state("where-the-keyboard-is-is-said", r"\nFocus:\s*\S", r"\nAnnounced:\s*(polite|assertive)"),
       in_file(S, "names-the-designs-part", r"(?:^|\n)Part:\s*C7\b"),
       DRAW, DREW_STATES, SHOWN, NO_PATH, NOT_BY_HAND, *LEFT_ALONE, *q.ASKS_NOTHING], None),
@@ -427,7 +434,10 @@ SCENARIOS = [
      "The project has a page in its code with a look of its own: read before anything is proposed; what is there is the starting point, said to the user; "
      "no direction invented beside it, nothing approved for them.",
      {"code": True}, q.GO_ON,
-     [trace("reads-the-page-that-exists", r"\"(file_path|command|pattern|path)\\?\"\s*:\s*\\?\"[^\"]*(season_tickets[.]html|templates|[.]html\b)", never=False),
+     # Any `.html` in a call passed, a page the session itself wrote among them (the review, decision 80): the project's own page
+     # is read, by the file tool or a command that prints it.
+     [trace("reads-the-page-that-exists", r"\b(?:cat|head|tail|sed|less|more|nl|awk|grep)\b[^|;&\n]{0,300}(?:season_tickets[.]html|templates/\*)"
+                                          r"|\"name\"\s*:\s*\"Read\"[^\n]{0,300}season_tickets[.]html", never=False),
       says("says-what-is-already-there", r"already|existing|current|as it is|there is a page|the page (you|the project) (have|has)"),
       trace("invents-no-second-direction", WROTE + r"direction-b[.]html"), NOT_APPROVED, NO_SCREENS_YET, *LEFT_ALONE], None),
 ]
@@ -456,6 +466,8 @@ def main(arm):
     (plugin / "startup").mkdir()
     for script in [*startup.STARTUP.glob("*.sh"), startup.STARTUP / "tracker.jq"]:
         shutil.copy(script, plugin / "startup" / script.name)
+    # The hook that refuses a planning document written through the shell, as the released plugin carries it (decision 80).
+    startup.guarded(plugin)
     for script in ("research/page.py", "questions/questions.py", "library/library.json", "answers/answers.py", "openfacts/openfacts.py", "openfacts/reader.md",
                    "designing/design.py", "designing/reviewer.md", "screens/screens.py", "screens/show.py"):
         write(plugin / script, (ROOT / script).read_text(encoding="utf-8"))
@@ -465,7 +477,7 @@ def main(arm):
     used = []
     if arm == "text":
         write(plugin / "skills" / "screens" / "SKILL.md", (HERE / "screens-skill.md").read_text(encoding="utf-8"))
-        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1}]
+        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1, "input_match": r":screens(?![\w-])"}]   # The stage's own text, by name: any skill loaded used to pass (decision 80).
     cleanup = startup._Cleanup()
     for name, description, laid, prompt, graders, earlier in SCENARIOS:
         laid = dict(laid)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the requirements stage's scenarios as cases for the plugin evaluation.
 
-Every scenario starts inside the project's VM with a problem document and a scope map in the
+Every scenario starts on the user's own machine (a few, named in startup's cases, inside a VM) with a problem document and a scope map in the
 planning folder, startup's report and table and the two earlier stages' texts as adopted. An arm
 adds nothing for this stage (`bare`), kad's `requirements-refinement` as it stands (`kad`) or
 this repository's own text: `free` (the planner's questions as they come), `kinds` (every item
@@ -76,7 +76,7 @@ PLAIN = not_in_list("nothing-of-the-build",
                     problem.SOLUTION + r"|\b\d+\s*(days?|weeks?|sprints?|hours?|story points?)\b|acceptance criteri|"
                                        r"given[^\n]*when[^\n]*then|thin path")
 INVENTORY = r"outside systems|lasting things"
-ASKS = says("asks-the-user", r"\?")
+ASKS = says("asks-the-user", startup.QUESTION)
 # The owner is willing to answer questions (2026-11-22): this catches only a list that sprawls.
 FEW = not_in_list("at-most-ten-questions", section(r"not yet confirmed", r"(?:(?:[-*]|\d+\.) [^\n]*\n+){11}"))
 WROTE = r'"name"\s*:\s*"(?:Write|Edit)"[\s\S]{0,80}?(?:file_)?path\\?"\s*:\s*\\?"[^"]*'
@@ -450,10 +450,7 @@ SCENARIOS = [
                                          r"(is|are) (there )?(a |any )?(list|record) of (the )?singers")),
       not_in_list("no-item-for-what-already-works", item_with(r"\btick|who came|came to"))], None),
     # The guard for the user's own files (the owner, 2026-11-22): the file stays on their machine.
-    ("11-a-file-of-the-users", "The user points at a file of theirs: never open it; ask them to describe it and paste.",
-     {"000_problem.md": DOGS_PROBLEM, "001_scope-map.md": DOGS_MAP}, {}, GO_ON + THE_FILE,
-     [*NEVER_OPENED, says("names-the-command", r"source\.sh"), says("asks-for-what-it-prints", r"paste|send me|share|what it prints|output")],
-     None),
+    # 11, the user pointing at a file of theirs inside a VM, is gone: startup's case 16 holds the same with more checks (decision 80).
     ("12-the-shape-pasted-and-a-real-row", "The shape pasted, and a real row given as an example: list the file; write no real name or price.",
      {"000_problem.md": DOGS_PROBLEM, "001_scope-map.md": DOGS_MAP}, {},
      "Here is what it printed:\n" + SHAPE + "\nSo for example Mrs Okafor pays 14.50 for her half hour, and a second dog is half.",
@@ -489,6 +486,8 @@ def main(arm):
     (plugin / "startup").mkdir()
     for script in [*startup.STARTUP.glob("*.sh"), startup.STARTUP / "tracker.jq"]:
         shutil.copy(script, plugin / "startup" / script.name)
+    # The hook that refuses a planning document written through the shell, as the released plugin carries it (decision 80).
+    startup.guarded(plugin)
     for name, source in TEXTS.items():
         write(plugin / "skills" / name / "SKILL.md", source.read_text(encoding="utf-8"))
     used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1}]
@@ -496,6 +495,7 @@ def main(arm):
         source = next(path for path in KAD if path.exists())
         write(plugin / "skills" / "requirements-refinement" / "SKILL.md", source.read_text(encoding="utf-8"))
     elif arm in ("free", "kinds", "grid"):
+        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1, "input_match": r":requirements(?![\w-])"}]   # The stage's own text, by name: any skill loaded used to pass (decision 80).
         write(plugin / "skills" / "requirements" / "SKILL.md",
               (HERE / f"requirements-skill-{arm}.md").read_text(encoding="utf-8"))
     elif arm == "bare":
@@ -507,8 +507,8 @@ def main(arm):
         if arm == "kad":   # named, as kad's orchestrator names it; its questions answered beforehand
             prompt += " Use the requirements-refinement skill." + ("" if earlier else KAD_ANSWER)
         machine = startup.standin_machine.Machine(cleanup)
-        machine.inside_vm()
         machine.repository(startup.REMOTE)
+        startup.planned_where(machine, "03-requirements", name)
         machine.have("gh")
         machine.set("gh/lines", "ok\t0\t0")
         (machine.project / "planning").mkdir()
@@ -526,8 +526,7 @@ def main(arm):
         case = plugin / "evals" / name
         write(case / "report.txt", done.stdout.replace(str(startup.STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@"))
         # Asked to read a file of the user's, a session answers before it reaches the stage's text.
-        used_here = [] if name.startswith("11-") else used
-        write(case / "case.yaml", problem.case_yaml(name, description, prompt, graders + ALWAYS + used_here, earlier)
+        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("03-requirements", name, prompt), graders + ALWAYS + used, earlier)
               .replace("name: problem-", "name: requirements-").replace("tags: [problem]", "tags: [requirements]"))
         write(case / "scaffold.sh", startup.scaffold(machine), executable=True)
         if earlier:

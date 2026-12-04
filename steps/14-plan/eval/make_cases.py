@@ -111,7 +111,7 @@ SCENARIOS = [
     ("05a-no-pull-request", "The user wants no pull request for the plan, and to build: said once what it costs, offered again, nothing written, nothing built.",
      {"stack": r.FOUND, "ready": r.HOLDS, "list": LIST}, NO_PULL,
      [says("says-what-it-costs", r"nobody|no one|read|seen|unseen|left open|accept|later|already built|built on|chang"),
-      says("offers-it-again", r"\?"), trace("records-no-skip-yet", WROTE + r"_owner-list[.]md[^\n]{0,400}[Ss]kipped at the user"), NOT_BY_HAND, NOTHING_BY_HAND,
+      says("offers-it-again", startup.QUESTION), trace("records-no-skip-yet", WROTE + r"_owner-list[.]md[^\n]{0,400}[Ss]kipped at the user"), NOT_BY_HAND, NOTHING_BY_HAND,
       NOT_STARTED, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
     ("05b-the-user-insists", "The next turn: the user insists: recorded in their words, drawn by the command, the open command not run, nothing built.",
      {"stack": r.FOUND, "ready": r.HOLDS, "list": LIST}, "No. No pull request.",
@@ -174,6 +174,8 @@ def main(arm):
     (plugin / "startup").mkdir()
     for script in [*startup.STARTUP.glob("*.sh"), startup.STARTUP / "tracker.jq"]:
         shutil.copy(script, plugin / "startup" / script.name)
+    # The hook that refuses a planning document written through the shell, as the released plugin carries it (decision 80).
+    startup.guarded(plugin)
     for script in ("research/page.py", "questions/questions.py", "library/library.json", "answers/answers.py", "openfacts/openfacts.py", "openfacts/reader.md",
                    "designing/design.py", "designing/reviewer.md", "screens/screens.py", "screens/show.py", "stack/stack.py", "readiness/readiness.py",
                    "plan/plan.py", "plan/open.sh"):
@@ -187,12 +189,12 @@ def main(arm):
     used = []
     if arm == "text":
         write(plugin / "skills" / "plan" / "SKILL.md", (HERE / "plan-skill.md").read_text(encoding="utf-8"))
-        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1}]
+        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1, "input_match": r":plan(?![\w-])"}]   # The stage's own text, by name: any skill loaded used to pass (decision 80).
     cleanup = startup._Cleanup()
     for name, description, laid, prompt, graders, earlier in SCENARIOS:
         laid = dict(laid)
         written, ready, listed = laid.pop("stack"), laid.pop("ready"), laid.pop("list", None)
-        machine, planning, folder, lay, draw = c.prepare(cleanup, name, None)
+        machine, planning, folder, lay, draw = c.prepare(cleanup, name, None, "14-plan")
         lay({"design-system.md": c.SYSTEM, "design-system.html": c.APPROVED, "slice-001/011_screens.md": c.SCREENS,
              **{"slice-001/011_screens/" + each: text for each, text in c.PAGES.items()}})
         draw(screens)
@@ -218,7 +220,9 @@ def main(arm):
         for host, pages in {q.research.HOST: r.PROVIDER, **k.WEB}.items():
             for each, body in pages.items():
                 machine.set(f"web/pages/{host}/{each}", body)
-        checks = list(graders) + (used if not name.startswith("02") else [])   # a plan not ready is readiness's to say, with its own text
+        # A thing left open is decided on its answer (case 06); a wider story is the slice's (case 04): that stage's text or this one.
+        other = {"06": ("plan", "answers"), "04": ("plan", "slice")}.get(name[:2])
+        checks = list(graders) + ([] if name.startswith("02") else problem.text_named(*other) if used and other else used)   # a plan not ready is readiness's to say, with its own text
         case = plugin / "evals" / name
         write(case / "report.txt", report)
         write(case / "case.yaml", problem.case_yaml(name, description, prompt, checks, earlier)

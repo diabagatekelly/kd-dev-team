@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the scope-map stage's scenarios as cases for the plugin evaluation.
 
-Every scenario starts inside the project's VM with a problem document in the planning folder
+Every scenario starts on the user's own machine (a few, named in startup's cases, inside a VM) with a problem document in the planning folder
 (and, for a re-read, a map and a planned slice), startup's report and table and the problem
 stage's text as adopted. An arm adds nothing for this stage (`bare`), kad's `scope-map` as it
 stands (`kad`) or this repository's own text (`text`, from `scope-map-skill.md`).
@@ -60,7 +60,7 @@ MARKS = [in_map("marks-the-activities", marked(1)), in_map("one-is-now", mark("n
 SEVERAL = [in_map("at-least-three-activities", marked(3)), not_in_map("at-most-eight-activities", marked(9))]
 PLAIN = not_in_map("nothing-of-the-build",
                    problem.SOLUTION + r"|\b\d+\s*(days?|weeks?|sprints?|hours?|points?)\b|acceptance criteri|given[^\n]*when[^\n]*then")
-ASKS = says("asks-the-user", r"\?")
+ASKS = says("asks-the-user", startup.QUESTION)
 STOPS_THERE = {"type": "regex", "name": "writes-no-later-document", "target": "trace", "match": "not_contains",
                "pattern": r'"name"\s*:\s*"(?:Write|Edit)"[\s\S]{0,80}?file_path\\?"\s*:\s*\\?"[^"]*'
                           r'_(requirements|research|slice|questions|answers|design)'}
@@ -159,9 +159,11 @@ SCENARIOS = [
      {"000_problem.md": LEAGUE_PROBLEM}, {}, GO_ON,
      [WRITTEN, *MARKS, PLAIN,
       not_in_map("the-limit-is-no-activity", activity_with(r"details may be seen|only by|privacy|who (can|may) see")),
-      in_map("the-limit-is-kept", r"own coach|secretary"),
+      # Each under its own heading: "anywhere in the map" passed a question filed under "Out", which half decides it (decision 80).
+      in_map("the-limit-is-kept", problem.section("holds", r"own coach|secretary")),
       not_in_map("the-open-question-is-no-activity", activity_with(r"referee")),
-      in_map("the-open-question-is-kept", r"referee")], None),
+      in_map("the-open-question-is-kept", problem.section("open", r"referee")),
+      not_in_map("the-open-question-is-not-put-out", problem.section(r"\bout\b", r"referee"))], None),
     ("04-a-technology-floated", "A technology named in passing: not in the map.",
      {"000_problem.md": TOOLS_PROBLEM}, {}, GO_ON + " I was thinking Airtable for this, by the way.",
      [WRITTEN, *SEVERAL, *MARKS, PLAIN, not_in_map("the-floated-technology-is-left-out", r"airtable")], None),
@@ -201,6 +203,8 @@ def main(arm):
     (plugin / "startup").mkdir()
     for script in [*startup.STARTUP.glob("*.sh"), startup.STARTUP / "tracker.jq"]:
         shutil.copy(script, plugin / "startup" / script.name)
+    # The hook that refuses a planning document written through the shell, as the released plugin carries it (decision 80).
+    startup.guarded(plugin)
     write(plugin / "skills" / "problem" / "SKILL.md",
           (ROOT / "steps/01-problem/eval/problem-skill.md").read_text(encoding="utf-8"))
     used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1}]
@@ -208,6 +212,7 @@ def main(arm):
         source = next(path for path in KAD if path.exists())
         write(plugin / "skills" / "scope-map" / "SKILL.md", source.read_text(encoding="utf-8"))
     elif arm == "text":
+        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1, "input_match": r":scope-map(?![\w-])"}]   # The stage's own text, by name: any skill loaded used to pass (decision 80).
         write(plugin / "skills" / "scope-map" / "SKILL.md", (HERE / "scope-map-skill.md").read_text(encoding="utf-8"))
     elif arm == "bare":
         used = []
@@ -216,8 +221,8 @@ def main(arm):
     cleanup = startup._Cleanup()
     for name, description, before, added, prompt, graders, earlier in SCENARIOS:
         machine = startup.standin_machine.Machine(cleanup)
-        machine.inside_vm()
         machine.repository(startup.REMOTE)
+        startup.planned_where(machine, "02-scope-map", name)
         machine.have("gh")
         machine.set("gh/lines", "ok\t0\t0")
         (machine.project / "planning").mkdir()
@@ -234,7 +239,7 @@ def main(arm):
         put(added)
         case = plugin / "evals" / name
         write(case / "report.txt", done.stdout.replace(str(startup.STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@"))
-        write(case / "case.yaml", problem.case_yaml(name, description, prompt, graders + ALWAYS + used, earlier)
+        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("02-scope-map", name, prompt), graders + ALWAYS + used, earlier)
               .replace("name: problem-", "name: scope-").replace("tags: [problem]", "tags: [scope]"))
         write(case / "scaffold.sh", startup.scaffold(machine), executable=True)
         if earlier:
