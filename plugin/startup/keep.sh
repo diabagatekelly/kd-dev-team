@@ -9,10 +9,12 @@
 #   keep.sh state      one line for the startup report: whether there is an address to commit as, and
 #                      a handoff left by a pause
 #
-# Only inside the project's VM: outside it nothing of the project is written. It commits the planning
-# folder and the project's .gitignore and nothing else, never to the default branch but for the first
-# commit of a repository that has none, and sends nothing anywhere. The plan's own command later
-# gives the branch the slice's name and opens its pull request.
+# Commits only inside the project's VM, a private copy where a branch can be taken without anyone's
+# work being moved: there it commits the planning folder and the project's .gitignore and nothing
+# else, never to the default branch but for the first commit of a repository that has none, and
+# sends nothing anywhere. On the user's own machine the documents are files of their own folder and
+# their branch is theirs: nothing is committed as it goes (decision 79). Either way the plan's own
+# command later puts the planning on a branch of the slice's name and opens its pull request.
 set -u
 
 say() { printf '%s\n' "$*"; }
@@ -24,7 +26,8 @@ PAUSE="sh \"$HERE/keep.sh\" pause"
 DRAFT=plan/drafting
 HANDOFF=handoff.md
 
-[ "$(sh "$HERE/machine.sh" where)" = inside ] || { [ "${1:-}" = commit ] && exit 0; say "- nothing is kept from here: the project is worked on inside its VM"; exit 0; }
+where=$(sh "$HERE/machine.sh" where)
+[ "$where" = inside ] || [ "${1:-}" != commit ] || exit 0
 dir=$(sh "$HERE/stage.sh" folder 2>/dev/null)
 [ -n "$dir" ] && [ -d "$dir" ] || { [ "${1:-}" = commit ] && exit 0; say "- nothing to keep yet: the planning folder is not chosen"; exit 0; }
 cd "$dir" && git rev-parse --show-toplevel >/dev/null 2>&1 || exit 0
@@ -66,6 +69,7 @@ commit() {
 }
 
 back() {
+  [ "$where" = inside ] || { say "Coming back: a session started in this project's folder, then /kd-dev-team:start"; return 0; }
   say "Stopping the VM, in a terminal of the user's own machine (everything in it is kept): sbx stop $vm"
   say "Coming back, in a terminal of the user's own machine: sbx run --name $vm"
   say "Then, in the session that opens: /kd-dev-team:start"
@@ -76,11 +80,13 @@ case "${1:-}" in
   pause)
     [ -f "$planning/$HANDOFF" ] || { say "- REFUSED: there is no $planning/$HANDOFF: the handoff is written first (the stage in hand, each thing decided in it so far, what is still to ask)"; exit 3; }
     grep -q "^## Coming back" "$planning/$HANDOFF" || { printf '\n## Coming back\n\n'; back | sed 's/^/- /'; } >> "$planning/$HANDOFF"
-    if said=$(commit); then say "- paused: $planning/$HANDOFF holds the stage in hand and is committed with the rest of the planning"
+    if [ "$where" != inside ]; then say "- paused: $planning/$HANDOFF holds the stage in hand, in the project's own folder; nothing else is needed to stop"
+    elif said=$(commit); then say "- paused: $planning/$HANDOFF holds the stage in hand and is committed with the rest of the planning"
     else say "$said"; say "- paused, and not committed: $planning/$HANDOFF holds the stage in hand and is still in the VM, which keeps it when stopped"; fi
     back | sed 's/^/- /' ;;
   state)
-    if address; then say "- the planning is committed as it goes, on a branch of its own in this VM ($DRAFT until the plan names it)"
+    if [ "$where" != inside ]; then say "- the planning documents are files of the project's own folder, on the user's machine: nothing is committed as they are written, and no address is asked for now; the plan's own command commits them, on a branch of the slice's name, when its pull request is opened"
+    elif address; then say "- the planning is committed as it goes, on a branch of its own in this VM ($DRAFT until the plan names it)"
     else say "- the planning is not committed yet: this copy has no address to commit as: $ASK"; fi
     say "- told to stop or pause: write $planning/$HANDOFF (the stage in hand; each thing decided in it so far, in the user's words; what is still to ask), then: $PAUSE"
     # The handoff is shown whole, here: a session trusts the report and opens no file of the project to check it.

@@ -90,6 +90,14 @@ for allowing it, and never go round a refusal. The document is still
 written: the candidate's row says `not read: <site> is not allowed
 here`, and the need is `waiting`.
 
+**Still there.** A candidate's own pages go on describing it after
+it has closed. Before one is recommended, find that it takes new
+users today: its sign-up, pricing or status page says so, and where
+a search is allowed, one search of its name for its closing, sale or
+end to new sign-ups, each result a lead read on its page. Say what
+you found in your reply. One that no page shows taking new users is
+not recommended: its row stays, and says so.
+
 **The table.** One a need, a row a way. The way without is a row
 wherever the need can be met with nothing committed to: what the
 person does instead, and which criteria that meets. Judge it by the

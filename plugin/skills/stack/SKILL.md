@@ -54,7 +54,11 @@ without deciding this? Yes: it is not picked.
 - Everything else is named under `## Not picked` with whose it is
   when something forces it: where it runs for good, how it gets
   there, sign-in, a store only a later slice needs. What is left out
-  cannot be told from what was forgotten.
+  cannot be told from what was forgotten. Where an answer already
+  counts on one (the user chose a hosting service; a copy goes to a
+  storage account), name that answer in its line (`A27`), with the
+  limit of the problem no candidate has been held against yet: the
+  plan then shows it to its owner as left open, not as settled.
 
 **A pick.**
 
@@ -74,6 +78,13 @@ Licence: MIT
 Advisories: none listed: <where looked, and how many of how many were read>
 ```
 
+- **The language is picked on what the slice needs.** The
+  candidates are every language the thing the slice is committed to
+  gives a client of its own for (with none committed to, those the
+  situation allows), each held on its own pages against what this
+  slice forces and who keeps it; `Instead of:` names the runner-up
+  and what lost it. What happens to be installed on this machine or
+  in a VM is never a reason and is not said as one.
 - **The runtime's own first.** For everything past the first three,
   the pick is the runtime's own module, or the system's own tool
   called without a shell (`Kind: built-in`), unless something of
@@ -143,7 +154,7 @@ picked: <why>`:
 | size limits | | | complexity 10, depth 4, a function 40 lines, a file 300, a line 100 |
 | duplication | | | |
 | unused code | | | |
-| coverage of changed lines | | | which files count, which do not |
+| coverage of changed lines | | | 100% unless the user says another figure; which files count, which do not |
 | test timeouts and order | | | a test 5 seconds |
 | secrets and workflows | | | |
 | format | | | |
@@ -164,8 +175,10 @@ as left out of the format and the lint.
   that runs every check and the tests, the same before a push and
   in CI, exactly as typed. What a machine after this one runs is
   these, and no other.
-- `## The VM`: `Runtime:` `there already: <what answers here, and
-  its version>` (ask it) or `installed with: <command>`; `Hosts:`
+- `## The VM` (where it is built, not where it is planned):
+  `Runtime:` `installed with: <command>`, or, only where this
+  session is inside that VM and asked it, `there already: <what
+  answers here, and its version>`; `Hosts:`
   the hosts an install fetches from, each read on a page or seen in
   an answer, none guessed, and said as what must be confirmed
   reachable before the build. The VM is locked to its list before
@@ -190,9 +203,13 @@ never replaced, renamed or joined by another, and nothing is asked.
 With none, it is the owner's, once: private under their own account
 (recommended: it can be opened later and never closed again),
 public, or none yet, with what each means for the plan's pull
-request. This VM sends nothing while a project is planned: once
-they decide, give them the one command to run in the project's
-folder on their own machine, never run it, and when they say it is
+request. Once they decide, and where the report says this session
+is on their own machine, make it at their word with the code host's
+tool, which sends nothing yet (`gh repo create <name> --private
+--source=. --remote=origin`), and record its address. Inside a VM
+nothing is sent while a project is planned: give them that one
+command to run in the project's folder on their own machine, never
+run it, and when they say it is
 done record its address in this copy (`git remote add origin
 <address>`) and under `Remote:`.
 

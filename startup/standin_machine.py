@@ -7,6 +7,7 @@ import os
 import pathlib
 import shutil
 import subprocess
+import sys
 import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -23,7 +24,8 @@ def _utilities_path():
     """The directories holding the ordinary utilities and nothing a test stands in for."""
     global _farm
     if os.name == "nt":
-        return [str(pathlib.Path(shutil.which(tool)).parent) for tool in ("sh", "git")]
+        # Python too: the scripts that read a file of the user's and an audit record run it, by either of its names.
+        return [*(str(pathlib.Path(shutil.which(tool)).parent) for tool in ("sh", "git")), str(pathlib.Path(sys.executable).parent)]
     if _farm is None:
         _farm = pathlib.Path(tempfile.mkdtemp(prefix="startup-utilities-"))
         for tool in UTILITIES:
@@ -65,6 +67,7 @@ class Machine:
     def vm_tool(self, signed_in=True, locks_off=(), vms=(), deny_by_default=True, hosts=DEFAULT_HOSTS):
         """The VM tool installed, every lock on unless named in locks_off."""
         self.have("sbx")
+        (self.state / "absent" / "sbx").unlink(missing_ok=True)
         self.set("sbx/settings", "".join(f"{key} {'true' if key in locks_off else 'false'}\n" for key in LOCKS))
         self.set("sbx/vms", "".join(f"{name}\n" for name in vms))
         self.set("sbx/hosts", "".join(f"{host}\n" for host in hosts))
@@ -76,6 +79,11 @@ class Machine:
     def inside_vm(self):
         """This session is inside a VM the tool made: nothing of the tool is installed here."""
         (self.state / "sys" / "inside-vm").mkdir(parents=True, exist_ok=True)
+        # A file in it: a scenario's state is carried to where it runs file by file, and an empty folder is not.
+        (self.state / "sys" / "inside-vm" / ".keep").write_text("", encoding="utf-8")
+        # Where a scenario runs, the stand-in under the VM tool's name answers "command not found" for a tool marked absent: without the
+        # mark a script the session runs took the scenario for the user's own machine while its report said a VM (the pass of 2026-12-03).
+        self.set("absent/sbx", "")
 
     def shared_folder(self, where="/Users/someone/project-planning"):
         """Inside a VM made with a folder of the user's machine to write to; returns it as the VM sees it."""
@@ -109,7 +117,8 @@ class Machine:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("A document.\n", encoding="utf-8")
 
-    def run(self, script, *args, cwd=None, given=None):
+    def run(self, script, *args, cwd=None, given=None, env_=None):
+        """`env_` adds to what the script is told; a name given as None is one it is not told."""
         env = {
             "PATH": os.pathsep.join([str(self.bin), *_utilities_path()]),
             "STANDIN_STATE": str(self.state),
@@ -122,5 +131,7 @@ class Machine:
         for kept in ("SYSTEMROOT", "TEMP", "TMP"):
             if kept in os.environ:
                 env[kept] = os.environ[kept]
+        for name, value in (env_ or {}).items():
+            env.pop(name, None) if value is None else env.update({name: value})
         return subprocess.run([SH, str(HERE / script), *args], cwd=cwd or self.project, env=env, input=given,
                               capture_output=True, text=True, encoding="utf-8")

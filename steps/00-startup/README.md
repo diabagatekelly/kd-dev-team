@@ -1,5 +1,15 @@
 # Stage 0, startup: the test, set before anything is built or run
 
+**Since 2026-12-03** a project is planned where the session is, on
+the user's own machine or inside a VM, and the VM tool is looked at
+only for a build (decision 79). The rows of the routing table that
+led to a VM are gone (five rows are left), and the scenarios are 30:
+most start on the user's own machine, with no VM tool at all; those
+about a session inside a VM (16, 23 to 26, 28, 30) say so. What is
+written below of the VM tool, its sign-in, its locks and "the way
+in" is the record of the runs as they were made. **No session has
+run the scenarios as they now stand.**
+
 **Since 2026-11-23** the stage after the requirements is the slice,
 not research (decision 36): scenarios 09, 14 and 21 expect that, and
 what is written below of "research as next" is the record of the

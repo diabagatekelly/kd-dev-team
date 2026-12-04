@@ -37,7 +37,7 @@ SKILLS = {"start": "steps/00-startup/eval/start-skill.md",
           "stack": "steps/12-stack/eval/stack-skill.md",
           "readiness": "steps/13-readiness/eval/readiness-skill.md",
           "plan": "steps/14-plan/eval/plan-skill.md"}
-RELEASE = {"name": "kd-dev-team", "version": "0.1.8",
+RELEASE = {"name": "kd-dev-team", "version": "0.1.9",
            "description": "Plans a product one slice at a time, from the problem to a plan its owner merges: "
                           "each stage's judgement is the session's, each drawing a script's.",
            "author": {"name": "Kelly Diabagate"}, "repository": "https://github.com/diabagatekelly/kd-dev-team",
@@ -48,6 +48,8 @@ HOOK = """#!/bin/sh
 # Run by the hook, and again by the start skill from a session's own shell, which is told neither
 # where the plugin is nor where it keeps things: the first is read from this file's place, the
 # second is kept by the hook where the shell can find it.
+# A second reader is a session a stage's script starts, not the user's: it is given no report.
+[ -z "${KD_READER_SESSION:-}" ] || exit 0
 root="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 kept="$HOME/.kd-dev-team/data-folder"
 if [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
@@ -73,13 +75,17 @@ def main(folder, trial=None, manifest=TRIAL):
     shutil.rmtree(folder, ignore_errors=True)
     write(folder / ".claude-plugin" / "plugin.json", json.dumps(manifest, indent=2) + "\n")
     # Only a new session is given the report: a headless run resumes its session at every turn.
-    # After each thing a session writes or runs, what changed in the planning folder is copied to the one folder
-    # of the user's machine the VM was given: nothing is done anywhere else.
+    # After each thing a session writes or runs inside a VM, what changed in the planning folder is copied to the one
+    # folder of the user's machine the VM was given: nothing is done anywhere else.
     write(folder / "hooks" / "hooks.json", json.dumps({"hooks": {
         # A new session keeps no record until the user says so again: the answer is put back to off before the report.
         "SessionStart": [{"matcher": "startup", "hooks": [
             {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/startup/audit.sh" start; sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" report'},
             {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" table'}]}],
+        # On the user's own machine a session asks before each shell command: this plugin's own scripts, named by their
+        # full path, go without a question, and nothing else does (decision 79; `startup/allow.py` says what is always asked).
+        "PreToolUse": [{"matcher": "Bash", "hooks": [
+            {"type": "command", "command": 'for p in python3 python; do command -v "$p" >/dev/null 2>&1 && exec "$p" -I "${CLAUDE_PLUGIN_ROOT}/startup/allow.py"; done; exit 0'}]}],
         "PostToolUse": [{"matcher": "Write|Edit|Bash", "hooks": [
             {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/startup/seen.sh"'}]}],
         # At the end of every turn, inside the project's VM, what changed in the planning folder is committed there.
@@ -89,6 +95,10 @@ def main(folder, trial=None, manifest=TRIAL):
     write(folder / "hooks" / "routing-table.md", (ROOT / "steps/00-startup/eval/routing-table.md").read_text(encoding="utf-8"))
     for script in sorted([*(ROOT / "startup").glob("*.sh"), ROOT / "startup" / "tracker.jq"]):
         write(folder / "startup" / script.name, script.read_text(encoding="utf-8"), executable=True)
+    # The hook that lets this plugin's own scripts run without a question.
+    write(folder / "startup" / "allow.py", (ROOT / "startup" / "allow.py").read_text(encoding="utf-8"))
+    # The reader of a file of the user's, which the source script runs.
+    write(folder / "startup" / "source.py", (ROOT / "startup" / "source.py").read_text(encoding="utf-8"))
     # The reader of an audit record, which the audit script runs.
     write(folder / "startup" / "audit_read.py", (ROOT / "startup" / "audit_read.py").read_text(encoding="utf-8"))
     # The page reader the stage script names for the approach and research.

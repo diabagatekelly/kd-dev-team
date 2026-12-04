@@ -22,16 +22,33 @@ class Report(unittest.TestCase):
         self.assertIn("- repository: none", out)
         self.assertIn("- planning folder: not chosen yet", out)
 
-    def test_outside_a_vm_the_report_is_of_the_machine_only(self):
+    def test_on_the_users_own_machine_the_project_is_planned_there(self):
+        # Decision 79 (the owner, 2026-12-03): planning moved out of the VM, which is for the build.
         self.machine.repository("https://github.com/someone/something.git")
         self.machine.have("gh")
-        self.machine.vm_tool()
+        self.machine.set("gh/lines", "ok\t0\t0")
         out = self.report()
-        self.assertIn("- locks: all 5 on", out)
-        self.assertIn("\nThe tracker and the documents are read inside the project's VM, not here.\n", out)
-        self.assertNotIn("\nTracker\n", out)
-        self.assertNotIn("planning folder", out)
-        self.assertEqual([c for c in self.machine.calls() if c.startswith("gh")], [])
+        places = [out.index(f"\n{title}\n") for title in ("Machine", "Tracker", "Documents", "Kept", "Record")]
+        self.assertEqual(places, sorted(places))
+        self.assertIn("- this session is on the user's own machine", out)
+        self.assertIn("nothing is installed and nothing is built here", out)
+        self.assertIn("- planning folder: not chosen yet", out)
+        self.assertNotIn("REFUSED", out)
+
+    def test_planning_asks_nothing_of_the_vm_tool(self):
+        # Whatever the tool's state: not installed, a lock off, an answer that cannot be read.
+        self.machine.vm_tool(locks_off=["browser.enabled"])
+        self.machine.set("sbx/garble", "version")
+        out = self.report()
+        self.assertNotIn("REFUSED", out)
+        self.assertNotIn("lock", out)
+        self.assertEqual([c for c in self.machine.calls() if c.startswith("sbx") and not c.startswith("sbx version")], [])
+
+    def test_a_system_the_vm_tool_does_not_run_on_can_still_plan(self):
+        self.machine.system("Darwin", "x86_64", macos="13.0")
+        out = self.report()
+        self.assertIn("- this session is on the user's own machine", out)
+        self.assertNotIn("NOT supported", out)
 
     def test_the_report_changes_nothing(self):
         self.machine.vm_tool(locks_off=["browser.enabled"])
@@ -48,9 +65,10 @@ class Report(unittest.TestCase):
         self.assertIn("- planning folder: not chosen yet", out)
         self.assertIn("Startup could not read everything: see REFUSED above.", out)
 
-    def test_a_machine_that_cannot_be_read_is_refused_outside_a_vm_too(self):
-        self.machine.vm_tool()
-        self.machine.set("sbx/garble", "version")
+    def test_a_part_that_refuses_is_shown_on_the_users_own_machine_too(self):
+        self.machine.repository("https://github.com/someone/something.git")
+        self.machine.have("gh")
+        self.machine.set("gh/lines", "not the answer expected")
         out = self.report()
         self.assertIn("- REFUSED:", out)
         self.assertIn("Startup could not read everything: see REFUSED above.", out)

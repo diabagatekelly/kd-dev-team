@@ -152,6 +152,16 @@ def pages_raw(folder):
     return out
 
 
+def in_a_vm():
+    """Whether this is a VM the tool made, as the startup scripts tell it (`machine.sh where`)."""
+    try:
+        told = subprocess.run(["sh", str(pathlib.Path(__file__).resolve().parent.parent / "startup" / "machine.sh"), "where"],
+                              capture_output=True, text=True, timeout=30)
+        return told.stdout.strip() == "inside"
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def fetch(url, folder, curl="curl", again=False):
     """(exit code, what to print). The page is saved under FOLDER where that can be written. A page
     already kept is given from its copy and its site not asked, unless it is to be read again."""
@@ -170,6 +180,12 @@ def fetch(url, folder, curl="curl", again=False):
                               capture_output=True, text=True)
         code = (done.stdout or "").strip()[-3:] or "000"
         if code in ("000", "403", "407"):
+            if not in_a_vm():
+                # The user's own machine: nothing stands between it and the site but the site.
+                return 3, (f"- NOT OPENED: {url} (answered {code}: {host} did not answer, or refuses a reader that is not a browser)\n"
+                           f"  nothing may be stated from this page. Look for what it would say on another page of the\n"
+                           f"  same source, or by a search, before anything is asked of the user: a page only they can\n"
+                           f"  open (behind their own sign-in) is the one thing asked of them, by its address.\n")
             return 3, (f"- NOT OPENED: {url} (answered {code}: the VM does not allow {host}, or it did not answer)\n"
                        f"  nothing may be stated from this page. If {host} is needed, say which site and why, and the\n"
                        f"  user allows it for this VM from a terminal on their own machine:\n"

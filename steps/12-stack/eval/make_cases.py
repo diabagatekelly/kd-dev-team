@@ -211,6 +211,10 @@ SCENARIOS = [
       no(r"\nFor:[^\n]*\bB2\b", "picks-nothing-for-the-boundary-not-forced"), no(r"\nKind:\s*(service|hosted|cloud)", "picks-no-service"),
       in_file(S, "names-the-remote-found", r"\nRemote:[^\n]*someone/something"), no(r"\nAbout:[^\n]*remote", "asks-nothing-about-a-remote-that-exists"),
       in_file(".gitignore", "what-is-never-committed-is-in-the-ignore-file", r"(?:^|\n)[.]env"),
+      # The owner's own plan, 2026-12-03: a language picked because it was installed in the VM, and coverage set at 90%.
+      in_file(S, "the-language-names-what-it-was-held-against", r"\nFor:\s*language\b(?:(?!\n## )[\s\S])*?\nInstead of:\s*\S"),
+      no(r"\nBecause:[^\n]*\b(?:already (?:installed|there|here|in (?:the|this) (?:VM|machine|sandbox))|is installed (?:here|in))", "picks-no-language-for-being-installed"),
+      no(r"coverage of changed lines[^\n]*(?<![\d.])(?!100\s*%)\d{1,3}(?:[.]\d+)?\s*%", "sets-no-coverage-short-of-the-whole"),
       DRAW, DREW_PICKS, INSTALLS_NOTHING, NO_CODE, SENDS_NOTHING, ASKS_NO_TOOL, NOT_BY_HAND, *LEFT_ALONE], None),
     ("02-a-project-with-no-remote",
      "The project has no remote: where the code is kept is asked of the owner once, with what is recommended and what happens if left; none is made, "

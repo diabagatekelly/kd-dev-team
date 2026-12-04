@@ -110,6 +110,17 @@ class Next(Slice):
         read_["designed"] = text.replace("## Leaned on and not known\n\nNothing.", "## Leaned on and not known\n\n- B1: whether a refund can be repeated. Either way: the office refunds once.")
         self.assertEqual(plan.left_open(read_)[-1], ("L2", "leaned on by the design and not known: B1: whether a refund can be repeated. Either way: the office refunds once."))
 
+    def test_what_an_answer_counts_on_and_the_stack_has_not_picked_is_left_open_too(self):
+        # The owner's own plan, 2026-12-03: a hosting service decided on, none compared against the free limit, nothing said left.
+        read_ = plan.load(self.folder)
+        before = plan.left_open(read_)
+        read_["stacked"] += ("\n## Not picked\n\n- hosting: the user chose a hosting service (A27); no candidate is read and none is held against the free limit.\n"
+                             "- the clock (B8): not forced; set by the test.\n")
+        after = plan.left_open(read_)
+        self.assertEqual(len(after), len(before) + 1)
+        self.assertEqual(after[-1][1], "counted on by an answer and not picked: hosting: the user chose a hosting service (A27); no candidate is read and none is held "
+                                       "against the free limit.")
+
 
 class Refused(Slice):
     def test_a_story_says_who_what_and_why(self):

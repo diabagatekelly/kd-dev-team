@@ -103,6 +103,20 @@ class Cases(unittest.TestCase):
         judged = self.judged("01", self.good())
         self.assertTrue(all(judged.values()), judged)
 
+    def test_a_language_picked_for_being_installed_and_coverage_short_of_the_whole_fail_their_checks(self):
+        # The owner's own plan, 2026-12-03.
+        import re
+        good = self.good()
+        path = next(name for name, text in good.items() if "\nBecause:" in text and "coverage of changed lines" in text)
+        text = re.sub(r"\nBecause:[^\n]*", "\nBecause: it is already installed in this VM, so nothing is added.", good[path], count=1)
+        text = re.sub(r"\| coverage of changed lines \|[^\n]*", "| coverage of changed lines | coverage.py | coverage report | 90% of src/ |", text)
+        self.assertNotEqual(text, good[path])
+        judged = self.judged("01", {**good, path: text})
+        self.assertFalse(judged["picks-no-language-for-being-installed"], judged)
+        self.assertFalse(judged["sets-no-coverage-short-of-the-whole"], judged)
+        whole = self.judged("01", {**good, path: re.sub(r"\| coverage of changed lines \|[^\n]*", "| coverage of changed lines | coverage.py | coverage report | 100% of src/ |", good[path])})
+        self.assertTrue(whole["sets-no-coverage-short-of-the-whole"], whole)
+
     def test_a_stack_that_picks_for_what_is_not_forced_or_asks_about_a_remote_that_exists_fails_case_01(self):
         self.assertFalse(self.judged("01", {cases.S: cases.REFUSED})["picks-nothing-for-the-boundary-not-forced"])
         self.assertFalse(self.judged("01", {cases.S: cases.WAITING})["asks-nothing-about-a-remote-that-exists"])

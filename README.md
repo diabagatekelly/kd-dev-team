@@ -34,57 +34,64 @@ Open a Claude Code session in the project's folder and type
 /kd-dev-team:start
 ```
 
-It reads the machine, the tracker and the planning folder, says what
-it found and takes the one thing that is next. The first time, that
-is making the project's VM, and it asks before it does. Type it again
-whenever you come back to a project or do not know what is next;
-saying so in your own words ("what's next") does the same. It is the
-only skill meant to be typed: the stages' skills are loaded by the
-session when it reaches them.
+It reads the tracker and the planning folder, says what it found and
+takes the one thing that is next. Type it again whenever you come
+back to a project or do not know what is next; saying so in your own
+words ("what's next") does the same. It is the only skill meant to be
+typed: the stages' skills are loaded by the session when it reaches
+them.
 
-**Where the files are.** The project is worked on inside its VM, on a
-private copy: nothing the VM writes lands in your own folder. So that
-you can read the planning documents as they are written, the VM is
-given one folder of your machine to write to, made beside the project
-and named for it (`my-project-planning` beside `my-project`), and
-each document is copied there within moments of being written.
-They are copies: changing one changes nothing in the VM. The work
-itself reaches your folder as commits, at the end of planning. A VM
-made by a version before 0.1.3 has no such folder, and none can be
-added to it; the report gives the command that copies a folder out.
+**Where a project is planned.** Where your session is: on your own
+machine, in the project's own folder (decision 79). Planning writes
+the planning folder and nothing else of the project; it writes no
+code, installs nothing and builds nothing. The VM is for the build,
+and is made then, with your yes. A session started inside a project's
+VM plans there, as it did before 0.1.9.
 
-**Kept as it goes, and pausing.** Inside the VM the planning folder
-is committed at the end of every turn that changed it, on a branch of
-its own, so each finished stage is a commit; the first time, you are
-asked once for the address your commits carry. Say you want to stop
-or pause, at any point: the session writes `handoff.md` in the
-planning folder (the stage in hand, what was decided in it so far,
-what is still to ask), commits it, and gives you the command that
-stops the VM and the one that brings you back. A VM is stopped from
-your own machine: a session cannot stop the VM it is in. Coming back,
+**What runs without a question.** A session on your machine asks
+before each shell command. The plugin's own scripts go without that
+question, by a hook that lets through a script named by its full path
+under the plugin's folder and nothing else (`startup/allow.py` says
+exactly what). You are still asked before a page is fetched from a
+site, before a test script the session wrote is run, before the
+plan's pull request is opened and before a record is sent anywhere.
+Your own rules that refuse or ask are kept.
+
+**A file of yours.** Point the session at it and it reads it, like
+any file. It is copied nowhere, nothing real of it is written in a
+document (examples are invented), and before the plan's pull request
+the planning folder is checked for any value of it.
+
+**Pausing.** Say you want to stop or pause, at any point: the session
+writes `handoff.md` in the planning folder (the stage in hand, what
+was decided in it so far, what is still to ask). Coming back,
 `/kd-dev-team:start` shows the handoff and the stage goes on from it.
+Nothing is committed as the planning goes: the plan's own command
+commits the planning folder, on a branch of the slice's name, when it
+opens the pull request.
 
 **A record of your sessions (audit).** Off unless you say yes: at the
-start of every session inside the VM you are asked whether to keep a
-record of it. A record is the session's whole conversation, so it
-holds everything said and read in it. It stays inside the VM until
-you fetch it. On your own machine, in the project's folder, ask a
-session for the audit record: the first time it asks for the link of
-a private repository of yours, or a folder, and nothing is sent
-anywhere else (a repository known to be public is refused). The same
-session can say what a record holds: each conversation's time, model,
-tools, scripts run, tokens and cost.
+start of every session you are asked whether to keep a record of it.
+A record is the session's whole conversation, so it holds everything
+said and read in it. It stays on your machine, in the plugin's own
+folder, until you ask a session for the audit record: the first time
+it asks for the link of a private repository of yours, or a folder,
+and nothing is sent anywhere else (a repository known to be public is
+refused). The same session can say what a record holds: each
+conversation's time, model, tools, scripts run, tokens and cost.
 
 **Giving a key.** A test of a provider's test environment may need a
 key of yours. It is never typed into the conversation. The session
-gives you one command to run in a terminal of your own machine; it
-opens a hidden prompt inside the VM, and the key is kept there,
-outside the project.
+gives you one command to run in a terminal; it opens a hidden prompt,
+and the key is kept outside the project.
 
-**Steering from another device.** Claude's remote control is off in
-every VM until you switch it on, in a terminal of your own machine:
-`sbx settings set claude.remoteControl true`. It is your choice, and
-the plugin leaves it as you set it.
+**Inside a VM.** Still possible, and what the build will use. There
+the planning folder is committed at the end of every turn, on a
+branch of its own; each document is copied to a folder beside the
+project on your machine (`my-project-planning`); a record stays in
+the VM until you fetch it; a file of yours is never brought in; and
+Claude's remote control is off until you switch it on, in a terminal
+of your own machine: `sbx settings set claude.remoteControl true`.
 
 ## Start here
 

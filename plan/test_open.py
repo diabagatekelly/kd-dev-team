@@ -90,6 +90,15 @@ class Opened(Project):
         self.assertIn(f"--base main --head plan/slice-001 --title {TITLE} --body-file ", created[0])
         self.assertTrue(created[0].endswith("planning/slice-001/014_plan.md"))
 
+    def test_a_repository_with_no_commit_starts_on_the_branch_the_stack_names(self):
+        # The owner's own plan, 2026-12-03: the stack said main, this machine's git began on master, and so did the repository.
+        self.git("symbolic-ref", "HEAD", "refs/heads/master")
+        done = self.open()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        heads = self.git("for-each-ref", "--format=%(refname:short)", "refs/heads", cwd=self.remote).split()
+        self.assertEqual(sorted(heads), ["main", "plan/slice-001"])
+        self.assertIn("pr create --base main --head plan/slice-001", "\n".join(self.machine.calls()))
+
     def test_run_again_it_brings_the_open_pull_request_up_to_date(self):
         self.open()
         self.machine.set("gh/summary", "#7 https://github.com/someone/something/pull/7")

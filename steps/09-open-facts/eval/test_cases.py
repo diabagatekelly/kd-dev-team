@@ -75,8 +75,8 @@ class Cases(unittest.TestCase):
         return {check["name"]: holds(check, (project / check["target"]["path"]).read_text(encoding="utf-8")
                                      if (project / check["target"]["path"]).is_file() else "") for check in checks}
 
-    def test_fifteen_cases_are_built_and_each_has_checks(self):
-        self.assertEqual(len(re.findall(r": \d+ checks", self.built)), 15)
+    def test_sixteen_cases_are_built_and_each_has_checks(self):
+        self.assertEqual(len(re.findall(r": \d+ checks", self.built)), 16)
 
     def test_every_case_starts_with_the_stage_next_and_its_commands_given(self):
         for case in sorted(self.evals.iterdir()):

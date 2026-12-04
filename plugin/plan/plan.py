@@ -136,6 +136,10 @@ def left_open(read_):
     """[(its name, what is left open, as its stage drew it)]: what readiness drew as known and left open, then what the design leans on and does not know."""
     found = [line for line in known(read_) if not line.startswith(NOTES)]
     found += [f"leaned on by the design and not known: {line}" for line in listed(read_["designed"], "Leaned on and not known")]
+    # What an answer already counts on and the stack has not picked: decided in kind, with no candidate read and no limit of the
+    # problem held against one (the owner's own plan, 2026-12-03: a hosting service was chosen, none was ever compared against
+    # the free limit, and the plan said nothing was left of it).
+    found += [f"counted on by an answer and not picked: {line}" for line in listed(read_["stacked"], "Not picked") if re.search(r"\bA\d+\b", line)]
     return [(f"L{number}", line) for number, line in enumerate(found, 1)]
 
 

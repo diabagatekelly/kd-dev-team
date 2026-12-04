@@ -72,12 +72,17 @@ Result: settled | open
    list): that part is run.
 3. `person`: only a person can: it needs an account of theirs, a
    real sign-in, a dashboard, a question to the provider.
-   Do not try it another way. `Result: open`.
+   Do not try it another way. `Result: open`. Never a thing anyone
+   could read (whether a plan ends, what it includes, who it
+   covers): that is `page`, and where the pages read do not say,
+   a page that does is looked for (its help pages, its change log;
+   a search, where the user has allowed one) before it is left open.
+   The user is not sent to read for you.
 4. `later`: it shows only once the product is in use: over days, or
    with real people using it. `Result: open`.
 
 **When a run is refused.** A key this machine does not have, or a
-test environment the VM does not allow: say once which, what it is
+test environment that cannot be reached from here: say once which, what it is
 for, and the line the command printed for it; go on with the other
 tests; never go round a refusal. When the user says it is done, run
 the test. If they will not give it, the test is `open`.
@@ -103,7 +108,15 @@ there.
 **The user says what a test showed,** one only they could make:
 `Result: settled`, `Shows: <what> (the user, <date>: "<their
 words>")`, the fact under `## Shown by a test` in their words, and
-the answer changed.
+the answer changed. Their words stand as said, however short: "Yes"
+is recorded with what it answered, and never asked for again in a
+sentence. That is for what they saw themselves, with their own
+account or eyes. What they pass on about an outside system (a text
+from elsewhere, an article, another tool's answer) is a lead: look
+it up as `page`, at the address they gave or one you find, and it is
+settled only by a page's own words. Where no page opens or says it,
+the test stays `open` on its `Either way`: say so, and ask them to
+paste nothing.
 
 **Left open.** `Either way: <what the slice does so that it is safe
 whichever is true>`. The answer stays a `test`, with no criterion

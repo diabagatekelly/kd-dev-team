@@ -457,6 +457,26 @@ class Draw(Folder):
         self.put("009_open-facts.md", told % '(the user, 2026-11-25: "they arrived in the order sent")' + READ)
         self.assertEqual(self.go("draw")[0], 0)
 
+    def test_a_persons_word_however_short_settles_what_only_they_could_see(self):
+        # The owner's own session, 2026-12-03: a one-word yes was refused as too short, and they were asked to say it again in a sentence.
+        self.answer("A2", "## A2: Events out of order\nKind: chosen\nSays: An older event changes nothing.\nRests on: 009_open-facts.md T2.\nSettles: C.payright.O2\n")
+        told = OPEN.replace("Result: open\nEither way: an event older than the state already held changes nothing.",
+                            'Result: settled\nShows: They came in order (the user, 2026-12-03: "Yes.")')
+        self.put("009_open-facts.md", told + READ)
+        self.assertEqual(self.go("draw")[0], 0, self.go("draw")[1])
+
+    def test_a_reader_is_started_as_a_session_the_plugins_hooks_leave_alone(self):
+        # The owner's own session, 2026-12-03: each reader's start ran the startup hook, which switched the audit record off.
+        self.settled_by_a_run()
+        (self.slice / "009_read.md").unlink()
+        fake = self.top / "told.py"
+        fake.write_text("import json, os, re, sys\nprompt = sys.argv[sys.argv.index('-p') + 1]\n"
+                        "print(json.dumps({'result': '\\n'.join(name + ': ' + ('says' if os.environ.get('KD_READER_SESSION') else 'past') "
+                        "for name in re.findall(r'^### (A\\d+)', prompt, re.M)), 'total_cost_usd': 0}))\n", encoding="utf-8")
+        openfacts.second_read(self.slice, io.StringIO(), command=[sys.executable, str(fake)], model="a-model")
+        self.assertIn(": says", (self.slice / "009_read.md").read_text(encoding="utf-8"))
+        self.assertNotIn(": past", (self.slice / "009_read.md").read_text(encoding="utf-8"))
+
     def test_what_does_not_hold_in_a_block_is_named(self):
         self.put("009_open-facts.md", "# Open facts\n\n## T1: a\nAnswer: A77\nHow: later\nResult: open\n\n## T2: b\nAnswer: A2\nHow: guess\nResult: open\n\n"
                  "## T2: c\nAnswer: A2\nHow: later\nResult: perhaps\n\n## T4: d\nAnswer: A3\nHow: later\nResult: open\nEither way: fine.\n"

@@ -583,7 +583,8 @@ def review(folder, out=sys.stdout, command=None, model=None):
     try:
         with __import__("tempfile").TemporaryDirectory() as nowhere:   # a session of its own, with no document to look at but what it is handed
             done = __import__("subprocess").run([*command, "-p", "--model", model, "--output-format", "json", "--max-turns", "1"], input=prompt, cwd=nowhere,
-                                                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
+                                                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900,
+                                                env={**os.environ, "KD_READER_SESSION": "1"})   # the plugin's own hooks do nothing in a reader's session
         answer = __import__("json").loads(done.stdout)
         said, cost = answer.get("result") or "", answer.get("total_cost_usd") or 0.0
         if answer.get("is_error") or not (re.search(r"(?m)^## R\d+:", said) or re.match(r"\W*none\b", said.strip(), re.I)):
