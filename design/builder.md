@@ -7,8 +7,14 @@ a good place to start, then we can iterate" (decision 71). This page
 is the plan for the part of the build that writes code: stage 17 of
 `build-and-review-phases.md`, and what stages 15, 16 and 18 must hand
 it and take from it. **Nothing here is built, and nothing has been run
-by a session.** How it is tested is the next thing to settle with the
-owner and is left open in section 8.
+by a session.** What the owner has still to decide before any of it
+is written is one list, in section 8.
+
+**Changed since this was written** (2026-12-04): a project is now
+planned on the user's own machine, and the VM is for the build alone
+(decision 79). Section 7 says what that asks of stage 15. And a real
+plan has reached `Ready`: the owner's second, made by hand on
+2026-12-03.
 
 ## 1. What the builder is for
 
@@ -149,28 +155,81 @@ drawing, and `startup/stage.sh` naming the next stage.
   the whole slice, the README followed on a clean clone, and what the
   next slice needs.
 
-## 8. Open, in the order they need an answer
+**Since decision 79, stage 15 is also where the VM begins.** Planning
+no longer makes one, so the start of the build does, and it starts
+from what planning left: a plan merged in the project's repository,
+on the user's own machine. What exists for it, built and unit-tested
+when planning ran inside a VM and no longer reached by the startup
+report: `startup/machine.sh` (`inspect`, `install`, `secure`,
+`create`, `web lock`), the list of sites a VM may send to, and the
+stack's `## The VM` (the runtime and the hosts an install fetches
+from). What nothing says yet, and section 8 asks:
 
-1. **How the builder is tested before it is adopted.** The next
-   conversation with the owner. What is known: scripts are tested
-   free on three systems; a session's behaviour needs a small product
-   to stand on; a whole build is dear ($38 to $65 for a first slice
-   in kad).
-2. **Stop at once on a gap, or build the rest first** (section 4).
-3. **What the audit costs in time at each step.** Kad's pass over a
-   whole slice took 13 minutes once it stopped at the first failing
-   test. A step is a part of that; not measured.
-4. **A fresh builder a step, or one for the slice.** Fresh here, with
-   the list of what exists. Kad's one builder for a slice was cheaper
-   and caught fewer breaks under a different test rule, so the
-   comparison does not answer it.
-5. **A reviewer beside the builder.** This plan has none: the checks
-   and the audit stand where the reading reviewer stood. It is the
-   first of the six decisions of `build-and-review-phases.md` and is
-   still the owner's.
-6. **One test at a time costs more than a batch.** Kad's batch was
-   taken for its cost. What this cycle costs is measured on the first
-   pilot and said before anything is built on it.
+- how the merged plan and the code reach the VM, and how the built
+  branch comes back out to be sent and opened as a pull request;
+- whether a VM is ever given the user's sign-in to the code host;
+- how the startup report on the user's machine knows a build is next
+  and hands over, now that its rows about a VM are gone.
+
+## 8. Open: the owner's, in the order they block the work
+
+One list, from this page and from section 7 of
+`build-and-review-phases.md`. Each has what is proposed; none is
+decided. They are put to the owner one at a time.
+
+**Before anything is built**
+
+1. **How the builder, and stages 15 and 16, are tested before they
+   are adopted.** Known: scripts are tested free on three systems; a
+   session's behaviour needs a small product to stand on; a whole
+   build is dear ($38 to $65 for a first slice in kad). Proposed:
+   the made-up playhouse slice built once and kept as the fixture,
+   with faults seeded into it, where a run is cents to a few
+   dollars; one real build only where a question cannot be answered
+   another way. The measure and the bar are not yet proposed.
+2. **Where the build's VM comes from, and what it may reach**
+   (decision 79). Proposed: stage 15 makes it, with the user's yes,
+   from the project's repository as it stands after the plan is
+   merged; its web is locked to the stack's hosts; it is never given
+   the user's sign-in to the code host, and the branch it builds is
+   fetched out and sent from the user's own machine, as an audit
+   record is. The other way is a VM that holds a token and opens the
+   pull request itself: fewer steps, and the user's sign-in beside
+   packages nobody has read.
+3. **Which plan the first real build is made from.** The owner's
+   second plan reached `Ready` and is theirs to build by hand. For a
+   measured build the design asked for a product of another kind
+   than the stages were tuned on. Proposed: the fixture for the
+   cases, the owner's plan for their own hand test, and a held-out
+   product only if those two leave a question open.
+
+**Before the builder's text is written**
+
+4. **A gap met in the build: stop at once, or build what it does not
+   touch and then stop** (section 4). Kad built the rest. That a gap
+   in what is built goes back to planning, and is never decided in
+   the code, is this plan's and not open.
+5. **A fresh builder a step, or one for the slice.** Proposed: fresh,
+   handed the list of what exists; measured on the first pilot.
+6. **A reviewer beside the builder at each step.** Proposed: none.
+   The stack's checks and the audit of each step stand where the
+   reading reviewer stood; one is added only if the first real build
+   shows mistakes being built upon.
+7. **The limit on a slice's build, in money and hours, and what
+   happens at it.** Proposed: said once before the build; at it, stop
+   at the end of the step in hand, leave the branch, say what is
+   built.
+
+**Before the review's stages are written**
+
+8. **Three cold readers, or one.** Proposed: three for a first slice
+   and for one that adds a dependency, a lasting thing, stored data
+   or a secret; one otherwise.
+
+**Measured on the first pilot, not decided:** what the audit costs in
+time at each step (kad's pass over a whole slice took 13 minutes),
+and what one test at a time costs against a batch. Both are said to
+the owner before anything is built on them.
 
 ## 9. Order of work
 

@@ -11,6 +11,15 @@ are recorded in the `kad-dev-team-plugin` repository; the outline was
 agreed there on 2026-11-21 as its steps V6 to V8, every bar still
 "proposed".
 
+**Changed since this was written** (2026-12-04). Planning is built,
+released and twice tested by its owner. A project is now planned on
+the user's own machine and the VM is for the build alone (decision
+79), so stage 15 below also makes the VM: `builder.md` section 7.
+The builder has its own plan (decision 71, `builder.md`), which
+moves the mutation pass from stage 18 to each step. A real plan has
+reached `Ready`. What the owner has still to decide is one list,
+`builder.md` section 8, which takes in section 7 of this page.
+
 ## 1. What kad's builds taught us
 
 **Review volume bought nothing.** kad's third way of building spent
@@ -150,30 +159,8 @@ pilot as planning's were:
 
 ## 7. For the owner to decide
 
-1. **A reviewer beside the builder at each step, or only the review
-   at the end.** The table in section 1 is the evidence: the reviewer
-   bought 12.7 points of mutants killed and one point on the cold
-   read for $27. Proposed: none at each step; the scripts at each
-   step and the three-part review at the end; measured on the first
-   real build, and a reviewer added only if that build shows mistakes
-   being built upon.
-2. **Three cold readers, or one.** By E5's counts a third reader adds
-   three or four findings to the seventeen or so of two, and three
-   find nearly twice what one does. Proposed: three for a slice that adds a
-   dependency, a lasting thing, stored data or a secret, and for a
-   first slice; one otherwise.
-3. **Which product the whole is proved on.** Not the made-up one, and
-   kad's own plan said: a product of another kind than the ones the
-   stages were tuned on, the owner's choice. It needs a real plan that
-   reaches `Ready`, and none has yet (stage 13).
-4. **The limit on a slice's build,** in money and hours, and what
-   happens at it. Proposed: stop at the next step's end, leave the
-   branch, say what is built.
-5. **A decision the plan did not take, met in the build.** Proposed:
-   it always goes back to its planning stage and is drawn again
-   there, even when small; the builder never decides it. kad let a
-   persona decide under a written delegation: not carried, unless the
-   owner wants it.
-6. **The order:** stage 14's own test and the full set for stages 12
-   to 14 first, then stage 15; or stage 15 built free while those
-   run.
+Moved to `builder.md` section 8, as one list in the order the
+decisions block the work. Two of the six first written here are no
+longer open: a decision the plan did not take always goes back to its
+planning stage (the builder's plan, its section 4), and the order
+(planning's last stages first) is past.
