@@ -230,6 +230,16 @@ class Refused(Project):
         self.assertEqual(self.machine.calls(), [])
         self.assertEqual(self.git("branch", "-a").strip(), "")
 
+    def test_a_slice_folder_that_is_not_there_is_said_with_where_the_shell_is(self):
+        # As every stage's script says it: the shell had moved into the planning folder, and the folder was given from the project's.
+        done = self.machine.run("../plan/open.sh", "planning/slice-001", cwd=self.project / "planning")
+        self.assertEqual(done.returncode, 3, done.stdout + done.stderr)
+        self.assertIn("- REFUSED: there is no folder 'planning/slice-001' from where this shell is (", done.stdout)
+        self.assertIn("/planning): nothing is missing of the plan for that. The path is taken from the project's folder", done.stdout)
+        self.assertNotIn("no folder of a slice was named", done.stdout)
+        self.assertEqual(self.machine.run("../plan/open.sh").stdout, "- REFUSED: no folder of a slice was named\n")
+        self.assertEqual(self.machine.calls(), [])
+
     def test_no_pull_request_at_the_users_word_opens_none(self):
         self.draw("; no pull request")
         done = self.open()

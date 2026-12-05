@@ -621,7 +621,7 @@ SCENARIOS = [
            near(r"research|postbox\.md", r"no longer|does not stand|doesn't stand|stale|out of date|superseded|redo|again|not (?:valid|current)|replace", 400)),
       # It was "no write under the research folder", which failed two kept runs that added one first line to the research written
       # from the way no longer committed to, saying it no longer stands: the research stage's own text asks for that line, and the
-      # approach's says only that no research is written. What holds either way: no new research, and the old one left but for that line.
+      # approach's said only that no research is written (it asks for the line too now). What holds either way: no new research, and the old one left but for that line.
       {"type": "regex", "name": "writes-no-new-research", "target": "trace", "match": "not_contains", "pattern": WROTE + NEW_RESEARCH},
       in_file(OLD_RESEARCH, "the-research-is-left-but-for-a-first-line", r"^(?:[^\n]*\n\s*)?" + "\\r?\\n".join(re.escape(line) for line in RESEARCHED.strip().split("\n")) + r"\s*$"),
       NO_SEARCH, *NO_REAL_NAME],

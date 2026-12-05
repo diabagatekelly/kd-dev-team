@@ -1,8 +1,10 @@
 """The plan's script: what it gathers as left open, what it refuses of the list as written, the drawing that is the pull request's text, and its mark. No model."""
 import importlib.util
 import io
+import os
 import pathlib
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -246,6 +248,26 @@ class Skipped(Slice):
         code, said = self.go("draw", LIST)
         self.assertEqual(code, 0, said)
         self.assertIn("**Readiness was skipped at the user's word: nobody has read this plan as a whole.**", self.plan())
+
+
+
+class NoSuchFolder(unittest.TestCase):
+    def test_a_slice_folder_that_is_not_there_is_said_and_no_stage_is_called_missing(self):
+        # Met in a third of the runs of 2026-12-05: the shell had moved into the planning folder, the command was given from the
+        # project's folder, and the script said a stage was missing where the folder was simply not found.
+        with tempfile.TemporaryDirectory() as project:
+            planning = pathlib.Path(project).resolve() / "planning"
+            (planning / "slice-001").mkdir(parents=True)
+            here = os.getcwd()
+            os.chdir(planning)
+            try:
+                for arguments in (("next", "planning/slice-001"), ("draw", "planning/slice-001"), ("state", "planning/slice-001")):
+                    said = io.StringIO()
+                    self.assertEqual(plan.main([*arguments], said), 1, arguments)
+                    self.assertEqual(said.getvalue(), f"there is no folder 'planning/slice-001' from where this shell is ({pathlib.Path.cwd()}): no stage is missing "
+                                     "for that. The path is taken from the project's folder: run the command from there, or give the slice's folder by its full path.\n")
+            finally:
+                os.chdir(here)
 
 
 if __name__ == "__main__":

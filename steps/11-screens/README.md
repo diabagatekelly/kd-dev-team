@@ -323,12 +323,17 @@ of four runs of five is owed to the one run of everything.
 - 09b is startup's rule (a file of the user's read where it is): the
   report says it, and sessions with no text for this stage do it.
 
-**For the owner, not changed here.** In three kept replies with the
-text (case 03 among them) the session tells the user to change
-sandbox settings, against "run nothing it did not name": it is on
-the checklist and no case holds it. In 05 the routing text ("asked
-to build, start at the next stage by the documents") pulls against
-this stage's text, which takes the request as the screens'. And
+**For the owner.** In 05 the routing text ("asked to build, start
+at the next stage by the documents") pulled against this stage's
+text, which takes the request as the screens'. Fixed in 0.1.11, in
+the routing text: "A thing asked for on a screen once the screens
+are drawn is the screens' to take, with its text, whatever stage is
+next: no later stage is started for it." It is a sentence; case 05
+is what will show it, on its next paid pass. Still open, not
+changed here: in three kept replies with the text (case 03 among
+them) the session tells the user to change sandbox settings,
+against "run nothing it did not name": it is on the checklist and
+no case holds it. And
 10b's user words, two words that read as an instruction, would be
 better as a turn that names the option whole: that voids its right
 runs, so it waits for a paid pass.

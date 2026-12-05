@@ -542,12 +542,18 @@ sessions corrected it in place, with the date and the user's words;
 one failed only for not calling its line "Changed". The line of what
 changed is on the checklist.
 
-**For the owner, not changed here.** Two texts and the report
-disagree on the "no longer stands" first line: the report's own line
-and the research text have it added to the old research document,
-and the approach text says no research is written. Sessions do the
-first, at the approach; the guards of 10b now allow that one line
-and nothing else.
+**For the owner.** Two texts and the report disagreed on the "no
+longer stands" first line: the report's own line and the research
+text have it added to the old research document, and the approach
+text said only that no research is written. Sessions do the first,
+at the approach; the guards of 10b allow that one line and nothing
+else. Fixed in 0.1.11, in both texts: the approach text says the
+old research "is left as it is but for a first line, which you add,
+saying so and naming the approach that replaced it", and that this
+line is all the stage adds to any research; the research text adds
+the line only "where the approach stage has not". The script's half
+was already held (`the-research-is-left-but-for-a-first-line`, case
+10b).
 
 ## What the kept runs taught
 

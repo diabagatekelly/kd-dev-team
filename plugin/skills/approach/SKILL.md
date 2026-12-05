@@ -159,9 +159,12 @@ rewritten, and a line `Changed: <date>: <what, and why in their
 words>` under the need. A new document: the whole approach under
 the name the report gives, the earlier one left as it is, and your
 reply names each research document written from a way no longer
-committed to: it no longer stands.
+committed to: it no longer stands, and is left as it is but for a
+first line, which you add, saying so and naming the approach that
+replaced it.
 
 **Stop there.** Nothing is signed up for, installed, created or
 paid. No library, language, storage or hosting; no structure; no
 walk of states and no list of errors: those are later stages'. No
-criterion and no limit is changed, and no research is written.
+criterion and no limit is changed, and no research is written:
+that first line is all this stage adds to any.

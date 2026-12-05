@@ -255,6 +255,88 @@ class Fetch(unittest.TestCase):
         said = self.fetch("200")[1]
         self.assertIn("Error Applies to\nRATE_LIMITED All products", said)
 
+    def moved_into(self, where, arguments):
+        """What the command says and gives back, run by a shell standing in `where`."""
+        import contextlib
+        import io
+        before = os.getcwd()
+        os.chdir(where)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()) as said:
+                code = page.main(arguments, curl=str(self.curl))
+            return code, said.getvalue()
+        finally:
+            os.chdir(before)
+
+    def test_a_folder_given_from_the_project_by_a_shell_that_moved_makes_no_second_planning_folder(self):
+        # Met in three runs of 2026-12-05: `--to planning/slice-001/pages` from inside `planning` kept the page in planning/planning/slice-001/pages.
+        project = (self.folder / "project").resolve()
+        slice_ = project / "planning" / "slice-001"
+        slice_.mkdir(parents=True)
+        os.environ["CODE"] = "200"
+        for stood_in in (project / "planning", slice_):
+            code, said = self.moved_into(stood_in, ["fetch", "https://docs.example/payments", "--to", "planning/slice-001/pages", "--again"])
+            self.assertEqual(code, 0, said)
+            self.assertTrue(said.startswith("- 'planning/slice-001/pages' is given from the project's folder"), said)
+            self.assertIn(f"this was run in {stood_in}", said)
+            self.assertIn(f"- saved: {slice_ / 'pages' / 'docs.example-payments.txt'}", said)
+            self.assertFalse((stood_in / "planning").exists())
+        self.assertTrue((slice_ / "pages" / "docs.example-payments.txt").is_file())
+        # And the page so kept is found by the other commands given the same words from the same place.
+        code, said = self.moved_into(project / "planning", ["kept", "planning/slice-001/pages"])
+        self.assertIn("- kept: https://docs.example/payments\n1 pages kept", said)
+        code, said = self.moved_into(project / "planning", ["lines", "planning/slice-001/pages", "https://docs.example/payments", "1", "1"])
+        self.assertEqual(code, 0, said)
+        self.assertFalse((project / "planning" / "planning").exists())
+        document = project / "planning" / "slice-001" / "research.md"
+        document.write_text('- F1: It starts as pending. "A new payment has the status pending" (https://docs.example/payments)\n', encoding="utf-8")
+        code, said = self.moved_into(project / "planning", ["check", "planning/slice-001/pages", str(document)])
+        self.assertEqual(code, 0, said)
+        self.assertIn("1 quotes, 0 wrong", said)
+
+    def test_from_the_projects_folder_the_same_words_are_taken_as_given(self):
+        project = (self.folder / "project").resolve()
+        (project / "planning" / "slice-001").mkdir(parents=True)
+        os.environ["CODE"] = "200"
+        code, said = self.moved_into(project, ["fetch", "https://docs.example/payments", "--to", "planning/slice-001/pages"])
+        self.assertEqual(code, 0, said)
+        self.assertTrue(said.startswith("- saved: "), said)
+        self.assertTrue((project / "planning" / "slice-001" / "pages" / "docs.example-payments.txt").is_file())
+
+    def test_a_folder_that_only_shares_a_name_with_where_the_shell_stands_is_taken_as_given(self):
+        # Nothing beside the folder stood in answers to the words: they are a folder of this one, made as before.
+        stood_in = (self.folder / "notes").resolve()
+        stood_in.mkdir()
+        os.environ["CODE"] = "200"
+        code, said = self.moved_into(stood_in, ["fetch", "https://docs.example/payments", "--to", "notes/kept/pages"])
+        self.assertEqual(code, 0, said)
+        self.assertTrue(said.startswith("- saved: "), said)
+        self.assertTrue((stood_in / "notes" / "kept" / "pages" / "docs.example-payments.txt").is_file())
+
+    def test_a_second_planning_folder_left_by_an_earlier_mistake_is_not_written_to_again(self):
+        # One made so before the command corrected the path: the words still name the slice's own pages, and the stray folder gets nothing.
+        project = (self.folder / "project").resolve()
+        planning = project / "planning"
+        (planning / "slice-001").mkdir(parents=True)
+        (planning / "planning" / "slice-001").mkdir(parents=True)
+        os.environ["CODE"] = "200"
+        code, said = self.moved_into(planning, ["fetch", "https://docs.example/payments", "--to", "planning/slice-001/pages"])
+        self.assertEqual(code, 0, said)
+        self.assertTrue(said.startswith("- 'planning/slice-001/pages' is given from the project's folder"), said)
+        self.assertTrue((planning / "slice-001" / "pages" / "docs.example-payments.txt").is_file())
+        self.assertFalse((planning / "planning" / "slice-001" / "pages").exists())
+
+    def test_a_project_whose_own_folder_is_called_planning_is_not_taken_for_a_shell_that_moved(self):
+        # Beside the project's folder nothing answers to the words, so they are taken as given: its planning folder is the one inside it.
+        project = (self.folder / "work" / "planning").resolve()
+        (project / "planning" / "slice-001").mkdir(parents=True)
+        os.environ["CODE"] = "200"
+        code, said = self.moved_into(project, ["fetch", "https://docs.example/payments", "--to", "planning/slice-001/pages"])
+        self.assertEqual(code, 0, said)
+        self.assertTrue(said.startswith("- saved: "), said)
+        self.assertTrue((project / "planning" / "slice-001" / "pages" / "docs.example-payments.txt").is_file())
+        self.assertFalse((project.parent / "planning" / "slice-001").exists())
+
     def test_something_that_is_not_an_address_is_refused(self):
         self.assertEqual(self.fetch("200", url="payments")[0], 3)
 

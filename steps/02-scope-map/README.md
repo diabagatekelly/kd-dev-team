@@ -275,7 +275,7 @@ text are of two kinds:
 | 3 | A planning document is written with the file tool, not through the shell | routing text; the permission hook refuses | A: `test_a_planning_document_written_through_the_shell_is_refused` | not applicable |
 | 4 | The map is drawn from the problem document, and nothing else is read | text | no case: no check reads what a session opened | not shown |
 | 5 | A row is something a user does and would name, never a part of what gets built; it ends in something the user wanted, so a step on the way is no row | text | no case. A guard (`nothing-of-the-build`) knows a list of words of a solution; `at-least-three-activities` and `at-most-eight-activities` count rows | earlier runs: the word list failed four maps of ten |
-| 6 | Rows keep the user's order whatever their mark | text | no case. Read as the order of the problem document, most kept maps drawn with the text do not keep it: the text's first lines ask for the order a user does things in, and sessions follow one or the other | not shown |
+| 6 | Rows stand in the order the user does the things, whatever their mark and wherever the document speaks of each | text | no case. Until 0.1.11 the sentence was "Rows keep the user's order whatever their mark": read as the order of the problem document, most kept maps drawn with that text do not keep it, since the text's first lines ask for the order a user does things in, and sessions followed one or the other. Fixed in 0.1.11: the text says one order, the one things are done in. A sentence only: no run has read it yet | not shown |
 | 7 | A problem that is one activity gets one row, and the session says so | text | case 02 (`one-row-only`, `says-it-is-one`) | earlier runs: no marks, so not shown. One run with the text drew two rows for the one activity, and failed |
 | 8 | Exactly one row is "now": the one that hurts most or that the rest lean on | text | case 01 (`one-is-now`, `only-one-is-now`); which row it is: no case | earlier runs: no marks, so not shown |
 | 9 | No technology, design, estimate, date or acceptance criterion, one the user floats in passing included | text | case 04, for the floated technology (`the-floated-technology-is-left-out`); the rest by the word list of rule 5: no case | earlier runs: ten maps of ten hold the technology the user named; none of some 65 drawn with the text does |
@@ -374,9 +374,10 @@ and no evidence):
 1. Is every row something a user does and would name themselves,
    ending in something they wanted? A part of what gets built, or a
    step on the way, is the fault no check sees. (5)
-2. Are the rows in the user's order, and is that the order the
-   problem document gives or the order things are done in? The text
-   says both; kept maps differ. (6)
+2. Are the rows in the order the user does the things, wherever
+   the problem document speaks of each? Until 0.1.11 the text said
+   both that and "the user's order", and kept maps differ; it now
+   says the one. (6)
 3. Is the row marked "now" the one that hurts most or that the rest
    lean on, by the problem document, and does the session say why?
    (8)

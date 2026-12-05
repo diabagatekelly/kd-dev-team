@@ -100,7 +100,10 @@ Advisories: none listed: <where looked, and how many of how many were read>
 - **A service somewhere else is never picked here.** Anything with
   an account, a network between or a bill is something the slice
   commits to: the approach compares it, the owner commits, research
-  reads it. It goes back: `- approach: <what the slice needs>`.
+  reads it. One the slice itself turns out to need goes back:
+  `- approach: <what the slice needs>`. One the user asks for goes
+  back only once they insist, as said below: at their first asking
+  it is neither picked nor sent back.
 - **A version is read, never remembered.** Fetch the page that says
   it with the report's page command (the thing's own site, or the
   place it is installed from) and give its address under `Read at`.
@@ -109,8 +112,9 @@ Advisories: none listed: <where looked, and how many of how many were read>
   A kept page is the page command's own copy, wherever it says it
   saved it: never write or change one yourself. Where no page can be
   read, or the command still finds no kept page for one you read,
-  `Read at: not read: <why>`: the drawing counts it, and the work
-  goes on. Two picks that must agree are checked against each
+  `Read at: not read: <why>`, and where no page gave the version
+  either, `Version: not read`, never one from memory: the drawing
+  counts it, and the work goes on. Two picks that must agree are checked against each
   other on those pages: the language says `Agrees with:` each tool
   picked that reads its version, with the versions that tool's page
   supports as the page gives them, or `none: <why>`.
@@ -161,7 +165,10 @@ picked: <why>`:
 ```
 
 What the language's own tools hold comes first, then one tool for
-one job, exactly versioned. A time limit on a test is set against
+one job, exactly versioned. A tool a row names that is no pick
+already (a linter, a type checker, a test runner that is a package)
+is a pick of its own, `For: checks`, with its version and its page
+like any other. A time limit on a test is set against
 the longest wait the design itself allows a call, and says which
 clock the tests use. In a project with code, what is there
 today is the baseline and only a new fault fails: never propose
@@ -219,8 +226,11 @@ names and draw again. Where it says the drawing could not be
 written, say so and leave it.
 
 **Then, once.** If things go back, say each with the stage whose it
-is, and stop. If decisions wait for the owner, name them, the
-gravest first, a line each; then put the first alone, in full: what
+is: the stage stops there, and is taken up again when that stage
+has changed its document. If decisions wait for the owner, they are
+brought all the same, in that same reply, after what goes back:
+name them, the gravest first, a line each; then put the first
+alone, in full: what
 is to decide, the options, the one recommended and why, what
 happens if it is left. Ask for that one and stop; the next after
 their answer. What they decide is recorded on that decision, `Decided:

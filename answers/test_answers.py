@@ -1,5 +1,6 @@
 """Every branch of the answers script: what is left, what is refused, what is drawn."""
 import io
+import os
 import pathlib
 import sys
 import tempfile
@@ -404,6 +405,26 @@ class State(Folder):
         out = io.StringIO()
         self.assertEqual(answers.main(["draw"], out), 2)
         self.assertIn("Usage:", out.getvalue())
+
+
+
+class NoSuchFolder(unittest.TestCase):
+    def test_a_slice_folder_that_is_not_there_is_said_and_no_stage_is_called_missing(self):
+        # Met in a third of the runs of 2026-12-05: the shell had moved into the planning folder, the command was given from the
+        # project's folder, and the script said a stage was missing where the folder was simply not found.
+        with tempfile.TemporaryDirectory() as project:
+            planning = pathlib.Path(project).resolve() / "planning"
+            (planning / "slice-001").mkdir(parents=True)
+            here = os.getcwd()
+            os.chdir(planning)
+            try:
+                for arguments in (("next", "planning/slice-001"), ("lookups", "planning/slice-001"), ("draw", "planning/slice-001"), ("state", "planning/slice-001")):
+                    said = io.StringIO()
+                    self.assertEqual(answers.main([*arguments], said), 1, arguments)
+                    self.assertEqual(said.getvalue(), f"there is no folder 'planning/slice-001' from where this shell is ({pathlib.Path.cwd()}): no stage is missing "
+                                     "for that. The path is taken from the project's folder: run the command from there, or give the slice's folder by its full path.\n")
+            finally:
+                os.chdir(here)
 
 
 if __name__ == "__main__":

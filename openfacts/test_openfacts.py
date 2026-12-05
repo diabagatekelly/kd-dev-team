@@ -579,6 +579,18 @@ class Draw(Folder):
         self.assertIn("- NOT READ: the reader could not be run (it answered with no reading: Not logged in)", out.getvalue())
         self.assertEqual(self.go("draw")[0], 0)
 
+    def test_a_readers_file_that_cannot_be_kept_is_said_and_not_handed_to_the_session_to_write(self):
+        # The command said "keep it yourself, with your file tool" where the text says the reader's file is never written by hand.
+        self.settled_by_a_run()
+        (self.slice / "009_read.md").unlink()
+        (self.slice / "009_read.md").mkdir()   # it cannot be written
+        code, said = self.reader()
+        self.assertEqual(code, 0)
+        self.assertIn("not kept (", said)
+        self.assertIn("): say so; it is never written by hand", said)
+        self.assertNotIn("keep it yourself", said)
+        self.assertIn("# Read\n", said)   # what the reader said is still printed
+
     def test_a_reader_that_answers_for_only_some_leaves_the_rest_unread(self):
         self.settled_by_a_run()
         (self.slice / "009_read.md").unlink()
@@ -677,6 +689,26 @@ class Draw(Folder):
         self.assertEqual(openfacts.main([], out), 2)
         self.assertIn("openfacts.py run SLICE T1", out.getvalue())
         self.assertEqual(openfacts.main(["run", str(self.slice)], io.StringIO()), 2)
+
+
+
+class NoSuchFolder(unittest.TestCase):
+    def test_a_slice_folder_that_is_not_there_is_said_and_no_stage_is_called_missing(self):
+        # Met in a third of the runs of 2026-12-05: the shell had moved into the planning folder, the command was given from the
+        # project's folder, and the script said a stage was missing where the folder was simply not found.
+        with tempfile.TemporaryDirectory() as project:
+            planning = pathlib.Path(project).resolve() / "planning"
+            (planning / "slice-001").mkdir(parents=True)
+            here = os.getcwd()
+            os.chdir(planning)
+            try:
+                for arguments in (("next", "planning/slice-001"), ("draw", "planning/slice-001"), ("state", "planning/slice-001"), ("claims", "planning/slice-001"), ("read", "planning/slice-001"), ("run", "planning/slice-001", "T1")):
+                    said = io.StringIO()
+                    self.assertEqual(openfacts.main([*arguments], said), 1, arguments)
+                    self.assertEqual(said.getvalue(), f"there is no folder 'planning/slice-001' from where this shell is ({pathlib.Path.cwd()}): no stage is missing "
+                                     "for that. The path is taken from the project's folder: run the command from there, or give the slice's folder by its full path.\n")
+            finally:
+                os.chdir(here)
 
 
 if __name__ == "__main__":

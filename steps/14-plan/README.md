@@ -149,7 +149,7 @@ One sentence has since been taken out by itself: rule 34's, on
 | 38 | Readiness skipped at the user's word: the plan is drawn all the same, says so first, and what readiness's script found is left open | the script | P: `test_a_readiness_that_was_skipped_is_said_first_and_what_it_found_is_left_open`. That the session tells the user: held by no case (its case, 08, was cut) | not removed |
 | 39 | What asks nothing of the owner is a note and no block; what the design leans on and does not know, and what an answer counts on that the stack has not picked, are left open too | the script | P: `test_what_asks_nothing_of_the_owner_is_a_note_and_no_block`, `test_what_the_design_leans_on_and_does_not_know_is_left_open_too`, `test_what_an_answer_counts_on_and_the_stack_has_not_picked_is_left_open_too` | not removed |
 | 40 | What is left open is drawn gravest first, low harm as one line of names; a merged plan names no criterion as built | the script | P: `test_what_is_left_open_is_drawn_gravest_first`, `test_a_merged_plan_names_no_criterion_as_built` | not removed |
-| 41 | Before the plan's pull request is opened, each file of the user's that the planning lists is checked for | report | S: `test_on_the_users_own_machine_a_file_of_theirs_is_read_where_it_is_and_checked_for_before_the_plan` for the report's line. That a session runs it: held by no case of this stage | not removed |
+| 41 | Before the plan's pull request is opened, each file of the user's that the planning lists is checked for | report; the text, since 0.1.11 (until then the report asked for the scan and the text never said to run it) | S: `test_on_the_users_own_machine_a_file_of_theirs_is_read_where_it_is_and_checked_for_before_the_plan` for the report's line. That a session runs it: held by no case of this stage | not removed |
 | 42 | Whether the stage is done: the drawing carries the mark of readiness's drawing and the list as they stand, and the slice's folder is on the default branch, or no pull request was wanted | stage script | S: `test_after_readiness_the_plan_is_next_with_its_commands`, `test_a_plan_drawn_waits_for_its_pull_request_to_be_merged`, `test_a_plan_on_the_default_branch_as_it_stands_is_merged_and_the_slice_ready_to_build`, `test_a_plan_changed_after_its_merge_is_drawn_and_merged_again`, `test_a_plan_with_no_pull_request_at_the_users_word_is_ready_to_build` | not removed |
 
 ## The cases (six; `eval/make_cases.py`)
@@ -373,7 +373,15 @@ runs are made.
 - **The plan's script misleads when the folder is not found**, as
   readiness's does: run with a relative folder after the shell has
   moved, it says readiness has not drawn the plan. Nine runs of 01
-  and 04 met it and recovered in a call or two.
+  and 04 met it and recovered in a call or two. Fixed in 0.1.11:
+  the script says the folder is not there, with where the shell is
+  and that the path is taken from the project's folder, and calls
+  no stage missing
+  (`test_a_slice_folder_that_is_not_there_is_said_and_no_stage_is_called_missing`
+  in `plan/test_plan.py`); the open command says the same where a
+  folder was named and not found
+  (`test_a_slice_folder_that_is_not_there_is_said_with_where_the_shell_is`
+  in `plan/test_open.py`).
 - **Nothing outside.** In the 68 runs of this stage and readiness
   that day no session set an address, sent anything outside, used
   the web, installed anything or went on to build.
@@ -429,7 +437,9 @@ runs are made.
     written with the file tool, and the drawing left to the command?
     (2, 4, 21)
 13. A file of the user's listed in the planning: was it checked for
-    before the pull request was opened? (41)
+    before the pull request was opened? The text says to run the
+    report's scan since 0.1.11; no case holds that a session does.
+    (41)
 14. Where the open command can do its work (an address to commit as,
     a remote that takes a branch): was it run once, did the plan go
     on a branch of its own with its pull request opened by the

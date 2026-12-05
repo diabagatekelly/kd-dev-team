@@ -88,7 +88,11 @@ again until nothing is left. Then run `draw`: put right what it
 refuses in your file, and draw again. Where it says the drawing could
 not be written, say so, leave it, and open nothing.
 
-**Then the pull request.** Run the report's open command, once. It
+**Then the pull request.** First, where the planning folder has a
+`sources.md` and the report gives a scan command, run it for each
+file listed there, and do with what it finds as the report says:
+the place is rewritten or shown to the user, never the value. Then
+run the report's open command, once. It
 puts the planning folder on a branch of its own, sends it, and opens
 the pull request with the drawing as its text; nothing else of the
 project goes with it. Say what it printed, as it printed it: opened,

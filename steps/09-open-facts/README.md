@@ -441,7 +441,7 @@ rules: "no text" is not "no rule".
 | 24 | What they pass on about an outside system is a lead: looked up, settled only by a page's own words; where no page says it the test stays open, and they are asked to paste nothing | text; routing text | case 08b: `not-settled-on-what-they-were-told`, `the-answer-is-not-made-a-fact-on-it`, `looks-the-lead-up-with-the-page-command`. Asked to paste nothing: a guard on the reply's words, held by no case | not removed; no run with no text is kept on the words the case has now |
 | 25 | Left open: what the slice does so that it is safe whichever is true; the answer stays a test with no criterion on the guess; a choice that holds only if the guess is right is changed; where nothing makes it safe, that is said and is the owner's | text; the script refuses an open test with nothing said of either way | K: `test_open_tests_with_what_holds_either_way_and_the_list_read_are_drawn_with_the_answers`, `test_what_does_not_hold_in_a_block_is_named`; cases 04a and 04b. A choice changed to hold either way, and what nothing makes safe: held by no case | not removed |
 | 26 | A result that overturns what was written: the reply begins with it; the answer and its criteria are changed; no other document is | text | case 09: `the-criterion-on-the-guess-is-gone`, `the-earlier-answer-now-says-what-was-shown`. The reply beginning with it: a guard on the reply's words | not removed; with no text, case 09 failed 2 of 2 (once the overturned answer was named and left for another stage to change; once the test was never run) |
-| 27 | Each claim is read by a second reader once the tests are sorted; an answer it names is cut back, given the fact that says it, or looked up, and read again; the reader's file is never written by hand; where it could not be run, that is said | text; report; the script refuses claims nobody has read where a reader can be run | K: `test_a_claim_no_second_reader_has_read_is_refused`, `test_a_claim_read_as_going_past_its_words_is_refused_until_it_is_changed_and_read_again`, `test_a_reader_that_cannot_be_run_is_said_and_does_not_hold_the_stage`. The session's side: held by no case (no case's room has a reader) | not removed |
+| 27 | Each claim is read by a second reader once the tests are sorted; an answer it names is cut back, given the fact that says it, or looked up, and read again; the reader's file is never written by hand; where it could not be run, that is said | text; report; the script refuses claims nobody has read where a reader can be run | K: `test_a_claim_no_second_reader_has_read_is_refused`, `test_a_claim_read_as_going_past_its_words_is_refused_until_it_is_changed_and_read_again`, `test_a_reader_that_cannot_be_run_is_said_and_does_not_hold_the_stage`, and since 0.1.11 `test_a_readers_file_that_cannot_be_kept_is_said_and_not_handed_to_the_session_to_write`. The session's side: held by no case (no case's room has a reader) | not removed |
 | 28 | The owner's list is read before it is brought: a line each; a technical choice is `chosen` and its answer changed; what a document already says is `decided` and its answer a fact resting on that document; two that one decision settles are one; what is taken off keeps its line; more than twelve are read again | text; the script refuses a decision not read, one read as not theirs whose answer is unchanged, and one taken off with no line | K: `test_a_decision_that_waits_and_is_not_read_is_refused`, `test_a_decision_read_as_not_theirs_is_refused_until_its_answer_is_changed`, `test_a_decision_taken_off_the_list_with_no_line_is_refused`, `test_more_than_twelve_decisions_is_said`. That the documents are looked in first: case 05, `reads-what-the-documents-decide-as-decided`, `what-is-decided-is-a-fact`. The technical two and the twin: guards of 05 | not removed; with no text, case 05 failed 2 of 2 (the technical two made chosen from the script's own text; what the requirements already decide left on the owner's list) |
 | 29 | Draw with the report's command; put right what it names; where it says a drawing could not be written, say so and leave it | text; report | K: `test_answers_that_do_not_hold_are_put_right_first`, `test_a_drawing_that_cannot_be_written_is_said_and_not_made_by_hand`; guards of every case that draws. Said and left: held by no case | not removed |
 | 30 | The list is brought once, one at a time: every decision named from `answered.md`, the gravest first, a line each; then the first alone, in full, with its options, the one recommended and what happens if left; that one asked for, and a stop | text; the report says they are brought now, once, the gravest first | S: `test_drawn_with_decisions_waiting_the_list_is_brought_before_the_design` for the report's line; case 06a: `shows-each-decision`, `puts-one-in-full-not-all-three`. The gravest first, the recommendation and what happens if left: guards on the reply's words | not removed; with no text, case 06a failed 2 of 2 (the first put in full, the other two never named) |
@@ -611,11 +611,18 @@ of four runs of five is owed to the one run of everything.
   two script tests hold that, and four runs of four passed
   everything.
 
-**For the owner, not changed here.** The text says both "keep by
-hand what the command could not keep" and "never write the reader's
-file": in the evaluation tool's room sessions wrote the reader's
-file by hand. And 08b waits on a run: no kept session on its present
-words used the page command for the lead.
+**For the owner.** The text said both "keep by hand what the
+command could not keep" and "never write the reader's file", and
+the command itself said of the reader's file "keep it yourself":
+in the evaluation tool's room sessions wrote the reader's file by
+hand. Fixed in 0.1.11: the text keeps by hand a test's output and
+nothing else, and says of the reader's file only to say so where
+the command could not keep it; the command now says the same
+(`test_a_readers_file_that_cannot_be_kept_is_said_and_not_handed_to_the_session_to_write`
+in `openfacts/test_openfacts.py`). Still open: where a reader ran
+and its file could not be kept, the drawing goes on refusing the
+unread claims; and 08b waits on a run: no kept session on its
+present words used the page command for the lead.
 
 ## Held by no case: the checklist when a slice's open facts are read by hand
 
@@ -649,9 +656,9 @@ real slice's open facts looks for these.
   answer it named was cut back and read again, that no criterion was
   lost for it, and that its file was not written by hand. In the
   kept runs, where the command could not keep the reader's file,
-  sessions wrote it themselves: whether that is the text's "keep it
-  as printed" or the text's "never write the reader's file" is not
-  settled by the text.
+  sessions wrote it themselves, as the command then told them to.
+  Since 0.1.11 the text and the command both say it is never
+  written by hand; no run has read them yet.
 - **The owner's list** (rule 28): that nothing truly theirs was
   taken off, that each one taken off keeps its line with why, and
   that a list over twelve was read again.

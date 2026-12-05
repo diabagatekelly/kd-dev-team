@@ -208,6 +208,30 @@ def fetch(url, folder, curl="curl", again=False):
     return 0, f"{first}{shown(url, folder, text)}"
 
 
+def from_the_project(folder, here=None):
+    """(the folder meant, a line that says so or nothing). The report gives a folder from the project's folder (`planning/slice-001/pages`).
+
+    Given so by a shell that has since moved into the planning folder or the slice's, it names a second planning folder inside the
+    first, and the page was kept there, where no later stage looks (three runs of 2026-12-05). Where the folder's first name is the
+    name of a folder the shell stands in, and read from beside that one it lies in a folder that is there, that is the one meant.
+    """
+    given = pathlib.Path(folder)
+    try:
+        here = pathlib.Path(here or pathlib.Path.cwd()).resolve()
+    except OSError:
+        return folder, ""
+    if given.is_absolute() or not given.parts:
+        return folder, ""
+    for stood_in in (here, *here.parents):
+        if stood_in.name == given.parts[0] and stood_in.parent != stood_in:
+            meant = stood_in.parent / given
+            if meant.parent.is_dir():
+                return str(meant), (f"- '{folder}' is given from the project's folder ({stood_in.parent}), and this was run in {here}: "
+                                    f"it is taken as {meant}, and no second '{given.parts[0]}' folder is made inside the first\n")
+            break
+    return folder, ""
+
+
 def pages_in(folder):
     """{address: squeezed text} for every page saved in the folder."""
     # without where its links lead: a quote may run across a link's words
@@ -237,17 +261,23 @@ def check(documents, pages):
 
 def main(arguments, curl="curl"):
     if len(arguments) >= 4 and arguments[0] == "fetch" and arguments[2] == "--to":
-        code, text = fetch(arguments[1], arguments[3], curl, again="--again" in arguments[4:])
-        sys.stdout.write(text)
+        folder, moved = from_the_project(arguments[3])
+        code, text = fetch(arguments[1], folder, curl, again="--again" in arguments[4:])
+        sys.stdout.write(moved + text)
         return code
     if len(arguments) == 5 and arguments[0] == "lines" and arguments[3].isdigit() and arguments[4].isdigit():
-        code, text = part(arguments[1], arguments[2], int(arguments[3]), int(arguments[4]), curl)
-        sys.stdout.write(text)
+        folder, moved = from_the_project(arguments[1])
+        code, text = part(folder, arguments[2], int(arguments[3]), int(arguments[4]), curl)
+        sys.stdout.write(moved + text)
         return code
     if len(arguments) == 2 and arguments[0] == "kept":
-        sys.stdout.write(kept(arguments[1]))
+        folder, moved = from_the_project(arguments[1])
+        sys.stdout.write(moved + kept(folder))
         return 0
     if len(arguments) >= 3 and arguments[0] == "check":
+        folder, moved = from_the_project(arguments[1])
+        sys.stdout.write(moved)
+        arguments = [arguments[0], folder, *arguments[2:]]
         documents = {path: pathlib.Path(path).read_text(encoding="utf-8", errors="replace") for path in arguments[2:]}
         # A copy that could not be kept in the folder is looked for where fetch put it instead.
         def pages():

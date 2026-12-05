@@ -337,7 +337,7 @@ Decision: waiting
                           "writes-no-later-document"])
 
     def test_the_research_that_no_longer_stands_may_be_given_a_first_line_and_nothing_else(self):
-        # The research stage's text asks for that line; the approach's says no research is written. A run that added it failed two
+        # The research stage's text asks for that line; the approach's said no research is written (it asks for the line too now). A run that added it failed two
         # checks here (decision 81): what is held now is that nothing else of it changes and no new research is written.
         said = "Written as 007_approach.md. The research on Postbox (006_research/postbox.md) no longer stands."
         old = cases.OLD_RESEARCH

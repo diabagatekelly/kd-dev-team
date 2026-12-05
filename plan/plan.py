@@ -331,6 +331,9 @@ def main(arguments, out=sys.stdout):
         print(__doc__, file=out)
         return 2
     command, folder = arguments[0], arguments[1]
+    if questions.absent(folder):
+        print(questions.absent(folder), file=out)
+        return 1
     if command == "state":
         print(state(folder), file=out)
         return 0

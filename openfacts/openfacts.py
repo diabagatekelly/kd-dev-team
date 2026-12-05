@@ -263,7 +263,9 @@ def second_read(folder, out=sys.stdout, command=None, model=None):
         read_file(read).write_text(text, encoding="utf-8", newline="\n")
         where = f"kept in {read_file(read)}"
     except OSError as error:
-        where = f"not kept ({error.strerror}): keep it yourself, with your file tool, as {read_file(read)}, exactly as printed"
+        # The reader's file is the reader's: said, and never kept by hand (the command said to keep it, the text said never to
+        # write it, and sessions wrote it).
+        where = f"not kept ({read_file(read)}: {error.strerror}): say so; it is never written by hand"
     flagged = [(name, each) for name, each in kept.items() if each[1] != "says"]
     print(f"- read: {len(new)} claims handed to a second reader ({model}), ${cost:.2f}; {len(kept) - len(flagged)} of {len(current)} rest on their words, "
           f"{len(flagged)} go past them; {where}", file=out)
@@ -634,6 +636,9 @@ def main(arguments, out=sys.stdout):
         print(__doc__, file=out)
         return 2
     command, folder = arguments[0], arguments[1]
+    if questions.absent(folder):
+        print(questions.absent(folder), file=out)
+        return 1
     if command == "state":
         print(state(folder), file=out)
         return 0

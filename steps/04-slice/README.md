@@ -419,13 +419,18 @@ whose user says what the rule says holds nothing. Each rule is in
 the table with its script test, and what no test holds of it is
 below.
 
-**For the owner, not changed here.** The text gives three places
-for an issue (the slice in hand, a later slice, a later row of the
-scope map). For a fault in merged work whose item two slices hold,
-sessions with the text split between the slice just built and the
-later one; the guard takes either. And one kept run with the full
-text wrote a limit as a criterion of its own, against rule 21, which
-no check holds.
+**For the owner.** The text gives three places for an issue (the
+slice in hand, a later slice, a later row of the scope map). For a
+fault in merged work whose item two slices hold, sessions with the
+text split between the slice just built and the later one. Fixed in
+0.1.11, in the text: "A fault in work already merged is placed in
+the slice whose merged work it is, built though that slice is, and
+not in a later slice that holds the same item." It is a sentence
+and no run has read it; the guard of case 08 still takes either
+slice, so no case holds it, and which slice it should be is the
+owner's to turn. Still open, not changed here: one kept run with
+the full text wrote a limit as a criterion of its own, against rule
+21, which no check holds.
 
 ## What the kept runs taught
 

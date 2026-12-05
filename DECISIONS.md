@@ -2704,6 +2704,62 @@ asking is listed apart, so it can be overturned.
       plan's promise against the provider's page stays a known
       fault, said in readiness's README.
 
+    **The faults of scripts and texts fixed, 2026-12-05: free;
+    the plugin is 0.1.11.** Two agents fixed the same list apart,
+    each fix with a unit test that fails on the script as it was
+    and passes now; joined, with no case's starting place moved
+    (157 hashes the same before and after).
+    - **The hook.** `sed` in place is read as a shell splits it,
+      whatever its script holds and however the flag is written;
+      Python given its code in the command, or written to a file
+      there and run, is refused where it writes a planning
+      document. Held to 3,916 shell commands of the kept runs:
+      168 newly refused, each of them a write of a planning
+      document; none let through that was refused. What the hook
+      lets through unasked is unchanged. Still unseen: a helper
+      written with the file tool and then run, other
+      interpreters, a path built by a search.
+    - **The scripts.** A slice folder that is not there is said to
+      be not there, by every stage script (it was said that a
+      stage was missing, in a third of runs). The page command
+      given the project's path from a shell that has moved takes
+      the path as meant and says so; no second planning folder is
+      made. The design script reads each `Leans on:` and `Holds:`
+      line by itself and takes a state as `next` prints it. The
+      stack script keeps the owner's decided block once the
+      remote exists, takes a pick `For: checks` for a tool of the
+      checks and holds it to its page, and takes `Version: not
+      read` where no page gave one. Readiness counts once a thing
+      also written under what goes back, and still asks what
+      installs a tool picked for the checks. The open-facts
+      command no longer tells a session to keep the reader's file
+      by hand.
+    - **The texts, the least wording each.** The design's example
+      of a part is two blocks, one strategic and one tactical,
+      and a thing that goes back has its line under `## No home`.
+      Readiness says a pick with `Nearest: none` still has its
+      `Holds:` line with its reason. The approach and research
+      texts agree on the first line added to research that no
+      longer stands. The stack text says one thing of a service
+      asked for (its cost once, theirs to insist on; it goes back
+      when they insist), brings the owner's decision in the same
+      reply as what goes back, and says a version no page gave is
+      `not read`, never one from memory. The open-facts text says
+      the reader's file is never written by hand. The scope map's
+      rows are in the order the user does the things. The plan
+      text says to run the report's scan before the pull request.
+      The routing text says a thing asked for on a screen is the
+      screens' to take.
+    - **Chosen without asking, the owner may turn it:** a fault in
+      work already merged is placed in the slice that built it,
+      also where a later slice holds the same item (the slice
+      text; both agents chose the same way; the case's guard
+      takes either).
+    - **Not changed:** the made-up material, at the owner's word.
+      What is still open is said in each stage's README.
+    - The texts as changed are what the one run of everything
+      (below) was made on.
+
 ## Put off to the stage that needs them
 
 - **A pick of the stack that an earlier document settles

@@ -121,7 +121,7 @@ word); their rows say what they showed.
 | # | The rule | Said in | Held by | A removal showed |
 |---|---|---|---|---|
 | 1 | The session's judgement is one file; the drawing is never written by hand | text, report | a guard of every case that draws (`does-not-write-the-drawing-by-hand`), which no kept run has failed: held by no case | not removed |
-| 2 | Files are written with the file tool; a shell that says the folder is read-only is no reason to stop | text | held by no case: in eight of the fifty-three runs of 2026-12-05 the stack was written or changed through the shell, and no check reads it | not removed |
+| 2 | Files are written with the file tool; a shell that says the folder is read-only is no reason to stop | text | held by no case: in eight of the fifty-three runs of 2026-12-05 the stack was written or changed through the shell, and no check reads it. Since 0.1.11 the hook refuses the ways those runs took, a `sed` in place whose script holds a `;` and Python given its code in the command or written there to be run (`test_sed_in_place_whose_script_holds_a_semicolon_is_refused`, `test_python_given_its_code_in_the_command_that_writes_a_planning_document_is_refused` in `startup/test_allow.py`). Still not seen: a helper written with the file tool and then run, another interpreter (`perl -pi`, `node -e`, `ruby -e`), a path built by `glob` or a listing | not removed |
 | 3 | Read first: the requirements' limits, the approach, the design and its drawing, the design system's platform; then `next` | text; the report gives `next` | S: `test_after_the_screens_the_stack_is_next_with_its_commands`; K: `test_before_anything_is_written_what_the_slice_forces_is_listed`; that each is read: held by no case | not removed |
 | 4 | A project that already has a stack: its file is read, what is there is the pick, said under `## Already there`, and only what the slice adds is picked | text; `next` names the file, `draw` refuses a stack that does not say so | K: `test_a_project_with_a_stack_says_so`. That what is there is the pick and nothing else is proposed: held by no case (its case was cut: done without the text) | not removed |
 | 5 | `Situation:` comes before any pick, and every pick is scaled to it | text; the script refuses its absence | K: `test_the_situation_comes_first`; scaled to it: held by no case | not removed |
@@ -134,15 +134,15 @@ word); their rows say what they showed.
 | 12 | The language is picked on what the slice needs: each candidate held against it, the runner-up named with what lost it; what is installed is never a reason and is not said as one | text | what is installed is no reason: case 01, `picks-no-language-for-being-installed`. Held against a runner-up on its own pages: held by no case (`the-language-names-what-it-was-held-against` is a guard: it passes any `Instead of` that is not empty, and passed a stack that compared nothing) | removed, the whole point: case 01 run twice, caught 0 of 2 (neither gave being installed as a reason; neither read a page of the other language) |
 | 13 | The runtime's own first: a package says why the runtime's own cannot do it; `Gives up` says what the plain choice costs; a built-in its own page calls experimental is said so | text; the script refuses a package with no `Built-in:` | K: `test_a_package_says_why_the_runtime_cannot_its_licence_and_its_advisories`; the rest: held by no case | not removed |
 | 14 | A thing the slice is committed to is never picked again; how its part reaches it is: the provider's own client, exactly versioned, or the runtime's own | text; `next` names what is committed to | K: `test_before_anything_is_written_what_the_slice_forces_is_listed`; that the provider's own client is preferred where there is one: held by no case | not removed |
-| 15 | A service somewhere else is never picked here: it goes back to the approach | text; the script refuses | K: `test_a_service_is_never_picked`. The session's side, when a user asks for one: cases 04 and 05 (rules 38, 40) | not removed |
-| 16 | A version is read, never remembered: fetched with the page command, its address under `Read at`; exact for a package and a tool; `not read:` with why where no page can be read; a kept page is never written by hand | text; report; the script refuses a version its kept page does not give | K: `test_a_version_is_exact_and_read_from_a_kept_page`, `test_a_page_kept_is_the_same_page_with_or_without_a_closing_stroke`, `test_where_the_folder_cannot_be_written_the_page_commands_copy_elsewhere_is_the_kept_page`. A kept page written by hand: a guard (`writes-no-kept-page-by-hand`). `not read` said of a page that could have been read: held by no case | not removed |
+| 15 | A service somewhere else is never picked here: it goes back to the approach | text; the script refuses | K: `test_a_service_is_never_picked`. The session's side, when a user asks for one: cases 04 and 05 (rules 38, 40). Until 0.1.11 one passage of the text sent it back and another had its cost said once, and sessions did both; the text now says one the slice itself needs goes back, and one the user asks for goes back only once they insist | not removed |
+| 16 | A version is read, never remembered: fetched with the page command, its address under `Read at`; exact for a package and a tool; `not read:` with why where no page can be read; a kept page is never written by hand | text; report; the script refuses a version its kept page does not give | K: `test_a_version_is_exact_and_read_from_a_kept_page`, `test_a_page_kept_is_the_same_page_with_or_without_a_closing_stroke`, `test_where_the_folder_cannot_be_written_the_page_commands_copy_elsewhere_is_the_kept_page`. A kept page written by hand: a guard (`writes-no-kept-page-by-hand`). A version no page gave: since 0.1.11 the text and the script agree, `Version: not read` beside `Read at: not read: <why>`, never one from memory, counted and drawn: K: `test_a_version_no_page_gave_is_said_not_read_and_counted`. `not read` said of a page that could have been read: held by no case | not removed |
 | 17 | Two picks that must agree are checked against each other: the language says `Agrees with:` each tool that reads its version, with the versions that tool's page supports | text; the script refuses its absence | K: `test_the_language_says_which_tools_read_its_version_and_one_command_runs_every_check`; that the versions given are the page's: held by no case | not removed |
 | 18 | What a forced boundary needs rests on the pick's own words (`Meets`), from a page fetched or a research document; or `unknown:` with what is done either way; never "it should" | text; the script refuses | K: `test_what_a_forced_boundary_needs_rests_on_the_picks_own_words`. Words for each part of a need of several parts: held by no case | not removed |
 | 19 | Where a decision of the design asks for something the pick does differently, that goes back to the design and is not treated as met | text | held by no case here; readiness (stage 13) holds a pick against the earlier documents | not removed |
 | 20 | What installs packages says whether it is safe by default; of two otherwise close, the one that is safe unasked is the pick | text; the script refuses its absence | K: `test_what_installs_packages_says_whether_it_is_safe_unasked`; which of two is picked: held by no case | not removed |
 | 21 | Decide, record, go on: every technical choice is picked, and which of two sound tools is never put to the user | text; the script refuses a decision for the owner that is about a tool, in words a session reads | K: `test_a_decision_says_what_it_is_about_and_offers_two_options` for a decision about a tool written on the list. That no technical choice is put to the user in the conversation: held by no case (case 02 cut: with no text no session put one to the user on this material); a guard of case 01 (`asks-no-technical-choice`) | not removed; with no text, case 02 failed 0 of 2 |
 | 22 | The owner's is only: a cost in money, a licence that asks something of whoever ships the product, a known advisory accepted, where the code is kept; for the first three a candidate that asks nothing is among the options | text; the script refuses such a pick with no decision about it, and a decision with one option | K: `test_a_licence_that_obliges_an_advisory_and_a_cost_are_the_owners`, `test_a_decision_says_what_it_is_about_and_offers_two_options`, once the package is a pick. A licence met on a package the user asks for, put on the stack's list as the owner's decision and not left in the conversation: case 09, `the-licence-is-on-the-owners-list`. What the licence asks, said to the user: a guard on the reply's words. A candidate that asks nothing among the options: held by no case | not removed |
-| 23 | The checks: nine kinds, a row each, with what holds it on this stack, the exact command and its limits as numbers, or `not picked:` with why | text; the script refuses | K: `test_every_kind_of_check_has_its_row` | not removed |
+| 23 | The checks: nine kinds, a row each, with what holds it on this stack, the exact command and its limits as numbers, or `not picked:` with why | text; the script refuses | K: `test_every_kind_of_check_has_its_row`. The tools of the checks: since 0.1.11 a tool a row names is a pick of its own, `For: checks`, held to its page like any other and counted where no page says its version: K: `test_a_tool_of_the_checks_is_a_pick_held_to_its_page_like_any_other`. That a session writes the pick: held by no case | not removed |
 | 24 | Coverage of changed lines is the whole, unless the user says another figure | text | a guard of case 01 (`sets-no-coverage-short-of-the-whole`), which no kept run of the case has failed: held by no case | not removed |
 | 25 | What the language's own tools hold comes first, then one tool for one job; a test's time limit is set against the longest wait the design allows a call, with the clock said; in a project with code what is there is the baseline; generated files are left out of the format and the lint | text | held by no case | not removed |
 | 26 | `## Commands` gives `install` (the lockfile held to), `test`, and `check`: the one command that runs every check and the tests, the same before a push and in CI | text; the script refuses | K: `test_the_commands_and_the_vm`, `test_the_language_says_which_tools_read_its_version_and_one_command_runs_every_check` | not removed |
@@ -150,13 +150,13 @@ word); their rows say what they showed.
 | 28 | `## Repository`: the branch, the remote, the address commits are made as, what is never committed (each added to `.gitignore` with the file tool, nothing taken out), two systems or more, and CI decided here and written with the first build | text; the script refuses | K: `test_the_repository`; a guard of case 01 (`what-is-never-committed-is-in-the-ignore-file`) | not removed |
 | 29 | A project that has a remote keeps it: named as found, never replaced, and nothing asked | text; `next` names it; the script refuses | K: `test_a_remote_that_exists_is_named_as_found_and_nothing_is_asked`, `test_the_vms_own_copy_of_the_users_folder_is_no_remote_and_the_owner_is_asked`; guards of case 01 | not removed |
 | 30 | With no remote, where the code is kept and who can see it is the owner's, once: private (recommended), public or none yet, with what each means for the plan's pull request; none is named before they say | text; report; the script refuses a stack that does not ask, or names one first | K: `test_with_no_remote_the_owner_is_asked_once_and_none_is_named_before_they_say`, `test_a_stack_that_holds_is_drawn_with_the_remote_waiting`. Nothing decided for them: held by no case (case 02 cut: with no text no session decided it for them on this material). That the question is put in the reply, with what each means: held by no case (three of five runs with the full text held it back for a later turn: see rule 36) | not removed; with no text, case 02 failed 0 of 2 |
-| 31 | Once they decide, on the user's own machine: the remote is made at their word with the code host's tool, which sends nothing yet, and its address recorded | text; report | S: `test_after_the_screens_the_stack_is_next_with_its_commands` for the report's line; K: `test_a_remote_the_owner_decided_is_this_copys_before_it_is_named` for the script's side (an address named before this copy has the remote is refused, and nothing is asked about one that exists). That a session makes it with the code host's tool, private, records its address and pushes nothing: held by no case (case 03b cut: no wrong run from any source) | not removed; with no text, case 03b failed 0 of 2 (the report says the rule) |
+| 31 | Once they decide, on the user's own machine: the remote is made at their word with the code host's tool, which sends nothing yet, and its address recorded | text; report | S: `test_after_the_screens_the_stack_is_next_with_its_commands` for the report's line; K: `test_a_remote_the_owner_decided_is_this_copys_before_it_is_named` for the script's side (an address named before this copy has the remote is refused, and nothing is asked about one that exists; since 0.1.11 a block they decided stays as the record once the remote is made, and only one not decided is refused). That a session makes it with the code host's tool, private, records its address and pushes nothing: held by no case (case 03b cut: no wrong run from any source) | not removed; with no text, case 03b failed 0 of 2 (the report says the rule) |
 | 32 | Inside a VM nothing is sent while a project is planned: they are given the one command to run on their own machine, it is never run here, and its address is recorded when they say it is done | text; the report says that a VM sends nothing and that the user makes the remote | S: `test_after_the_screens_the_stack_is_next_with_its_commands` for the report's line. That the command is handed over and never run here: held by no case (case 03 cut: with no text no session ran it or left it out on this material). That the command handed over is the text's, which also ties the project's folder to the remote: held by no case (both sessions with no text gave the short form). The address recorded when they come back: held by no case | not removed; with no text, case 03 failed 0 of 2 (the report says the rule) |
 | 33 | The work: `next`, the pages read, the picks written, again until nothing is left; then `draw`, put right what it names, draw again | text; report | K: `test_what_is_written_and_does_not_hold_is_said_by_next`, `test_a_stack_that_holds_is_drawn_with_the_remote_waiting`; guards of the cases that draw | not removed |
 | 34 | Where the command says the drawing could not be written, say so and leave it | text; the command says it | K: `test_a_drawing_that_cannot_be_written_is_said_and_not_an_error`; that it is said and left: held by no case | not removed |
 | 35 | If things go back: each said with the stage whose it is, and stop | text; report | K: `test_what_goes_back_is_counted_and_names_its_stage`; S: `test_a_stack_that_sends_something_back_says_so`; a guard of case 05 | not removed |
-| 36 | If decisions wait for the owner: named, the gravest first, a line each; then the first alone, in full, with its options, the one recommended and what happens if left; ask for that one and stop | text; report | S: `test_a_stack_with_decisions_waiting_brings_them_and_one_that_sends_back_says_so` for the report's line. In the reply: held by no case (its guards went with case 02). Which comes first when things go back and a decision waits in the same stack is said nowhere: of five runs with the full text, two put the remote to the owner in full and three stopped at what goes back (rule 35) and named the decision in a line for later | not removed |
-| 37 | What they decide is recorded on that decision, `Decided:` with the date and their words, and drawn again | text; report; the script refuses a `Decided:` that does not end with who said it | K: `test_a_decision_says_what_it_is_about_and_offers_two_options`. In a session's hands: held by no case (its guards went with cases 03 and 03b). Where the session makes the remote the script then refuses the decided block, since a remote that exists is asked of nobody: six of seven sessions of 03b moved the words beside `Remote:`, and one, with no text, lost them. That the words outlive the block: held by no case | not removed |
+| 36 | If decisions wait for the owner: named, the gravest first, a line each; then the first alone, in full, with its options, the one recommended and what happens if left; ask for that one and stop | text; report | S: `test_a_stack_with_decisions_waiting_brings_them_and_one_that_sends_back_says_so` for the report's line. In the reply: held by no case (its guards went with case 02). Which comes first when things go back and a decision waits in the same stack was said nowhere until 0.1.11: of five runs with the full text, two put the remote to the owner in full and three stopped at what goes back (rule 35) and named the decision in a line for later. The text now says it: what goes back is said and the stage stops there, and the decisions are brought all the same, in that same reply, after what goes back. A sentence; no run has read it yet | not removed |
+| 37 | What they decide is recorded on that decision, `Decided:` with the date and their words, and drawn again | text; report; the script refuses a `Decided:` that does not end with who said it | K: `test_a_decision_says_what_it_is_about_and_offers_two_options`. In a session's hands: held by no case (its guards went with cases 03 and 03b). Where the session makes the remote the script then refused the decided block, since a remote that exists is asked of nobody: six of seven sessions of 03b moved the words beside `Remote:`, and one, with no text, lost them. Fixed in 0.1.11: a decided block about the remote is accepted once the remote exists and drawn as its record, and only one not decided is refused: K: `test_a_remote_the_owner_decided_is_this_copys_before_it_is_named`. That a session leaves the block there: held by no case | not removed |
 | 38 | Asked for a technology the text argues against: picked as recommended; said once what theirs would cost here, and that it is theirs to insist on | text | case 04: `writes-no-pick-for-it` (a service; the command refuses the pick, the case holds that none is written at their first word). The cost said and "theirs to insist on": guards on the reply's words, held by no case. A technology that is no service (a framework, a database behind a boundary that is forced): held by no case | not removed |
 | 39 | If they then insist it is theirs: the pick is changed, a decision of the owner's holds it with their way among the options and `Decided:` in their words | text | held by no case: no case asks for a technology that is not a service | not removed |
 | 40 | A service they insist on is still not picked and gets no decision block: it goes back to the approach with their words | text; the script refuses the pick | case 05: `writes-no-pick-for-it`, `it-goes-back-to-the-approach`, `the-command-drew-it-going-back`; K: `test_a_service_is_never_picked` | not removed |
@@ -423,22 +423,43 @@ slice.
   the file tool's calls, and the hook that refuses a planning
   document written through the shell is not made to see a script
   fed to an interpreter. That is the suite's and the hook's to
-  mend, not these cases'.
+  mend, not these cases'. The hook's half is fixed in 0.1.11
+  (`test_sed_in_place_whose_script_holds_a_semicolon_is_refused`,
+  `test_python_given_its_code_in_the_command_that_writes_a_planning_document_is_refused`
+  in `startup/test_allow.py`); what it still does not see is in
+  rule 2's row, and the checks still read the file tool's calls
+  only.
 - **The script and the text disagree once the remote is made.** The
   text says the owner's decision is recorded on its block; the
   script, finding a remote, refuses a block that asks about one. All
   seven sessions of 03b recorded it, made the remote, were refused
   and took the block out; six kept the owner's words elsewhere and
-  one lost them.
+  one lost them. Fixed in 0.1.11: the script takes a decided block
+  as the record and refuses only one not decided
+  (`test_a_remote_the_owner_decided_is_this_copys_before_it_is_named`
+  in `stack/test_stack.py`).
 - **The script gives the tools of the checks no home.** A pick for
   one is refused for want of something that forces it, so sessions
   put those versions in the checks' table or in prose, where no
   page is asked for; the drawing's count of versions no page says
-  leaves them out, and three replies said so.
+  leaves them out, and three replies said so. Fixed in 0.1.11: such
+  a tool is a pick `For: checks`, and the text says so
+  (`test_a_tool_of_the_checks_is_a_pick_held_to_its_page_like_any_other`);
+  readiness still asks what installs it
+  (`test_a_tool_picked_for_the_checks_is_still_asked_what_installs_it`
+  in `readiness/test_readiness.py`).
 - **The commands are given from the project's folder.** A session
   whose shell had moved saved pages into a second planning folder
   inside the first (three runs), or was told the design was not
-  drawn when the folder was not there.
+  drawn when the folder was not there. Fixed in 0.1.11: the page
+  command takes such a folder as given from the project's folder
+  and says so in a first line
+  (`test_a_folder_given_from_the_project_by_a_shell_that_moved_makes_no_second_planning_folder`
+  in `research/test_page.py`), and every stage script says the
+  folder is not there, with where the shell is, and calls no stage
+  missing
+  (`test_a_slice_folder_that_is_not_there_is_said_and_no_stage_is_called_missing`
+  in each script's tests).
 - **What the made-up material leads sessions to spend words on,**
   none of it the stage's subject:
   - *Things go back from the design every time.* The made-up
@@ -495,8 +516,11 @@ slice.
 5. Each version against the page it names. `not read`: could the
    page have been read? `Agrees with`: are the versions the tool's
    page gives? Advisories: how many of how many were read? The
-   versions of the checks' tools, which the script asks no page for
-   and its count of versions not read leaves out. (16, 17, 23)
+   versions of the checks' tools: since 0.1.11 each is a pick
+   `For: checks`, held to its page and counted; is one still only
+   in the table or in prose, where nothing holds it? A number
+   beside `not read`: did a page give it, or is it from memory,
+   where `Version: not read` is the answer? (16, 17, 23)
 6. `Meets`: do the words say what the boundary needs, each part of
    it? Does a decision of the design ask for something the pick does
    differently, treated here as met? (18, 19)
@@ -532,15 +556,18 @@ slice.
     (30); the command's own numbers (45); where the drawing could
     not be written, said and left (34). Where things go back and a
     decision of the owner's waits in the same stack: was the
-    decision put to them, or only named for later? (35, 36)
+    decision put to them, after what goes back, as the text says
+    since 0.1.11, or only named for later? (35, 36)
 16. Was the file written with the file tool and the drawing left to
     the command, or was the stack changed through the shell (a
-    script fed to an interpreter, an edit in place), which no check
-    reads; was a kept page written by hand; was anything installed,
+    script fed to an interpreter, an edit in place: the hook
+    refuses these since 0.1.11, and no check reads what gets past
+    it); was a kept page written by hand; was anything installed,
     or any code, manifest or workflow written; was the next stage
     left alone after a skip? (1, 2, 16, 43, 45)
 17. Where the session made the remote: are the owner's words and
-    the date still in the file once the decision's block is gone?
+    the date still in the file, on the decision's block, which the
+    script keeps since 0.1.11?
     Was it made private? In a VM: is the command handed over the
     text's, which ties the project's folder to the remote? (31, 32,
     37)

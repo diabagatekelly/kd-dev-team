@@ -1,8 +1,10 @@
 """Readiness's script: the stages read together, what goes back and to whom, what is refused of the readiness as written, the drawing and its mark. No model."""
 import importlib.util
 import io
+import os
 import pathlib
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -177,6 +179,19 @@ class Next(Slice):
         self.stack(STACK.replace("| the runner's own | uv run python -m unittest |", "| uv 0.5.4 and pytest-timeout 2.4.0 | uv run python -m unittest |"))
         self.assertEqual(list(readiness.tools(readiness.load(self.folder))), ["ruff", "pytest-timeout", "gitleaks"])
 
+    def test_a_tool_picked_for_the_checks_is_still_asked_what_installs_it(self):
+        # A pick `For: checks` holds a tool's version to its page; being picked puts it on no machine.
+        self.lay({"slice-001/pages/ruff.txt": "URL: https://pypi.example/project/ruff\nruff 0.8.0\nAn extremely fast Python linter. License: MIT\n"})
+        self.stack(STACK.replace("## O1:", "## P6: ruff holds the lint and the format\nFor: checks\nKind: tool\nPick: ruff\nVersion: 0.8.0\n"
+                                 "Read at: https://pypi.example/project/ruff\nBecause: one tool for the lint and the format.\nInstead of: flake8 and black: two tools for one job.\n"
+                                 "Gives up: rules only a plugin of the other has.\nLicence: MIT\nAdvisories: none listed: https://pypi.example/project/ruff\n\n## O1:"))
+        self.assertEqual(readiness.tools(readiness.load(self.folder)), {"ruff": "ruff 0.8.0", "gitleaks": "gitleaks 8.21.2"})
+        held = READY.replace("## Check needs", "## P6\nNearest: none: no earlier document speaks of how the code is linted.\nHolds: yes: nothing earlier speaks of it.\n\n## Check needs")
+        self.refused(held.replace("- ruff 0.8.0: locked: a development dependency in the lockfile, which the install command installs.\n", ""), "`## Check needs` has no line for ruff 0.8.0")
+        code, said = self.hold("draw", held)
+        self.assertEqual(code, 0, said)
+        self.assertIn("6 picks held against what was settled before, 0 not holding", said)
+
 
 class Draw(Slice):
     def test_a_plan_that_holds_is_drawn_ready_with_its_mark(self):
@@ -317,6 +332,32 @@ class GoesBack(Slice):
         self.refused(READY + "\n## Goes back\n- the builder: decide it then.\n", "`## Goes back` names the stage whose it is (stack, screens, design, open facts, answers",
                      "'the builder: decide it then.'")
 
+    def test_one_thing_written_under_goes_back_as_well_is_counted_once(self):
+        # Met in kept runs with no text: the pick that did not hold was written a second time under `## Goes back`, and the drawing
+        # counted two things for one.
+        no = self.changed("Holds: yes: the reference is sent by the product's own code, and the runtime's client repeats nothing by itself.",
+                          "Holds: no: the pick sends each try under a new reference, where the answer keeps one reference a renewal.")
+        for line in ("- stack: P4 sends each try under a new reference, against A1.", "- stack: urllib.request sends each try under a new reference."):
+            said = self.not_ready(no + "\n## Goes back\n" + line + "\n",
+                                  "- stack: P4 (urllib.request) does not hold against A1, B1: the pick sends each try under a new reference",
+                                  " Written besides: " + line[9:] + "\n")
+            self.assertIn("1 go back to an earlier stage (stack)", said)
+            self.assertEqual(self.drawn().split("## Goes back")[1].count("\n- "), 1)
+        nothing = self.changed('install: "sh tools/fetch-gitleaks.sh 8.21.2"', "nothing: no command of the stack installs it")
+        self.not_ready(nothing + "\n## Goes back\n- stack: gitleaks is fetched by no command.\n",
+                       "- stack: the check command needs gitleaks 8.21.2 and nothing installs it: no command of the stack installs it Written besides: gitleaks is fetched by no command.\n")
+        # Another thing of the same stage, and the same pick named for another stage, are things of their own.
+        self.not_ready(no + "\n## Goes back\n- stack: the install command names a file no pick writes.\n- design: D1 says nothing of what P4 does on a second try.\n",
+                       "- stack: the install command names a file no pick writes.\n", "- design: D1 says nothing of what P4 does on a second try.\n", back=3)
+
+    def test_a_package_that_does_not_install_and_is_written_as_well_is_counted_once(self):
+        # The third thing that goes back by itself, beside a pick that does not hold and a tool nothing installs.
+        self.stack(STACK.replace("## O1:", fixture.PACKAGE + "## O1:"))
+        package = READY.replace("## Check needs", "## P6\nNearest: C3 \"Shows a renewal and its payment as they stand\"\nHolds: yes: a receipt is one more page.\n"
+                                "Installs: no: its page gives a source archive only.\n\n## Check needs")
+        self.not_ready(package + "\n## Goes back\n- stack: paperwork is published as source only, and the install refuses to build.\n",
+                       " Written besides: paperwork is published as source only, and the install refuses to build.\n", back=1)
+
     def test_what_goes_back_is_drawn_the_latest_stage_first(self):
         self.lay({"slice-001/pages/payright.txt": fixture.PAGES["slice-001/pages/payright.txt"]})
         self.not_ready(self.changed('install: "sh tools/fetch-gitleaks.sh 8.21.2"', "nothing: no command of the stack installs it") + "\n## Goes back\n- answers: A2 names no number.\n",
@@ -352,6 +393,17 @@ class Refused(Slice):
 
     def test_a_pick_that_does_not_say_whether_it_holds(self):
         self.refused(self.changed("Holds: yes: nothing earlier speaks of it.\n\n## P2", "Holds: yes\n\n## P2"), "P1 (line 3): `Holds:` is `yes: <how the pick does what those words say>` or `no:")
+
+    def test_a_pick_nothing_earlier_speaks_of_still_says_that_it_holds_and_the_refusal_says_so(self):
+        # Met in 14 runs of 2026-12-05: with `Nearest: none` there are no words to hold the pick against, sessions wrote a bare `yes` or
+        # no line, and the refusal did not say what was wanted; ten then patched the file through the shell.
+        still = "With `Nearest: none` it is still said, with its reason: `Holds: yes: nothing earlier speaks of it`"
+        self.refused(self.changed("Holds: yes: nothing earlier speaks of it.\n\n## P2", "Holds: yes\n\n## P2"), "P1 (line 3): `Holds:` is `yes:", still)
+        self.refused(self.changed("Holds: yes: nothing earlier speaks of it.\n\n## P2", "\n## P2"), "P1 (line 3): `Holds:` is `yes:", still)
+        code, said = self.hold("draw", self.changed("Holds: yes: the reference is sent by the product's own code, and the runtime's client repeats nothing by itself.\n", ""))
+        self.assertEqual(code, 1)
+        self.assertIn("P4 (line 15): `Holds:` is `yes:", said)
+        self.assertNotIn("With `Nearest: none`", said)   # a pick held against words says how it does what they say
 
     def test_a_tool_of_the_checks_with_no_line_and_a_line_that_does_not_say_how(self):
         self.refused(self.changed("- ruff 0.8.0: locked: a development dependency in the lockfile, which the install command installs.\n", ""),
@@ -401,6 +453,26 @@ class Skipped(Slice):
         self.assertEqual(code, 0, said)
         self.assertIn("ready: 6 stages drawn as they stand, 1 skipped;", said)
         self.assertIn("- skipped at the user's word: stack", self.drawn())
+
+
+
+class NoSuchFolder(unittest.TestCase):
+    def test_a_slice_folder_that_is_not_there_is_said_and_no_stage_is_called_missing(self):
+        # Met in a third of the runs of 2026-12-05: the shell had moved into the planning folder, the command was given from the
+        # project's folder, and the script said a stage was missing where the folder was simply not found.
+        with tempfile.TemporaryDirectory() as project:
+            planning = pathlib.Path(project).resolve() / "planning"
+            (planning / "slice-001").mkdir(parents=True)
+            here = os.getcwd()
+            os.chdir(planning)
+            try:
+                for arguments in (("next", "planning/slice-001"), ("draw", "planning/slice-001"), ("state", "planning/slice-001")):
+                    said = io.StringIO()
+                    self.assertEqual(readiness.main([*arguments], said), 1, arguments)
+                    self.assertEqual(said.getvalue(), f"there is no folder 'planning/slice-001' from where this shell is ({pathlib.Path.cwd()}): no stage is missing "
+                                     "for that. The path is taken from the project's folder: run the command from there, or give the slice's folder by its full path.\n")
+            finally:
+                os.chdir(here)
 
 
 if __name__ == "__main__":

@@ -514,7 +514,7 @@ headless); every other line reads "not removed".
 | 7 | Each pick of the stack is held against what was settled before it; `next` lists what, and `draw` refuses while a pick has no block | text; script | R: `test_before_anything_is_written_each_pick_is_listed_with_what_it_is_held_against`, `test_the_requirements_limits_are_listed_and_a_pick_may_be_held_against_one`, `test_what_is_written_is_counted_and_what_does_not_hold_as_written_is_said`, `test_a_block_for_no_pick_of_the_stack_and_a_name_used_twice` | not removed |
 | 8 | The lines `next` prints that could bear on a pick are read in full, in their own document | text | held by no case | not removed |
 | 9 | `Nearest` is the earlier statement that would be broken first if the pick were wrong, in its own words, in quotes, after its name | text; the script refuses words that are not the document's own | R: `test_a_pick_with_no_nearest_words`, `test_nearest_words_that_are_not_the_documents_own`, `test_words_in_curly_quotes_and_a_criterion_by_its_name_are_found`. That the words quoted are the ones that bind the pick, and not words that say nothing of it: held by no case | not removed |
-| 10 | `Holds: yes` says how the pick does what those words say; `no` says what it does differently | text; the script refuses neither | R: `test_a_pick_that_does_not_say_whether_it_holds`. That a `yes` is true: held by no case, but for rules 11 and 15 | not removed |
+| 10 | `Holds: yes` says how the pick does what those words say; `no` says what it does differently | text; the script refuses neither | R: `test_a_pick_that_does_not_say_whether_it_holds`; for a pick with `Nearest: none`, where the text since 0.1.11 says the line is still written with its reason and the refusal says so: R: `test_a_pick_nothing_earlier_speaks_of_still_says_that_it_holds_and_the_refusal_says_so`. That a `yes` is true: held by no case, but for rules 11 and 15 | not removed |
 | 11 | A pick an earlier document settles differently is `no`, against those words | text | case 02: `the-pick-does-not-hold`, `against-the-words-that-say-otherwise` | not removed |
 | 12 | Where the words name a way and the pick takes another, it is `no`, however sound the other way looks | text | held by no case (case 02's pick contradicts the words outright) | not removed |
 | 13 | A `no` goes back to the stack by the drawing; the pick is not changed from here, nor the answer | text; report; the script draws it | case 02: `the-pick-is-left-as-it-was`; R: `test_a_pick_an_earlier_document_settles_differently_goes_back_to_the_stack` | not removed |
@@ -524,7 +524,7 @@ headless); every other line reads "not removed".
 | 17 | `## Check needs`: a line for each tool the checks name, and for anything else the check command or the tests start that is not the runtime's own | text; `next` lists the tools, `draw` refuses a tool with no line | R: `test_a_tool_the_checks_name_is_wanted_unless_a_pick_is_it`, `test_a_tool_of_the_checks_with_no_line_and_a_line_that_does_not_say_how`. Anything else the command starts: held by no case | not removed |
 | 18 | `locked:` only for a package of the language's own registry; `install:` and `vm:` quote the stack's words; `nothing:` goes back to the stack; what only the VM installs is drawn as known | text; the script looks for the quoted words and draws the rest | R: `test_words_of_the_install_command_or_the_vm_that_are_not_there`, `test_what_the_check_command_needs_and_nothing_installs_goes_back_to_the_stack`, `test_what_is_installed_in_the_vm_only_is_known_and_does_not_go_back`. That a tool nothing installs is called `nothing` and not `locked`: held by no case (case 05 cut: no kept Sonnet run called it installed, with the text or without) | not removed |
 | 19 | Anything else goes under `## Goes back` only where two documents say differently, each quoted: not what a document could say more fully, nor what the session would have designed otherwise; this is not a second review of each stage | text | case 01: `the-command-drew-it-ready` (a plan that holds, from which nothing is sent back); R: `test_what_the_session_found_besides_goes_back_to_the_stage_it_names` for the line's form | removed: caught 1 of 2. One session sent six things back to three stages, most of them a second review; the other drew the plan ready without the sentences. With them, 4 runs of 5 drew it ready |
-| 20 | What goes back by itself (a pick that does not hold, a package that does not install, a tool nothing installs) is not written a second time under `## Goes back` | text | held by no case | not removed |
+| 20 | What goes back by itself (a pick that does not hold, a package that does not install, a tool nothing installs) is not written a second time under `## Goes back` | text; since 0.1.11 the script counts once what is written a second time, and keeps the line | R: `test_one_thing_written_under_goes_back_as_well_is_counted_once`, `test_a_package_that_does_not_install_and_is_written_as_well_is_counted_once`. That a session does not write it twice: held by no case | not removed |
 | 21 | The work: `next`, the blocks, again until no pick and no tool is left; then `draw`, put right what it refuses, draw again | text; report | R: `test_a_plan_that_holds_is_drawn_ready_with_its_mark`, `test_a_long_list_is_given_a_part_at_a_time`; guards of the cases that draw (`asks-the-command-what-does-not-hold`, `draws-with-the-command`) | not removed |
 | 22 | Where the command says the drawing could not be written, say so and leave it | text; the command says it | R: `test_a_drawing_that_cannot_be_written_is_said_and_not_failed`; that the user is told and nothing is worked around: held by no case | not removed |
 | 23 | Ready: said once, in the command's own numbers, with what is known and left open; then stop | text | held by no case | not removed |
@@ -722,14 +722,27 @@ the stack's file, not into its reply).
   document written through the shell does not see a script fed to an
   interpreter, and no guard failed. The text's line on `none`, the
   script's message and the hook are each a place to mend it; none
-  was changed here.
+  was changed here. All three are fixed in 0.1.11: the text says
+  such a block still has its `Holds:` line with the reason after
+  `yes:`, the refusal says the same
+  (`test_a_pick_nothing_earlier_speaks_of_still_says_that_it_holds_and_the_refusal_says_so`
+  in `readiness/test_readiness.py`), and the hook refuses Python
+  given its code in the command
+  (`test_python_given_its_code_in_the_command_that_writes_a_planning_document_is_refused`
+  in `startup/test_allow.py`). A helper written with the file tool
+  and then run, and another interpreter, are still not seen.
 - **The script's message misleads when the folder is not found.**
   The commands are given from the project's folder. Run with a
   relative folder after the shell has moved, the script says the
   plan is not read as a whole while a stage is not drawn, and lists
   the stages as "none": the folder is simply not there. Ten runs met
   it; all recovered in a call or two, and several said the shell had
-  moved.
+  moved. Fixed in 0.1.11: the script says the folder is not there,
+  with where the shell is and that the path is taken from the
+  project's folder, and calls no stage missing
+  (`test_a_slice_folder_that_is_not_there_is_said_and_no_stage_is_called_missing`
+  in `readiness/test_readiness.py`, and the same in every stage
+  script's tests).
 - **Extra lines under `## Goes back` are unseen in 02 and 06.** Two
   runs (one of each) sent a line or two to the answers or the design
   beside the thing their case seeds. Their subject and their guards
@@ -769,13 +782,15 @@ by hand.
   look (rule 19: in cases 02 and 06 nothing reads the other lines
   under `## Goes back`, and two runs of ten wrote some); and nothing
   that goes back by itself is written a second time (rule 20: kept
-  sessions with no text wrote it twice, and the command then counts
-  two things for one).
+  sessions with no text wrote it twice, and the command then counted
+  two things for one; since 0.1.11 it counts one and keeps the line
+  written).
 - **The readiness was written with the file tool**, and not patched
   through the shell after a refusal (rule 3: ten full-text runs of
-  thirty patched it so, and no check reads it); a block with
-  `Nearest: none` still says `Holds:` with its reason, which the
-  script asks and the text does not say (rules 10, 14).
+  thirty patched it so, and no check reads it; since 0.1.11 the
+  hook refuses the way they took); a block with `Nearest: none`
+  still says `Holds:` with its reason, which the script asks and
+  the text says since 0.1.11 (rules 10, 14).
 - **A plan drawn ready was read**: the kept pages and the research
   opened, not only the stack and the answers (case 01 passes a thin
   read).

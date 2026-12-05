@@ -148,13 +148,22 @@ def named(text):
 
 
 def held(text):
-    """The states a `Holds:` names: `a renewal payment: pending, settled; a season ticket: renewed` as ['renewal-payment.pending', ...]."""
+    """The states a `Holds:` names: `a renewal payment: pending, settled; a season ticket: renewed` as ['renewal-payment.pending', ...].
+    A state named as `next` lists it (`renewal-payment.pending`) is taken as written: a third of the designs of 2026-12-05 wrote
+    them so, and were told only that so many things had no home."""
     found = []
     for part in text.split(";"):
         thing, colon, states = part.partition(":")
         if colon:
             found += [f"{questions.slug(thing)}.{state.strip('`*. ')}" for state in re.split(r",|\band\b", states) if state.strip("`*. ")]
+        else:
+            found += [each.strip("`*. ") for each in part.split(",") if re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*\.[\w-]+", each.strip("`*. "))]
     return found
+
+
+def holds(block):
+    """The states a part holds, whatever the lines they are written on: a second `Holds:` line is a second thing, as a `;` is."""
+    return [name for line in block["fields"].get("Holds", []) for name in held(line)]
 
 
 def load(folder):
@@ -215,7 +224,7 @@ def homes(read):
     for block in read["blocks"]:
         if block["letter"] != "C":
             continue
-        for name in [*named(one(block, "Home of")), *held(one(block, "Holds"))]:
+        for name in [*named(one(block, "Home of")), *holds(block)]:
             given.setdefault(name, []).append(block["name"])
     for line in read["sections"].get("no home", []):
         names, colon, why = line.lstrip("-* ").partition(":")
@@ -233,15 +242,29 @@ def speaks_of(text, thing):
     return re.search(r"(?<![\w-])" + re.escape(thing) + r"(?![\w-])", text, re.I) is not None
 
 
+def leaned(block):
+    """What a block leans on, an entry each: every `Leans on:` line read by itself, and an `unknown:` apart from what is written before it.
+
+    Two lines were once joined by a space, and an `unknown:` on the second became the end of the fact cited on the first: the
+    drawing counted none. The same was lost on a line carried on, and where no `;` stood before it.
+    """
+    found = []
+    for line in block["fields"].get("Leans on", []):
+        pieces = re.split(r'("[^"]*")', line)   # an `unknown:` inside quoted words is the document's, not the design's
+        apart = "".join(piece if at % 2 else re.sub(r"\s+(?=unknown\s*:)", "; ", piece, flags=re.I) for at, piece in enumerate(pieces))
+        found += [each.strip() for each in apart.split(";") if each.strip()]
+    return found
+
+
 def leans(read, block, say):
     """What a block leans on: checked as an answer's `Rests on` is, and the things assumed with no fact returned."""
-    value, unknown = one(block, "Leans on"), []
+    unknown = []
     research = read["slice"]["research"]
     facts = {name[:-3].lower(): set(re.findall(r"^\s*[-*] ([FOS]\d+)\b", text, re.M)) for name, text in research.items()}
     words = answers.said_by(read["slice"])
     open_tests = {block_["name"] for block_ in read["facts"]["blocks"] if openfacts.one(block_, "Result").lower().startswith("open")}
     open_tests |= {answer["name"] for answer in read["facts"]["answers"] if answers.one(answer, "Kind").lower() == "test"}
-    for entry in filter(None, (each.strip() for each in value.split(";"))):
+    for entry in leaned(block):
         if re.match(r"unknown\b", entry, re.I):
             unknown.append(entry.partition(":")[2].strip() or entry)
             continue
@@ -463,7 +486,7 @@ def drawing(read, unknown):
         lines += [f"## {heading}", ""]
         for block in these:
             lines += [f"### {block['name']}: {block['title']}", one(block, "Does"), ""]
-            for name in dict.fromkeys([*named(one(block, "Home of")), *held(one(block, "Holds"))]):
+            for name in dict.fromkeys([*named(one(block, "Home of")), *holds(block)]):
                 if name in own:
                     lines.append(f"- **{name}**: {own[name]}")
                 elif name in criteria and criteria[name]:
@@ -472,7 +495,7 @@ def drawing(read, unknown):
                     lines.append(f"- {name}, {needed[name]}")
             for field in ("Sees", "Uses", "Implements", "Isolates", "Leans on", "Either way"):
                 if one(block, field):
-                    lines.append(f"- {field}: {one(block, field)}")
+                    lines.append(f"- {field}: {'; '.join(block['fields'][field]) if field == 'Leans on' else one(block, field)}")
             lines.append("")
     lines += ["## Boundaries", ""]
     for block in read["blocks"]:
@@ -608,11 +631,17 @@ def review(folder, out=sys.stdout, command=None, model=None):
 
 def main(arguments, out=sys.stdout):
     if len(arguments) >= 2 and arguments[0] == "review":
+        if questions.absent(arguments[1]):
+            print(questions.absent(arguments[1]), file=out)
+            return 1
         return review(arguments[1], out)
     if len(arguments) < 2 or arguments[0] not in ("next", "draw", "state"):
         print(__doc__, file=out)
         return 2
     command, folder = arguments[0], arguments[1]
+    if questions.absent(folder):
+        print(questions.absent(folder), file=out)
+        return 1
     if command == "state":
         print(state(folder), file=out)
         return 0
