@@ -162,8 +162,25 @@ def text_named(*skills):
     return [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1, "input_match": rf":(?:{'|'.join(skills)})(?![\w-])"}]
 
 
-def case_yaml(name, description, prompt, graders, earlier):
-    """Every stage's cases are written here: what holds for all of them is added here."""
+def subject_line(rule, checks):
+    """The one rule a case is for and the one to three checks that hold it, as a comment at the end of its case file.
+
+    A comment, so that the evaluation tool reads the case as before; `e2e/regrade.py` reads it back (`subject`), and a case's
+    result is then stated by these checks alone, every other check being a guard (`e2e/tally.py`).
+    """
+    return "# subject: " + json.dumps({"rule": rule, "checks": list(checks)}) + "\n"
+
+
+def case_yaml(name, description, prompt, graders, earlier, subject=None):
+    """Every stage's cases are written here: what holds for all of them is added here.
+
+    `subject` is (the rule the case is for, the names of the checks that hold it), where the stage has named them.
+    """
+    if subject:
+        missing = [check for check in subject[1] if check not in [grader["name"] for grader in graders]]
+        if missing or not 1 <= len(subject[1]) <= 3:
+            raise ValueError(f"{name}: a case has one to three subject checks, each a check of its own: {missing or subject[1]}")
+        return case_yaml(name, description, prompt, graders, earlier) + subject_line(*subject)
     quoted = json.dumps
     out = ['schema_version: "1.1"', f"name: problem-{name}", f"description: {quoted(description)}",
            "tags: [problem]", "context:", "  scaffold_script: scaffold.sh",

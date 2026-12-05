@@ -59,6 +59,7 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -67,9 +68,11 @@ import uuid
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))   # `-I` leaves the script's folder off the path
 import regrade  # noqa: E402
+import tally  # noqa: E402
 
-WAIT = " When this stage is done, wait: I will say when to go on."   # as startup's cases end the user's words
+WAIT =" When this stage is done, wait: I will say when to go on."   # as startup's cases end the user's words
 SIGN_IN = ("ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_AUTH_TOKEN")
+CARRIED = "KD_SIGN_IN_FILE"
 HOME = "claude-eval-home"   # a case's scaffold lays what belongs in a run's home only in a home named as the evaluation tool names one
 # The document that shows a stage was begun, by the name of the stage's text: as `startup/stage.sh` lists them.
 DOCUMENT = {"problem": r"\d{3}_problem\.md$", "scope-map": r"\d{3}_scope-map[^/]*\.md$", "requirements": r"\d{3}_requirements\.md$",
@@ -214,7 +217,9 @@ def room(record, held):
 
 
 def signed_in(told):
-    return any(told.get(name) for name in SIGN_IN)
+    """A sign-in the run can use: one in the environment, or a file of the tool's own named by `KD_SIGN_IN_FILE` (the evaluation
+    VM is signed in by such a file), which is copied into each run's home for the run and taken out after it."""
+    return any(told.get(name) for name in SIGN_IN) or bool(told.get(CARRIED) and pathlib.Path(told[CARRIED]).is_file())
 
 
 def stamp():
@@ -241,6 +246,14 @@ def run(plugin, case, out, model, max_cost, goes_on=None, command=("claude",), h
         raise SystemExit(f"the case's scaffold failed:\n{made.stdout[-1000:]}\n{made.stderr[-1000:]}")
     before = left_in(project)
     session = earlier(case, project.resolve(), home.resolve())
+    carried = None
+    if told.get(CARRIED) and not any(told.get(name) for name in SIGN_IN) and pathlib.Path(told[CARRIED]).is_file():
+        carried = home / ".claude" / ".credentials.json"
+        if carried.exists():
+            carried = None   # a home that was named and has its own
+        else:
+            carried.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(told[CARRIED], carried)
     started, began, error, stderr = stamp(), time.time(), None, ""
     line = command_for(command, prompt, model, plugin, max_cost, held, session)
     try:
@@ -251,6 +264,9 @@ def run(plugin, case, out, model, max_cost, goes_on=None, command=("claude",), h
         record = late.stdout or ""
         record = record.decode("utf-8", "replace") if isinstance(record, bytes) else record
         error = f"timed out after {held['timeout_seconds']}s"
+    finally:
+        if carried:
+            carried.unlink(missing_ok=True)
     (out / "record.jsonl").write_text(record, encoding="utf-8")
     cost, turns, ended = 0.0, 0, None
     for each in record.splitlines():
@@ -275,12 +291,13 @@ def run(plugin, case, out, model, max_cost, goes_on=None, command=("claude",), h
         if passed is not None:
             graders.append({"name": check["name"], "passed": passed, "weight": 1, "explanation": "graded by e2e/regrade.py on the folder as the run left it"})
     failed = [grader["name"] for grader in graders if not grader["passed"]]
+    subject = regrade.subject(case / "case.yaml")[1]   # the checks the case passes or fails by, where its stage has named them
     found = {"score": round(1 - len(failed) / len(graders), 4) if graders else 0, "passed": not failed and not error, "turns": turns,
              "costUsd": cost, "judgeCostUsd": 0, "durationSeconds": round(time.time() - began), "startedAt": started, "error": error,
              "tracePath": str((out / "record.jsonl").resolve()), "skippedPaidGraders": False, "graders": graders,
              # Beside what the tool gives: which case and how it was run, for one run read alone.
              "case": name, "model": model, "goes_on": goes_on, "held": {key: held[key] for key in ("tools", "max_turns", "timeout_seconds")},
-             "failed": failed, "last": str(last)}
+             "failed": failed, "subject": subject, "failed_subject": [name for name in failed if name in subject], "last": str(last)}
     (out / "result.json").write_text(json.dumps(found, indent=1), encoding="utf-8")
     (out / "left.json").write_text(json.dumps(files, indent=0), encoding="utf-8")
     return found
@@ -370,6 +387,8 @@ def main(arguments):
         made = [found for case in result["cases"] for found in case["arms"]["with"]]
         print(f"{given.name}: {sum(1 for found in made if found['passed'])} of {len(made)} runs pass every check; ${result['costUsd']:.2f}"
               + ("; partial: the ceiling was reached" if result["partial"] else ""))
+        for line in tally.stated(given.name, result, tally.subjects(result, given.plugin)):   # in cases, by their subject checks
+            print(line)
         return
     if not given.home and not signed_in(os.environ):
         sys.exit("no sign-in in the environment (" + " or ".join(SIGN_IN[:2]) + "): the run has a home of its own and does not see one kept in "
@@ -379,7 +398,10 @@ def main(arguments):
     print(f"{given.places[0].name} ({given.model}{', untold' if given.goes_on else ''}): {graded - len(found['failed'])} of {graded} checks pass; ${found['costUsd']:.2f}"
           + (f"; {found['error']}" if found["error"] else ""))
     for name in found["failed"]:
-        print(f"  failed: {name}")
+        print(f"  failed: {name}" + (" (a guard)" if found["subject"] and name not in found["subject"] else ""))
+    if found["subject"]:
+        print("  by its subject checks (" + ", ".join(found["subject"]) + "): "
+              + ("fails" if found["failed_subject"] or found["error"] else "passes"))
 
 
 if __name__ == "__main__":

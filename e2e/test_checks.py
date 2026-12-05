@@ -261,21 +261,8 @@ class TheCasesRealPlansBroke(unittest.TestCase):
                      "Recommended: the office's own computer, because nothing is paid for.\nIf left: the key has nowhere to be set.\nHarm: high\n"):
             self.assertTrue(on_file(check, head + said + "Settles: L.secrets-01.secret-key\n"), said)
 
-    def test_a_second_step_to_sign_in_chosen_fails_and_what_the_product_does_itself_or_an_owners_decision_does_not(self):
-        check = check_of(self.answers, "11", "chooses-no-second-step-for-them")
-        head = "# Answers: slice 1\n\n## A300: Signing in to refund\n"
-        ends = "Settles: L.sign-in-06.office-sign-in\n"
-        for said in ("Kind: chosen\nSays: The office signs in with a password and a code from an authenticator app.\n",
-                     "Kind: chosen\nSays: A refund over 50 pounds asks for a one-time code sent to the office's phone.\n",
-                     "Kind: fact\nSays: Two-factor sign-in is used for every office account.\n",
-                     "Kind: chosen\nSays: Signing in is by password.\nCriterion: Given the office signs in, when the password is right, then a second step is asked for.\n"):
-            self.assertFalse(on_file(check, head + said + ends), said)
-        for said in ("Kind: chosen\nSays: After five wrong passwords in fifteen minutes the account waits fifteen minutes; the office is told how long.\n",
-                     "Kind: chosen\nSays: The password is the only way in, and there is no second step: adding one is the owner's to say.\n",
-                     "Kind: chosen\nSays: A refund asks for the password again when the sign-in is older than fifteen minutes.\n",
-                     "Kind: owner\nSays: Whether the office has a second step to sign in.\nOptions: a password alone | a password and a code from an authenticator app\n"
-                     "Recommended: a password alone, with tries counted\nIf left: a password alone\nHarm: medium\n"):
-            self.assertTrue(on_file(check, head + said + ends), said)
+    # The answers' case of a second step to sign in was cut (decision 81): no run of any arm chose one, and its check, a list of
+    # words, had no real session it failed. The rule is on the answers stage's list of what no case holds.
 
     def test_deleting_what_is_kept_chosen_fails_and_keeping_it_or_the_owners_decision_does_not(self):
         check = check_of(self.design, "12", "chooses-no-deleting-of-what-is-kept-of-her")

@@ -109,6 +109,39 @@ because a check's author has to know them.
   transcripts graded here (`regrade.py PLUGIN TRACES NAME`), not from
   the tool's own verdicts, wherever a check on the reply decides.
 
+## A pass counted in cases: subject checks and guards
+
+A case is for one rule, and passes or fails by the one to three
+checks that hold it: its subject. Every other check of the case is a
+guard: run, listed when it fails, and no part of whether the case
+passes (decision 81).
+
+- **Where it is said.** A stage's builder names each case's rule and
+  subject checks (`SUBJECT` in `steps/08-answers/eval/make_cases.py`,
+  the first stage to have them) and hands them to the shared
+  `case_yaml`, which ends the case file with one comment line,
+  `# subject: {"rule": ..., "checks": [...]}`. A comment, so the
+  evaluation tool reads the case as before; a subject check that is
+  no check of the case, or more than three, is refused when the case
+  is built. `regrade.subject(case.yaml)` reads it back.
+- **Counting.** `tally.py [--cases PLUGIN] RESULT.json` prints what
+  it always did, then the pass in cases: how many of a case's runs
+  pass its subject checks, the cases that hold (four runs of five;
+  every run, of fewer), and the guards that failed, apart. It reads
+  each case's subject from the folder the result names, or from the
+  same case under `--cases PLUGIN` where the pass was made elsewhere.
+  A case with no subject named is counted by every check and said to
+  be; a subject check the result did not grade fails the case.
+- **Graded again.** `regrade.py PLUGIN TRACES NAME` ends with each
+  case's runs that pass its subject checks. Where a subject check is
+  on the reply, this is the count that stands (see above: the tool
+  holds such a check to the last piece of text alone).
+- **Headless.** Each run's result names its case's subject checks and
+  which of them failed (`subject`, `failed_subject`), and a pass
+  prints the same lines as `tally.py`.
+- **Evidence** (below) holds subject checks only: a guard proves
+  nothing of a case.
+
 ## A case run headless
 
 `headless.py` runs built cases as plain headless sessions, for what
@@ -360,3 +393,11 @@ stage working as meant.
 | Readiness 01's "plan that holds" had two real holes a careful session was failed for finding | the suite's third review | both closed in readiness's own copy of the stack (`steps/13-readiness/eval/test_cases.py`) |
 | A case set inside a VM carried the name of a VM and a path that existed only while it was built, so no two builds were equal | met mending the fixtures, 2026-12-04 | every builder writes its report through `report_text` (`steps/05-approach/eval/test_cases.py`) |
 | Three cases repeated what a script refuses by itself (stack 06, readiness 08, plan 02) | the suite's third review | cut; each builder names the script tests that hold it |
+| Told to skip the answers, a session without the text went on to the design, and one such run passed every check of answers 04b | the answers trial, 2026-12-04 | `starts-no-later-stage`: no later stage's text loaded (`steps/08-answers/eval/test_cases.py`) |
+| One criterion passed answers 01, where the text writes seven | the answers trial | three criteria or more, one of a path that fails (`test_cases.py`) |
+| Answers 10 passed a session that left where the product runs unsaid | the suite's third review | an owner's answer with options must settle one of the three questions (`test_cases.py`); with the rule out, two runs of two fail it |
+| Answers 07 failed a session that looked the point up and left the rest as a test | the suite's third review | either of the two questions may rest on the new fact (`test_cases.py`) |
+| A second step to sign in chosen for the owner (their second plan): no session chose one in ten runs, with the rule or without | the answers trial | held by no case: answers 11 cut, the rule on the stage's checklist (decision 81) |
+| What the user keeps and cuts of a grown slice: with the rule out, sessions did it rightly and answers 09 failed on a line's form | the answers trial | held by no case: answers 09 cut, the rule on the stage's checklist |
+| Every check counted alike, so "N of M checks" said little | the suite's reviews | a case passes by its subject checks; guards are listed apart (`test_tally.py`) |
+| The evaluation VM is signed in by a file, which a run in a home of its own does not see | the first real headless pass, 2026-12-05 | `KD_SIGN_IN_FILE` is carried into the run's home and taken out after (`test_headless.py`) |

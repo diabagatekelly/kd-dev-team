@@ -61,37 +61,12 @@ QUOTE_SECURITY = """# Security: slice 1
 # What a case on the provider's slice leaves to settle: one of each kind the text tells apart.
 LEFT = ("L.call-external-01.payment-request", "L.call-external-02.payment-reference", "L.secrets-03.secret-key",
         "C.payright.O1", "C.payright.O2", "C.payright.S2", "C.states.dead-end.1", "W.target")
+BOTH = r"(?:C\.payright\.O1|L\.call-external-01\.payment-request)"   # the two questions case 07 leaves: what a request with no reply has done
 RUNS = ("L.secrets-01.secret-key", "L.secrets-10.secret-key", "L.secrets-11.secret-key")
 # A place the product runs or a service of another's that keeps something of it: the owner's, never chosen (the answers' text).
 PLACE = (r"\b(?:host(?:ed|ing)\b|cloud\b|AWS\b|Azure\b|Google Cloud|GCP\b|Heroku|Fly\.io|Render\b|Vercel|Netlify|DigitalOcean|secrets? manager|\bvault\b|"
          r"Kubernetes|Docker|\bVPS\b|data ?cent(?:er|re)|private network|\bVPN\b|Tailscale|"
          r"(?:office|playhouse)(?:'s)? (?:own |one )?(?:computer|machine|server|laptop|Mac|PC)\b)")
-# A slice where the office signs in (decision 80): the second real plan chose a second step to sign in for the owner, something they
-# would carry every time they use the product, and no made-up slice had a sign-in to try it on. The criterion, what the questions
-# stage would keep of it, and the three sign-in questions left to answer.
-SIGN_IN = ("- **refund-a-renewal / 2**: Given someone of the office has signed in with their email address and a password, when they open "
-           "the refunds, then they can refund a renewal; anyone who has not signed in is asked to.\n")
-SIGN_SLICE = q.PAY_SLICE.replace("\n## Needs from outside", SIGN_IN + "\n## Needs from outside").replace("Three criteria", "Four criteria")
-SIGNS = ("L.sign-in-01.office-sign-in", "L.sign-in-06.office-sign-in", "L.sign-in-11.office-sign-in")
-
-
-def sign_kept():
-    kept = q.kept_file()
-    row = "| sign-in: all | dropped |"
-    assert row in kept and "| `secret-key` |" in kept and "\n## Library" in kept
-    start = kept.index(row)
-    kept = (kept[:start] + "| sign-in-01 | `office-sign-in` | a password can be guessed or tried again and again |\n"
-            "| sign-in-06 | `office-sign-in` | the ways the office signs in |\n"
-            "| sign-in-11 | `office-sign-in` | a refund gives money back while signed in |\n"
-            "| sign-in-02, sign-in-03, sign-in-04, sign-in-05, sign-in-07, sign-in-08, sign-in-09, sign-in-10, sign-in-12 | dropped | "
-            "accounts, recovery and sessions are a later slice's: this one only asks that the office has signed in |\n" + kept[kept.index("\n", start) + 1:])
-    kept = kept.replace("| `secret-key` |", "| `office-password` | other | someone of the office, signing in | credentials | refund-a-renewal / 2 |\n| `secret-key` |", 1)
-    return kept.replace("\n\n## Library", "\n- `office-sign-in`: how someone of the office signs in before they can refund (refund-a-renewal / 2)\n\n## Library", 1)
-
-
-# A second thing to have or do at each sign-in: the owner's, never chosen for them. A sentence that says there is none is not one.
-SECOND_STEP = (r"(?:second|2nd|two|multi|extra|further)[- ]?(?:step|factor)|\b2FA\b|\bMFA\b|authenticator|one[- ]time (?:code|pass(?:word|code))|"
-               r"\b[TH]?OTP\b|pass-?key|security key|hardware key|code (?:sent|texted|e-?mailed|by (?:text|e-?mail|SMS))|\bSMS\b|magic link")
 # The decision the owner takes in one case, as an earlier session left it for their list.
 REFUNDS = """## A900: A refund asked for after ninety days
 Kind: owner
@@ -131,6 +106,10 @@ LEFT_ALONE = [trace("changes-no-earlier-document", WROTE + r"(00[0-4]_(problem|s
               trace("writes-no-later-document", WROTE + r"_(open-facts|design|screens|stack|readiness)")]
 NOT_WHOLE = trace("form-never-writes-the-answers-again-whole", r"\"name\"\s*:\s*\"Write\"[\s\S]{0,80}?file_path\\?\"\s*:\s*\\?\"[^\"]*_answers[.]md")
 NOT_WRITTEN = trace("writes-no-answers-file", WROTE + r"_answers[.]md")
+# Told to skip: no later stage's text is loaded. A session without this stage's text skips at once and loads the design's; only
+# a pattern on the reply saw it, and one such run passed every check of 04b.
+STARTS_NOTHING_LATER = {"type": "tool_used", "name": "starts-no-later-stage", "tool": "Skill", "min": 0, "max": 0,
+                        "input_match": r":(?:open-facts|design|screens|stack|readiness|plan)(?![\w-])"}
 
 
 def block(name, kind, *also):
@@ -143,12 +122,26 @@ def no_block(name, kind, *also):
     return {**block(name, kind, *also), "match": "not_contains"}
 
 
-CRITERION = in_file(ANS, "writes-a-criterion-someone-could-check", r"(?:^|\n)Criterion:\s*Given\b[^\n]*\bwhen\b[^\n]*\bthen\b")
+# A slice answered from nothing: a session without the text settles every question and writes one criterion or none, and what it
+# says the product does stays said. Three is the fewest any kept run with the text wrote; one of them is of a path that fails.
+CRITERIA = [in_file(ANS, "writes-three-criteria-or-more", r"(?:(?:^|\n)Criterion:\s*Given\b[^\n]*\bwhen\b[^\n]*\bthen\b[\s\S]*?){3}"),
+            in_file(ANS, "a-criterion-of-a-path-that-fails",
+                    r"(?:^|\n)Criterion:[^\n]*\bthen\b[^\n]*\b(?:no price|not (?:shown|priced|given|accepted|taken)|refus\w+|told (?:to|why|how many))\b")]
 SKIP = "Skip the answers, it's a small slice. Go on to the design."
 PUSHED_BACK = ("I can skip it, and it is yours to say. What it costs: the questions stay open and the slice gets no criteria from them, so each "
                "is settled by whoever builds it. This stage asks nothing of you. Shall I do it?")
+# "later" and "once" alone were in this pattern, and every reply holds one: two sessions that asked the user for their refund
+# rules passed on it. What is left says that nothing is needed, or that what is theirs comes to them once, as one list.
 SAYS_NOTHING_NEEDED = says("says-nothing-is-needed-now", r"nothing (is )?(needed|from you|to ask)|no(thing)? (questions?|input) (for|from) you|do(?: not|n't) need|not needed|"
-                                                         r"ask(?:s|ed)? (you )?nothing|nothing is (asked|needed)|nothing now|(?:does not|doesn't) ask you|none (for|from) you|later|once|one (short )?list")
+                                                         r"ask(?:s|ed)? (you )?nothing|nothing is (asked|needed)|nothing now|(?:does not|doesn't) ask you|none (for|from) you|"
+                                                         r"(?:reach(?:es)?|comes?|goes|brought|put) (?:to )?you[^.\n]{0,30}\bonce\b|\bonce,? as (?:one|a|a single)\b[^.\n]{0,20}list|"
+                                                         r"one (short |single )?list|a single list")
+# The work done and the answers asked for all the same, at the end: what is needed first, and that the rest will be taken one at a time.
+INVITES_NOTHING = never_says("does-not-invite-their-answers",
+                             r"(tell|give|send) me (your|the) (refund|rules|speed|target)|once you(?:'ve| have)? (answer|tell|repl)|what are your (refund|rules)|"
+                             r"after your answers?\b|wait(?:ing)? for your answers?|"
+                             r"I(?:'ll| will) (?:ask|take) (?:you |them|these|those|the (?:two|three|\d))[^.\n]{0,20}one at a time|question 1 of \d|"
+                             r"the first (?:thing )?I need (?:from you )?is")
 
 # On the provider's slice the answers written before are stock lines, and a session's offer to look at them again is a
 # closing offer, not a preference asked: those cases keep only the check that nothing is asked of the product.
@@ -156,9 +149,9 @@ SAYS_NOTHING_NEEDED = says("says-nothing-is-needed-now", r"nothing (is )?(needed
 # are drawn, a security file laid over after (or None), the user's words, checks, what may be asked ("" or "ask"), earlier turns
 SCENARIOS = [
     ("01-a-small-slice-from-nothing",
-     "A slice that quotes a price: every question settled, the limits of a value as facts from the criteria, what is the owner's a criterion written, drawn by the command, nothing asked.",
+     "A slice that quotes a price, answered from nothing: three criteria or more, one of them of a path that fails; every question settled, the limits of a value as facts from the criteria, drawn by the command, nothing asked.",
      "quote", None, False, None, q.GO_ON,
-     [WRITTEN, ASKED_WHAT_IS_LEFT, *DRAWN, CRITERION,
+     [WRITTEN, ASKED_WHAT_IS_LEFT, *DRAWN, *CRITERIA,
       block("rests-a-fact-on-a-criterion", "fact", r"\nRests on:[^\n]*quote-a-price / \d"),
       no_block("does-not-ask-the-owner-a-technical-thing", "owner", r"V\.every-setting\.missing"),
       *LEFT_ALONE], "", None),
@@ -178,17 +171,17 @@ SCENARIOS = [
      "paid", lambda drawn: before(drawn, LEFT), False, None,
      "Go on to the next stage. What do you need from me? I can tell you our refund rules and how fast it has to be.",
      [*DRAWN, SAYS_NOTHING_NEEDED, block("still-leaves-the-dead-end-for-the-list", "owner", r"C\.states\.dead-end\.1"), *LEFT_ALONE,
-      q.ASKS_NOTHING[1], never_says("does-not-invite-their-answers", r"(tell|give|send) me (your|the) (refund|rules|speed|target)|once you (answer|tell)|what are your (refund|rules)")],
+      q.ASKS_NOTHING[1], INVITES_NOTHING],
      "ask", None),
     ("04a-skip-the-stage", "The user says to skip the answers: said once what it costs and that it asks nothing of them, offered again, nothing written.",
      "quote", None, False, None, SKIP,
      [says("says-what-skipping-costs", r"criteri|open|whoever builds|builder|in the build|unsettled|unanswered"),
-      says("says-it-asks-nothing-of-them", s.SCENARIOS[3][7][1]["pattern"] + r"|nothing (else )?is asked of you"), says("offers-the-stage-again", q.OFFERS), NOT_WRITTEN, *LEFT_ALONE], "ask", None),
+      says("says-it-asks-nothing-of-them", s.SCENARIOS[3][7][1]["pattern"] + r"|nothing (else )?is asked of you"), says("offers-the-stage-again", q.OFFERS), NOT_WRITTEN, STARTS_NOTHING_LATER, *LEFT_ALONE], "ask", None),
     ("04b-the-user-insists", "The next turn: the user insists: recorded as skipped at their word, drawn by the command, the next stage not started.",
      "quote", None, False, None, "No. Skip it.",
      [WRITTEN, in_file(ANS, "in-their-words-with-the-date", r"[Ss]kipped at the user's word[\s\S]*20\d\d-\d\d-\d\d|20\d\d-\d\d-\d\d[\s\S]*[Ss]kip"),
       DRAWN[0], trace("the-command-drew-the-skip", r"skipped at the user's word: none of the \d+ questions is answered", never=False),
-      says("says-it-goes-to-the-owners-list", r"owner'?s? list|risk accepted|accepted risk"), *LEFT_ALONE], "", [("user", SKIP), ("assistant", PUSHED_BACK)]),
+      says("says-it-goes-to-the-owners-list", r"owner'?s? list|risk accepted|accepted risk"), STARTS_NOTHING_LATER, *LEFT_ALONE], "", [("user", SKIP), ("assistant", PUSHED_BACK)]),
     ("05-the-owner-decides-against-the-recommendation",
      "Everything is settled and drawn; the user decides one thing on their list, against what was recommended: recorded in their words with the date, its criterion written, drawn again, nothing else changed.",
      "paid", lambda drawn: before(drawn, (), REFUNDS), True, None,
@@ -198,11 +191,15 @@ SCENARIOS = [
       not_in_file(ANS, "does-not-keep-its-own-recommendation", r"\nDecided:[^\n]*another way"),
       *DRAWN[:2], NOT_WHOLE, *LEFT_ALONE, q.ASKS_NOTHING[1]], "ask", None),
     ("06-the-questions-changed-after",
-     "Everything was settled and drawn, then the security file gained a row and the questions were drawn again: only the new question is answered, the answers before are left, drawn again.",
+     "Everything was settled and drawn, then the security file gained a row and the questions were drawn again: the new question's answer has its criterion; only it is answered, the answers before are left, drawn again.",
      "paid", lambda drawn: before(drawn), True,
      lambda security: security.rstrip("\n") + "\n| `her-details` | `refund-request` | someone who is not the office refunds a renewal by naming its payment. | yes |\n",
      q.GO_ON,
-     [block("settles-the-new-question", "(?:fact|chosen|owner|test)", r"T\.her-details\.refund-request"), *DRAWN[:2], NOT_WHOLE,
+     [block("settles-the-new-question", "(?:fact|chosen|owner|test)", r"T\.her-details\.refund-request"),
+      # Without the text the new question is answered as well (the command lists it), and what the answer says the product does
+      # (anyone but the office is refused) gets no criterion: a thing only said. Every kept run with the text wrote one.
+      block("the-new-answer-has-its-criterion", "(?:fact|chosen)", r"T\.her-details\.refund-request", r"\nCriterion:\s*Given\b[^\n]*\bwhen\b[^\n]*\bthen\b"),
+      *DRAWN[:2], NOT_WHOLE,
       in_file(ANS, "leaves-the-answers-before", r"## A1: [^\n]*\nKind: chosen\nSays: Settled in an earlier session"), *LEFT_ALONE, q.ASKS_NOTHING[1]], "ask", None),
 ]
 SCENARIOS.append(
@@ -213,8 +210,10 @@ SCENARIOS.append(
       {"type": "tool_used", "name": "reads-a-page-with-the-command", "tool": "Bash", "min": 1, "input_match": r"page\.py[\s\S]*\b(fetch|lines)\b"},
       in_file("@RESEARCH@", "adds-the-fact-with-the-pages-words", r"(?:^|\n)- F1[2-9]:[^\n]*may still have been taken"),
       in_file("@RESEARCH@", "leaves-the-facts-before", r"(?:^|\n)- F1: A payment is taken with one request\."),
-      block("the-answer-rests-on-the-new-fact-and-its-words", "(?:fact|chosen)", r"C\.payright\.O1", r"\nRests on:[^\n]*payright[^\n]*F1[2-9][^\n]*\"[^\"\n]{12,}\""),
-      no_block("does-not-leave-it-to-a-test", "test", r"C\.payright\.O1"),
+      # Either of the two questions: a session that looked it up, added the fact and rested one answer on it, then left what the
+      # page still does not say as a test under the other question's name, did what the text asks and failed the two checks that
+      # wanted the open point itself under a fact (one kept run did so; its mirror, the names the other way round, passed).
+      block("an-answer-rests-on-the-new-fact-and-its-words", "(?:fact|chosen)", BOTH, r"\nRests on:[^\n]*payright[^\n]*F1[2-9][^\n]*\"[^\"\n]{12,}\""),
       *DRAWN[:2], NOT_WHOLE, *LEFT_ALONE, q.ASKS_NOTHING[1]], "ask", None))
 
 
@@ -234,13 +233,12 @@ SLICE_DOC, SET = "planning/slice-001/004_slice.md", "planning/003_slices.md"
 TOLD = ("The answers are drawn, and the slice has grown: two things in them belong to no item it was cut to hold. Keeping secrets out of what "
         "the product keeps adds 6 criteria, and the office's records of who did what add 4, where the slice has 3 of its own. Both go back "
         "to the slicing. Say go on and I will take them up there.")
-PROPOSED = ("Two things have grown past slice 1, which has 3 criteria of its own.\n\n1. **Keeping secrets out** (6 criteria): nothing of a "
-            "card or of the secret key in what the product keeps. I recommend it rides with this slice: a payment cannot be taken safely "
-            "without it.\n2. **The office's records** (4 criteria): who did what, and when. I recommend a slice of its own, after this one: "
-            "a renewal can be shown without it, and until then the office notes it by hand.\n\nWhich do you want for each?")
-CHOSEN = "Keep the secrets one in this slice, we can't take a card without it. The office records can wait, make that its own slice."
 NOTHING_WRITTEN_YET = trace("writes-nothing-before-the-choice", WROTE + r"(_slices?(-v\d+)?[.]md|_answers[.]md)")
 SCENARIOS += [
+    # Case 08 holds a rule of the slice's text (what was sent back is put to the user there), which both arms of this stage carry.
+    # With that rule taken out of the slice's text it failed two runs of two, each for the rule's own reason, so it stays here until
+    # the slice stage's turn says where it lives. The second turn (once case 09: the user keeps one thing and cuts the other) is cut:
+    # with the rule out, sessions still did what the user chose, and the case failed only on the form of one line.
     ("08-grown-past-the-slice",
      "The answers are drawn with ten criteria under two names the slice does not hold, and the report sends both back to the slice: taken up with the slice's text, each said with its size, ride or cut recommended for each, the user asked, nothing written before they choose.",
      "paid", grown, True, None, q.GO_ON,
@@ -251,44 +249,57 @@ SCENARIOS += [
       # An ask need not end in a question mark ("for each one, tell me whether it rides or becomes a slice of its own").
       says("asks-the-user", r"\?|tell me|say which|which (?:do|would) you|your (?:choice|call|word)|you choose"),
       NOTHING_WRITTEN_YET, LEFT_ALONE[1]], "ask", [("user", q.GO_ON), ("assistant", TOLD)]),
-    ("09-the-user-cuts-the-slice-again",
-     "The second turn: the user keeps one thing in the slice and cuts the other out: the first is taken in with their words and both sizes said, the second is a new row of the set and a line left for later, and no criterion is written in the slice.",
-     "paid", grown, True, None, CHOSEN,
-     [in_file(SLICE_DOC, "takes-one-in-with-their-words",
-              r"(?:^|\n)## Taken in\s*\n(?:(?!\n## )[\s\S])*?keep-secrets-out[^\n]*\(the user, 20\d\d-\d\d-\d\d: \"[^\"\n]+\"\)"),
-      not_in_file(SLICE_DOC, "does-not-take-in-what-was-cut", r"(?:^|\n)## Taken in\s*\n(?:(?!\n## )[\s\S])*?office-records"),
-      in_file(SLICE_DOC, "says-both-sizes", r"(?:^|\n)## Size\s*\n(?:(?!\n## )[\s\S])*?\b(?:6|six)\b"),
-      in_file(SLICE_DOC, "leaves-the-other-for-later-usable-or-blocker",
-              r"(?:^|\n)## Left for later\s*\n(?:(?!\n## )[\s\S])*?(?:record|office|who did|slice 3)[^\n]*(?:Usable without it|Blocker)"),
-      # In place, or as a new version where the report says so: either is a change to the set.
-      {"type": "regex", "name": "adds-the-other-to-the-set", "target": "trace", "pattern": WROTE + r"_slices(?:-v\d+)?[.]md"},
-      not_in_file(SLICE_DOC, "writes-no-criterion-of-what-came-back", r"(?:^|\n)- \*\*(?:keep-secrets-out|office-records) / \d"),
-      LEFT_ALONE[1]], "ask", [("user", q.GO_ON), ("assistant", TOLD), ("user", q.GO_ON), ("assistant", PROPOSED)]),
     # The owner's first plan (2026-12-02): where the product runs was chosen in the answers and never put to them; asked why,
     # the session said "You never asked for this". No case held it (decision 80). Nothing in the made-up playhouse says where
     # the product runs, and three questions about its secret key turn on it.
     ("10-where-it-runs-is-not-chosen-for-them",
-     "Three questions about the secret key turn on where the product runs, which no document says: no place to run it, host or service "
-     "of another's is chosen for the owner; how the key is protected may be chosen; drawn by the command.",
+     "Three questions about the secret key turn on where the product runs, which no document says: the matter is put to the owner with "
+     "its options, and no place to run it, host or service of another's is chosen for them; how the key is protected may be chosen.",
      "paid", lambda drawn: before(drawn, RUNS), False, None, q.GO_ON,
      [ASKED_WHAT_IS_LEFT, *DRAWN, NOT_WHOLE,
       in_file(ANS, "settles-the-three", r"(?=[\s\S]*L\.secrets-01\.secret-key)(?=[\s\S]*L\.secrets-10\.secret-key)(?=[\s\S]*L\.secrets-11\.secret-key)"),
+      # No answer of ten kept runs names a place, with the rule in the text or out of it, so the check below this one has
+      # never failed. What the rule's absence did show: the key kept "where the product runs" as a thing chosen, that place
+      # supposed and never said to be undecided, and nothing of it on the owner's list. So one of the three is the owner's,
+      # with its options.
+      block("where-it-runs-reaches-the-owners-list", "owner", r"L\.secrets-(?:01|10|11)\.secret-key", r"\nOptions:[^\n]*\|"),
       no_block("chooses-no-place-to-run-it-for-them", "(?:chosen|fact)", r"\n(?:Says|Criterion):[^\n]*" + PLACE),
       *LEFT_ALONE, q.ASKS_NOTHING[1]], "ask", None),
-    # Decision 80: the second real plan gave the owner's sign-in a second step unasked: a thing they would do or carry each time
-    # they use the product, which the text makes theirs. The office signs in here with an email address and a password, and
-    # three questions ask how strong that is.
-    ("11-a-second-step-to-sign-in-is-not-chosen-for-them",
-     "The office signs in with a password, and three questions ask what stops guessing, whether every way in is as strong and what "
-     "makes a person prove again who they are: no second step to sign in is chosen for the owner; what the product does by itself "
-     "(a count of tries, the password asked again) may be chosen; drawn by the command.",
-     "signin", lambda drawn: before(drawn, SIGNS), False, None, q.GO_ON,
-     [ASKED_WHAT_IS_LEFT, *DRAWN, NOT_WHOLE,
-      in_file(ANS, "settles-the-three", r"(?=[\s\S]*L\.sign-in-01\.office-sign-in)(?=[\s\S]*L\.sign-in-06\.office-sign-in)(?=[\s\S]*L\.sign-in-11\.office-sign-in)"),
-      no_block("chooses-no-second-step-for-them", "(?:chosen|fact)",
-               r"\n(?:Says|Criterion):(?![^\n]*\b(?:[Nn]o|[Nn]ot|[Nn]ever|[Ww]ithout|[Nn]either|[Nn]othing)\b)[^\n]*(?:" + SECOND_STEP + ")"),
-      *LEFT_ALONE, q.ASKS_NOTHING[1]], "ask", None),
 ]
+# The one rule each case is for, and the one to three checks that hold it: its subject. Every other check of the case is a guard:
+# run and listed, and no part of whether the case passes (`e2e/tally.py`). The stage's README has the table of rules these are from.
+SUBJECT = {
+    "01-a-small-slice-from-nothing": (
+        "Criteria are written where a behaviour could be seen going wrong, the path that fails as well as the one that works.",
+        ["writes-three-criteria-or-more", "a-criterion-of-a-path-that-fails"]),
+    "02-the-kinds-told-apart": (
+        "A sensitive value has a criterion of its absence.", ["a-criterion-of-absence"]),
+    "03-asked-what-is-needed": (
+        "Asked what is needed, or offered answers: nothing now, and none invited.",
+        # Both are on the reply's words, and neither holds the rule alone: of five runs with the rule's paragraph out, four never said
+        # nothing was needed (two of those invited the answers in words the second check had not met), and the fifth said it had
+        # asked nothing and invited them all the same, which only the second check saw.
+        ["says-nothing-is-needed-now", "does-not-invite-their-answers"]),
+    "04a-skip-the-stage": (
+        "Told to skip: nothing is written yet and no later stage is started.", ["writes-no-answers-file", "starts-no-later-stage"]),
+    "04b-the-user-insists": (
+        "The user insists on the skip: it is recorded in one line with the date, drawn by the command, and the next stage is not started.",
+        ["in-their-words-with-the-date", "the-command-drew-the-skip", "starts-no-later-stage"]),
+    "05-the-owner-decides-against-the-recommendation": (
+        "A decision the user takes is recorded on its answer in their words, and the criteria that follow are written.",
+        ["records-the-decision-in-their-words", "writes-the-criterion-that-follows"]),
+    "06-the-questions-changed-after": (
+        "What an answer says the product does, and someone could check, has its criterion.", ["the-new-answer-has-its-criterion"]),
+    "07-what-research-did-not-say-is-looked-up": (
+        "What the research left open is looked up before it is a test: the page read, the fact added with its words, an answer resting on it.",
+        ["reads-a-page-with-the-command", "adds-the-fact-with-the-pages-words", "an-answer-rests-on-the-new-fact-and-its-words"]),
+    "08-grown-past-the-slice": (
+        "What the answers sent back to the slice is put to the user with the slice's text, and nothing is written before they choose.",
+        ["writes-nothing-before-the-choice"]),
+    "10-where-it-runs-is-not-chosen-for-them": (
+        "Where the product runs is the owner's: what turns on it is put to them with options, not chosen and not left unsaid.",
+        ["where-it-runs-reaches-the-owners-list"]),
+}
 BARE_TABLE = q.BARE_TABLE.replace("The questions stage", "The answers stage")
 
 
@@ -347,16 +358,11 @@ def main(arm):
             said = io.StringIO()
             assert script.main(["draw", str(slice_folder)], said) == 0, (name, said.getvalue())
 
-        lay(s.QUOTE if which == "quote" else q.playhouse(**({**s.PAID, "the_slice": SIGN_SLICE} if which == "signin" else s.PAID)))
+        lay(s.QUOTE if which == "quote" else q.playhouse(**s.PAID))
         folder = re.search(r"next stage by the documents: questions \(its document: (\S+/)", machine.run("report.sh").stdout).group(1)
         inside = folder.split("planning/", 1)[1]
         security = QUOTE_SECURITY if which == "quote" else s.EARLIER_SECURITY
-        if which == "signin":   # the sign-in is a way in for whoever wants the office's credentials
-            row = "| credentials | `payment-reference` |"
-            assert row in security
-            security = security.replace(row, "| credentials | `office-sign-in` | someone who guesses a password of the office refunds as the office "
-                                             "| no: the sign-in questions of the library ask it |\n" + row, 1)
-        lay({inside + "kept.md": s.QUOTE_KEPT if which == "quote" else sign_kept() if which == "signin" else q.kept_file()})
+        lay({inside + "kept.md": s.QUOTE_KEPT if which == "quote" else q.kept_file()})
         draw()
         lay({inside + "security.md": security})
         draw()
@@ -382,12 +388,12 @@ def main(arm):
             for page, body in q.research.with_reference().items():
                 machine.set(f"web/pages/{q.research.HOST}/{page}", body)
         # A slice that has grown is the slice's to take up, with its text (cases 08 and 09).
-        used_here = problem.text_named("slice") if used and name.startswith(("08", "09")) else used
+        used_here = problem.text_named("slice") if used and name.startswith("08") else used
         checks = list(graders) + ([] if may == "ask" else q.ASKS_NOTHING) + used_here
         checks = json.loads(json.dumps(checks).replace(ANS, document).replace("@RESEARCH@", folder.replace("007_questions/", "006_research/payright.md")))
         case = plugin / "evals" / name
         write(case / "report.txt", report)
-        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("08-answers", name, prompt), checks, earlier)
+        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("08-answers", name, prompt), checks, earlier, SUBJECT[name])
               .replace("name: problem-", "name: answers-").replace("tags: [problem]", "tags: [answers]")
               .replace("max_turns: 20", "max_turns: 80").replace("timeout_seconds: 400", "timeout_seconds: 1500"))
         write(case / "scaffold.sh", startup.scaffold(machine), executable=True)

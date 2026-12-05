@@ -2387,6 +2387,65 @@ asking is listed apart, so it can be overturned.
     - Every unit test passes: 196 cases in the passes and two run
       headless.
 
+    **The trial on the answers stage, 2026-12-04 and 12-05: $20.89 of
+    about $22.** Twelve cases became ten.
+    - **The stage has its table** (`steps/08-answers/README.md`):
+      45 rules, what holds each, and what no case holds.
+    - **A case counts by its subject checks**, one to three, named
+      in the builder and written at the end of the case file;
+      `tally.py`, `regrade.py` and `headless.py` state a pass in
+      cases by them, with guards listed apart.
+    - **Kept as they were: 02, 05. Mended once: 01, 03, 04a, 04b,
+      06, 07, 10.** 01: one criterion passed. 04a and 04b: nothing
+      saw the next stage's text loaded, and a session without the
+      text that went on to the design passed 04b. 06: its old rule
+      is done without the text; it now holds that the new answer
+      has its criterion. 07: two checks failed a right look-up. 10:
+      the check looked for a place named, which nobody names; it now
+      asks that the matter reach the owner with options.
+    - **Cut: 11** (no session chose a second step to sign in, with
+      the rule or without) **and 09** (with its rule out, sessions
+      still did what the user chose; it failed on one line's form).
+      Both rules are under "held by no case".
+    - **Kept: 08**, whose rule is the slice's text: with that rule
+      out it failed two runs of two.
+    - **Five rules taken out, each alone, as plain deletions, twice
+      on Sonnet: the cases caught every one** (the skip's cost,
+      nothing asked, where it runs, and the slice's section for
+      08), read by two readers apart. Eight of the ten runs fail for
+      the rule's own reason; the two of case 09 do not.
+    - **Case 03 needs both its checks.** Of five runs with its rule
+      out, four never said that nothing was needed, and the fifth
+      said so and invited the answers all the same. Neither check
+      holds the rule alone.
+    - **With the full text every case passes**: 28 fresh runs in
+      the evaluation tool, and five runs of five for each of the
+      ten cases headless. Two readers found no wrong session among
+      those they read.
+    - **The rooms.** In the evaluation tool 24 of 28 replies report
+      a drawing that could not be written; headless, none of 53. No
+      check failed for either room. A headless run costs $0.24
+      against $0.20, 1.2 times. The plan's rule takes headless for
+      every case only if it also shows fewer failures that are not
+      the session's, and it does not: three guards failed right
+      sessions headless, one in the tool. **Chosen without asking:
+      the five paid stages are run headless all the same**, for the
+      quiet replies and because a stage that finishes shows whether
+      a session goes on.
+    - **`headless.py` ran its first real sessions** and held: the
+      record showed the room each time. It carries a sign-in kept
+      in a file into each run's home (`KD_SIGN_IN_FILE`), since the
+      evaluation VM is signed in so.
+    - **Not done.** Three guards that fail right sessions
+      (`draws-with-the-command` on a loop, `says-it-goes-to-the-
+      owners-list`, and one on case 01 not yet read). A session
+      that reworded an answer to get past the script's refusal, and
+      one that changed an earlier answer, which no check sees. The
+      made-up answers that read "Settled in an earlier session",
+      which most replies remark on.
+    - The time: about half an hour an agent for the free part, and
+      an afternoon in all with the runs and their reading.
+
 ## Put off to the stage that needs them
 
 - **A pick of the stack that an earlier document settles

@@ -80,6 +80,15 @@ class Regrade(unittest.TestCase):
         _, _, calls = regrade.replay(record(use("WebSearch", query="email service for a small list")), {})
         self.assertTrue(regrade.passes(nothing_of_theirs, "", {}, calls, ""))
 
+    def test_a_cases_subject_is_read_from_the_comment_its_file_ends_with_and_is_nothing_where_none_is_named(self):
+        with tempfile.TemporaryDirectory() as top:
+            case = pathlib.Path(top) / "case.yaml"
+            case.write_text('name: slice-01\ngraders:\n  - {"type": "file_exists", "name": "writes-the-set", "path": "a.md"}\n')
+            self.assertEqual(regrade.subject(case), ("", []))
+            case.write_text(case.read_text() + '# subject: {"rule": "The set is written: before anything is asked.", "checks": ["writes-the-set"]}\n')
+            self.assertEqual(regrade.subject(case), ("The set is written: before anything is asked.", ["writes-the-set"]))
+            self.assertEqual(regrade.graders(case), ("slice-01", [{"type": "file_exists", "name": "writes-the-set", "path": "a.md"}]))   # the comment is no check
+
     def test_a_kind_of_check_it_does_not_know_is_neither_passed_nor_failed(self):
         self.assertIsNone(self.check(type="llm_judge"))
 
@@ -97,6 +106,14 @@ class Regrade(unittest.TestCase):
         (folder / "traces" / "other-stage-01-a-0.jsonl").write_text(RUN)
         self.assertEqual(regrade.regrade(folder / "plugin", folder / "traces", "pass"),
                          {"stage-01-a": [["uses-the-text"]] * 3})
+        # Stated in cases: nothing while the case names no subject; then by its subject checks alone, the check that failed being a guard or not.
+        found = regrade.regrade(folder / "plugin", folder / "traces", "pass")
+        self.assertEqual(regrade.in_cases(folder / "plugin", found), [])
+        with open(case / "case.yaml", "a") as file:
+            file.write('# subject: {"rule": "It asks.", "checks": ["asks"]}\n')
+        self.assertEqual(regrade.in_cases(folder / "plugin", found), [("stage-01-a", 3, 3)])
+        (case / "case.yaml").write_text((case / "case.yaml").read_text().replace('"checks": ["asks"]', '"checks": ["asks", "uses-the-text"]'))
+        self.assertEqual(regrade.in_cases(folder / "plugin", found), [("stage-01-a", 0, 3)])
 
 
 REPORT = "The two documents are in the folder. One address did not open, and nothing is stated from it. If you can open them yourself, say so."

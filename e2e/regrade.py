@@ -37,6 +37,19 @@ def graders(case):
     return name, checks
 
 
+def subject(case):
+    """The rule a case is for and the names of the checks that hold it, from the comment its builder ends the case file with.
+
+    A case passes or fails by these checks alone; every other check of it is a guard, run and listed apart (`tally.py`).
+    ("", []) where the case's stage has not named them yet: such a case is still counted by every check.
+    """
+    for line in case.read_text(encoding="utf-8").splitlines():
+        if line.startswith("# subject: "):
+            held = json.loads(line[11:])
+            return held.get("rule", ""), list(held.get("checks", []))
+    return "", []
+
+
 def as_given(given):
     """What a tool was given, as the text a check's pattern is held to: the tool's own form of it.
 
@@ -157,6 +170,13 @@ def regrade(plugin, traces, name):
     return out
 
 
+def in_cases(plugin, result):
+    """What `regrade` found, stated in cases: [(scenario, runs passing its subject checks, runs)] for each scenario that names a subject."""
+    named = {graders(case)[0]: subject(case)[1] for case in sorted((plugin / "evals").glob("*/case.yaml"))}
+    return [(scenario, sum(1 for failed in found if not set(failed) & set(named[scenario])), len(found))
+            for scenario, found in result.items() if named.get(scenario)]
+
+
 if __name__ == "__main__":
     plugin, traces, name = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3]
     result = regrade(plugin, traces, name)
@@ -167,3 +187,5 @@ if __name__ == "__main__":
         for number, failed in enumerate(found):
             if failed:
                 print(f"  {scenario} run {number}: {', '.join(failed)}")
+    for scenario, passing, of in in_cases(plugin, result):   # a case passes or fails by its subject checks alone; the rest are guards
+        print(f"  by its subject checks, {scenario}: {passing} of {of}")

@@ -164,7 +164,7 @@ FINISHES = {"01-problem": ("02", "04", "05"), "02-scope-map": ("05",), "03-requi
             # Security 07 is not here: its subject is going on, from the questions drawn again to the security text. Told to wait, a
             # right session stops before the thing the case checks.
             "07b-security": ("01", "02", "03", "05"),
-            "08-answers": ("01", "02", "03", "05", "06", "07", "09", "10", "11"),
+            "08-answers": ("01", "02", "03", "05", "06", "07", "10"),
             # Open facts 08b is not here: its stage was drawn before the turn, so "when this stage is done" was read as the next one's
             # (the design was loaded and written), and words that said to go no further stopped the look-up the case is for.
             "09-open-facts": ("01", "02", "03b", "04a", "06b", "08", "09", "10"),

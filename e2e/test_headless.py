@@ -155,6 +155,17 @@ class ACaseRunHeadless(Laid):
         self.assertTrue(headless.signed_in(told))
         self.assertFalse(headless.signed_in({"HOME": "/Users/someone", "ANTHROPIC_API_KEY": ""}))
 
+    def test_a_sign_in_kept_in_a_file_is_carried_into_the_runs_home_for_the_run_and_taken_out_after(self):
+        kept = self.top / "kept-sign-in.json"
+        kept.write_text("{}")
+        self.assertTrue(headless.signed_in({headless.CARRIED: str(kept)}))
+        self.assertFalse(headless.signed_in({headless.CARRIED: str(self.top / "no-such-file")}))
+        out = self.top / "carried"
+        found = headless.run(self.plugin, self.case, out, "m", 1, command=self.fake(), base={**os.environ, headless.CARRIED: str(kept), **{name: "" for name in headless.SIGN_IN}})
+        self.assertIsNone(found["error"])
+        self.assertFalse((out / headless.HOME / ".claude" / ".credentials.json").exists())
+        self.assertTrue(kept.is_file())
+
     def test_without_a_sign_in_in_the_environment_nothing_is_started(self):
         kept = {name: os.environ.pop(name) for name in headless.SIGN_IN if name in os.environ}
         self.addCleanup(os.environ.update, kept)
@@ -261,6 +272,26 @@ class APassOfCasesSideBySide(Laid):
                 self.assertEqual({key for key in ("score", "passed", "turns", "costUsd", "durationSeconds", "startedAt", "error", "tracePath", "graders")} - set(found), set())
                 self.assertEqual(set(found["graders"][0]), {"name", "passed", "weight", "explanation"})
                 self.assertTrue(pathlib.Path(found["tracePath"]).is_file())
+
+    def test_a_run_says_which_of_its_failed_checks_are_its_cases_subject_and_the_pass_is_stated_in_cases(self):
+        # The case is for the drawing; that the session asks nothing is a guard. A session that draws and asks holds the case.
+        subject = '# subject: {"rule": "The stage ends drawn.", "checks": ["the-drawing-is-written"]}\n'
+        result, _out = self.passed(wanted="03-*", fake={"last": "Shall I?"})
+        self.assertEqual([(found["subject"], found["failed_subject"]) for found in result["cases"][0]["arms"]["with"]], [([], [])])   # none named yet
+        self.assertEqual(tally.stated("trial", result, tally.subjects(result, self.plugin)), [])
+        for name in ("03-x", "04-y"):
+            with open(self.plugin / "evals" / name / "case.yaml", "a") as file:
+                file.write(subject)
+        asked = headless.a_pass(self.plugin, self.top / "asked", "trial", "m", 1, wanted="0[34]-*", command=self.fake(last="Shall I?"))
+        self.assertEqual([(found["passed"], found["failed"], found["subject"], found["failed_subject"]) for case in asked["cases"] for found in case["arms"]["with"]],
+                         [(False, ["asks-nothing"], ["the-drawing-is-written"], [])] * 2)
+        self.assertEqual(tally.stated("trial", asked, tally.subjects(asked, self.plugin)),
+                         ["trial by subject checks: 2 of 2 cases hold", "  questions-03-x: 1 of 1", "  questions-04-y: 1 of 1",
+                          "  guards that failed, counted in no case:", "    asks-nothing: questions-03-x run 0, questions-04-y run 0"])
+        undrawn = headless.a_pass(self.plugin, self.top / "undrawn", "trial", "m", 1, wanted="03-*", command=self.fake(draws=False))
+        self.assertEqual(undrawn["cases"][0]["arms"]["with"][0]["failed_subject"], ["the-drawing-is-written"])
+        self.assertEqual(tally.stated("trial", undrawn, tally.subjects(undrawn))[:2],     # the folder the result names is still there
+                         ["trial by subject checks: 0 of 1 cases hold", "  questions-03-x: 0 of 1; run 0: the-drawing-is-written"])
 
     def test_the_runs_were_side_by_side(self):
         result, _out = self.passed(runs=2, jobs=6, fake={"sleeps": 2})

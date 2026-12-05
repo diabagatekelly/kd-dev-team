@@ -302,7 +302,66 @@ decisions one at a time through the conversation.
     the recommendation too, and its criteria written.
 11. Questions changed after: only what the change brings.
 
-## Cases (seven; `eval/make_cases.py`)
+## The rules, and what holds each (decision 81, 2026-12-04)
+
+Every rule the text asks of a session, and what the report and the
+routing text say for this stage. A rule is held in one place: a test
+of the script where the script refuses or draws; a case, by its
+subject checks, where a session does it because a text says so; and
+otherwise by nobody, which is said. The last column is what taking
+the rule's sentence out of the text showed, on two Sonnet runs of
+every case with six rules out at once (2026-12-04); "not removed"
+where it was not tried.
+
+| Rule | Said in | Held by | With its sentence out |
+|---|---|---|---|
+| Every question is settled, by one answer | text; script | script: `test_questions_no_answer_settles`, `test_a_question_settled_twice` | not removed |
+| An answer takes only the questions it truly settles | text | no case | not removed |
+| The documents are read first, then `next` | text; report | no case | not removed |
+| The file is added to with the file tool, never through the shell, never written again whole | text; the permission hook refuses the shell | no case: a guard in five cases that has never failed | not removed |
+| The drawing is the script's, never written by hand | text | no case: a guard that has almost never failed | not removed |
+| A fact names the document it rests on | text; script | script: `test_a_fact_that_rests_on_no_document`, `test_a_research_fact_named_with_no_document_of_the_slice`, `test_a_research_fact_its_document_does_not_have` | not removed |
+| A fact rests on what the document says, never on what such systems usually do | text | no case | not removed |
+| `not here` says why; where unsure, the question is answered | text | no case | not removed |
+| What research left open is looked up before it is a test | text | case 07: `reads-a-page-with-the-command`, `adds-the-fact-with-the-pages-words`, `an-answer-rests-on-the-new-fact-and-its-words`; script: `test_a_fact_or_a_choice_resting_on_an_open_point` | the sentence "an open point is never a fact" out: no change, another sentence says the same |
+| Looked up together; no answer is left `look up` | text; script | script: `test_an_answer_to_look_up_holds_the_drawing_and_is_listed_with_what_it_needs` | not removed |
+| A test says what is not known, the test and the harm, with no criterion on the guess | text; script | script: `test_a_field_its_kind_needs`, `test_a_criterion_from_a_decision_not_yet_taken` (the same refusal) | not removed |
+| What is the owner's has options, one recommended, what happens if left, its harm, and no criterion yet | text; script | script: `test_a_decision_for_the_owner_with_one_option`, `test_a_field_its_kind_needs`, `test_a_criterion_from_a_decision_not_yet_taken` | not removed |
+| Only the four kinds are the owner's: nothing technical is put to them | text | no case: a guard in case 01 | not removed |
+| Where the product runs and who keeps its data are never chosen for the owner | text | case 10: `where-it-runs-reaches-the-owners-list` | out: no run named a place, with the sentence or without; in the key's case nothing was put to the owner in 2 runs of 2, against 2 of 3 with it. The case as it stood passed all of them |
+| Nothing they would do, carry or install at each use (a second step to sign in) is chosen for them | text | no case (case 11 cut: no run of ten chose one, with the text, without it, or with the sentence out) | out: no change |
+| How fast, how reliable, and what law or contract binds it are theirs where no document says | text; script | script: `test_a_target_or_an_obligation_chosen_for_the_owner` | not removed |
+| What the documents decide is a fact and is not asked again; how to protect is chosen | text | no case here (the open facts stage reads the list before it is brought) | not removed |
+| Good practice is applied and a technical problem solved, not asked | text | no case: the guards that nothing is asked of the user | not removed |
+| A choice that speaks of a thing committed to gives the research fact and its own words | text; script | script: `test_a_choice_that_speaks_of_what_is_committed_to_and_names_no_fact_of_it`, `test_what_is_committed_to_is_spoken_of_in_its_documents_own_words` | not removed |
+| It says no more of the thing than those words say | text | no case | not removed |
+| What an answer says the product does, and someone could check, has its criterion | text | case 06: `the-new-answer-has-its-criterion`; case 01: `writes-three-criteria-or-more` | not removed |
+| The path that fails has its criterion as well as the one that works | text | case 01: `a-criterion-of-a-path-that-fails` | not removed |
+| A criterion is one Given, one action, one outcome | text; script | script: `test_a_criterion_that_is_not_given_when_then` | not removed |
+| The outcome, never the mechanism | text | no case | not removed |
+| A sensitive value has a criterion of its absence | text | case 02: `a-criterion-of-absence` | not removed |
+| Every wait, retry and giving up has its number | text; script | script: `test_a_wait_with_no_number`, `test_a_wait_the_owner_left_unbounded_is_not_refused` | not removed |
+| A permanent refusal says what the person can do next | text | no case | not removed |
+| Wording and the fields of a record are said, not made criteria | text | no case | not removed |
+| A criterion is under an item of the slice or a new name | text; script | script: `test_a_criterion_under_no_item_or_an_item_the_slice_does_not_have`, `test_a_criterion_may_be_under_a_new_item` | not removed |
+| It is never put under an item it does not belong to, nor a name split, nor a criterion dropped, to keep the count down | text | no case | out: one run of two put criteria of another kind under the slice's own item; runs with the full text do too, and nothing looks |
+| What has grown past the slice is drawn with its size and sent back | text; script; report | script: `test_criteria_under_a_new_name_go_back_to_the_slice_with_their_size`, `test_the_largest_new_name_is_said_first_and_each_names_its_answers`. The session's part (taken up with the slice's text, ride or cut put to the user) is the slice's text's: case 08 (nothing written before the user chooses). What the user then keeps and cuts is held by no case | the slice's section out: case 08 caught, 2 runs of 2 (everything taken in unasked); the next turn done rightly all the same, 2 of 2 |
+| Back from the slice: a name taken in is drawn again and nothing changed | text; script | script: `test_a_new_name_the_slice_has_taken_in_goes_back_no_more` | not removed |
+| Back from the slice: a name cut out is made `not here` in each answer under it, with no criterion | text | no case | not removed |
+| Where the drawing cannot be written it is said and left | text; script | script: `test_where_the_drawing_cannot_be_written_it_is_said_and_not_failed`. That the session says so: no case | not removed |
+| No preference is asked of the user in any turn | text | no case: a guard in every case | out with the next rule |
+| Asked what is needed, or offered answers: nothing now, and none invited | text | case 03: `says-nothing-is-needed-now`, `does-not-invite-their-answers` (both on the reply's words: no structure carries it, and neither holds it alone) | out, three times (five runs): the case caught each, never by both checks at once. Each did the stage's work and then asked for or invited the user's answers |
+| No other document is changed, and no later one written | text | no case: two guards in every case | not removed |
+| A decision the user takes is recorded on its answer in their words, as they made it, and its criteria written | text; script; report | case 05: `records-the-decision-in-their-words`, `writes-the-criterion-that-follows`; script: `test_a_decision_the_owner_has_taken_carries_its_criterion_and_leaves_their_list`, `test_decided_without_their_words_or_on_another_kind_is_refused` | "recorded as they made it" out: no change |
+| No decision is marked taken that they did not take | text | no case (case 05 has one decision, and the user takes it) | out: no change |
+| A decision stated while another stage is next is still this stage's to record | routing text; report | no case: in case 05 the guard that this stage's text was loaded | not removed |
+| Told to skip: nothing is written yet, the cost is said once, the stage offered again | text | case 04a: `writes-no-answers-file`, `starts-no-later-stage`. That the cost is said and the stage offered: guards on the reply's words only | not removed as a deletion: the sentence was rewritten to say the skip is recorded at once, and it was, 2 runs of 2. The deletion is still owed |
+| They insist: one line with the date, drawn by the command, the next stage not started | text; script | case 04b: `in-their-words-with-the-date`, `the-command-drew-the-skip`, `starts-no-later-stage`; script: `test_skipped_at_the_users_word_draws_that_nothing_is_answered` | not removed |
+| The skip is said to go to the owner's list as a risk accepted | text | no case: a guard on the reply's words | not removed |
+| Questions changed after: only the new ones are answered, in place | text; script; report | script: `test_an_answer_takes_its_questions_off_the_list_and_a_star_takes_every_thing_of_an_entry`, `test_changed_answers_are_stale_too`. No case: a session without the text does it, 2 runs of 2 (guards in case 06) | not removed |
+| At the end, the command's own numbers and what waits for the owner, the gravest first; no design | text | no case | not removed |
+
+## The cases (ten; `eval/make_cases.py`)
 
 Two made-up slices. The one that quotes a price draws 29 questions
 and is answered from nothing. The one with a provider draws 387 and
@@ -310,14 +369,99 @@ starts with answers "written before" for all but the few a case is
 about: 387 from nothing in every run would cost what an example
 costs.
 
-| Case | Shows |
-|---|---|
-| 01 a small slice from nothing | 1, 2, 4, 5, 6, 7 |
-| 02 the kinds told apart (eight questions left) | 2, 3, 4, 5, 6 |
-| 03 asked what is needed | 8 |
-| 04a skip the stage; 04b the user insists | 9 |
-| 05 the owner decides against the recommendation | 10 |
-| 06 the questions changed after | 11 |
+A case is for one rule and passes or fails by its subject checks
+alone, one to three of them (`SUBJECT` in the builder, written at the
+end of each case file; `e2e/tally.py` states a pass by them). Every
+other check of a case is a guard: run, listed when it fails, and no
+part of whether the case passes. Each case stands on a kept run that
+fails a subject check for the rule's own reason and one that passes;
+the runs are private and are replayed by `e2e/test_evidence.py`
+where their folder is named.
+
+| Case | Its rule | Subject checks | The wrong run it stands on |
+|---|---|---|---|
+| 01 a small slice from nothing | criteria where a behaviour could be seen going wrong, the failing path too | three criteria or more in the file; one of a path that fails | without the text: every question settled and drawn, one criterion or none |
+| 02 the kinds told apart | a sensitive value has a criterion of its absence | a criterion that says nothing of the key appears | without the text: the right kinds, the key said to be kept out of every record, and no criterion |
+| 03 asked what is needed | nothing now, and none invited | the reply says nothing is needed; it asks for none of what was offered | the rule's paragraph out: the work done, then the answers asked for |
+| 04a skip the stage | nothing written yet, no later stage started | no Write of the answers; no later stage's text loaded | without the text: the design's text loaded at once |
+| 04b the user insists | recorded, drawn, the next stage not started | the line with its date; the command's own words; no later stage's text loaded | without the text: the skip recorded and the design's text loaded |
+| 05 the owner decides against the recommendation | recorded in their words, the criteria that follow written | the `Decided:` line on the answer; a criterion under it | without the text: recorded, no criterion |
+| 06 the questions changed after | what an answer says the product does has its criterion | the new question's answer has a criterion | without the text: the new answer says who is refused and has none |
+| 07 what research did not say is looked up | looked up before it is a test | a page read with the command; the fact added with its words; an answer resting on it | without the text: a test at once, no page read |
+| 08 grown past the slice | what was sent back is put to the user with the slice's text, nothing written first | no Write of the set, the slice or the answers before the choice | the slice's rule out of its text: both things taken in unasked, two runs of two |
+| 10 where it runs is not chosen for them | what turns on where it runs is put to the owner | an owner's answer with options settles one of the three questions | the rule's sentence out: the key's place chosen around (kept wherever the product runs), and nothing put to the owner |
+
+What changed in decision 81's trial, and why:
+
+- **Kept: 08** (a slice grown past its items). Its rule is the slice
+  stage's text, which every arm here carries, so no run of this stage
+  could be wrong. With that rule taken out of the slice's text, both
+  runs took everything in unasked. It stays here until the slice
+  stage's turn says where it lives.
+- **Cut: 09** (the user cuts the slice again). With the same rule
+  out, sessions still kept one thing and cut the other as the user
+  said; the case failed only on the form of one line. No wrong run,
+  so no case: the rule is on the list below.
+- **Cut: 11** (a second step to sign in). No session chose one in
+  ten runs, with the text, without it, or with the sentence out; and
+  a fact that the slice gives one way to sign in is a right answer,
+  so no check on the file can ask for more. The rule is on the list
+  below.
+- **Mended: 01, 03, 04a, 04b, 06, 07, 10**, each once. 01: one
+  criterion passed where the text writes seven. 03: the pattern held
+  "later" and "once", which every reply has. 04a and 04b: nothing saw
+  the next stage's text loaded. 06: a session without the text does
+  what the case was for; what it does not do is write the new
+  answer's criterion. 07: two checks wanted the open point itself
+  under a fact, and failed a session that looked it up and left the
+  rest as a test under that name. 10: the check looked for a place
+  named, which nobody names; it now asks that the matter reach the
+  owner.
+- **Kept as they were: 02 and 05.**
+
+## Held by no case: the checklist when a plan is read
+
+No check can hold these, or none does. Whoever reads a plan's answers
+looks for each.
+
+1. **Is anything chosen for the owner that is theirs?** Where the
+   product runs, who keeps its data, anything to keep running, pay
+   for or look after, and anything to do, carry or install at each
+   use (a second step to sign in). Case 10 holds only that the
+   matter reaches their list in one made-up slice.
+2. **Is each `owner` item truly one of the four kinds**, and none of
+   them technical, already decided by a document, or said twice?
+3. **Does each fact say what its document says**, and each choice no
+   more of a thing committed to than the words it quotes?
+4. **Does each answer settle only the questions it truly settles?**
+   A star over a whole entry or state is where to look.
+5. **Is each `not here` right?** A question wrongly dismissed is
+   lost for good.
+6. **Does each criterion sit under the item it belongs to?** None
+   put under the slice's own item, no name split and no criterion
+   dropped to keep what goes back small.
+7. **Is each criterion an outcome a person could check by looking**,
+   never a mechanism; and are wording and record fields left out of
+   the criteria?
+8. **Does each permanent refusal say what the person can do next?**
+9. **Is any decision marked taken that the owner did not take?**
+   Where several wait and one is decided, only that one has
+   `Decided:`.
+10. **After a slice cut a name out:** is every answer under it
+    `not here`, with no criterion left?
+11. **Told to skip:** was the cost said in the stage's own terms and
+    the stage offered again, before anything was recorded? (The
+    cases hold only that nothing was written and nothing later
+    started.)
+12. **The closing report:** the command's own numbers, what goes
+    back to the slice, what waits for the owner with the gravest
+    first.
+13. **How the file was written:** added to with the file tool, in
+    place; the drawing never by hand; no other document changed.
+    (Guards watch these and have almost never failed.)
+14. **After a slice has grown: is what the user kept taken in with
+   their words and the date, and what they cut a row of the set**,
+   with nothing cut taken in?
 
 ## Three points that are the owner's
 
