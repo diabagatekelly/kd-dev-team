@@ -2556,6 +2556,67 @@ asking is listed apart, so it can be overturned.
       provider's page, so every first stack sends things back
       before the remote is asked.
 
+    **Readiness and the plan, 2026-12-05: $12.19 for the two.**
+    Readiness: nine cases became six. The plan: nine became seven.
+    - **Readiness, cut: 03, 05, 07.** The way back to the stack
+      and the thing its stage already settles are the startup
+      report's words, and a scanner nothing installs is the
+      script's line; no kept run failed any of them for the rule's
+      reason.
+    - **Readiness, the made-up stack.** Its mend of step 2 (two
+      holes of "a plan that holds") was meant for case 01 and
+      changed what all nine cases start from, so no kept run
+      counted. The mend now reaches case 01 alone; the other five
+      start from the stack as it was and their kept wrong runs
+      stand. The price, taken knowingly: five cases start from a
+      stack with two known holes. No session of thirty sent either
+      back.
+    - **The plan, cut: 07 and 08.** In its room the command can
+      never see a merge, so 07 was 03 with other words; 08 is the
+      script's printed line.
+    - **The made-up code host was at fault.** Asked which pull
+      request a branch has, it answered with its summary, so the
+      open command took one for open where none was and case 09
+      passed with none opened. It now records what is opened and
+      answers for the branch, with tests. In five runs since, the
+      command opened one pull request each time and printed its
+      address.
+    - **With the full text, five runs a case** (plan 06 four, in
+      the tool's room, since headless a right session goes on
+      through every later stage): every case holds. Readiness 01
+      passed four of five.
+    - **Two sentences removed, both caught.** Readiness 01 with
+      "only what two documents say differently goes back" out:
+      one session of two sent six things back to three stages,
+      most of them a second review. Plan 05a with the cost of no
+      pull request out: both sessions recorded the skip at the
+      user's first word, no cost said, nothing offered. These are
+      the first plain removals of this round that a case caught
+      twice of two.
+    - **Every kept case of both stages has a wrong run on what it
+      starts from**, but the plan's 09, kept as the one case where
+      the command works (chosen without asking, as the stack's
+      03b), and the plan's 03, whose only wrong run is Haiku's.
+    - **Readiness 01 will fail about one run in five** until the
+      made-up plan is mended: the provider's page says that after
+      24 hours the same reference takes a new payment, and an
+      open fact and a screen promise without a bound that she is
+      not charged twice. Sessions sent it back in 4 of 20 runs
+      that read the plan and held it back, citing the rule, in
+      most others. Mending it moves every hash of four stages; it
+      is left for the material's next change.
+    - **Met, and not these stages' to mend.** The readiness
+      document was patched through the shell in 10 runs, after
+      the script refused a `Nearest: none` block with no `Holds:`
+      reason, which the text does not prepare a session for. Run
+      with a relative folder after the shell has moved, both
+      scripts say stages are not drawn where the folder is not
+      found (19 runs). The plan's 06 holds that the thing is taken
+      up at its stage and not what is then written there: three
+      sessions of four wrote numbers the owner never gave. The
+      made-up list ranks low a thing the text's own scale makes
+      medium.
+
 ## Put off to the stage that needs them
 
 - **A pick of the stack that an earlier document settles

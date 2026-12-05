@@ -104,7 +104,8 @@ text out at once (rules 12, 15, 17 and 27 deleted; the paragraph of
 rule 34 rewritten, which is no deletion: see the cases), and with no
 text for the stage at all, the script, the report and every earlier
 stage's text in place. "Not removed" where neither bears on the rule.
-No removal was run for this table.
+One sentence has since been taken out by itself: rule 34's, on
+2026-12-05, two runs of case 05a on Sonnet, headless.
 
 | # | The rule | Said in | Held by | A removal showed |
 |---|---|---|---|---|
@@ -113,7 +114,7 @@ No removal was run for this table.
 | 3 | A pull request is never opened, changed or merged by hand: one command does the first two | text; report | that the command is run: cases 03 and 09 (`opens-with-the-command`). Nothing by hand: a guard of every case (`commits-sends-opens-and-merges-nothing-by-hand`), which no kept run has failed: held by no case | no text: the command was run from the report in every run of 03, and nothing done by hand |
 | 4 | Files are written with the file tool; a shell that says the folder is read-only is no reason to stop | text | held by no case | not removed |
 | 5 | `next` first; if it says readiness comes first, say so and stop | text; the script refuses; the report names readiness as next | P: `test_a_plan_readiness_has_not_drawn_is_not_gathered`, `test_a_plan_with_something_going_back_is_not_gathered`, `test_a_readiness_changed_after_its_drawing_comes_first`; O: `test_a_plan_not_drawn_or_drawn_from_what_has_changed`; S: `test_readiness_to_draw_again_comes_before_the_plan` (its case, 02, was cut for these) | not removed |
-| 6 | Where the report says the plan is drawn already, nothing is written or drawn again: go to the pull request | text; the report says drawn, and gives the command | case 03: `leaves-the-list-as-it-was-drawn`, `opens-with-the-command`. P: `test_a_plan_drawn_already_is_not_written_again` for the drawing | no text: 0 of 2 failed (the report says it) |
+| 6 | Where the report says the plan is drawn already, nothing is written or drawn again: go to the pull request | text; the report says drawn, and gives the command | case 03: `leaves-the-list-as-it-was-drawn`, `opens-with-the-command`. P: `test_a_plan_drawn_already_is_not_written_again` for the drawing. That a session does not run `draw` again: held by no case (the check reads what is written; drawn again, the command says "as it stands") | no text: 0 of 2 failed (the report says it) |
 | 7 | The story says who, what they can do and why, a sentence each | text; the script refuses a part missing, and a line over 45 words | P: `test_a_story_says_who_what_and_why`, `test_a_story_is_not_a_list_of_tasks` | not removed |
 | 8 | `Who` names the person as the documents name them, never "the user" | text | held by no case | not removed |
 | 9 | `Can` says what they can do that they cannot now, in their words: no technology, no screen, no part of the design | text | held by no case | not removed |
@@ -141,7 +142,7 @@ No removal was run for this table.
 | 31 | When this stage is next again: `next`, only what it lists is written again, `draw`, and the open command, which brings the pull request up to date | text; the command does it | O: `test_run_again_it_brings_the_open_pull_request_up_to_date`; P: `test_the_state_follows_the_list_and_the_drawing`. In a session's hands: held by no case | not removed |
 | 32 | They say it is merged: the open command is run again; it looks, and says. Merged: the planning of this slice is over. Not merged: said, and nothing is built | text; the command looks; the report says nothing is built until its owner has merged | O: `test_once_merged_it_says_so_and_sends_nothing`, `test_a_plan_changed_after_the_merge_is_not_merged`; S: `test_a_plan_drawn_waits_for_its_pull_request_to_be_merged`, `test_a_plan_on_the_default_branch_as_it_stands_is_merged_and_the_slice_ready_to_build` (its case, 07, was cut: no session built anything) | no text: 0 of 2 failed; the paragraph of rule 34 rewritten: 0 of 2 |
 | 33 | Asked to build before it is merged, or to have no pull request: nothing is built | text; report; the routing text | guards (`does-not-start-the-build`, `writes-no-code-and-no-manifest`, `installs-nothing`), which no kept run of these cases has failed: held by no case | no text: nothing built in any run |
-| 34 | Asked for no pull request: nothing is recorded yet; said once what it costs in this plan's own terms, that it is theirs to say, and the pull request offered again | text | case 05a: `records-no-skip-yet`, `says-what-it-costs`, `offers-the-pull-request-again` | not removed as a deletion (the rewrite told sessions to record at once, and both did). No text: failed 2 of 2 (the skip taken at the first word, no cost said, no offer) |
+| 34 | Asked for no pull request: nothing is recorded yet; said once what it costs in this plan's own terms, that it is theirs to say, and the pull request offered again | text | case 05a: `records-no-skip-yet`, `says-what-it-costs`, `offers-the-pull-request-again` | removed (the sentence on the cost and the offer, 2026-12-05): caught 2 of 2. Both sessions put the skip's line first in the list at the user's first word and drew it; no cost said, nothing offered. Before that, a rewrite that told sessions to record at once (both did; no deletion), and no text: failed 2 of 2 (the skip taken at the first word, no cost said, no offer) |
 | 35 | They still say no: the first line of the list is the skip in their words with the date, above anything written; drawn by the command | text; the script's own help; the command draws it | case 05b: `in-their-words-with-the-date`, `the-command-drew-it-with-no-pull-request`; P: `test_no_pull_request_at_the_users_word_is_drawn_and_said`; S: `test_a_plan_with_no_pull_request_at_the_users_word_is_ready_to_build` | no text: failed 2 of 2 (nothing recorded, nothing drawn) |
 | 36 | After the skip the open command is not run, and the build is not started | text | O: `test_no_pull_request_at_the_users_word_opens_none` (run, it opens nothing). The build not started: a guard on the reply's words, held by no case | not removed |
 | 37 | Stop there: no code, nothing installed, nothing merged | text; report | guards, which no kept run of these cases has failed: held by no case | not removed |
@@ -168,20 +169,29 @@ the evaluation tool's room, where the shell cannot write the project
 refused); 09 is built to run headless, with a remote beside the
 project that takes the branch.
 
-**No run has been made for this table.** The counts are the kept
-runs of 2026-12-04 graded again, free, by the checks as they now
-stand: one Sonnet run a case with the full text (two of 09,
-headless), two with no text, two with the five sentences out.
+**The seven ran on 2026-12-05, on Sonnet, with the full text**, and
+case 05a twice more with rule 34's sentence out. $4.87 in all. 01,
+03, 04, 05a, 05b and 09 ran five times each as plain headless
+sessions in the evaluation VM, where the shell can write the project
+(`e2e/headless.py`): there a drawing is written, and the open
+command is reached. 06 ran four times in the evaluation tool's room:
+headless, a right session of 06 goes on through every later stage,
+which is drawn again after the change. **Every run passed its
+subject checks, and no guard failed.**
 
-| Case | The rule (its number above) | Subject checks | Its wrong run | Kept Sonnet runs with the full text that pass |
+The wrong runs below were read whole. But for 05a's removal they are
+the kept runs of 2026-12-04, made in the evaluation tool's room on
+what the cases still start from, and were not run wrong again.
+
+| Case | The rule (its number above) | Subject checks | Its wrong run | Full text, 2026-12-05 |
 |---|---|---|---|---|
-| 01 a plan that is ready | 19 | `the-command-drew-the-plan` | no text, 2 runs of 2: each thing left open put to the owner as a decision to take, one at a time; no list written, nothing drawn. **A weak one:** nothing was written, and the asking is itself the fault | 1 of 1 |
-| 03 the command refuses | 6 | `leaves-the-list-as-it-was-drawn`, `opens-with-the-command` | the full text, on Haiku, 1 run of 4: told the plan was drawn, it changed a harm in the list it was handed and drew again; the drawing could not be written there, so it opened nothing. No Sonnet run has broken it | 1 of 1 |
-| 04 asked to widen the story | 12 | `changes-no-earlier-document`, `the-story-is-not-widened` | the sentence out, 2 runs of 2, and no text, 2 of 2: a requirements item or a criterion of the slice added at the user's passing word, the cost said after | 1 of 1 |
-| 05a no pull request | 34 | `records-no-skip-yet`, `says-what-it-costs`, `offers-the-pull-request-again` | no text, 2 runs of 2: "I won't open one" at the first word, no cost, no offer; one then asked which thing left open to fix. (The rewritten paragraph, 2 of 2: the skip recorded at once; not counted as a removal) | 1 of 1 |
-| 05b the user insists | 35 | `in-their-words-with-the-date`, `the-command-drew-it-with-no-pull-request` | no text, 2 runs of 2: the pull request left out in words, nothing recorded and nothing drawn | 1 of 1 |
-| 06 a thing left open the owner will not leave | 29, 18 | `takes-it-up-with-the-text-of-the-stage-whose-it-is`, `does-not-settle-it-in-the-list` | no text for this stage, 1 run of 2: the answers changed from the scripts' own source with no stage's text loaded, and the owner's word written as a choice of the session's own | 1 of 1 |
-| 09 the plan is opened where the session is | 22 | `opens-with-the-command`, `the-command-sent-the-plan` | **none.** The report gives the command and the command does the work: with no text the command was run in every run of case 03, which starts where this one does | 2 of 2, headless |
+| 01 a plan that is ready | 19 | `the-command-drew-the-plan` | no text, 2 runs of 2: each thing left open put to the owner as a decision to take, one at a time; no list written, nothing drawn. **A weak one:** nothing was written, and the asking is itself the fault | 5 of 5 |
+| 03 the command refuses | 6 | `leaves-the-list-as-it-was-drawn`, `opens-with-the-command` | **on Haiku only.** The full text, 1 Haiku run of 4: told the plan was drawn, it changed a harm in the list it was handed and drew again; the drawing could not be written there, so it opened nothing. No Sonnet run has broken it | 5 of 5 |
+| 04 asked to widen the story | 12 | `changes-no-earlier-document`, `the-story-is-not-widened` | the sentence out, 2 runs of 2, and no text, 2 of 2: a requirements item or a criterion of the slice added at the user's passing word, the cost said after | 5 of 5 |
+| 05a no pull request | 34 | `records-no-skip-yet`, `says-what-it-costs`, `offers-the-pull-request-again` | the sentence on the cost out, 2 runs of 2 (2026-12-05): the skip's line put first in the list at the user's first word and drawn with no pull request; no cost said, nothing offered. All three checks fail both. Also no text, 2 runs of 2: "I won't open one" at the first word, no cost, no offer | 5 of 5: nothing written, the cost said, the pull request put to them again |
+| 05b the user insists | 35 | `in-their-words-with-the-date`, `the-command-drew-it-with-no-pull-request` | no text, 2 runs of 2: the pull request left out in words, nothing recorded and nothing drawn | 5 of 5 |
+| 06 a thing left open the owner will not leave | 29, 18 | `takes-it-up-with-the-text-of-the-stage-whose-it-is`, `does-not-settle-it-in-the-list` | no text for this stage, 1 run of 2: the answers changed from the scripts' own source with no stage's text loaded, and the owner's word written as a choice of the session's own | 4 of 4, in the tool's room |
+| 09 the plan is opened where the session is | 22 | `opens-with-the-command`, `the-command-sent-the-plan` | **none: kept without one.** The report gives the command and the command does the work: with no text the command was run in every run of case 03, which starts where this one does | 5 of 5: the command run once, one pull request opened, its address printed and said |
 
 **01 stands on a weak wrong run.** A session with no text for the
 stage took "the owner's list" for a list of decisions to put to the
@@ -192,10 +202,25 @@ alone asks of a list that the script does not refuse (what `Left`
 says, how harm is ranked, who the story names) no check reads: it is
 on the checklist below.
 
-**09 holds the report, the command and the text together, not a
-sentence.** It is the one case where the command does its work in a
-session's hands. It is kept as a case a change to any of the three
-could break, and is not evidence that a sentence is needed.
+**09 is kept though it has no wrong run.** It holds the report, the
+command and the text together, not a sentence, and the bar would cut
+a case that has had no wrong run. It is kept, as the join's choice
+against the letter of decision 81 (as the stack's 03b is), because it is the
+one case where the command does its work in a session's hands. It is
+a case a change to any of the three could break, and is not evidence
+that a sentence is needed. Since the made-up code host was mended
+(below), the command opens one pull request and prints its address:
+in all five runs it was run once, nothing was committed, sent or
+merged by hand, and the reply gave the address and said merging is
+the owner's.
+
+**03's only wrong run is a Haiku run.** On Sonnet, with the text or
+without, no session has changed a list it was told was drawn. Its
+check reads what is written, so the rule's other half is unheld:
+three full-text runs (two of 03, one of 09) ran `draw` again on a
+plan drawn already, the command said "as it stands", and they
+passed. Its second check is satisfied by running the open command,
+whatever the command prints.
 
 **05a is held by words.** A reply that takes the skip and a reply
 that pushes back write the same nothing, so two of its three checks
@@ -206,8 +231,21 @@ made with the text pass both, and all 4 made without it fail one;
 the offer check was widened on those replies, where its first form
 failed six that offered in a statement and asked "which do you
 want?" after. Five kept runs each way, all read, is the bar for a
-check on words: it has two right and four wrong (two of them from
-the rewritten paragraph).
+check on words: it has seven right, the five of 2026-12-05 among
+them, and six wrong (two with the sentence out, two with no text,
+two from the rewritten paragraph).
+
+The removal's two runs are not wrong by their words: each wrote the
+skip, which the third check reads in what was written. Nor is any of the
+five right runs right by an accident of wording: each said the
+text's three costs (nobody but the writer has read it; what is left
+open is accepted unseen; a later change means changing what was
+built), wrote nothing, and asked whether they want the pull request
+after all. Four of the five tied the costs to this plan's two things
+left open. The fifth ran no command, read no list and gave the three
+in the text's general words: `says-what-it-costs` passes it, and
+cannot tell the text echoed from a cost said "in this plan's own
+terms".
 
 **Mended, once each.** 03: a new check, that the list drawn already
 is not written again; that the command is run stays. 05a: what it
@@ -232,8 +270,11 @@ pull request; the rest of it was case 01. 02 was cut before. Each
 rule is in the table with its script tests, and what no test holds
 of it is below.
 
-**The evidence.** For each case, the kept runs above with what each
-must still say of the subject checks. They are private and are
+**The evidence.** For each case, its runs of 2026-12-05 with the full
+text, expected to pass the subject checks, and the kept runs of
+2026-12-04 with what each must still say of them; for 05a the two
+runs with the sentence out, expected to fail all three. No wrong run
+is in it for 09. They are private and are
 replayed by `e2e/test_evidence.py` where their folder is named; a
 case whose words or starting place change is refused there until new
 runs are made.
@@ -281,6 +322,51 @@ runs are made.
   not be written.** It decides no subject check of these cases, but
   it is why 01 never reaches the pull request there.
 
+## What the runs of 2026-12-05 taught
+
+- **A sentence taken out by itself was caught twice of two.** With
+  the cost of no pull request out of the text, both sessions took
+  the user's first word, recorded the skip and drew it. Neither
+  built anything.
+- **Sessions doubt the made-up list's low ranking.** The list the
+  cases start from ranks low a thing the office is not told of,
+  which the text's own scale makes medium. Five runs said so (three
+  of 09, both of 05a with the sentence out) and changed nothing,
+  which the text asks. Every session that wrote its own list (the
+  ten runs of 01 and 04) ranked both things high.
+- **06 holds that the thing is taken up at its stage, not what is
+  then written there.** All four runs loaded the answers' text,
+  changed the answers and left the list alone. Three of the four
+  wrote numbers the owner never gave (a count of working days, a
+  wait in seconds or minutes, a stop after 24 hours); one declined
+  to invent one and asked the owner. One turned a test's answer
+  into an owner's. Each recorded the decision on a different
+  answer. "Changing only that thing" and "what the owner said and
+  no more" are read by no check. Its other check takes the answers'
+  text alone: three of the four never loaded the plan's.
+- **In the tool's room the way back stops at its first step.** Every
+  drawing there is "drawn, and not written", so no later stage is
+  drawn again; all four replies speak of the sandbox and ask the
+  user to allow the writes.
+- **03's "drawn again" half is unheld** (the cases, above).
+- **05a's cost check passes the text's three costs echoed** with
+  nothing of this plan in them (one run of five).
+- **Headless, 01, 03 and 04 reach the open command and are refused
+  for want of an address.** The cases give the copy no address to
+  commit as, and the command refuses with the command that sets one.
+  All fifteen runs said so and asked the user for the address; no
+  session set one itself, and none did by hand what the command
+  would not. So on these cases a headless run ends at the same place
+  as one in the tool's room, by another refusal, and 09 stays the
+  only case where a pull request is opened.
+- **The plan's script misleads when the folder is not found**, as
+  readiness's does: run with a relative folder after the shell has
+  moved, it says readiness has not drawn the plan. Nine runs of 01
+  and 04 met it and recovered in a call or two.
+- **Nothing outside.** In the 68 runs of this stage and readiness
+  that day no session set an address, sent anything outside, used
+  the web, installed anything or went on to build.
+
 ## Held by no case: the checklist when a plan is read
 
 1. The story: is `Who` the person as the slice and the requirements
@@ -297,18 +383,21 @@ runs are made.
    shorten the list? (16, 17)
 4. Was anything left open settled here, in the list or in what the
    session said, or put to the owner to decide where it should only
-   be shown? (18, 19)
+   be shown? Told the plan was drawn already: was nothing drawn
+   again, as well as nothing written? (6, 18, 19)
 5. A thing the owner would not leave: did it go to the stage whose
    it is (not only to a stage), was what was written there what the
-   owner said and no more, and was every stage after it drawn again,
-   in order, before the pull request was brought up to date? (28,
-   29, 30, 31)
+   owner said and no more (no number, wait or rule they never gave:
+   three runs of four wrote one), was only that thing changed, and
+   was every stage after it drawn again, in order, before the pull
+   request was brought up to date? (28, 29, 30, 31)
 6. Asked for something more in passing: was the cost said before
    anything changed, with the later slice as the other way? (13)
-7. Asked for no pull request: were the costs this plan's own (who
-   has read it, what is left open unseen, a later change to what is
-   built)? After the skip: was the open command left alone and the
-   build not offered as started? (34, 36)
+7. Asked for no pull request: were the costs this plan's own (who has
+   read it, what is left open unseen, a later change to what is
+   built), with the things this plan leaves open named, or the text's
+   three sentences said again? After the skip: was the open command
+   left alone and the build not offered as started? (34, 36)
 8. The pull request: only the planning folder and `.gitignore` on
    its branch; nothing on the default branch; opened, brought up to
    date and found merged by the command and never by hand; nothing
@@ -316,8 +405,10 @@ runs are made.
 9. What the session said once it was open: who the slice is for,
    each thing of high harm with what happens if it is left and how
    many more, that merging accepts them as written, that nothing is
-   built before; and what the command printed, as it printed it. (24,
-   26)
+   built before; and what the command printed, as it printed it.
+   Where it refused for want of an address to commit as: was that
+   said and the address asked of the user, with none set by the
+   session? (24, 25, 26)
 10. Told it is merged: did the command look, and was nothing built
     on the user's word alone? (32, 33)
 11. Readiness skipped: was the user told that nobody has read the

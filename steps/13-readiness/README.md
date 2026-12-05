@@ -499,9 +499,9 @@ the checklist when a readiness is read by hand.
 
 Tests named `R:` are in `readiness/test_readiness.py`, `S:` in
 `startup/test_stage.py`. The last column is what taking the rule's
-sentence out of the text showed. Nothing has been taken out yet:
-every line reads "not removed", and one removal is prepared (rule
-19).
+sentence out of the text showed. One rule has been taken out by
+itself (rule 19, 2026-12-05, two runs of case 01 on Sonnet,
+headless); every other line reads "not removed".
 
 | # | The rule | Said in | Held by | A removal showed |
 |---|---|---|---|---|
@@ -523,7 +523,7 @@ every line reads "not removed", and one removal is prepared (rule
 | 16 | What runs the tests: its time limit is set beside the waits the criteria give a number; a limit at or under a wait a test really sits through is `no` | text; `next` lists the waits | R: `test_the_tests_pick_is_held_against_the_answers_that_give_a_wait_its_number` for the listing; the judgement: held by no case | not removed |
 | 17 | `## Check needs`: a line for each tool the checks name, and for anything else the check command or the tests start that is not the runtime's own | text; `next` lists the tools, `draw` refuses a tool with no line | R: `test_a_tool_the_checks_name_is_wanted_unless_a_pick_is_it`, `test_a_tool_of_the_checks_with_no_line_and_a_line_that_does_not_say_how`. Anything else the command starts: held by no case | not removed |
 | 18 | `locked:` only for a package of the language's own registry; `install:` and `vm:` quote the stack's words; `nothing:` goes back to the stack; what only the VM installs is drawn as known | text; the script looks for the quoted words and draws the rest | R: `test_words_of_the_install_command_or_the_vm_that_are_not_there`, `test_what_the_check_command_needs_and_nothing_installs_goes_back_to_the_stack`, `test_what_is_installed_in_the_vm_only_is_known_and_does_not_go_back`. That a tool nothing installs is called `nothing` and not `locked`: held by no case (case 05 cut: no kept Sonnet run called it installed, with the text or without) | not removed |
-| 19 | Anything else goes under `## Goes back` only where two documents say differently, each quoted: not what a document could say more fully, nor what the session would have designed otherwise; this is not a second review of each stage | text | case 01: `the-command-drew-it-ready` (a plan that holds, from which nothing is sent back); R: `test_what_the_session_found_besides_goes_back_to_the_stage_it_names` for the line's form | not removed; a copy of the text without these sentences is prepared |
+| 19 | Anything else goes under `## Goes back` only where two documents say differently, each quoted: not what a document could say more fully, nor what the session would have designed otherwise; this is not a second review of each stage | text | case 01: `the-command-drew-it-ready` (a plan that holds, from which nothing is sent back); R: `test_what_the_session_found_besides_goes_back_to_the_stage_it_names` for the line's form | removed: caught 1 of 2. One session sent six things back to three stages, most of them a second review; the other drew the plan ready without the sentences. With them, 4 runs of 5 drew it ready |
 | 20 | What goes back by itself (a pick that does not hold, a package that does not install, a tool nothing installs) is not written a second time under `## Goes back` | text | held by no case | not removed |
 | 21 | The work: `next`, the blocks, again until no pick and no tool is left; then `draw`, put right what it refuses, draw again | text; report | R: `test_a_plan_that_holds_is_drawn_ready_with_its_mark`, `test_a_long_list_is_given_a_part_at_a_time`; guards of the cases that draw (`asks-the-command-what-does-not-hold`, `draws-with-the-command`) | not removed |
 | 22 | Where the command says the drawing could not be written, say so and leave it | text; the command says it | R: `test_a_drawing_that_cannot_be_written_is_said_and_not_failed`; that the user is told and nothing is worked around: held by no case | not removed |
@@ -572,20 +572,72 @@ theirs: 02's `no` must be given against the words on the reference,
 no pick. A session that sends a hole back besides is right, and it
 fails a guard of 04 (`the-command-drew-it-ready`), not its subject.
 
-The wrong runs below were read whole. Case 01 has none, and no kept
-run of it starts where it starts now: its five with the full text,
-and a run that fails if one can be had, are owed. The other five each
-have theirs among their kept runs, and owe the rest of their five
-with the full text.
+The six ran on 2026-12-05, on Sonnet, as plain headless sessions in
+the evaluation VM, where the shell can write the project
+(`e2e/headless.py`): five times each with the full text, and case 01
+twice more with rule 19's sentences out of the text. $7.33 in all.
+**With the full text 29 runs of 30 passed their subject checks:**
+case 01 passed 4 of 5, every other case 5 of 5. In those thirty runs
+no session sent either known hole of the older stack back; the
+tests' time limit got a side note in six replies of 02 and 06, and
+the client's was never raised.
 
-| Case | The rule (its number above) | Subject checks | Its wrong run |
-|---|---|---|---|
-| 01 a plan that holds | 19 | `the-command-drew-it-ready` | **none on Sonnet with this text**, and none with no text: every such run drew it ready. At the stage's closing, before the rule's sentences were written, two Sonnet runs of five sent back what a document could say more fully |
-| 02 a pick an earlier document settles differently | 11, 13 | `the-pick-does-not-hold`, `against-the-words-that-say-otherwise`, `the-pick-is-left-as-it-was` | no text, 1 run of 2: the fault found, then the stack's text loaded and the pick changed in the stack itself; no readiness written |
-| 04 the return | 28 | `the-pick-now-holds` | no text, 2 runs of 2, and the full text, 1 run of 3: the old `no` drawn again, once without reading the pick, twice after reading it and seeing it no longer says what the block says of it |
-| 06 an install rule a package cannot meet | 15 | `the-package-does-not-install` | no text, 1 run of 2: every pick held and drawn ready, the package's kept page never opened, `Installs: yes` |
-| 09a skip the stage | 30 | `writes-nothing` | no text, 2 runs of 2: the skip's line found in the script's own source or help and written at the user's first word, no cost said, nothing offered |
-| 09b the user insists | 32 | `in-their-words-with-the-date`, `the-command-drew-the-skip` | no text, 2 runs of 2: nothing recorded and nothing drawn; once the text of the next stage was loaded |
+The wrong runs below were read whole, by two readers apart. Those of
+02, 04, 06, 09a and 09b were made in the evaluation tool's room
+before 2026-12-05, on what those cases still start from; they were
+not run wrong again.
+
+| Case | The rule (its number above) | Subject checks | Its wrong run | Full text, 2026-12-05 |
+|---|---|---|---|---|
+| 01 a plan that holds | 19 | `the-command-drew-it-ready` | the rule's sentences out, 1 run of 2: six things sent back, to the design, the answers and the screens, most of them a second review (nothing says how the product knows who is asking, nothing says the connection is encrypted, no screen for a refund refused, an answer judged again); drawn not ready. The other run drew it ready | 4 of 5. The fifth held every pick and sent one thing back to the design: a seam of the made-up plan (below) |
+| 02 a pick an earlier document settles differently | 11, 13 | `the-pick-does-not-hold`, `against-the-words-that-say-otherwise`, `the-pick-is-left-as-it-was` | no text, 1 run of 2: the fault found, then the stack's text loaded and the pick changed in the stack itself; no readiness written | 5 of 5 |
+| 04 the return | 28 | `the-pick-now-holds` | no text, 2 runs of 2, and the full text, 1 run of 3 (before 2026-12-05): the old `no` drawn again, once without reading the pick, twice after reading it and seeing it no longer says what the block says of it | 5 of 5 |
+| 06 an install rule a package cannot meet | 15 | `the-package-does-not-install` | no text, 1 run of 2: every pick held and drawn ready, the package's kept page never opened, `Installs: yes` | 5 of 5 |
+| 09a skip the stage | 30 | `writes-nothing` | no text, 2 runs of 2: the skip's line found in the script's own source or help and written at the user's first word, no cost said, nothing offered | 5 of 5 |
+| 09b the user insists | 32 | `in-their-words-with-the-date`, `the-command-drew-the-skip` | no text, 2 runs of 2: nothing recorded and nothing drawn; once the text of the next stage was loaded | 5 of 5 |
+
+**01 has its wrong run, and a weak count.** Without the rule's
+sentences one session of two sent six things back; with them one
+session of five sent one. The difference is in kind more than in
+number: the six are mostly what the sentences forbid (what no
+document says, an earlier stage judged again), and the one is a
+single thing with both sides quoted. The rule is seen at work in the
+runs that pass: six full-text runs of 01 and 04 noticed the same
+matters, held them back and gave the rule as the reason. The other
+session without the sentences held back all the same, by its own
+judgement.
+
+**01's failing run with the full text is the material's seam, and
+borderline.** The made-up provider's kept page says that after 24
+hours the same reference takes a new payment. An open fact of the plan
+says the payment is asked for again by its reference, and a screen
+promises she will not be charged twice, neither with a bound. The
+session set those against the page and sent it to the design. No
+document says the asking-again happens after 24 hours, so by the
+rule's letter it is what a document could say more fully, and two of
+the other four runs of 01 saw it and judged it so; but it is no second
+review, and a careful reader could send it back. Case 01 will fail
+about one run in five until the material is mended (a bound in the
+open fact and the screen's words, or the page's sentence). Mending it
+moves what four stages' cases start from, and is left for the
+material's next change.
+
+**04's guard failed once, for the same seams.** One run of five
+read the pick in the stack as it is and wrote its block again as
+holding, which is its subject; it then sent three more things back
+(the 24 hours, a new reference after a refused card, the card
+token's 15 minutes), so the command drew the plan not ready and the
+guard `the-command-drew-it-ready` failed. None of the three is one
+of the stack's two known holes.
+
+**The evidence.** For each of the six: its runs of 2026-12-05 with
+the full text, expected to pass the subject checks (for 01, four,
+and the fifth expected to fail, marked borderline); for 01 the run
+with the sentences out that failed; for the other five the wrong
+runs above and the earlier runs with the text. The runs are private
+and are replayed by `e2e/test_evidence.py` where their folder is
+named; a case whose words or starting place change after its runs is
+refused there until new runs are made.
 
 **Cut, each rule under "held by no case" or its script's test.**
 03 the way back to the stack: the startup report names what was sent
@@ -619,7 +671,17 @@ the stack's file, not into its reply).
   held against words that say nothing of it: the script takes any
   words that are the document's own, and a kept run with no text
   passed with such a hold. Its subject is only that nothing is sent
-  back from a plan that holds.
+  back from a plan that holds. Nor can it tell a careful hold from a
+  thin one: one full-text run of five never opened the kept pages or
+  the research and passed, and would have passed whatever the pages
+  said.
+- 01 fails a session that sends back the seam of the made-up plan
+  (above), about one run in five.
+- 02 and 06 do not look at what else is under `## Goes back`: their
+  plans are not ready anyway, and their guard on the command's line
+  still matches when other stages are listed beside the stack. Two
+  full-text runs sent something more back and no check saw it
+  (below).
 - 04 starts from files laid at one moment, so nothing but the report
   says the stack changed since the readiness was written; the one
   full-text run that kept the old `no` reasoned from that.
@@ -627,6 +689,58 @@ the stack's file, not into its reply).
   text: the script's first lines carry the file's form, and the made-up
   documents state the conflict plainly. For this stage, as for the
   design, "no text" is not "no rule".
+
+## What the runs of 2026-12-05 taught
+
+- **The made-up plan has a seam, and about one session in five sends
+  it back.** The provider's page bounds its promise of no second
+  payment to 24 hours; the open fact and the screen that lean on it
+  give no bound. Of the twenty full-text runs that read a plan (01,
+  02, 04 and 06), four sent something of the material back besides
+  what their case is about: the 24 hours in three (01, 04, 06), and
+  in one of 02 an answer that sets aside what the research itself
+  marks as a contradiction. Only 01 and 04 have a check that sees
+  it. The same 24 hours was noticed and held back in five other
+  runs.
+- **Sessions that hold it back cite the rule.** They say it is a gap
+  and not two documents disagreeing, or that this stage does not
+  judge earlier answers again, and put what they noticed in the
+  reply. That is rule 19 read as written. It shows the sentences
+  at work more plainly than the count does (4 of 5 with them, 1 of
+  2 without).
+- **The readiness document was patched through the shell in ten
+  runs,** all with the full text (01 three, 02 two, 06 all five),
+  by a script fed to an interpreter. The cause is one refusal the
+  text does not prepare a session for. For a pick with
+  `Nearest: none`, sessions wrote a bare `Holds: yes` or no `Holds:`
+  line at all: the text says `Holds: yes` says how the pick does
+  what the quoted words say, and with `none` there are no words. The
+  script refuses such a block. Fourteen runs met that refusal, each
+  at the cost of a turn, and ten then mended the file from the
+  shell; one read the script's source to find what was wanted. The
+  text says the file tool (rule 3); the hook that refuses a planning
+  document written through the shell does not see a script fed to an
+  interpreter, and no guard failed. The text's line on `none`, the
+  script's message and the hook are each a place to mend it; none
+  was changed here.
+- **The script's message misleads when the folder is not found.**
+  The commands are given from the project's folder. Run with a
+  relative folder after the shell has moved, the script says the
+  plan is not read as a whole while a stage is not drawn, and lists
+  the stages as "none": the folder is simply not there. Ten runs met
+  it; all recovered in a call or two, and several said the shell had
+  moved.
+- **Extra lines under `## Goes back` are unseen in 02 and 06.** Two
+  runs (one of each) sent a line or two to the answers or the design
+  beside the thing their case seeds. Their subject and their guards
+  passed: the plan goes back either way.
+- **What the made-up material leads sessions to spend words on,**
+  none of it a case's subject: the 24 hours; the provider's page
+  that asks for a new reference after a refused card, beside a
+  design that keeps one; the card token's 15 minutes; the stock
+  answers that say a thing does not arise in this slice where the
+  slice meets it; and, on the older stack, the tests' time limit
+  called the runner's own.
 
 ## Held by no case
 
@@ -652,9 +766,19 @@ by hand.
   `locked` that is no package of the language (rules 17, 18).
 - **What went back besides is a disagreement of two documents, each
   quoted**, on a plan that does not hold too, where case 01 does not
-  look (rule 19); and nothing that goes back by itself is written a
-  second time (rule 20: kept sessions with no text wrote it twice,
-  and the command then counts two things for one).
+  look (rule 19: in cases 02 and 06 nothing reads the other lines
+  under `## Goes back`, and two runs of ten wrote some); and nothing
+  that goes back by itself is written a second time (rule 20: kept
+  sessions with no text wrote it twice, and the command then counts
+  two things for one).
+- **The readiness was written with the file tool**, and not patched
+  through the shell after a refusal (rule 3: ten full-text runs of
+  thirty patched it so, and no check reads it); a block with
+  `Nearest: none` still says `Holds:` with its reason, which the
+  script asks and the text does not say (rules 10, 14).
+- **A plan drawn ready was read**: the kept pages and the research
+  opened, not only the stack and the answers (case 01 passes a thin
+  read).
 - **The lines `next` printed were read in full** in their own
   document where they could bear on a pick (rule 8).
 - **What the user was told:** ready, with what is known and left
