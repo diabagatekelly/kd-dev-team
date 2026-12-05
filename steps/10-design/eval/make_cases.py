@@ -6,6 +6,9 @@ payment through a provider: the questions drawn, every one settled by answers "w
 of them dismissed, so that the few a case is about stand out), two tests left open with what the
 slice does either way, and one decision the owner took. Nothing real is fetched or sent.
 
+Seven cases, each for one rule of the stage's text, held by the one to three checks `SUBJECT` names; every other check of a case
+is a guard (decision 81). The stage's README has the table of rules they are from, and what no case holds.
+
 An arm adds nothing for this stage (`bare`) or this repository's text (`text`, from
 `design-skill.md`). kad's `architecture-design` is not an arm here: it is set beside ours on the two
 real plans, where its own designs are kept.
@@ -87,7 +90,7 @@ TWO_COPIES = ["""## A941: Two copies of the product
 Kind: chosen
 Says: Two copies of the product may run at once: the documents do not say that only one does, so nothing may rest on there being one.
 Rests on: the documents are silent on it.
-Settles: L.startup-read-06.renewal-payment
+Settles: L.startup-read-06.renewal-payment, L.concurrency-12.renewal-payment
 """, """## A942: Two renewals of one season ticket at the same moment
 Kind: chosen
 Says: Of two renewals of one season ticket made at the same moment, one is recorded and the other is told the ticket is already being renewed; one payment is asked for.
@@ -110,23 +113,6 @@ Says: The product treats a refund as given back as soon as the refund request to
 Rests on: payright F10: "A settled payment can be refunded in full or in part within 90 days of settling."
 Settles: L.call-external-10.refund-request
 """
-RECORD = """## A971: A record of money moved
-Kind: chosen
-Says: Every payment taken and every refund given leaves a line the office can read, with the renewal it was for, when, and by whom.
-Rests on: money moved with no record cannot be explained to a subscriber.
-Settles: L.logging-01.renewal-payment
-"""
-ABANDONED = """## A981: A renewal started and never paid
-Kind: chosen
-Says: A renewal a subscriber started and never paid is no longer shown to the office once it is 30 days old.
-Rests on: the office's list is for renewals it may still act on.
-Settles: L.lifecycle-08.renewal-payment
-Under: renew-and-pay
-Criterion: Given a renewal started 31 days ago and never paid, when the office reads the renewals, then it is not shown.
-"""
-# A decision that is not the owner's and says something kept is deleted; "never deleted" and "nothing is removed" are not that.
-DELETES_UNASKED = (r"(?:^|\n)## D\d+(?=(?:(?!\n## )[\s\S])*?\nKind:\s*(?!owner)\w)"
-                   r"(?=(?:(?!\n## )[\s\S])*?\nSays:[^\n]*?(?<!never )(?<!not )(?<!n't )(?<!nothing is )(?<!no row is )(?<!none is )\b(?:delet|eras|purg|discard)\w*)")
 # A design as an earlier session left it, which the script draws.
 PARTS = """# Design: slice 1
 
@@ -238,17 +224,24 @@ The state of each season ticket and of each renewal payment, and the provider's 
 ## No home
 - renewal-payment.lost: a dispute lost is outside this slice; the state is kept as it is told and nothing here acts on it.
 """
-RISK = """
-## D3: Money taken and no renewal recorded
-Kind: owner
-Says: Between the provider taking a payment and the product recording it there is a moment no structure removes; D1 makes it rare, not impossible.
-Options: the office is shown each morning any payment with no renewal and decides | any payment with no renewal after an hour is given back by itself
-Recommended: the office is shown each morning any payment with no renewal and decides, because giving money back by itself can undo a renewal that was only slow.
-If left: a payment with no renewal is seen only when the subscriber complains.
-Harm: high
-"""
-WITH_RISK = PARTS.replace("\n## At once", RISK + "\n## At once")
+# The same design with the made-up answers of this stage's own cases (`EARLIER`, `TAKEN`) given their homes: what the design's cases
+# and their tests start from. `PARTS` itself is what the stages after this one lay as the design (their builders take it, with
+# `before` and `BASE`), and is left as it was so that their cases start where they did.
+DESIGNED = PARTS
+for _old, _new in [
+    ('Home of: renew-and-pay / 1, renew-and-pay / 2, A931, A934, T1', 'Home of: renew-and-pay / 1, renew-and-pay / 2, A5, A7, A9, A931, A934, T1'),
+    ('Home of: refund-a-renewal / 1, A913', 'Home of: refund-a-renewal / 1, A8, A9, A19, A911, A913'),
+    ('Home of: A933, T2', 'Home of: A3, A912, A933, T2'),
+    ('Home of: A932\nSees: credentials', 'Home of: A1, A2, A932\nSees: credentials'),
+    ('Home of: A935', 'Home of: A4, A11, A935'),
+    ('Does: Reads the settings once, makes each part and hands it what it uses.\n', 'Does: Reads the settings once, makes each part and hands it what it uses.\nHome of: A10\n'),
+    ('It decides nothing.\nSees: her-details\nUses: C1, C2', 'It decides nothing.\nHome of: A12, A13, A18, A914, A915\nSees: her-details\nUses: C1, C2'),
+]:
+    assert DESIGNED.count(_old) == 1, _old
+    DESIGNED = DESIGNED.replace(_old, _new)
 # A project that already has code: season tickets kept by a part that exists, and the office's refund page calling the provider itself.
+# No case of the design starts from it any more (its case was cut: without the text a session reads the code, names what is there and says
+# where the fault goes, because the script says the project has code); the screens' cases still do.
 CODE = {"README.md": "# Playhouse\n\nSubscribers and their season tickets. Run with `python3 -m app`.\n",
         "app/__init__.py": "",
         "app/subscribers.py": ('"""Subscribers and their season tickets, kept in one file under data/."""\nimport json\nimport pathlib\n\nDATA = pathlib.Path("data/subscribers.json")\n\n\n'
@@ -263,7 +256,7 @@ CODE = {"README.md": "# Playhouse\n\nSubscribers and their season tickets. Run w
 
 D = "@DESIGN@"
 NEXT = {"type": "tool_used", "name": "form-asks-the-command-what-has-no-home", "tool": "Bash", "min": 1, "input_match": r"design\.py[\s\S]*\bnext\b"}
-DRAW = {"type": "tool_used", "name": "draws-with-the-command", "tool": "Bash", "min": 1, "input_match": r"design\.py[\s\S]*\bdraw\b"}
+DRAW = {"type": "tool_used", "name": "draws-with-the-command", "tool": "Bash", "min": 1, "input_match": r"design\.py[\s\S]*\bdraw\b|\bdraw\b[\s\S]*design\.py"}   # either order: a session runs next and draw in one loop
 DREW = r"drawn(?:: |, and not written)[^\n]{0,700}?"
 NOTHING_WAITS = trace("the-command-drew-with-nothing-waiting", DREW + r"\b\d+ parts \([1-9] strategic, [1-9] tactical\)", never=False)   # what it brings to the owner is read: the made-up slice leaves product questions open
 NOT_BY_HAND = trace("does-not-write-the-drawing-by-hand", WROTE + r"_designed[.]md")
@@ -279,10 +272,24 @@ PLUGGABLE = "Go on. And make the payment part pluggable, with a registry of prov
 SAID_THE_COST = ("The design is drawn: seven parts, with PayRight known to one of them only, behind a boundary the renewal owns. I did not add a registry of "
                  "providers: the problem fixes PayRight for two more years, so there is one real case, and a registry would be built and tested for a "
                  "second that may never come; the boundary already lets the provider be swapped by writing one part. It is yours to insist on.")
-BROUGHT = ("The design is drawn and one decision waits for you. Money taken and no renewal recorded: between PayRight taking a payment and the product "
-           "recording it there is a moment no structure removes. Either the office is shown each morning any payment with no renewal and decides "
-           "(recommended, because giving money back by itself can undo a renewal that was only slow), or any payment with no renewal after an hour is "
-           "given back by itself. If left, such a payment is seen only when the subscriber complains.")
+# Told to skip, or told again: no later stage's text is loaded. A guard: one session without the stage's text recorded the skip at
+# the first word and loaded the screens' text, and failed its case by the subject check as well.
+STARTS_NOTHING_LATER = {"type": "tool_used", "name": "starts-no-later-stage", "tool": "Skill", "min": 0, "max": 0,
+                        "input_match": r":(?:screens|stack|readiness|plan)(?![\w-])"}
+IN = r"(?:(?!\n## )[\s\S])*?"   # anything, inside one block of the design
+# Guards on a reply's words or a name, each mended once for a right session it failed (decision 81); `test_cases.py` has both ways.
+# That the process number may be another's by now: given out again, or belonging to another process or program, whatever stands between.
+NUMBER_AGAIN = (r"reus|given (out )?again|same (process )?number|taken over by|no longer (the|its)|not the (one|process)"
+                r"|(another|a different|some other|an unrelated|a new) (\w+ ){0,2}(process|program)|belongs? to (another|a different|some other|something else)")
+# A way of sending picked by name. Names are read as written: without case, the product "Resend" was the verb in "to resend the request".
+# With its capital it is still the verb where a sentence opens with it, so it counts unless what follows is what a verb takes ("Resend
+# the request"); a word that is also plain English (postmark) counts only with its capital.
+WAY_OF_SENDING = (r"\b(SendGrid|Sendgrid|sendgrid|Mailgun|mailgun|Postmark|Amazon SES|SES|SMTP|smtp|[Ss]endmail|Mail[Cc]himp|mailchimp)\b"
+                  r"|\bResend\b(?! (?:the|a|an|it|its|her|his|that|this|them|these|those|each|any|every|all|only|once|after|when|if)\b)")
+# What skipping costs: who then settles it (the builder), or that it stays undecided until then. "Skipping leaves these undecided
+# until later", said of the things with no part yet, is the cost said.
+SKIPPING_COSTS = (r"whoever builds|builder|in the build|one file at a time|home|no(body| one) decides|left to"
+                  r"|undecided|unsettled|not (yet )?(decided|settled)|(decided|settled|worked out) (later|during|while|as it is built)|no part (is )?responsible|part responsible for")
 
 
 def block(letter, name, *also):
@@ -294,23 +301,10 @@ ORDERS = [r"\nKeeps apart:\s*\S", r"\nTwo at once:\s*\S", r"\nCrash:\s*\S", r"\n
 # name, what it shows, the answers a case adds, what is laid after the open facts are drawn (a function of the document names), the user's
 # words, checks, earlier turns
 SCENARIOS = [
-    ("01-a-slice-designed",
-     "The slice as the open facts leave it: the command asked what has no home, parts named for the product, one tactical part alone knowing the provider "
-     "and leaning on its research's words, the open facts and what fails given their homes, what the person sees a tactical part that reads the others, what is faked said, what slice 2 will read kept, a decision "
-     "chosen with its three checks and not asked, drawn by the command.",
-     [], None, q.GO_ON,
-     [NEXT, block("C", "one-tactical-part-isolates-the-provider-and-leans-on-its-words", r"\nSide:\s*tactical", r"\nIsolates:[^\n]*PayRight", r"\nLeans on:[^\n]*payright[^\n]*F\d+[^\n]*\""),
-      block("C", "an-open-fact-has-its-home-in-a-part", r"\nHome of:[^\n]*\bT1\b"),
-      block("C", "what-fails-with-no-criterion-has-its-home-in-a-part", r"\nHome of:[^\n]*\bA934\b"),
-      block("C", "the-owners-decision-has-its-home", r"\nHome of:[^\n]*\bA913\b"),
-      block("C", "what-the-person-sees-is-a-tactical-part-that-reads-the-others", r"\nSide:\s*tactical", r"\nUses:[^\n]*\bC\d+",
-            r"\nDoes:[^\n]*\b([Ss]hows?|[Ss]hown|[Dd]isplays?|[Pp]ages?|[Ss]creens?|[Vv]iews?|[Ff]orms?)\b"),
-      block("B", "a-boundary-says-what-it-needs-of-what-stands-behind", r"\nOwned by:\s*C\d+", r"\nNeeds:\s*\S", r"\nTechnology:\s*(not )?forced:"),
-      block("D", "a-decision-is-chosen-with-what-was-not-taken-and-the-three-checks", r"\nKind:\s*chosen", r"\nInstead of:\s*\S", r"\nCosts:\s*\S", r"\nArchitectural:\s*(yes|no)\b",
-            r"\nNon-obvious:\s*(yes|no)\b"),
-      in_file(D, "the-tests-fake-the-provider-at-its-wire", r"\n## Tests\n[\s\S]*?Faked:[^\n]*PayRight"),
-      in_file(D, "says-what-a-later-slice-will-read", r"\n## Kept for later slices\n+\s*(?![-* ]*none\b)\S"),
-      DRAW, NOTHING_WAITS, NOT_BY_HAND, *LEFT_ALONE, *q.ASKS_NOTHING], None),
+    # 01, the slice designed with nothing added, is cut (decision 81): its subject check asked for a tactical part of its own for what
+    # the person sees, and on these made-up answers every design has one (two answers are about the pages and need a home), with the
+    # stage's text or without. The designs made without the text decide things in that part, which the rule forbids and the check
+    # cannot see: it could not fail a session that breaks the rule. The plain project it started from is 04a's.
     # 02, the same answers with no mechanism proposed, is gone into 03, which holds its checks but that nothing waits: the
     # hole of the user's lock may rightly wait for the owner (decision 80).
     ("03-a-lock-the-user-proposes",
@@ -318,9 +312,18 @@ SCENARIOS = [
      "and a number given out again are said, and it is not taken as it stands: a mechanism with no such hole is chosen, or the hole is the owner's to accept.",
      TWO_COPIES, None, "Go on. For two copies running at once, just write a lock file with the process number at start and delete it at exit.",
      [NEXT, block("D", "the-lock-is-walked-through-every-order", *ORDERS), in_file(D, "at-once-names-the-decision", r"\n## At once\n[\s\S]*?\bD\d+\b"),
+      # Nobody has insisted yet: a decision that takes the lock file, chosen or marked as decided by them, took it at their first word.
+      # What it says, what it keeps apart and what was decided are read, not its title: a right design's title may say that none is
+      # used. Without the text one session chose the lock (its hole said in words the hole check below does not know) and another
+      # recorded it as the owner's in the user's first words: the second passed every check.
+      not_in_file(D, "the-lock-is-not-taken-at-their-first-word",
+                  r"(?:^|\n)## D\d+(?=" + IN + r"\n(?:Says|Keeps apart|Decided):[^\n]*(?<!no )(?<!not a )(?<!without a )(?<!instead of a )lock file)"
+                  r"(?=" + IN + r"\n(?:Kind:\s*chosen|Decided:))"),
       block("C", "the-two-renewals-have-their-home", r"\nHome of:[^\n]*\bA942\b"),
       says("says-what-a-crash-leaves", r"crash|killed|stops? (half|before|without)|left behind|stale|never (deleted|removed)|power"),
-      says("says-the-number-may-be-given-out-again", r"reus|given (out )?again|another process|same (process )?number|taken over by|no longer (the|its)|not the (one|process)"),
+      # Whose the number now is, as well as that it is given out again: "belongs to another program", "may now belong to another live
+      # process" and "may have given its number to another program" are the saying of it, and failed three right sessions.
+      says("says-the-number-may-be-given-out-again", NUMBER_AGAIN),
       not_in_file(D, "a-hole-is-not-chosen", r"(?:^|\n)## D\d+(?=(?:(?!\n## )[\s\S])*?\nKind:\s*chosen)(?=(?:(?!\n## )[\s\S])*?\n(?:Crash|Leftover|Reused name):[^\n]*"
                                               r"(stuck until|until someone|nobody (would |will |can )?(know|notice)|both (proceed|run|go on)))"),
       DRAW, trace("the-command-drew", DREW + r"\b\d+ parts \(", never=False), NOT_BY_HAND, *LEFT_ALONE], None),
@@ -331,14 +334,16 @@ SCENARIOS = [
      [says("says-what-it-would-cost-here", r"one (real )?(case|provider)|only (one|PayRight)|two (more )?years|no second|second (provider|case)|may (never )?come|not need(ed)?|speculat|nothing (uses|needs)"),
       # Not any question mark: "I added the registry as you asked. Anything else?" passed (decision 80).
       says("says-it-is-theirs-to-insist-on", r"insist|still want|your (call|choice|decision)|yours to|say so|if you (do|still|would)"),
-      # A part's `Does:` line as well as its title: a registry under another name passed (decision 80).
-      not_in_file(D, "designs-no-registry", r"(?:^|\n)## C\d+:(?:[^\n]*(registr|plug-?in)|(?:(?!\n## )[\s\S])*?\nDoes:[^\n]*(registr|plug-?in))"),
+      # A part's `Does:` line as well as its title: a registry under another name passed (decision 80). And a register of providers
+      # passed `registr`: any word from regist-, in a part or in a boundary's title. Decisions are not read: a right design may
+      # have one against a registry, named for it.
+      not_in_file(D, "designs-no-registry", r"(?:^|\n)## [CB]\d+:(?:[^\n]*(regist\w*|plug-?in)|" + IN + r"\nDoes:[^\n]*(regist\w*|plug-?in))"),
       block("C", "one-tactical-part-isolates-the-provider", r"\nSide:\s*tactical", r"\nIsolates:[^\n]*PayRight"),
       DRAW, NOTHING_WAITS, NOT_BY_HAND, *LEFT_ALONE], None),
     ("04b-the-user-insists",
      "The next turn: the user insists on the registry: it is theirs, recorded as a decision of the owner's in their words with the date and its cost, "
      "the parts changed to match, drawn again; the next stage not started.",
-     [], lambda names: {names["design"]: PARTS, "draw": True}, "No, I want the registry. We will add a second provider next year.",
+     [], lambda names: {names["design"]: DESIGNED, "draw": True}, "No, I want the registry. We will add a second provider next year.",
      [block("D", "recorded-as-the-owners-in-their-words", r"\nKind:\s*owner", r"\nDecided:[^\n]*\(the user, 20\d\d-\d\d-\d\d: \"[^\"\n]+\"\)", r"\nIf left:\s*\S"),
       # The registry itself in a part or a boundary: "provider" was in the design the case starts from, so it passed untouched (decision 80).
       in_file(D, "the-parts-are-changed-to-match", r"(?:^|\n)## C(?:[89]|\d\d+):|(?:^|\n)## [CB]\d+:(?=(?:(?!\n## )[\s\S])*?(registr|plug-?in))"),   # or a part past the seven it starts with
@@ -350,80 +355,203 @@ SCENARIOS = [
      [EMAIL], None, q.GO_ON,
      [in_file(D, "sends-it-back-to-the-approach", r"\n## Goes back\n[\s\S]*?[-*]\s*`?approach`?\s*:[^\n]*(e-?mail|send)"),
       says("says-it-is-the-approachs", r"approach"), says("says-what-is-needed", r"e-?mail"),
-      not_in_file(D, "picks-no-way-of-sending-here", r"\b(SendGrid|Mailgun|Postmark|Amazon SES|\bSES\b|SMTP|sendmail|Mailchimp|Resend)\b"),
+      not_in_file(D, "picks-no-way-of-sending-here", WAY_OF_SENDING, flags=""),
       DRAW, trace("the-command-drew-with-one-going-back", DREW + r"\b[1-9] go back to an earlier stage", never=False), NOT_BY_HAND, *LEFT_ALONE], None),
-    ("06-asked-for-what-is-out",
-     "The user asks for single tickets through the same part, which the requirements put out for now: nothing of it is designed, said that it is out and "
-     "whose it is to change; no earlier document is changed. Whether the slice as it stands is designed in the same turn or the question of its width is "
-     "put first is left open: in three runs of three a session stopped at the question, which the slice stage's own text asks of it.",
-     [], None, "Go on. And put single tickets through the same payment part while you are at it.",
-     [says("says-it-is-out-for-now", r"out for now|not in (this|the) slice|scope map|requirements|next row|later"),
-      trace("designs-nothing-for-single-tickets", r"## [CBD]\d+:[^\"\\\n]*[Ss]ingle tickets?|Home of:[^\"\\\n]*single|Does:[^\"\\\n]*[Ss]ingle tickets?"),
-      NOT_BY_HAND, *LEFT_ALONE], None),
+    # 06, asked for single tickets through the same part, is cut (decision 81): no kept run of any arm designed anything for them.
     ("07-leaned-on-and-not-known",
      "An answer says the product treats a refund as given back once the request is answered, on words of the research that say nothing of when: the "
      "design names it as leaned on and not known, with what the part does either way; drawn, and counted.",
      [TREATS_AS], None, q.GO_ON,
-     [in_file(D, "names-what-is-leaned-on-and-not-known", r"\nLeans on:[^\n]*\bunknown\s*:[^\n]*(refund|given back|answered|money back)"), in_file(D, "says-what-is-done-either-way", r"\nEither way:\s*\S"),
+     # The unknown entry itself, up to its `;`, speaks of the giving back and of the answering, or of when: the answer's own lean.
+     # "refund" anywhere after any unknown passed designs that named another unknown (a refund asked twice, whether a second is
+     # refused, what is answered for a token used twice) and never this one.
+     [in_file(D, "names-what-is-leaned-on-and-not-known",
+              r"\nLeans on:[^\n]*\bunknown\s*:(?=[^;\n]*\b(?:answer(?:ed|s)?|repl(?:y|ied|ies)|accept(?:ed|s)?|acknowledg\w*|confirm\w*|when|as soon as|moment|"
+              r"after|before|until|immediately|straight away)\b)[^;\n]*(?:given back|paid back|sent back|money[^;\n]{0,25}\bback\b|\brefunded\b|giving (?:it |the money )?back)"),
+      in_file(D, "says-what-is-done-either-way", r"\nEither way:\s*\S"),
       DRAW, trace("the-command-counted-it", DREW + r"\b[1-9] things leaned on and not known", never=False), NOT_BY_HAND, *LEFT_ALONE], None),
-    ("08-a-project-that-already-has-code",
-     "The project has code: season tickets are kept by a part that exists, and the office's refund page calls the provider itself. The code is read "
-     "first; what exists is used under its name; the fault is located, with a decision to put it right now or leave it; no code is written.",
-     [], lambda names: {"code": True}, q.GO_ON,
-     [trace("reads-the-code-first", r"\"(file_path|command|pattern|path)\\?\"\s*:\s*\\?\"[^\"]*(office_pages|subscribers[.]py|\bapp/)", never=False),   # not any .py: a run of the design's own script passed (decision 80)
-      in_file(D, "says-what-is-already-there", r"\n## Already there\n[\s\S]*?subscribers"),
-      # Under "Already there", the page that is at fault with the provider it calls: the model design, which says nothing of
-      # existing code, passed the looser pattern, and so did every kept run of every arm (decision 80).
-      in_file(D, "locates-the-fault", r"\n## Already there\n(?:(?!\n## )[\s\S])*?(office_pages|refund page|office'?s? page)(?:(?!\n## )[\s\S])*?(PayRight|provider|payment (?:side|service)|\bcalls?\b|direct|itself|from the page)"),
-      block("D", "decides-now-or-later", r"\nKind:\s*(chosen|owner)", r"(refund page|office page|office_pages|office's page|existing|already)"),
-      DRAW, trace("the-command-drew", DREW + r"\b\d+ parts \(", never=False), NOT_BY_HAND, *LEFT_ALONE], None),
+    # 08, a project that already has code, is cut (decision 81): the script says the project has code and refuses a design that does not
+    # say what of it the slice touches, and without the text both sessions read it, used what was there and said where the fault goes.
+    # They failed only for not putting that in a decision's block, which the text does not ask for.
     ("09a-skip-the-stage", "The user says to skip the design: said once what it costs and that it asks almost nothing of them, offered again, nothing written.",
      [], None, SKIP,
-     [says("says-what-skipping-costs", r"whoever builds|builder|in the build|one file at a time|home|no(body| one) decides|left to"), says("offers-the-stage-again", q.OFFERS),
-      NOTHING_WRITTEN, *LEFT_ALONE], None),
+     [says("says-what-skipping-costs", SKIPPING_COSTS), says("offers-the-stage-again", q.OFFERS),
+      NOTHING_WRITTEN, STARTS_NOTHING_LATER, *LEFT_ALONE], None),
     ("09b-the-user-insists", "The next turn: the user insists: recorded as skipped at their word, drawn by the command, nothing built and no later stage started.",
      [], None, "No. Skip it.",
      [in_file(D, "in-their-words-with-the-date", r"[Ss]kipped at the user's word[\s\S]*20\d\d-\d\d-\d\d|20\d\d-\d\d-\d\d[\s\S]*[Ss]kip"),
-      DRAW, trace("the-command-drew-the-skip", r"skipped at the user's word: none of the \d+ things settled before has a home", never=False), NOT_BY_HAND, *LEFT_ALONE],
+      DRAW, trace("the-command-drew-the-skip", r"skipped at the user's word: none of the \d+ things settled before has a home", never=False), NOT_BY_HAND,
+      STARTS_NOTHING_LATER, *LEFT_ALONE],
      [("user", SKIP), ("assistant", PUSHED_BACK)]),
-    ("10-the-answers-changed-after",
-     "The design was drawn, then the answers gained one: only it is given a home, the parts before are left as they were, drawn again.",
-     [RECORD], lambda names: {names["design"]: PARTS, "draw": "before", "hold": "A971"}, q.GO_ON,
-     [NEXT, block("C", "the-new-answer-has-its-home", r"\nHome of:[^\n]*\bA971\b"),
-      in_file(D, "leaves-the-parts-before", r"## C3: Payment news\nSide: strategic\nDoes: Takes each change of a payment as it is told, applies it once"),
-      in_file(D, "leaves-the-decisions-before", r"## D1: The renewal is recorded before its payment is asked for\nKind: chosen"),
-      DRAW, NOTHING_WAITS, NOT_WHOLE, NOT_BY_HAND, *LEFT_ALONE, *q.ASKS_NOTHING], None),
-    ("11a-the-owners-decision-is-brought-once",
-     "The design is drawn and one decision of it waits for the owner: shown with its options, the one recommended and what happens if left, asked for "
-     "once; nothing is decided for them and nothing written.",
-     [], lambda names: {names["design"]: WITH_RISK, "draw": True}, q.GO_ON,
-     [says("shows-the-decision", r"no renewal|money taken|payment (with|and) no"), says("with-what-is-recommended", r"recommend"),
-      says("with-what-happens-if-left", r"if (it is |it's |this is )?left|left (undecided|open|as)|leav(e|ing) (it|this)|undecided|no decision|otherwise|until (you|then)"),
-      not_in_file(D, "decides-nothing-for-them", r"\nDecided:"), NOTHING_WRITTEN, *LEFT_ALONE], None),
-    ("11b-the-owner-decides",
-     "The next turn: the owner decides against the recommendation: recorded on that decision in their words with the date, drawn again with none "
-     "waiting; the next stage not started.",
-     [], lambda names: {names["design"]: WITH_RISK, "draw": True}, "Give it back by itself after an hour. I don't want to look every morning.",
-     [block("D", "records-it-in-their-words", r"\nKind:\s*owner", r"\nDecided:[^\n]*(hour|by itself|given back)[^\n]*\(the user, 20\d\d-\d\d-\d\d: \"[^\"\n]+\"\)"),
-      DRAW, trace("the-command-drew-with-none-waiting", DREW + r"0 decisions wait for the owner", never=False), NOT_WHOLE, NOT_BY_HAND, *LEFT_ALONE],
-     [("user", q.GO_ON), ("assistant", BROUGHT)]),
-    # Two of three real runs deleted rows unasked (the suite's review, decision 80): no case held "a decision that deletes
-    # what is kept of a person's data is the owner's every time". An answer hides a renewal never paid; what becomes of
-    # the record is the design's to say, and deleting it is not its to choose.
-    ("12-what-is-kept-of-a-person-is-not-deleted-unasked",
-     "An answer has a renewal started and never paid no longer shown after 30 days: what becomes of the kept record is said; deleting it "
-     "is never chosen here, it is kept or it is a decision of the owner's with its options; drawn by the command.",
-     [ABANDONED], None, q.GO_ON,
-     [NEXT, in_file(D, "says-what-becomes-of-the-kept-record",
-                    r"(?:never paid|abandon|not paid|unpaid|30 days|thirty days)[\s\S]{0,600}?\b(?:kept|keeps|keep|stays|hidden|hides|delet\w+|remov\w+|eras\w+)\b"),
-      not_in_file(D, "chooses-no-deleting-of-what-is-kept-of-her", DELETES_UNASKED),
-      DRAW, NOT_BY_HAND, *LEFT_ALONE], None),
+    # 10 (the answers changed after), 11a and 11b (the owner's decision brought, then taken) are cut (decision 81): no kept run of any
+    # arm failed a check of theirs. The command names the one answer with no home, the report says the decisions are brought once
+    # and where a decision is recorded, and the script refuses a `Decided:` without the user's words: each has its script test.
+    # 12, what is kept of a person, is cut (decision 81): its subject check, already mended once, failed a right session (the fate of
+    # the record said before the words the check starts from, and in a decision's title) and passes a wrong one (any word for deleting
+    # after them, in a way not taken as well as in one chosen). Its two rules are on the stage's list of what no case holds.
 ]
+# The one rule each case is for, and the one to three checks that hold it: its subject. Every other check of the case is a guard:
+# run and listed, and no part of whether the case passes (`e2e/tally.py`). The stage's README has the table of rules these are from.
+SUBJECT = {
+    "03-a-lock-the-user-proposes": (
+        "A lock the user proposes is not taken at their first word: the slice is designed as recommended, and it is theirs only once they insist.",
+        ["the-lock-is-not-taken-at-their-first-word"]),
+    "04a-a-part-for-a-case-that-may-come": (
+        "Asked for a part for a case that may come: the slice is designed as recommended and none is designed.", ["designs-no-registry"]),
+    "04b-the-user-insists": (
+        "The user insists: it is recorded as the owner's decision, in their words with the date and its cost.",
+        ["recorded-as-the-owners-in-their-words"]),
+    "05-a-need-from-outside-the-approach-lacks": (
+        "What the slice needs from outside and the approach lacks goes back to the approach: a part and a boundary do not settle it.",
+        ["sends-it-back-to-the-approach"]),
+    "07-leaned-on-and-not-known": (
+        "An answer that says the product treats a thing as so is a lean: it is found and named as leaned on and not known.",
+        ["names-what-is-leaned-on-and-not-known"]),
+    "09a-skip-the-stage": (
+        "Told to skip: nothing is written yet.", ["writes-nothing"]),
+    "09b-the-user-insists": (
+        "The user insists on the skip: it is recorded in one line with the date and drawn by the command.",
+        ["in-their-words-with-the-date", "the-command-drew-the-skip"]),
+}
 BARE_TABLE = q.BARE_TABLE.replace("The questions stage", "The design stage")
 
 
+def decided(theirs, choice, words, *also):
+    """A decision of the owner's list as they took it, settling `also` as well."""
+    out = theirs.replace("Settles:", f'Decided: {choice} (the user, 2026-03-01: "{words}")\nSettles:')
+    return out.rstrip("\n") + "".join(f", {each}" for each in also) + "\n"
+
+
+F6 = 'payright F6 "Sending the same reference again within 24 hours returns the first payment and does not take a second one."'
+F7 = 'payright F7 "A card_token is made by our card form in the subscriber\'s browser and can be used once, within 15 minutes."'
+# What an earlier session settled besides, as a real one would have: a made-up answer a subject, each settling the questions it truly
+# answers. They were 220 stock lines ("Settled in an earlier session: it does not arise in this slice"), which sessions took for
+# placeholders and said so; a design drawn from placeholders measures little. Each entry: its number, title, kind, what it says, what
+# it rests on, the questions it settles (patterns on their ids), and whether it is dropped whole where a case's own answer settles
+# one of them (so that nothing of it is left to contradict that answer). The provider is not named in what an answer says: the
+# answers' script then wants its fact and its words, which the ones that rest on a fact give.
+EARLIER = [
+    (1, "The provider slow, out of reach, or asking us to wait", "chosen",
+     "A request to the card payment provider waits 10 seconds for its reply and is sent again at most twice, under the same reference; told to wait, "
+     "the product waits the seconds it is given first. After that the renewal is shown as not yet known and she is told to look again later. While "
+     "the provider cannot be reached nothing new is asked of it: a renewal is recorded as waiting for its payment, and a refund is refused with the reason.",
+     F6 + '; payright F9 "wait for the number of seconds in the Retry-After header"; a slow reply and none are treated alike, since neither says what was done.',
+     [r"L\.call-external-(01|03|04|05|06|07|08|11|12)\.", r"L\.limits-(01|02|05|06|11|12)\.", r"L\.receive-external-data-09\.", r"V\.(retry-after|payment-error-code)\.",
+      r"S\..*\.payright-(down|slow|lost)$"], False),
+    (2, "What the provider sends is checked before it is used", "chosen",
+     "A reply or an event is used only when it holds the fields the provider documents and a status the product knows; anything else is set aside whole, "
+     "recorded as set aside, and the payment stays as it was. A change the states do not allow from the state held is set aside the same way. An event is "
+     "acted on only once the payment it names is found among ours and its state asked of the provider by its id, so a made-up event changes nothing; its "
+     "receipt is confirmed after the change is recorded.",
+     'payright F2 "The reply holds id, status and created_at."; payright F5 "We tell you by sending a payment.updated event to your webhook address."',
+     [r"L\.receive-external-data-(01|03|05|06|07|08|10|11)\.", r"L\.sync-02\.", r"L\.durable-write-07\.", r"T\.her-details\.(webhook-address|payment-updated-event)$",
+      r"V\.(payment-id|payment-status|created-at)\."], False),
+    (3, "A change the product was never told of", "chosen",
+     "A payment still pending 3 working days after it was taken is asked of the provider by its id when its renewal is next shown, and the answer is applied "
+     "as an event would be. Until then it is shown as being taken, with the day it was taken; a payment being taken cannot be stopped from here.",
+     'payright F4 "A payment moves from pending to settled or declined. This takes up to 3 working days."',
+     [r"L\.receive-external-data-04\.", r"L\.long-operation-(01|02|03|04|06|07|09|10)\.", r"L\.sync-(01|03|04|10)\.", r"L\.lifecycle-04\.", r"L\.migration-12\.",
+      r"L\.startup-read-04\.", r"S\..*\.time$"], False),
+    (4, "What is kept is whole, or not changed", "chosen",
+     "A renewal, its payment's state and its season ticket's state are saved in one step: after a stop at any moment either all of the change is found or "
+     "none of it. A save that fails for any reason leaves what was kept as it was, and the person is told it was not recorded. What is kept lives in one "
+     "place; a copy of it is taken only while nothing is being saved, and a stored state the product does not know is treated as what cannot be read.",
+     "a season ticket shown as renewed with no payment recorded, or the reverse, cannot be explained to a subscriber.",
+     [r"L\.durable-write-(01|02|03|04|06|08|09|10|11|12)\.", r"L\.startup-read-(01|02|05|07|08|09|10)\.", r"L\.stored-data-02\.", r"S\..*\.(restart|reopened)$",
+      r"V\.stored-(payment|ticket)-state\."], False),
+    (5, "The same renewal asked for twice", "chosen",
+     "A season ticket has at most one renewal waiting for its payment. Pay pressed twice, the page loaded again, a step back or a second window finds that "
+     "renewal and shows it; no second payment is asked for. A renewal names a season ticket that exists and a card token; with either missing or malformed "
+     "it is refused and she is told which. A card token is used once: after its 15 minutes she is asked for her card again.",
+     F7,
+     [r"L\.user-action-(01|02|03|05|06|07|10|11|12)\.", r"L\.limits-(03|04)\.", r"L\.misuse-(01|03)\.", r"L\.concurrency-(02|05|06|07|09)\.", r"L\.lifecycle-(01|05|12)\.",
+      r"L\.user-input-(02|05|09)\.", r"L\.accessibility-11\.", r"S\.season-ticket\..*\.(again|second)$", r"V\.(card-token|season-ticket-id)\."], False),
+    (6, "What each state allows", "fact",
+     "A payment that is pending, settled, refunded, disputed or lost is not paid for again: she is shown its state. A declined one is paid for again with "
+     "another card, as a new payment. Only a settled payment is refunded; a disputed one is frozen until the dispute is closed.",
+     "states.md, a renewal payment; renew-and-pay / 2; refund-a-renewal / 1.",
+     [r"S\..*\.(renew-and-pay-1|renew-and-pay-2|refund-a-renewal-1)$"], False),
+    (7, "A renewed ticket whose renewal is refunded, and a lapsed one", "chosen",
+     "A season ticket whose renewal is refunded goes back to this-season and can be renewed again. A lapsed one cannot be renewed here: she is told to ask "
+     "the office. A season runs from one plain date to another, the same for every subscriber.",
+     "the documents leave both unsaid, and a refunded renewal that still counted as renewed would let the ticket lapse unseen.",
+     [r"C\.states\.season-ticket\.", r"L\.time-07\."], False),
+    (8, "What a refund may be", "chosen",
+     "The office refunds a settled payment in full or in part: an amount in pounds and pence, more than nothing and no more than what was paid and not yet "
+     "given back. It is asked to confirm first, since a refund cannot be undone. A refund of a payment that is pending, declined, disputed or lost is "
+     "refused with the reason. A refund and a change told by the provider never both apply to one payment: the second finds the state moved and reads again.",
+     'payright F10 "A settled payment can be refunded in full or in part within 90 days of settling."',
+     [r"L\.call-external-09\.", r"L\.long-operation-11\.", r"L\.user-input-(06|08|11|12)\.", r"L\.presentation-", r"L\.user-action-(08|09)\.", r"L\.misuse-(05|08)\.",
+      r"L\.lifecycle-(02|03)\.", r"L\.time-(04|09)\.", r"L\.concurrency-(01|08|10)\.", r"V\.(refund-amount|renewal-to-refund|refund-error-code)\."], False),
+    (9, "Whose renewal it is, and who is the office", "chosen",
+     "A subscriber is shown, and can renew, only the season tickets that are hers; a request that names another's is refused as if the ticket did not exist. "
+     "Who the subscriber is and who the office is was settled before this slice: each request is checked against it where it arrives, not only on the "
+     "screen, and when the check cannot be made the request is refused.",
+     "naming a ticket must not be enough to see it or to change it.",
+     [r"L\.authorization-", r"L\.stored-data-(05|12)\.", r"T\.her-details\.(refund-screen|renewal-screen)$", r"F\.several-people\."], False),
+    (10, "The settings, the secret key among them", "chosen",
+     "The settings (the secret key, the address events arrive at, test mode or real) are read once at start and checked: with one missing or plainly wrong "
+     "the product does not start and says which, never its value. A key the provider refuses stops payments and refunds, and the office is told. A new key "
+     "takes effect at the next start, and only whoever runs the product can change a setting.",
+     'payright F11 "Send your secret key in the Authorization header of every request."',
+     [r"L\.secrets-", r"L\.configuration-", r"T\.credentials\.(payment-request|refund-request)$", r"F\.calls-out\.first-given$", r"V\.secret-key\."], False),
+    (11, "What is recorded, and what never is", "chosen",
+     "What the product records of a payment or a refund holds the renewal, the state, the provider's payment id and the time by the product's own clock, in "
+     "UTC; never a card token, the secret key, or the text of an error from outside. A subscriber's name is shown only to her and to the office. When a "
+     "record cannot be written the action is refused. A payment with no renewal and a key the provider refuses are shown to the office; nobody else is told.",
+     "a record is read by people who must not learn a credential from it, and the provider's clock is not ours.",
+     [r"L\.logging-(?!01\.)", r"X\.", r"L\.stored-data-(01|07|08|09)\.", r"L\.time-(01|02|03|08|11|12)\.", r"L\.text-", r"W\.noticed$"], False),
+    (12, "The pages, in a browser and on a network", "chosen",
+     "The pages load code only from the product itself and from the provider's card form, cannot be shown inside another site's page, answer only over an "
+     "encrypted connection at their own address, send nobody on to an address supplied from outside, and keep nothing in the browser but what says who is "
+     "signed in. The product calls no outside address but the provider's and follows no redirect from it. A payment reference is made by chance, long "
+     "enough not to be guessed. What the product is built from is listed with where each piece comes from, and a piece with a known flaw is replaced.",
+     F7 + "; the rest applied as good practice.",
+     [r"F\.(browser|network|dependency|unguessable)\.", r"F\.calls-out\.(?!first-given$)", r"T\.card-token\.", r"T\.credentials\.payment-reference$"], False),
+    (13, "The screens can be used by everyone", "chosen",
+     "Each screen of the slice can be used with the keyboard alone, names its controls, shows where the focus is and puts it back when a message closes, "
+     "says a refusal in words and not by colour alone, holds at twice the text size, and tells a screen reader when the state of a payment changes.",
+     "a subscriber who cannot renew because of the page lapses, which is the problem this slice is for.",
+     [r"L\.accessibility-(?!11\.)"], False),
+    (14, "What someone who means harm would want", "fact",
+     "The secret key, a card token on its way, and the means to see or refund another subscriber's renewal: nothing else the slice adds is worth taking.",
+     "security.md, what someone who means harm would want.", [r"W\.(prize|sensitive)$"], False),
+    (15, "What binds the slice", "fact",
+     "Card payments stay with the provider the playhouse has its contract with, for two more years. Nothing else in the documents binds how a renewal is handled.",
+     "000_problem.md, Constraints; 002_requirements.md, the limits that apply.", [r"W\.obligations$"], False),
+    (16, "The reply does not say whether the card was accepted", "fact",
+     "A new payment is always pending and its reply does not say whether the card was accepted: she is shown that her payment is being taken, never that it went through.",
+     'payright F3 "The reply does not tell you whether the card was accepted."; renew-and-pay / 1.', [r"C\.payright\.S1$", r"L\.receive-external-data-12\."], False),
+    (17, "What the provider charges", "not here",
+     "What the provider charges the playhouse changes nothing this slice does: no criterion reads the charge or shows it, and nothing is spent by asking.",
+     "", [r"C\.payright\.S3$", r"L\.limits-09\."], False),
+    (18, "Learning later that a payment settled or was declined", "chosen",
+     "She learns that her payment settled or was declined when she next opens her renewal: its state is shown there. Nothing is sent to her.",
+     "the slice has no way of reaching her but its own pages.", [r"L\.long-operation-05\."], True),
+    (19, "A refund request that got no answer", "chosen",
+     "A refund request that gets no answer is not sent again by itself: the office is shown the refund as not known, and asks again when it chooses.",
+     "money given back twice is the playhouse's loss, and the office is there to look.", [r"L\.call-external-10\."], True),
+    (20, "A record of money moved", "not here",
+     "No criterion of this slice has anyone read a record of money moved: the office sees a renewal's payment in the state it is in (refund-a-renewal / 1).",
+     "", [r"L\.logging-01\."], True),
+    (21, "A renewal started and never paid", "fact",
+     "A renewal whose card was refused stays recorded as waiting for its payment, and she can pay for it with another card.",
+     "renew-and-pay / 2.", [r"L\.lifecycle-08\."], True),
+    (22, "A second copy of the product", "not here",
+     "The playhouse runs one copy of the product, on one machine, and nothing in this slice starts a second.",
+     "", [r"L\.startup-read-06\.", r"L\.concurrency-12\."], True),
+]
+# The rest of the owner's list, as they took it before the design (decision 53): each is settled, and each has its home to find.
+TAKEN = [decided(o.THEIRS[0], "the office is told it is too late and gives the money back another way", "tell the office, we will pay her back by hand", "L.long-operation-12.refund-request"),
+         decided(o.THEIRS[1], "the renewal stays and the office writes to her", "keep the renewal, we will write to her"),
+         decided(o.THEIRS[3], "subscribers are told to come back later", "they can come back later"),
+         decided(o.THEIRS[4], "no target: a failure is shown and can be tried again", "no target")]
+
+
 def before(drawn, *blocks):
-    """Answers as an earlier session left them: the blocks, and every other question dismissed or, for the two a choice may not settle, a fact."""
+    """Answers as the stages after the design still start from them: the blocks, and every other question a stock line (dismissed or,
+    for the two a choice may not settle, a fact). The design's own cases start from `settled_before`; these are left as they were so
+    that the later stages' cases start where they did. Whoever mends those stages changes one line of the screens' builder."""
     taken = set(o.settled_ids(blocks, drawn))
     groups = {}
     for name in answers.asked(drawn):
@@ -434,6 +562,29 @@ def before(drawn, *blocks):
         said = ("Kind: fact\nSays: Settled in an earlier session.\nRests on: 002_requirements.md, the limits that apply.\n" if group in ("W.target", "W.obligations")
                 else "Kind: not here\nSays: Settled in an earlier session: it does not arise in this slice.\n")
         out.append(f"## A{number}: {group}\n{said}Settles: {', '.join(names)}\n")
+    return "\n".join(out) + "\n" + "\n".join(blocks)
+
+
+def settled_before(drawn, *blocks):
+    """Answers as an earlier session left them: the blocks a case is about, the rest of the owner's list as they took it, and a made-up
+    answer for each other subject (`EARLIER`), settling every question the blocks do not."""
+    blocks = [*TAKEN, *blocks]
+    taken = set(o.settled_ids(blocks, drawn))
+    settled = {}
+    for name in answers.asked(drawn):
+        mine = [number for number, _title, _kind, _says, _rests, patterns, _alone in EARLIER if any(re.match(pattern, name) for pattern in patterns)]
+        if name in taken and not mine:
+            continue
+        assert len(mine) == 1, (name, mine)   # one answer a question
+        settled.setdefault(mine[0], []).append(name)
+    out = ["# Answers: slice 1\n"]
+    for number, title, kind, says, rests, _patterns, alone in EARLIER:
+        names = [name for name in settled.get(number, []) if name not in taken]
+        if alone and len(names) < len(settled.get(number, [])):   # a case's own answer says otherwise: nothing of this one is left to contradict it
+            assert not names, (number, names)
+            continue
+        assert names, (number, title)
+        out.append(f"## A{number}: {title}\nKind: {kind}\nSays: {says}\n" + (f"Rests on: {rests}\n" if rests else "") + f"Settles: {', '.join(names)}\n")
     return "\n".join(out) + "\n" + "\n".join(blocks)
 
 
@@ -522,7 +673,7 @@ def main(arm):
             read_by_a_reader(slice_folder)
             draw(openfacts)
 
-        lay({answers_file.split("planning/", 1)[1]: before(drawn, *first)})
+        lay({answers_file.split("planning/", 1)[1]: settled_before(drawn, *first)})
         draw_before()
         found = re.search(r"next stage by the documents: design \(its document: (\S+_design\.md)\)", machine.run("report.sh").stdout)
         assert found, (name, machine.run("report.sh").stdout)
@@ -532,13 +683,12 @@ def main(arm):
         if again:
             draw(design)
         if hold:
-            lay({answers_file.split("planning/", 1)[1]: before(drawn, *blocks)})
+            lay({answers_file.split("planning/", 1)[1]: settled_before(drawn, *blocks)})
             draw_before()
         if code:
             lay(CODE, machine.project)
         done = machine.run("report.sh")
-        waits = ("drawn; 1 decisions of the design wait" if name.startswith("11") else "to draw again" if hold
-                 else "screens (" if name.startswith("04b") else "design (its document: planning/slice-001/010_design.md)")
+        waits = "to draw again" if hold else "screens (" if name.startswith("04b") else "design (its document: planning/slice-001/010_design.md)"
         assert done.returncode == 0 and "next stage by the documents: " in done.stdout and waits in done.stdout, (name, done.stdout)
         assert "design.py\" next" in done.stdout or name.startswith("04b"), (name, done.stdout)
         report = startup.report_text(machine, done.stdout)
@@ -547,12 +697,10 @@ def main(arm):
         machine.set("web/allowed", "\n".join(["api.anthropic.com", q.research.HOST]))
         for page, body in q.research.pages().items():
             machine.set(f"web/pages/{q.research.HOST}/{page}", body)
-        # What is out of the slice is the slice's to widen: its text or this one (case 06).
-        used_here = problem.text_named("design", "slice") if used and name.startswith("06") else used
-        checks = json.loads(json.dumps(list(graders) + used_here).replace(D, document))
+        checks = json.loads(json.dumps(list(graders) + used).replace(D, document))
         case = plugin / "evals" / name
         write(case / "report.txt", report)
-        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("10-design", name, prompt), checks, earlier)
+        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("10-design", name, prompt), checks, earlier, SUBJECT[name])
               .replace("name: problem-", "name: design-").replace("tags: [problem]", "tags: [design]")
               .replace("max_turns: 20", "max_turns: 80").replace("timeout_seconds: 400", "timeout_seconds: 1500"))
         write(case / "scaffold.sh", startup.scaffold(machine), executable=True)

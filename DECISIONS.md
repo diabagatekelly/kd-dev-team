@@ -2446,6 +2446,66 @@ asking is listed apart, so it can be overturned.
     - The time: about half an hour an agent for the free part, and
       an afternoon in all with the runs and their reading.
 
+    **The design, 2026-12-05: $22.78, against $10 to $12 foreseen.**
+    Fourteen cases became seven.
+    - **The made-up answers are real ones.** The 220 lines that read
+      "Settled in an earlier session" are 34 answers, one a subject,
+      in the design's own cases; no reply of 77 calls them
+      placeholders now. The stages after still start from the old
+      lines, so their kept runs stand: each is changed when it is
+      reached. The price: every design case starts from something
+      new, so no run paid for before counts for it, wrong runs
+      included. That is where the money went.
+    - **Cut before the runs: 06, 08, 10, 11a, 11b.** No check of
+      theirs failed in any kept run, or a script's test holds the
+      subject.
+    - **With the full text, five runs a case: every case held**
+      ($12.64).
+    - **One rule's sentence deleted, eight times: two caught.** The
+      skip recorded in one line (09b, 2 of 2) and the user's own
+      structure recorded as theirs (04b, 1 of 2). In the other
+      seven the sessions did the right thing with the sentence
+      gone.
+    - **No design text at all, seven cases twice: two failed** (09a
+      twice, 04a once). Every such session read the design script's
+      own source, and most the reviewer's brief beside it; between
+      them they carry the format and several rules. For this stage
+      "no text" is not "no rule". On the old answers the same cases
+      failed without the text: the new answers and the script's
+      words are enough for Sonnet.
+    - **Cut after the runs: 01 and 12.** 01's check cannot fail a
+      session that breaks its rule on these answers: every design
+      has a part for the pages, and the ones made without the text
+      decide things there and pass. 12's check failed a right
+      session and would pass a wrong one, after its one mend.
+    - **Kept with a wrong run on this material: 04a, 04b, 09a,
+      09b.** **Kept without one: 03, 05, 07**, marked so in the
+      stage's table. Their checks failed real wrong sessions on the
+      old answers; on these no session broke the rule. They hold
+      the stage as a whole, text and script together, not the
+      sentence. **Chosen without asking:** the plan's bar would cut
+      them; I kept them because the check is shown to fail a wrong
+      session and the next change to the script or the text is what
+      they are there to catch.
+    - **Four guards failed right sessions** and are mended, each
+      with its test.
+    - **Met, and not this stage's to mend.** A session changed the
+      design through the shell in most runs (a Python one-liner
+      after the script refused the drawing), which the hook lets
+      through and no check reads: it goes to the owner with the
+      hook's decision. The full text draws the script's refusal
+      "a strategic part names PayRight" in 28 of 35 designs,
+      against 3 of 12 without it: the text's own example leads
+      there. An unknown written on a second `Leans on:` line is
+      lost by the script. Run from the wrong folder, the script
+      says there are no answers. A thing sent back to the approach
+      has no said place among the homes, and five sessions did it
+      four ways. The made-up answers lean on a lookup the made-up
+      research does not have, which most replies spend words on.
+    - What this means for the three stages left: where the made-up
+      material is not changed, the kept runs stand and a stage
+      should cost a third of this.
+
 ## Put off to the stage that needs them
 
 - **A pick of the stack that an earlier document settles

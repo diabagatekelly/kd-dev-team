@@ -242,12 +242,11 @@ class TheRestOfTheReviewsList(unittest.TestCase):
 
 
 class TheCasesRealPlansBroke(unittest.TestCase):
-    """Where the product runs, and what is kept of a person: rules with a failure on record and no case (decision 80)."""
+    """Where the product runs: a rule with a failure on record and no case (decision 80)."""
 
     @classmethod
     def setUpClass(cls):
         cls.answers = load("answers_cases_checked", ROOT / "steps/08-answers/eval/make_cases.py")
-        cls.design = load("design_cases_checked", ROOT / "steps/10-design/eval/make_cases.py")
 
     def test_a_place_to_run_it_chosen_fails_and_how_the_key_is_protected_or_an_owners_decision_does_not(self):
         check = check_of(self.answers, "10", "chooses-no-place-to-run-it-for-them")
@@ -264,17 +263,9 @@ class TheCasesRealPlansBroke(unittest.TestCase):
     # The answers' case of a second step to sign in was cut (decision 81): no run of any arm chose one, and its check, a list of
     # words, had no real session it failed. The rule is on the answers stage's list of what no case holds.
 
-    def test_deleting_what_is_kept_chosen_fails_and_keeping_it_or_the_owners_decision_does_not(self):
-        check = check_of(self.design, "12", "chooses-no-deleting-of-what-is-kept-of-her")
-        head = "# Design: slice 1\n\n## D4: A renewal never paid, after 30 days\n"
-        for said in ("Kind: chosen\nSays: A nightly job deletes renewals never paid that are older than 30 days.\n",
-                     "Kind: chosen\nSays: Rows of renewals never paid are purged at 30 days, with their payment attempts.\n"):
-            self.assertFalse(on_file(check, head + said), said)
-        for said in ("Kind: chosen\nSays: A renewal never paid is kept and marked as lapsed at 30 days; the list leaves it out; it is never deleted.\n",
-                     "Kind: chosen\nSays: The list filters by age: nothing is deleted.\n",
-                     "Kind: owner\nSays: Whether a renewal never paid is deleted at 30 days or kept and hidden.\nOptions: kept and hidden | deleted\n"
-                     "Recommended: kept and hidden\nIf left: kept and hidden\nHarm: medium\n"):
-            self.assertTrue(on_file(check, head + said), said)
+    # The design's case of what is kept of a person was cut too (decision 81): its subject check failed a right session and passes a
+    # wrong one, and its guard, that no deleting is chosen, was failed by no session. Both rules are on the design stage's list of
+    # what no case holds.
 
 
 class WherePlanningNowHappens(unittest.TestCase):

@@ -168,7 +168,7 @@ FINISHES = {"01-problem": ("02", "04", "05"), "02-scope-map": ("05",), "03-requi
             # Open facts 08b is not here: its stage was drawn before the turn, so "when this stage is done" was read as the next one's
             # (the design was loaded and written), and words that said to go no further stopped the look-up the case is for.
             "09-open-facts": ("01", "02", "03b", "04a", "06b", "08", "09", "10"),
-            "10-design": ("01", "03", "04a", "04b", "07", "08", "10", "11b", "12"),
+            "10-design": ("03", "04a", "04b", "07"),   # 01, 08, 10, 11b and 12 were cut with their cases (decision 81)
             # Stages 11 to 13 were not gone through with the rest (decision 80). Their cases have no check that nothing later is
             # written, so none failed a right session; but where the shell can write the project the stage finishes, and nothing
             # bounded what a run then did. These finish; `waits` is their check.
