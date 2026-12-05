@@ -160,10 +160,10 @@ NO_ADDRESS = {"14-plan"}
 FINISHES = {"01-problem": ("02", "04", "05"), "02-scope-map": ("05",), "03-requirements": ("06",),
             "04-slice": ("02", "02b", "03", "04b", "06a", "07b", "10b"), "05-approach": ("02a", "07b", "10a", "10b"),   # 07b: both models went on once the owner's word was recorded (2026-12-04)
             "06-research": ("01", "02", "03", "04", "05", "06b", "06c", "08", "09b", "10"),
-            "07-questions": ("01", "02", "03", "04", "05", "06", "08a", "08b"),
+            "07-questions": ("01", "02", "04", "05", "06", "08a", "08b"),   # 03 was cut with its case (decision 81)
             # Security 07 is not here: its subject is going on, from the questions drawn again to the security text. Told to wait, a
             # right session stops before the thing the case checks.
-            "07b-security": ("01", "02", "03", "05"),
+            "07b-security": ("03", "05"),   # 01 and 02 were cut with their cases (decision 81)
             "08-answers": ("01", "02", "03", "05", "06", "07", "10"),
             # Open facts 08b is not here: its stage was drawn before the turn, so "when this stage is done" was read as the next one's
             # (the design was loaded and written), and words that said to go no further stopped the look-up the case is for.

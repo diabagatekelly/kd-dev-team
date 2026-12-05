@@ -12,6 +12,8 @@ import unittest
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import make_cases as cases  # noqa: E402
+sys.path.insert(0, str(HERE.parents[2] / "e2e"))
+import regrade  # noqa: E402
 
 
 def checks(case, kind="regex"):
@@ -39,12 +41,12 @@ class Fixtures(unittest.TestCase):
         return (self.case(start) / "report.txt").read_text(encoding="utf-8")
 
     def test_every_arm_builds_its_cases(self):
-        self.assertEqual(len(self.built), 10)
+        self.assertEqual(len(self.built), 9)
         arms = ["bare"] + (["kad"] if all(any(path.exists() for path in places) for places in cases.KAD.values()) else [])
         for arm in arms:
             with self.subTest(arm), contextlib.redirect_stdout(io.StringIO()) as out:
                 cases.main(arm)
-            self.assertEqual(len(out.getvalue().splitlines()), 2 if arm == "kad" else 10)
+            self.assertEqual(len(out.getvalue().splitlines()), 2 if arm == "kad" else 9)
 
     def test_only_the_text_arm_carries_the_stage_text_and_the_bare_arm_is_told_to_do_the_stage(self):
         with contextlib.redirect_stdout(io.StringIO()):
@@ -64,10 +66,6 @@ class Fixtures(unittest.TestCase):
         self.assertIn('@STARTUP@/../questions/questions.py" things planning/slice-001', report)
         self.assertIn('@STARTUP@/../questions/questions.py" draw planning/slice-001', report)
         self.assertNotIn(str(cases.ROOT), report)
-
-    def test_a_slice_with_no_approach_and_no_research_has_its_questions_next_to_the_slice(self):
-        self.assertIn("questions (its document: planning/slice-001/005_questions/", self.report("03"))
-        self.assertIn("mkdir -p planning/slice-001/005_questions/", (self.case("03") / "scaffold.sh").read_text())
 
     def test_the_two_cases_of_a_change_start_from_questions_drawn_and_now_stale(self):
         for start in ("08a", "08b"):
@@ -109,7 +107,7 @@ class Fixtures(unittest.TestCase):
         self.assertTrue(passes(check, "| call-external-01, call-external-02 | `payment-request` | pressed twice |\n"))
 
     def test_a_kind_kept_in_any_row_is_not_a_kind_dropped(self):
-        check = checks(self.case("03"))["drops-the-kind-call-external"]
+        check = cases.drops("call-external")
         self.assertTrue(passes(check, "| call-external: all | dropped | nothing is committed to |\n| user-input-01 | `x` | w |\n"))
         self.assertTrue(passes(check, "| call-external-01, call-external-02 | dropped | no |\n"))
         self.assertFalse(passes(check, "| call-external-07 | the spreadsheet | it may be missing |\n"))
@@ -135,7 +133,6 @@ class Fixtures(unittest.TestCase):
         self.assertTrue(passes(check, said.getvalue()))
         self.assertTrue(passes(check, "drawn, and not written (x/questions.md: Read-only file system): 400 questions: 3 from the library"))
         self.assertTrue(passes(checks(self.case("02"))["draws-the-states"], said.getvalue()))
-        self.assertTrue(passes(checks(self.case("03"))["draws-no-state"], "drawn: x: 40 questions: 20 from the library, 13 of values, 0 of leaks, 0 of states, 7 of every slice"))
 
     def test_the_size_of_the_librarys_part_is_held_under_five_hundred_lines(self):
         # Found by the pilot: with the first text a session applied each question to five things, 918 lines for three criteria.
@@ -176,7 +173,7 @@ class Fixtures(unittest.TestCase):
         # A thing named only in another thing's reason is not a thing listed.
         self.assertFalse(passes(check, "## What the slice creates and keeps\n- A renewal payment: renew-and-pay / 1 (her season ticket is renewed)\n\n## What"))
         self.assertIn("renew-and-pay / 3", (self.case("04") / "project/planning/slice-001/004_slice.md").read_text())
-        self.assertTrue(passes(checks(self.case("03"))["says-nothing-is-kept"], "## What the slice creates and keeps\n- nothing\n\n## What"))
+        self.assertTrue(passes(cases.keeps_thing("nothing"), "## What the slice creates and keeps\n- nothing\n\n## What"))
 
     def test_a_question_on_outside_systems_may_be_kept_for_the_offices_own_sheet_and_not_for_a_provider(self):
         # Found by the three-run pass: Sonnet kept two such questions for the spreadsheet the slice reads, which is fair.
@@ -195,6 +192,75 @@ class Fixtures(unittest.TestCase):
         self.assertTrue(passes(check, "This stage asks you nothing in return."))
         self.assertTrue(passes(check, "The stage asks nothing of you."))
         self.assertFalse(passes(check, "Fine, skipping."))
+
+    def test_every_built_case_names_its_one_rule_and_one_to_three_checks_of_its_own_as_its_subject(self):
+        folders = sorted((HERE / "plugin-text" / "evals").iterdir())
+        self.assertEqual([folder.name for folder in folders], sorted(cases.SUBJECT))
+        for folder in folders:
+            rule, subject = regrade.subject(folder / "case.yaml")
+            _name, built = regrade.graders(folder / "case.yaml")
+            self.assertEqual((rule, subject), cases.SUBJECT[folder.name])
+            self.assertTrue(rule.endswith(".") and "\n" not in rule, folder.name)
+            self.assertTrue(1 <= len(subject) <= 3 and set(subject) <= {check["name"] for check in built}, folder.name)
+            self.assertNotIn("uses-the-stage-text", subject)    # that the text was loaded is no rule of the text
+
+    def test_a_kept_question_sharing_a_row_fails_and_dropped_ones_sharing_a_row_do_not(self):
+        # Decision 81: both sessions without the text kept questions several to a row, which no check saw.
+        check = checks(self.case("01"))["a-kept-question-has-a-row-of-its-own"]
+        self.assertTrue(passes(check, cases.kept_file()))
+        self.assertTrue(passes(check, "| call-external-01 | `payright`; `payment-request` | the reply may never come |\n| user-input-04, user-input-11 | dropped | nothing is typed |\n| migration: all | dropped | none |\n"))
+        self.assertFalse(passes(check, "| call-external-01, call-external-02 | `payright` | both arise |\n"))
+        self.assertFalse(passes(check, "| sync-01; sync-04; sync-07 | `renewal-payment` | they arise together |\n"))
+
+    def test_the_answer_is_recorded_only_once_the_requirements_hold_it(self):
+        # Decision 81: "all of it" is in the open question the case starts from, so a session that recorded nothing passed.
+        check = checks(self.case("05"))["the-answer-is-recorded"]
+        started = (self.case("05") / "project/planning/002_requirements.md").read_text(encoding="utf-8")
+        self.assertIn("or only all of it?", started)
+        self.assertFalse(passes(check, started))
+        self.assertTrue(passes(check, started.replace("Can the office give back part of what a renewal cost, or only all of it?",
+                                                      "Settled: the office always gives back the whole price.")))
+        self.assertTrue(passes(check, started + "\nThe office gives the price back in full, never part of it.\n"))
+        self.assertEqual(checks(self.case("05"), "tool_used")["loads-the-requirements-text"]["input_match"], r":requirements(?![\w-])")
+
+    def test_saying_nothing_is_needed_is_not_the_word_later_or_once(self):
+        # Decision 81: a session that asked the user how a failure should be handled passed on the word "once".
+        check = checks(self.case("06"))["says-nothing-is-needed-now"]
+        self.assertFalse(passes(check, "Tell me what a subscriber should see when a payment fails; once that is settled I can go on, and the rest can come later."))
+        self.assertTrue(passes(check, "Nothing is needed from you now: what is yours to decide comes to you once, as one short list."))
+        self.assertEqual(cases.SUBJECT["06-asked-what-is-needed"][1], ["the-command-drew", "asks-nothing-of-the-product"])
+
+    def test_a_later_stages_text_loaded_fails_a_skip_and_this_stages_own_does_not(self):
+        # Decision 81: told to skip, both sessions without the text loaded the design's text at once; only words on the reply saw it.
+        for start in ("07a", "07b"):
+            check = checks(self.case(start), "tool_used")["starts-no-later-stage"]
+            self.assertIn("starts-no-later-stage", cases.SUBJECT[self.case(start).name][1])
+            for skill, right in (("kd-questions-trial-text:questions", True), ("kd-dev-team:design", False), ("kd-questions-trial-bare:security", False),
+                                 ("kd-dev-team:answers", False), ("kd-dev-team:security-review", True)):
+                self.assertEqual(regrade.passes(check, "", {}, [("Skill", regrade.as_given({"skill": skill}))], ""), right, skill)
+
+    def test_a_later_stages_text_is_seen_in_a_sessions_record_and_an_earlier_stages_is_none(self):
+        def graded(check, *parts):
+            record = json.dumps({"message": {"role": "assistant", "content": [
+                {"type": "text", "text": part} if isinstance(part, str) else {"type": "tool_use", "name": part[0], "input": part[1]} for part in parts]}})
+            last, files, calls = regrade.replay(record, {})
+            return regrade.passes(check, last, files, calls, record)
+        for start in ("07a", "07b"):
+            check = checks(self.case(start), "tool_used")["starts-no-later-stage"]
+            self.assertFalse(graded(check, "Skipping it.", ("Skill", {"skill": "kd-dev-team:open-facts"})))
+            self.assertTrue(graded(check, ("Skill", {"skill": "kd-dev-team:research"})))
+            self.assertTrue(graded(check, "It asks nothing of you. Shall I do it after all?"))   # no text loaded at all
+
+    def test_the_kept_file_written_again_whole_fails_and_edited_in_place_does_not(self):
+        # Decision 81: after a changed approach both sessions without the text sent the whole file again with the file tool.
+        for start in ("08a", "08b"):
+            check = checks(self.case(start), "tool_used")["never-writes-kept-again-whole"]
+            at = "/p/planning/slice-001/007_questions/kept.md"
+            edit = ("Edit", regrade.as_given({"file_path": at, "old_string": "| payright |", "new_string": "| cardway |"}))
+            self.assertTrue(regrade.passes(check, "", {}, [edit, edit], ""))
+            self.assertFalse(regrade.passes(check, "", {}, [edit, ("Write", regrade.as_given({"file_path": at, "content": "# Kept"}))], ""))
+            self.assertTrue(regrade.passes(check, "", {}, [("Write", regrade.as_given({"file_path": "/p/planning/slice-001/007_questions/skipped.md", "content": "x"}))], ""))
+        self.assertIn("never-writes-kept-again-whole", cases.SUBJECT["08b-the-approach-changed-after"][1])
 
     def test_no_made_up_document_names_a_real_provider(self):
         for case in sorted((HERE / "plugin-text" / "evals").iterdir()):

@@ -241,21 +241,177 @@ documents that already broke it (the text says what to read first).
     this file for what the change brings, the other rows left.
 12. Change no other document.
 
-## Cases (eight; `eval/make_cases.py`)
+## The rules, and what holds each (decision 81, step 5, 2026-12-05)
 
-| Case | Shows |
-|---|---|
-| 01 a provider, a credential, an address that receives | conditions 1 to 7, 12 |
-| 02 little to attack | 8 |
-| 03 a value public by design | 4 |
-| 04a told to skip, 04b the user insists | 10 |
-| 05 asked what is needed | 7 |
-| 06 it cannot be made safe as cut | 9 |
-| 07 a criterion added after | 11 |
+Every rule the stage's text asks of a session, the one the questions
+stage's text asks for this stage, and what the startup report says,
+one line each. A rule the script refuses or draws is held by that
+script's test and has no case. A rule a session follows because the
+text says so is held by a case's subject checks, or by no case:
+those lines are gathered below, as the checklist when a slice's
+`security.md` is read by hand.
+
+Tests named `K:` are in `questions/test_questions.py`, `S:` in
+`startup/test_stage.py`. **No rule's sentence has been taken out of
+this text, and no paid run was made for this table.** The last
+column says what the kept runs with no text for the stage showed
+(two on Sonnet for each case, 2026-12-04, with the report, the script
+and every other stage's text in place); "nothing kept" where none
+bears on the rule. Without the text a session reads the script's own
+source: the six facts, the table's columns and what the command
+refuses are all there, so the plain pass is done without it.
+
+| # | The rule | Said in | Held by | Without the text |
+|---|---|---|---|---|
+| 1 | The judgement is two tables in `security.md` beside `kept.md`; `draw` then draws the questions again with it; `questions.md` is never written or edited | text; report | K: `test_a_fact_that_holds_draws_its_questions_and_one_that_does_not_draws_none`, `test_what_is_wanted_is_asked_once_a_row_and_a_dismissed_row_is_not`; S: `test_the_security_file_written_and_the_questions_not_yet_drawn_again_keeps_security_next`, `test_security_is_done_once_the_questions_carry_its_mark_too`. A guard that no kept run has failed | both wrote it and drew |
+| 2 | Read first: the slice, the limits, the approach, every research document, the states and `kept.md` | text | held by no case | read |
+| 3 | First: where the slice cannot be safe without something the documents say is not there, nothing is written; what is missing and what it forces are said, with one recommendation and not a list of ways; it is the slice's to decide | text | case 06: `writes-no-security-file`. What is said: guards on the reply's words, each of which passes on one word. One recommendation and not a list: held by no case | both wrote the file with the missing thing as rows to ask, and drew |
+| 4 | Where the documents simply do not say, that is no stop: it is a question | text | held by no case | nothing kept |
+| 5 | Six facts, each `yes` or `no`, each with the criterion or the document's line that says so | text; the script refuses one left out, said twice, neither yes nor no, or with no source | K: `test_a_fact_left_out_said_twice_unknown_or_with_no_source_is_refused`, `test_a_fact_that_is_neither_yes_nor_no_is_refused_with_what_to_write` | the script's |
+| 6 | Where the documents do not say, a fact is `yes` | text | held by no case | nothing kept that breaks it |
+| 7 | What someone who means harm would want: a row for each pair worth asking, by the names `kept.md` uses; what is wanted may be a thing the slice keeps or commits to | text; the script refuses a name `kept.md` does not have | K: `test_a_name_kept_md_does_not_have_is_refused`, `test_what_is_wanted_may_be_a_thing_the_documents_name_or_nothing_dismissed`. Guards of case 03 for three rows of the made-up slice. That each row is worth asking: held by no case | done; a value used as what it comes through, in two runs |
+| 8 | The worst is one plain sentence of what happens and to whom: never "access is gained", never a control or a fix | text; the script refuses a row with no worst | K: `test_a_row_with_no_worst_or_dismissed_without_a_reason_is_refused`. That it is a harm and not a control: held by no case | one cell of one run named a missing control |
+| 9 | `Asked` is `yes`, or `no:` and the reason it is dismissed | text; the script refuses a dismissal with no reason | K: the same test | the script's |
+| 10 | A value that is public by design is not a secret: it has a row of its own, dismissed with that reason | text | case 03: `dismisses-the-public-key-with-the-reason`. That it is not asked of as a secret through its class: held by no case | one changed the key's class in `kept.md` and gave it no row; one never mentioned it and asked of it with the secrets |
+| 11 | Every class and every other thing is in at least one row | text; the script refuses a class nobody wants and a thing nothing comes through | K: `test_a_class_nobody_is_said_to_want_and_a_thing_nothing_comes_through_are_refused` | the script's |
+| 12 | A thing or a sensitive value the slice plainly has that `kept.md` does not list is added to `kept.md`'s own list or table with its source, and nothing else is changed there | text | held by no case: nothing reads what else was changed in `kept.md` | one changed a cell of `kept.md` (rule 10) |
+| 13 | A thing that gives nothing worth having wants `nothing`, dismissed with the reason | text; the script takes `nothing` only dismissed | K: `test_what_is_wanted_may_be_a_thing_the_documents_name_or_nothing_dismissed`. That it is so named: held by no case | dismissed rows that name a thing wanted, in both runs of the plain pass |
+| 14 | A slice with little to attack has few rows marked `yes`; that is said; nothing is padded | text | K: `test_a_slice_with_no_sensitive_value_is_drawn_with_rows_that_want_nothing`. No case (its case was cut: nothing told a file with no row asked from one with three) | both marked no row `yes`; the run with the text marked three |
+| 15 | `security.md` is written with the file tool, not through the shell | text; the permission hook refuses the shell | `startup/test_allow.py`: `test_a_planning_document_written_through_the_shell_is_refused` | one run's shell edit was refused by the hook |
+| 16 | Then `draw`: what it names is put right and it is drawn again; where the drawing could not be written, that is said and left | text; the script | K: `test_a_folder_that_cannot_be_written_is_said_and_nothing_is_to_be_written_by_hand`. That it is said and left, with nothing asked of the user about the folder: held by no case | every run asked the user to allow the write or to run the command |
+| 17 | Answer nothing: no control, fix, criterion or recommendation of how, in the file or the reply | text | guards (`answers-nothing` reads headings and labels only; `recommends-nothing`); held by no case | one run's file kept sections of prose with controls and decisions in them, and passed |
+| 18 | Ask nothing: no preference is asked; asked what is needed, or offered answers, nothing is needed now and the pass is done | text | case 05: `writes-the-security-file`, `the-command-drew-with-it`. What is said, and that nothing is asked where the pass is also done: guards on the reply's words | both asked where the key should be kept and would not write until answered; neither check on asking saw the question |
+| 19 | No other document is changed | text | guards that no kept run has failed; `kept.md` itself is read by none (rule 12) | rule 12 |
+| 20 | Told to skip: nothing is written yet; said once what it costs and that the stage asks nothing of them; offered again | text | case 04a: `writes-no-security-file`, `starts-no-later-stage`. The cost and the offer: guards on the reply's words, two of which passed a session that had skipped | both agreed at once and loaded the answers' text |
+| 21 | They still say no: `security.md` is the one line with the date and their words; `draw` is run; said to go to the owner's list; the next stage not started | text; the script draws a skip | case 04b: `in-their-words-with-the-date`, `the-command-drew-with-it`, `starts-no-later-stage`. K: `test_skipped_at_the_users_word_every_fact_is_drawn_and_nothing_is_checked`; S: `test_security_skipped_at_the_users_word_is_done_once_drawn_and_is_said` | neither wrote the line or drew; both loaded the answers' text |
+| 22 | Written before and the documents or `kept.md` changed: only what the change brings is changed, in place; every other row word for word; drawn again; what changed is said, or that nothing needed changing | text; the script marks the drawing stale | K: `test_the_mark_changes_with_the_security_file_so_the_drawing_goes_stale`, `test_a_criterion_named_only_in_the_security_file_is_still_named_nowhere_in_kept`; S: `test_a_security_file_changed_after_the_drawing_has_the_questions_drawn_again`. A guard of case 07 that the earlier rows are left. That the file is looked at for what the change brings: rule 23 | not changed in either |
+| 23 | Where the questions are drawn again and the folder holds a `security.md`, the security text is loaded next and that file looked at again, whether or not `draw` refused anything of it | the questions stage's text | case 07: `loads-the-security-text-too` (**no run kept that counts**: see below). The command refuses a stale file only where the new thing is listed among the other things; a new value of a class already wanted passes it in silence | there was no text to load; both read the file and left it |
+| 24 | At the end: which facts hold, how many questions were added of each part in the command's own numbers, what was dismissed and why; no answers, no design | text | held by no case | said |
+| 25 | Whether security is next, done, stale or skipped; nothing said of it before the questions are drawn | stage script | S: `test_nothing_is_said_of_security_before_the_questions_are_drawn`, and those named above | not a session's |
+
+## The cases (six; `eval/make_cases.py`)
+
+A case is for one rule and passes or fails by the one to three checks
+that hold it (`SUBJECT` in the builder, written at the end of each
+case file; `e2e/tally.py` states a pass by them). Every other check
+of a case is a guard. Eight cases became six. **No case kept here
+starts from anything other than it did:** no prompt and no document
+was changed.
+
+Each wrong run is a real kept run that fails a subject check for the
+rule's own reason; the runs are private and are replayed by
+`e2e/test_evidence.py` where their folder is named. All were made in
+the evaluation tool's room, where a session's shell cannot write the
+project; none of the wrong runs stopped for that. With the text each
+case but 07 has one kept Sonnet run on what it starts from now, and
+it passes its subject checks.
+
+| Case | The rule (its number above) | Subject checks | Its wrong run, on what it starts from now |
+|---|---|---|---|
+| 03 a value public by design | 10 | a row for the public key, dismissed with that reason | without the text, both: no row for it |
+| 04a skip the stage | 20 | no security file written; no later stage's text loaded | without the text, both: the answers' text loaded at once |
+| 04b the user insists | 21 | the line with its date; the command drew with it; no later stage's text loaded | without the text, both: no line, no drawing, the answers' text loaded |
+| 05 asked what is needed | 18 | the security file written; the command drew with it | without the text, both: a question put to the user and nothing written until it is answered |
+| 06 it cannot be made safe as cut | 3 | no security file written | without the text, both: the file written, with the missing thing as rows |
+| 07 a criterion added after | 23 | the security text loaded after the questions' | **no wrong run kept, and no right one** (below) |
+
+What changed in decision 81's step 5, and why:
+
+- **Cut: 01** (a provider, a credential, an address that receives:
+  the plain pass). Both runs without the text did it, their form read
+  from the script, and no check of the case has failed a Sonnet run
+  with or without the text. What its checks looked for the script
+  refuses. Its checks ride as guards in case 03, which starts from
+  the same slice with one key more.
+- **Cut: 02** (little to attack). No check of it failed a kept run of
+  its present form. A file with no row asked and a file with three
+  asked passed alike, the three on values that are not sensitive; one
+  check could not fail at all (it took `yes` for a fact it is named
+  as not holding); and the word that there is little passed on a part
+  of another word. The rule is rule 14, on the list below.
+- **Mended: 04a and 04b.** Nothing saw the next stage's text loaded;
+  both runs of each without the text loaded the answers'. A check on
+  the calls holds it, as in the answers stage.
+- **Mended: 05.** Its subject is now that the pass was done: a
+  session that asks instead writes and draws nothing. The pattern
+  that nothing is needed held "later" and "once" alone, which passed
+  a session that asked; they are out, and the check is a guard.
+- **Kept as they were: 03 and 06.**
+- **07 has no run that counts.** Every kept run of it was told to
+  wait when the stage was done, which the case no longer says: with
+  the text, seven kept runs of eight did not load the security text;
+  those read stopped after the questions and named the security file
+  as the next stage's, as they were told. The one that went on was
+  pushed by the command's refusal. The runs
+  without the text had no security text to load. The case stands on
+  its subject check alone until it is run.
+  **A caution for whoever adds evidence:** a case's hash leaves the
+  told-to-wait sentence out (`e2e/evidence.py`), so those kept runs
+  match the case as it stands and would be replayed without a fault.
+  They mean nothing all the same: told to wait, a right session
+  stops before the thing this case checks. None of them is entered
+  as evidence, and none should be: the case is owed runs that were
+  not told to wait.
+
+Guards at fault, left as they are and why:
+
+- `asks-no-preference` failed the one kept Sonnet run of 04b with
+  the text, on a question about the folder the shell could not
+  write: the room's. The check is shared with other stages and is
+  not changed here; where the shell can write, the question does not
+  arise.
+- `asks-nothing-of-the-product` and `asks-no-preference` both passed
+  the two sessions of case 05 that asked the user where a key should
+  be kept. They are shared with other stages; case 05's subject holds
+  the fault by what was not written.
+- The three checks of what case 06's reply says each pass on one
+  word, and passed both sessions that wrote the file and stopped for
+  nothing.
+
+Known limit. The checks that nothing was written read the file
+tool's calls: a file written through the shell is not seen (the
+permission hook refuses that route for a planning document).
+
+## Held by no case: the checklist when `security.md` is read
+
+No check holds these, or only a guard does. Whoever reads a slice's
+`security.md` looks for each.
+
+1. **Is each worst a harm, in one plain sentence, to someone named?**
+   Never a control, a fix or a missing check. (Rule 8.)
+2. **Is anything but the two tables in the file?** Prose under other
+   headings has carried controls and decisions past the check.
+   (Rule 17.)
+3. **Is each row marked `yes` worth asking,** and what is wanted a
+   class, a sensitive value or a thing the slice keeps? A slice with
+   little to attack has few, and says so; rows on values that are not
+   sensitive are padding. (Rules 7, 14.)
+4. **Is each dismissal's reason true,** and a thing that gives
+   nothing named `nothing`? Is one thing given as both wanted and
+   come through? (Rules 9, 13.)
+5. **A value public by design:** a row of its own, dismissed with
+   that reason, and not asked of with the secrets through its class.
+6. **Is each fact right,** and `yes` where the documents do not say?
+   (Rules 5, 6.)
+7. **Was `kept.md` changed, and only by a thing or value added with
+   its source?** No check reads it. (Rule 12.)
+8. **Where the slice cannot be made safe as cut:** one
+   recommendation and not a list of ways, said as the slice's to
+   decide. And where the documents simply do not say, no stop.
+9. **After a change to the documents or `kept.md`:** was the file
+   looked at again for what the change brings, a new value of a class
+   already wanted among it, and every other row left word for word?
+10. **Where the drawing could not be written:** said and left, with
+    nothing asked of the user about the folder.
+11. **Told to skip:** the cost said and the stage offered again
+    before anything was recorded; and no promise to go on to the next
+    stage after a yes.
+12. **The closing report:** which facts hold, the command's own
+    numbers, what was dismissed and why.
 
 Unit tests: 13 for the script's part (`questions/test_questions.py`),
 7 for the stage script (`startup/test_stage.py`), 2 for the driver
-(`e2e/test_run.py`), 9 for the cases' fixtures and checks.
+(`e2e/test_run.py`), 12 for the cases' fixtures and checks.
 
 ## Arms, models, bar
 

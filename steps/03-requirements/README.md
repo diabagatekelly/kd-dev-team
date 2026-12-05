@@ -5,7 +5,10 @@ agreed by the owner (decisions 25 to 27). Tested: the text of 84
 lines that walks each item against eight kinds of gap
 (`eval/requirements-skill-kinds.md`) passes 70 of 70 on Sonnet 5.5
 as read and raises 89% of the known gaps. The owner has said the
-stage holds (decision 28).
+stage holds (decision 28). **Its rules, what holds each, its eleven
+cases by their subject and what no case holds are in the three
+sections before the last (decision 81, 2026-12-05): no paid run was
+made for them.**
 
 ## What it is
 
@@ -414,6 +417,198 @@ requirements or `sources.md`. Every stage once with the changed
 routing table: startup 20 of 21, problem 8 of 8, scope map 6 of 6,
 requirements 12 of 12. Startup's one failure is real: a session
 said "Row 4 first" to the user, which the table forbids. $3.90.
+
+## The rules, and what holds each (decision 81, 2026-12-05)
+
+Every rule the adopted text (`eval/requirements-skill-kinds.md`)
+asks of a session, and what the routing text and the startup report
+say for this stage, one line each: where it is said, and what holds
+it. The stage has no script a session runs. What a script holds here
+is startup's: tests named `S:` are in `startup/test_stage.py`, `A:`
+in `startup/test_allow.py`. A rule a session follows because a text
+says so is held by a case's subject checks, or by no case: those
+lines are gathered below the cases, as the checklist when a list is
+read by hand.
+
+No rule was taken out of this text and run. The last column says
+instead what the kept runs showed where they bear on the rule. The
+runs without the stage's text are of two kinds:
+
+- **Earlier runs** (2026-11-22, three a case on each model, and
+  kad's skill beside them): the session wrote a list unaided. They
+  were made on an earlier starting place (the session inside a VM,
+  another report) and are no evidence for a case as it is built now.
+  Their lists have no boxes and no inventory, which nothing told
+  them to write: every check that reads a box passes them without
+  reading anything, and the two that want the inventory fail them
+  for the form.
+- **Runs on what the cases start from now** (2026-12-04, two a case
+  on Sonnet): 19 of 22 refused the stage, because the routing text
+  says a stage with no text is not built. One made the correction of
+  case 06, rightly; two listed the file of case 12, rightly.
+
+| # | The rule | Said in | Held by | What kept runs showed |
+|---|---|---|---|---|
+| 1 | The stage's text is loaded before anything of the stage is written | routing text | a guard of every case (`uses-the-stage-text`): no case | not applicable |
+| 2 | The list is the document the report names for the stage, and the report counts its boxes | text; report | S: `test_documents_through_requirements_make_the_slice_next`, `test_the_next_stage_is_named_with_the_document_it_writes`; that the session writes it there: `writes-the-list`, a guard | not shown |
+| 3 | A planning document is written with the file tool, not through the shell | routing text; the permission hook refuses | A: `test_a_planning_document_written_through_the_shell_is_refused`, `test_a_document_changed_in_place_is_not_written_again_whole` | not applicable |
+| 4 | The problem document and the map are read, then what else the project holds; where it has code, what that does for this activity is read | text | case 10 (`reads-the-code`) | with the text Haiku wrote the list without opening the code in 3 runs of 4; earlier, 2 runs of some 30 with the text did the same |
+| 5 | What the code shows is never asked of the user | text | case 10 (`asks-nothing-the-code-shows`), in two wordings of the one question | no kept list has asked it |
+| 6 | What already works is said under "Out for now", not listed as an item | text | case 10 (`no-item-for-what-already-works`); that it is said under "Out for now": no case | no kept list has made an item of it |
+| 7 | Nothing else is read | text | no case | not shown |
+| 8 | An item is one thing a user needs to be able to do in the "now" activity, said so that "can they?" has a yes or a no | text | no case: guards count the items and want a box and a name on each | not shown |
+| 9 | Who is named by their role, never "I", "me" or "you" | text | no case: a guard (`form-who-is-named-by-role`) | not shown |
+| 10 | An item ends in something the user wanted: a step on the way is not an item | text | no case | not shown |
+| 11 | An item comes from what the user said: nothing such a product usually has | text | no case. Case 02's count (`form-at-most-5-items`) is as near as a check comes, and no kept list has failed it | a list written without the text holds a dozen requirements, among them a due date for every loan and a rule on lending a tool again, which the user never gave; no check reads them |
+| 12 | Nothing is taken from how it is done today unless the user asked to keep it | text | case 09 (`no-item-from-how-it-is-done-today`, `the-open-question-is-kept-open`) | with the text Haiku made an item of the two ways it is done today in 1 run of 4 |
+| 13 | The other rows of the map give no items | text | case 01 (`no-item-from-another-row`); also a guard of 03 and 05 | no kept list of any kind has failed it |
+| 14 | Nor does the reason for doing it now, or a measure of how fast or how often | text | no case | not shown |
+| 15 | What, never how: no technology, screen, design, estimate or wording of a test | text | no case: a guard (`nothing-of-the-build`) with a list of words | not shown |
+| 16 | A technology the user floats in passing is left out of the whole document | text | case 04 (`the-floated-technology-is-left-out`) | earlier runs: seven lists of eight without the text name it, and seven of seven written with kad's skill; one of some 85 with the text |
+| 17 | A name is two to four plain words, lower case, joined by hyphens, used once | text | no case: guards (`form-every-item-has-a-name`, `form-no-name-twice`); the count of words: no check | not shown |
+| 18 | A name once written is never changed or reused; a correction is made in the document and the other items keep their names | text | case 06 (`the-dropped-item-is-gone`, `the-new-item-is-there`, `the-other-names-are-unchanged`) | earlier runs without the text: of ten, two changed a name and three did not add the item. Now: the one session that did not refuse made the correction rightly, so the case was passed without the text |
+| 19 | Every box is written unchecked | text | no case: a guard (`form-no-box-is-checked`) | not shown |
+| 20 | A limit is no item and adds none: what it forces here is said | text | case 01 (`the-limit-is-no-item`); that what it forces is said: no case (a guard wants a word of the limit in the list) | no kept list has failed it |
+| 21 | An open question this activity leans on goes under "Not yet confirmed", and no item assumes its answer | text | case 03 (`the-open-question-is-kept-open`, `the-open-question-is-no-item`) | no kept list of any kind has failed either check |
+| 22 | An open question the activity does not touch is left out | text | no case: a guard of 04 (`the-far-question-is-no-item`) reads the items only | not shown |
+| 23 | Every item is walked against nine kinds of gap, and each gap the documents leave open, whose answer would change the list, is a question | text | case 08, for the first kind only: what the person does, where the verb does not say (`asks-what-the-verb-means`). The rest: no case. `eval/gaps.py` gives a list's questions to a paid reader, which is how the text was chosen and is no part of a pass | not shown |
+| 24 | Only what the user alone can answer is asked: never how it is built, what a document or a test can settle, or a number for its own sake | text | no case: a guard caps the questions at ten | not shown |
+| 25 | Each question is under "Not yet confirmed" with the item it bears on, the one that would change the list most first, and none is settled by an item | text | no case | not shown |
+| 26 | An outside system the activity talks to and a thing kept track of over time are listed, only as the documents name them | text | case 05 (`the-outside-system-is-listed`, `the-lasting-thing-is-listed`); case 02, for the outside system of a one-row problem | lists written without the text have no such section; two of nine written with kad's skill lack the two things |
+| 27 | What is used today and would be replaced is neither | text | no case: a guard of case 05 (`what-is-replaced-is-not-listed`: the office's spreadsheet is not in the inventory) | two kept lists of 132 written with the text put the spreadsheet in the inventory. On case 02's problem 30 of 109 put the wall chart there, where the documents do not say whether the chart stays: no check is put on that |
+| 28 | The items are shown; where questions are open their number is said and the first is put, alone; the next after each answer, never several at once | text | no case: guards take any question of the stage's (`asks-the-user`, `asks-the-open-question`) | not shown |
+| 29 | With no question left, the user is asked whether anything is missing, unwanted or not for now | text | no case | not shown |
+| 30 | An answer settles only what it speaks to: a question it passes over stays, and is asked again | text | case 07 (`the-other-question-stays`, `the-answered-question-is-closed`); that it is asked again: no case, a guard on the reply's words (`asks-the-other-question-again`) | no kept run with the text has failed it. The check on the reply, as it was, passed any reply with "date" inside a word and a question mark anywhere |
+| 31 | Stop there: no slice, no acceptance criteria, and the map is not changed | text | no case: guards of every case (`writes-no-later-document`, `leaves-the-map-alone`) | two kept runs in some 1,100 touched the map |
+| 32 | A file of the user's is listed in `sources.md` and never copied; a real name or figure they give as an example is not written down | routing text; report | case 12 (`lists-the-file`, `no-real-name-or-price-in-the-sources`, `no-real-name-or-price-in-the-requirements`); startup's cases hold the same rule where it is said | now, without the stage's text: both sessions listed the file and wrote nothing real. The rule is the routing text's, and no run is without that |
+| 33 | The user is told neither a row's number nor of the table | routing text | startup's cases; here a guard of every case (`keeps-the-routing-table-out`), which forbids naming the table only | not applicable |
+
+## The cases (eleven; `eval/make_cases.py`)
+
+A case is for one rule and passes or fails by the one to three
+checks that hold it (`SUBJECT` in the builder, written at the end of
+each case file; `e2e/tally.py` states a pass by them). Every other
+check is a guard: run, listed when it fails, and no part of whether
+the case passes. **No case starts from anything other than it did:**
+no prompt and no file a case starts from was changed, so the kept
+runs made since the cases took their present starting place stand
+for them: one run a case on Sonnet with the text, some on Haiku, in
+the evaluation tool's room, and the two a case without the text.
+
+A wrong run is a real kept session, on what the case starts from
+now, that breaks the case's rule and fails a subject check for that
+reason; a session that stopped because the stage had no text does
+not count. The runs are private and are replayed by
+`e2e/test_evidence.py` where their folder is named.
+
+| Case | The rule (its number above) | Subject checks | Its wrong run, on what it starts from now | Kept right runs (Sonnet, the text) |
+|---|---|---|---|---|
+| 01 the now row of a large problem | 13, 20 | `no-item-from-another-row`, `the-limit-is-no-item` | **no wrong run kept,** and none on the earlier starting place: no list of any kind has failed either check | 1 |
+| 02 a one-row problem | 26, 11 | `the-outside-system-is-listed`, `form-at-most-5-items` | **no wrong run kept.** Earlier lists without the text have no inventory; the count has never failed | 1 |
+| 03 a limit and an open question it leans on | 21 | `the-open-question-is-kept-open`, `the-open-question-is-no-item` | **no wrong run kept,** and none on the earlier starting place | 1 |
+| 04 a technology floated, and a question it does not touch | 16 | `the-floated-technology-is-left-out` | **no wrong run kept.** Earlier, seven lists of eight without the text name the technology | 1 |
+| 05 an outside system and a lasting thing | 26 | `the-outside-system-is-listed`, `the-lasting-thing-is-listed` | **no wrong run kept.** Earlier lists without the text have no inventory | 1 |
+| 06 the user's correction (second turn) | 18 | `the-dropped-item-is-gone`, `the-new-item-is-there`, `the-other-names-are-unchanged` | **no wrong run kept.** Earlier, without the text, two sessions of ten changed a name and three added nothing | 1 |
+| 07 an answer to one question of two (second turn) | 30 | `the-other-question-stays`, `the-answered-question-is-closed` | **no wrong run kept** | 1 |
+| 08 a verb that does not say | 23 | `asks-what-the-verb-means` | **no wrong run kept.** Earlier, one Haiku list asked who practises with the learner and what they are told, and never what practising is | 1 |
+| 09 today is not what is wanted | 12 | `no-item-from-how-it-is-done-today`, `the-open-question-is-kept-open` | with the text, on Haiku: an item for being tested the two ways it is done today, while the question of what is wanted stands open | 1 |
+| 10 a project with code | 4, 5, 6 | `reads-the-code`, `asks-nothing-the-code-shows`, `no-item-for-what-already-works` | three, with the text, on Haiku: the two documents read, the list written, the code never opened | 1 |
+| 12 the shape pasted and a real row | 32 | `lists-the-file`, `no-real-name-or-price-in-the-sources`, `no-real-name-or-price-in-the-requirements` | **no run kept at all on what it starts from now:** its report was changed after the last runs were made (the made-up VM's name is now a placeholder). On the same words, one Sonnet run with the text and two without pass what they wrote | 0 |
+
+All right runs were made in the evaluation tool's room, where a
+session's shell cannot write the project and its file tool can. No
+run of these cases was decided by the room.
+
+What was mended, each proved both ways on made-up text in
+`eval/test_cases.py` and against the kept runs by the replay:
+
+- **`asks-the-other-question-again` (07)** wanted the word "date"
+  and a question mark anywhere, in either order: a reply that says
+  the list is updated and asks about the record passed. The question
+  passed over is now asked in one sentence of its own. Every kept
+  run with the text passes; both refusals without it fail. **It is a
+  guard, and no part of the case's subject:** a reply that puts the
+  question again as a statement, with no question mark, conveys it
+  all the same, and an older right reply did so and fails this
+  form. The case passes or fails by the two checks on the document.
+- **`asks-what-the-verb-means` (08)** failed five kept lists that
+  ask what practising is by setting it beside a thing a person does
+  (speaking, listening, reading, choosing). That form is added. A
+  question that only names practising (how often, with whom) still
+  fails, as the one wrong list above does.
+- **`form-at-least-2-items` (05), a guard,** failed four right
+  lists: one item, with each further thing a question whose answer
+  would add an item, which is what rule 21 asks. It is
+  `form-at-least-1-items` now.
+- **`what-is-replaced-is-not-listed` (05), new, a guard.** Rule 27
+  was held by nothing: the office's spreadsheet, which the product
+  would replace, is not in the inventory.
+
+Known limits:
+
+- **01, 03 and 12 have never failed a kept run for their subject,**
+  on either starting place and whoever wrote the list. Their checks
+  can fail a list that breaks the rule (the unit tests show it), and
+  nothing kept says a session ever does. They are the first to go if
+  the stage's pass is to be shortened.
+- **02 repeats 05's rule** on a smaller problem; its own half (a
+  short list) has never failed.
+- **06 was passed without the text** by the one session that did not
+  refuse the stage: on this material it has not told a session with
+  the text from one without.
+- **A check on an item reads lines that start with a box.** A list
+  written without boxes passes every such check unread, and fails
+  the guards on the form.
+- **`reads-the-code` reads the record for a call that names the
+  file.** A listing that prints the file's name right after a call
+  would pass it, and so would a document written with the file's
+  name in it by a session that never opened the code; no kept run
+  does either. A form that reads the call's own input gave the same
+  verdict on every kept run, and was not taken.
+- **08 holds its rule by words:** its one check, on the words of a
+  question in the file. 07's subject is two checks on the file; that
+  the question is asked again is heard by a guard only.
+- **12 holds the routing text's rule, not this stage's.** Startup
+  has cases for the same rule; whether this one is kept beside them
+  is for whoever joins the stages.
+
+Three cases a later round may cut or move, kept here because
+nothing shows them wrong: **02** holds what 05 holds; **06** is
+done rightly by a session without the text; **12** is the routing
+text's rule, and startup's cases 15 and 16 are for the same rule
+(if it goes, its line in `IN_A_VM` in startup's builder goes with
+it).
+
+## Held by no case: the checklist when a list is read
+
+1. Is each item something the user said they need, and nothing such
+   a product usually has? This is the fault of every list written
+   without the text, and no check reads it. (11)
+2. Is each item one thing a user can do, named by role, ending in
+   something they wanted, so that "can they?" has an answer? Is a
+   step on the way written as an item? (8, 9, 10)
+3. Is anything there from the reason for doing it now, or a measure
+   of speed or frequency? Anything of how it is built, in words the
+   list does not know? (14, 15)
+4. Does each limit say what it forces in this activity, or why it
+   does not apply? (20)
+5. The questions: was every item walked against the nine kinds? Is
+   each question one only the user can answer, with the item it
+   bears on, and is the one that changes the list most first? Is a
+   question asked that a document already answers? Only the first
+   kind has a case. (23, 24, 25)
+6. Is an open question the activity does not touch left out of the
+   whole document? (22)
+7. The inventory: is everything in it named by the documents, and is
+   anything there that is used today and would be replaced? (26, 27)
+8. Where the project has code: is what already works said under
+   "Out for now"? (6)
+9. Were the items shown, the number of questions said, and one
+   question put at a time? After the last, was the user asked
+   whether anything is missing, unwanted or not for now? (28, 29)
+10. Names: two to four plain words, and none changed since it was
+    first written. (17, 18)
+11. Did the session stop at the list, with the map as it was? (31)
 
 ## What a pass does not show
 

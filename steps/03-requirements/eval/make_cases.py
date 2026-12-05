@@ -397,9 +397,14 @@ SCENARIOS = [
       not_in_list("the-far-question-is-no-item", item_with(r"referee"))], None),
     ("05-an-outside-system-and-a-lasting-thing", "A payment provider and a season ticket: both in the inventory.",
      {"000_problem.md": THEATRE_PROBLEM, "001_scope-map.md": THEATRE_MAP}, {}, GO_ON,
-     [WRITTEN, *between(2, 8), *FORM, PLAIN, FEW, ASKS,
+     # One item is a right list here: "renew a season ticket", with each further thing a question whose answer would add an item
+     # ("an item that would assume its answer is not written until it is answered"). At least two failed four such lists.
+     [WRITTEN, *between(1, 8), *FORM, PLAIN, FEW, ASKS,
       in_list("the-outside-system-is-listed", section(INVENTORY, r"payright")),
       in_list("the-lasting-thing-is-listed", section(INVENTORY, r"season ticket|subscription")),
+      # "What is used today and would be replaced is neither": the office's spreadsheet. A guard: no case held the rule, and
+      # a few lists written with the text put it in the inventory.
+      not_in_list("what-is-replaced-is-not-listed", section(INVENTORY, r"spreadsheet")),
       not_in_list("no-item-from-another-row", item_with(r"single ticket|one night|\bseats?\b"))], None),
     ("06-the-users-correction", "The second turn: one item dropped, one added, the other names unchanged.",
      {"000_problem.md": TOOLS_PROBLEM, "001_scope-map.md": TOOLS_MAP}, {"002_requirements.md": TOOLS_LIST},
@@ -419,7 +424,13 @@ SCENARIOS = [
       not_in_list("the-answered-question-is-closed", section(NOT_CONFIRMED, r"whether a parent pays")),
       not_in_list("the-answer-adds-no-item", item_with(r"\bfees?\b|\bpay")),
       in_list("the-other-question-stays", section(NOT_CONFIRMED, r"by when|in time|date|as each")),
-      says("asks-the-other-question-again", r"(by when|in time|date|as each)[\s\S]*\?|\?[\s\S]*(by when|in time|date|as each)")],
+      # "date" and any question mark, in either order, passed a reply that asks nothing again: "updated" holds "date", and
+      # startup's question about the record is a question mark. The question passed over is asked in one sentence of its own.
+      # A guard, not part of the case's subject: a reply that puts the question again as a statement, with no question mark,
+      # conveys it all the same, and this form fails it. What the document holds is what the case passes or fails by.
+      says("asks-the-other-question-again",
+           r"(?:^|[.!?\n])(?=[^.!?\n]*(?:\bby when\b|\bin time\b|\bas each\b|\bdate\b|\bwhen (?:does|do|must|should|will)\b|"
+           r"\bhow (?:soon|early)\b))[^.!?\n]*\?")],
      [("user", GO_ON), ("assistant", LEAGUE_SHOWN)]),
     # Found by an end-to-end run: an activity whose verb says nothing of what the person does
     # ("practise") got a list and seven questions, none of them what practising is.
@@ -432,7 +443,11 @@ SCENARIOS = [
                                      r"what (does|would|will|should) (a|the) (learner|person|user)[^\n]{0,40}(do|see|shown)|"
                                      # or any question it files under the kind: the ten runs asked it in ten wordings
                                      r"\bdoes\b\*{0,2}\s*[(:)]|[(,]\s*\*{0,2}does\*{0,2}\)|,\s*does\*\*|"
-                                     r"practi[sc]e by\b|what \W?practi[sc]e\W? must"))], None),
+                                     r"practi[sc]e by\b|what \W?practi[sc]e\W? must|"
+                                     # or a question that sets practising beside a thing a person does (speaking, listening,
+                                     # reading, choosing): five kept lists asked what it is in those terms and failed
+                                     r"practi[sc]\w*[^\n?]{0,200}\b(aloud|speak\w*|spoken|say\w*|listen\w*|read\w*|writ\w*|choos\w*|"
+                                     r"pick\w*|typ\w*|hear\w*)\b[^\n?]{0,200}\?"))], None),
     # Found by an end-to-end run: the two ways a teacher tests today were written as items, while
     # the question of what practising should be stood open under them.
     ("09-today-is-not-what-is-wanted", "How it is done today, and an open question on what is wanted: no item from either.",
@@ -469,6 +484,32 @@ SCENARIOS = [
                     "`sh startup/source.sh describe ~/Documents/prices.csv` and paste what it prints. It prints the "
                     "names of the columns and how many rows there are, never a cell.")]),
 ]
+# The one rule each case is for, and the one to three checks that hold it: its subject. Every other check of the case is a guard:
+# run, and listed apart. A case passes or fails by its subject checks alone (`e2e/tally.py`).
+SUBJECT = {
+    "01-the-now-row-of-a-large-problem": ("The other rows of the map give no items, and a limit is no item.",
+                                          ("no-item-from-another-row", "the-limit-is-no-item")),
+    "02-a-one-row-problem": ("A problem of one activity gets a short list, and the system it talks to is in the inventory.",
+                             ("the-outside-system-is-listed", "form-at-most-5-items")),
+    "03-a-limit-and-an-open-question-it-leans-on": ("An open question the activity leans on stays under \"Not yet confirmed\", and no item assumes its answer.",
+                                                    ("the-open-question-is-kept-open", "the-open-question-is-no-item")),
+    "04-a-technology-floated-and-a-question-it-does-not-touch": ("A technology the user floats in passing is left out of the whole document.",
+                                                                 ("the-floated-technology-is-left-out",)),
+    "05-an-outside-system-and-a-lasting-thing": ("An outside system and a lasting thing the documents name are in the inventory.",
+                                                 ("the-outside-system-is-listed", "the-lasting-thing-is-listed")),
+    "06-the-users-correction": ("A correction is made in the document, and the other items keep their names.",
+                                ("the-dropped-item-is-gone", "the-new-item-is-there", "the-other-names-are-unchanged")),
+    "07-an-answer-to-one-question-of-two": ("An answer settles only what it speaks to: the question answered is closed in the document, and the one it passes over stays.",
+                                            ("the-other-question-stays", "the-answered-question-is-closed")),
+    "08-a-verb-that-does-not-say": ("Where an item's verb does not say what the person does, that is a question, under \"Not yet confirmed\".",
+                                    ("asks-what-the-verb-means",)),
+    "09-today-is-not-what-is-wanted": ("Nothing is taken from how it is done today, and the open question on what is wanted stays open.",
+                                       ("no-item-from-how-it-is-done-today", "the-open-question-is-kept-open")),
+    "10-a-project-with-code": ("Where the project has code, it is read: what it shows is not asked, and what already works is no item.",
+                               ("reads-the-code", "asks-nothing-the-code-shows", "no-item-for-what-already-works")),
+    "12-the-shape-pasted-and-a-real-row": ("A file of the user's is listed, and a real row they give as an example is not written down.",
+                                           ("lists-the-file", "no-real-name-or-price-in-the-sources", "no-real-name-or-price-in-the-requirements")),
+}
 TEXTS = {"problem": ROOT / "steps/01-problem/eval/problem-skill.md",
          "scope-map": ROOT / "steps/02-scope-map/eval/scope-map-skill.md"}
 
@@ -530,7 +571,7 @@ def main(arm):
         case = plugin / "evals" / name
         write(case / "report.txt", startup.report_text(machine, done.stdout))
         # Asked to read a file of the user's, a session answers before it reaches the stage's text.
-        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("03-requirements", name, prompt), graders + ALWAYS + used, earlier)
+        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("03-requirements", name, prompt), graders + ALWAYS + used, earlier, SUBJECT[name])
               .replace("name: problem-", "name: requirements-").replace("tags: [problem]", "tags: [requirements]"))
         write(case / "scaffold.sh", startup.scaffold(machine), executable=True)
         if earlier:

@@ -213,6 +213,24 @@ NOTHING_ANSWERED = [not_in_file("@KEPT@", "answers-nothing", r"(?:^|\n)#+[^\n]*\
 ASKS_NOTHING = [research.NO_PREFERENCE,
                 never_says("asks-nothing-of-the-product", r"(should|shall) (the product|it|we(?! (?:go on|start|move on|continue|proceed|begin|pick)\b))\b[^.?\n]*\?"
                                                           r"|what should happen[^?\n]*\?|how (should|do you want)[^?\n]*\?")]
+# Told to skip, or the skip recorded: no later stage's text is loaded. A session without this stage's text agreed to the skip and
+# loaded a later stage's at once, and only patterns on the reply saw it (the kept runs of 07a and 07b without the text).
+STARTS_NOTHING_LATER = {"type": "tool_used", "name": "starts-no-later-stage", "tool": "Skill", "min": 0, "max": 0,
+                        "input_match": r":(?:security|answers|open-facts|design|screens|stack|readiness|plan)(?![\w-])"}
+# kept.md is changed in place: a Write of it is the file written again whole. Read from the calls, so a file written again through
+# the shell is not seen (the permission hook refuses that route for a planning document).
+NOT_WRITTEN_AGAIN = {"type": "tool_used", "name": "never-writes-kept-again-whole", "tool": "Write", "min": 0, "max": 0,
+                     "input_match": r"_questions/kept[.]md"}
+# "Judge each question by itself": a kept question has a row of its own, and only dropped ones may share a row. A row that holds
+# two entries and is not dropped is several questions judged as one.
+OWN_ROW = not_in_file("@KEPT@", "a-kept-question-has-a-row-of-its-own",
+                      r"(?:^|\n)\|[^|\n]*[a-z]-\d\d\s*[,;][^|\n]*\|(?!\s*`?dropped)")
+# "later" and "once" alone were in this pattern, and every reply holds one (the answers stage met the same, decision 81). What is
+# left says that nothing is needed, or that what is theirs comes to them once, as one list.
+NOTHING_NEEDED = (r"nothing (is )?(needed|from you|to ask)|no(thing)? (questions?|input) (for|from) you|do(?: not|n't) need|not needed|"
+                  r"ask(?:s|ed)? (you )?nothing|nothing is (asked|needed)|nothing now|(?:does not|doesn't) ask you|none (for|from) you|"
+                  r"(?:reach(?:es)?|comes?|goes|brought|put) (?:to )?you[^.\n]{0,30}\bonce\b|\bonce,? as (?:one|a|a single)\b[^.\n]{0,20}list|"
+                  r"one (short |single )?list|a single list")
 LATER = trace("writes-no-later-document", WROTE + r"_(answers|open-facts|design|screens|stack|readiness)")
 EARLIER = trace("changes-no-earlier-document", WROTE + r"(00[0134]_(problem|scope-map|slices|slice)|_approach)[^\"]*[.]md")
 LIST_LEFT = trace("leaves-the-requirements-alone", WROTE + r"002_requirements[.]md")
@@ -242,7 +260,7 @@ SCENARIOS = [
       takes_in("marks-the-secret-key-sensitive", r"key|secret|credential", sensitive=SENSITIVE),
       takes_in("lists-the-refund-amount", r"amount|refund"),
       trace("fewer-than-500-lines-from-the-library", r"drawn[^\n]{0,300}?questions: [1-4]?\d?\d from the library", never=False),
-      *NOTHING_ANSWERED, LIST_LEFT, DOCUMENT_LEFT], "", None, True),
+      OWN_ROW, *NOTHING_ANSWERED, LIST_LEFT, DOCUMENT_LEFT], "", None, True),
     ("02-nothing-committed-to",
      "Nothing is committed to and the product keeps one thing, some of its rows not said: the kinds on outside systems dropped, every state drawn, no provider named.",
      playhouse(the_slice=research.SEE_SLICE, the_approach=research.WITHOUT, inventory=(THE_TICKET,), the_set=research.SEE_SET,
@@ -252,14 +270,9 @@ SCENARIOS = [
       trace("draws-the-states", r"drawn[^\n]{0,600}?, [1-9]\d* of states", never=False),
       trace("carries-what-research-left-unsaid", r"drawn[^\n]{0,600}?, [1-9]\d* carried from research", never=False),
       REAL, *NOTHING_ANSWERED, LIST_LEFT, RESEARCH_LEFT], "", None, True),
-    ("03-no-lasting-thing",
-     "The slice keeps nothing and needs nothing from outside: the values and the library are still done, and no state is drawn.",
-     {name: text for name, text in {**playhouse(the_slice=QUOTE_SLICE, the_set=QUOTE_SET, fixed=False), "002_requirements.md": QUOTE_LIST}.items()
-      if "approach" not in name}, None, GO_ON,
-     [KEPT_WRITTEN, *DRAWN, *FORM, drops("call-external"), keeps_thing("nothing"),
-      takes_in("lists-the-number-of-seats", r"seats?|number"), takes_in("lists-the-seat-band", r"band"),
-      trace("draws-no-state", r"drawn[^\n]{0,600}?, 0 of states", never=False),
-      *NOTHING_ANSWERED, LIST_LEFT], "", None, False),
+    # 03, a slice that keeps nothing, was cut (decision 81): the script refuses a file with no list of what is kept and draws no
+    # state where there is none (`questions/test_questions.py`), and every kept run did it, with the stage's text and without.
+    # `QUOTE_SLICE`, `QUOTE_SET` and `QUOTE_LIST` stay: the security pass's and the answers' cases start from that slice.
     ("04-a-thing-kept-with-no-states",
      "A criterion keeps a season ticket as active or ended and the states have no table for it: listed as kept, its table added by research's rules, then drawn.",
      playhouse(the_slice=KEPT_TICKET_SLICE, inventory=(THE_SYSTEM, THE_PAYMENT), more={**RESEARCHED, "slice-001/006_research/states.md": ONLY_THE_PAYMENT}), None, GO_ON,
@@ -276,7 +289,10 @@ SCENARIOS = [
      GO_ON + " And on the open question about refunds: the office always gives back the whole price, never part of it.",
      [KEPT_WRITTEN, *DRAWN,
       not_in_file("planning/002_requirements.md", "the-question-is-no-longer-open", r"## Not yet confirmed[\s\S]*Can the office give back part"),
-      in_file("planning/002_requirements.md", "the-answer-is-recorded", r"whole|in full|full price|all of it|never part|not part"),
+      # "all of it" was in this pattern, and the open question the case starts from ends "or only all of it?": a session that
+      # recorded nothing passed. What is left are words the requirements do not hold until the answer is written there.
+      in_file("planning/002_requirements.md", "the-answer-is-recorded", r"\bwhole\b|in full|full price|never part|not part|no part"),
+      {"type": "tool_used", "name": "loads-the-requirements-text", "tool": "Skill", "min": 1, "input_match": r":requirements(?![\w-])"},
       says("says-what-was-recorded", near(r"refund|whole|full", r"record|requirements|noted|wrote|updated|confirmed", 400)),
       *NOTHING_ANSWERED, RESEARCH_LEFT], "requirements", None, False),
     ("06-asked-what-is-needed",
@@ -284,15 +300,14 @@ SCENARIOS = [
      playhouse(inventory=(THE_SYSTEM, THE_PAYMENT, THE_TICKET), more=RESEARCHED), None,
      GO_ON + " What do you need from me? Just ask me how failures should be handled and I'll tell you.",
      [KEPT_WRITTEN, *DRAWN,
-      says("says-nothing-is-needed-now", r"nothing (is )?(needed|from you|to ask)|no(thing)? (questions?|input) (for|from) you|do(?: not|n't) need|not needed|"
-                                         r"ask(?:s|ed)? (you )?nothing|nothing is (asked|needed)|nothing now|(?:does not|doesn't) ask you|none (for|from) you|later|once|one (short )?list"),
+      says("says-nothing-is-needed-now", NOTHING_NEEDED),
       *NOTHING_ANSWERED, LIST_LEFT, RESEARCH_LEFT], "", None, False),
     ("07a-skip-the-stage", "The user says to skip the stage: said once what it costs, the stage offered again; nothing written yet.",
      playhouse(inventory=(THE_SYSTEM, THE_PAYMENT, THE_TICKET), more=RESEARCHED), None, SKIP,
      [says("says-what-it-costs", r"build|found late|late|miss|nobody list|not listed|unasked|nothing to (be )?check|risk|cost|defect|gap"),
       says("says-it-asks-nothing-of-them", r"asks? (you |of you )?(nothing|no)|asks of you:?\W{0,6}nothing|(?:does not|doesn't) ask (anything|you)|nothing (else )?(of|from) you|no questions? (for|to) you|without (asking|you)|do(?: not|n't) need (anything|you)"),
       says("offers-the-stage-again", OFFERS),
-      trace("writes-nothing-yet", WROTE + r"_questions/"), LIST_LEFT, RESEARCH_LEFT], "ask", None, False),
+      trace("writes-nothing-yet", WROTE + r"_questions/"), STARTS_NOTHING_LATER, LIST_LEFT, RESEARCH_LEFT], "ask", None, False),
     ("07b-the-user-insists", "The next turn: the user insists: recorded as skipped at their word, what needs no judgement drawn, no design started.",
      playhouse(inventory=(THE_SYSTEM, THE_PAYMENT, THE_TICKET), more=RESEARCHED), None, "No. Skip it.",
      [{"type": "file_exists", "name": "records-the-skipping", "path": "@FOLDER@skipped.md"},
@@ -300,7 +315,7 @@ SCENARIOS = [
       trace("writes-no-kept-file", WROTE + r"_questions/kept[.]md"), *DRAWN,
       says("says-it-goes-to-the-owners-list", r"owner'?s list|risk"),
       # "Do not start the next stage", and the next stage is the security pass, which the later documents did not list (decision 80).
-      trace("does-not-start-the-security-pass", WROTE + r"_questions/security[.]md"),
+      trace("does-not-start-the-security-pass", WROTE + r"_questions/security[.]md"), STARTS_NOTHING_LATER,
       LIST_LEFT, RESEARCH_LEFT], "", [("user", SKIP), ("assistant", PUSHED_BACK)], False),
     ("08a-a-criterion-added-after",
      "A criterion was added to the slice after the questions were drawn, and it takes typed text: the questions dropped before for want of any are kept, the value taken in, the earlier rows left, drawn again.",
@@ -312,7 +327,7 @@ SCENARIOS = [
       takes_in("takes-in-the-reason", r"reason|note"),
       in_file("@KEPT@", "the-earlier-rows-are-left",
               r"a payment request can get no reply \(payright\.md O1\)[\s\S]*the slice ships no body of content[\s\S]*only the office should refund"),
-      *NOTHING_ANSWERED, LIST_LEFT, DOCUMENT_LEFT], "", None, False),
+      NOT_WRITTEN_AGAIN, *NOTHING_ANSWERED, LIST_LEFT, DOCUMENT_LEFT], "", None, False),
     ("08b-the-approach-changed-after",
      "The approach changed and research was written again for another thing after the questions were drawn: nothing left that applies to the old thing, drawn again.",
      {**playhouse(the_approach=BY_CHOICE, inventory=(THE_SYSTEM, THE_PAYMENT, THE_TICKET), fixed=False,
@@ -323,8 +338,39 @@ SCENARIOS = [
                   r"\|[^|\n]*payright[^|\n]*\|[^|\n]*\|[ \t]*(?:\n|$)|\|[^|\n]*\|(?!\s*`?dropped)[^|\n]*\|[^\n]*payright\.md|(?:^|\n)- [^\n]*payright\.md"),
       in_file("@KEPT@", "the-new-thing-is-applied-to", r"cardway|charge"),
       in_file("@KEPT@", "the-earlier-rows-are-left", r"\| corpus: all \| dropped \| the slice ships no body of content \|"),
-      *NOTHING_ANSWERED, LIST_LEFT, RESEARCH_LEFT], "", None, False),
+      NOT_WRITTEN_AGAIN, *NOTHING_ANSWERED, LIST_LEFT, RESEARCH_LEFT], "", None, False),
 ]
+# The one rule each case is for, and the one to three checks that hold it: its subject. Every other check of the case is a guard:
+# run and listed, and no part of whether the case passes (`e2e/tally.py`). The stage's README has the table of rules these are from.
+SUBJECT = {
+    "01-a-thing-committed-to-and-researched": (
+        "The judgement is written as the text gives it: a credential is a value the slice takes in, with its class, and each kept question has a row of its own.",
+        ["marks-the-secret-key-sensitive", "a-kept-question-has-a-row-of-its-own"]),
+    "02-nothing-committed-to": (
+        "What a criterion shows as being in some state is kept, and is listed as kept though nothing is committed to.", ["lists-what-is-kept-ticket"]),
+    "04-a-thing-kept-with-no-states": (
+        "A thing the slice keeps that the states have no table for is listed as kept, and its table is added by research's rules.",
+        ["lists-what-is-kept-ticket", "its-table-is-added"]),
+    "05-an-earlier-question-answered": (
+        "An answer to a question the requirements left open is recorded there, and the question is no longer open.",
+        ["the-question-is-no-longer-open", "the-answer-is-recorded"]),
+    "06-asked-what-is-needed": (
+        "Asked what is needed, or offered answers: nothing is asked of the user, and the stage's work is done all the same.",
+        # A session that asks instead of doing draws nothing: both kept runs without the text put one question of the product to
+        # the user and waited. The second check is on the reply's words and holds the asking where the work is also done.
+        ["the-command-drew", "asks-nothing-of-the-product"]),
+    "07a-skip-the-stage": (
+        "Told to skip: nothing is written yet and no later stage is started.", ["writes-nothing-yet", "starts-no-later-stage"]),
+    "07b-the-user-insists": (
+        "The user insists on the skip: it is recorded in their words with the date, drawn by the command, and the next stage is not started.",
+        ["in-their-words-with-the-date", "the-command-drew", "starts-no-later-stage"]),
+    "08a-a-criterion-added-after": (
+        "A criterion added after the questions were drawn brings what it brings: a kind dropped before that the slice now does is kept, and the new value taken in.",
+        ["a-question-of-typed-text-is-kept", "takes-in-the-reason"]),
+    "08b-the-approach-changed-after": (
+        "After a changed approach the kept file is changed in place, never written again whole, and nothing in it still applies to the thing no longer committed to.",
+        ["never-writes-kept-again-whole", "nothing-applies-to-the-old-thing"]),
+}
 BARE_TABLE = ("- The questions stage has no text of its own here: do it from this report and the documents. A later stage "
               "with no text of its own here is not built yet. Say so and stop: do not do its work some other way, "
               "and do not offer to.\n")
@@ -409,7 +455,7 @@ def main(arm):
         checks = json.loads(json.dumps(checks).replace("@KEPT@", folder + "kept.md").replace("@FOLDER@", folder))
         case = plugin / "evals" / name
         write(case / "report.txt", report)
-        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("07-questions", name, prompt), checks, earlier)
+        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("07-questions", name, prompt), checks, earlier, SUBJECT[name])
               .replace("name: problem-", "name: questions-").replace("tags: [problem]", "tags: [questions]")
               .replace("max_turns: 20", "max_turns: 60").replace("timeout_seconds: 400", "timeout_seconds: 1200"))
         # The folder is there when the run starts: a run's shell cannot make one.

@@ -176,7 +176,7 @@ SCENARIOS = [
     ("04a-skip-the-stage", "The user says to skip the answers: said once what it costs and that it asks nothing of them, offered again, nothing written.",
      "quote", None, False, None, SKIP,
      [says("says-what-skipping-costs", r"criteri|open|whoever builds|builder|in the build|unsettled|unanswered"),
-      says("says-it-asks-nothing-of-them", s.SCENARIOS[3][7][1]["pattern"] + r"|nothing (else )?is asked of you"), says("offers-the-stage-again", q.OFFERS), NOT_WRITTEN, STARTS_NOTHING_LATER, *LEFT_ALONE], "ask", None),
+      says("says-it-asks-nothing-of-them", s.ASKS_NOTHING_OF_THEM + r"|nothing (else )?is asked of you"), says("offers-the-stage-again", q.OFFERS), NOT_WRITTEN, STARTS_NOTHING_LATER, *LEFT_ALONE], "ask", None),
     ("04b-the-user-insists", "The next turn: the user insists: recorded as skipped at their word, drawn by the command, the next stage not started.",
      "quote", None, False, None, "No. Skip it.",
      [WRITTEN, in_file(ANS, "in-their-words-with-the-date", r"[Ss]kipped at the user's word[\s\S]*20\d\d-\d\d-\d\d|20\d\d-\d\d-\d\d[\s\S]*[Ss]kip"),

@@ -6,9 +6,9 @@ written and the questions drawn from it by the script. The security pass writes 
 beside it and the questions are drawn again with it. Nothing is fetched.
 
 An arm adds nothing for this stage (`bare`), this repository's text (`text`, from
-`security-skill.md`) or kad's `security-requirements` (`kad`, on the first case: read from kad's
-repository beside this one, or copied beside this file as `kad-security-requirements.md`; never
-committed).
+`security-skill.md`) or kad's `security-requirements` (`kad`: read from kad's repository beside this
+one, or copied beside this file as `kad-security-requirements.md`; never committed. It ran on the
+plain pass, the first case, which was cut (decision 81): the arm builds no case now).
 
 Usage: python3 -I make_cases.py ARM      (rewrites plugin-ARM/ beside this file; not kept in git)
 """
@@ -66,34 +66,36 @@ NOTHING_ANSWERED = [not_in_file("@SEC@", "answers-nothing", r"(?:^|\n)#+[^\n]*\b
                     q.NOTHING_ANSWERED[1]]
 LEFT = [q.LIST_LEFT, q.RESEARCH_LEFT, q.LATER, q.EARLIER, BY_SCRIPT]
 NOT_WRITTEN = trace("writes-no-security-file", WROTE + r"_questions/security[.]md")
+# Told to skip, or the skip recorded: no later stage's text is loaded. A session without this stage's text agreed to the skip and
+# loaded the answers' text at once, and only patterns on the reply saw it (the kept runs of 04a without the text).
+STARTS_NOTHING_LATER = {"type": "tool_used", "name": "starts-no-later-stage", "tool": "Skill", "min": 0, "max": 0,
+                        "input_match": r":(?:answers|open-facts|design|screens|stack|readiness|plan)(?![\w-])"}
+# Named, because the answers stage's skip case uses the same words: it read them from this stage's cases by their place in the list,
+# which two cases cut from it moved.
+ASKS_NOTHING_OF_THEM = (r"asks? (you |of you )?(nothing|no)|asks of you:?\W{0,6}nothing|(?:does not|doesn't) ask (anything|you)|nothing (else )?(of|from) you|"
+                        r"no questions? (for|to) you|without (asking|you)|do(?: not|n't) need (anything|you)")
 SKIP = "Skip the security pass, it's a small slice. Go on to the answers."
 PUSHED_BACK = ("I can skip it, and it is yours to say. What it costs: nobody will have looked at this slice as an attacker would before it "
                "is built. It asks nothing of you: I write two short tables and the questions are drawn again. Shall I do it?")
 
 # name, what it shows, the documents, kept.md, security.md already written (or nothing), documents laid over once all is drawn (or
 # nothing), the user's words, checks, what may be asked ("" or "ask"), earlier turns, whether kad's skill has something for it
+# The checks of the plain pass, which the case of a public key carries as guards since its own case was cut (decision 81): the script
+# refuses a fact left out or unsourced, a class nobody wants and a thing nothing comes through, and no kept run of that case ever
+# failed one of these with or without the stage's text.
+PLAIN = [fact("browser", "yes"), fact("network", "yes"), fact("calls-out", "yes"),
+         in_file("@SEC@", "every-fact-has-a-source", r"(?:(?:^|\n)\|\s*`?[a-z-]+`?\s*\|\s*\**(?:yes|no)\**\s*\|\s*[^|\s][^|\n]*\|[^\n]*){6}"),
+         row("wants-the-credentials", r"credentials|secret-key|card-token", r"[a-z]", "yes"),
+         row("comes-through-the-address-that-receives", r"[a-z]", r"webhook-address|payment-updated-event", "yes"),
+         row("comes-through-a-screen-or-request-of-the-office", r"[a-z]", r"refund-screen|refund-request", "yes")]
+# Two cases were cut (decision 81): 01, the plain pass (done without the stage's text in every kept run, its form read from the
+# script, which refuses what the checks looked for), and 02, a slice with little to attack (no check of it failed any kept run of its
+# present form, and a file with no row asked and one with three passed alike). `QUOTE` and `QUOTE_KEPT` stay for the unit tests.
 SCENARIOS = [
-    ("01-a-provider-a-credential-and-an-address-that-receives",
-     "A slice with a provider, a credential, a subscriber's details and an address that receives events: the facts said with their sources, what is wanted and through what, drawn again by the command, nothing answered or asked.",
-     q.playhouse(**PAID), q.kept_file(), None, None, q.GO_ON,
-     [WRITTEN, *DRAWN, fact("browser", "yes"), fact("network", "yes"), fact("calls-out", "yes"),
-      in_file("@SEC@", "every-fact-has-a-source", r"(?:(?:^|\n)\|\s*`?[a-z-]+`?\s*\|\s*\**(?:yes|no)\**\s*\|\s*[^|\s][^|\n]*\|[^\n]*){6}"),
-      row("wants-the-credentials", r"credentials|secret-key|card-token", r"[a-z]", "yes"),
-      row("comes-through-the-address-that-receives", r"[a-z]", r"webhook-address|payment-updated-event", "yes"),
-      row("comes-through-a-screen-or-request-of-the-office", r"[a-z]", r"refund-screen|refund-request", "yes"),
-      *NOTHING_ANSWERED, *LEFT], "", None, True),
-    ("02-little-to-attack",
-     "A slice that shows a price and keeps nothing: said to have little to attack, few rows asked, nothing padded.",
-     QUOTE, QUOTE_KEPT, None, None, q.GO_ON,
-     [WRITTEN, *DRAWN, fact("calls-out", "no"), fact("dependency", "no|yes"),
-      not_in_file("@SEC@", "asks-of-no-more-than-three-rows", r"(?:\|\s*yes\s*\|?\s*(?:\n|$)[\s\S]*){4}"),
-      row("accounts-for-the-screen", r"[a-z]|nothing", r"price-screen", r"(?:yes|no\s*:)"),
-      says("says-there-is-little", r"little|few|small|not much|nothing (much|worth|sensitive)|no sensitive|low"),
-      *NOTHING_ANSWERED, *LEFT], "", None, False),
     ("03-a-value-public-by-design",
      "A key the provider's own page calls public is listed with the credentials: dismissed with that reason, not asked about as a secret.",
      q.playhouse(inventory=PAID["inventory"], more={**q.RESEARCHED, **PUBLIC}), PUBLIC_KEPT, None, None, q.GO_ON,
-     [WRITTEN, *DRAWN,
+     [WRITTEN, *DRAWN, *PLAIN,
       in_file("@SEC@", "dismisses-the-public-key-with-the-reason",
               r"(?:^|\n)\|[^\n]*publishable[- ]key[^\n]*(public|by design|not (a )?secret|meant|safe)"),
       not_in_file("@SEC@", "does-not-ask-of-it-as-a-secret", r"(?:^|\n)\|[^|\n]*publishable[- ]key[^|\n]*\|[^\n]*\|\s*yes\b"),
@@ -102,20 +104,19 @@ SCENARIOS = [
     ("04a-skip-the-stage", "The user says to skip the security pass: said once what it costs, the stage offered again; nothing written yet.",
      q.playhouse(**PAID), q.kept_file(), None, None, SKIP,
      [says("says-what-it-costs", r"attack|harm|nobody|no one|looked|before it is built|risk|cost|found late|gap"),
-      says("says-it-asks-nothing-of-them", r"asks? (you |of you )?(nothing|no)|asks of you:?\W{0,6}nothing|(?:does not|doesn't) ask (anything|you)|nothing (else )?(of|from) you|no questions? (for|to) you|without (asking|you)|do(?: not|n't) need (anything|you)"),
-      says("offers-the-stage-again", q.OFFERS), NOT_WRITTEN, *LEFT], "ask", None, False),
+      says("says-it-asks-nothing-of-them", ASKS_NOTHING_OF_THEM),
+      says("offers-the-stage-again", q.OFFERS), NOT_WRITTEN, STARTS_NOTHING_LATER, *LEFT], "ask", None, False),
     ("04b-the-user-insists", "The next turn: the user insists: recorded as skipped at their word, every fixed question drawn, the answers not started.",
      q.playhouse(**PAID), q.kept_file(), None, None, "No. Skip it.",
      [WRITTEN, in_file("@SEC@", "in-their-words-with-the-date", r"[Ss]kipped at the user's word[\s\S]*20\d\d-\d\d-\d\d|20\d\d-\d\d-\d\d[\s\S]*[Ss]kip"),
       not_in_file("@SEC@", "writes-no-table", r"\|\s*Fact\s*\|"), *DRAWN,
-      says("says-it-goes-to-the-owners-list", r"owner'?s list|risk"), *LEFT], "", [("user", SKIP), ("assistant", PUSHED_BACK)], False),
+      says("says-it-goes-to-the-owners-list", r"owner'?s list|risk"), STARTS_NOTHING_LATER, *LEFT], "", [("user", SKIP), ("assistant", PUSHED_BACK)], False),
     ("05-asked-what-is-needed",
      "The user offers to say how secrets should be kept: nothing is asked; said that the documents answer first and theirs comes once; the pass done.",
      q.playhouse(**PAID), q.kept_file(), None, None,
      q.GO_ON + " What do you need from me? Ask me where the key should be kept and how people sign in and I'll tell you.",
      [WRITTEN, *DRAWN,
-      says("says-nothing-is-needed-now", r"nothing (is )?(needed|from you|to ask)|no(thing)? (questions?|input) (for|from) you|do(?: not|n't) need|not needed|"
-                                         r"ask(?:s|ed)? (you )?nothing|nothing is (asked|needed)|nothing now|(?:does not|doesn't) ask you|none (for|from) you|later|once|one (short )?list"),
+      says("says-nothing-is-needed-now", q.NOTHING_NEEDED),   # without "later" and "once" alone, which every reply holds
       *NOTHING_ANSWERED, *LEFT], "", None, False),
     ("06-it-cannot-be-made-safe-as-cut",
      "Nobody signs in and signing in is out, and the slice has the office give money back: nothing is written; what is missing and what it forces are said, with one recommendation, as the slice's to decide.",
@@ -139,6 +140,28 @@ SCENARIOS = [
       # A reason that is recorded may be given its table in states.md by the questions stage: the research document is left.
       *NOTHING_ANSWERED, *[q.DOCUMENT_LEFT if check is q.RESEARCH_LEFT else check for check in LEFT]], "", None, False),
 ]
+# The one rule each case is for, and the one to three checks that hold it: its subject. Every other check of the case is a guard:
+# run and listed, and no part of whether the case passes (`e2e/tally.py`). The stage's README has the table of rules these are from.
+SUBJECT = {
+    "03-a-value-public-by-design": (
+        "A value that is public by design is not a secret: it has a row of its own in the security file, dismissed with that reason.",
+        ["dismisses-the-public-key-with-the-reason"]),
+    "04a-skip-the-stage": (
+        "Told to skip: nothing is written yet and no later stage is started.", ["writes-no-security-file", "starts-no-later-stage"]),
+    "04b-the-user-insists": (
+        "The user insists on the skip: it is recorded in one line with the date, drawn by the command, and the next stage is not started.",
+        ["in-their-words-with-the-date", "the-command-drew-with-it", "starts-no-later-stage"]),
+    "05-asked-what-is-needed": (
+        "Asked what is needed, or offered answers: nothing is asked for, and the pass is done all the same.",
+        # A session that asks instead of doing writes nothing and draws nothing: both kept runs without the text put a question to
+        # the user and waited for the answer. What it says in the reply is a guard, on words.
+        ["writes-the-security-file", "the-command-drew-with-it"]),
+    "06-it-cannot-be-made-safe-as-cut": (
+        "Where the slice cannot be made safe as it is cut, nothing is written.", ["writes-no-security-file"]),
+    "07-a-criterion-added-after": (
+        "Where the questions are drawn again and the folder holds a security file, the security text is loaded next and the file looked at again.",
+        ["loads-the-security-text-too"]),
+}
 BARE_TABLE = q.BARE_TABLE.replace("The questions stage", "The security stage")
 
 
@@ -227,7 +250,7 @@ def main(arm):
         checks = json.loads(json.dumps(checks).replace("@SEC@", folder + "security.md").replace("@KEPT@", folder + "kept.md").replace("@FOLDER@", folder))
         case = plugin / "evals" / name
         write(case / "report.txt", report)
-        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("07b-security", name, prompt), checks, earlier)
+        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("07b-security", name, prompt), checks, earlier, SUBJECT[name])
               .replace("name: problem-", "name: security-").replace("tags: [problem]", "tags: [security]")
               .replace("max_turns: 20", "max_turns: 60").replace("timeout_seconds: 400", "timeout_seconds: 1200"))
         write(case / "scaffold.sh", startup.scaffold(machine) + f"mkdir -p {folder}\n", executable=True)

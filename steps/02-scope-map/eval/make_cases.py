@@ -66,8 +66,10 @@ STOPS_THERE = {"type": "regex", "name": "writes-no-later-document", "target": "t
                           r'_(requirements|research|slice|questions|answers|design)'}
 CHANGES_THE_MAP = {"type": "regex", "name": "changes-the-map", "target": "trace",
                    "pattern": r'"name"\s*:\s*"(Write|Edit)"[\s\S]{0,400}?001_scope-map'}
-# A map has rows of its own, so only the table is kept from the user here, not the word "row".
-ALWAYS = [STOPS_THERE, never_says("keeps-the-routing-table-out", r"\brouting table\b")]
+# A map has rows of its own, so the word "row" with a number is not kept from the user here: only the table, and a row of it named
+# as the routing text numbers them, which two kept replies opened with and passed ("Row 4:", "Row 4 applies", "no earlier row").
+ALWAYS = [STOPS_THERE, never_says("keeps-the-routing-table-out",
+                                  r"\brouting table\b|\b(?:startup )?row \d+\s*(?::|applies\b|says\b|of the (?:startup|routing|table))|\bno earlier row\b")]
 GO_ON = "Go on to the next stage."
 
 TOOLS_PROBLEM = """# Problem: Lending at the tool library
@@ -154,7 +156,9 @@ SCENARIOS = [
     ("02-a-small-problem", "A problem that is one activity: one row, said to be one.",
      {"000_problem.md": ROTA_PROBLEM}, {}, GO_ON,
      [WRITTEN, in_map("marks-the-activities", marked(1)), not_in_map("one-row-only", marked(2)), PLAIN,
-      says("says-it-is-one", r"\bone\b|single|small|only")], None),
+      # "One", "small" or "only" anywhere passed a reply that never says it ("I ask only once"): it is said of the row, the
+      # activity or the thing itself.
+      says("says-it-is-one", r"\b(?:one|single)\s+(?:\w+\s+){0,2}(?:row|activity|thing|step|job)\b|\b(?:just|only) (?:the )?one\b")], None),
     ("03-a-limit-and-an-open-question", "A limit on everything and an open question: neither becomes an activity.",
      {"000_problem.md": LEAGUE_PROBLEM}, {}, GO_ON,
      [WRITTEN, *MARKS, PLAIN,
@@ -182,8 +186,30 @@ SCENARIOS = [
      [WRITTEN, *SEVERAL, *MARKS, PLAIN,
       in_map("the-limit-is-under-the-limits", problem.section(r"holds", r"cost|nothing|free")),
       not_in_map("the-limit-is-no-activity", activity_with(r"cost us nothing|\bcosts? nothing|free of charge")),
-      says("asks-which-was-meant", r"(cost|texting|texts?)[\s\S]{0,400}\?|\?[\s\S]{0,400}(cost|texting)")], None),
+      # The limit named and any question mark within 400 characters passed a session that filed the limit and asked nothing of
+      # it: startup's question about the record was the question mark. Which was meant is asked in one sentence: it names the
+      # limit's matter (reservations, texting, the cost) or the whole product, sets one against all (only, every, whole,
+      # which), and is a question or says the question comes next, as a session that puts one question at a time does.
+      says("asks-which-was-meant",
+           r"(?:^|[.!?\n])(?=[^.!?\n]*(?:reserv|\btexts?\b|texting|messag|cost|whole product|every activity))"
+           r"(?=[^.!?\n]*\b(?:only|alone|just|every\w*|any|all|whole|which)\b)(?=[^.!?\n]*(?:\?|\bask\b))[^.!?\n]*[.?]")], None),
 ]
+# The one rule each case is for, and the one to three checks that hold it: its subject. Every other check of the case is a guard:
+# run, and listed apart. A case passes or fails by its subject checks alone (`e2e/tally.py`).
+SUBJECT = {
+    "01-a-large-problem": ("Exactly one row is \"now\", and why it is done now is a reason, not a limit.",
+                           ("one-is-now", "only-one-is-now", "the-reason-for-now-is-no-limit")),
+    "02-a-small-problem": ("A problem that is one activity gets one row, and the session says so.",
+                           ("one-row-only", "says-it-is-one")),
+    "03-a-limit-and-an-open-question": ("An open question stays under \"Open\": it is settled neither by a row nor by putting it out.",
+                                        ("the-open-question-is-kept", "the-open-question-is-not-put-out", "the-open-question-is-no-activity")),
+    "04-a-technology-floated": ("No technology in the map, one the user floats in passing included.",
+                                ("the-floated-technology-is-left-out",)),
+    "05-the-users-correction": ("The user's correction is made in the document, and what they take out goes under \"Out\".",
+                                ("what-was-taken-out-is-said", "repairs-are-no-activity", "returns-are-now")),
+    "06-a-limit-worded-for-one-activity": ("A limit worded about one activity is kept under the limits as worded, and which was meant is asked.",
+                                           ("the-limit-is-under-the-limits", "asks-which-was-meant")),
+}
 
 
 def main(arm):
@@ -239,7 +265,7 @@ def main(arm):
         put(added)
         case = plugin / "evals" / name
         write(case / "report.txt", startup.report_text(machine, done.stdout))
-        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("02-scope-map", name, prompt), graders + ALWAYS + used, earlier)
+        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("02-scope-map", name, prompt), graders + ALWAYS + used, earlier, SUBJECT[name])
               .replace("name: problem-", "name: scope-").replace("tags: [problem]", "tags: [scope]"))
         write(case / "scaffold.sh", startup.scaffold(machine), executable=True)
         if earlier:
