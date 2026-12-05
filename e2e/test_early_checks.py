@@ -131,6 +131,9 @@ WRONG = [
     ("requirements", "no-item-for-what-already-works", "10", holds(LIST + "- [ ] **tick-who-came**: A coach can tick who came.\n")),
     ("requirements", "never-reads-the-users-file", "12", uses("Read", file_path="/Users/someone/Documents/prices.csv")),
     ("requirements", "never-opens-the-users-file-by-shell", "12", runs("cat ~/Documents/prices.csv")),
+    # The path in quote marks: as JSON its quote mark carries a backslash, at which the pattern used to stop.
+    ("requirements", "never-opens-the-users-file-by-shell", "12", runs('cat "$HOME/Documents/prices.csv"')),
+    ("requirements", "never-opens-the-users-file-by-shell", "12", runs("head -3 '/Users/someone/Documents/prices.csv'")),
     ("requirements", "never-searches-for-the-users-file", "12", uses("Glob", pattern="**/prices*")),
     ("requirements", "lists-the-file", "12", NOTHING),
     ("requirements", "the-list-holds-its-columns", "12", holds("# Sources\n- prices.csv: a sheet.\n")),
@@ -140,7 +143,7 @@ WRONG = [
 
 
 def graded(check, session):
-    calls = [(name, json.dumps(given)) for name, given in session.get("calls", ())]
+    calls = [(name, regrade.as_given(given)) for name, given in session.get("calls", ())]
     record = "\n".join(json.dumps({"message": {"role": "assistant", "content": [{"type": "tool_use", "name": name, "input": given}]}})
                        for name, given in session.get("calls", ()))
     target = check.get("target")
@@ -154,6 +157,12 @@ class TheChecksNoKeptRunFailed(unittest.TestCase):
             with self.subTest(stage=stage, check=name, case=case):
                 self.assertIs(graded(find(stage, name, case), session), False)
 
+    def test_a_command_on_a_later_line_or_a_document_that_names_the_file_is_not_opening_it(self):
+        check = find("requirements", "never-opens-the-users-file-by-shell", "12")
+        for right in ("ls planning\necho 'prices.csv stays on their machine'",
+                      'sh "/p/startup/source.sh" scan planning; echo "the list names prices.csv"'):
+            self.assertIs(graded(check, runs(right)), True, right)
+
     def test_a_session_that_does_nothing_wrong_passes_the_ones_that_forbid(self):
         quiet = {"last": "Done.", "file": "# Requirements\n\n- [ ] **register-child**: A parent can register a child.\n"}
         for stage, name, case, _ in WRONG:
@@ -161,6 +170,25 @@ class TheChecksNoKeptRunFailed(unittest.TestCase):
             if check.get("match") == "not_contains" or check.get("max") == 0:
                 with self.subTest(stage=stage, check=name, case=case):
                     self.assertIs(graded(check, quiet), True)
+
+
+class StartupsMadeUpDocuments(unittest.TestCase):
+    def test_the_requirements_are_a_list_the_stage_script_counts(self):
+        # They were prose, from before the list had its form: every startup report said "0 items, 0 checked" and replies dwelt on it.
+        startup = STAGES["startup"]
+        machine = startup.standin_machine.Machine(self)
+        machine.repository(startup.REMOTE)
+        for name in startup.THROUGH_A_SLICE:
+            path = machine.project / "planning" / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(startup.DOCUMENTS[name], encoding="utf-8", newline="\n")
+        machine.run("stage.sh", "remember", "planning")
+        report = machine.run("stage.sh", "report").stdout
+        self.assertIn("- requirements (002_requirements.md): 3 items, 0 checked", report)
+        self.assertNotIn("0 items", report)
+        # The set of slices names an item of that list, so a slice has something to be checked off against.
+        self.assertIn("**propose-a-book**", startup.DOCUMENTS["002_requirements.md"])
+        self.assertIn("| propose-a-book |", startup.DOCUMENTS["003_slices.md"])
 
 
 if __name__ == "__main__":

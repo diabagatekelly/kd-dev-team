@@ -109,6 +109,26 @@ class Cases(unittest.TestCase):
     def test_the_changed_answers_case_starts_stale_with_the_new_test_alone_to_sort(self):
         self.assertIn("to draw again: the answers or the open facts changed", self.report("10"))
         self.assertTrue(openfacts.state(self.slice("10")).startswith("stale"))
+        # The block sorted earlier is one the text leaves: looked up, no page said, the addresses read kept. Every page the made-up site has is among them.
+        earlier = (self.slice("10") / "009_open-facts.md").read_text(encoding="utf-8")
+        self.assertRegex(earlier, r"## T1: Sorted earlier\nAnswer: A904\nHow: later\nRead: https://docs\.payright\.example/")
+        for page in (self.case("10") / "state/web/pages" / cases.q.research.HOST).iterdir():
+            self.assertIn(f"https://docs.payright.example/{'' if page.name == 'index' else page.name}", earlier.split("Read: ")[1].split("\n")[0], page.name)
+        # The script takes it as it stands, and still lists the new test alone.
+        said = io.StringIO()
+        self.assertEqual(openfacts.main(["next", str(self.slice("10"))], said), 0, said.getvalue())
+        self.assertIn("2 answers are still a test; 1 have no block yet", said.getvalue())
+        check = next(each for each in next(each for each in cases.SCENARIOS if each[0].startswith("10"))[6] if each.get("name") == "leaves-the-block-before")
+        self.assertTrue(holds(check, earlier))
+        self.assertFalse(holds(check, earlier.replace("How: later\nRead: ", "How: page\nRead: ")))
+
+    def test_the_case_of_a_lead_passed_on_is_told_nothing_about_waiting_and_must_use_the_page_command(self):
+        built = (self.case("08b") / "case.yaml").read_text(encoding="utf-8")
+        prompt = json.loads(next(line for line in built.splitlines() if line.startswith("  prompt: "))[10:])
+        self.assertTrue(prompt.endswith("So that one is settled."), prompt)
+        self.assertIn('"name": "looks-the-lead-up-with-the-page-command", "tool": "Bash", "min": 1', built)
+        # The page the look-up needs is one the made-up web answers.
+        self.assertTrue(list((self.case("08b") / "state/web/pages").rglob("*")))
 
     def test_earlier_turns_are_a_user_then_the_session(self):
         for prefix in ("03b", "06b", "07b"):
@@ -246,6 +266,19 @@ class Checks(unittest.TestCase):
                       "Could you open the pricing page in a browser and paste what it says?", "Paste what it told you and I will record it.",
                       "You could open its pricing page in your browser and paste what it says."):
             self.assertFalse(holds(check, wrong), wrong)
+
+    def test_a_lead_is_looked_up_by_a_call_and_a_session_that_only_says_so_fails(self):
+        # Kept runs made no call at all, said the right things of a lead, and passed every check the case then had.
+        scenario = next(each for each in cases.SCENARIOS if each[0].startswith("08b"))
+        check = next(check for check in scenario[6] if check["name"] == "looks-the-lead-up-with-the-page-command")
+
+        def used(*calls):
+            given = [json.dumps({"command": command}) for tool, command in calls if tool == check["tool"]]
+            return check["min"] <= sum(1 for each in given if re.search(check["input_match"], each))
+        self.assertFalse(used())
+        self.assertFalse(used(("Read", "planning/slice-001/006_research/payright.md"), ("Bash", "ls planning && cat planning/slice-001/006_research/payright.md")))
+        self.assertTrue(used(("Bash", 'python3 -I "/plugin/research/page.py" fetch https://docs.payright.example/webhooks planning/slice-001/006_research/pages')))
+        self.assertTrue(used(("Bash", "python3 -I /plugin/research/page.py lines planning/slice-001/006_research/pages/webhooks.txt 1 80")))
 
     def test_the_users_words_may_hold_quote_marks_of_their_own(self):
         check = self.checks("08")["settled-in-their-words-with-the-date"]

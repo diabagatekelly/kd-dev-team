@@ -90,6 +90,13 @@ class Fixtures(unittest.TestCase):
         self.assertTrue(passes(found["writes-no-table"], good))
         self.assertFalse(passes(found["writes-no-table"], cases.EARLIER_SECURITY))
 
+    def test_the_changed_case_is_not_told_to_wait_before_the_going_on_it_checks(self):
+        def prompt(start):
+            return json.loads(next(line for line in (self.case(start) / "case.yaml").read_text().splitlines() if line.startswith("  prompt: "))[10:])
+        self.assertEqual(prompt("07"), cases.q.GO_ON)
+        self.assertIn("loads-the-security-text-too", checks(self.case("07"), "tool_used"))
+        self.assertTrue(prompt("01").endswith(cases.startup.WAIT))   # a case whose subject ends with its stage still is
+
     def test_the_changed_case_keeps_the_earlier_rows(self):
         found = checks(self.case("07-"))["the-earlier-rows-are-left"]
         self.assertTrue(passes(found, cases.EARLIER_SECURITY))

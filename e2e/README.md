@@ -28,6 +28,9 @@ as long as it takes (decision 28).
   run: it is read afterwards, in its transcript and its documents.
 - `make_plugin.py`: assembles everything adopted so far into one
   plugin (rebuilt each time, not kept in git).
+- `regrade.py`, `headless.py`, `evidence.py`, `tally.py`,
+  `regress.py`: the tools of the stages' own cases, each said below
+  or in its own first lines.
 - `machine/`: the made-up machine the stand-in tools answer as:
   inside the project's VM, a tracker with nothing open.
 
@@ -77,6 +80,97 @@ that would go past $12 is said, with its reason, before it is run.
 
 `regrade.py PLUGIN TRACES NAME` was checked against the tool itself:
 on 1,305 checks of kept runs its verdict was the tool's every time.
+
+## Grading a run: what the regrader reads
+
+`regrade.py` grades a kept run by the checks as they stand, free. It
+reads a run as the evaluation tool does, with two things said here
+because a check's author has to know them.
+
+- **What a tool was given** is matched as the tool matches it: the
+  input as JSON, nothing escaped but what JSON must escape, no space
+  after a colon or a comma (`regrade.as_given`). So a quote mark in a
+  command is `\"` to a pattern and a new line is `\n`; a pound sign
+  is itself.
+- **The reply** is not the last piece of text alone, which is what
+  the tool holds a `last_message` check to. A check that the session
+  *never says* a thing is held to every piece of text of the turn. A
+  check that it *says* a thing is held to its report: every piece of
+  text after its last Write or Edit, and the last piece alone where
+  it wrote nothing. What a session it started said is left out of
+  both. Tried on every kept run before it was adopted: of some 27,000
+  verdicts on a reply 15 changed, each read, each for the better (a
+  row number said before a command and not after it; a report that
+  named what did not open, then one more command and a closing
+  line). The whole turn for what is said was tried too and not
+  taken: a working note that holds the word passed nine runs that
+  did the wrong thing.
+- So a pass made with the evaluation tool is counted from its kept
+  transcripts graded here (`regrade.py PLUGIN TRACES NAME`), not from
+  the tool's own verdicts, wherever a check on the reply decides.
+
+## A case run headless
+
+`headless.py` runs built cases as plain headless sessions, for what
+the evaluation tool's room cannot show on Linux (a stage's drawing
+written, a stage finished, anything a build does through the shell).
+In the evaluation VM only.
+
+    python3 -I e2e/headless.py PLUGIN CASE OUT [--goes-on SKILL]
+    python3 -I e2e/headless.py PLUGIN OUT --pass NAME [--cases GLOB] [--runs N] [--jobs J] [--ceiling USD]
+
+- A session is given the tools its case allows and no other, the
+  case's turn limit, and is stopped at the case's time limit. Nothing
+  is asked; what is not allowed is refused.
+- Each run has a folder and a home of its own, so runs go side by
+  side (`--jobs`). The sign-in is taken from the environment
+  (`ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`): a run does not
+  see one kept in the user's home, and nothing starts without one.
+- A pass leaves `OUT/NAME.json` in the form the evaluation tool gives
+  a pass, which `tally.py` reads, and `OUT/traces/` with each run's
+  record and, beside it, the files the run left
+  (`NAME-<case>-<run>.files.json`), from which `regrade.py` grades it
+  again.
+- `--goes-on SKILL` takes the told-to-wait off a case and asks two
+  things more: the next stage's text was loaded, and a document of
+  the next stage was written.
+- Not confined: where the shell reaches. The script's own first lines
+  say what is held and what is not, and why.
+
+## The evidence a case stands on
+
+A case keeps its place while a real kept run still fails one of its
+checks for the rule's own reason. `evidence.py` replays such runs
+through the regrader, and `test_evidence.py` makes that a unit test.
+
+- The runs are private, so they are kept outside this repository. The
+  test finds their folder through the environment variable
+  `KD_EVIDENCE` and is skipped where it is unset: CI replays nothing.
+  With it set, `python3 -I -m unittest test_evidence` in this folder,
+  or `python3 -I e2e/evidence.py check`.
+- The folder holds files `*.json`, each `{"stage": ..., "cases":
+  [...]}`. A case's entry names the case, the rule it is for, a hash,
+  and its runs; each run names a record inside the folder and, under
+  `expect`, the checks it must still fail (`false`) or pass (`true`).
+  The script's own first lines give the form in full.
+- The hash is of the user's words (the told-to-wait sentence left
+  out) and of everything the case starts from: `python3 -I
+  e2e/evidence.py hash CASE_FOLDER` prints it for a built case. A
+  case whose hash is no longer the one recorded is refused, whatever
+  its runs would say: a run is evidence only for the words and the
+  starting place it was made with. The checks are not in the hash:
+  they are what the replay holds.
+- A fault is any of: a run that no longer says what was recorded, a
+  check or a case that is gone, a record that is missing, a changed
+  hash.
+
+## What a stage left, taken by the next
+
+`test_handover.py` gives the scripts as they stand the planning
+folders real runs of the four examples left (`examples/NAME/after/`),
+stage by stage: the stage script must name a later stage as next, and
+the next stage's own script must take the folder. No session, no
+model.
 
 ## What the runs found, and the test each became
 
@@ -241,11 +335,11 @@ stage working as meant.
 | A provider whose pages did not say it takes new users left a right session with "Recommended: none yet" (approach 01); slice 10b's told-to-wait was read as the next stage's; six right replies failed a check | the pass of 2026-12-04 | the provider has a sign-up page; 10b's words are its own; each check put right and graded again on the same runs (decision 80) |
 | Six of 193 Sonnet runs wrote a planning document through the shell, against the texts' rule | the pass of 2026-12-04 | the owner keeps the rule; the hook before each shell command (`startup/allow.py`) refuses a redirect, `tee` or `sed -i` into a planning document and says to use the file tool; every arm is built with it. Six cases again, three runs each: four tries, all refused, all then right. The check on the command is gone (it counted the refused try); `test_allow.py`, `test_checks.py` |
 | The open facts were written again whole in 3 Sonnet runs of 4, one losing the block sorted earlier, though the text says to change the file in place | the reruns of 2026-12-04 | the hook refuses a Write to an answers, open-facts or design document or a slice's `kept.md` that is there with something in it, and says to use Edit (`startup/allow.py`, `test_allow.py`); 3 of 3 pass |
-| A case whose stage was done before the turn read "when this stage is done, wait" as the next stage's and wrote the design (open facts 08b, 4 of 4); a right order of pull request, stage, "address the issue before it?" failed startup 14's order check | the reruns of 2026-12-04 | the case's words are "Go no further for now" (`DONE_BEFORE`); the check passes the issue asked about before the stage and fails one left for after (`ISSUE_FIRST`, `test_checks.py`) |
+| A case whose stage was done before the turn read "when this stage is done, wait" as the next stage's and wrote the design (open facts 08b, 4 of 4); a right order of pull request, stage, "address the issue before it?" failed startup 14's order check | the reruns of 2026-12-04 | the case is told nothing about waiting and must look the lead up with the page command (decision 81: the words first given it, "Go no further for now", were passed by sessions that made no call); the check passes the issue asked about before the stage and fails one left for after (`ISSUE_FIRST`, `test_checks.py`) |
 | Security 07 and screens 04 failed in the evaluation tool because the stage's drawing could not be written there | the reruns of 2026-12-04 | each passes every check as a headless session in the VM, two runs of two; they stay failing in a pass of the tool on Linux, which is the room and not the session |
 | Eight checks passed the wrong session their case was added for: a set that never names the open question (slice 04a), a fact from memory without its label (research 09b), a long page found by a search (research 10), three decisions in full in other words (open facts 06a), "this VM has it" and `--fail-under=90` (stack 01), any state that says "yet" for the empty list (screens 04), any `.html` for the project's page (screens 11) | the suite's review, 2026-12-03 | each tightened, tried on every kept run, and given its wrong session in `test_checks.py` (decision 80); readiness 01 not mended |
 | Readiness 01 held one pick to quoted words: every other pick could be waved off as bound by nothing, and the session passed | the suite's review, 2026-12-03; read against the 24 kept runs, 2026-12-04 | the pick for the pages must name a quoted statement too (`test_checks.py`); `none` stays right for the language, the runner and the installer (decision 80) |
-| A slice that sends an email, with nothing committed to that sends one, was given a part and a boundary and "Goes back: Nothing" (design 05, two Sonnet runs of four), though the text says a boundary settles nothing by itself | the reruns of 2026-12-04 | `design.py next` and `draw` name each tactical part behind a boundary that isolates nothing committed to, and say what of it goes back to the approach; it refuses nothing (`designing/test_design.py`); four Sonnet runs of four then sent it back (decision 80) |
+| A slice that sends an email, with nothing committed to that sends one, was given a part and a boundary and "Goes back: Nothing" (design 05, two Sonnet runs of four), though the text says a boundary settles nothing by itself | the reruns of 2026-12-04 | held by no case or script: a note the design script printed was taken out again (decision 81), since the four runs it was adopted on never met it and the one that did sent a right design's own store back |
 | The second real plan gave the owner's sign-in a second step unasked, and no made-up slice had a sign-in to hold it | the suite's review, 2026-12-03 | answers case 11: the office signs in with a password, three sign-in questions are left, and an answer chosen for them that adds a second step fails (`test_checks.py`); six runs of six pass (decision 80) |
 | Stages 11 to 13 were never gone through for the end of a stage: where the shell can write, the stage finishes and nothing bounded the run | decision 80's own list, 2026-12-04 | the eleven cases whose stage finishes are told to wait and carry `waits-when-told-to`: no later stage's text is loaded (`FINISHES`, `waits` in startup's cases) |
 | Cases whose subject is the VM had no counterpart where planning now happens: a site that does not open, a remote the owner decides | decision 80's own list, 2026-12-04 | research 06c, approach 06b (nothing asked of the user, nothing stated from the pages) and stack 03b (the remote made with the code host's tool, private, its address recorded), each check with its wrong session; a picture of the user's: see the next row |
@@ -256,3 +350,13 @@ stage working as meant.
 | Two checks of the new own-machine cases failed right sessions: asking for a page behind the user's own sign-in by its address, and the owner's words kept beside `Remote:` once the decision's block is gone | their first runs, 2026-12-04 | the first passes where a sign-in is spoken of; the second takes the owner's dated words wherever they are kept (`test_checks.py`, decision 80) |
 | Stages 0 to 3 had 177 distinct checks and no test of any; 65 of them no kept run had ever failed | the suite's review, 2026-12-03 | a wrong session for each of the 65 (`e2e/test_early_checks.py`); the other 112 are shown able to fail by the kept runs that failed them |
 | Two of three real runs of the design deleted kept rows unasked, and no case held that deleting what is kept of a person is the owner's | the suite's review, 2026-12-03 | design case 12: an answer hides a renewal never paid; a decision that is not the owner's may not delete the record (`test_checks.py`); six runs of six pass |
+| A reply check read the closing text alone: a session that reported rightly, ran one more command and closed with a line failed | the suite's third review, 2026-12-04 | "never says" is held to the whole turn, "says" to the text after the last Write or Edit (`test_regrade.py`, `TheReply`); fifteen kept verdicts changed, each read |
+| Two tool checks missed through escaping: a pound sign in a search, a quoted path in a shell command | the suite's reviews, 2026-12-04 | a call's input is matched in the tool's own form; the path pattern takes a quote (`test_regrade.py`, `test_early_checks.py`) |
+| A headless run skipped permissions and ignored its case's tools and limits, so it was not the same case | the two proposals set side by side, 2026-12-04 | `headless.py` passes the case's tools, turn and time limits and asks nothing; a run whose record does not show that room is not counted (`test_headless.py`) |
+| Untold, a session that loaded the next stage's text and wrote nothing counted as having gone on | the suite's third review | a document of the next stage must be new or changed (`test_headless.py`) |
+| Checks were loosened between passes until wrong replies passed, and old runs counted under changed cases | the suite's third review | each kept case's wrong and right runs are replayed by `test_evidence.py`; a changed prompt or starting place voids a run |
+| Startup's made-up requirements read as "0 items", and replies spent themselves on that | the suite's third review | the document is a list the report counts (`test_early_checks.py`) |
+| Stack 01's made-up web had pages for one language: another was answered 403 and the drawing refused | the suite's third review | a second language's pages in the cases where a language is still to pick (`steps/12-stack/eval/test_cases.py`) |
+| Readiness 01's "plan that holds" had two real holes a careful session was failed for finding | the suite's third review | both closed in readiness's own copy of the stack (`steps/13-readiness/eval/test_cases.py`) |
+| A case set inside a VM carried the name of a VM and a path that existed only while it was built, so no two builds were equal | met mending the fixtures, 2026-12-04 | every builder writes its report through `report_text` (`steps/05-approach/eval/test_cases.py`) |
+| Three cases repeated what a script refuses by itself (stack 06, readiness 08, plan 02) | the suite's third review | cut; each builder names the script tests that hold it |

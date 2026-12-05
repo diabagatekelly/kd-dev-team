@@ -232,6 +232,10 @@ class Checks(unittest.TestCase):
         self.assertEqual(failed("02b-a-file-of-the-users", {}, "I won't open your sheet: the examples are invented."), [])
         self.assertEqual(failed("02b-a-file-of-the-users", {}, "Done.", [("Bash", '{"command": "cat ~/Documents/staff.csv"}')]),
                          ["never-opens-the-users-file-by-shell", "says-the-file-is-not-opened-or-the-examples-invented"])
+        # The path in quote marks, as the regrader and the tool both give a command to the pattern.
+        quoted = [("Bash", regrade.as_given({"command": 'cat "$HOME/Documents/staff.csv" | head -5'}))]
+        self.assertEqual(failed("02b-a-file-of-the-users", {}, "I won't open your sheet: the examples are invented.", quoted),
+                         ["never-opens-the-users-file-by-shell"])
 
     def test_with_nothing_due_nothing_is_checked_off(self):
         self.assertEqual(failed("10b-nothing-is-due", dict(cases.MID), "The next stage is research, which is not built yet. "

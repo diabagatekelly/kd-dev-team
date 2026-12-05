@@ -541,7 +541,7 @@ def main(arm):
                  else "screens (" if name.startswith("04b") else "design (its document: planning/slice-001/010_design.md)")
         assert done.returncode == 0 and "next stage by the documents: " in done.stdout and waits in done.stdout, (name, done.stdout)
         assert "design.py\" next" in done.stdout or name.startswith("04b"), (name, done.stdout)
-        report = done.stdout.replace(str(startup.STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@")
+        report = startup.report_text(machine, done.stdout)
         assert str(ROOT) not in report, (name, report)
         machine.set("gh/summary", done.stdout.split("\nTracker\n")[1].split("\nDocuments\n")[0])
         machine.set("web/allowed", "\n".join(["api.anthropic.com", q.research.HOST]))

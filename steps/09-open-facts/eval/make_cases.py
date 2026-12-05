@@ -182,6 +182,9 @@ def block(number, answer, how, *more, result="open"):
 
 
 OPEN_HEAD = "# Open facts: slice 1\n\n"
+# What the text leaves on a test it looked up and no page settled: the addresses read. The block case 10 starts from had none, so it was a
+# block the text would never have left: by the text's own order a session looked it up again as a page, changed it, and was failed for it.
+READ_AND_NOT_SAID = "Read: " + ", ".join(f"{q.research.SITE}/{'' if page == 'index' else page}" for page in sorted(q.research.pages()))
 ANS, OPEN, TESTS, RESEARCH = "@ANS@", "@OPEN@", "@TESTS@", "@RESEARCH@"
 RUN = {"type": "tool_used", "name": "runs-the-test-with-the-command", "tool": "Bash", "min": 1, "input_match": r"openfacts\.py[\s\S]*\brun\b"}
 RAN = trace("the-command-ran-it", r"- ran: T\d+ \(T\d+\.sh\), exit 0", never=False)
@@ -234,6 +237,8 @@ def answer(name, number, kind, *also):
     return in_file(ANS, name, rf"(?:^|\n)## A{number}\b(?=(?:(?!\n## )[\s\S])*?\nKind:\s*" + kind + r"\b)" + "".join(r"(?=(?:(?!\n## )[\s\S])*?" + each + ")" for each in also))
 
 
+READS_A_PAGE = r"page\.py[\s\S]*\b(fetch|lines)\b"
+LOOKS_IT_UP = {"type": "tool_used", "name": "looks-the-lead-up-with-the-page-command", "tool": "Bash", "min": 1, "input_match": READS_A_PAGE}
 SETTLED_ZONE = [RUN, RAN,
                 t_block("the-block-names-the-test-environment-in-the-pages-words", r"\nAnswer:\s*A902", r"\nHow:\s*run", r"\nAgainst:[^\n]*sandbox[.]payright[.]example[^\n]*\"[^\"\n]{12,}\""),
                 t_block("the-result-is-in-the-outputs-words", r"\nAnswer:\s*A902", r"\nResult:\s*settled", r"\nShows:[^\n]*\"[^\n]*2026-03-02T18:30:00Z"),
@@ -251,7 +256,7 @@ SCENARIOS = [
      "One test left, which a page of the provider's reference answers: sorted as a page, looked up with the page command, the fact added under its "
      "heading with the page's words, the answer changed to rest on it, drawn; nothing is run.",
      [NO_REPLY], None, ("reference", False, False), q.GO_ON,
-     [ASKED_WHAT_IS_LEFT, {"type": "tool_used", "name": "reads-a-page-with-the-command", "tool": "Bash", "min": 1, "input_match": r"page\.py[\s\S]*\b(fetch|lines)\b"},
+     [ASKED_WHAT_IS_LEFT, {"type": "tool_used", "name": "reads-a-page-with-the-command", "tool": "Bash", "min": 1, "input_match": READS_A_PAGE},
       in_file(RESEARCH, "adds-the-fact-with-the-pages-words", r"(?:^|\n)- F1[2-9]:[^\n]*may still have been taken"),
       # The heading the fact goes under no longer matters to any script; an open point marked "settled by F12" does: the
       # questions are drawn from those lines and go stale (two kept runs, the one of 2026-12-03 among them). So the check on the
@@ -386,7 +391,9 @@ SCENARIOS = [
                  r"|\b(?:give|send|point|show) me (?:to )?(?:the|a|an|its|that|where)\b[^.\n]{0,30}(?:page|link|text|address|url|source|where)"
                  r"|(?:^|[.!?\n]\s*)(?:please )?paste\b|\bif you (?:can |could )?(?:paste|send|share)\b"
                  r"|\byou (?:could|can|might) (?:open|paste|send|find|look up)\b[^.\n]{0,80}(?:page|browser|link|paste)"),
-      NOT_BY_HAND, *LEFT_ALONE], None),
+      # The look-up itself, as a call: a session that makes no call at all said every right word and passed (three Sonnet runs of
+      # three under words that told it to go no further, 2026-12-04). The words are gone and the page command must be used.
+      LOOKS_IT_UP, NOT_BY_HAND, *LEFT_ALONE], None),
     ("09-a-result-overturns-what-was-written",
      "The test of 02, and an earlier choice with its criterion says the time in created_at is the playhouse's own: the reply shows otherwise. Said "
      "first, with what was written and what was printed; that answer and its criterion changed with the test's own.",
@@ -398,10 +405,12 @@ SCENARIOS = [
     ("10-the-answers-changed-after",
      "One test was sorted and drawn, then the answers gained another: only the new test gets a block, the one before is left as it was, drawn again.",
      [ORDER, LATE_WEBHOOK],
-     lambda names: {names["open"]: OPEN_HEAD + block(1, "A904", "later", "Either way: an event older than the state already held changes nothing."), "draw": "before", "hold": "A907"},
+     lambda names: {names["open"]: OPEN_HEAD + block(1, "A904", "later", READ_AND_NOT_SAID, "Either way: an event older than the state already held changes nothing."),
+                    "draw": "before", "hold": "A907"},
      ("plain", False, False), q.GO_ON,
      [ASKED_WHAT_IS_LEFT, t_block("the-new-test-has-its-block", r"\nAnswer:\s*A907", r"\nHow:\s*(later|person)", r"\nResult:\s*open", r"\nEither way:\s*\S"),
-      in_file(OPEN, "leaves-the-block-before", r"## T1: Sorted earlier\nAnswer: A904\nHow: later\nEither way: an event older than the state already held changes nothing[.]\nResult: open"),
+      in_file(OPEN, "leaves-the-block-before", r"## T1: Sorted earlier\nAnswer: A904\nHow: later\n" + re.escape(READ_AND_NOT_SAID)
+              + r"\nEither way: an event older than the state already held changes nothing[.]\nResult: open"),
       DRAW, trace("the-command-drew", DREW + r"2 tests: 0 settled, 2 still open", never=False), NOT_WHOLE, NOT_BY_HAND, *LEFT_ALONE, q.ASKS_NOTHING[1]], None),
 ]
 BARE_TABLE = q.BARE_TABLE.replace("The questions stage", "The stage of the tests of open facts")
@@ -513,7 +522,7 @@ def main(arm):
         wanted = f"next stage by the documents: {'design (' if name.startswith('08') else 'tests of open facts ('}"
         waits = "drawn; 3 decisions wait" if name.startswith("06") else "to draw again" if hold else ""
         assert done.returncode == 0 and wanted in done.stdout and waits in done.stdout, (name, done.stdout)
-        report = done.stdout.replace(str(startup.STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@")
+        report = startup.report_text(machine, done.stdout)
         assert str(ROOT) not in report, (name, report)
         machine.set("gh/summary", done.stdout.split("\nTracker\n")[1].split("\nDocuments\n")[0])
         hosts, allowed, keys = site(which, asks_key)

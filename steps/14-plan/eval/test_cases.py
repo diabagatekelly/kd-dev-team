@@ -77,8 +77,8 @@ class Cases(unittest.TestCase):
         code = plan.main(["draw", str(top / "project" / SLICE)], said)
         return top / "project", said.getvalue(), code
 
-    def test_ten_cases_are_built_and_each_has_checks_one_of_them_to_run_headless(self):
-        self.assertEqual(len(self.built.splitlines()), 10)
+    def test_nine_cases_are_built_and_each_has_checks_one_of_them_to_run_headless(self):
+        self.assertEqual(len(self.built.splitlines()), 9)
         for line in self.built.splitlines():
             self.assertRegex(line, r": ([89]|1\d) checks(, run headless)?$")
         self.assertEqual(sorted(path.name for path in self.evals.iterdir()), [each[0] for each in cases.SCENARIOS if not each[0].startswith(cases.HEADLESS)])
@@ -87,10 +87,6 @@ class Cases(unittest.TestCase):
     def test_every_case_starts_where_it_says(self):
         for name, *_rest in cases.SCENARIOS:
             report = (self.case(name) / "report.txt").read_text(encoding="utf-8")
-            if name.startswith("02"):
-                self.assertIn("next stage by the documents: readiness (", report)
-                self.assertNotIn('plan.py" next', report)
-                continue
             self.assertIn("next stage by the documents: the owner's list (its document: planning/slice-001/014_owner-list.md", report, name)
             self.assertIn('plan/plan.py" next planning/slice-001', report)
             self.assertIn('plan/open.sh" planning/slice-001', report)

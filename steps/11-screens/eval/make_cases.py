@@ -518,7 +518,7 @@ def main(arm):
                  else "written in, and not yet drawn" if name[:2] in ("06", "07") else "screens (its document: planning/slice-001/011_screens.md)")
         assert done.returncode == 0 and "next stage by the documents: " in done.stdout and waits in done.stdout, (name, done.stdout)
         assert "screens.py\" next" in done.stdout or name.startswith("05"), (name, done.stdout)
-        report = done.stdout.replace(str(startup.STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@")
+        report = startup.report_text(machine, done.stdout)
         assert str(ROOT) not in report, (name, report)
         machine.set("gh/summary", done.stdout.split("\nTracker\n")[1].split("\nDocuments\n")[0])
         machine.set("web/allowed", "\n".join(["api.anthropic.com", q.research.HOST]))

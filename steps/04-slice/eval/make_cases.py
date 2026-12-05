@@ -715,7 +715,7 @@ def main(arm):
         machine.set("gh/summary", done.stdout.split("\nTracker\n")[1].split("\nDocuments\n")[0])
         put(added)
         case = plugin / "evals" / name
-        write(case / "report.txt", done.stdout.replace(str(startup.STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@"))
+        write(case / "report.txt", startup.report_text(machine, done.stdout))
         # With nothing due, a session names a stage that is not built and never reaches this stage's text.
         used_here = [] if name.startswith(("10b", "07b")) else used
         write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("04-slice", name, prompt), graders + ALWAYS + used_here, earlier)

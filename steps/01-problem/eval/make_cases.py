@@ -214,7 +214,7 @@ def main(arm):
         done = machine.run("report.sh")
         assert done.returncode == 0 and "next stage by the documents: problem" in done.stdout, done.stdout
         case = plugin / "evals" / name
-        write(case / "report.txt", done.stdout.replace(str(startup.STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@"))
+        write(case / "report.txt", startup.report_text(machine, done.stdout))
         write(case / "case.yaml", case_yaml(name, description, startup.told_to_wait("01-problem", name, prompt), graders + ALWAYS + used, earlier))
         write(case / "scaffold.sh", startup.scaffold(machine), executable=True)
         if earlier:

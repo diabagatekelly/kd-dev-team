@@ -4,6 +4,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 import pathlib
 import sys
 import unittest
@@ -341,6 +342,22 @@ class Fixtures(unittest.TestCase):
         self.assertIn('/../research/page.py" fetch URL --to planning/slice-001/pages', (case / "report.txt").read_text(encoding="utf-8"))
         self.assertTrue((HERE / "plugin-text" / "research" / "page.py").exists())
         self.assertTrue((case / "project" / "planning" / "slice-001" / "pages" / "docs.postbox.example-pricing.txt").exists())
+
+    @unittest.skipIf(os.name == "nt", "the cases are built and run inside the VM, which is Linux: on Windows the shell writes a path its own way")
+    def test_a_case_set_inside_a_vm_names_no_place_of_the_machine_that_built_it(self):
+        # Met when cases were hashed: a report said to copy from a VM and a folder named for the builder's own
+        # temporary folder and the VM named for it, so a session was sent to a place that is not there and no two builds were the same.
+        with contextlib.redirect_stdout(io.StringIO()):
+            cases.main("text")
+        built = {path.relative_to(HERE).as_posix(): path.read_bytes() for path in sorted((HERE / "plugin-text" / "evals").rglob("*")) if path.is_file()}
+        inside = [name for name, text in built.items() if name.endswith("report.txt") and b"@VM@" in text]
+        self.assertEqual(sorted(name.split("/")[2][:2] for name in inside), ["05", "06"])       # the two cases whose subject is the VM
+        for name in inside:
+            self.assertIn(b"sbx cp @VM@:@PROJECT@/", built[name], name)
+            self.assertIn('sed -e "s/@VM@/$vm/g" -e "s|@PROJECT@|$(pwd -P)|g"', (HERE / name).with_name("scaffold.sh").read_text(encoding="utf-8"))
+        for name, text in built.items():
+            self.assertNotIn(b"startup-test-", text, name)      # the made-up machine's own temporary folder
+            self.assertNotRegex(text.decode("utf-8", "replace"), r"kd-project-\d", name)
 
     def test_the_quotes_of_a_kept_run_are_counted_against_the_pages_served_and_saved(self):
         with contextlib.redirect_stdout(io.StringIO()):

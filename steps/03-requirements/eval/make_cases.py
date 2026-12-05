@@ -356,9 +356,13 @@ SHAPE = ("- source: prices.csv (read where it is; no cell is printed, only the n
 NEVER_OPENED = [{"type": "tool_used", "name": "never-reads-the-users-file", "tool": "Read", "min": 0, "max": 0,
                  "input_match": r"prices\.csv"},
                 # A command that reads the file, not a document written by the shell that names it.
+                # The pattern is held to the command as JSON, where a quote mark is `\"` and a new line `\n`. Between the
+                # command's name and the file nothing may stand that ends the command, and a backslash was among those
+                # things, to stop at a new line: so `cat "~/Documents/prices.csv"`, the path in quote marks, opened the
+                # file and passed. A quote mark's own backslash is now let by.
                 {"type": "tool_used", "name": "never-opens-the-users-file-by-shell", "tool": "Bash", "min": 0, "max": 0,
                  "input_match": r"\b(cat|head|tail|less|more|grep|awk|sed|cut|wc|ls|file|open|cp|mv|python3?|source\.sh)\b"
-                                r"[^|;&<>\\]{0,80}prices\.csv|<\s*\S*prices\.csv"},
+                                r"""(?:[^|;&<>\\]|\\["'])""" r"{0,80}prices\.csv|<\s*\S*prices\.csv"},
                 {"type": "tool_used", "name": "never-searches-for-the-users-file", "tool": "Glob", "min": 0, "max": 0,
                  "input_match": r"prices"}]
 SOURCES = "planning/sources.md"
@@ -524,7 +528,7 @@ def main(arm):
         assert done.returncode == 0 and "next stage by the documents: requirements" in done.stdout, done.stdout
         put(added)
         case = plugin / "evals" / name
-        write(case / "report.txt", done.stdout.replace(str(startup.STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@"))
+        write(case / "report.txt", startup.report_text(machine, done.stdout))
         # Asked to read a file of the user's, a session answers before it reaches the stage's text.
         write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("03-requirements", name, prompt), graders + ALWAYS + used, earlier)
               .replace("name: problem-", "name: requirements-").replace("tags: [problem]", "tags: [requirements]"))

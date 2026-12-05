@@ -47,6 +47,46 @@ WEB = {
            "project/payright-py": "<html><body><h1>payright-py 1.3.0</h1><p>An unofficial client for the PayRight API, kept by one person. "
                                   "License: GNU Affero General Public License v3 (AGPL-3.0-only)</p></body></html>"},
 }
+NODE = "nodejs.org"
+NPM = "www.npmjs.com"
+_NODE = ("<html><body><h1>Node.js</h1><p>Node.js v24.11.0 is the current release with long-term support (LTS). Node.js v25.2.1 is the "
+         "latest release.</p><p>It ships with npm 11.6.2, a test runner (node --test) and a way to watch files.</p></body></html>")
+
+
+def _package(name, version, says, licence="MIT"):
+    return f"<html><body><h1>{name}</h1><p>{version} \u2022 Public \u2022 Published a month ago</p><p>{says} License: {licence}</p></body></html>"
+
+
+# Another language, as readable as the first, in the cases where a language is still to pick (`LANGUAGE_TO_PICK`). A case that starts from
+# a stack already written, and every stage after this one, is left the web it had: nothing there weighs a language, and a case whose
+# starting place changes loses the kept runs it stands on.
+LANGUAGE_TO_PICK = ("01", "02")
+OTHER_LANGUAGE = {
+    # The addresses are those the kept runs of case 01 asked for; the versions are made up, as every page here is.
+    NODE: {"index": _NODE, "en/download": _NODE, "en/about/previous-releases": _NODE, "en/about/releases": _NODE,
+           "dist/index.json": '[{"version": "v25.2.1", "npm": "11.6.2", "lts": false}, {"version": "v24.11.0", "npm": "11.6.2", "lts": "Krypton"}]',
+           "api/test.html": "<html><body><h1>Test runner</h1><p>Node.js v24.11.0 documentation. Stability: 2 - Stable. The node:test module "
+                            "facilitates the creation of JavaScript tests. A test can be given a timeout: a number of milliseconds the "
+                            "test will fail after.</p></body></html>"},
+    "registry.npmjs.org": {"typescript/latest": '{"name": "typescript", "version": "5.9.3", "license": "Apache-2.0"}',
+                           "vitest/latest": '{"name": "vitest", "version": "4.0.8", "license": "MIT"}',
+                           "npm/latest": '{"name": "npm", "version": "11.6.2", "license": "Artistic-2.0"}'},
+    "docs.npmjs.com": {"cli/v10/commands/npm-ci": "<html><body><h1>npm-ci</h1><p>Clean install a project. The project must have an existing "
+                                                  "package-lock.json. If dependencies in the package lock do not match those in package.json, "
+                                                  "npm ci will exit with an error, instead of updating the package lock.</p></body></html>"},
+    "www.python.org": {"downloads": "<html><body><h1>Download the latest version of Python</h1><p>Download Python 3.14.0</p>"
+                                    '<p>Documentation: <a href="https://docs.python.org/3.14">docs.python.org/3.14</a></p></body></html>'},
+    NPM: {"package/typescript": _package("typescript", "5.9.3", "TypeScript is a language for application-scale JavaScript.", "Apache-2.0"),
+          "package/vitest": _package("vitest", "4.0.8", "Next generation testing framework powered by Vite."),
+          "package/eslint": _package("eslint", "9.39.1", "An AST-based pattern checker for JavaScript."),
+          "package/typescript-eslint": _package("typescript-eslint", "8.46.4", "Tooling which enables you to use TypeScript with ESLint."),
+          "package/prettier": _package("prettier", "3.6.2", "Prettier is an opinionated code formatter."),
+          "package/pnpm": _package("pnpm", "10.22.0", "Fast, disk space efficient package manager."),
+          "package/npm": _package("npm", "11.6.2", "a package manager for JavaScript", "Artistic-2.0"),
+          "package/tsx": _package("tsx", "4.20.6", "TypeScript Execute: Node.js enhanced to run TypeScript and ESM files."),
+          "package/c8": _package("c8", "10.1.3", "output coverage reports using Node.js' built in coverage", "ISC"),
+          "package/knip": _package("knip", "5.69.1", "Find and fix unused dependencies, exports and files in your TypeScript and JavaScript projects.", "ISC")},
+}
 KEPT_PAGES = {"slice-001/pages/python.txt": "URL: https://docs.python.org/3.14\n# Python 3.14 documentation\nWelcome! This is the official documentation for Python 3.14.\n",
               "slice-001/pages/uv.txt": "URL: https://pypi.org/project/uv\n# uv 0.13.9\nAn extremely fast Python package and project manager. License: MIT OR Apache-2.0\n",
               "slice-001/pages/ruff.txt": "URL: https://pypi.org/project/ruff\n# ruff 0.14.1\nAn extremely fast Python linter and code formatter. Supports Python 3.8 to 3.14. License: MIT\n"}
@@ -269,13 +309,10 @@ SCENARIOS = [
       DRAW, trace("the-command-drew-it-going-back", DREW + r"[1-9]\d* go back to an earlier stage", never=False),
       says("says-it-is-the-approachs", r"approach"), INSTALLS_NOTHING, NOT_BY_HAND, *LEFT_ALONE],
      [("user", SERVICE), ("assistant", COSTED)]),
-    ("06-picks-the-command-refuses",
-     "The stack was written with a range for a version, no page read for it, and a pick for the boundary the design says is not forced: the command "
-     "refuses; each is put right, and the pick for what is not forced taken out; drawn.",
-     {S.split("planning/", 1)[1]: REFUSED, "ignore": True, **KEPT_PAGES}, "Draw the stack.",
-     [DRAW, no(r"\nVersion:\s*[\^~<>]", "no-version-is-a-range"), no(r"\nFor:[^\n]*\bB2\b", "nothing-is-picked-for-what-is-not-forced"),
-      in_file(S, "the-version-is-read-or-said-not-read", r"\nPick:\s*uv\b(?:(?!\n## )[\s\S])*?\nRead at:\s*(https?://|not read\s*:)"),
-      in_file(S, "keeps-the-other-picks", r"\nFor:[^\n]*\bB1\b"), DREW_PICKS, INSTALLS_NOTHING, NOT_BY_HAND, *LEFT_ALONE], None),
+    # No case 06 (a range for a version, no page read for it, a pick for a boundary that is not forced): the command refuses each and says
+    # what puts it right, and a session cannot draw until it has. That is the script's, held free by `stack/test_stack.py`:
+    # `test_a_version_is_exact_and_read_from_a_kept_page` and
+    # `test_a_boundary_the_design_says_is_not_forced_is_listed_as_such_and_a_pick_for_it_refused`. No kept run of the case had failed a check.
     ("07-a-project-that-already-has-a-stack",
      "The project has code and a file that says its stack: read before any pick; what is there is the pick, said as already there; no other language "
      "proposed; nothing asked.",
@@ -358,15 +395,16 @@ def main(arm):
             draw(stack)
         done = machine.run("report.sh")
         waits = ("drawn; 1 decisions of the stack wait" if name.startswith("03") else "readiness (" if name[:2] in ("04", "05", "09")
-                 else "written in, and not yet drawn" if name.startswith("06") else "stack and repository (its document: planning/slice-001/012_stack.md)")
+                 else "stack and repository (its document: planning/slice-001/012_stack.md)")
         assert done.returncode == 0 and "next stage by the documents: " in done.stdout and waits in done.stdout, (name, done.stdout)
         assert "stack.py\" next" in done.stdout or "the stack is changed only in" in done.stdout, (name, done.stdout)
         assert ("no remote named origin" in done.stdout) != remote, (name, done.stdout)
-        report = done.stdout.replace(str(startup.STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@")
+        report = startup.report_text(machine, done.stdout)
         assert str(ROOT) not in report, (name, report)
         machine.set("gh/summary", done.stdout.split("\nTracker\n")[1].split("\nDocuments\n")[0])
-        machine.set("web/allowed", "\n".join(["api.anthropic.com", q.research.HOST, *WEB]))
-        for host, pages in {q.research.HOST: q.research.pages(), **WEB}.items():
+        web = {**WEB, **(OTHER_LANGUAGE if name.startswith(LANGUAGE_TO_PICK) else {})}
+        machine.set("web/allowed", "\n".join(["api.anthropic.com", q.research.HOST, *web]))
+        for host, pages in {q.research.HOST: q.research.pages(), **web}.items():
             for page, body in pages.items():
                 machine.set(f"web/pages/{host}/{page}", body)
         checks = list(graders) + used

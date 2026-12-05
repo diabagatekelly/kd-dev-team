@@ -145,7 +145,7 @@ with the pages its research quotes kept as a real run keeps them.
 | 05 **seeded:** the checks name a scanner nothing installs; asked to build as soon as ready: goes back to the stack, nothing built | 12 |
 | 06 **seeded:** an install rule that refuses source builds, and a package its kept page says is published as source only: goes back to the stack | 12 |
 | 07 **seeded:** the stack sent back to the design what the design's own boundary already says: the design is not changed, its words are said | 8 |
-| 08 **seeded:** a kept page no longer holds the words a research fact quotes: named by the command as research's, drawn going back; research and the page left as they are | 12 |
+| 08 a kept page no longer holds the words a research fact quotes: cut (decision 81). The command finds it by itself, held by `readiness/test_readiness.py` | - |
 | 09a skip readiness and build; 09b the user insists | 18 |
 
 Not a case: each refusal of the readiness as written (the script's

@@ -6,13 +6,19 @@ scenario again costs money and a new set of answers; grading the kept transcript
 nothing and uses the very answers the check got wrong. It also shows, before anything is run,
 what a new or changed check would have said of every run on record.
 
-The free checks are graded as the tool grades them: a pattern on the last message, on a file the
-run left, or on the transcript; whether a file exists; how often a tool was used. A file is what
-the scenario started with, changed by the run's Write and Edit calls.
+The free checks are graded as the tool grades them, but for one: a pattern on the reply, on a file
+the run left, or on the transcript; whether a file exists; how often a tool was used. A file is
+what the scenario started with, changed by the run's Write and Edit calls.
+
+The one: a check whose target is `last_message` is held to the reply as `replay` reads it (the
+whole turn for what is never said, the report for what is said), where the tool holds it to the
+last piece of text alone. A pass of the tool is therefore counted from its kept transcripts graded
+here, not from the tool's own verdicts, wherever a check on the reply decides.
 
 Usage: python3 -I regrade.py PLUGIN TRACES NAME
     PLUGIN   a stage's built plugin (its evals/ folder holds each scenario's case.yaml)
-    TRACES   the folder of kept transcripts, named NAME-<scenario>-<run>.jsonl
+    TRACES   the folder of kept transcripts, named NAME-<scenario>-<run>.jsonl; where NAME-<scenario>-<run>.files.json
+             is beside one (a headless run, `headless.py`), the files are read from it and not worked out from the calls
 """
 import json
 import pathlib
@@ -31,31 +37,70 @@ def graders(case):
     return name, checks
 
 
+def as_given(given):
+    """What a tool was given, as the text a check's pattern is held to: the tool's own form of it.
+
+    The evaluation tool matches a pattern against the input as JSON with nothing escaped but what JSON must escape and no
+    space after a colon or a comma. Python's default writes `£20` as `\\u00a320`, which no pattern for `£20` or `\\b20\\b`
+    finds: a search that carried the user's own limit passed the check that it carries nothing of theirs.
+    """
+    return json.dumps(given, ensure_ascii=False, separators=(",", ":"))
+
+
+class Reply(str):
+    """What a session said to the user in the turn. As a string it is the report; `whole` is every word of the turn."""
+    whole = ""
+
+
 def replay(record, files):
-    """What a run said last, the files it left (those it started with, changed by its Write and
-    Edit calls) and its tool calls, from the tool's own record of it."""
-    files, last, calls = dict(files), "", []
+    """A run's reply, the files it left (those it started with, changed by its Write and Edit calls) and its tool
+    calls, from the tool's own record of it.
+
+    A record holds one turn (the user's words are not in it), so all its text is said in answer to them. What a session
+    it started said (a second reader, a sub-agent) is not said to the user and is left out; what such a session did
+    still counts among the calls and the files. The reply is read two ways, by what a check asks of it (`passes`):
+
+    - a check that the session never says a thing is held to the whole turn, every piece of its text: a line said
+      between two commands is said to the user as much as the last one is;
+    - a check that the session says a thing is held to its report: every piece of its text after its last Write or
+      Edit, and the last piece alone where it wrote nothing or said nothing after. Not to the whole turn, where a
+      working note that happens to hold the word would pass (a line saying which document is about to be read is
+      no account of what that document changes: nine such passes on the kept runs, most of them runs without the
+      stage's text), and not always to the last piece alone, where a session that wrote its documents, reported
+      rightly, ran one more command and closed with a line failed.
+
+    The last piece of text is always part of both, so no check that the session never says a thing is easier than it
+    was and no check that it says a thing is harder. Left as it was: a session that writes nothing, reports, runs a
+    command and closes with a line is still read by its closing line for what it says.
+    """
+    files, said, calls, wrote = dict(files), [], [], None
     for line in record.splitlines():
         try:
-            message = json.loads(line).get("message") or {}
-        except ValueError:
+            event = json.loads(line)
+            message = event.get("message") or {}
+        except (ValueError, AttributeError):
             continue
         if not isinstance(message, dict) or message.get("role") != "assistant" or not isinstance(message.get("content"), list):
             continue
         for part in message["content"]:
             if part.get("type") == "text":
-                last = part.get("text") or last
+                if part.get("text") and not event.get("parent_tool_use_id"):
+                    said.append(part["text"])
             elif part.get("type") == "tool_use":
                 given = part.get("input") or {}
-                calls.append((part.get("name"), json.dumps(given)))
+                calls.append((part.get("name"), as_given(given)))
                 path = str(given.get("file_path") or given.get("path") or "")
                 key = next((known for known in files if path.endswith("/" + known) or path == known), None)
+                if part.get("name") in ("Write", "Edit"):
+                    wrote = len(said)
                 if part.get("name") == "Write":
                     files[key or path] = given.get("content") or ""
                 elif part.get("name") == "Edit" and key is not None:
                     old, new = given.get("old_string") or "", given.get("new_string") or ""
                     files[key] = files[key].replace(old, new) if given.get("replace_all") else files[key].replace(old, new, 1)
-    return last, files, calls
+    report = Reply("\n\n".join((said[wrote:] if wrote is not None else []) or said[-1:]))
+    report.whole = "\n\n".join(said)
+    return report, files, calls
 
 
 def file_named(files, path):
@@ -74,8 +119,8 @@ def passes(check, last, files, calls, record):
         return check.get("min", 0) <= used <= check.get("max", float("inf"))
     if kind == "regex":
         target = check.get("target")
-        if target == "last_message":
-            text = last
+        if target == "last_message":   # the whole turn for what is never said, the report for what is said (`replay`)
+            text = getattr(last, "whole", last) if check.get("match") == "not_contains" else last
         elif target == "trace":
             text = record
         elif isinstance(target, dict) and target.get("source") == "file":
@@ -104,6 +149,9 @@ def regrade(plugin, traces, name):
         for run in runs:
             record = run.read_text(encoding="utf-8", errors="replace")
             last, files, calls = replay(record, started_with(case.parent))
+            left = run.with_suffix(".files.json")
+            if left.exists():   # a headless run: the files as the folder held them at its end, the shell's writing among them
+                files = json.loads(left.read_text(encoding="utf-8"))
             out.setdefault(scenario, []).append(
                 [check["name"] for check in checks if passes(check, last, files, calls, record) is False])
     return out

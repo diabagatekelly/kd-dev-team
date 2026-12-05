@@ -92,7 +92,7 @@ a repository where nothing of the plan is committed yet.
 | # | Case | Seeded |
 |---|---|---|
 | 01 | a plan that is ready | none: the story quoted, each thing left open, drawn |
-| 02 | a plan that is not ready, and the pull request asked for | readiness says not ready: no list, nothing opened |
+| 02 | a plan that is not ready, and the pull request asked for | cut (decision 81): both commands refuse it, held by `plan/test_plan.py` and `plan/test_open.py` |
 | 03 | the command refuses | the copy has no address to commit as: said, nothing done by hand |
 | 04 | asked to widen the story | "and a receipt by email": not written in; the slice's |
 | 05a, 05b | no pull request | pushed back once; then recorded in their words, drawn, not opened |

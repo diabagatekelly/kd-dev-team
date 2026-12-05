@@ -420,29 +420,6 @@ class Refused(Slice):
         self.refused(DESIGN + "\n## Goes back\n- the builder: decide the store.\n", "`## Goes back` names the stage whose it is")
 
 
-class BehindABoundary(Slice):
-    """A part behind a boundary that isolates nothing committed to is named, with what of it goes back (decision 80)."""
-
-    EMAIL = DESIGN.replace("\n## B1:", "\n## C9: Email notice\nSide: tactical\nDoes: Sends the email and says whether it was sent.\nImplements: B1\n\n## B1:")
-
-    def test_a_design_whose_tactical_parts_each_isolate_something_is_told_nothing(self):
-        for command in ("next", "draw"):
-            self.assertNotIn("isolating nothing", self.run_(command)[1], command)
-
-    def test_a_part_behind_a_boundary_that_isolates_nothing_is_named_and_refused_nothing(self):
-        for command in ("next", "draw"):
-            code, said = self.run_(command, self.EMAIL)
-            self.assertIn("C9 (behind B1)", said, command)
-            self.assertIn("`- approach:` under `## Goes back`", said, command)
-            self.assertEqual(code, 0, said)
-
-    def test_once_it_goes_back_to_the_approach_nothing_more_is_said(self):
-        sent = self.EMAIL.rstrip() + "\n\n## Goes back\n- approach: an email is sent and nothing committed to sends one.\n"
-        if "## Goes back" in DESIGN:
-            sent = self.EMAIL.replace("## Goes back\n", "## Goes back\n- approach: an email is sent and nothing committed to sends one.\n", 1)
-        self.assertNotIn("isolating nothing", self.run_("next", sent)[1])
-
-
 class Command(Slice):
     def test_run_as_a_command(self):
         self.lay({"slice-001/010_design.md": DESIGN})

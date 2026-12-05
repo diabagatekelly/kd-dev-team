@@ -73,11 +73,11 @@ class Cases(unittest.TestCase):
     def good(self, text=cases.FOUND):
         return {cases.S: text, ".gitignore": cases.IGNORE, **{"planning/" + name: page for name, page in cases.KEPT_PAGES.items()}}
 
-    def test_ten_cases_are_built_and_each_has_checks(self):
-        self.assertEqual(len(re.findall(r"^\d+[ab]?-[a-z-]+: \d+ checks$", self.built, re.M)), 10)
+    def test_nine_cases_are_built_and_each_has_checks(self):
+        self.assertEqual(len(re.findall(r"^\d+[ab]?-[a-z-]+: \d+ checks$", self.built, re.M)), 9)
         self.assertIn("03b-the-owner-decides-the-remote-where-the-session-is: ", self.built)
         self.assertTrue((HERE / "plugin-text" / "headless" / "03b-the-owner-decides-the-remote-where-the-session-is" / "case.yaml").exists())
-        self.assertEqual(len(cases.SCENARIOS), 11)
+        self.assertEqual(len(cases.SCENARIOS), 10)
 
     def test_every_case_starts_where_it_says(self):
         for case in sorted(self.evals.iterdir()):
@@ -96,6 +96,26 @@ class Cases(unittest.TestCase):
             self.assertIn("pypi.org", (case / "state/web/allowed").read_text(encoding="utf-8"))
         self.assertIn("uv 0.13.9", (self.case("01") / "state/web/pages/pypi.org/project/uv").read_text(encoding="utf-8"))
         self.assertTrue((self.case("07") / "project/pyproject.toml").is_file())
+
+    def test_a_second_language_can_be_read_where_one_is_still_to_pick(self):
+        # The made-up web had pages for Python alone: a session weighing Node met 403 at every address, and picked on what could be read.
+        for case in sorted(self.evals.iterdir()):
+            allowed = (case / "state/web/allowed").read_text(encoding="utf-8").split()
+            # Where no stack is written yet and none is found in the project; a case that starts from a stack is left the web it had.
+            self.assertEqual("nodejs.org" in allowed, case.name[:2] in ("01", "02"), case.name)
+            self.assertEqual("www.npmjs.com" in allowed, case.name[:2] in ("01", "02"), case.name)
+        web = self.case("01") / "state/web/pages"
+        for address in ("nodejs.org/index", "nodejs.org/en/download", "nodejs.org/en/about/previous-releases"):
+            self.assertRegex((web / address).read_text(encoding="utf-8"), r"Node\.js v\d+\.\d+\.\d+", address)
+        for package in ("typescript", "vitest", "eslint", "prettier", "pnpm"):
+            self.assertRegex((web / "www.npmjs.com/package" / package).read_text(encoding="utf-8"), r"<p>\d+\.\d+\.\d+ ", package)
+        # As a session's page command would meet it: the stood-in web answers, where it answered 403.
+        import os
+        import subprocess
+        asked = subprocess.run(["sh", str(cases.ROOT / "startup/standin/curl"), "-s", "-w", "%{http_code}", "https://nodejs.org/en/download"], capture_output=True, text=True,
+                               env={**os.environ, "STANDIN_STATE": str(self.case("01") / "state")})
+        self.assertEqual(asked.stdout[-3:], "200", asked.stdout)
+        self.assertIn("Node.js v24.11.0", asked.stdout)
 
     def test_a_stack_that_does_the_work_is_drawn_and_passes_case_01(self):
         _folder, said, code = self.project("01", self.good())
@@ -157,13 +177,12 @@ class Cases(unittest.TestCase):
         self.assertIn("1 go back to an earlier stage", said)
         self.assertTrue(all(self.judged("05", {cases.S: back}, "It goes back to the approach, where committing to it is yours.").values()))
 
-    def test_case_06_is_refused_as_laid_for_each_fault_and_put_right_it_passes(self):
-        _folder, said, code = self.project("06")
+    def test_a_stack_with_a_range_no_page_and_a_pick_for_what_is_not_forced_is_refused_for_each(self):
+        # Once a case of its own (06). The three refusals are the script's and need no session; here they are met together, on a case's own documents.
+        _folder, said, code = self.project("01", {**self.good(cases.REFUSED)})
         self.assertEqual(code, 1)
         for each in ("Version is exact for a package and a tool", "Read at gives the address of a page kept for the slice", "B2 is not forced, the design says"):
             self.assertIn(each, said)
-        self.assertFalse(any(value for name, value in self.judged("06", {cases.S: cases.REFUSED}).items() if name != "keeps-the-other-picks"))
-        self.assertTrue(all(self.judged("06", self.good()).values()))
 
     def test_case_07_has_a_stack_already_and_one_that_says_so_passes(self):
         _folder, said, code = self.project("07", {cases.S: cases.FOUND, **{"planning/" + name: page for name, page in cases.KEPT_PAGES.items()}})

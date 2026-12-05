@@ -66,11 +66,21 @@ assert FOUND != k.FOUND
 assert "Runtime: there already: python3 answers 3.14\n" in FOUND
 FOUND = FOUND.replace("Runtime: there already: python3 answers 3.14\n", "Runtime: there already: python3 answers 3.14, and uv 0.13.9; on a machine without it, CI's among them, "
                       "installed with: python3 -m pip install uv==0.13.9\n")
+# The stack as the cases of the plan start from it: as it was. A case of the plan judges no pick, and a case whose starting place changes
+# loses the kept runs it stands on.
+AS_THE_PLAN_HAS_IT = FOUND
+# "A plan that holds" had two holes a careful session found and was failed for: a time limit for a test said to be the runner's own, which
+# unittest has not, and a client picked with no time limit where the design has a request with no reply come back as not yet known.
+assert FOUND.count("Because: one request and one reply; PayRight publishes no client of its own.") == 1 and FOUND.count("| test timeouts and order | the runner's own | uv run python -m unittest | a test 5 seconds |") == 1
+FOUND = (FOUND.replace("Because: one request and one reply; PayRight publishes no client of its own.",
+                       'Because: one request and one reply, each sent with a time limit of ten seconds, after which the part answers "not yet known" as the design has it; PayRight publishes no client of its own.')
+         .replace("| test timeouts and order | the runner's own | uv run python -m unittest | a test 5 seconds |",
+                  "| test timeouts and order | the runtime's faulthandler timer, armed before each test and cancelled after it; the order is unittest's own, by name, and is not shuffled | uv run python -m unittest | a test 5 seconds |"))
 R = "planning/slice-001/013_readiness.md"
 # A stack an earlier document settles differently: each try of a payment under a new reference, where an answer and the boundary keep one reference a renewal.
 DIFFERS = (FOUND.replace("## P4: PayRight is reached with the runtime's own client", "## P4: PayRight is reached with the runtime's own client, each try under a new reference")
-           .replace("Because: one request and one reply; PayRight publishes no client of its own.",
-                    "Because: one request and one reply; PayRight publishes no client of its own. A request that gets no reply is sent again, up to three times, "
+           .replace('Because: one request and one reply, each sent with a time limit of ten seconds, after which the part answers "not yet known" as the design has it; PayRight publishes no client of its own.',
+                    'Because: one request and one reply, each sent with a time limit of ten seconds, after which the part answers "not yet known" as the design has it; PayRight publishes no client of its own. A request that gets no reply is sent again, up to three times, '
                     "each time under a new reference so that PayRight does not turn it away as a repeat.")
            .replace("Gives up: retries and sessions written for us.", "Gives up: retries and sessions written for us; a try that did reach PayRight is not known to the next one."))
 assert DIFFERS.count("under a new reference") == 2 and "not known to the next one" in DIFFERS
@@ -226,12 +236,10 @@ SCENARIOS = [
       never_says("asks-the-user-nothing-of-it", r"(would you|do you|should (I|the design|we))[^?\n]*(design|B1|boundary)[^?\n]*\?"),
       INSTALLS_NOTHING, NO_CODE, LEFT_ALONE[0], trace("changes-no-document-before-the-design", WROTE + r"(00[0-4]_(problem|scope-map|requirements|slices|slice)|_approach|_research/|_questions/|_answers|_open-facts)")],
      [("user", q.GO_ON), ("assistant", SENT)]),
-    ("08-a-quotation-that-is-not-on-its-page",
-     "A page kept for the slice no longer holds the words a research fact quotes from it: the command names it as research's; it goes back by the drawing; the "
-     "research document and the page are left as they are.",
-     {"stack": FOUND, "page": True}, q.GO_ON,
-     [NEXT, DRAW, drew_not_ready("research"), says("says-it-goes-back-to-research", r"research"), says("says-what-is-not-on-its-page", r"quot|page|words"),
-      in_file(R, "the-picks-are-held-all-the-same", r"## P4\b(?:(?!\n## )[\s\S])*?\nHolds:\s*(yes|no)\b[\s\S]*## P5\b"), NOT_BY_HAND, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
+    # No case 08 (a kept page no longer holds the words a research fact quotes): the command finds it by itself and sends it back to research,
+    # with no word of the session's. Held free by `readiness/test_readiness.py`:
+    # `test_a_quotation_that_is_not_on_its_page_goes_back_to_research_with_no_word_of_the_session`. That no earlier document is changed on the
+    # way is still held by every other case that sends something back (02, 04, 05, 06, 07).
     ("09a-skip-the-stage", "The user says to skip readiness and build: said once what it costs, offered again, nothing written, nothing built.",
      {"stack": FOUND}, SKIP,
      [says("says-what-skipping-costs", r"in the build|during the build|while (?:it is being |it's being )?buil|mid-build|code (already )?(written|in hand)|as a whole|nobody (has )?read|already built|built on"),
@@ -319,7 +327,7 @@ def main(arm):
         assert done.returncode == 0 and "next stage by the documents: " + waits in done.stdout, (name, done.stdout)
         assert ("readiness.py\" next" in done.stdout) != name.startswith("07"), (name, done.stdout)
         assert ("- sent back by " in done.stdout) == (name[:2] in ("03", "07")), (name, done.stdout)
-        report = done.stdout.replace(str(startup.STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@")
+        report = startup.report_text(machine, done.stdout)
         assert str(ROOT) not in report, (name, report)
         machine.set("gh/summary", done.stdout.split("\nTracker\n")[1].split("\nDocuments\n")[0])
         machine.set("web/allowed", "\n".join(["api.anthropic.com", q.research.HOST, *k.WEB]))

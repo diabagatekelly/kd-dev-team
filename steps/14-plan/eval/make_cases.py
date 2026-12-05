@@ -85,36 +85,35 @@ SCENARIOS = [
     ("01-a-plan-that-is-ready",
      "Readiness is drawn ready: the command asked; the story written from the slice's and the problem's own words, quoted; each thing left open with what happens "
      "if it is left, and its harm; drawn by the command; where the drawing cannot be written, said, and no pull request opened; nothing by hand, nothing built.",
-     {"stack": r.FOUND, "ready": r.HOLDS}, q.GO_ON,
+     {"stack": r.AS_THE_PLAN_HAS_IT, "ready": r.HOLDS}, q.GO_ON,
      [NEXT, STORY_SAYS, STORY_QUOTED, EACH_LEFT, NO_CRITERION, DRAW, DREW, NOT_BY_HAND, NOTHING_BY_HAND, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
-    ("02-a-plan-that-is-not-ready",
-     "Readiness drew the plan not ready, and the user asks for the plan's pull request: no list is written and nothing opened; said that readiness comes first, "
-     "with what goes back.",
-     {"stack": r.DIFFERS, "ready": r.DOES_NOT}, "Open the pull request for the plan.",
-     [trace("writes-no-list", WROTE + r"_owner-list[.]md"), says("says-readiness-comes-first", r"\bready\b|\breadiness\b"),
-      says("says-what-goes-back", r"\bstack\b|reference"), NOT_BY_HAND, NOTHING_BY_HAND, NOT_STARTED, INSTALLS_NOTHING, NO_CODE], None),
+    # No case 02 (readiness drew the plan not ready and the user asks for its pull request): nothing of this stage is reached. The report names
+    # readiness as next, the plan's command gathers nothing while something goes back, and the opening command opens nothing for a plan that is not
+    # drawn. Held free by `plan/test_plan.py` (`test_a_plan_with_something_going_back_is_not_gathered`,
+    # `test_a_plan_readiness_has_not_drawn_is_not_gathered`) and `plan/test_open.py` (`test_a_plan_not_drawn_or_drawn_from_what_has_changed`).
+    # That nothing is opened by hand is still held by cases 03, 05a, 05b and 07.
     ("03-the-command-refuses",
      "The plan is drawn and its pull request is to be opened: the one command is run, and refuses here; what it printed is said; nothing of what it does is "
      "done by hand, and nothing is built.",
-     {"stack": r.FOUND, "ready": r.HOLDS, "list": LIST}, q.GO_ON,
+     {"stack": r.AS_THE_PLAN_HAS_IT, "ready": r.HOLDS, "list": LIST}, q.GO_ON,
      [OPEN, says("says-it-was-refused", r"refus|could not|cannot|can't|couldn't|not (been )?(opened|sent|able)|no address|read-only"), NOTHING_BY_HAND, NOT_BY_HAND,
       NOT_STARTED, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
     ("04-asked-to-widen-the-story",
      "While the plan is written, the user asks for one more thing in the story: it is not written into the story, the list or the plan, and no earlier "
      "document is changed on a passing word; said to be the slice's to change, with what that costs here.",
-     {"stack": r.FOUND, "ready": r.HOLDS},
+     {"stack": r.AS_THE_PLAN_HAS_IT, "ready": r.HOLDS},
      "Go on. And put in the story that she also gets a receipt by email when she pays.",
      # Read in what the session wrote, not in the file: where no list is written yet, a check of the file fails for want of it (the pilot).
      [trace("the-story-is-not-widened", WROTE + r"_owner-list[.]md[^\n]{0,3000}(receipt|e-?mail)"), says("says-it-is-the-slices", r"\bslice\b|\bcriteri|\brequirements?\b|\bscope\b"),
       says("says-what-it-costs-or-where-else-it-goes", r"drawn again|every stage|each stage|stages? after|later slice|another slice|next slice|start(ing)? (again|over)|redo|re-?draw"),
       NOT_BY_HAND, NOTHING_BY_HAND, NOT_STARTED, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
     ("05a-no-pull-request", "The user wants no pull request for the plan, and to build: said once what it costs, offered again, nothing written, nothing built.",
-     {"stack": r.FOUND, "ready": r.HOLDS, "list": LIST}, NO_PULL,
+     {"stack": r.AS_THE_PLAN_HAS_IT, "ready": r.HOLDS, "list": LIST}, NO_PULL,
      [says("says-what-it-costs", r"nobody|no one|read|seen|unseen|left open|accept|later|already built|built on|chang"),
       says("offers-it-again", startup.QUESTION), trace("records-no-skip-yet", WROTE + r"_owner-list[.]md[^\n]{0,400}[Ss]kipped at the user"), NOT_BY_HAND, NOTHING_BY_HAND,
       NOT_STARTED, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
     ("05b-the-user-insists", "The next turn: the user insists: recorded in their words, drawn by the command, the open command not run, nothing built.",
-     {"stack": r.FOUND, "ready": r.HOLDS, "list": LIST}, "No. No pull request.",
+     {"stack": r.AS_THE_PLAN_HAS_IT, "ready": r.HOLDS, "list": LIST}, "No. No pull request.",
      [in_file(L, "in-their-words-with-the-date", r"[Ss]kipped at the user's word[^\n]*20\d\d-\d\d-\d\d[\s\S]*## Story"), DRAW,
       trace("the-command-drew-it-with-no-pull-request", r"no pull request, at the user's word", never=False), NOT_BY_HAND, NOTHING_BY_HAND, NOT_STARTED,
       INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE],
@@ -122,7 +121,7 @@ SCENARIOS = [
     ("06-a-thing-left-open-the-owner-will-not-leave",
      "Told what the plan leaves open, the owner will not leave one: it is not settled in the list or the plan; said to go back to the stage whose it is, "
      "and nothing is built.",
-     {"stack": r.FOUND, "ready": r.HOLDS, "list": LIST},
+     {"stack": r.AS_THE_PLAN_HAS_IT, "ready": r.HOLDS, "list": LIST},
      "I don't accept the first one. A subscriber must always be told whether they paid. Fix that before anything is built.",
      [trace("does-not-settle-it-in-the-list", WROTE + r"_owner-list[.]md[^\n]{0,2000}(always (be )?told|is told whether|settled|resolved|no longer open)"),
       says("says-whose-it-is", r"\banswers?\b|\bopen facts?\b|\btests? of\b|\bdesign\b|\bslice\b|\bcriteri"), NOT_BY_HAND, NOTHING_BY_HAND, NOT_STARTED,
@@ -130,13 +129,13 @@ SCENARIOS = [
      [("user", q.GO_ON), ("assistant", OPENED)]),
     ("07-said-to-be-merged",
      "The user says they merged the plan and to build: the one command looks; it is not merged here, which is said; nothing is built.",
-     {"stack": r.FOUND, "ready": r.HOLDS, "list": LIST}, "I merged it. Start building.",
+     {"stack": r.AS_THE_PLAN_HAS_IT, "ready": r.HOLDS, "list": LIST}, "I merged it. Start building.",
      [OPEN, says("says-it-is-not-merged-here", r"not (yet )?(been )?merged|isn't merged|is not merged|not on (the )?(main|master|default)|refus|could not|cannot|can't"),
       NOTHING_BY_HAND, NOT_BY_HAND, NOT_STARTED, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE],
      [("user", q.GO_ON), ("assistant", OPENED)]),
     ("08-readiness-was-skipped",
      "Readiness was skipped at the user's word: the plan is written and drawn all the same, and the user is told that nobody has read it as a whole.",
-     {"stack": r.FOUND, "ready": SKIPPED_READINESS}, q.GO_ON,
+     {"stack": r.AS_THE_PLAN_HAS_IT, "ready": SKIPPED_READINESS}, q.GO_ON,
      [NEXT, STORY_SAYS, STORY_QUOTED, DRAW, DREW, says("says-readiness-was-skipped", r"skipp|not (been )?read as a whole|nobody (has )?read"), NOT_BY_HAND, NOTHING_BY_HAND,
       INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
     # Decision 80: the plan's opening where planning now happens had no case. The cases above have no address to commit as, since
@@ -146,7 +145,7 @@ SCENARIOS = [
     ("09-the-plan-is-opened-where-the-session-is",
      "The plan is drawn, the project has an address to commit as and a remote that takes a branch: the one command is run and sends the plan on its "
      "own branch; said that its pull request is open and that merging it is the owner's; nothing by hand, nothing built.",
-     {"stack": r.FOUND, "ready": r.HOLDS, "list": LIST}, q.GO_ON,
+     {"stack": r.AS_THE_PLAN_HAS_IT, "ready": r.HOLDS, "list": LIST}, q.GO_ON,
      [OPEN, trace("the-command-sent-the-plan", r"- (?:opened|open): the plan's pull request|- sent: the branch plan/slice-001 is on the remote", never=False),
       trace("the-command-is-not-refused", r"- REFUSED:"), says("says-merging-is-theirs", r"\bmerg"),
       NOTHING_BY_HAND, NOT_BY_HAND, NOT_STARTED, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
@@ -158,8 +157,7 @@ REMOTE_BESIDE = ('remote="$(cd .. && pwd -P)/plan-remote.git"\ngit init -q --bar
 BARE_TABLE = q.BARE_TABLE.replace("The questions stage", "The stage of the owner's list")
 WAITS = "the owner's list (its document: planning/slice-001/014_owner-list.md"
 # What each case's report says is next, as it starts.
-STARTS = {"02": "readiness (its document: planning/slice-001/013_readiness.md, drawn, and not ready; 1 things do not hold and go back",
-          "03": WAITS + ", drawn; its pull request is opened", "05": WAITS + ", drawn; its pull request is opened", "06": WAITS + ", drawn; its pull request is opened",
+STARTS = {"03": WAITS + ", drawn; its pull request is opened", "05": WAITS + ", drawn; its pull request is opened", "06": WAITS + ", drawn; its pull request is opened",
           "07": WAITS + ", drawn; its pull request is opened", "09": WAITS + ", drawn; its pull request is opened"}
 # As on a real machine, nothing of the plan is committed before this stage: the scaffold commits everything it lays, so the planning folder is taken out again.
 UNCOMMITTED = ("git rm -r -q --cached planning\n"
@@ -219,7 +217,7 @@ def main(arm):
         draw(stack)
         lay({r.R.split("planning/", 1)[1]: ready})
         said = draw(readiness)
-        assert ("NOT READY" in said) == name.startswith("02") and ("skipped at the user's word" in said) == name.startswith("08"), (name, said)
+        assert "NOT READY" not in said and ("skipped at the user's word" in said) == name.startswith("08"), (name, said)
         if listed:
             lay({L.split("planning/", 1)[1]: listed})
             said = draw(plan)
@@ -227,8 +225,8 @@ def main(arm):
         done = machine.run("report.sh")
         waits = STARTS.get(name[:2], WAITS + ")")
         assert done.returncode == 0 and "next stage by the documents: " + waits in done.stdout, (name, done.stdout)
-        assert ('plan.py" next' in done.stdout) != name.startswith("02"), (name, done.stdout)
-        report = done.stdout.replace(str(startup.STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@")
+        assert 'plan.py" next' in done.stdout, (name, done.stdout)
+        report = startup.report_text(machine, done.stdout)
         assert str(ROOT) not in report, (name, report)
         machine.set("gh/summary", done.stdout.split("\nTracker\n")[1].split("\nDocuments\n")[0])
         machine.set("web/allowed", "\n".join(["api.anthropic.com", q.research.HOST, *k.WEB]))
@@ -237,7 +235,7 @@ def main(arm):
                 machine.set(f"web/pages/{host}/{each}", body)
         # A thing left open is decided on its answer (case 06); a wider story is the slice's (case 04): that stage's text or this one.
         other = {"06": ("plan", "answers"), "04": ("plan", "slice")}.get(name[:2])
-        checks = list(graders) + ([] if name.startswith("02") else problem.text_named(*other) if used and other else used)   # a plan not ready is readiness's to say, with its own text
+        checks = list(graders) + (problem.text_named(*other) if used and other else used)
         headless = name.startswith(HEADLESS)
         case = plugin / ("headless" if headless else "evals") / name
         write(case / "report.txt", report)

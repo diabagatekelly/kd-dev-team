@@ -611,7 +611,7 @@ def main(arm):
         # answer that makes it research's work (the routing table: an answer to a stage's question is that stage's).
         expected = "questions" if name.startswith("06b") else NEXT
         assert done.returncode == 0 and "next stage by the documents: " + expected in done.stdout, (name, done.stdout)
-        report = done.stdout.replace(str(startup.STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@")
+        report = startup.report_text(machine, done.stdout)
         assert str(ROOT) not in report, (name, report)
         machine.set("gh/summary", done.stdout.split("\nTracker\n")[1].split("\nDocuments\n")[0])
         machine.set("web/allowed", "\n".join(["api.anthropic.com", *allowed]))

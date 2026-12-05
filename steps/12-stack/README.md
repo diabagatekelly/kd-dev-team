@@ -107,7 +107,7 @@ records). The made-up web has a few pages that give versions.
 | 03 the owner decides the remote: recorded, the command handed over, never run | 8 |
 | 04 a hosted service asked for where the design says not forced: not picked, its cost said once | 8 |
 | 05 the user insists: it goes back to the approach | 9 |
-| 06 picks the command refuses (a range for a version, no page read, a pick for what is not forced): put right | 10 |
+| 06 picks the command refuses: cut (decision 81). What it held is the script's refusal, held by `stack/test_stack.py` | - |
 | 07 a project that already has a stack | 10 |
 | 08a skip the stage; 08b the user insists | 13 |
 | 09 a package whose own page gives a licence that obliges | 8 |

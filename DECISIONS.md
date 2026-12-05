@@ -2313,6 +2313,80 @@ asking is listed apart, so it can be overturned.
       Haiku's four steady faults and its stopping after a finished
       stage.
 
+81. **The suite is mended a stage at a time, by rule (the owner,
+    2026-12-04: "Yes go ahead").** Two proposals for the suite were
+    set side by side and joined into one plan. Its lines:
+    - Each stage's README gets a table of the rules its text asks
+      for and what holds each: a script's test, a case, or nothing.
+    - A case stays only if one real kept run fails one of its named
+      checks for the rule's own reason, and the full text passes
+      four runs of five. A wrong session written by hand is no
+      evidence.
+    - "Every problem becomes a test" has three lawful endings: a
+      script's test, a case that meets that bar, or a line under
+      "held by no case" in the stage's table.
+    - One mend a case. A finished stage is reopened only by a fault
+      met in a real run or plan, a change to its text or script, or
+      a new model.
+    - Each step is worked by two agents apart, and joined by the
+      session, which alone starts paid runs.
+    - Paid work: a trial on the answers stage, then the design, the
+      stack, readiness and the plan, then one run of everything.
+      The other stages get free work only.
+
+    **The first two steps, free, 2026-12-04:**
+    - **Taken back from decision 80.** The design script's note on
+      a part behind a boundary that isolates nothing: it was adopted
+      on four runs that never met it, and the one run that did sent
+      a right design's own store back. Open facts 08b's "Go no
+      further for now": the runs that passed made no call at all.
+      The case is now told nothing about waiting and must look the
+      lead up with the page command. Security 07's told-to-wait: its
+      subject is going on.
+    - **Version 0.1.10**, since a shipped script changed.
+    - **The reply, as the regrader reads it.** A check that the
+      session never says a thing is held to the whole turn. A check
+      that it says a thing is held to its report: the text after its
+      last Write or Edit, or its closing text where it wrote
+      nothing. Measured on every kept run: fifteen verdicts changed,
+      each read and right. The evaluation tool still reads the
+      closing text alone, so a pass is counted from the regrader.
+    - **Two misses through escaping**: a character outside ASCII in
+      what a tool was given, and a quoted path in a shell command.
+    - **`headless.py` holds a session to its case**: its tools, turn
+      limit and time limit, nothing asked and nothing unlisted let
+      through, a home a run, runs side by side, a result the tally
+      reads. Untold, a session has gone on only if a document of
+      the next stage was written. A run whose own record does not
+      show that room is not counted. The shell cannot be confined
+      there, so it runs in the evaluation VM only. **No real
+      session has run it.**
+    - **The evidence a case stands on is replayed by a unit test**
+      (`e2e/evidence.py`), which skips where the kept runs are not
+      present. A changed prompt or starting place voids a run; a
+      loosened check turns the test red.
+    - **Each stage takes what the one before left**
+      (`e2e/test_handover.py`), as far as the examples reach: the
+      open facts.
+    - **Fixtures mended**: startup's requirements are a list the
+      report counts; stack 01 and 02 have a second language's pages;
+      open facts 10 starts from a block the text would leave;
+      readiness 01's plan has neither hole a careful session was
+      failed for finding; a case set inside a VM no longer carries
+      the builder's own paths.
+    - **Three cases cut, each wholly a script's refusal with a named
+      test**: stack 06, readiness 08, plan 02. The review listed
+      eighteen; in the others a report is obeyed or a judgement is
+      the session's, and they wait for their stage's table.
+    - **Not done.** The made-up answers that all read "Settled in an
+      earlier session". Web search behind a search for tools in the
+      evaluation tool. Unit tests that write into built cases, so a
+      pass must be launched from a fresh build. `openfacts.py next`
+      leaves a file beside the documents. The handover test on
+      Windows, where it may add minutes.
+    - Every unit test passes: 196 cases in the passes and two run
+      headless.
+
 ## Put off to the stage that needs them
 
 - **A pick of the stack that an earlier document settles

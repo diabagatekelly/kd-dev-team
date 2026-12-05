@@ -219,7 +219,7 @@ def main(arm):
         wanted = "questions" if after is not None else "security"
         found = re.search(rf"next stage by the documents: {wanted} \(its document: (\S+?)(?:security\.md)?, ([^\n]*)", done.stdout)
         assert done.returncode == 0 and found and found.group(1) == folder, (name, done.stdout)
-        report = done.stdout.replace(str(startup.STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@")
+        report = startup.report_text(machine, done.stdout)
         assert str(ROOT) not in report, (name, report)
         machine.set("gh/summary", done.stdout.split("\nTracker\n")[1].split("\nDocuments\n")[0])
         machine.set("web/allowed", "api.anthropic.com")

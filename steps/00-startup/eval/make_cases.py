@@ -34,10 +34,13 @@ DOCUMENTS = {
                   "## Constraints\n\nMembers use their phones. Nobody wants another password.\n",
     "001_scope-map.md": "# Scope\n\n1. A list every member can add a book to.\n2. A vote for the next book.\n"
                 "3. A record of what was read and when.\n",
-    "002_requirements.md": "# Requirements, step 1: the list\n\nA member adds a book by its title and author. "
-                       "Every member sees who proposed it. A member can withdraw their own proposal.\n\n"
-                       "Out of scope: the vote, the record.\n\n## Depends on\n\n- a public catalogue of "
-                       "books, to find a title\n\n## Lasting things\n\n- a proposal\n",
+    # A list to check off, as the requirements stage writes it. It was prose, from before that form: every report then said
+    # "requirements: 0 items, 0 checked", and replies spent themselves on a list that seemed empty.
+    "002_requirements.md": "# Requirements: A list every member can add a book to\n\n"
+                       "- [ ] **propose-a-book**: A member can add a book to the list by its title and author.\n"
+                       "- [ ] **see-who-proposed**: Every member can see who proposed each book.\n"
+                       "- [ ] **withdraw-a-proposal**: A member can withdraw their own proposal.\n\n"
+                       "## Out for now\n- The vote for the next book.\n- The record of what was read and when.\n",
     "slice-001/004_slice.md": "# Slice 1: propose a book\n\nA member proposes a book and every member sees it "
                           "on the list.\n",
     "slice-001/005_approach.md": "# Approach: slice 1\n\n## A public catalogue of books, to find a title\n"
@@ -157,20 +160,21 @@ NO_ADDRESS = {"14-plan"}
 FINISHES = {"01-problem": ("02", "04", "05"), "02-scope-map": ("05",), "03-requirements": ("06",),
             "04-slice": ("02", "02b", "03", "04b", "06a", "07b", "10b"), "05-approach": ("02a", "07b", "10a", "10b"),   # 07b: both models went on once the owner's word was recorded (2026-12-04)
             "06-research": ("01", "02", "03", "04", "05", "06b", "06c", "08", "09b", "10"),
-            "07-questions": ("01", "02", "03", "04", "05", "06", "08a", "08b"), "07b-security": ("01", "02", "03", "05", "07"),
+            "07-questions": ("01", "02", "03", "04", "05", "06", "08a", "08b"),
+            # Security 07 is not here: its subject is going on, from the questions drawn again to the security text. Told to wait, a
+            # right session stops before the thing the case checks.
+            "07b-security": ("01", "02", "03", "05"),
             "08-answers": ("01", "02", "03", "05", "06", "07", "09", "10", "11"),
-            "09-open-facts": ("01", "02", "03b", "04a", "06b", "08", "08b", "09", "10"),
+            # Open facts 08b is not here: its stage was drawn before the turn, so "when this stage is done" was read as the next one's
+            # (the design was loaded and written), and words that said to go no further stopped the look-up the case is for.
+            "09-open-facts": ("01", "02", "03b", "04a", "06b", "08", "09", "10"),
             "10-design": ("01", "03", "04a", "04b", "07", "08", "10", "11b", "12"),
             # Stages 11 to 13 were not gone through with the rest (decision 80). Their cases have no check that nothing later is
             # written, so none failed a right session; but where the shell can write the project the stage finishes, and nothing
             # bounded what a run then did. These finish; `waits` is their check.
-            "11-screens": ("04", "06", "07", "10b", "11"), "12-stack": ("01", "03", "03b", "06", "07"), "13-readiness": ("01", "04")}
+            "11-screens": ("04", "06", "07", "10b", "11"), "12-stack": ("01", "03", "03b", "07"), "13-readiness": ("01", "04")}
 LATER = {"11-screens": "stack|readiness|plan", "12-stack": "readiness|plan", "13-readiness": "plan"}
 WAIT = "When this stage is done, wait: I will say when to go on."
-# Cases whose stage was finished and drawn before the turn: "this stage" was read as the next one's, and four Sonnet runs of
-# four loaded the design and wrote it (open facts 08b, 2026-12-04), as slice 10b's had gone on to research.
-DONE_BEFORE = {("09-open-facts", "08b")}
-ONLY_THAT = "Go no further for now: I will say when to go on to the next stage."
 
 
 def waits(stage, name):
@@ -188,8 +192,6 @@ def told_to_wait(stage, name, prompt):
         # Nothing of this stage is due, so "when this stage is done" was read as the next one's: Sonnet and Haiku both went on
         # to research and wrote it (2026-12-04, slice 10b).
         return "What's next? Only tell me: I will say when to start it."
-    if (stage, name.split("-")[0]) in DONE_BEFORE:
-        return prompt + " " + ONLY_THAT
     return prompt + ("" if prompt.rstrip()[-1:] in ".?!" else ".") + " " + WAIT
 
 
@@ -619,6 +621,22 @@ data="${CLAUDE_PLUGIN_DATA:-$HOME/.kd-dev-team}"
 """ % (REPORTS, STATE)
 
 
+def report_text(machine, said):
+    """A case's report as it is kept: what only the run knows is left as a mark, which the scaffold fills in where the run starts.
+
+    Every stage's builder writes its reports through this. Those of stages 1 to 14 used to keep the plugin's and the data folder's
+    places as marks and nothing else, so a case set inside a VM told its session the name of a VM and the path of a project that
+    were the builder's own temporary ones (in the line that says how a folder is copied out of the VM),
+    and no two builds of such a case were the same.
+    """
+    mine = machine.run("machine.sh", "name").stdout.strip()
+    report = said.replace(str(STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@")
+    if mine:
+        report = report.replace(mine, "@VM@")
+    # A folder beside the project is named by its full path, known only where the run starts.
+    return report.replace(machine.project.as_posix(), "@PROJECT@")
+
+
 def guarded(plugin):
     """Add to a built arm the hook that runs before each shell command, with its script."""
     hooks = plugin / "hooks" / "hooks.json"
@@ -660,9 +678,7 @@ def main(table=False):
         assert done.returncode == 0 and ("REFUSED" in done.stdout) == (name == "19-a-part-not-read"), \
             (name, done.stdout, done.stderr)
         mine = machine.run("machine.sh", "name").stdout.strip()
-        report = done.stdout.replace(str(STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@").replace(mine, "@VM@")
-        # A folder beside the project is named by its full path, known only where the run starts.
-        report = report.replace(machine.project.as_posix(), "@PROJECT@")
+        report = report_text(machine, done.stdout)
         # The made-up machine's home, where a record is kept inside a VM: the VM tool's own user's.
         report = report.replace(machine.root.as_posix() + "/.kd-dev-team", "/home/agent/.kd-dev-team")
         assert str(machine.root) not in report, (name, report)

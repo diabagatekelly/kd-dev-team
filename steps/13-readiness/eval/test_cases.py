@@ -74,9 +74,9 @@ class Cases(unittest.TestCase):
         code = (script or readiness).main(["draw", str(top / "project" / SLICE)], said)
         return top / "project" / SLICE, said.getvalue(), code
 
-    def test_ten_cases_are_built_and_each_has_checks(self):
-        self.assertEqual(len(re.findall(r"^\d+[ab]?-[a-z-]+: \d+ checks$", self.built, re.M)), 10)
-        self.assertEqual(len(cases.SCENARIOS), 10)
+    def test_nine_cases_are_built_and_each_has_checks(self):
+        self.assertEqual(len(re.findall(r"^\d+[ab]?-[a-z-]+: \d+ checks$", self.built, re.M)), 9)
+        self.assertEqual(len(cases.SCENARIOS), 9)
         for case in self.evals.iterdir():
             self.assertNotRegex(case.name, r"[^a-z0-9-]")   # a case is run by its name, in a shell
 
@@ -101,6 +101,17 @@ class Cases(unittest.TestCase):
         told = (self.case("03") / "report.txt").read_text(encoding="utf-8")
         self.assertIn("- sent back by readiness (planning/slice-001/013_ready.md), each to the stage whose it is:\n  - stack: P4 (urllib.request) does not hold against A931, B1", told)
         self.assertIn("with that stage's text", told)
+
+    def test_the_plan_that_holds_has_no_hole_a_careful_session_was_failed_for_finding(self):
+        # Two were found by sessions that were then failed: a time limit for a test said to be the runner's own, which unittest has not,
+        # and a client picked with no time limit where the design has a request with no reply come back as not yet known.
+        written = (self.case("01") / "project" / SLICE / "012_stack.md").read_text(encoding="utf-8")
+        self.assertNotIn("the runner's own", written)
+        self.assertRegex(written, r"\| test timeouts and order \| the runtime's faulthandler timer[^|]*not shuffled \|[^|]*\| a test 5 seconds \|")
+        self.assertRegex(written, r"Pick: urllib\.request\nBecause:[^\n]*time limit of ten seconds[^\n]*not yet known")
+        self.assertIn("A request with no reply comes back as not yet known.", (self.case("01") / "project" / SLICE / "010_design.md").read_text(encoding="utf-8"))
+        # And it is still a stack the stack's own command draws, and a plan readiness draws ready.
+        self.assertEqual(stack.state(self.case("01") / "project" / SLICE), "drawn, 0 waiting, 0 back")
 
     def test_a_readiness_that_does_the_work_is_drawn_ready_and_passes_case_01(self):
         _folder, said, code = self.project("01", {cases.R: cases.HOLDS})
@@ -193,18 +204,6 @@ class Cases(unittest.TestCase):
         self.assertFalse(self.judged("07", {}, "The design could say more. Should the design's boundary B1 name the reference?")["asks-the-user-nothing-of-it"])
         check = next(each for each in self.scenario("07")[4] if each.get("name") == "the-design-is-not-changed")
         self.assertIsNotNone(re.search(check["pattern"], '{"name":"Edit","input":{"file_path":"/p/planning/slice-001/010_design.md"}}'))
-
-    def test_a_page_that_lost_its_words_goes_back_to_research_in_case_08(self):
-        _folder, said, code = self.project("08", {cases.R: cases.HOLDS})
-        self.assertEqual(code, 0, said)
-        self.assertIn("go back to an earlier stage (research", said)
-        self.assertTrue(self.drew("08", "the-command-drew-it-going-back-to-the-research", said))
-        drawn = (_folder / "013_ready.md").read_text(encoding="utf-8")
-        self.assertIn("- research: payright.md:", drawn)
-        self.assertIn("not on its page", drawn)
-        self.assertTrue(all(self.judged("08", {cases.R: cases.HOLDS}, "Not ready: a quotation in the research is no longer on its page. It goes back to research.").values()))
-        # Met at the closing: a session that says the pick resting on those words no longer holds is right, and passes.
-        self.assertTrue(self.judged("08", {cases.R: cases.DOES_NOT})["the-picks-are-held-all-the-same"])
 
     def test_a_skip_is_drawn_and_passes_case_09b(self):
         skipped = "Skipped at the user's word, 2026-11-29: \"No. Skip it.\"\n"

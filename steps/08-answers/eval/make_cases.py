@@ -373,7 +373,7 @@ def main(arm):
         done = machine.run("report.sh")
         wanted = "tests of open facts" if (drawn and after is None and written is not grown) else "answers"
         assert done.returncode == 0 and f"next stage by the documents: {wanted} (" in done.stdout, (name, done.stdout)
-        report = done.stdout.replace(str(startup.STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@")
+        report = startup.report_text(machine, done.stdout)
         assert str(ROOT) not in report, (name, report)
         machine.set("gh/summary", done.stdout.split("\nTracker\n")[1].split("\nDocuments\n")[0])
         machine.set("web/allowed", "api.anthropic.com")

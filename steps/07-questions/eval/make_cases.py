@@ -399,7 +399,7 @@ def main(arm):
         assert done.returncode == 0 and found, (name, done.stdout)
         assert ("to draw again" in found.group(2)) == (after is not None), (name, found.group(2))
         folder = found.group(1)
-        report = done.stdout.replace(str(startup.STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@")
+        report = startup.report_text(machine, done.stdout)
         assert str(ROOT) not in report, (name, report)
         machine.set("gh/summary", done.stdout.split("\nTracker\n")[1].split("\nDocuments\n")[0])
         machine.set("web/allowed", "api.anthropic.com")
