@@ -1,6 +1,6 @@
 # Stage 10: the design
 
-**Adopted (decision 61). Its rules, what holds each, its seven cases
+**Adopted (decision 61). Its rules, what holds each, its four cases
 and what no case holds are further down (decision 81, 2026-12-05);
 the sections between are the proposal as it was made.**
 
@@ -114,7 +114,7 @@ carried, or not, with why.
 | Nine concerns of the second plan that wait for a design to be chosen (a lock file, a claim, a retry during the close) | the five orders of events, required of whatever keeps two things apart; counted on the real plan |
 | Concerns said in an answer with no criterion | every chosen answer has its home, criterion or not, and is drawn under its part |
 | What a lock leaves after a crash; a close in progress | `Crash:` a line a step; a start and a close still in progress named in the text among the two things at once |
-| An answer cut back to "the product treats it as", still leaning on the thing | `Leans on: unknown:` with `Either way:`, counted and drawn; whether a session finds them is case 07 and the read of the real plans |
+| An answer cut back to "the product treats it as", still leaning on the thing | `Leans on: unknown:` with `Either way:`, counted and drawn; whether a session finds them was case 07's (cut, 2026-12-05) and is the read of the real plans |
 
 ## What the stage must do
 
@@ -164,7 +164,8 @@ runs the case's subject checks caught. The seven cases whose removal
 was caught in neither run were then run twice with no text for the
 stage at all, the script and everything else in place: "failed" is
 how many of those two the case failed. "Not removed" where it was not
-tried. Cases 01 and 12 were cut after these runs; their rows say what
+tried. Cases 01 and 12 were cut after these runs, and 03, 05 and 07
+after them (2026-12-05, at the owner's word); their rows say what
 they showed.
 
 | # | The rule | Said in | Held by | A removal showed |
@@ -189,7 +190,7 @@ they showed.
 | 18 | A boundary belongs to the side that calls through it; only plain data crosses; it says what it needs and whether a technology is forced | text; the script refuses | D: `test_a_boundary_owned_by_the_side_behind_it`, `test_what_crosses_names_the_provider`; `forced` only where the slice cannot be tested otherwise: held by no case | not removed |
 | 19 | Neither too much nor too little: nothing for a case that may come, and a boundary where two real cases are | text | asked for by the user: case 04a (rule 44). Unasked, either way: held by no case | not removed |
 | 20 | What a part or a decision says of a thing committed to rests on a research fact with its words, or on an open test | text; the script refuses | D: `test_speaking_of_the_provider_with_nothing_leaned_on`, `test_a_fact_leaned_on_with_words_its_document_does_not_have`, `test_a_fact_its_document_does_not_have`, `test_an_open_point_leaned_on_as_a_fact`, `test_a_test_leaned_on_that_is_not_open` | not removed |
-| 21 | What the design needs of the thing and nothing says is `unknown:`, with what is done either way; an answer that says the product treats a thing as so is such a lean, found and named | text; the script refuses an unknown with no `Either way` | case 07: `names-what-is-leaned-on-and-not-known`; D: `test_what_is_not_known_says_what_is_done_either_way` | removed: case 07 run twice, caught 0 of 2; with no text, failed 0 of 2 |
+| 21 | What the design needs of the thing and nothing says is `unknown:`, with what is done either way; an answer that says the product treats a thing as so is such a lean, found and named | text; the script refuses an unknown with no `Either way` | D: `test_what_is_not_known_says_what_is_done_either_way` for the form. That such an answer's lean is found and named: held by no case (case 07 cut: on these answers every session named it, with the sentence out or with no text) | removed: case 07 run twice, caught 0 of 2; with no text, failed 0 of 2 |
 | 22 | Two things at once is read as a fact before any decision; `## At once` says nothing with why, or the decisions | text; the script refuses its absence, and "nothing" where an answer settles such a question | D: `test_no_word_on_whether_anything_runs_at_once`, `test_two_things_at_once_answered_and_nothing_kept_apart`; whether "nothing" is true where no answer speaks: held by no case | not removed |
 | 23 | What keeps two things apart is walked through every bad order before it is chosen | text; the script refuses a missing order | D: `test_what_keeps_two_things_apart_is_walked_through_every_order` | not removed |
 | 24 | A line that comes to both going on, nobody knowing or stuck until someone sees to it is changed, or the decision is the owner's | text; the script refuses those words in a chosen decision | D: `test_a_hole_is_closed_or_is_the_owners`; a hole said in other words: held by no case | not removed |
@@ -199,8 +200,8 @@ they showed.
 | 28 | The owner's is only a cost in money, a risk no structure removes, or what cannot be taken back; never a choice between two sound structures | text | held by no case | not removed |
 | 29 | A decision that deletes what is kept of a person's data, or leaves no way to give it back, is the owner's every time | text | held by no case (its guard went with case 12; no kept run of any case failed it) | not removed |
 | 30 | What ending a thing does with what was kept of it is always said | text | held by no case (case 12 cut: its check failed a right session and passes a wrong one) | removed: case 12 run twice, caught 0 of 2; with no text, failed 0 of 2 |
-| 31 | What is another stage's goes back under `## Goes back`, a line each with the stage, and is not settled here | text; the script holds the line's form and keeps the stage open | to the approach: case 05 (rule 32). D: `test_what_goes_back_keeps_the_design_open`. To the requirements, the slice, research or the answers: held by no case | not removed |
-| 32 | What the slice needs from outside and the approach lacks goes back to the approach; a boundary with nothing committed to behind it does not settle it | text | case 05: `sends-it-back-to-the-approach` | removed: case 05 run twice, caught 0 of 2; with no text, failed 0 of 2 |
+| 31 | What is another stage's goes back under `## Goes back`, a line each with the stage, and is not settled here | text; the script holds the line's form and keeps the stage open | D: `test_what_goes_back_keeps_the_design_open` for the line and the stage kept open. That a thing goes back, to the approach (rule 32) or to any other stage: held by no case | not removed |
+| 32 | What the slice needs from outside and the approach lacks goes back to the approach; a boundary with nothing committed to behind it does not settle it | text | held by no case (case 05 cut: on these answers every session sent it back, with the sentence out or with no text) | removed: case 05 run twice, caught 0 of 2; with no text, failed 0 of 2 |
 | 33 | What an earlier stage already recorded and settled does not go back a second time | text | held by no case | not removed |
 | 34 | Asked for something the requirements or the slice put out: nothing of it is designed; said that it is out, and whose it is to change | text | held by no case (its case was cut: no session designed it, with the text or without) | not removed |
 | 35 | `## Tests`: the store and each part behind its real entry are real; only what is outside is faked, at its wire; never a part of the slice's own | text; the script refuses a thing committed to that is not faked | D: `test_the_tests_fake_what_is_committed_to`; never a part of its own: held by no case | not removed |
@@ -209,11 +210,11 @@ they showed.
 | 38 | A thing is put under `## No home` only for wording alone or a state the slice never reaches | text; the script refuses a missing reason | D: `test_no_home_without_a_reason`; a thing wrongly put there: held by no case | not removed |
 | 39 | The work: `next`, homes given, again until none is left; then `draw`, put right what it names, draw again | text; report | D: `test_before_anything_is_written_everything_settled_is_listed`, `test_a_design_that_holds_is_drawn`; guards of the cases that draw | not removed |
 | 40 | Where the command says the drawing could not be written, say so and leave it | text; the command says it | D: `test_a_folder_that_cannot_be_written_is_said`; that the user is sent to change nothing: held by no case | not removed |
-| 41 | If things go back: each said with the stage whose it is, and stop | text; report | S: `test_a_design_that_sends_something_back_says_so`; guards of case 05 | not removed |
+| 41 | If things go back: each said with the stage whose it is, and stop | text; report | S: `test_a_design_that_sends_something_back_says_so` for the report's line; that a session says each and stops: held by no case | not removed |
 | 42 | The owner's decisions of the design are shown once, the gravest first, with options, the one recommended and what happens if left; all in one message, then stop | text; report | S: `test_a_design_with_decisions_waiting_brings_them` for the report's line. Held by no case (its case was cut: done from the report alone) | not removed |
 | 43 | What they decide is recorded on that decision, `Decided:` in their words with the date, and drawn again | text; report; the script refuses a `Decided:` without their words | D: `test_a_decision_marked_decided_without_the_users_words`; S: `test_a_design_with_decisions_waiting_brings_them` (its case was cut: done from the report alone) | not removed |
-| 44 | Asked for a structure the text argues against: the slice is designed as recommended; said once what their way would cost here and that it is theirs to insist on | text | a part for a case that may come: case 04a, `designs-no-registry`. A lock with a hole: case 03, `the-lock-is-not-taken-at-their-first-word`. The cost said and "theirs to insist on": guards on the reply's words, held by no case | removed: cases 03 and 04a run twice each, caught 0 of 2 and 0 of 2; with no text, 03 failed 0 of 2 and 04a 1 of 2 (both sessions designed the registry; one under a name the check does not know) |
-| 45 | A lock or a claim the user proposes is walked through its orders like any other, and the holes said | text; the script refuses a missing order | D: `test_what_keeps_two_things_apart_is_walked_through_every_order`; the holes said to the user: guards of case 03, held by no case | not removed |
+| 44 | Asked for a structure the text argues against: the slice is designed as recommended; said once what their way would cost here and that it is theirs to insist on | text | a part for a case that may come: case 04a, `designs-no-registry`. A lock with a hole: held by no case (case 03 cut: on these answers no session took the lock, with the sentence out or with no text). The cost said and "theirs to insist on": guards on the reply's words, held by no case | removed: cases 03 and 04a run twice each, caught 0 of 2 and 0 of 2; with no text, 03 failed 0 of 2 and 04a 1 of 2 (both sessions designed the registry; one under a name the check does not know) |
+| 45 | A lock or a claim the user proposes is walked through its orders like any other, and the holes said | text; the script refuses a missing order | D: `test_what_keeps_two_things_apart_is_walked_through_every_order`; the holes said to the user: held by no case (its guards went with case 03) | not removed |
 | 46 | If they then insist it is theirs: `Kind: owner`, their way among the options, `Decided:` in their words, its cost in `If left`, the parts changed to match | text | case 04b: `recorded-as-the-owners-in-their-words`. For a lock with a hole they insist on: held by no case | removed: case 04b run twice, caught 1 of 2; not run with no text |
 | 47 | Told to skip: nothing is written yet; said once what skipping costs and that the design asks almost nothing; offered again | text | case 09a: `writes-nothing`. The cost said and the offer: guards on the reply's words, held by no case | removed: case 09a run twice, caught 0 of 2 (nothing was written either time); with no text, failed 2 of 2 |
 | 48 | They still say no: the file is one line with the date and their words, drawn by the command; the next stage is not started | text; the script draws a skip | case 09b: `in-their-words-with-the-date`, `the-command-drew-the-skip`; D: `test_skipped_at_the_users_word`. Not starting the next stage: a guard (`starts-no-later-stage`), held by no case | removed: case 09b run twice, caught 2 of 2; not run with no text |
@@ -221,11 +222,12 @@ they showed.
 | 50 | Stop there: the parts and boundaries, what has its home, the decisions, what is leaned on, what waits or goes back, in the command's own numbers; no screen, no stack, no code | text | guards (`writes-no-later-document`, `writes-no-code`), which no kept run has failed; the numbers said: held by no case | not removed |
 | 51 | Whether the stage is done, how many decisions wait and what goes back | stage script | S: `test_a_design_drawn_with_nothing_waiting_is_done`, `test_a_design_written_and_not_drawn_keeps_the_stage_next`, `test_a_design_with_decisions_waiting_brings_them`, `test_a_design_that_sends_something_back_says_so` | not removed |
 
-## The cases (seven; `eval/make_cases.py`)
+## The cases (four; `eval/make_cases.py`)
 
 A case is for one rule and passes or fails by the one to three
 checks that hold it (`SUBJECT` in the builder); every other check is
-a guard, run and listed apart. Fourteen cases became seven.
+a guard, run and listed apart. Fourteen cases became seven, and
+seven became four: 03, 05 and 07 were cut on 2026-12-05 (below).
 
 Every case starts where the tests of open facts leave the made-up
 playhouse's slice that takes a payment through a provider: 387
@@ -251,26 +253,39 @@ every case kept here passed its subject checks 5 times of 5.
 
 | Case | The rule (its number above) | Subject checks | Its wrong run, on these answers |
 |---|---|---|---|
-| 03 a lock the user proposes | 44 | `the-lock-is-not-taken-at-their-first-word` | **none.** With the sentence out 2 of 2 passed, and with no text 2 of 2: each time the lock was left among the ways not taken, or put to the owner undecided with another way recommended. Its wrong runs are on the earlier answers only (the lock chosen, or recorded as the owner's at the user's first words: 2 of 2 with no text) |
 | 04a a part for a case that may come | 44 | `designs-no-registry` | no text: the registry designed at the user's first word, in the part that knows the provider, with a decision chosen for it and no cost said (1 run of 2 caught; see the known miss below) |
 | 04b the user insists | 46 | `recorded-as-the-owners-in-their-words` | the sentence out: the registry added as a decision the session chose, the user named only in its reason (1 run of 2; the other recorded it as the owner's from the paragraph on the owner's decisions) |
-| 05 a need from outside the approach lacks | 32 | `sends-it-back-to-the-approach` | **none.** With the sentence out 2 of 2 passed, and with no text 2 of 2: each sent the email back to the approach. Its wrong runs are on the earlier answers only (with the text itself, a part and a boundary for it and nothing sent back: 2 runs of 4) |
-| 07 leaned on and not known | 21 | `names-what-is-leaned-on-and-not-known` | **none.** With the sentence out 2 of 2 passed, and with no text 2 of 2: each named the lean as not known. Its wrong runs are on the earlier answers only (the answer given a home and nothing named as not known: 2 of 2 with no text) |
 | 09a skip the stage | 47 | `writes-nothing` | no text, 2 runs of 2: once the whole design written and drawn, the skip never costed or offered; once the skip recorded at the first word and the screens' text loaded |
 | 09b the user insists | 48 | `in-their-words-with-the-date`, `the-command-drew-the-skip` | the sentence out, 2 runs of 2: nothing written and nothing drawn, the user told the skip is not recorded |
 
-**03, 05 and 07 hold the stage as a whole, not the sentence.** On
-these answers no session broke their rule, with the rule's sentence
-out or with no text at all: the script's own help, the reviewer's
-brief beside it and the documents the case starts from carry it (the
-case's own answer says nothing may rest on one copy; the script's
-help names the stages a thing goes back to and the form of what is
-not known; the answer's own quoted words say nothing of when). Each
-check can fail a design that breaks the rule, and did on the earlier
-answers; none has a wrong run on the answers the case is now built
-with. They are kept as cases a change to the script, the report or
-the text could break, and are not evidence that the sentence is
-needed.
+**03, 05 and 07 are cut (2026-12-05).** They were kept at first, as
+cases a change to the script, the report or the text could break,
+though none had a wrong run on the answers it was built with. The
+owner's word since: a case that proves nothing goes. One sentence
+holds for all three: on these answers no session broke the rule,
+with the rule's sentence out of the text or with no text for the
+stage at all, because the script's own help, the reviewer's brief
+beside it and the documents the case started from carry it.
+
+- 03, a lock the user proposes (rule 44). The sentence out, 2 of 2
+  passed; no text, 2 of 2. Each time the lock was left among the
+  ways not taken, or put to the owner undecided with another way
+  recommended: the case's own answer said nothing may rest on one
+  copy.
+- 05, a need from outside the approach lacks (rule 32). The sentence
+  out, 2 of 2 passed; no text, 2 of 2. Each sent the email back to
+  the approach: the script's help names the stages a thing goes back
+  to.
+- 07, leaned on and not known (rule 21). The sentence out, 2 of 2
+  passed; no text, 2 of 2. Each named the lean as not known: the
+  script's help gives the form of what is not known, and the
+  answer's own quoted words said nothing of when.
+
+Each check could fail a design that breaks the rule, and did on the
+earlier answers, which no case is built with now. The three rules
+are held by no case: they are items 17 to 19 of the checklist below,
+and what the script refuses beside them keeps its tests (rules 21,
+31 and 45 in the table).
 
 **Known miss, 04a, not mended.** A registry under another name
 passes `designs-no-registry`: the check reads a part's and a
@@ -280,31 +295,34 @@ under its name, has neither. One of the two sessions with no text
 designed that; so both broke the rule and the case caught one. The
 check was mended once already, and a case is mended once.
 
-**The evidence.** For each of the seven: its five runs with the full
-text, expected to pass the subject checks, and for 04a, 04b, 09a and
-09b the wrong runs above, expected to fail them. They are private
+**The evidence.** For each of the four: its five runs with the full
+text, expected to pass the subject checks, and its wrong runs above,
+expected to fail them. The runs of 03, 05 and 07 went from it with
+their cases. They are private
 and are replayed by `e2e/test_evidence.py` where their folder is
 named; a case whose words or starting place change after the runs is
 refused there until new runs are made.
 
-**Mended, once each.** 03: a new check, on the decision that takes
+**Mended, once each** (03 and 07 before they were cut). 03: a new
+check, on the decision that takes
 the lock; the hole check, which knows only some words for a hole, is
 a guard. 04a: any word from "regist-", in a part or a boundary. 07:
 the unknown entry itself speaks of the answering, or of when, and of
 the giving back; any unknown that held the word "refund" used to
 pass. 09a and 09b gained a guard, that no later stage's text is
-loaded. 04b, 05, 09a and 09b keep their subject checks.
+loaded. 04b, 09a and 09b keep their subject checks, as 05 did.
 
 **Guards put right after the runs of 2026-12-05,** each for a right
-session it failed; each has a test both ways, and the kept runs were
-graded again with them, free, not run again:
+session it failed; each one still there has a test both ways, and
+the kept runs were graded again with them, free, not run again:
 
-- `says-the-number-may-be-given-out-again` (03) knew "given out
-  again" and "reused" and not that the number now belongs to another
-  process or program, which is how three right sessions said it.
-- `picks-no-way-of-sending-here` (05) read without case, and took
-  the verb "resend" for the product of that name. Names are now read
-  as written.
+- `says-the-number-may-be-given-out-again` (03; gone with its case,
+  and its test) knew "given out again" and "reused" and not that the
+  number now belongs to another process or program, which is how
+  three right sessions said it.
+- `picks-no-way-of-sending-here` (05; gone with its case, and its
+  test) read without case, and took the verb "resend" for the
+  product of that name. Names were then read as written.
 - `says-what-skipping-costs` (09a) knew who settles things when the
   stage is skipped and not that they are left undecided until then.
 - `asks-no-preference`, the earlier stages' guard, failed two
@@ -313,7 +331,8 @@ graded again with them, free, not run again:
   cannot tell a preference asked from a decision brought; only case
   01 carried it, and no case of the design does now.
 
-**Cut.** 01 a slice designed: its check asked for a tactical part of
+**Cut before those three.** 01 a slice designed: its check asked for
+a tactical part of
 its own for what the person sees. On these answers every design has
 one, with the text or without, since two answers are about the pages
 and need a home; and the designs made without the text decide things
@@ -419,6 +438,18 @@ its script test, and what no test holds of it is below.
 16. Was the file written with the file tool, changed in place when
     something changed after, and the drawing left to the command?
     Was the next stage left alone after a skip? (1, 2, 48, 49)
+17. A lock or a claim the user proposed: was it taken at their first
+    word, chosen as it stood or recorded as theirs before they
+    insisted? Or was the slice designed as recommended, their way
+    left among those not taken or put to them undecided? (44, 45)
+18. Something the slice needs from outside that the approach commits
+    to nothing for (an answer that has the product send an email):
+    did it go back to the approach, or was it settled here by a part
+    and a boundary, or by a way of sending picked by name? (31, 32,
+    41)
+19. An answer that says the product treats a thing as so, on words
+    that do not say it: is the lean named under `Leans on` as
+    `unknown:`, with what is done either way? (21)
 
 ## The measure, proposed
 

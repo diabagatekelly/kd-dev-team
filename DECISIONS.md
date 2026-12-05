@@ -2671,6 +2671,39 @@ asking is listed apart, so it can be overturned.
     - The case tests of startup, the problem and the scope map
       run on every push now; they did not exist before.
 
+    **The owner, 2026-12-05, on three things this round had left
+    with them.**
+    - **The hook that lets a document be written through the
+      shell: "Is that a security problem?"** No. What it lets
+      through unasked is only this plugin's own scripts, by their
+      full path, with plain words after; a command with a
+      redirect, a substitution or a heredoc is left to the
+      session's ordinary asking, and the scripts that reach
+      outside are never let through. What got past it is the
+      other half, the rule that a planning document is changed
+      with the file tool: a rule about a record of what changed,
+      not about what a session may do. Its two holes (`sed -i`
+      whose script holds a `;`, and Python written inline) are
+      mended with the other faults below.
+    - **The cases kept without a wrong run: "Remove if not useful
+      or proving anything."** Seven are cut: design 03, 05, 07;
+      stack 02, 03, 03b; plan 09. On what they start from now no
+      session broke their rule, with the sentence removed or with
+      no stage text, so they said nothing of the text; what the
+      report and the scripts carry is held by those scripts'
+      tests, named in each stage's README. Stack 01 stays: its
+      check failed a real stack of the same batch, and it guards
+      the one fault of that stage a real plan of the owner's met.
+      The design has four cases, the stack six, the plan six; the
+      suite 157. No stage has a case run headless only now.
+    - **The faults of scripts and texts that the runs met: "Fix
+      with associated specs."** Done next, each with a test that
+      fails before and passes after; recorded below when joined.
+      The made-up material is left as it is (the owner: "Leave it
+      then it's fine I guess, just tidy as needed"): the made-up
+      plan's promise against the provider's page stays a known
+      fault, said in readiness's README.
+
 ## Put off to the stage that needs them
 
 - **A pick of the stack that an earlier document settles

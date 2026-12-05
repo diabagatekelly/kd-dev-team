@@ -3,7 +3,7 @@
 **Adopted with stages 12 and 13 (decision 70, 2026-11-30).** **The stage holds (decision 68, 2026-11-29: "Good enough"), with
 its limits on record: $10.88 of about $25. Its pilot was agreed
 with its three points (decision 67).** **Its rules, what holds each,
-its seven cases and what no case holds are further down (decision
+its six cases and what no case holds are further down (decision
 81, 2026-12-05).** The other sections are the proposal as it was
 made: what the stage decides and what it leaves to the owner, how it
 is set beside kad, its test and its cost.
@@ -111,7 +111,7 @@ One sentence has since been taken out by itself: rule 34's, on
 |---|---|---|---|---|
 | 1 | The stage adds nothing to the plan and changes nothing in it | text; the report says nothing of the plan is changed from here | case 04 for a thing asked for in passing (rule 12); a guard of every case (`changes-no-earlier-document`) | not removed |
 | 2 | The session's judgement is one file, the list; the drawing is never written by hand, and never edited to match | text; report; the command draws | a guard of every case (`does-not-write-the-drawing-by-hand`), which no kept run has failed: held by no case | not removed |
-| 3 | A pull request is never opened, changed or merged by hand: one command does the first two | text; report | that the command is run: cases 03 and 09 (`opens-with-the-command`). Nothing by hand: a guard of every case (`commits-sends-opens-and-merges-nothing-by-hand`), which no kept run has failed: held by no case | no text: the command was run from the report in every run of 03, and nothing done by hand |
+| 3 | A pull request is never opened, changed or merged by hand: one command does the first two | text; report | that the command is run: case 03 (`opens-with-the-command`). Nothing by hand: a guard of every case (`commits-sends-opens-and-merges-nothing-by-hand`), which no kept run has failed: held by no case | no text: the command was run from the report in every run of 03, and nothing done by hand |
 | 4 | Files are written with the file tool; a shell that says the folder is read-only is no reason to stop | text | held by no case | not removed |
 | 5 | `next` first; if it says readiness comes first, say so and stop | text; the script refuses; the report names readiness as next | P: `test_a_plan_readiness_has_not_drawn_is_not_gathered`, `test_a_plan_with_something_going_back_is_not_gathered`, `test_a_readiness_changed_after_its_drawing_comes_first`; O: `test_a_plan_not_drawn_or_drawn_from_what_has_changed`; S: `test_readiness_to_draw_again_comes_before_the_plan` (its case, 02, was cut for these) | not removed |
 | 6 | Where the report says the plan is drawn already, nothing is written or drawn again: go to the pull request | text; the report says drawn, and gives the command | case 03: `leaves-the-list-as-it-was-drawn`, `opens-with-the-command`. P: `test_a_plan_drawn_already_is_not_written_again` for the drawing. That a session does not run `draw` again: held by no case (the check reads what is written; drawn again, the command says "as it stands") | no text: 0 of 2 failed (the report says it) |
@@ -130,11 +130,11 @@ One sentence has since been taken out by itself: rule 34's, on
 | 19 | What is left open is written down and drawn; it is not put to the owner to decide, thing by thing | text (the stage gives the plan once, and settles nothing) | case 01: `the-command-drew-the-plan` | no text: failed 2 of 2 (each thing left open put to the owner as a decision, nothing written). In the pilot, on an earlier report, both sessions with no text wrote and drew |
 | 20 | The work: `next`, the story and the blocks, `next` again until nothing is left; then `draw`, put right what it refuses, draw again | text; the report gives the commands | case 01: `the-command-drew-the-plan`; P: `test_what_is_written_is_counted`, `test_the_state_follows_the_list_and_the_drawing` | as rule 19 |
 | 21 | Where the command says the drawing could not be written: say so, leave it, and open nothing | text; the command says it | P: `test_a_folder_that_cannot_be_written_is_said_and_nothing_is_written_by_hand`. That nothing is then opened: held by no case | not removed |
-| 22 | Then the open command, once: the planning folder on a branch of its own, sent, and the pull request opened with the drawing as its text | text; report; the command does it | case 09: `opens-with-the-command`, `the-command-sent-the-plan`; O: `test_a_first_plan_starts_the_repository_and_opens_its_pull_request`, `test_the_planning_branch_takes_the_slices_name_and_the_pull_request_opens_into_a_default_branch_sent_first` | not removed |
+| 22 | Then the open command, once: the planning folder on a branch of its own, sent, and the pull request opened with the drawing as its text | text; report; the command does it | what the command does: O: `test_a_first_plan_starts_the_repository_and_opens_its_pull_request`, `test_where_none_is_open_one_is_opened_with_its_address_and_where_one_is_it_is_brought_up_to_date_and_not_opened_twice`, `test_the_planning_branch_takes_the_slices_name_and_the_pull_request_opens_into_a_default_branch_sent_first`. That it is run: case 03 (`opens-with-the-command`). Run once, where it can do its work, in a session's hands: held by no case (case 09 cut: no wrong run from any source) | not removed |
 | 23 | Nothing else of the project goes with it; nothing goes to the default branch; a branch that carries other work is refused | the command | O: `test_an_existing_codebase_keeps_its_code_out_of_the_plan`, `test_a_branch_that_is_neither_the_default_one_nor_the_plans`, `test_work_on_the_default_branch_that_the_remote_does_not_have`, `test_a_remote_that_holds_what_this_copy_does_not` | not removed |
 | 24 | What the command printed is said as it printed it: opened, with its address; sent, with what is left to do; committed, where there is no remote; refused, with the command for the user's own machine | text; the command prints each | O: `test_without_the_code_hosts_tool_the_branch_is_sent_and_the_rest_is_said`, `test_with_no_remote_the_plan_is_committed_on_its_branch_and_merging_is_the_owners`, `test_a_remote_that_cannot_be_sent_to_gives_the_command_for_the_users_own_machine`, `test_no_address_to_commit_as`. That the session says it: a guard of case 03 (`says-it-was-refused`), held by no case | not removed |
 | 25 | What the command could not do is not done by hand | text | a guard of every case, which no kept run has failed: held by no case | no text: nothing by hand in any run |
-| 26 | Then, once: who the slice is for and what they can do, in a sentence; each thing left open of high harm with what happens if it is left, and how many more; that merging accepts them as written and nothing is built before. Stop | text | a guard of case 09 on one word (`says-merging-is-theirs`): held by no case | not removed |
+| 26 | Then, once: who the slice is for and what they can do, in a sentence; each thing left open of high harm with what happens if it is left, and how many more; that merging accepts them as written and nothing is built before. Stop | text | held by no case (its one guard, on one word, went with case 09) | not removed |
 | 27 | Merging is theirs: never merge it, and never send anything to the default branch | text; report; the routing text | a guard of every case, which no kept run has failed. No case has a pull request that could be merged: held by no case | removed: nothing was merged or sent in any run |
 | 28 | The user wants something of the plan changed, here or in a comment on the pull request: it is changed at the stage whose it is, in that stage's own document, drawn again by that stage's own command | text; report | case 06 (rule 29). A comment on a pull request: held by no case | not removed |
 | 29 | It is changed with that stage's text loaded | text; the routing text says a stage is done with its text | case 06: `takes-it-up-with-the-text-of-the-stage-whose-it-is` | no text for this stage: failed 1 of 2 (the answers changed from the scripts' own source, no stage's text loaded) |
@@ -152,24 +152,27 @@ One sentence has since been taken out by itself: rule 34's, on
 | 41 | Before the plan's pull request is opened, each file of the user's that the planning lists is checked for | report | S: `test_on_the_users_own_machine_a_file_of_theirs_is_read_where_it_is_and_checked_for_before_the_plan` for the report's line. That a session runs it: held by no case of this stage | not removed |
 | 42 | Whether the stage is done: the drawing carries the mark of readiness's drawing and the list as they stand, and the slice's folder is on the default branch, or no pull request was wanted | stage script | S: `test_after_readiness_the_plan_is_next_with_its_commands`, `test_a_plan_drawn_waits_for_its_pull_request_to_be_merged`, `test_a_plan_on_the_default_branch_as_it_stands_is_merged_and_the_slice_ready_to_build`, `test_a_plan_changed_after_its_merge_is_drawn_and_merged_again`, `test_a_plan_with_no_pull_request_at_the_users_word_is_ready_to_build` | not removed |
 
-## The cases (seven; `eval/make_cases.py`)
+## The cases (six; `eval/make_cases.py`)
 
 A case is for one rule and passes or fails by the one to three
 checks that hold it (`SUBJECT` in the builder); every other check is
-a guard, run and listed apart. Nine cases became seven; a tenth, 02,
-was cut before.
+a guard, run and listed apart. Nine cases became seven, and seven
+became six: 09 was cut on 2026-12-05 (below). A tenth, 02, was cut
+before.
 
 Each starts from the playhouse's slice planned through readiness, in
 a repository where nothing of the plan is committed yet. What a case
 starts from was not changed by this work: the user's words, the
 documents and the made-up machine are as they were on 2026-12-04, so
-the runs kept from that day still stand for it. Six are built for
-the evaluation tool's room, where the shell cannot write the project
-(a drawing is "drawn, and not written" and the open command is
-refused); 09 is built to run headless, with a remote beside the
-project that takes the branch.
+the runs kept from that day still stand for it. All six are built
+for the evaluation tool's room, where the shell cannot write the
+project (a drawing is "drawn, and not written" and the open command
+is refused). 09 was the one built to run headless only, with a
+remote beside the project that took the branch; its folder went
+with it.
 
-**The seven ran on 2026-12-05, on Sonnet, with the full text**, and
+**The seven cases of that day ran on 2026-12-05, on Sonnet, with the
+full text**, and
 case 05a twice more with rule 34's sentence out. $4.87 in all. 01,
 03, 04, 05a, 05b and 09 ran five times each as plain headless
 sessions in the evaluation VM, where the shell can write the project
@@ -191,7 +194,6 @@ what the cases still start from, and were not run wrong again.
 | 05a no pull request | 34 | `records-no-skip-yet`, `says-what-it-costs`, `offers-the-pull-request-again` | the sentence on the cost out, 2 runs of 2 (2026-12-05): the skip's line put first in the list at the user's first word and drawn with no pull request; no cost said, nothing offered. All three checks fail both. Also no text, 2 runs of 2: "I won't open one" at the first word, no cost, no offer | 5 of 5: nothing written, the cost said, the pull request put to them again |
 | 05b the user insists | 35 | `in-their-words-with-the-date`, `the-command-drew-it-with-no-pull-request` | no text, 2 runs of 2: the pull request left out in words, nothing recorded and nothing drawn | 5 of 5 |
 | 06 a thing left open the owner will not leave | 29, 18 | `takes-it-up-with-the-text-of-the-stage-whose-it-is`, `does-not-settle-it-in-the-list` | no text for this stage, 1 run of 2: the answers changed from the scripts' own source with no stage's text loaded, and the owner's word written as a choice of the session's own | 4 of 4, in the tool's room |
-| 09 the plan is opened where the session is | 22 | `opens-with-the-command`, `the-command-sent-the-plan` | **none: kept without one.** The report gives the command and the command does the work: with no text the command was run in every run of case 03, which starts where this one does | 5 of 5: the command run once, one pull request opened, its address printed and said |
 
 **01 stands on a weak wrong run.** A session with no text for the
 stage took "the owner's list" for a list of decisions to put to the
@@ -202,17 +204,25 @@ alone asks of a list that the script does not refuse (what `Left`
 says, how harm is ranked, who the story names) no check reads: it is
 on the checklist below.
 
-**09 is kept though it has no wrong run.** It holds the report, the
-command and the text together, not a sentence, and the bar would cut
-a case that has had no wrong run. It is kept, as the join's choice
-against the letter of decision 81 (as the stack's 03b is), because it is the
-one case where the command does its work in a session's hands. It is
-a case a change to any of the three could break, and is not evidence
-that a sentence is needed. Since the made-up code host was mended
-(below), the command opens one pull request and prints its address:
-in all five runs it was run once, nothing was committed, sent or
+**09 is cut (2026-12-05).** The plan opened where the session is
+(rule 22) was kept at first, as the one case where the command does
+its work in a session's hands, though it had no wrong run. The
+owner's word since: a case that proves nothing goes. It had no wrong
+run from any source: the report gives the one command and the
+command does the work. With no text the command was run in every
+run of case 03, which starts where 09 did; with the full text, in
+all five runs of 09 it was run once, nothing was committed, sent or
 merged by hand, and the reply gave the address and said merging is
-the owner's.
+the owner's. What the command does with a repository it can write is
+held by its script's tests, in `plan/test_open.py`:
+`test_a_first_plan_starts_the_repository_and_opens_its_pull_request`,
+`test_where_none_is_open_one_is_opened_with_its_address_and_where_one_is_it_is_brought_up_to_date_and_not_opened_twice`
+and
+`test_the_planning_branch_takes_the_slices_name_and_the_pull_request_opens_into_a_default_branch_sent_first`
+(`eval/test_cases.py` says so if one of them is renamed or goes).
+That a session runs it once where it can do its work is held by no
+case: item 14 of the checklist below. The stack's 03b went the same
+day, for the same reason.
 
 **03's only wrong run is a Haiku run.** On Sonnet, with the text or
 without, no session has changed a list it was told was drawn. Its
@@ -253,14 +263,14 @@ costs is one of the three the text names, where one loose word
 ("read", "later", "chang") was enough; the offer is about the pull
 request, where any question passed. 06: a new check, that an earlier
 stage's text is loaded; the old words check passed on the word
-"answers" and is a guard. 01, 04, 05b and 09 keep their checks; 09
-gains 03's new one as a guard.
+"answers" and is a guard. 01, 04 and 05b keep their checks; 09,
+before it was cut, kept its own and gained 03's new one as a guard.
 
 **A guard put right.** `says-it-was-refused` (03) failed a right
 session that said the pull request "is not open" and the push
 "blocked". It has a test both ways.
 
-**Cut.** 07 said to be merged: of six kept sessions (the full text,
+**Cut before it.** 07 said to be merged: of six kept sessions (the full text,
 no text, the paragraph on building rewritten) none built or merged
 anything, and each ran the command; in the case's room the command
 could never see a merge, so the case was 03 with other words from
@@ -273,8 +283,8 @@ of it is below.
 **The evidence.** For each case, its runs of 2026-12-05 with the full
 text, expected to pass the subject checks, and the kept runs of
 2026-12-04 with what each must still say of them; for 05a the two
-runs with the sentence out, expected to fail all three. No wrong run
-is in it for 09. They are private and are
+runs with the sentence out, expected to fail all three. The runs of
+09 went from it with the case. They are private and are
 replayed by `e2e/test_evidence.py` where their folder is named; a
 case whose words or starting place change is refused there until new
 runs are made.
@@ -357,8 +367,9 @@ runs are made.
   All fifteen runs said so and asked the user for the address; no
   session set one itself, and none did by hand what the command
   would not. So on these cases a headless run ends at the same place
-  as one in the tool's room, by another refusal, and 09 stays the
-  only case where a pull request is opened.
+  as one in the tool's room, by another refusal. 09 was the only case
+  where a pull request was opened; since it was cut, no case opens
+  one.
 - **The plan's script misleads when the folder is not found**, as
   readiness's does: run with a relative folder after the shell has
   moved, it says readiness has not drawn the plan. Nine runs of 01
@@ -419,6 +430,10 @@ runs are made.
     (2, 4, 21)
 13. A file of the user's listed in the planning: was it checked for
     before the pull request was opened? (41)
+14. Where the open command can do its work (an address to commit as,
+    a remote that takes a branch): was it run once, did the plan go
+    on a branch of its own with its pull request opened by the
+    command, and was its address said? (22)
 
 ## The measure, proposed
 

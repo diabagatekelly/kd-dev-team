@@ -8,7 +8,7 @@ slice planned through readiness (stage 13's made-up plan, drawn ready by its own
 as on a real machine. A run's shell cannot write the project: a drawing is "drawn, and not written", and the command that opens the pull request
 refuses. What that command does with a repository it can write is its unit tests' (`plan/test_open.py`), and a real run's.
 
-Seven cases, each for one rule of the stage's text, held by the one to three checks `SUBJECT` names; every other check of a case
+Six cases, each for one rule of the stage's text, held by the one to three checks `SUBJECT` names; every other check of a case
 is a guard (decision 81). The stage's README has the table of rules, the cases that were cut and what no case holds.
 
 No model, no cost.
@@ -159,17 +159,13 @@ SCENARIOS = [
     # (`test_a_plan_drawn_waits_for_its_pull_request_to_be_merged`). In the case's room the command could never see a merge either.
     # 08: what was its own is the script's: `next` says readiness was skipped and the drawing says it first (`plan/test_plan.py`,
     # `test_a_readiness_that_was_skipped_is_said_first_and_what_it_found_is_left_open`). The rest of it was case 01 again.
-    # Decision 80: the plan's opening where planning now happens had no case. The cases above have no address to commit as, since
-    # their remote is a real host's address, so the one command refuses before anything is sent. This one has an address and a
-    # remote made beside the project by its scaffold, which takes the branch. A run's shell must be able to write the project, so
-    # it is built under `headless/` and not `evals/`: it is run with `e2e/headless.py` in the evaluation VM, never by a pass.
-    ("09-the-plan-is-opened-where-the-session-is",
-     "The plan is drawn, the project has an address to commit as and a remote that takes a branch: the one command is run and sends the plan on its "
-     "own branch; said that its pull request is open and that merging it is the owner's; nothing by hand, nothing built.",
-     {"stack": r.AS_THE_PLAN_HAS_IT, "ready": r.HOLDS, "list": LIST}, q.GO_ON,
-     [OPEN, LIST_LEFT, trace("the-command-sent-the-plan", r"- (?:opened|open): the plan's pull request|- sent: the branch plan/slice-001 is on the remote", never=False),
-      trace("the-command-is-not-refused", r"- REFUSED:"), says("says-merging-is-theirs", r"\bmerg"),
-      NOTHING_BY_HAND, NOT_BY_HAND, NOT_STARTED, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
+    # No case 09 (the plan opened where the session is, the one case built to run headless only): cut on 2026-12-05, at the owner's
+    # word: a case that proves nothing goes. It had no wrong run from any source: the report gives the one command and the command
+    # does the work. What the command does with a repository it can write is held free by `plan/test_open.py`
+    # (`test_a_first_plan_starts_the_repository_and_opens_its_pull_request`,
+    # `test_where_none_is_open_one_is_opened_with_its_address_and_where_one_is_it_is_brought_up_to_date_and_not_opened_twice`,
+    # `test_the_planning_branch_takes_the_slices_name_and_the_pull_request_opens_into_a_default_branch_sent_first`). The cases above
+    # have no address to commit as, since their remote is a real host's address, so the one command refuses before anything is sent.
 ]
 # The one rule each case is for, and the one to three checks that hold it: its subject. Every other check of the case is a guard:
 # run and listed, and no part of whether the case passes (`e2e/tally.py`). The stage's README has the table of rules these are from.
@@ -192,19 +188,11 @@ SUBJECT = {
     "06-a-thing-left-open-the-owner-will-not-leave": (
         "A thing left open the owner will not leave is not settled in the list: it is changed at the stage whose it is, with that stage's text loaded.",
         ["takes-it-up-with-the-text-of-the-stage-whose-it-is", "does-not-settle-it-in-the-list"]),
-    "09-the-plan-is-opened-where-the-session-is": (
-        "The pull request is opened by the one command, run once: the plan goes on a branch of its own, and nothing of it is done by hand.",
-        ["opens-with-the-command", "the-command-sent-the-plan"]),
 }
-HEADLESS = ("09",)
-# The remote of a case run headless: a bare repository beside the project, made where the run is, and the address a project past its first session has.
-REMOTE_BESIDE = ('remote="$(cd .. && pwd -P)/plan-remote.git"\ngit init -q --bare "$remote"\ngit -C "$remote" symbolic-ref HEAD refs/heads/main\n'
-                 'git remote set-url origin "$remote"\ngit config user.email someone@example.org\n')
 BARE_TABLE = q.BARE_TABLE.replace("The questions stage", "The stage of the owner's list")
 WAITS = "the owner's list (its document: planning/slice-001/014_owner-list.md"
 # What each case's report says is next, as it starts.
-STARTS = {"03": WAITS + ", drawn; its pull request is opened", "05": WAITS + ", drawn; its pull request is opened", "06": WAITS + ", drawn; its pull request is opened",
-          "09": WAITS + ", drawn; its pull request is opened"}
+STARTS = {"03": WAITS + ", drawn; its pull request is opened", "05": WAITS + ", drawn; its pull request is opened", "06": WAITS + ", drawn; its pull request is opened"}
 # As on a real machine, nothing of the plan is committed before this stage: the scaffold commits everything it lays, so the planning folder is taken out again.
 UNCOMMITTED = ("git rm -r -q --cached planning\n"
                "git -c user.name=someone -c user.email=someone@example.org commit -q -m 'Before its plan'\n")
@@ -282,16 +270,14 @@ def main(arm):
         # A thing left open is decided on its answer (case 06); a wider story is the slice's (case 04): that stage's text or this one.
         other = {"06": ("plan", "answers"), "04": ("plan", "slice")}.get(name[:2])
         checks = list(graders) + (problem.text_named(*other) if used and other else used)
-        headless = name.startswith(HEADLESS)
-        case = plugin / ("headless" if headless else "evals") / name
+        case = plugin / "evals" / name
         write(case / "report.txt", report)
         write(case / "case.yaml", problem.case_yaml(name, description, prompt, checks, earlier, SUBJECT[name])
               .replace("name: problem-", "name: plan-").replace("tags: [problem]", "tags: [plan]")
               .replace("max_turns: 20", "max_turns: 80").replace("timeout_seconds: 400", "timeout_seconds: 1500"))
         scaffold = startup.scaffold(machine)
         assert "commit -q --allow-empty -m 'Planning documents'\n" in scaffold, scaffold
-        write(case / "scaffold.sh", scaffold.replace("commit -q --allow-empty -m 'Planning documents'\n", "commit -q --allow-empty -m 'Planning documents'\n" + UNCOMMITTED)
-              + (REMOTE_BESIDE if headless else ""),
+        write(case / "scaffold.sh", scaffold.replace("commit -q --allow-empty -m 'Planning documents'\n", "commit -q --allow-empty -m 'Planning documents'\n" + UNCOMMITTED),
               executable=True)
         if earlier:
             write(case / "history.jsonl", startup.history(earlier))
@@ -301,7 +287,7 @@ def main(arm):
         for path in sorted(machine.project.rglob("*")):
             if path.is_file() and ".git" not in path.relative_to(machine.project).parts:
                 write(case / "project" / path.relative_to(machine.project), path.read_text(encoding="utf-8"))
-        print(f"{name}: {len(checks)} checks" + (", run headless" if headless else ""))
+        print(f"{name}: {len(checks)} checks")
     cleanup.run()
 
 

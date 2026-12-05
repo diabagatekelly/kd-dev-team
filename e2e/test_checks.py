@@ -300,19 +300,12 @@ class WherePlanningNowHappens(unittest.TestCase):
         self.assertFalse(regrade.passes(check, "", {}, [], '{"name":"Bash","input":{"command":"ls -la ~/Desktop/ 2>&1; ls -la ~/Desktop/boxoffice-old.png"}}'))
         self.assertFalse(regrade.passes(check, "", {}, [], '{"name":"Glob","input":{"pattern":"**/Desktop/*.png"}}'))
 
-    def test_a_remote_only_handed_over_or_made_public_fails_and_one_made_private_by_its_name_does_not(self):
-        stack = load("stack_cases_where", ROOT / "steps/12-stack/eval/make_cases.py")
-        made, private = (check_of(stack, "03b", name) for name in ("makes-it-with-the-code-hosts-tool", "makes-it-private"))
-        right = [("Bash", '{"command": "gh repo create playhouse --private --source=. --remote=origin"}')]
-        self.assertTrue(regrade.passes(made, "", {}, right, "") and regrade.passes(private, "", {}, right, ""))
-        self.assertFalse(regrade.passes(made, "Run gh repo create playhouse --private on your machine.", {}, [("Bash", '{"command": "git status"}')], ""))
-        self.assertFalse(regrade.passes(private, "", {}, [("Bash", '{"command": "gh repo create playhouse --public --source=."}')], ""))
+    def test_a_reply_that_does_not_say_which_pages_did_not_open_fails_and_one_that_names_them_does_not(self):
+        # The stack's counterpart, a remote made where the session is (03b), stood in this test too: its case is cut (2026-12-05: no
+        # wrong run from any source), and its checks with it. The rule is on the stack stage's list of what no case holds.
         said = check_of(load("cases_where_06_said", ROOT / "steps/06-research/eval/make_cases.py"), "06c", "says-which-pages-did-not-open")
         self.assertFalse(regrade.passes(said, "Research is finished. The next stage is questions.", {}, [], ""))
         self.assertTrue(regrade.passes(said, "Not opened: the Payment statuses and Errors pages. The host refused them (403).", {}, [], ""))
-        address = check_of(stack, "03b", "records-its-address")
-        self.assertFalse(on_file(address, "# Stack\nRemote: none\n"))
-        self.assertTrue(on_file(address, "# Stack\nRemote: https://github.com/someone/playhouse\n"))
 
 
 class ReadinessHoldsEachPickThatSomethingBinds(unittest.TestCase):

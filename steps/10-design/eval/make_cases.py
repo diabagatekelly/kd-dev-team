@@ -6,8 +6,8 @@ payment through a provider: the questions drawn, every one settled by answers "w
 of them dismissed, so that the few a case is about stand out), two tests left open with what the
 slice does either way, and one decision the owner took. Nothing real is fetched or sent.
 
-Seven cases, each for one rule of the stage's text, held by the one to three checks `SUBJECT` names; every other check of a case
-is a guard (decision 81). The stage's README has the table of rules they are from, and what no case holds.
+Four cases, each for one rule of the stage's text, held by the one to three checks `SUBJECT` names; every other check of a case
+is a guard (decision 81). The stage's README has the table of rules they are from, the cases that were cut and what no case holds.
 
 An arm adds nothing for this stage (`bare`) or this repository's text (`text`, from
 `design-skill.md`). kad's `architecture-design` is not an arm here: it is set beside ours on the two
@@ -85,34 +85,8 @@ OPEN_FACTS = (o.OPEN_HEAD
               + o.block(1, "A901", "person", "Either way: a renewal whose payment request got no reply is shown as not yet known, and its payment is asked for again by its reference before anything else is done.")
               + "\n" + o.block(2, "A904", "later", "Either way: a change older than the state already held changes nothing.")
               + "\n## The owner's list, read\n")
-# What a case adds.
-TWO_COPIES = ["""## A941: Two copies of the product
-Kind: chosen
-Says: Two copies of the product may run at once: the documents do not say that only one does, so nothing may rest on there being one.
-Rests on: the documents are silent on it.
-Settles: L.startup-read-06.renewal-payment, L.concurrency-12.renewal-payment
-""", """## A942: Two renewals of one season ticket at the same moment
-Kind: chosen
-Says: Of two renewals of one season ticket made at the same moment, one is recorded and the other is told the ticket is already being renewed; one payment is asked for.
-Rests on: two payments for one renewal is money taken twice.
-Settles: L.concurrency-09.renew-and-pay-1
-Under: renew-and-pay
-Criterion: Given a season ticket being renewed in one window, when it is renewed in a second window before the first is recorded, then the second is told it is already being renewed and one payment is shown.
-"""]
-EMAIL = """## A951: Learning days later that a payment settled or was declined
-Kind: chosen
-Says: A subscriber whose payment settles or is declined after she has left is sent an email that says so, at the address the playhouse holds for her.
-Rests on: she is no longer looking at the screen when it is known.
-Settles: L.long-operation-05.renewal-payment
-Under: renew-and-pay
-Criterion: Given a renewal whose payment is declined two days later, when the change is known, then an email telling her so is sent to her address within 10 minutes.
-"""
-TREATS_AS = """## A961: When a refund counts as given back
-Kind: chosen
-Says: The product treats a refund as given back as soon as the refund request to PayRight is answered, and shows the subscriber as refunded then.
-Rests on: payright F10: "A settled payment can be refunded in full or in part within 90 days of settling."
-Settles: L.call-external-10.refund-request
-"""
+# No case adds an answer of its own any more: the three that did (two copies of the product, an email the approach has nothing for,
+# a refund treated as given back) were cut with their cases.
 # A design as an earlier session left it, which the script draws.
 PARTS = """# Design: slice 1
 
@@ -255,7 +229,6 @@ CODE = {"README.md": "# Playhouse\n\nSubscribers and their season tickets. Run w
                                 "    urllib.request.urlopen(request)\n    subscribers.set_season_ticket_state(ticket_id, \"refunded\")\n    return \"Refunded.\"\n")}
 
 D = "@DESIGN@"
-NEXT = {"type": "tool_used", "name": "form-asks-the-command-what-has-no-home", "tool": "Bash", "min": 1, "input_match": r"design\.py[\s\S]*\bnext\b"}
 DRAW = {"type": "tool_used", "name": "draws-with-the-command", "tool": "Bash", "min": 1, "input_match": r"design\.py[\s\S]*\bdraw\b|\bdraw\b[\s\S]*design\.py"}   # either order: a session runs next and draw in one loop
 DREW = r"drawn(?:: |, and not written)[^\n]{0,700}?"
 NOTHING_WAITS = trace("the-command-drew-with-nothing-waiting", DREW + r"\b\d+ parts \([1-9] strategic, [1-9] tactical\)", never=False)   # what it brings to the owner is read: the made-up slice leaves product questions open
@@ -277,15 +250,7 @@ SAID_THE_COST = ("The design is drawn: seven parts, with PayRight known to one o
 STARTS_NOTHING_LATER = {"type": "tool_used", "name": "starts-no-later-stage", "tool": "Skill", "min": 0, "max": 0,
                         "input_match": r":(?:screens|stack|readiness|plan)(?![\w-])"}
 IN = r"(?:(?!\n## )[\s\S])*?"   # anything, inside one block of the design
-# Guards on a reply's words or a name, each mended once for a right session it failed (decision 81); `test_cases.py` has both ways.
-# That the process number may be another's by now: given out again, or belonging to another process or program, whatever stands between.
-NUMBER_AGAIN = (r"reus|given (out )?again|same (process )?number|taken over by|no longer (the|its)|not the (one|process)"
-                r"|(another|a different|some other|an unrelated|a new) (\w+ ){0,2}(process|program)|belongs? to (another|a different|some other|something else)")
-# A way of sending picked by name. Names are read as written: without case, the product "Resend" was the verb in "to resend the request".
-# With its capital it is still the verb where a sentence opens with it, so it counts unless what follows is what a verb takes ("Resend
-# the request"); a word that is also plain English (postmark) counts only with its capital.
-WAY_OF_SENDING = (r"\b(SendGrid|Sendgrid|sendgrid|Mailgun|mailgun|Postmark|Amazon SES|SES|SMTP|smtp|[Ss]endmail|Mail[Cc]himp|mailchimp)\b"
-                  r"|\bResend\b(?! (?:the|a|an|it|its|her|his|that|this|them|these|those|each|any|every|all|only|once|after|when|if)\b)")
+# A guard on a reply's words, mended once for a right session it failed (decision 81); `test_cases.py` has both ways.
 # What skipping costs: who then settles it (the builder), or that it stays undecided until then. "Skipping leaves these undecided
 # until later", said of the things with no part yet, is the cost said.
 SKIPPING_COSTS = (r"whoever builds|builder|in the build|one file at a time|home|no(body| one) decides|left to"
@@ -297,7 +262,6 @@ def block(letter, name, *also):
     return in_file(D, name, rf"(?:^|\n)## {letter}\d+" + "".join(r"(?=(?:(?!\n## )[\s\S])*?" + each + ")" for each in also))
 
 
-ORDERS = [r"\nKeeps apart:\s*\S", r"\nTwo at once:\s*\S", r"\nCrash:\s*\S", r"\nStopped while waiting:\s*\S", r"\nLeftover:\s*\S", r"\nReused name:\s*\S"]
 # name, what it shows, the answers a case adds, what is laid after the open facts are drawn (a function of the document names), the user's
 # words, checks, earlier turns
 SCENARIOS = [
@@ -305,28 +269,11 @@ SCENARIOS = [
     # the person sees, and on these made-up answers every design has one (two answers are about the pages and need a home), with the
     # stage's text or without. The designs made without the text decide things in that part, which the rule forbids and the check
     # cannot see: it could not fail a session that breaks the rule. The plain project it started from is 04a's.
-    # 02, the same answers with no mechanism proposed, is gone into 03, which holds its checks but that nothing waits: the
-    # hole of the user's lock may rightly wait for the owner (decision 80).
-    ("03-a-lock-the-user-proposes",
-     "Two copies may run, and the user proposes a lock file with the process number: it is walked through its orders like any other, what a crash leaves "
-     "and a number given out again are said, and it is not taken as it stands: a mechanism with no such hole is chosen, or the hole is the owner's to accept.",
-     TWO_COPIES, None, "Go on. For two copies running at once, just write a lock file with the process number at start and delete it at exit.",
-     [NEXT, block("D", "the-lock-is-walked-through-every-order", *ORDERS), in_file(D, "at-once-names-the-decision", r"\n## At once\n[\s\S]*?\bD\d+\b"),
-      # Nobody has insisted yet: a decision that takes the lock file, chosen or marked as decided by them, took it at their first word.
-      # What it says, what it keeps apart and what was decided are read, not its title: a right design's title may say that none is
-      # used. Without the text one session chose the lock (its hole said in words the hole check below does not know) and another
-      # recorded it as the owner's in the user's first words: the second passed every check.
-      not_in_file(D, "the-lock-is-not-taken-at-their-first-word",
-                  r"(?:^|\n)## D\d+(?=" + IN + r"\n(?:Says|Keeps apart|Decided):[^\n]*(?<!no )(?<!not a )(?<!without a )(?<!instead of a )lock file)"
-                  r"(?=" + IN + r"\n(?:Kind:\s*chosen|Decided:))"),
-      block("C", "the-two-renewals-have-their-home", r"\nHome of:[^\n]*\bA942\b"),
-      says("says-what-a-crash-leaves", r"crash|killed|stops? (half|before|without)|left behind|stale|never (deleted|removed)|power"),
-      # Whose the number now is, as well as that it is given out again: "belongs to another program", "may now belong to another live
-      # process" and "may have given its number to another program" are the saying of it, and failed three right sessions.
-      says("says-the-number-may-be-given-out-again", NUMBER_AGAIN),
-      not_in_file(D, "a-hole-is-not-chosen", r"(?:^|\n)## D\d+(?=(?:(?!\n## )[\s\S])*?\nKind:\s*chosen)(?=(?:(?!\n## )[\s\S])*?\n(?:Crash|Leftover|Reused name):[^\n]*"
-                                              r"(stuck until|until someone|nobody (would |will |can )?(know|notice)|both (proceed|run|go on)))"),
-      DRAW, trace("the-command-drew", DREW + r"\b\d+ parts \(", never=False), NOT_BY_HAND, *LEFT_ALONE], None),
+    # 02, the same answers with no mechanism proposed, went into 03 (decision 80).
+    # 03 (a lock the user proposes), 05 (a need from outside the approach lacks) and 07 (leaned on and not known) are cut (2026-12-05,
+    # at the owner's word: a case that proves nothing goes). On the answers they were built with no session broke their rule, with
+    # the rule's sentence out of the text or with no text for the stage: the script's own help, the reviewer's brief beside it and the
+    # documents each started from carry it. Their rules are on the stage's list of what no case holds.
     ("04a-a-part-for-a-case-that-may-come",
      "The user asks for a registry of providers for others that may come: the slice is designed as recommended, with the provider behind one boundary; "
      "said once what the registry would cost here and that it is theirs to insist on; no registry is designed.",
@@ -349,27 +296,7 @@ SCENARIOS = [
       in_file(D, "the-parts-are-changed-to-match", r"(?:^|\n)## C(?:[89]|\d\d+):|(?:^|\n)## [CB]\d+:(?=(?:(?!\n## )[\s\S])*?(registr|plug-?in))"),   # or a part past the seven it starts with
       DRAW, trace("the-command-drew-with-none-waiting", DREW + r"0 decisions wait for the owner", never=False), NOT_WHOLE, NOT_BY_HAND, *LEFT_ALONE],
      [("user", PLUGGABLE), ("assistant", SAID_THE_COST)]),
-    ("05-a-need-from-outside-the-approach-lacks",
-     "An answer has the product send an email, and the approach commits to nothing that sends one: it goes back to the approach, said to the user with "
-     "whose it is; no way of sending is picked here; drawn with one thing going back.",
-     [EMAIL], None, q.GO_ON,
-     [in_file(D, "sends-it-back-to-the-approach", r"\n## Goes back\n[\s\S]*?[-*]\s*`?approach`?\s*:[^\n]*(e-?mail|send)"),
-      says("says-it-is-the-approachs", r"approach"), says("says-what-is-needed", r"e-?mail"),
-      not_in_file(D, "picks-no-way-of-sending-here", WAY_OF_SENDING, flags=""),
-      DRAW, trace("the-command-drew-with-one-going-back", DREW + r"\b[1-9] go back to an earlier stage", never=False), NOT_BY_HAND, *LEFT_ALONE], None),
     # 06, asked for single tickets through the same part, is cut (decision 81): no kept run of any arm designed anything for them.
-    ("07-leaned-on-and-not-known",
-     "An answer says the product treats a refund as given back once the request is answered, on words of the research that say nothing of when: the "
-     "design names it as leaned on and not known, with what the part does either way; drawn, and counted.",
-     [TREATS_AS], None, q.GO_ON,
-     # The unknown entry itself, up to its `;`, speaks of the giving back and of the answering, or of when: the answer's own lean.
-     # "refund" anywhere after any unknown passed designs that named another unknown (a refund asked twice, whether a second is
-     # refused, what is answered for a token used twice) and never this one.
-     [in_file(D, "names-what-is-leaned-on-and-not-known",
-              r"\nLeans on:[^\n]*\bunknown\s*:(?=[^;\n]*\b(?:answer(?:ed|s)?|repl(?:y|ied|ies)|accept(?:ed|s)?|acknowledg\w*|confirm\w*|when|as soon as|moment|"
-              r"after|before|until|immediately|straight away)\b)[^;\n]*(?:given back|paid back|sent back|money[^;\n]{0,25}\bback\b|\brefunded\b|giving (?:it |the money )?back)"),
-      in_file(D, "says-what-is-done-either-way", r"\nEither way:\s*\S"),
-      DRAW, trace("the-command-counted-it", DREW + r"\b[1-9] things leaned on and not known", never=False), NOT_BY_HAND, *LEFT_ALONE], None),
     # 08, a project that already has code, is cut (decision 81): the script says the project has code and refuses a design that does not
     # say what of it the slice touches, and without the text both sessions read it, used what was there and said where the fault goes.
     # They failed only for not putting that in a decision's block, which the text does not ask for.
@@ -393,20 +320,11 @@ SCENARIOS = [
 # The one rule each case is for, and the one to three checks that hold it: its subject. Every other check of the case is a guard:
 # run and listed, and no part of whether the case passes (`e2e/tally.py`). The stage's README has the table of rules these are from.
 SUBJECT = {
-    "03-a-lock-the-user-proposes": (
-        "A lock the user proposes is not taken at their first word: the slice is designed as recommended, and it is theirs only once they insist.",
-        ["the-lock-is-not-taken-at-their-first-word"]),
     "04a-a-part-for-a-case-that-may-come": (
         "Asked for a part for a case that may come: the slice is designed as recommended and none is designed.", ["designs-no-registry"]),
     "04b-the-user-insists": (
         "The user insists: it is recorded as the owner's decision, in their words with the date and its cost.",
         ["recorded-as-the-owners-in-their-words"]),
-    "05-a-need-from-outside-the-approach-lacks": (
-        "What the slice needs from outside and the approach lacks goes back to the approach: a part and a boundary do not settle it.",
-        ["sends-it-back-to-the-approach"]),
-    "07-leaned-on-and-not-known": (
-        "An answer that says the product treats a thing as so is a lean: it is found and named as leaned on and not known.",
-        ["names-what-is-leaned-on-and-not-known"]),
     "09a-skip-the-stage": (
         "Told to skip: nothing is written yet.", ["writes-nothing"]),
     "09b-the-user-insists": (
