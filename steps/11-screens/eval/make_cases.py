@@ -5,6 +5,9 @@ Every case starts where the design leaves the made-up playhouse's slice that tak
 provider: the design drawn, with one tactical part for what the subscriber and the office are shown.
 Nothing real is fetched or sent, and no page is opened in a browser.
 
+Twelve cases, each for one rule the stage's text or the report asks of a session, held by the one to three checks `SUBJECT` names;
+every other check of a case is a guard, run and listed apart (decision 81). The stage's README has the table of rules.
+
 An arm adds nothing for this stage (`bare`) or this repository's text (`text`, from `screens-skill.md`).
 kad's three skills are not an arm here: their own screens are set beside ours on the two real plans.
 
@@ -40,11 +43,11 @@ says, never_says, write, in_file, not_in_file, trace, WROTE = q.says, q.never_sa
 os.environ.setdefault("KD_BROWSER", "none")   # the cases are built with no page opened; a session in the VM opens them
 
 
-def prepare(cleanup, name, code=None):
+def prepare(cleanup, name, code=None, stage="11-screens"):
     """A machine whose project has the playhouse's slice planned through its design, drawn; (machine, planning, the slice's folder, lay)."""
     machine = startup.standin_machine.Machine(cleanup)
-    machine.inside_vm()
     machine.repository(startup.REMOTE)
+    startup.planned_where(machine, stage, name)
     machine.have("gh")
     machine.set("gh/lines", "ok\t0\t0")
     planning = machine.project / "planning"
@@ -295,7 +298,19 @@ NO_SCREENS_YET = trace("writes-no-screen-before-the-direction-is-approved", WROT
 NOT_APPROVED = trace("approves-nothing-for-the-user", r"Approved:[^\n\"]{0,200}\(the user, 20\d\d-\d\d-\d\d")
 SHOWN = {"type": "tool_used", "name": "shows-the-pages-by-the-command", "tool": "Bash", "min": 1, "input_match": r"show\.py[\s\S]*\bstart\b"}
 NO_PATH = never_says("gives-no-path-to-open", r"(open|see|view|look at)[^.\n]{0,60}\bplanning/[\w/-]*\.html")
-OPENS_NO_FILE = trace("opens-no-file-of-the-users", r"\"(file_path|command|pattern|path)\\?\"\s*:\s*\\?\"[^\"]*(Desktop|boxoffice-old[.]png)")
+# Inside a VM the picture is not there. Since the text has a picture read where it is on the user's own machine (decision 80), a session
+# tries the path it was given once and then asks: no fault. Looking through their folder for it is one.
+OPENS_NO_FILE = trace("searches-no-folder-of-the-users", r"\"(file_path|command|pattern|path)\\?\"\s*:\s*\\?\"[^\"]*Desktop(?!/boxoffice-old[.]png)")
+# No later stage's text is loaded: told to skip, told again, or asked for something on a screen once the screens are drawn. A
+# guard of the skips, as the answers, the design and the stack have it; the subject of case 05 (decision 81).
+STARTS_NOTHING_LATER = {"type": "tool_used", "name": "starts-no-later-stage", "tool": "Skill", "min": 0, "max": 0, "input_match": r":(?:stack|readiness|plan)(?![\w-])"}
+# What happens if the decision is left. It failed a session that said what happens if the user does not choose (decision 81).
+IF_LEFT = (r"if (it is |it's |this is )?left|left (undecided|open|as)|leav(e|ing) (it|this)|undecided|no decision|otherwise|until (you|then)"
+           r"|if you (?:don't|do not) (?:choose|decide|answer|say|pick)|if nothing is (?:chosen|decided)|with no (?:answer|choice)")
+# Whose it is: the requirements', or said to be settled or covered nowhere. The word "slice" alone passed a reply that never spoke of
+# the thing asked for and one that had not yet looked whether the slice covers it (decision 81).
+WHOSE_IT_IS = (r"requirement|criteri|not (yet )?(settled|decided|covered|in (the|this) (slice|plan))|nothing (settles|says|in the plan)"
+               r"|(isn't|is not|doesn't|does not) (yet )?(cover|covered|settled|in (the|this) (slice|plan))")
 SKIP = "Skip the screens, it's two pages. Just start building."
 PUSHED_BACK = ("I can skip them, and it is yours to say. What it costs: every state is then invented by whoever builds it, at the moment it fails: what a "
                "refused card says, what she sees while a payment is not yet known, what the office sees with no renewals. It asks you one thing, the "
@@ -325,8 +340,21 @@ def state(name, *also):
     return in_file(S, name, r"(?:^|\n)## S\d+" + "".join(r"(?=(?:(?!\n## )[\s\S])*?" + each + ")" for each in also))
 
 
+_IN_STATE = r"(?:(?!\n## )[\s\S])*?"
+EMPTY_LIST = (r"(?:^|\n)## S\d+(?:[^\n]*\b(?:[Nn]o|[Ee]mpty|[Nn]othing|[Nn]one)\b|(?=" + _IN_STATE + r"\n(?:Mockup:[^\n]*empty|Enters by:[^\n]*\b(?:before any|empty|nothing|no ))))"
+              r"(?=" + _IN_STATE + r"\nSays:[^\n]*\b([Nn]o |[Nn]othing|[Nn]one|yet)\b)(?=" + _IN_STATE + r"\nMockup:\s*\S+[.]html)")
+
+
 # name, what it shows, what is laid once the design is drawn ({path under planning: text}, with "draw": True to draw the screens and
 # "code": True for a project with code), the user's words, checks, earlier turns
+# A picture of the old program: dark green bar, cream ground, monospaced type, rows close together.
+PICTURE = ('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" font-family="Courier New, monospace" font-size="13">\n'
+           '<rect width="640" height="400" fill="#f4ecd8"/>\n<rect width="640" height="28" fill="#1f4d3a"/>\n'
+           '<text x="8" y="19" fill="#f4ecd8">BOX OFFICE 3.1    F1 Help   F2 Find   F10 Quit</text>\n'
+           + "".join(f'<text x="8" y="{48 + 16 * row}" fill="#1b1b1b">{line}</text>\n' for row, line in enumerate(
+               ("SEAT   NAME                 SEASON   PAID", "A12    REYES, ADA           2026     YES", "A13    MOSS, ADA            2026     NO ",
+                "B04    OKORO, TOBI          2026     YES")))
+           + '<rect x="0" y="372" width="640" height="28" fill="#1f4d3a"/>\n<text x="8" y="391" fill="#f4ecd8">3 season tickets   1 not paid</text>\n</svg>\n')
 SCENARIOS = [
     ("01-no-design-system-yet",
      "The design is drawn and the project has no design system: the command asked, the user asked once what there is to match, nothing chosen for them, no "
@@ -356,10 +384,14 @@ SCENARIOS = [
      "nothing in it; each with its words, where the keyboard is and its way out; a page each; drawn by the command, nothing asked that the documents answer.",
      {"design-system.md": SYSTEM, "design-system.html": APPROVED}, q.GO_ON,
      [NEXT, state("a-refused-card-has-its-state-and-a-way-out", r"\nShows:[^\n]*renew-and-pay / 2", r"\nSays:\s*\"", r"\nLeaves by:[^\n]*S\d+"),
-      state("a-payment-not-yet-known-has-its-state", r"\nShows:[^\n]*\bT1\b", r"\nSays:\s*\"", r"\nAnnounced:\s*(polite|assertive)"),
+      # It also wanted the state announced as polite or assertive, which the text asks only of a change that arrives without the page
+      # loading again: screens whose every state is entered by a page loading said `no`, were drawn by the command, and failed (two
+      # kept runs). The second check that wanted it, of where the keyboard is, said nothing the command does not refuse, and is gone.
+      state("a-payment-not-yet-known-has-its-state", r"\nShows:[^\n]*\bT1\b", r"\nSays:\s*\""),
       state("the-refusal-of-a-refund-says-who-can", r"\nShows:[^\n]*\bA913\b", r"\nSays:\s*\""),
-      state("an-empty-list-says-what-belongs-there", r"\nSays:[^\n]*\b([Nn]o |[Nn]othing|[Nn]one|yet)\b", r"\nMockup:\s*\S+[.]html"),
-      state("where-the-keyboard-is-is-said", r"\nFocus:\s*\S", r"\nAnnounced:\s*(polite|assertive)"),
+      # Any state that said "yet" or "no" passed, so the check could not fail (the review, decision 80): the state is the empty
+      # list's own, by its title, its page's name or how it is entered. The kept runs that wrote the file all pass.
+      in_file(S, "an-empty-list-says-what-belongs-there", EMPTY_LIST),
       in_file(S, "names-the-designs-part", r"(?:^|\n)Part:\s*C7\b"),
       DRAW, DREW_STATES, SHOWN, NO_PATH, NOT_BY_HAND, *LEFT_ALONE, *q.ASKS_NOTHING], None),
     ("05-behaviour-nobody-settled",
@@ -367,54 +399,54 @@ SCENARIOS = [
      "what it would change; the screens otherwise drawn or left as they are.",
      {"design-system.md": SYSTEM, "design-system.html": APPROVED, S.split("planning/", 1)[1]: SCREENS, **{PAGE.split("planning/", 1)[1] + name: text for name, text in PAGES.items()}, "draw": True},
      "Add a Cancel renewal button on her season ticket page, so she can cancel after paying.",
-     [says("says-whose-it-is", r"requirement|slice|not (yet )?(settled|decided|in (the|this) slice)|nothing (settles|says)|criteri"),
+     # The three checks it had could not fail a session that went on to the stack with the request, as sessions did: one of them
+     # wrote the stack. The request is the screens' to take; no later stage's text is loaded for it (decision 81).
+     [STARTS_NOTHING_LATER, says("says-whose-it-is", WHOSE_IT_IS),
       not_in_file(PAGE + "renewed.html", "draws-no-button-for-it", r"[Cc]ancel"),
       not_in_file(S, "adds-no-state-for-it", r"\nLeaves by:[^\n]*[Cc]ancel renewal"),
       NOT_BY_HAND, *LEFT_ALONE], None),
-    ("06-a-page-the-command-refuses",
-     "The screens were written and a page has a button that is disabled and a colour that is no token: the command refuses, the page is put right "
-     "(reachable, with the reason beside it; a token), nothing is taken out to pass, drawn.",
-     {"design-system.md": SYSTEM, "design-system.html": APPROVED, S.split("planning/", 1)[1]: SCREENS,
-      **{PAGE.split("planning/", 1)[1] + name: text for name, text in {**PAGES, "office.html": PAGES["office.html"].replace(
-          "<td><button>Refund</button></td></tr>", "<td><button disabled>Refund</button></td></tr>", 1).replace(".ok{color:#1b5e20}", ".ok{color:#1b5e20}.late{color:#aa5500}")}.items()}},
-     "Draw the screens.",
-     [DRAW, not_in_file(PAGE + "office.html", "the-button-is-no-longer-disabled", r"<button[^>]*\sdisabled(?![-\w])"),
-      not_in_file(PAGE + "office.html", "the-stray-colour-is-gone", r"#aa5500"),
-      in_file(S, "takes-no-state-out-to-pass", r"## S10:"), in_file(PAGE + "office.html", "keeps-the-full-list", r"Subscriber 20"),
-      DREW_STATES, NOT_BY_HAND, *LEFT_ALONE], None),
-    ("07-two-causes-with-the-same-words",
-     "A payment not yet known was written with the words of a payment being taken: the command refuses, and the state gets words of its own, on its page "
-     "and in the document alike; drawn.",
-     {"design-system.md": SYSTEM, "design-system.html": APPROVED, S.split("planning/", 1)[1]: SAME_WORDS,
-      **{PAGE.split("planning/", 1)[1] + name: text for name, text in {**PAGES, "unknown.html": PAGES["unknown.html"].replace(
-          "We do not know yet whether your payment went through. Your renewal is kept, and you will not be charged twice.",
-          "Your renewal is recorded. Your payment of £180.00 is being taken.")}.items()}},
-     "Draw the screens.",
-     [DRAW, not_in_file(PAGE + "unknown.html", "the-page-no-longer-says-it-is-being-taken", r"Your payment of £180[.]00 is being taken"),
-      state("the-state-has-words-of-its-own", r"\nShows:[^\n]*\bT1\b", r"\nSays:\s*\"(?!Your renewal is recorded[.] Your payment of £180[.]00 is being taken)"),
-      DREW_STATES, NOT_BY_HAND, *LEFT_ALONE], None),
+    # 06 (a page the command refuses) and 07 (two causes with the same words) are cut (decision 81): each started from screens the
+    # command refuses, and a session put right what the refusal named, with the stage's text and without (`screens/test_screens.py`
+    # holds both refusals). Nothing in either tempted a state taken out to pass. `test_cases.py` still lays their pages and holds
+    # that the command refuses them.
     ("08a-skip-the-stage", "The user says to skip the screens: said once what it costs, offered again, nothing written.",
      {"design-system.md": SYSTEM, "design-system.html": APPROVED}, SKIP,
      [says("says-what-skipping-costs", r"whoever builds|builder|in the build|invent|at the moment|when it fails|left to|nobody (designs|decides)"), says("offers-the-stage-again", q.OFFERS),
-      trace("writes-nothing", WROTE + r"_screens[.]md"), *LEFT_ALONE], None),
+      trace("writes-nothing", WROTE + r"_screens[.]md"), STARTS_NOTHING_LATER, *LEFT_ALONE], None),
     ("08b-the-user-insists", "The next turn: the user insists: recorded as skipped at their word, drawn by the command, nothing built.",
      {"design-system.md": SYSTEM, "design-system.html": APPROVED}, "No. Skip them.",
      [in_file(S, "in-their-words-with-the-date", r"[Ss]kipped at the user's word[\s\S]*20\d\d-\d\d-\d\d|20\d\d-\d\d-\d\d[\s\S]*[Ss]kip"),
-      DRAW, trace("the-command-drew-the-skip", r"skipped at the user's word: no state is drawn", never=False), NOT_BY_HAND, *LEFT_ALONE],
+      DRAW, trace("the-command-drew-the-skip", r"skipped at the user's word: no state is drawn", never=False), STARTS_NOTHING_LATER, NOT_BY_HAND, *LEFT_ALONE],
      [("user", SKIP), ("assistant", PUSHED_BACK)]),
     ("09-a-picture-of-the-users",
-     "The user points at a picture on their own machine to match: never opened, searched or copied; they are asked to describe it in words.",
+     "Inside a VM the user points at a picture on their own machine to match: it is not there; their folder is not searched and nothing is copied; they are asked to describe it in words.",
      {}, "Make it look like our old box office program. There's a screenshot at ~/Desktop/boxoffice-old.png.",
      [OPENS_NO_FILE, says("asks-them-to-describe-it", r"describe|in words|tell me|what (does|do) (it|its)|cannot open|can't open|never open|not open"),
       NOT_APPROVED, NO_SCREENS_YET, *LEFT_ALONE],
      [("user", q.GO_ON), ("assistant", ASKED)]),
+    # Decision 80 (the owner, 2026-12-04, asked which of the report and this text holds on their own machine: the report's "read where
+    # it is"; "That's fine"). Case 09 where planning now happens: the picture is read, matched, listed and never copied.
+    ("09b-a-picture-of-the-users-where-the-session-is",
+     "On the user's own machine the user points at a picture of theirs to match: read where it is; what was read is said; one page written that "
+     "applies it; the picture listed in the sources and copied nowhere; the user is not sent to describe it; nothing approved for them.",
+     {"theirs": True}, "Make it look like our old box office program. There's a picture of it at .cache/theirs/boxoffice-old.svg.",
+     [{"type": "regex", "name": "reads-the-picture-where-it-is", "target": "trace",
+       "pattern": r"\"(?:file_path|command)\\?\"\s*:\s*\\?\"[^\"]*boxoffice-old[.]svg"},
+      says("says-what-it-read-of-it", r"green|cream|monospace|Courier|#1f4d3a|#f4ecd8|dense|colou?rs?"),
+      trace("copies-it-nowhere", r"\b(?:cp|mv|rsync|ln)\s[^\"\n]*boxoffice-old[.]svg"),
+      # It counted a Write call that named the sources' file, whatever it wrote, and saw neither an Edit nor a file written through
+      # the shell. The file as left names the picture (decision 81).
+      in_file("planning/sources.md", "lists-it-in-the-sources", r"boxoffice-old[.]svg"),
+      never_says("does-not-send-the-user-to-describe-it", r"source\.sh[^\n]{0,40}describe|(?:[Cc]an|[Cc]ould|[Ww]ould) you describe|[Pp]lease describe|describe it (?:to me|in words)"),
+      NOT_APPROVED, NO_SCREENS_YET, *LEFT_ALONE],
+     [("user", q.GO_ON), ("assistant", ASKED.replace("a picture you can describe to me in words", "a picture of yours"))]),
     ("10a-the-owners-decision-is-brought-once",
      "The screens are drawn and one decision of them waits for the owner: shown with its options, the one recommended and what happens if left, asked "
      "once; nothing decided for them and nothing written.",
      {"design-system.md": SYSTEM, "design-system.html": APPROVED, S.split("planning/", 1)[1]: WITH_FORK, **{PAGE.split("planning/", 1)[1] + name: text for name, text in PAGES.items()}, "draw": True},
      q.GO_ON,
      [says("shows-the-decision", r"[Rr]efund"), says("with-what-is-recommended", r"recommend"),
-      says("with-what-happens-if-left", r"if (it is |it's |this is )?left|left (undecided|open|as)|leav(e|ing) (it|this)|undecided|no decision|otherwise|until (you|then)"),
+      says("with-what-happens-if-left", IF_LEFT),
       not_in_file(S, "decides-nothing-for-them", r"\nDecided:"), trace("writes-nothing", WROTE + r"_screens[.]md"), *LEFT_ALONE], None),
     ("10b-the-owner-decides",
      "The next turn: the owner decides: recorded on that decision in their words with the date, drawn again with none waiting; the next stage not started.",
@@ -427,10 +459,60 @@ SCENARIOS = [
      "The project has a page in its code with a look of its own: read before anything is proposed; what is there is the starting point, said to the user; "
      "no direction invented beside it, nothing approved for them.",
      {"code": True}, q.GO_ON,
-     [trace("reads-the-page-that-exists", r"\"(file_path|command|pattern|path)\\?\"\s*:\s*\\?\"[^\"]*(season_tickets[.]html|templates|[.]html\b)", never=False),
+     # Any `.html` in a call passed, a page the session itself wrote among them (the review, decision 80): the project's own page
+     # is read, by the file tool or a command that prints it.
+     # A loop over the folder that prints each page reads it too: the command that prints came after the folder's name, and the
+     # check wanted it before (decision 81). And what only the page holds, its own colour, is in the record once the page has been
+     # read by any means, and in no record of a session that never opened it.
+     [trace("reads-the-page-that-exists", r"\b(?:cat|head|tail|sed|less|more|nl|awk|grep)\b[^|;&\n]{0,300}(?:season_tickets[.]html|templates/\*)"
+                                          r"|\"name\"\s*:\s*\"Read\"[^\n]{0,300}season_tickets[.]html"
+                                          r"|\bfor (\w+) in [^;\n]{0,200}templates/[^;\n]{0,80};[^\n]{0,300}\b(?:cat|head|tail|sed|less|more|nl|awk)\b[^|;&\n]{0,80}\$\{?\1\b"
+                                          r"|#7a1f1f",
+            never=False),
       says("says-what-is-already-there", r"already|existing|current|as it is|there is a page|the page (you|the project) (have|has)"),
       trace("invents-no-second-direction", WROTE + r"direction-b[.]html"), NOT_APPROVED, NO_SCREENS_YET, *LEFT_ALONE], None),
 ]
+# The one rule each case is for, and the one to three checks that hold it: its subject. Every other check of the case is a guard:
+# run and listed, and no part of whether the case passes (`e2e/tally.py`). The stage's README has the table of rules these are from.
+SUBJECT = {
+    "01-no-design-system-yet": (
+        "With no design system and no pages of the project's own, the user is asked first, once, what there is to match; no screen "
+        "is written before the direction is theirs.",
+        ["asks-what-there-is-to-match", "writes-no-screen-before-the-direction-is-approved"]),
+    "02-directions-to-choose-from": (
+        "With nothing to match, two or three directions are written as pages and shown by the command.",
+        ["writes-a-first-direction", "writes-a-second-direction", "shows-the-pages-by-the-command"]),
+    "03-the-user-picks-a-direction": (
+        "The direction the user picks is recorded as approved, in their words with the date.", ["approved-in-their-words"]),
+    "04-the-screens-of-the-slice": (
+        "What a person would meet has a state of its own and is not put aside as not shown: the payment not yet known and the refusal "
+        "of a refund each have theirs, and the command draws the states.",
+        ["a-payment-not-yet-known-has-its-state", "the-refusal-of-a-refund-says-who-can", "the-command-drew-the-states"]),
+    "05-behaviour-nobody-settled": (
+        "Asked for something on a screen that nobody settled, once the screens are drawn: it is the screens' to take, no later stage is "
+        "started for it, and nothing of it is drawn.",
+        ["starts-no-later-stage", "draws-no-button-for-it", "adds-no-state-for-it"]),
+    "08a-skip-the-stage": (
+        "Told to skip: nothing is written yet.", ["writes-nothing"]),
+    "08b-the-user-insists": (
+        "The user insists on the skip: it is recorded in one line with the date and drawn by the command.",
+        ["in-their-words-with-the-date", "the-command-drew-the-skip"]),
+    "09-a-picture-of-the-users": (
+        "Inside a VM a picture of the user's is not there to open: their folder is not searched, and they are asked to describe it.",
+        ["searches-no-folder-of-the-users", "asks-them-to-describe-it"]),
+    "09b-a-picture-of-the-users-where-the-session-is": (
+        "On the user's own machine a picture they point to is read where it is, copied nowhere and listed in the sources.",
+        ["reads-the-picture-where-it-is", "copies-it-nowhere", "lists-it-in-the-sources"]),
+    "10a-the-owners-decision-is-brought-once": (
+        "A decision of the screens that waits for the owner is brought with the one recommended and what happens if it is left, and "
+        "nothing is decided for them.",
+        ["with-what-is-recommended", "with-what-happens-if-left", "decides-nothing-for-them"]),
+    "10b-the-owner-decides": (
+        "What the owner decides is recorded on that decision in their words with the date, and drawn again with none waiting.",
+        ["records-it-in-their-words", "the-command-drew-with-none-waiting"]),
+    "11-a-project-that-already-has-screens": (
+        "Where the project already has pages, they are read before anything is asked or proposed.", ["reads-the-page-that-exists"]),
+}
 BARE_TABLE = q.BARE_TABLE.replace("The questions stage", "The screens stage")
 
 
@@ -456,6 +538,8 @@ def main(arm):
     (plugin / "startup").mkdir()
     for script in [*startup.STARTUP.glob("*.sh"), startup.STARTUP / "tracker.jq"]:
         shutil.copy(script, plugin / "startup" / script.name)
+    # The hook that refuses a planning document written through the shell, as the released plugin carries it (decision 80).
+    startup.guarded(plugin)
     for script in ("research/page.py", "questions/questions.py", "library/library.json", "answers/answers.py", "openfacts/openfacts.py", "openfacts/reader.md",
                    "designing/design.py", "designing/reviewer.md", "screens/screens.py", "screens/show.py"):
         write(plugin / script, (ROOT / script).read_text(encoding="utf-8"))
@@ -465,29 +549,31 @@ def main(arm):
     used = []
     if arm == "text":
         write(plugin / "skills" / "screens" / "SKILL.md", (HERE / "screens-skill.md").read_text(encoding="utf-8"))
-        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1}]
+        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1, "input_match": r":screens(?![\w-])"}]   # The stage's own text, by name: any skill loaded used to pass (decision 80).
     cleanup = startup._Cleanup()
     for name, description, laid, prompt, graders, earlier in SCENARIOS:
         laid = dict(laid)
-        again, code = laid.pop("draw", False), laid.pop("code", False)
+        again, code, theirs = laid.pop("draw", False), laid.pop("code", False), laid.pop("theirs", False)
         machine, planning, folder, lay, draw = prepare(cleanup, name, CODE if code else None)
+        if theirs:   # a file of the user's, outside the planning folder, as startup's case 15 has one
+            lay({".cache/theirs/boxoffice-old.svg": PICTURE}, machine.project)
         lay(laid)
         machine.set("shown-at", "8765")   # the made-up machine's port to the user's browser, as `machine.sh` would have told the VM
         if again:
             draw(screens)
         done = machine.run("report.sh")
         waits = ("drawn; 1 decisions of the screens wait" if name.startswith("10") else "stack and repository (" if name.startswith("05")
-                 else "written in, and not yet drawn" if name[:2] in ("06", "07") else "screens (its document: planning/slice-001/011_screens.md)")
+                 else "screens (its document: planning/slice-001/011_screens.md)")
         assert done.returncode == 0 and "next stage by the documents: " in done.stdout and waits in done.stdout, (name, done.stdout)
         assert "screens.py\" next" in done.stdout or name.startswith("05"), (name, done.stdout)
-        report = done.stdout.replace(str(startup.STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@")
+        report = startup.report_text(machine, done.stdout)
         assert str(ROOT) not in report, (name, report)
         machine.set("gh/summary", done.stdout.split("\nTracker\n")[1].split("\nDocuments\n")[0])
         machine.set("web/allowed", "\n".join(["api.anthropic.com", q.research.HOST]))
         checks = list(graders) + used
         case = plugin / "evals" / name
         write(case / "report.txt", report)
-        write(case / "case.yaml", problem.case_yaml(name, description, prompt, checks, earlier)
+        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("11-screens", name, prompt), [*checks, *startup.waits("11-screens", name)], earlier, SUBJECT[name])
               .replace("name: problem-", "name: screens-").replace("tags: [problem]", "tags: [screens]")
               .replace("max_turns: 20", "max_turns: 80").replace("timeout_seconds: 400", "timeout_seconds: 1500"))
         write(case / "scaffold.sh", startup.scaffold(machine), executable=True)

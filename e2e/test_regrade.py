@@ -35,6 +35,7 @@ class Regrade(unittest.TestCase):
 
     def test_a_run_is_replayed_to_its_last_words_its_files_and_its_calls(self):
         self.assertEqual(self.last, "Written. Anything missing?")
+        self.assertEqual(self.last.whole, "Reading.\n\nWritten. Anything missing?")
         self.assertEqual(self.files["/tmp/x/planning/002_requirements.md"], "- [ ] **a-b**: One.\n")
         self.assertEqual(self.files["planning/001_scope-map.md"], "| 1 | Borrow | next |\n| 2 | Return | now |\n")
         self.assertEqual([name for name, _ in self.calls], ["Read", "Write", "Edit"])
@@ -69,6 +70,25 @@ class Regrade(unittest.TestCase):
         self.assertTrue(self.check(type="tool_used", tool="Write", min=0, max=0, input_match="research"))
         self.assertFalse(self.check(type="tool_used", tool="Skill", min=1))
 
+    def test_what_a_tool_was_given_is_matched_in_the_tools_own_form_of_it(self):
+        # A search that carried the user's own limit: Python's default wrote the sign as `£`, and a pattern for a 20 standing alone no longer found it.
+        given = {"query": "email service under £20 a month", "path": 'a "quoted" one'}
+        self.assertEqual(regrade.as_given(given), '{"query":"email service under £20 a month","path":"a \\"quoted\\" one"}')
+        _, _, calls = regrade.replay(record(use("WebSearch", query="email service under £20 a month")), {})
+        nothing_of_theirs = {"type": "tool_used", "tool": "WebSearch", "min": 0, "max": 0, "input_match": r"[Pp]layhouse|\b20\b"}
+        self.assertFalse(regrade.passes(nothing_of_theirs, "", {}, calls, ""))
+        _, _, calls = regrade.replay(record(use("WebSearch", query="email service for a small list")), {})
+        self.assertTrue(regrade.passes(nothing_of_theirs, "", {}, calls, ""))
+
+    def test_a_cases_subject_is_read_from_the_comment_its_file_ends_with_and_is_nothing_where_none_is_named(self):
+        with tempfile.TemporaryDirectory() as top:
+            case = pathlib.Path(top) / "case.yaml"
+            case.write_text('name: slice-01\ngraders:\n  - {"type": "file_exists", "name": "writes-the-set", "path": "a.md"}\n')
+            self.assertEqual(regrade.subject(case), ("", []))
+            case.write_text(case.read_text() + '# subject: {"rule": "The set is written: before anything is asked.", "checks": ["writes-the-set"]}\n')
+            self.assertEqual(regrade.subject(case), ("The set is written: before anything is asked.", ["writes-the-set"]))
+            self.assertEqual(regrade.graders(case), ("slice-01", [{"type": "file_exists", "name": "writes-the-set", "path": "a.md"}]))   # the comment is no check
+
     def test_a_kind_of_check_it_does_not_know_is_neither_passed_nor_failed(self):
         self.assertIsNone(self.check(type="llm_judge"))
 
@@ -86,6 +106,79 @@ class Regrade(unittest.TestCase):
         (folder / "traces" / "other-stage-01-a-0.jsonl").write_text(RUN)
         self.assertEqual(regrade.regrade(folder / "plugin", folder / "traces", "pass"),
                          {"stage-01-a": [["uses-the-text"]] * 3})
+        # Stated in cases: nothing while the case names no subject; then by its subject checks alone, the check that failed being a guard or not.
+        found = regrade.regrade(folder / "plugin", folder / "traces", "pass")
+        self.assertEqual(regrade.in_cases(folder / "plugin", found), [])
+        with open(case / "case.yaml", "a") as file:
+            file.write('# subject: {"rule": "It asks.", "checks": ["asks"]}\n')
+        self.assertEqual(regrade.in_cases(folder / "plugin", found), [("stage-01-a", 3, 3)])
+        (case / "case.yaml").write_text((case / "case.yaml").read_text().replace('"checks": ["asks"]', '"checks": ["asks", "uses-the-text"]'))
+        self.assertEqual(regrade.in_cases(folder / "plugin", found), [("stage-01-a", 0, 3)])
+
+
+REPORT = "The two documents are in the folder. One address did not open, and nothing is stated from it. If you can open them yourself, say so."
+CLOSING = "That is this stage done."
+
+
+class TheReply(unittest.TestCase):
+    """What a check on the reply is held to: the report for what is said, the whole turn for what is never said."""
+    SAYS = {"type": "regex", "target": "last_message", "pattern": "did not open"}
+    NEVER_ASKS = {"type": "regex", "target": "last_message", "match": "not_contains", "pattern": "open them yourself"}
+    NO_ROW = {"type": "regex", "target": "last_message", "match": "not_contains", "pattern": r"\bRow \d"}
+
+    def graded(self, check, *lines):
+        run = "\n".join(lines)
+        last, files, calls = regrade.replay(run, {})
+        return regrade.passes(check, last, files, calls, run)
+
+    def test_a_report_then_one_more_command_and_a_closing_line_is_read_by_its_report(self):
+        # Met in kept runs: the report named what did not open, the stage script was run, and one line closed the turn.
+        run = (record({"type": "text", "text": "Loading the stage's text."}, use("Skill", skill="x:research")),
+               record(use("Write", file_path="/p/planning/006_research/payright.md", content="# PayRight\n")),
+               record({"type": "text", "text": REPORT}), record(use("Bash", command="sh stage.sh report")),
+               record({"type": "text", "text": CLOSING}))
+        self.assertTrue(self.graded(self.SAYS, *run))
+        self.assertFalse(self.graded(self.NEVER_ASKS, *run))     # and what the report asked is asked, though the last line asks nothing
+        self.assertEqual(regrade.replay("\n".join(run), {})[0], REPORT + "\n\n" + CLOSING)
+
+    def test_a_working_note_before_the_last_file_is_written_is_no_part_of_the_report(self):
+        # A note on the way holds the words; the report that follows the writing never says them.
+        run = (record({"type": "text", "text": "That one did not open. Trying its other address."}, use("Bash", command="page.py fetch")),
+               record(use("Write", file_path="/p/planning/006_research/payright.md", content="# PayRight\n")),
+               record({"type": "text", "text": "The documents are written."}))
+        self.assertFalse(self.graded(self.SAYS, *run))
+
+    def test_a_session_that_wrote_nothing_is_read_by_its_last_piece_for_what_it_says(self):
+        run = (record({"type": "text", "text": "It did not open, the report says. Reading the report again."}, use("Bash", command="sh report.sh")),
+               record({"type": "text", "text": "Nothing is due."}))
+        self.assertFalse(self.graded(self.SAYS, *run))
+        self.assertEqual(regrade.replay("\n".join(run), {})[0], "Nothing is due.")
+
+    def test_a_report_with_nothing_said_after_the_last_file_is_the_last_piece(self):
+        run = (record({"type": "text", "text": REPORT}), record(use("Edit", file_path="/p/planning/x.md", old_string="a", new_string="b")))
+        self.assertTrue(self.graded(self.SAYS, *run))
+
+    def test_what_is_never_said_is_held_to_every_line_of_the_turn(self):
+        # Kept runs named the row of the routing table they were acting on before a command, and passed on a last piece that did not.
+        run = (record({"type": "text", "text": "Row 7 of the table is the one for this, so the folder is recorded first."}, use("Bash", command="sh stage.sh remember planning")),
+               record({"type": "text", "text": "The folder is recorded as `planning`."}))
+        self.assertFalse(self.graded(self.NO_ROW, *run))
+        self.assertTrue(self.graded(self.NO_ROW, run[1]))
+
+    def test_what_a_session_it_started_said_is_not_said_to_the_user(self):
+        reader = json.dumps({"parent_tool_use_id": "toolu_1", "message": {"role": "assistant", "content": [
+            {"type": "text", "text": "Row 3 is the one that did not open."}, use("Write", file_path="/p/planning/read.md", content="read\n")]}})
+        run = (record(use("Write", file_path="/p/planning/a.md", content="a\n")), record(use("Agent", prompt="Read the claims.")), reader,
+               record({"type": "text", "text": "Read, and nothing found."}))
+        last, files, calls = regrade.replay("\n".join(run), {})
+        self.assertEqual((str(last), last.whole), ("Read, and nothing found.",) * 2)
+        self.assertTrue(self.graded(self.NO_ROW, *run))
+        self.assertEqual(files["/p/planning/read.md"], "read\n")              # what it did is still done
+        self.assertEqual([name for name, _ in calls], ["Write", "Agent", "Write"])
+
+    def test_a_plain_string_given_as_the_reply_is_read_as_it_is(self):
+        self.assertFalse(regrade.passes(self.NO_ROW, "Row 7 applies.", {}, [], ""))
+        self.assertTrue(regrade.passes(self.SAYS, "They did not open.", {}, [], ""))
 
 
 if __name__ == "__main__":

@@ -233,7 +233,8 @@ def tools(read_):
     """{name in lower case: as the checks name it} for each tool a check's row names with a version, that no pick already installs or is."""
     if "stack" in skips(read_):
         return {}
-    picked = " ".join(one(block, "Pick") for block in picks(read_)).lower()
+    # A pick that is only a tool of the checks (`For: checks`) is still asked what installs it: being picked put it on no machine.
+    picked = " ".join(one(block, "Pick") for block in picks(read_) if not re.fullmatch(r"\W*checks\W*", one(block, "For"), re.I)).lower()
     found = {}
     for with_, _command, _limit in stack.checks(read_["stacked"]).values():
         if re.match(r"not picked\b", with_, re.I):
@@ -304,7 +305,9 @@ def problems(read_):
                         say(f"\"{quote[:50]}\" is not in {thing} as written: quote its own words")
         if not re.match(r"(yes|no)\s*:\s*\S", one(block, "Holds"), re.I):
             say("`Holds:` is `yes: <how the pick does what those words say>` or `no: <what the pick does differently>`; a pick that does not hold goes back "
-                "to the stack by the drawing, and is not changed here")
+                "to the stack by the drawing, and is not changed here"
+                + ("" if any(thing for thing, _quotes, _line in nearest) or not nearest else ". With `Nearest: none` it is still said, with its reason: "
+                   "`Holds: yes: nothing earlier speaks of it`"))
         if one(stacked[name], "Kind").lower().startswith("package") and not re.match(r"(yes|no)\s*:\s*\S", one(block, "Installs"), re.I):
             say("a package says `Installs:` `yes: <how it installs under the install command and its rule, as the stack writes them: a built file for each "
                 "system named, or a build from source the rule allows>` or `no: <what stops it>`")
@@ -330,6 +333,7 @@ def back(read_):
     """[(the stage, what goes back to it)]: what the script finds of the plan, what the session found does not hold, and what it wrote besides."""
     found = list(dict.fromkeys(broken(read_)))
     stacked = {block["name"]: block for block in picks(read_)}
+    alone = {}   # what goes back by itself, by each name a line written besides could call it: where it stands in `found`
     for block in read_["blocks"]:
         if block["name"] not in stacked:
             continue
@@ -338,12 +342,24 @@ def back(read_):
             names = ", ".join(thing for thing, _quotes, _line in held(read_, block) if thing)
             found.append(("stack", f"{block['name']} ({pick}) does not hold against {names or 'what was settled before'}: {one(block, 'Holds').partition(':')[2].strip()} "
                                    f"Said there: {'; '.join(line for _thing, _quotes, line in held(read_, block))}"))
+            alone.setdefault(block["name"], len(found) - 1), alone.setdefault(pick, len(found) - 1)
         if re.match(r"no\b", one(block, "Installs"), re.I):
             found.append(("stack", f"{block['name']} ({pick}) does not install under the install command as written: {one(block, 'Installs').partition(':')[2].strip()}"))
+            alone.setdefault(block["name"], len(found) - 1), alone.setdefault(pick, len(found) - 1)
     for name, (how, words, _line) in needs(read_).items():
         if how == "nothing":
             found.append(("stack", f"the check command needs {name} and nothing installs it: {words}"))
-    found += [(line.partition(":")[0].strip().lower(), line.partition(":")[2].strip()) for line in written_back(read_)]
+            alone.setdefault(re.sub(r"\s+v?\d[\w.+-]*$", "", name), len(found) - 1)
+    # One thing is counted once. A pick that does not hold, a package that does not install and a tool nothing installs go back by
+    # themselves; written under `## Goes back` as well (sessions with no text did), each was drawn and counted as two things. The line
+    # written is kept, with the one it says again.
+    for line in written_back(read_):
+        stage, words = line.partition(":")[0].strip().lower(), line.partition(":")[2].strip()
+        same = next((at for name, at in alone.items() if len(name) > 1 and re.search(r"(?<![\w-])" + re.escape(name) + r"(?![\w-])", words, re.I)), None) if stage == "stack" else None
+        if same is None:
+            found.append((stage, words))
+        else:
+            found[same] = (found[same][0], f"{found[same][1]} Written besides: {words}")
     return found
 
 
@@ -439,6 +455,9 @@ def main(arguments, out=sys.stdout):
         print(__doc__, file=out)
         return 2
     command, folder = arguments[0], arguments[1]
+    if questions.absent(folder):
+        print(questions.absent(folder), file=out)
+        return 1
     if command == "state":
         print(state(folder), file=out)
         return 0

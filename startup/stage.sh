@@ -49,6 +49,10 @@ OPENPLAN="sh \"$(cd "$(dirname "$0")" && pwd)/../plan/open.sh\""
 store="${CLAUDE_PLUGIN_DATA:-$HOME/.kd-dev-team}/planning-folders"
 other="$HOME/.kd-dev-team/planning-folders"
 
+# Whether this session is inside a VM: a project is planned where the session is (decision 79), and three lines of the report still
+# said "this VM" on the user's own machine, one of them against the stack's own text (decision 80).
+in_a_vm() { [ "$(sh "$(dirname "$0")/machine.sh" where)" = inside ]; }
+
 inside() { case "$1" in /*|[A-Za-z]:*) say "$1" ;; *) say "$root/$1" ;; esac; }
 
 remember() {
@@ -745,7 +749,7 @@ $(stages)
 STAGES
   say "- after a stage is finished, read the documents again: $SELF report"
   source="sh \"$(cd "$(dirname "$0")" && pwd)/source.sh\""
-  if [ "$(sh "$(dirname "$0")/machine.sh" where)" = inside ]; then
+  if in_a_vm; then
     say "- a file of the user's (a sheet, an export) is not in this VM and is never brought into it: the user runs, in a terminal on their own"
     say "  machine, this plugin's script there, found and run by this one line (a workbook's sheet is named after the file), and pastes what it prints:"
     say "  sh \"\$(find ~/.claude/plugins -path '*kd-dev-team*/startup/source.sh' | sort | tail -1)\" describe FILE"
@@ -831,7 +835,8 @@ STAGES
     "tests of open facts"*)
       say "- the tests the answers leave, the gravest first, and the decisions for the owner not read yet: $OPEN next $folder/$slice"
       say "  a test is run, and what it printed kept, only by: $OPEN run $folder/$slice T1"
-      say "  a key of a test environment is typed by the user at a hidden prompt, in a terminal of this VM, never in the conversation: $OPEN key NAME"
+      if in_a_vm; then say "  a key of a test environment is typed by the user at a hidden prompt, in a terminal of this VM, never in the conversation: $OPEN key NAME"
+      else say "  a key of a test environment is typed by the user at a hidden prompt, in a terminal of their own in the project's folder, never in the conversation: $OPEN key NAME"; fi
       say "  what a page would say is looked up as the answers' look-ups are: $ANSWERS lookups $folder/$slice"
       say "  each answer that speaks of a thing committed to is read against the words it quotes by a second reader, which costs a little: $OPEN read $folder/$slice"
       say "  the answers and the open facts are checked and drawn together by script: $OPEN draw $folder/$slice"
@@ -846,7 +851,7 @@ STAGES
     screens*)
       say "- what a person is shown that no state of a screen shows yet, and what does not hold as written (the design system, a state, a page): $SCREENS next $folder/$slice"
       say "  the project's design system is $folder/design-system.md, written once and approved by the user; a state's page is a file of HTML in the folder beside the screens' document, of the same name without its ending"
-      say "  the screens are checked, each page opened in this VM's browser and measured, and drawn by script, never written by hand: $SCREENS draw $folder/$slice"
+      say "  the screens are checked, each page opened in this machine's browser and measured, and drawn by script, never written by hand: $SCREENS draw $folder/$slice"
       say "- a page is shown to the user by a link, never by a path (the project's files are not on their machine): $SHOW start $folder/$slice [PAGE ...] serves the pages and prints the links to give them; $SHOW stop ends it"
       [ -z "$sbrought" ] || say "- a decision the owner takes on the screens' list is recorded on that decision in $folder/$sdone (\`Decided: <the choice> (the user, DATE: \"their words\")\`), and the screens drawn again: $SCREENS draw $folder/$slice"
       [ -z "$ddone" ] || say "- the design is changed only in $folder/$ddone, and drawn again by script: $DESIGN draw $folder/$slice" ;;
@@ -854,7 +859,8 @@ STAGES
       say "- what the slice forces to be picked and has no pick yet, and what does not hold as written (a pick, the checks, the repository): $STACK next $folder/$slice"
       say "  a version, and what a boundary needs of a pick, are read from a page kept with the page command above, never remembered"
       say "  the stack is checked and drawn by script, never written by hand: $STACK draw $folder/$slice"
-      say "- this VM sends nothing while a project is planned: a remote is made by the user, on their own machine, never from here"
+      if in_a_vm; then say "- this VM sends nothing while a project is planned: a remote is made by the user, on their own machine, never from here"
+      else say "- a remote the project lacks is made here at the user's word, with the code host's tool, which sends nothing yet; nothing else is sent while a project is planned"; fi
       [ -z "$kbrought" ] || say "- a decision the owner takes on the stack's list is recorded on that decision in $folder/$kdone (\`Decided: <the choice> (the user, DATE: \"their words\")\`), and the stack drawn again: $STACK draw $folder/$slice"
       [ -z "$ddone" ] || say "- the design is changed only in $folder/$ddone, and drawn again by script: $DESIGN draw $folder/$slice"
       [ -z "$sdone" ] || say "- the screens are changed only in $folder/$sdone and their pages, and drawn again by script: $SCREENS draw $folder/$slice"

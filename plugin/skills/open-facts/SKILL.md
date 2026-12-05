@@ -15,10 +15,12 @@ names, and the scripts you write beside it. A script lists what is
 left, runs a test and keeps what it printed, refuses what does not
 hold, and draws `tested.md`. You never write that drawing. What a
 test printed is kept by the command; only where it says it could not
-keep it do you keep it, exactly as it prints it, seal and all.
+keep it do you keep it, exactly as it prints it, seal and all. That
+is a test's output and nothing else.
 
 Every file here is written and changed with your file tool. A shell
 that cannot write the folder says nothing of your file tool: use it.
+A file that is there is changed in place, never written again whole.
 
 **Read first.** `answered.md` beside the answers (what is to test,
 by harm, and what waits for the owner), the research documents, and
@@ -140,8 +142,8 @@ looked up; then run `read` again. From one still named after the
 second reading, take out what the reader names: what the product
 does, and its criteria, stay, and no criterion is lost for it. Only
 where the choice cannot stand without the part taken out does the
-answer become a `test`. You never write the reader's file. Where it
-could not be run, say so.
+answer become a `test`. You never write the reader's file: where
+the command could not keep it, or could not run the reader, say so.
 
 **The owner's list, read before it is brought.** Once the tests are
 sorted, a line for each decision that waits, under a last heading:
@@ -190,7 +192,11 @@ words>")`.
 **Ask nothing else.** The only things asked for here: a key of a
 test environment, a site to be allowed, and the decisions of the
 list when it is brought. No other document is changed but the
-answers and the research document a result is added to.
+answers and the research document a result is added to. There a
+fact is added and nothing else is touched: an open point stays as
+research wrote it, never marked settled or answered, since the
+questions were drawn from those lines and a changed one sends them
+back.
 
 **Told to skip this stage.** Write nothing yet. Say once what
 skipping costs (every open fact stays a guess the design is made

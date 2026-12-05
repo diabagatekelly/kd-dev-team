@@ -54,8 +54,11 @@ taste, and theirs. Where the project's own pages already have a
 look, that is the thing to match: say what you read (its colours,
 its type, how dense it is), write the one page that applies it, and
 ask whether to keep it. Otherwise ask first, once, which they have:
-something to match (a product they name, a picture they describe in
-words: a file of theirs is never opened here), or nothing yet.
+something to match (a product they name, or a picture of theirs),
+or nothing yet. A picture they point to is read where it is on their
+own machine, as the report says of any file of theirs: never copied
+into the project, and listed in the sources. Inside a VM it is not
+there to open: they describe it in words.
 
 - *Something to match*: it is the direction, not material to improve
   on. Write one page, `design-system.html` beside the system, that

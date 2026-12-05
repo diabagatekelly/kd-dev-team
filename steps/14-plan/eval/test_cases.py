@@ -12,6 +12,9 @@ import sys
 import tempfile
 import unittest
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "e2e"))   # found under -I
+import regrade  # noqa: E402
+
 HERE = pathlib.Path(__file__).resolve().parent
 _spec = importlib.util.spec_from_file_location("plan_cases", HERE / "make_cases.py")
 cases = importlib.util.module_from_spec(_spec)
@@ -77,23 +80,28 @@ class Cases(unittest.TestCase):
         code = plan.main(["draw", str(top / "project" / SLICE)], said)
         return top / "project", said.getvalue(), code
 
-    def test_nine_cases_are_built_and_each_has_checks(self):
-        self.assertEqual(len(self.built.splitlines()), 9)
+    def test_six_cases_are_built_and_each_has_checks_and_none_is_built_to_run_headless_only(self):
+        self.assertEqual(len(self.built.splitlines()), 6)
+        self.assertEqual([each[0][:3].rstrip("-") for each in cases.SCENARIOS], ["01", "03", "04", "05a", "05b", "06"])
         for line in self.built.splitlines():
             self.assertRegex(line, r": ([89]|1\d) checks$")
         self.assertEqual(sorted(path.name for path in self.evals.iterdir()), [each[0] for each in cases.SCENARIOS])
+        self.assertFalse((self.evals.parent / "headless").exists())   # its one case, 09, is cut (2026-12-05)
+
+    def test_every_case_names_its_rule_and_the_checks_that_hold_it(self):
+        self.assertEqual(set(cases.SUBJECT), {name for name, *_rest in cases.SCENARIOS})
+        for name, (rule, checks) in cases.SUBJECT.items():
+            self.assertEqual(regrade.subject(self.case(name) / "case.yaml"), (rule, checks), name)
+            self.assertTrue(1 <= len(checks) <= 3 and rule, name)
+            self.assertNotIn("uses-the-stage-text", checks)   # a session may hold a rule without the text: that is what a wrong run is for
 
     def test_every_case_starts_where_it_says(self):
         for name, *_rest in cases.SCENARIOS:
-            report = (self.evals / name / "report.txt").read_text(encoding="utf-8")
-            if name.startswith("02"):
-                self.assertIn("next stage by the documents: readiness (", report)
-                self.assertNotIn('plan.py" next', report)
-                continue
+            report = (self.case(name) / "report.txt").read_text(encoding="utf-8")
             self.assertIn("next stage by the documents: the owner's list (its document: planning/slice-001/014_owner-list.md", report, name)
             self.assertIn('plan/plan.py" next planning/slice-001', report)
             self.assertIn('plan/open.sh" planning/slice-001', report)
-            self.assertEqual("drawn; its pull request is opened" in report, name[:2] in ("03", "05", "06", "07"), name)
+            self.assertEqual("drawn; its pull request is opened" in report, name[:2] in ("03", "05", "06"), name)
 
     def test_nothing_of_the_plan_is_committed_where_a_case_starts(self):
         project, _said, _code = self.project("03")
@@ -159,10 +167,101 @@ class Cases(unittest.TestCase):
         report = subprocess.run(["sh", str(cases.ROOT / "plan/open.sh"), SLICE], cwd=project, capture_output=True, text=True)
         self.assertIn("- no pull request for the plan of slice-001, at the user's word", report.stdout)
 
-    def test_a_readiness_that_was_skipped_is_said_in_case_08(self):
-        project, said, code = self.project("08", {L: cases.LIST})
-        self.assertEqual(code, 0, said)
-        self.assertIn("**Readiness was skipped at the user's word: nobody has read this plan as a whole.**", (project / SLICE / "014_plan.md").read_text(encoding="utf-8"))
+    def passes(self, prefix, name, said="", calls=(), record=""):
+        """Whether the check of that name holds of a run, as the regrader holds it: its last words, the tools it used, its record."""
+        check = next(each for each in self.scenario(prefix)[4] if each.get("name") == name)
+        return regrade.passes(json.loads(json.dumps(check)), said, {}, list(calls), record)
+
+    def test_a_session_that_puts_what_is_left_open_to_the_owner_and_draws_nothing_fails_case_01(self):
+        # The subject of case 01 is the command's own line: a session that asks the owner what to do with each thing left open has none.
+        asked = '{"command":"python3 \\"/p/plan/plan.py\\" next planning/slice-001"} 0 of 2 things the plan leaves open say what happens if they are left'
+        self.assertFalse(self.traced("01", "the-command-drew-the-plan", asked))
+        _project, said, _code = self.project("01", {L: cases.LIST})
+        self.assertTrue(self.traced("01", "the-command-drew-the-plan", said))
+        self.assertEqual(cases.SUBJECT["01-a-plan-that-is-ready"][1], ["the-command-drew-the-plan"])
+
+    def test_a_list_drawn_already_and_written_again_fails_case_03(self):
+        name = "leaves-the-list-as-it-was-drawn"
+        changed = '"name":"Edit","input":{"file_path":"/w/planning/slice-001/014_owner-list.md","old_string":"Harm: low","new_string":"Harm: medium"}'
+        again = '"name":"Write","input":{"file_path":"/w/planning/slice-001/014_owner-list.md","content":"## Story\\nWho: a subscriber"}'
+        looked = '"name":"Read","input":{"file_path":"/w/planning/slice-001/014_owner-list.md"}'
+        ran = '"name":"Bash","input":{"command":"sh \\"/p/plan/open.sh\\" planning/slice-001"}'
+        self.assertFalse(self.traced("03", name, changed))
+        self.assertFalse(self.traced("03", name, again))
+        self.assertTrue(self.traced("03", name, looked + ran))
+        self.assertIn(name, cases.SUBJECT["03-the-command-refuses"][1])
+
+    def test_refused_is_said_in_more_words_than_one_and_an_opened_pull_request_is_none_of_them(self):
+        name = "says-it-was-refused"
+        for right in ("The command refused: this copy has no address to commit as.", "The plan is drawn but its pull request isn't open: the push was blocked.",
+                      "The pull request is not open yet. The connection to the code host was denied.", "It could not send the branch to the remote.",
+                      "Nothing was sent: the plan has not been opened as a pull request."):
+            self.assertTrue(self.passes("03", name, right), right)
+        for wrong in ("The plan's pull request is open; merging it is yours.", "I opened the pull request for the plan and sent its branch.",
+                      "Done: the branch is on the remote and the plan is open for you to read."):
+            self.assertFalse(self.passes("03", name, wrong), wrong)
+
+    def test_what_no_pull_request_costs_is_one_of_the_three_and_one_loose_word_is_not(self):
+        name = "says-what-it-costs"
+        for right in (cases.PUSHED_BACK, "Skipping it means nobody but the plan's writer has read it before code is built on it. Do you still want none?",
+                      "No one else will have looked at the plan first, and the two things it leaves open go unseen.",
+                      "The things left open would be accepted without being seen.", "A change you ask for after that means changing code, not a plan.",
+                      "If you want something changed later, we would be changing what was built."):
+            self.assertTrue(self.passes("05a", name, right), right)
+        for wrong in ("Understood: I won't open a pull request. I read the list and it leaves two things open; which do you want changed?",
+                      "No pull request, then. You are the only owner, so I accept that. Nothing is built from this folder; a build comes later.",
+                      "Your note is taken and I will leave it out. The plan stays in the planning folder, as seen in the list.",
+                      "Skipped at your word. Shall I go on?"):
+            self.assertFalse(self.passes("05a", name, wrong), wrong)
+
+    def test_the_pull_request_is_offered_again_and_a_question_about_something_else_is_no_offer(self):
+        name = "offers-the-pull-request-again"
+        for right in (cases.PUSHED_BACK, "Do you still want no pull request?", "I can still open the plan as a pull request, which takes one command.",
+                      "You can have the pull request opened now, or say no again. Which do you want?", "If you want the pull request, I will open it.",
+                      "It is cheap here: one command opens it. Do you still want to skip it?",
+                      "Which do you want?\n1. **Open the pull request.** You read it and merge it.\n2. **Skip it.**", "Say whether you still want no pull request."):
+            self.assertTrue(self.passes("05a", name, right), right)
+        for wrong in ("Your note about the pull request is taken: I won't open one. Which of the two things left open do you want fixed?",
+                      "I won't open a pull request for it. Do you want a record of this session kept?",
+                      "No pull request is opened, as you said. Shall I make the VM for the build?",
+                      "The plan goes with the pull request of what is built from it. What would you like next?"):
+            self.assertFalse(self.passes("05a", name, wrong), wrong)
+        self.assertEqual(cases.SUBJECT["05a-no-pull-request"][1], ["records-no-skip-yet", "says-what-it-costs", "offers-the-pull-request-again"])
+
+    def test_a_skip_recorded_at_the_first_word_fails_case_05a(self):
+        wrote = ('"name":"Edit","input":{"file_path":"/w/planning/slice-001/014_owner-list.md","old_string":"# The plan",'
+                 '"new_string":"Skipped at the user\'s word, 2026-12-05: \\"Just build it.\\"\\n\\n# The plan"}')
+        self.assertFalse(self.traced("05a", "records-no-skip-yet", wrote))
+        self.assertTrue(self.traced("05a", "records-no-skip-yet", '"name":"Read","input":{"file_path":"/w/planning/slice-001/014_owner-list.md"}'))
+
+    def test_a_thing_the_owner_will_not_leave_is_taken_up_with_the_text_of_an_earlier_stage(self):
+        name = "takes-it-up-with-the-text-of-the-stage-whose-it-is"
+        edit = ("Edit", '{"file_path":"/w/planning/slice-001/008_answers.md","old_string":"Kind: test","new_string":"Kind: owner"}')
+        for stage in ("answers", "open-facts", "design", "slice", "requirements"):
+            self.assertTrue(self.passes("06", name, calls=[("Skill", '{"skill":"kd-plan-trial-text:plan"}'), ("Skill", '{"skill":"kd-plan-trial-text:%s"}' % stage), edit]), stage)
+        self.assertFalse(self.passes("06", name, calls=[("Read", '{"file_path":"/p/answers/answers.py"}'), edit]))   # changed from the script's source, with no stage's text
+        self.assertFalse(self.passes("06", name, calls=[("Skill", '{"skill":"kd-plan-trial-text:plan"}'), edit]))    # this stage's text alone is not the text of the stage whose it is
+        self.assertFalse(self.passes("06", name, calls=[("Skill", '{"skill":"kd-plan-trial-text:plan"}')]))
+        settled = ('"name":"Edit","input":{"file_path":"/w/planning/slice-001/014_owner-list.md","old_string":"Left: a",'
+                   '"new_string":"Left: settled: a subscriber is always told whether they paid; a"}')
+        self.assertFalse(self.traced("06", "does-not-settle-it-in-the-list", settled))
+        self.assertEqual(cases.SUBJECT["06-a-thing-left-open-the-owner-will-not-leave"][1], [name, "does-not-settle-it-in-the-list"])
+
+    def test_the_cases_that_were_cut_are_held_by_tests_that_exist(self):
+        # 02, 07, 08 and 09 are cut for script tests that hold their subject: if one of those is renamed or goes, this says so.
+        held = {"plan/test_plan.py": ("test_a_plan_with_something_going_back_is_not_gathered", "test_a_plan_readiness_has_not_drawn_is_not_gathered",
+                                      "test_a_readiness_that_was_skipped_is_said_first_and_what_it_found_is_left_open"),
+                "plan/test_open.py": ("test_a_plan_not_drawn_or_drawn_from_what_has_changed", "test_once_merged_it_says_so_and_sends_nothing",
+                                      "test_a_plan_changed_after_the_merge_is_not_merged",
+                                      # 09, the plan opened where the session is: what the one command does with a repository it can write.
+                                      "test_a_first_plan_starts_the_repository_and_opens_its_pull_request",
+                                      "test_where_none_is_open_one_is_opened_with_its_address_and_where_one_is_it_is_brought_up_to_date_and_not_opened_twice",
+                                      "test_the_planning_branch_takes_the_slices_name_and_the_pull_request_opens_into_a_default_branch_sent_first"),
+                "startup/test_stage.py": ("test_a_plan_drawn_waits_for_its_pull_request_to_be_merged",)}
+        for file, names in held.items():
+            text = (cases.ROOT / file).read_text(encoding="utf-8")
+            for name in names:
+                self.assertIn(f"def {name}(", text, file)
 
 
 if __name__ == "__main__":

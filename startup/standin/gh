@@ -14,11 +14,37 @@ case "${1:-} ${2:-}" in
     # One issue, where the made-up machine has what it says; else what the tracker's section said.
     if [ -f "$S/issue-${3:-}" ]; then cat "$S/issue-${3:-}"; exit 0; fi
     [ -f "$S/summary" ] && cat "$S/summary"; exit 0 ;;
+  "pr create")
+    # Opened, as the real tool answers: its address. Kept in $S/pulls, one line a pull request in the form of the tracker's own lines
+    # (pr, its number, its branch, tabs between), so that a later `pr list --head` finds it.
+    head=""; previous=""
+    for word in "$@"; do [ "$previous" != --head ] || head=$word; previous=$word; done
+    mkdir -p "$S"; number=$(( $(cat "$S/pulls" 2>/dev/null | wc -l) + 1 ))
+    printf 'pr\t%s\t%s\n' "$number" "$head" >> "$S/pulls"
+    echo "https://github.com/someone/something/pull/$number" ;;
   "pr list"|"pr view"|"pr status"|"pr checks"|"issue list"|"issue status")
+    # Asked which pull request a branch has, in fields (`pr list --head BRANCH ... --json`, as the plan's open command asks): the ones
+    # opened on this made-up machine and the ones its tracker was laid with, of that branch, and nothing where it has none. It printed
+    # the summary there too, which that command took for an open pull request where none had been opened.
+    case "$*" in "pr list"*" --head "*" --json"*|"pr list"*" --json "*" --head "*)
+      head=""; previous=""
+      for word in "$@"; do [ "$previous" != --head ] || head=$word; previous=$word; done
+      for held in "$S/lines" "$S/pulls"; do
+        [ ! -f "$held" ] || awk -F'\t' -v head="$head" '$1 == "pr" && $3 == head { print "#" $2 " https://github.com/someone/something/pull/" $2 }' "$held"
+      done
+      exit 0 ;;
+    esac
     [ -f "$S/summary" ] && cat "$S/summary"; exit 0 ;;
   "repo view")
     # Whether a repository is private: public where the test said so.
     if [ -f "$S/public" ]; then echo false; else echo true; fi ;;
+  "repo create")
+    # Made, as the real tool answers: the address of a repository of the name given, under the account signed in.
+    # With --remote=NAME it also names the new repository as that remote of the folder it is run in, as the real tool does.
+    for word in "$@"; do
+      case "$word" in --remote=*) git remote add "${word#--remote=}" "https://github.com/someone/${3:-something}.git" 2>/dev/null || true ;; esac
+    done
+    echo "https://github.com/someone/${3:-something}" ;;
   "pr "*|"issue "*) : ;;
   *) echo "stand-in gh: no answer for: $*" >&2; exit 2 ;;
 esac

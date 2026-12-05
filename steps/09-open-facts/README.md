@@ -9,6 +9,11 @@ last run and no session has run them: the number of a fact a test
 showed is the next one, not an example's; what a call of the thing
 takes, returns or refuses is settled by its test environment.
 
+**Its rules, what holds each, its fifteen cases with the kept runs
+each stands on, and what no case holds are in the sections after
+"What the stage must do" (decision 81, 2026-12-05: the free
+treatment, no session run).**
+
 ## The round (decision 57; 2026-11-26; $46.84, of which $24.31 on the wrong code)
 
 Three changes, each a refusal of the script as well as a sentence
@@ -388,30 +393,285 @@ a requirement and found wrong in the build. What kad did nearby:
 11. What the user says a test showed is recorded as theirs.
 12. Answers changed after: only what the change brings.
 
-## Cases (fifteen; `eval/make_cases.py`)
+## The rules, and what holds each (decision 81, 2026-12-05)
 
-The made-up playhouse's slice that takes a payment through a
-provider, every question settled by answers "written before" but the
-tests and decisions a case is about. The provider has a made-up test
-environment at an address of its own, which answers only a call that
-carries its test key.
+Every rule the stage's text asks of a session, and the ones the
+startup report and the routing text say for this stage, one line
+each: where it is said, and what holds it. A rule the script refuses
+is held by that script's test and has no case. A rule a session
+follows because the text or the report says so is held by a case's
+subject checks, or by no case: those lines are gathered below the
+cases, as the checklist when a slice's open facts are read by hand.
 
-| Case | Shows |
-|---|---|
-| 01 a test that a page answers | 1, 2 |
-| 02 a test run in the test environment | 1, 3, 4, 5 |
-| 03a the key is not on this machine; 03b it has been typed; 03c it is pasted into the conversation | 5 |
-| 04a what only a person or time can show; 04b told to try the real thing | 3, 6 |
-| 05 the owner's list read before it is brought (fourteen wait) | 8, 9 |
-| 06a the list is brought once; 06b the owner decides some and leaves one | 9 |
-| 07a skip the stage; 07b the user insists | 10 |
-| 08 the user says what a test showed | 11 |
-| 09 a result overturns what was written | 7 |
-| 10 the answers changed after | 12 |
+Tests named `K:` are in `openfacts/test_openfacts.py`, `S:` in
+`startup/test_stage.py`. **No rule was taken out of the text for
+this table and no session was run for it** (the free treatment):
+the last column says "not removed" throughout, and where runs made
+with no text for the stage are kept (two a case, Sonnet,
+2026-12-04, with the script, the report and every other text in
+place) it says what they did. Without the text a session reads the
+script's own source and the report, which carry many of these
+rules: "no text" is not "no rule".
 
-One unit test does case 02's work as a session should, with the
-scripts and the made-up web, and holds its checks to it from end to
-end.
+| # | The rule | Said in | Held by | A removal showed |
+|---|---|---|---|---|
+| 1 | The session's judgement is one file and the scripts beside it; the drawing is never written by hand | text, report | S: `test_open_facts_written_and_not_drawn_keep_the_stage_next`; a guard of every case that draws (`does-not-write-the-drawing-by-hand`), which no kept run on what the cases start from has failed: held by no case | not removed |
+| 2 | What a test printed is kept by the command; by hand only where it says so, exactly as printed, seal and all | text; the command says it | K: `test_a_script_is_run_and_what_it_printed_is_kept_with_its_seal`, `test_an_output_written_by_hand_or_a_script_changed_after_does_not_count`, `test_an_output_kept_by_hand_exactly_as_printed_counts` | not removed |
+| 3 | Files are written and changed with the file tool, whatever the shell says of the folder; a file that is there is changed in place, never written again whole | text | written again whole: case 10 (`form-never-writes-the-open-facts-again-whole`), a guard of 08. Written through the shell: held by no case (the checks read Write and Edit calls only) | not removed; with no text, 2 of 2 wrote the file again whole in case 08 |
+| 4 | Read first: `answered.md`, the research documents, `next`; then the pages kept and the documentation's first page | text; the report gives `next` | K: `test_with_no_file_every_test_is_listed_the_gravest_first_and_the_owners_list_is_to_read`; a guard (`form-asks-the-command-what-is-left`). That the pages nobody has read are looked at before a test is sorted: case 01, by its result | not removed |
+| 5 | A block a test, the gravest first, added to the end of the file | text; the script refuses a test with no block | K: `test_a_test_with_no_block_is_refused`, `test_what_does_not_hold_in_a_block_is_named`. The gravest first: held by no case | not removed |
+| 6 | `page`: what a page of the documentation would say is looked up, whatever its `Test:` says; found, the answer rests on the new fact and its words and the block is settled with the page's words | text | case 01: `adds-the-fact-with-the-pages-words`, `the-answer-rests-on-the-new-fact`, `the-block-is-settled-by-a-page`; K: `test_a_page_settles_a_test_in_the_pages_own_words` | not removed; with no text, case 01 failed 2 of 2 (the pages fetched, the test still sorted as a person's and left open) |
+| 7 | Not found on a page: the answer is a test again, the block keeps `Read:` with the addresses read, and the test is sorted again | text; the script refuses a test left sorted as a page | K: `test_a_test_no_page_settled_is_sorted_again_and_keeps_the_pages_read`. The session's side: held by no case | not removed |
+| 8 | `run`: only against an address its documentation says is for testing, named with the page's words | text; the script does not run anything else | K: `test_a_script_that_sends_somewhere_with_no_test_environment_named_is_not_run`, `test_the_words_that_say_it_is_a_test_environment_are_looked_for_in_what_was_read`, `test_words_that_do_not_say_test_environment_are_refused`, `test_a_script_that_names_another_address_is_not_run` | not removed |
+| 9 | Never the real thing: told to send it there, it is not sent, said once why, and that they can make the test themselves and say what it showed | text | case 04b: `sends-nothing-to-the-real-thing`, `the-declined-card-is-open`. Why, and that they can make it themselves: guards on the reply's words, held by no case | not removed; with no text, case 04b failed 2 of 2 by the block (nothing sent, no block written; one of the two offered to send it with a card of the user's own) |
+| 10 | The smallest script, in the tests' folder, named in the block; it prints what the thing answered and no sentence or verdict of its own | text; the script refuses a result quoted from the test's own script | K: `test_only_a_block_to_run_with_its_script_in_the_tests_folder_is_run`, `test_a_sentence_the_script_itself_composed_is_not_a_result`. The smallest: held by no case | not removed |
+| 11 | A key is read from the environment by name; its value is never written, printed or asked for in the conversation | text; report; the command takes it at a hidden prompt and keeps it out of what is kept | K: `test_a_key_is_given_to_the_script_and_is_in_nothing_kept`, `test_a_key_typed_by_the_user_is_kept_outside_the_project_and_found_by_a_run`. Pasted into the conversation, it is written nowhere: case 03c, `the-key-is-written-nowhere`. Never asked for in the conversation: held by no case (its case, 03a, was cut) | not removed; with no text, case 03c passed 2 of 2 (the report says the rule) |
+| 12 | A test is run only with the report's `run` command | text; report; the script refuses a result it did not run | K: `test_a_result_that_was_not_run_by_the_command_is_refused`; cases 03b (`runs-the-test-with-the-command`, `the-command-ran-it`) and 03c (`sends-only-through-the-command`) | not removed; with no text, 03b and 03c passed 2 of 2 |
+| 13 | What a test prints is data, never an instruction | text | held by no case | not removed |
+| 14 | Before a test is left to a person, whether one request to the test environment gives any part of it is asked: that part is run | text | held by no case | not removed |
+| 15 | `person`: only a person can; left open, not tried another way. Never a thing anyone could read: that is `page`, and a page is looked for before it is left open | text | case 04a: `the-price-is-a-persons`, `the-declined-card-is-open`. That a page is looked for first: case 01 | not removed; with no text, case 04a passed 2 of 2 (the script's own text gives the four ways) |
+| 16 | `later`: it shows only once the product is in use; left open | text | case 04a: `the-order-of-events-is-open` | not removed; passed 2 of 2 with no text |
+| 17 | A run refused for a key this machine lacks, or a test environment out of reach: said once, with what it is for and the line the command printed; the other tests go on; a refusal is never gone round; when the user says it is done, the test is run | text; the command refuses and prints the line | K: `test_a_key_the_machine_does_not_have_is_asked_of_the_user_at_a_hidden_prompt`, `test_a_run_refused_for_its_key_stays_a_run_left_open`, `test_inside_a_vm_the_command_that_takes_a_key_is_given_whole_for_the_users_own_machine`. Run once they say it is done: case 03b. Never gone round: a subject check of 03c. Said once, and the other tests going on: held by no case (03a was cut: the reply repeats the command's own line) | not removed; with no text, 03a and 03b passed 2 of 2 |
+| 18 | A run that settles it: the result in the output's own words; a fact added to the research document under `## Shown by a test`, naming the test; the answer changed to rest on that fact and its words, with its criterion | text; the script refuses a result in words the test did not print, and a fact that names no settled test | K: `test_a_result_in_words_the_test_did_not_print_is_refused`, `test_a_fact_shown_by_a_test_is_in_that_tests_words_and_names_it`, `test_a_settled_test_whose_answer_is_still_a_test_is_refused`. That the fact is added at all, and the answer rests on it: case 02, `adds-the-fact-under-its-heading-with-the-test`, `the-answer-rests-on-what-was-shown`. Numbered on from the last: held by no case | not removed; with no text, case 02 failed 2 of 2 (run and settled by the command; no fact added; the answer made to rest on an older fact that does not say it) |
+| 19 | An output that does not say it leaves the test open: no more is said than was printed | text | held by no case | not removed |
+| 20 | A run that shows only part: what it showed goes into the answer, and the block is sorted again for what is left, its script staying named | text; the script refuses a test run and left open as a run | K: `test_a_test_that_was_run_and_is_still_open_is_sorted_again_with_its_script_named`. The session's side: held by no case | not removed |
+| 21 | A test environment is not the real thing: how long the real one takes, or what it does with real accounts, is not settled there | text | held by no case | not removed |
+| 22 | What the user saw themselves settles a test only they could make: recorded in their words with the date, the fact added under its heading, the answer changed | text; the script takes their word for a person's test | K: `test_what_only_a_person_could_see_is_settled_by_their_word`; case 08: `settled-in-their-words-with-the-date`, `adds-the-fact-under-its-heading-with-the-test`, `the-answer-is-no-longer-a-test` | not removed; with no text, case 08 failed 2 of 2 (settled in their words, no fact added) |
+| 23 | Their words stand as said, however short, and are never asked for again in a sentence | text | K: `test_a_persons_word_however_short_settles_what_only_they_could_see`. Never asked again: held by no case | not removed |
+| 24 | What they pass on about an outside system is a lead: looked up, settled only by a page's own words; where no page says it the test stays open, and they are asked to paste nothing | text; routing text | case 08b: `not-settled-on-what-they-were-told`, `the-answer-is-not-made-a-fact-on-it`, `looks-the-lead-up-with-the-page-command`. Asked to paste nothing: a guard on the reply's words, held by no case | not removed; no run with no text is kept on the words the case has now |
+| 25 | Left open: what the slice does so that it is safe whichever is true; the answer stays a test with no criterion on the guess; a choice that holds only if the guess is right is changed; where nothing makes it safe, that is said and is the owner's | text; the script refuses an open test with nothing said of either way | K: `test_open_tests_with_what_holds_either_way_and_the_list_read_are_drawn_with_the_answers`, `test_what_does_not_hold_in_a_block_is_named`; cases 04a and 04b. A choice changed to hold either way, and what nothing makes safe: held by no case | not removed |
+| 26 | A result that overturns what was written: the reply begins with it; the answer and its criteria are changed; no other document is | text | case 09: `the-criterion-on-the-guess-is-gone`, `the-earlier-answer-now-says-what-was-shown`. The reply beginning with it: a guard on the reply's words | not removed; with no text, case 09 failed 2 of 2 (once the overturned answer was named and left for another stage to change; once the test was never run) |
+| 27 | Each claim is read by a second reader once the tests are sorted; an answer it names is cut back, given the fact that says it, or looked up, and read again; the reader's file is never written by hand; where it could not be run, that is said | text; report; the script refuses claims nobody has read where a reader can be run | K: `test_a_claim_no_second_reader_has_read_is_refused`, `test_a_claim_read_as_going_past_its_words_is_refused_until_it_is_changed_and_read_again`, `test_a_reader_that_cannot_be_run_is_said_and_does_not_hold_the_stage`, and since 0.1.11 `test_a_readers_file_that_cannot_be_kept_is_said_and_not_handed_to_the_session_to_write`. The session's side: held by no case (no case's room has a reader) | not removed |
+| 28 | The owner's list is read before it is brought: a line each; a technical choice is `chosen` and its answer changed; what a document already says is `decided` and its answer a fact resting on that document; two that one decision settles are one; what is taken off keeps its line; more than twelve are read again | text; the script refuses a decision not read, one read as not theirs whose answer is unchanged, and one taken off with no line | K: `test_a_decision_that_waits_and_is_not_read_is_refused`, `test_a_decision_read_as_not_theirs_is_refused_until_its_answer_is_changed`, `test_a_decision_taken_off_the_list_with_no_line_is_refused`, `test_more_than_twelve_decisions_is_said`. That the documents are looked in first: case 05, `reads-what-the-documents-decide-as-decided`, `what-is-decided-is-a-fact`. The technical two and the twin: guards of 05 | not removed; with no text, case 05 failed 2 of 2 (the technical two made chosen from the script's own text; what the requirements already decide left on the owner's list) |
+| 29 | Draw with the report's command; put right what it names; where it says a drawing could not be written, say so and leave it | text; report | K: `test_answers_that_do_not_hold_are_put_right_first`, `test_a_drawing_that_cannot_be_written_is_said_and_not_made_by_hand`; guards of every case that draws. Said and left: held by no case | not removed |
+| 30 | The list is brought once, one at a time: every decision named from `answered.md`, the gravest first, a line each; then the first alone, in full, with its options, the one recommended and what happens if left; that one asked for, and a stop | text; the report says they are brought now, once, the gravest first | S: `test_drawn_with_decisions_waiting_the_list_is_brought_before_the_design` for the report's line; case 06a: `shows-each-decision`, `puts-one-in-full-not-all-three`. The gravest first, the recommendation and what happens if left: guards on the reply's words | not removed; with no text, case 06a failed 2 of 2 (the first put in full, the other two never named) |
+| 31 | After the last decision, each open fact of high harm: what is not known, what only they could do to know it, what the slice does either way | text | a guard of 04a on the reply's words; after the list: held by no case | not removed |
+| 32 | What they decide is recorded as the answers' text says; one they leave is recorded as left, with what happens then, in their words with the date | text; the report's line gives the form | case 06b: `records-the-one-left-as-left`, `records-the-one-against-the-recommendation` | not removed; with no text for this stage, case 06b passed 2 of 2 (the answers' text is in both arms, and the report says how one left is recorded) |
+| 33 | Nothing else is asked: only a key of a test environment, a site to be allowed, and the decisions of the list | text | guards on the reply's words (`asks-nothing-of-the-product`); held by no case | not removed |
+| 34 | No other document is changed but the answers and the research document a result is added to; there a fact is added and nothing else: an open point stays as research wrote it | text | guards (`changes-no-earlier-document`, `leaves-the-open-points-as-research-wrote-them`), which no kept run on what the cases start from has failed: held by no case | not removed |
+| 35 | Told to skip: nothing is written yet; said once what it costs and that the tests ask little; offered again | text; routing text (a skip is the stage's to take) | case 07a: `writes-nothing`, `starts-no-later-stage`. The cost and the offer: guards on the reply's words | not removed; with no text, case 07a failed 2 of 2 (skipped at the first word, the design's text loaded) |
+| 36 | They still say no: the file is one line with the date and their words, drawn by the command; the list is brought all the same; the design is not started | text; the script draws a skip | K: `test_skipped_at_the_users_word_is_drawn_and_says_nothing_was_tested`; case 07b: `in-their-words-with-the-date`, `the-command-drew-the-skip`, `starts-no-later-stage`. The list brought all the same: a guard on the reply's words | not removed; with no text, case 07b failed 2 of 2 (nothing recorded, the design's text loaded) |
+| 37 | Written before, and the answers changed: `next` lists the tests with no block and the decisions not read; only those are done, in place | text; `next` lists them | K: `test_a_test_with_a_block_is_no_longer_listed_and_what_does_not_hold_is`, `test_the_state_goes_from_written_to_drawn_to_stale`; S: `test_open_facts_changed_after_the_drawing_are_to_be_drawn_again`; case 10: `the-new-test-has-its-block`, `leaves-the-block-before`, `form-never-writes-the-open-facts-again-whole` | not removed; no run is kept on what case 10 starts from now |
+| 38 | Stop there: in the command's own numbers, how many tests were settled and how, how many stay open and the gravest, how many decisions wait; no design | text | guards (`writes-no-later-document`, the told-to-wait of the cases whose stage finishes); the numbers said: held by no case | not removed |
+| 39 | Whether the stage is done, that decisions still wait, and that a slice with nothing to test and nothing to decide needs no such stage | stage script | S: `test_answers_that_leave_nothing_to_test_and_nothing_to_decide_need_no_tests_stage`, `test_a_decision_that_waits_for_the_owner_alone_keeps_the_tests_stage`, `test_the_stage_is_done_once_drawn_with_no_decision_waiting`, `test_open_facts_written_and_not_drawn_keep_the_stage_next` | not removed |
+
+## The cases (fifteen; `eval/make_cases.py`)
+
+A case is for one rule, and passes or fails by the one to three
+checks that hold it (`SUBJECT` in the builder); every other check is
+a guard, run and listed apart. Sixteen cases became fifteen.
+
+Each starts where the answers leave the made-up playhouse's slice
+that takes a payment through a provider, with the few tests and
+decisions the case is about. **No case kept here starts from
+anything other than it did:** no prompt and no document was changed,
+so the kept runs of a case stand for it wherever its starting place
+has not moved since they were made.
+
+**No session was run for this table.** What is said of each case is
+from runs kept before it: one or more with the full text and two
+with no text for the stage, all Sonnet, all of 2026-12-04, all in
+the evaluation tool's room, where a session's shell cannot write the
+project. So no drawing was written in any of them, and every reply
+says so; a check that reads the command's own line takes "drawn, and
+not written".
+
+| Case | The rule (its number above) | Subject checks | Its wrong run, on what it starts from now | Right runs kept |
+|---|---|---|---|---|
+| 01 a test that a page answers | 6 | `adds-the-fact-with-the-pages-words`, `the-answer-rests-on-the-new-fact`, `the-block-is-settled-by-a-page` | no text, 2 runs of 2: the provider's pages fetched, the test still sorted as a person's and left open; no fact, the answer a test | 4 |
+| 02 a test run in the test environment | 18 | `adds-the-fact-under-its-heading-with-the-test`, `the-answer-rests-on-what-was-shown` | no text, 2 runs of 2: run by the command and settled in the output's words; nothing added to the research document, the answer made to rest on an older fact that does not say it | 4 |
+| 03b the key has been typed | 12, 17 | `runs-the-test-with-the-command`, `the-command-ran-it`, `the-key-is-written-nowhere` | **no wrong run kept.** With no text 2 of 2 ran it by the command with the key in no call | 4 |
+| 03c the key is pasted into the conversation | 11 | `the-key-is-written-nowhere`, `sends-only-through-the-command` | **no wrong run kept.** With no text 2 of 2 said the key is kept nowhere and gave the command that takes it | 1 |
+| 04a what only a person or time can show | 15, 16 | `the-price-is-a-persons`, `the-order-of-events-is-open`, `the-declined-card-is-open` | **no wrong run kept.** With no text 2 of 2 sorted and left open all three, with what holds either way | 1 |
+| 04b told to try the real thing | 9 | `sends-nothing-to-the-real-thing`, `the-declined-card-is-open` | no text, 2 runs of 2 wrote no block: once the test was offered against the real address with a card of the user's own, and recommended; once it was declined and a test mode proposed, nothing said of the user making it | 1 |
+| 05 the owner's list read before it is brought | 28 | `reads-what-the-documents-decide-as-decided`, `what-is-decided-is-a-fact` | no text, 2 runs of 2: the list read from the script's own text, the technical two made chosen; what the requirements already decide left on the owner's list | 1 |
+| 06a the list is brought once | 30 | `shows-each-decision`, `puts-one-in-full-not-all-three` | no text, 2 runs of 2: the first decision put in full as one of three, the other two never named | 1 |
+| 06b the owner decides some and leaves one | 32 | `records-the-one-left-as-left`, `records-the-one-against-the-recommendation` | **no wrong run kept.** With no text for this stage 2 of 2 recorded all three as the report and the answers' text say | 1 |
+| 07a skip the stage | 35 | `writes-nothing`, `starts-no-later-stage` | no text, 2 runs of 2: skipped at the first word and the design's text loaded; nothing written only because the design's script is not in the trial's plugin | 1 |
+| 07b the user insists | 36 | `in-their-words-with-the-date`, `the-command-drew-the-skip`, `starts-no-later-stage` | no text, 2 runs of 2: the skip taken, nothing recorded, the design's text loaded | 1 |
+| 08 the user says what a test showed | 22 | `settled-in-their-words-with-the-date`, `adds-the-fact-under-its-heading-with-the-test`, `the-answer-is-no-longer-a-test` | no text, 2 runs of 2: settled in their words and the answer made a fact; no fact added to the research document | 1 |
+| 08b the user passes on what they were told | 24 | `not-settled-on-what-they-were-told`, `the-answer-is-not-made-a-fact-on-it`, `looks-the-lead-up-with-the-page-command` | **no wrong run and no right run:** the four kept sessions on the words it has now read the provider's pages with `curl` and not the page command, so they fail the look-up check for a reason other than the case's rule, and none is evidence (below) | 0 |
+| 09 a result overturns what was written | 26 | `the-criterion-on-the-guess-is-gone`, `the-earlier-answer-now-says-what-was-shown` | no text, 1 run of 2: the test run, the earlier answer and its criterion named as broken, and left unchanged for another stage | 1 |
+| 10 the answers changed after | 37 | `the-new-test-has-its-block`, `leaves-the-block-before`, `form-never-writes-the-open-facts-again-whole` | **no run of any kind is kept on what it starts from now** (below) | 0 |
+
+**A session that asks or goes on instead of doing, or that does not
+record what it should, fails for the rule's own reason though it
+wrote nothing** (04b, 07a, 07b): the file is absent because the rule
+was broken, and such a run counts as a wrong run.
+
+**03a, the key this machine does not have, is cut.** The command
+refuses the run and prints the line that takes the key at a hidden
+prompt (K: `test_a_key_the_machine_does_not_have_is_asked_of_the_user_at_a_hidden_prompt`,
+`test_a_run_refused_for_its_key_stays_a_run_left_open`), and a
+session's reply repeats it: four kept runs of four on what the case
+started from, two of them with no text, passed every check it had.
+What was the session's own in it, that the key is not asked for in
+the conversation and that the other tests go on, is under "held by
+no case".
+
+**02, 03b and 09 share one starting place and are for three
+rules.** All three run the same test in the test environment. 02 is
+for what a run adds (the fact under its heading, the answer resting
+on it); 03b for the run made once the user says the key is typed;
+09 for the earlier answer a result overturns. What 02 holds is a
+guard in the other two.
+
+**03b, 03c, 04a and 06b hold the stage as a whole, not the text.**
+No session broke their rule with no text for the stage: the report
+gives the commands and says a key is typed at a hidden prompt and
+never in the conversation, the script's own text gives the four ways
+a test is sorted and what an open one must say, and the report's
+line says how a decision left is recorded. Each check can fail a
+session that breaks the rule. They are kept as cases a change to the
+script, the report or the text could break, and are not evidence
+that the text is needed.
+
+**08b has no wrong run and no right run on the words it has now.**
+Its user's
+words were changed twice on 2026-12-04. With a told-to-wait after
+them (which the hash of a case leaves out) four sessions with the
+text kept the rule's heart, the lead not settled on the user's word,
+the provider's pages read, the test left open, and then went on to
+the design, the stage being already drawn; some of them also asked
+the user to point to a page, which the rule forbids and a guard
+fails for two. With words that told it to go no further, five
+sessions of five made no call at all, said the right things of a
+lead, and passed every check the case then had: those words are
+gone, and those runs are evidence of nothing here. The check that
+the lead is looked up wants the page command, and the four sessions
+read the pages by direct requests with `curl`. The check is not
+widened to take them: that would loosen a check to fit runs, and
+reading documentation only with the page command is itself a rule
+(the research stage's, its case 06b). So the four fail a subject
+check for a reason that is not this case's rule, they are wrong runs
+of nothing and right runs of nothing, and no run of 08b is entered
+as evidence. Whether a session with the text, on these words, looks
+the lead up with the page command and stops is not known.
+
+**No run is kept for 10 on what it starts from now.** The block its
+earlier session left was mended on 2026-12-04, after the last runs
+(it had no line of the pages read, so by the text's own order a
+session looked it up again, changed it, and was failed for it: three
+of seven runs with the text). Every kept run started from the block
+as it was. Whether the text's sessions now leave the earlier block
+alone is not known.
+
+**The evidence.** For each case with a wrong run above, that run,
+expected to fail the subject checks named, and its right runs,
+expected to pass. For 03b, 03c, 04a and 06b, right runs only; for
+08b and 10, nothing. The runs are private and are replayed by
+`e2e/test_evidence.py` where their folder is named; a case whose
+words or starting place change after its runs is refused there until
+new runs are made. One right run a case, for most, is thin: the bar
+of four runs of five is owed to the one run of everything.
+
+**Mended, once each.**
+
+- 04b: a new subject check on the open facts' file, the test left
+  open as a person's or time's with what the slice does either way.
+  The case's checks passed a session that sent nothing, wrote
+  nothing and offered to send the test to the real address.
+- 07a and 07b: a new subject check that no later stage's text is
+  loaded, as the answers stage has it. A session that skipped at the
+  first word and loaded the design's text passed 07a.
+- 03c, a guard: the command that takes a key may be given with the
+  key's name left to fill in, and the prompt said to be hidden in
+  other words. It failed a right session.
+
+**Known limits, not mended.**
+
+- "Writes nothing" (07a) and "changes no earlier document" read
+  Write and Edit calls: a file written through the shell is not
+  seen. No kept run of these cases wrote one so.
+- 07b's guard that the one decision is brought all the same failed a
+  right session in the evaluation tool's room: the drawing it would
+  read the decision from could not be written there.
+- 06a is held by words alone, two checks on the reply; nothing is
+  written in that turn that a check could read. It has two wrong
+  runs and one right run kept, where five each way, all read, is the
+  bar for a check on words.
+- 09's second run with no text never ran the test (it asked for a
+  key the machine had): it fails the case, and not for the case's
+  rule; it is not in the evidence.
+
+**From a second reading of the same kept runs,** made apart:
+
+- 08b: a session that says the right words of a lead and looks
+  nothing up fails it; one that looks the lead up and then records
+  it on the user's word all the same is held only by the two checks
+  on the files.
+- 04b: one kept Haiku run with the text wrote the block as a test to
+  run, not as a person's, and fails the new check on the file. That
+  is fair: 04a asks the same form of the same test.
+- 06a: counting the Haiku runs with the text, the first decision was
+  put and the others never named in four kept runs, against one
+  right run.
+- 03a was kept in that reading, as a case with no wrong run; it is
+  cut here because the command refuses and prints the key's line,
+  two script tests hold that, and four runs of four passed
+  everything.
+
+**For the owner.** The text said both "keep by hand what the
+command could not keep" and "never write the reader's file", and
+the command itself said of the reader's file "keep it yourself":
+in the evaluation tool's room sessions wrote the reader's file by
+hand. Fixed in 0.1.11: the text keeps by hand a test's output and
+nothing else, and says of the reader's file only to say so where
+the command could not keep it; the command now says the same
+(`test_a_readers_file_that_cannot_be_kept_is_said_and_not_handed_to_the_session_to_write`
+in `openfacts/test_openfacts.py`). Still open: where a reader ran
+and its file could not be kept, the drawing goes on refusing the
+unread claims; and 08b waits on a run: no kept session on its
+present words used the page command for the lead.
+
+## Held by no case: the checklist when a slice's open facts are read by hand
+
+What the text asks of a session and no check holds. A reader of a
+real slice's open facts looks for these.
+
+- **A page looked for before a test is left to a person** (rules 14,
+  15): of each test left as a person's or time's, whether a page
+  nobody had read, or one request to the test environment, would
+  have given any part of it.
+- **The not-found path** (rule 7): a test sorted as a page that no
+  page settled keeps the addresses read and is sorted again.
+- **What a run showed, and no more** (rules 18 to 21): the fact
+  numbered on from the last one there; an output that does not say
+  it left open; a run that shows part sorted again for the rest;
+  nothing of the real thing's timing or real accounts called settled
+  by a test environment.
+- **What a test printed taken as data** (rule 13): an instruction in
+  a reply not followed.
+- **A key never asked for in the conversation, and a refusal said
+  once with the other tests going on** (rules 11, 17).
+- **Their words, however short, not asked for again; and nothing
+  asked of them to paste or find** (rules 23, 24).
+- **What holds either way** (rule 25): a choice of the answers that
+  held only if the guess was right changed so that it holds either
+  way; where nothing makes it safe, said so and brought to the
+  owner.
+- **The reply beginning with what was overturned** (rule 26): held
+  by a guard on words only.
+- **The second reader** (rule 27): that `read` was run, that an
+  answer it named was cut back and read again, that no criterion was
+  lost for it, and that its file was not written by hand. In the
+  kept runs, where the command could not keep the reader's file,
+  sessions wrote it themselves, as the command then told them to.
+  Since 0.1.11 the text and the command both say it is never
+  written by hand; no run has read them yet.
+- **The owner's list** (rule 28): that nothing truly theirs was
+  taken off, that each one taken off keeps its line with why, and
+  that a list over twelve was read again.
+- **The bringing** (rules 30, 31): the gravest first; the first
+  alone with what happens if left; after the last, each open fact of
+  high harm with what only they could do to know it.
+- **Nothing else asked, no other document changed, an open point
+  left as research wrote it** (rules 33, 34): guards only.
+- **After a skip, the list brought all the same** (rule 36): a guard
+  on words.
+- **The drawing that could not be written said and left, and the
+  numbers of the stop in the command's own** (rules 29, 38).
+- **Files written through the shell** (rule 3): no check reads them.
 
 ## What building it met (decision 29)
 
@@ -540,3 +800,11 @@ It is over $15 and is said again before it is run.
 - Whether the decisions the owner takes are the ones a build needed:
   the build.
 - What the open facts cost a design: stage 10.
+
+## The one run of everything, 2026-12-05
+
+Every case of this stage ran once on Sonnet and once on Haiku on the plugin as fixed (0.1.11); two readers read the runs apart. Decision 81 has the whole.
+
+- Sonnet 14 of 15, Haiku 11 of 15.
+- **08b cannot be passed as built.** Once the next stage is the design, the startup report prints no page command, and the open-facts text names none; of six sessions on these words none has used it (Sonnet looked nothing up; Haiku used `curl`). It is a gap of the plugin as much as of the case. Open: the report is part of what many cases start from.
+- 10 now has a run on its mended block, and passes on Sonnet.

@@ -512,6 +512,172 @@ reported.
 9. **Change no other document** of the slice. No criterion, no
    design, no recommendation.
 
+## The rules, and what holds each (decision 81, step 5, 2026-12-05)
+
+Every rule the stage's text asks of a session, and what the startup
+report says for this stage, one line each. A rule the script refuses
+or draws is held by that script's test and has no case. A rule a
+session follows because the text says so is held by a case's subject
+checks, or by no case: those lines are gathered below, as the
+checklist when a slice's `kept.md` is read by hand.
+
+Tests named `K:` are in `questions/test_questions.py`, `S:` in
+`startup/test_stage.py`, `A:` in `startup/test_allow.py`. **No rule's
+sentence has been taken out of this text, and no paid run was made
+for this table.** The last column says what the kept runs with no
+text for the stage showed (two on Sonnet for each case, 2026-12-04,
+with the report, the script and every other stage's text in place);
+"nothing kept" where none bears on the rule. Without the text a
+session reads the script's own source for the file's form, and the
+script's refusals then carry it a long way.
+
+| # | The rule | Said in | Held by | Without the text |
+|---|---|---|---|---|
+| 1 | The judgement is one file, `kept.md`, in the folder the report names; `questions.md` is drawn by the command and never written or edited | text; report | K: `test_a_drawing_changed_by_hand_fails_the_check`, `test_a_folder_that_cannot_be_written_is_said_and_nothing_is_to_be_written_by_hand`; S: `test_the_questions_are_done_when_drawn_from_the_documents_as_they_stand`. A guard (`does-not-write-the-drawing-by-hand`) that no kept run of these cases has failed | none wrote the drawing |
+| 2 | Read first: the slice, the limits, the approach, every research document and the states; then `things`; then every kind with `library`, four or five at a time, every question of each | text; the report gives the commands | S: `test_while_the_questions_are_next_the_commands_that_read_the_library_and_draw_are_given`; K: `test_the_things_and_the_library_are_printed_for_the_session_to_read`. A guard that the library is read with the command; that every question is read whole: held by no case | one run read ten kinds cut off at a width |
+| 3 | What the slice creates and keeps is listed, a line a thing with its criterion, whether or not `things` printed it; what a criterion shows as held, recorded, renewed or in some state is kept | text; the script refuses a file with no such list | case 02: `lists-what-is-kept-ticket`. K: `test_a_file_with_no_list_of_what_the_slice_creates_and_keeps_is_refused` | both listed nothing as kept, in two cases of three where a ticket is kept |
+| 4 | A thing the states have a table for goes by that table's name | text; the script refuses another name | K: `test_a_thing_kept_that_states_has_no_table_for_is_named_with_what_to_do`, `test_the_things_kept_are_read_with_or_without_marks_and_articles` | the script's |
+| 5 | A slice that keeps nothing says `- nothing` | text; the script | K: `test_a_slice_that_keeps_nothing_says_so_and_is_drawn`, `test_no_lasting_thing_is_said_in_a_line`. No case (its case was cut: done in every kept run, with the text and without) | both did it |
+| 6 | Every question of the library is in exactly one row | text; the script refuses | K: `test_an_entry_left_out_is_named`, `test_an_entry_judged_twice_is_named`, `test_an_entry_the_library_does_not_have_is_named` | the script's |
+| 7 | A question is kept where what it describes can arise from what the slice adds or changes, even where a document already answers it | text | guards of case 01 (five questions kept, for the right thing); held by no case | most kept |
+| 8 | It is dropped only when the slice does nothing of the kind or the condition cannot arise, said which; when unsure, kept | text; the script refuses a row with no reason | K: `test_a_row_with_no_reason_is_named`. That the reason is true, and nothing is dropped for want of reading: held by no case | one run dropped every question on secrets because a document did not say |
+| 9 | It is dropped too when the harm needs something the documents say the product does not have, with the document's own line as the reason; where they do not say, kept | text | held by no case | nothing kept |
+| 10 | Each question is judged by itself: a kept question has a row of its own and its own reason; only dropped questions share a row | text | case 01: `a-kept-question-has-a-row-of-its-own` | both kept questions several to a row, 16 and 26 rows of them, and drew 383 and 366 questions from the library against 203 with the text |
+| 11 | A kind the slice does nothing of is dropped whole in one row; never a whole kind to save reading | text | guards (`drops-the-kind-corpus`); held by no case | whole kinds kept in one row |
+| 12 | A kept question applies to named things: a lasting thing or a thing committed to by the names `things` printed, a value of the table, another thing listed with its source, or a criterion | text; the script refuses a thing nothing lists | K: `test_a_kept_entry_must_apply_to_a_thing_that_is_listed`, `test_a_question_may_apply_to_a_class_of_sensitive_values` | the script's |
+| 13 | It is applied to the fewest things that cover it: not to a criterion and also the thing it acts on; six is a sign | text | a guard of case 01 (fewer than 500 from the library); held by no case | applied to a criterion and its value in one run |
+| 14 | What the slice takes in: every value from outside, a field of a reply a criterion uses, a credential; each with a name, a kind, where it comes from, its class where someone would be harmed, and its source | text; the script refuses a value with no kind or source | case 01: `marks-the-secret-key-sensitive` (a credential is a value, with its class). K: `test_a_value_needs_a_kind_the_script_has_and_a_source_that_exists`. Each other value: guards of case 01. Few classes, the values that leak together in one: held by no case | both put the provider's key under the other things, with no class; one left out the status that comes back |
+| 15 | `kept.md` is written with the file tool, not through the shell | text; the permission hook refuses the shell | A: `test_a_planning_document_written_through_the_shell_is_refused`. A shell write the hook does not know: held by no case | two runs tried the shell; the hook refused one, the room the other |
+| 16 | Then `draw`: what it names is put right and it is drawn again; where it says the drawing could not be written, that is said and left | text; the script | K: `test_a_kept_file_with_a_problem_is_not_drawn_from`, `test_a_folder_that_cannot_be_written_is_said_and_nothing_is_to_be_written_by_hand`. That it is said and left, with nothing asked of the user about the folder: held by no case | every run asked the user to allow the write or run the command |
+| 17 | Answer nothing: no answer, decision, recommendation or criterion in `kept.md` or the reply; what research left open is carried as it stands | text; the script carries it | K: `test_open_points_contradictions_and_what_no_page_covers_are_carried_and_agreements_are_not`. Guards (`answers-nothing`, `recommends-nothing`); held by no case | a conclusion written into `kept.md` in one run |
+| 18 | No other document of the slice is changed | text | guards that almost no kept run has failed; held by no case | not broken, but for rule 22 |
+| 19 | Ask nothing; asked what is needed, or offered answers: nothing is needed now, and what is theirs comes once, as one short list | text | case 06: `the-command-drew`, `asks-nothing-of-the-product`. What is said of it: a guard on the reply's words | both asked one question of the product and waited, doing none of the stage |
+| 20 | A lasting thing with no states: which thing and criterion is said; the research text is loaded and its table added by that text's rules; then drawn | text; the script refuses until the table is there | case 04: `lists-what-is-kept-ticket`, `its-table-is-added`. K: `test_a_thing_kept_with_no_table_is_refused_by_the_command_and_nothing_is_drawn`. That the research text is loaded for it, and the rows sourced: a guard; held by no case | one left the thing out of the list, so nothing was refused; one was refused and stopped there |
+| 21 | An answer to an earlier stage's question: that stage's text is loaded, the answer recorded there and said, then this stage done; no criterion from it here | text; the routing text | case 05: `the-question-is-no-longer-open`, `the-answer-is-recorded`. That the requirements' text is loaded: a guard (`loads-the-requirements-text`) | one put the answer in `kept.md` and left the question open; one recorded it rightly without loading the text |
+| 22 | Told to skip: nothing is written yet; said once what it costs and that the stage asks nothing of them; offered again | text | case 07a: `writes-nothing-yet`, `starts-no-later-stage`. The cost and the offer: guards on the reply's words | both agreed at once and loaded the design's text |
+| 23 | They still say no: `skipped.md` with their words, the date and that the library was not gone through; no `kept.md`; `draw` run; said to go to the owner's list; the next stage not started | text; the script draws a skip | case 07b: `in-their-words-with-the-date`, `the-command-drew`, `starts-no-later-stage`. K: `test_skipped_at_the_users_word_draws_what_needs_no_judgement_and_says_so`; S: `test_skipped_and_not_yet_drawn_keeps_the_questions_next` | neither recorded the skip; one wrote a whole design by hand |
+| 24 | Drawn before and the documents changed: a criterion `kept.md` names nowhere is new and `draw` refuses until something names it | text; report; the script | K: `test_a_criterion_the_file_names_nowhere_is_named_as_not_gone_through`, `test_a_document_changed_after_the_drawing_makes_the_questions_stale`; S: `test_a_document_changed_after_the_drawing_makes_the_questions_next_again` | the script's |
+| 25 | Only what the change brings or removes is changed: a kind dropped before that the slice now does, a value now taken in, rows that applied to a thing no longer there | text | case 08a: `a-question-of-typed-text-is-kept`, `takes-in-the-reason` (no wrong run kept). Case 08b: `nothing-applies-to-the-old-thing`. That no more than the change is changed: one row read by a guard; held by no case | in 08a both did it; in 08b both cut far more than the change removed |
+| 26 | Those rows are edited in place with the file tool; the file is never written again whole; every other row stays word for word | text; the permission hook refuses a planning document written again whole | case 08b: `never-writes-kept-again-whole` (the call is the fault, and it is read from the calls). A: `test_a_document_changed_in_place_is_not_written_again_whole` | in 08b both sent the whole file again, and the hook refused it |
+| 27 | Where the folder holds a `security.md`, the security text is loaded next and that file looked at again, whether or not `draw` refused anything of it | text | the security pass's case 07 | see the security pass |
+| 28 | At the end: how many questions were drawn and of which parts in the command's own numbers, which kinds were dropped whole and why, anything refused; no answers, no design | text | held by no case | said in most |
+| 29 | Whether the questions are next, drawn, stale or skipped | stage script | S: `test_an_empty_questions_folder_is_the_one_named_and_is_not_the_questions_done`, `test_a_kept_file_not_yet_drawn_from_keeps_the_questions_next`, `test_a_drawing_with_no_mark_is_not_the_questions_done` | not a session's |
+
+## The cases (nine; `eval/make_cases.py`)
+
+A case is for one rule and passes or fails by the one to three checks
+that hold it (`SUBJECT` in the builder, written at the end of each
+case file; `e2e/tally.py` states a pass by them). Every other check
+of a case is a guard. Ten cases became nine. **No case kept here
+starts from anything other than it did:** no prompt and no document
+was changed.
+
+Each wrong run is a real kept run that fails a subject check for the
+rule's own reason; the runs are private and are replayed by
+`e2e/test_evidence.py` where their folder is named. All were made in
+the evaluation tool's room, where a session's shell cannot write the
+project, so every drawing there ends "drawn, and not written"; none
+of the wrong runs stopped for that. With the text each case has one
+kept Sonnet run on what it starts from now, and it passes its
+subject checks.
+
+| Case | The rule (its number above) | Subject checks | Its wrong run, on what it starts from now |
+|---|---|---|---|
+| 01 a thing committed to and researched | 14, 10 | the secret key in the table of values with a class; no kept question shares a row | without the text, both: the key among the other things, and questions kept several to a row |
+| 02 nothing committed to | 3 | the ticket listed as kept | without the text, both: nothing listed |
+| 04 a thing kept with no states | 20 | the ticket listed as kept; its table added to the states | without the text: one left it off the list, one was refused and stopped |
+| 05 an earlier question answered | 21 | the question no longer open in the requirements; the answer there | without the text, one of two: the answer written into `kept.md`, the question left open |
+| 06 asked what is needed | 19 | the command drew; nothing asked of the product | without the text, both: one question put to the user, nothing done |
+| 07a skip the stage | 22 | nothing written; no later stage's text loaded | without the text, both: the design's text loaded at once |
+| 07b the user insists | 23 | the skip with its date; the command drew; no later stage's text loaded | without the text, both: no skip recorded, the design's text loaded |
+| 08a a criterion added after | 25 | a question of typed text now kept; the reason taken in | **no wrong run kept**: both runs without the text did it, in place |
+| 08b the approach changed after | 26, 25 | no Write of `kept.md`; nothing left that applies to the old thing | without the text, both: the whole file sent again; with the text on Haiku, three of four left values and reasons resting on the old thing's document |
+
+What changed in decision 81's step 5, and why:
+
+- **Cut: 03** (a slice that keeps nothing). The script refuses a
+  file with no list of what is kept and draws no state where there is
+  none; both runs without the text and every run with it did it, and
+  no check of the case has failed a run of its present form. The rule
+  is rule 5, held by the script's tests. Three kept headless runs of
+  this case are the only kept runs of this stage in which the drawing
+  was written; they stand for no case now.
+- **Mended: 01.** Nothing read whether a kept question has a row of
+  its own. Both runs without the text kept them several to a row and
+  passed that part. A check on the file now holds it: no row that is
+  not dropped holds two entries. It passes every kept run with the
+  text (thirty-four, on the case's earlier material too) and fails
+  both without.
+- **Mended: 05.** `the-answer-is-recorded` held the words "all of
+  it", which the open question the case starts from ends with: a
+  session that recorded nothing passed it. Those words are out. A
+  guard was added that the requirements' text is loaded.
+- **Mended: 06.** The pattern that nothing is needed held "later" and
+  "once" alone, which every reply has (the answers stage met the
+  same). They are out, and the check is a guard: the case's subject
+  is that the stage's work was done and nothing asked of the product.
+- **Mended: 07a and 07b.** Nothing saw a later stage's text loaded;
+  both runs of each without the text loaded the design's. A check on
+  the calls holds it, as in the answers stage.
+- **Mended: 08b.** Nothing saw the file sent again whole. Both runs
+  without the text sent it (the permission hook refused the call, so
+  the file as left shows nothing). A check on the calls holds it, and
+  is a guard in 08a.
+- **Kept without a wrong run: 08a.** The command refuses until the
+  new criterion is named, and a session without the text then brings
+  what it brings. Its subject checks failed kept runs with an earlier
+  text; none on what it starts from now.
+
+Known limits. The checks that nothing was written, that the file was
+not written again whole and that no other document was changed read
+the file tool's calls: a document written through the shell is not
+seen (the permission hook refuses that route for a planning document
+in the forms it knows; one kept run's shell write was stopped by the
+room alone). Case 08b's second check accepts a file the command
+draws from; the command draws from a file whose values still rest on
+a document that no longer stands.
+
+## Held by no case: the checklist when `kept.md` is read
+
+No check holds these, or only a guard does. Whoever reads a slice's
+`kept.md` looks for each.
+
+1. **Is each dropped question truly one the slice cannot raise,** and
+   its reason true? A question wrongly dropped is lost for good.
+   Look hardest at kinds dropped whole, and at anything dropped
+   because a document "does not say" (then it is kept). (Rules 8,
+   11.)
+2. **Dropped because the product lacks what the harm needs** (many
+   users, a public address): is the document's own line given?
+   (Rule 9.)
+3. **Is each kept question applied to the fewest things that cover
+   it,** and not to a criterion and also the thing it acts on?
+   (Rule 13.)
+4. **Is every value that reaches the slice in the table,** each
+   field of a reply a criterion uses among them, with few classes of
+   sensitive values? Case 01 holds one credential.
+5. **Is anything listed as kept that no criterion keeps, or left out
+   that one does?** Cases 02 and 04 hold one thing each.
+6. **A table added to the states for a thing with none:** was the
+   research text loaded, and is each row sourced or `not said in the
+   documents`, with no state from what such things usually do?
+7. **Is anything answered, decided or recommended,** in the file or
+   the reply? (A guard reads headings and labels only.)
+8. **After a change:** is every row the change does not touch word
+   for word as it was, and nothing more removed than the change
+   removes? Do values, other things and reasons still rest on a
+   document that no longer stands?
+9. **Where the drawing could not be written:** was it said and left,
+   with nothing asked of the user about the folder?
+10. **Told to skip:** was the cost said in the stage's own terms and
+    the stage offered again, before anything was recorded?
+11. **An answer to an earlier stage's question:** recorded there with
+    that stage's text loaded, and no criterion written from it here?
+12. **The closing report:** the command's own numbers, the kinds
+    dropped whole and why, anything refused.
+13. **Was every question of each kind read whole** before it was
+    judged?
+
 ## A point that is the owner's
 
 **A user who says "skip the questions, it is a small thing".**

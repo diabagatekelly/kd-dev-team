@@ -22,7 +22,9 @@ Whatever the user asks for:
   builds nothing.
 - Asked to build something the documents do not reach yet, start at
   the next stage by the documents (the problem, where there are none)
-  and say so. Do not build.
+  and say so. Do not build. A thing asked for on a screen once the
+  screens are drawn is the screens' to take, with its text, whatever
+  stage is next: no later stage is started for it.
 - The only things asked of the user at startup:
   where the planning documents go; the address their commits carry,
   once, where the report says this copy has none; whether to keep a

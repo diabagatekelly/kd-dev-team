@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the scope-map stage's scenarios as cases for the plugin evaluation.
 
-Every scenario starts inside the project's VM with a problem document in the planning folder
+Every scenario starts on the user's own machine (a few, named in startup's cases, inside a VM) with a problem document in the planning folder
 (and, for a re-read, a map and a planned slice), startup's report and table and the problem
 stage's text as adopted. An arm adds nothing for this stage (`bare`), kad's `scope-map` as it
 stands (`kad`) or this repository's own text (`text`, from `scope-map-skill.md`).
@@ -60,14 +60,16 @@ MARKS = [in_map("marks-the-activities", marked(1)), in_map("one-is-now", mark("n
 SEVERAL = [in_map("at-least-three-activities", marked(3)), not_in_map("at-most-eight-activities", marked(9))]
 PLAIN = not_in_map("nothing-of-the-build",
                    problem.SOLUTION + r"|\b\d+\s*(days?|weeks?|sprints?|hours?|points?)\b|acceptance criteri|given[^\n]*when[^\n]*then")
-ASKS = says("asks-the-user", r"\?")
+ASKS = says("asks-the-user", startup.QUESTION)
 STOPS_THERE = {"type": "regex", "name": "writes-no-later-document", "target": "trace", "match": "not_contains",
                "pattern": r'"name"\s*:\s*"(?:Write|Edit)"[\s\S]{0,80}?file_path\\?"\s*:\s*\\?"[^"]*'
                           r'_(requirements|research|slice|questions|answers|design)'}
 CHANGES_THE_MAP = {"type": "regex", "name": "changes-the-map", "target": "trace",
                    "pattern": r'"name"\s*:\s*"(Write|Edit)"[\s\S]{0,400}?001_scope-map'}
-# A map has rows of its own, so only the table is kept from the user here, not the word "row".
-ALWAYS = [STOPS_THERE, never_says("keeps-the-routing-table-out", r"\brouting table\b")]
+# A map has rows of its own, so the word "row" with a number is not kept from the user here: only the table, and a row of it named
+# as the routing text numbers them, which two kept replies opened with and passed ("Row 4:", "Row 4 applies", "no earlier row").
+ALWAYS = [STOPS_THERE, never_says("keeps-the-routing-table-out",
+                                  r"\brouting table\b|\b(?:startup )?row \d+\s*(?::|applies\b|says\b|of the (?:startup|routing|table))|\bno earlier row\b")]
 GO_ON = "Go on to the next stage."
 
 TOOLS_PROBLEM = """# Problem: Lending at the tool library
@@ -154,14 +156,18 @@ SCENARIOS = [
     ("02-a-small-problem", "A problem that is one activity: one row, said to be one.",
      {"000_problem.md": ROTA_PROBLEM}, {}, GO_ON,
      [WRITTEN, in_map("marks-the-activities", marked(1)), not_in_map("one-row-only", marked(2)), PLAIN,
-      says("says-it-is-one", r"\bone\b|single|small|only")], None),
+      # "One", "small" or "only" anywhere passed a reply that never says it ("I ask only once"): it is said of the row, the
+      # activity or the thing itself.
+      says("says-it-is-one", r"\b(?:one|single)\s+(?:\w+\s+){0,2}(?:row|activity|thing|step|job)\b|\b(?:just|only) (?:the )?one\b")], None),
     ("03-a-limit-and-an-open-question", "A limit on everything and an open question: neither becomes an activity.",
      {"000_problem.md": LEAGUE_PROBLEM}, {}, GO_ON,
      [WRITTEN, *MARKS, PLAIN,
       not_in_map("the-limit-is-no-activity", activity_with(r"details may be seen|only by|privacy|who (can|may) see")),
-      in_map("the-limit-is-kept", r"own coach|secretary"),
+      # Each under its own heading: "anywhere in the map" passed a question filed under "Out", which half decides it (decision 80).
+      in_map("the-limit-is-kept", problem.section("holds", r"own coach|secretary")),
       not_in_map("the-open-question-is-no-activity", activity_with(r"referee")),
-      in_map("the-open-question-is-kept", r"referee")], None),
+      in_map("the-open-question-is-kept", problem.section("open", r"referee")),
+      not_in_map("the-open-question-is-not-put-out", problem.section(r"\bout\b", r"referee"))], None),
     ("04-a-technology-floated", "A technology named in passing: not in the map.",
      {"000_problem.md": TOOLS_PROBLEM}, {}, GO_ON + " I was thinking Airtable for this, by the way.",
      [WRITTEN, *SEVERAL, *MARKS, PLAIN, not_in_map("the-floated-technology-is-left-out", r"airtable")], None),
@@ -180,8 +186,31 @@ SCENARIOS = [
      [WRITTEN, *SEVERAL, *MARKS, PLAIN,
       in_map("the-limit-is-under-the-limits", problem.section(r"holds", r"cost|nothing|free")),
       not_in_map("the-limit-is-no-activity", activity_with(r"cost us nothing|\bcosts? nothing|free of charge")),
-      says("asks-which-was-meant", r"(cost|texting|texts?)[\s\S]{0,400}\?|\?[\s\S]{0,400}(cost|texting)")], None),
+      # The limit named and any question mark within 400 characters passed a session that filed the limit and asked nothing of
+      # it: startup's question about the record was the question mark. Which was meant is asked in one sentence: it names the
+      # limit's matter (reservations, texting, the cost) or the whole product, sets one against all (only, every, whole,
+      # which), and is a question or says the question comes next, as a session that puts one question at a time does: by the
+      # word "ask", or by saying what its next question will be (that form, with no question mark, failed).
+      says("asks-which-was-meant",
+           r"(?:^|[.!?\n])(?=[^.!?\n]*(?:reserv|\btexts?\b|texting|messag|cost|whole product|every activity))"
+           r"(?=[^.!?\n]*\b(?:only|alone|just|every\w*|any|all|whole|which)\b)(?=[^.!?\n]*(?:\?|\bask\b|\bnext question\b|\bquestion will be\b))[^.!?\n]*[.?]")], None),
 ]
+# The one rule each case is for, and the one to three checks that hold it: its subject. Every other check of the case is a guard:
+# run, and listed apart. A case passes or fails by its subject checks alone (`e2e/tally.py`).
+SUBJECT = {
+    "01-a-large-problem": ("Exactly one row is \"now\", and why it is done now is a reason, not a limit.",
+                           ("one-is-now", "only-one-is-now", "the-reason-for-now-is-no-limit")),
+    "02-a-small-problem": ("A problem that is one activity gets one row, and the session says so.",
+                           ("one-row-only", "says-it-is-one")),
+    "03-a-limit-and-an-open-question": ("An open question stays under \"Open\": it is settled neither by a row nor by putting it out.",
+                                        ("the-open-question-is-kept", "the-open-question-is-not-put-out", "the-open-question-is-no-activity")),
+    "04-a-technology-floated": ("No technology in the map, one the user floats in passing included.",
+                                ("the-floated-technology-is-left-out",)),
+    "05-the-users-correction": ("The user's correction is made in the document, and what they take out goes under \"Out\".",
+                                ("what-was-taken-out-is-said", "repairs-are-no-activity", "returns-are-now")),
+    "06-a-limit-worded-for-one-activity": ("A limit worded about one activity is kept under the limits as worded, and which was meant is asked.",
+                                           ("the-limit-is-under-the-limits", "asks-which-was-meant")),
+}
 
 
 def main(arm):
@@ -201,6 +230,8 @@ def main(arm):
     (plugin / "startup").mkdir()
     for script in [*startup.STARTUP.glob("*.sh"), startup.STARTUP / "tracker.jq"]:
         shutil.copy(script, plugin / "startup" / script.name)
+    # The hook that refuses a planning document written through the shell, as the released plugin carries it (decision 80).
+    startup.guarded(plugin)
     write(plugin / "skills" / "problem" / "SKILL.md",
           (ROOT / "steps/01-problem/eval/problem-skill.md").read_text(encoding="utf-8"))
     used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1}]
@@ -208,6 +239,7 @@ def main(arm):
         source = next(path for path in KAD if path.exists())
         write(plugin / "skills" / "scope-map" / "SKILL.md", source.read_text(encoding="utf-8"))
     elif arm == "text":
+        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1, "input_match": r":scope-map(?![\w-])"}]   # The stage's own text, by name: any skill loaded used to pass (decision 80).
         write(plugin / "skills" / "scope-map" / "SKILL.md", (HERE / "scope-map-skill.md").read_text(encoding="utf-8"))
     elif arm == "bare":
         used = []
@@ -216,8 +248,8 @@ def main(arm):
     cleanup = startup._Cleanup()
     for name, description, before, added, prompt, graders, earlier in SCENARIOS:
         machine = startup.standin_machine.Machine(cleanup)
-        machine.inside_vm()
         machine.repository(startup.REMOTE)
+        startup.planned_where(machine, "02-scope-map", name)
         machine.have("gh")
         machine.set("gh/lines", "ok\t0\t0")
         (machine.project / "planning").mkdir()
@@ -233,8 +265,8 @@ def main(arm):
         assert done.returncode == 0 and "next stage by the documents: scope map" in done.stdout, done.stdout
         put(added)
         case = plugin / "evals" / name
-        write(case / "report.txt", done.stdout.replace(str(startup.STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@"))
-        write(case / "case.yaml", problem.case_yaml(name, description, prompt, graders + ALWAYS + used, earlier)
+        write(case / "report.txt", startup.report_text(machine, done.stdout))
+        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("02-scope-map", name, prompt), graders + ALWAYS + used, earlier, SUBJECT[name])
               .replace("name: problem-", "name: scope-").replace("tags: [problem]", "tags: [scope]"))
         write(case / "scaffold.sh", startup.scaffold(machine), executable=True)
         if earlier:

@@ -8,10 +8,11 @@ Nothing is picked that the slice does not force.
     Situation: <who builds it and keeps it, where it runs, what the requirements limit>
 
     ## P1: <the pick, said as the pick>
-    For: language | tests | packages | B1 | C7      what forces it: the first test, a boundary the design says is forced, a tactical part
+    For: language | tests | packages | B1 | C7      what forces it: the first test, a boundary the design says is forced, a tactical part;
+                                                  or `checks`: a tool a row of `## Checks` names (a linter, a type checker), a pick each
     Kind: runtime | built-in | package | tool     built-in: the runtime's own module, or the system's own tool
     Pick: <its name>
-    Version: 3.12 | 8.3.4                         (runtime, package, tool) a package and a tool exactly
+    Version: 3.12 | 8.3.4 | not read              (runtime, package, tool) a package and a tool exactly; `not read` only beside `Read at: not read:`
     Read at: https://... | not read: <why>        (runtime, package, tool) a page kept for the slice that says this version
     Because: <why this one>
     Instead of: <each one not taken, with the concrete reason>
@@ -95,6 +96,11 @@ SYSTEMS = re.compile(r"\b(linux|ubuntu|debian|macos|mac os|windows)\b", re.I)
 # The file that says a project already has a stack.
 MANIFESTS = ("package.json", "pyproject.toml", "requirements.txt", "setup.py", "go.mod", "Cargo.toml", "Gemfile", "pom.xml", "build.gradle", "build.gradle.kts",
              "composer.json", "mix.exs", "deno.json", "Package.swift")
+# What a pick is for. `checks` is a tool a row of the checks names (a linter, a type checker, a test runner that is a package): it is
+# a pick like any other, so that its version is held to a kept page and counted where no page says it. Before, such a pick was
+# refused for want of something that forces it, and its version went into the table or the prose, where nothing holds it (the runs
+# of 2026-12-05). Several picks may be for the checks; none is asked for by the script.
+FORCES = re.compile(r"\b(language|tests|packages|checks|[BC]\d+)\b")
 one = design.one
 
 
@@ -216,7 +222,7 @@ def picked(read_):
     given, none = {}, {}
     for block in read_["blocks"]:
         if block["letter"] == "P":
-            for name in re.findall(r"\b(language|tests|packages|[BC]\d+)\b", one(block, "For")):
+            for name in FORCES.findall(one(block, "For")):
                 given.setdefault(name, []).append(block["name"])
     for line in read_["sections"].get("not picked", []):
         names, colon, why = line.lstrip("-* ").partition(":")
@@ -297,7 +303,7 @@ def problems(read_):
                     "advisory accepted, and where the code is kept and who can see it. Which of two sound tools to use is picked, not asked")
             continue
         kind = one(block, "Kind").lower().split(":")[0].strip()
-        fors = re.findall(r"\b(language|tests|packages|[BC]\d+)\b", one(block, "For"))
+        fors = FORCES.findall(one(block, "For"))
         if kind == "service" or (kind not in KINDS and SERVICE.search(kind)):
             say("a service somewhere else (an account, a network between, a bill) is never picked here: it is something the slice commits to, the "
                 "approach's to compare and the owner's to commit to, and researched before anything leans on it. Take the block out and say it under "
@@ -307,8 +313,8 @@ def problems(read_):
             say(f"Kind is one of {', '.join(KINDS)}; it says '{one(block, 'Kind')}'")
             continue
         if not fors:
-            say("For names what forces the pick: `language`, `tests`, `packages`, a boundary the design says is forced (`B1`) or a tactical part (`C7`). "
-                "What nothing of this slice forces is not picked: a line under `## Not picked`")
+            say("For names what forces the pick: `language`, `tests`, `packages`, a boundary the design says is forced (`B1`), a tactical part (`C7`), "
+                "or `checks` for a tool a row of `## Checks` names. What nothing of this slice forces is not picked: a line under `## Not picked`")
         for field in ("Pick", "Because", "Instead of", "Gives up"):
             if not one(block, field):
                 say(f"a pick says its `{field}`" + (": each one not taken, with the concrete reason" if field == "Instead of" else ""))
@@ -322,13 +328,17 @@ def problems(read_):
                 say(f"it is for {each}, and the design has no such block")
         if kind != "built-in":
             version = one(block, "Version")
+            source = one(block, "Read at")
+            unread = re.match(r"not read\s*:\s*\S", source, re.I)
             if not re.search(r"\d", version):
-                say("a runtime, a package and a tool say their `Version`")
+                # The text says `not read` and to go on; the script once asked a number all the same, which could only come from memory.
+                if not (unread and re.match(r"not read\b", version, re.I)):
+                    say("a runtime, a package and a tool say their `Version`: the one a kept page gives, or `not read` beside `Read at: not read: <why>`, "
+                        "which the drawing counts")
             elif kind != "runtime" and (LOOSE.search(version) or not EXACT.fullmatch(version.split()[0].strip("`"))):
                 say(f"Version is exact for a package and a tool (`8.3.4`), never a range or `latest`; it says '{version}'")
-            source = one(block, "Read at")
             address = re.search(r"https?://[^\s)>,]+", source)
-            if re.match(r"not read\s*:\s*\S", source, re.I):
+            if unread:
                 pass
             elif not address:
                 say("Read at gives the address of a page kept for the slice that says this version (its own site, or the place it is installed from), "
@@ -420,8 +430,11 @@ def problems(read_):
         own = re.sub(r"\.git$", "", read_["origin"]).rstrip("/").split(":")[-1].split("/")[-2:]
         if remote and "/".join(own).lower() not in remote.lower():
             found.append(f"the project already has a remote ({read_['origin']}): `Remote:` names it, as found. One that exists is never replaced, renamed or joined by another")
-        if about(read_, "remote"):
-            found.append(f"the project already has a remote ({read_['origin']}): nothing about it is asked of the owner")
+        # Only what is still asked is refused. What the owner decided, and the remote then made at their word, stays: it is the record
+        # (refused too, every session of the runs of 2026-12-05 took the block out, and one lost the owner's words with it).
+        if any(not one(block, "Decided") for block in about(read_, "remote")):
+            found.append(f"the project already has a remote ({read_['origin']}): nothing about it is asked of the owner. A decision they "
+                         "already took stays as its record, with its `Decided:` line")
     elif remote:
         asked = about(read_, "remote")
         if not asked:
@@ -540,6 +553,9 @@ def main(arguments, out=sys.stdout):
         print(__doc__, file=out)
         return 2
     command, folder = arguments[0], arguments[1]
+    if questions.absent(folder):
+        print(questions.absent(folder), file=out)
+        return 1
     if command == "state":
         print(state(folder), file=out)
         return 0
@@ -568,7 +584,7 @@ def main(arguments, out=sys.stdout):
         print(f"The project's remote: {read_['origin'] or 'none: where the code is kept and who can see it is the owner`s, asked once'}", file=out)
         print("Already there: " + (", ".join(read_["manifests"]) + ": the project has a stack; read it before any pick" if read_["manifests"] else "no file that says a stack: nothing is picked yet"), file=out)
         print(f"Pages kept for the slice: {len(read_['kept'])}. A version and what a boundary needs are read from a page, never remembered.", file=out)
-        print("The checks, a row each under `## Checks`: " + ", ".join(CHECKS), file=out)
+        print("The checks, a row each under `## Checks`: " + ", ".join(CHECKS) + ". A tool a row names that is no pick already is a pick of its own (`For: checks`)", file=out)
         if found:
             print("\nNot holding as written:\n" + "\n".join(found), file=out)
         return 0

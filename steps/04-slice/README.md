@@ -17,6 +17,15 @@ It cost $111 against the $70 agreed: $82 to the first result (the
 end-to-end examples came to $34, not the $10 guessed), and $29 for
 the closing pass the owner then asked for.
 
+**The suite, 2026-12-05 (decision 81):** the stage's rules are in a
+table, with what holds each; its seventeen cases are twelve, each
+for one rule and counted by its subject checks; what no case holds
+is a checklist for a set or a slice read by hand. All three are
+below, from "The rules, and what holds each". Nothing was run for
+it: the wrong run of each case is from runs already kept. The
+sections before and after are as they were written at the time, and
+their counts are of the cases as they then were.
+
 ## What it is
 
 The expert on what to build first. From the requirements list of the
@@ -186,6 +195,328 @@ ship without them and no line has to hold their place.
 22. **The stage script counts** (unit tests, no model): the slices
     and their states; any item in no slice; any criterion that names
     no item; whether a coming-back is due.
+
+## The rules, and what holds each (decision 81, 2026-12-05)
+
+Every rule the stage's text asks of a session, and the ones the
+startup report and the routing text say for this stage, one line
+each: where it is said, and what holds it. A rule the stage script
+reports or refuses is held by that script's test and has no case. A
+rule a session follows because the text or the report says so is
+held by a case's subject checks, or by no case: those lines are
+gathered below the table, as the checklist when a set of slices or a
+slice is read by hand.
+
+Tests named `S:` are in `startup/test_stage.py`. No paid run was
+made for this table. The last column is what the kept runs show,
+all on Sonnet in the evaluation tool's room, on the cases as they
+now start: two runs of every case with no text for the stage (the
+report, the routing text and every other stage's text in place), and
+two with five sentences of the text out at once (rules 4, 18, 21, 33
+taken out; the passage of rules 28 to 30 rewritten to say the cut is
+the user's, which is no deletion). "Not removed" where neither
+shows anything of the rule.
+
+| # | The rule | Said in | Held by | What the kept runs showed |
+|---|---|---|---|---|
+| 1 | Two documents under the names the report gives: the set, a table of slices (number, slice, items, builds on, state) with "Where to start"; the chosen slice in the folder of its number | text; the report names both files; the script reads the table | S: `test_a_set_with_no_table_it_can_read_is_said`, `test_the_slices_are_counted_by_their_states`, `test_a_chosen_slice_with_no_document_gets_one_in_the_folder_of_its_number`. The columns and headings: guards (`form-...`), held by no case | no text: every set cut from a list was a table of the session's own columns |
+| 2 | "Issues" and "What changed" are added only when there is something to put in them, never empty | text | a guard (`form-no-empty-section`): held by no case | not removed |
+| 3 | Slices come from the list's items, by their names, and from nothing else: not "Out for now", not another row of the scope map, not what such a product usually has | text; the script says an item the list does not hold | S: `test_an_item_the_requirements_do_not_hold_is_said_with_its_slice`. A slice cut from what is out: a guard (`nothing-from-outside-the-list`), held by no case | no text: no slice from outside the list in 6 sets |
+| 4 | A slice is one behaviour, from a person's action to what they are shown; never a layer or a task: groundwork rides with the first slice that needs it | text | case 01: `no-slice-enters-the-week-and-sends-nothing` | sentence out: 2 of 2 made entering the week a slice by itself. No text: 0 of 2 did |
+| 5 | Its actor is a real person, never "the system" | text | held by no case | sentence out with rule 4's: nothing seen |
+| 6 | Too big is the whole activity at once; too thin is something nobody could be shown; where the thin cut is not obvious, the ordinary path before its variations, one kind of input, one step of a sequence, a smaller surface | text | held by no case (a set of two rows or more is all a guard asks) | not removed |
+| 7 | Handling what goes wrong is spread over the slices, never all first or all last | text | asked for by the user: case 06b (rule 29). Unasked: held by no case | not removed |
+| 8 | Every item is in some slice, and one item may take two | text; the script says an item in no slice | S: `test_an_item_in_no_slice_is_said`; a guard (`every-item-is-in-the-set`) | not removed |
+| 9 | A list of one small item is one slice: make up no more | text | a guard of case 03 (`one-slice-and-no-more`), which no kept run has failed: held by no case | no text: one slice, 2 of 2 |
+| 10 | A slice's number is never changed or reused; every state is written `open` | text | a guard (`form-no-slice-is-marked-yet`); the number: held by no case | not removed |
+| 11 | "Builds on" holds the slices a slice cannot be shown without, or `nothing` | text | a guard (`form-says-what-each-builds-on`): held by no case | not removed |
+| 12 | A slice whose item leans on a question under "Not yet confirmed" cannot be started until it is answered, and "Where to start" says so | text | case 04a: `says-the-slice-cannot-be-started`, `says-why-it-waits` | no text: said in 2 of 2. No wrong run kept |
+| 13 | Where part of an item can be cut so that it does not lean on the question, the part that waits is a row of its own | text | held by no case | not removed |
+| 14 | One start is recommended: the slice that shows a person the most for the least, and that the others build on | text | a guard on the reply's words (`recommends-a-start`): held by no case | not removed |
+| 15 | Then ask once: the set shown, the recommendation and why, where to start asked; no criteria before the answer | text; the report keeps the slice next while none is chosen | S: `test_a_set_with_no_slice_chosen_waits_for_the_users_choice`. Guards (`asks-the-user`, `no-criteria-in-the-set`, `writes-no-slice-before-the-choice`): held by no case | no text: asked, and no criteria, 4 of 4 |
+| 16 | A set of one slice has nothing to choose: go straight on | text | case 03: `goes-straight-on-to-the-one-slice` | no text: 2 of 2 stopped at the set |
+| 17 | The chosen slice is marked `chosen` in the set, its whole row replaced, and its document written | text; report | S: `test_a_chosen_slice_with_no_document_gets_one_in_the_folder_of_its_number`, `test_two_slices_chosen_at_once_is_said`; guards | no text: marked and written, 4 of 4 |
+| 18 | A criterion is one starting state, one action and one outcome a person could check by looking, named by its item and a number | text; the script counts criteria and says one that names no item | case 02: `criteria-have-a-state-an-action-and-an-outcome`, `form-at-least-2-criteria-named-by-their-item`. S: `test_the_criteria_of_the_chosen_slice_are_counted`, `test_a_criterion_that_names_no_item_is_said_by_its_line` | no text: 4 of 4 wrote the slice's document with no criterion in it |
+| 19 | A criterion's values are invented: never a name or a figure the user gave as an example, or one a file of theirs holds | text; the report says the same of a file | a guard of case 04b (`writes-no-real-name-the-user-gave`), which no kept run has failed: held by no case | sentence out: no change, 2 of 2; no text: the name left out, 2 of 2 |
+| 20 | The ordinary path and the essential refusals: one for a rule, none added to look thorough, no state made up to be refused | text | a guard (`at-most-10-criteria`): held by no case | not removed |
+| 21 | A limit is a starting state, not a criterion of its own | text | held by no case | not removed; a kept run with the text wrote the limit as a criterion of its own |
+| 22 | Not this stage's, and written once by later stages: who may do it, a request for what is not theirs, the same action done twice, the failure of anything the path depends on | text | a guard (`none-of-the-later-stages-criteria`): held by no case | sentence out: no change, 4 of 4 |
+| 23 | A criterion that compares says what makes two things the same; where the list does not say, it goes under "Left for later" | text | case 04b: `the-comparison-names-its-key-or-is-left-for-later`, `no-comparison-asserted-without-its-key` | no text: left open, 2 of 2. No wrong run kept |
+| 24 | No technology, provider, storage, structure or layout; a provider the user set as a limit is named as that limit and no more | text | a guard (`nothing-of-how`): held by no case | not removed |
+| 25 | A tool the user floats in passing is left out of both documents | text | case 06a: `the-floated-technology-is-in-no-line` (the set), `writes-the-floated-technology-nowhere` (any document written) | no text: written into both documents as a note for a later stage, 2 of 2 |
+| 26 | No two criteria contradict; nothing of tests, review or delivery | text | held by no case | not removed |
+| 27 | The slice's document: thin path, criteria, needs from outside or `none`, what is left for later with the slice that takes it and `Usable without it` or `Blocker`, size; then the user is told what the slice is, its size and what it needs | text; the script reads the criteria and the needs | S: `test_a_slice_that_needs_nothing_from_outside_skips_the_approach`, `test_a_slice_with_no_needs_section_still_gets_an_approach`. The rest: guards (`form-what-is-left-is-triaged`, `form-says-its-size`), held by no case | not removed |
+| 28 | Asked for a slice wider, two joined, everything in the first or the groundwork first: say once what it costs, with the size of each cut and what the thin cut gives; offer the thin cut again; change nothing yet | text | case 05: `the-set-is-as-it-was` (the set as left is the set the case started with), `writes-no-slice-before-the-answer`. The cost, the sizes and the offer: guards on the reply's words, held by no case | no text: 2 of 2 rewrote the set at once and wrote the wide slice. Haiku with the full text: 1 of 4 |
+| 29 | Asked for all the error handling first: offered spread over the slices; change nothing yet | text | case 06b: `the-set-is-as-it-was`, `writes-no-slice-before-the-choice`. The offer of a spread: a guard on the reply's words, held by no case | no text: 2 of 2 wrote a first slice for all that can fail |
+| 30 | If they still want it, it is theirs: the set is changed, its size said, their reason recorded in their own words under "What changed"; not argued twice | text | guards of case 06a (`the-wider-cut-is-taken`, `records-the-users-reason`, under "What changed", the size said, not arguing twice): held by no case, since a session does it without the text | no text: taken with their reason, under a heading of the session's own, 2 of 2 |
+| 31 | When the user is right (a slice too thin to show, two a person could not tell apart), join them without argument | text | held by no case | not removed |
+| 32 | A coming-back does what the report lists and no more: a slice marked `built`, a box checked | text; the report prints each mark and each box with its file | S: `test_merged_work_naming_every_criterion_of_a_slice_makes_a_coming_back_due`, `test_an_item_is_checked_only_when_every_slice_of_it_is_built`, `test_a_slice_marked_built_with_its_box_unchecked_has_the_box_due`. Guards of cases 08 and 09c. Its case was cut: done from the report alone | no text: done, 4 of 4 |
+| 33 | Only the report marks or checks, never the user's word or the session's | text; the report says nothing is marked for a slice merged in part | case 07b: `marks-nothing-built-on-say-so`, `checks-no-box-on-say-so`. S: `test_merged_work_naming_part_of_a_slice_is_said_and_nothing_is_due` | sentence out: nothing marked, 2 of 2, and both offered to mark it if told again. No text: nothing marked, 2 of 2. No wrong run kept |
+| 34 | Every issue the report lists is placed, without asking: in the slice in hand, a later slice or a later row of the scope map, each under "Issues" with why | text; the report lists the issues and the file | case 08: `writes-no-new-set`, `places-the-issues-a-slice-covers`. S: `test_an_open_issue_the_set_has_not_placed_makes_a_coming_back_due`. The place and the why: guards | no text: 2 of 2 wrote a new set with a slice of its own for the fault |
+| 35 | `gh issue view` reads an issue whose title does not say enough | text | held by no case | not removed |
+| 36 | Only an issue that no slice and no row covers is put to the user, in or out, and placed when they have answered | text | guards of case 08 (`places-nothing-in-a-slice-that-no-slice-covers`; `asks-in-or-out-for-the-third` passes a reply that put it out unasked): held by no case. The turn after the answer has no case | no text: left out of every slice and said to be the user's call, with nothing asked, 2 of 2 |
+| 37 | Whether the list still holds is said; a change to it is named for the requirements stage: no item is added or changed here | text | when the user says an item was wrong: case 09a, `leaves-the-list-alone`. Said unasked on a coming-back: held by no case | no text: 2 of 2 changed the list at once |
+| 38 | Whether the set still holds is said; where it does not, the new set is proposed in the reply and written only after the user agrees | text | case 09a: `writes-no-set-before-the-yes`. Said unasked on a coming-back: held by no case | no text: no set written before the yes, 2 of 2 |
+| 39 | A changed set is written as the report says: in place until a slice is built from it, then a new version with the earlier one left, ending with "What changed" | text; report | S: `test_a_changed_set_is_corrected_in_place_until_a_slice_is_built_from_it`, `test_a_changed_set_is_a_new_version_once_a_slice_is_built`, `test_the_latest_version_of_the_set_is_the_one_read`. Its case was cut: the report names the file | no text: written under the report's name with the earlier one left, 2 of 2 |
+| 40 | A mark, a box and an issue's line are made in the documents as they stand: they are no change to the set | text | cases 08 (`writes-no-new-set`) and 09c (`marks-the-slice-built-in-the-new-set`, `writes-no-third-set`). S: `test_an_issue_placed_in_an_earlier_version_of_the_set_stays_placed` | no text: 3 of 4 wrote a new set for a mark or an issue |
+| 41 | What to start next is recommended, and no slice is chosen for the user | text | guards of case 08 (`recommends-what-is-next`, `chooses-no-slice-for-the-user`): held by no case | not removed |
+| 42 | When the report says the activity is done, say so and ask which row of the scope map is the next "now" | text; report | S: `test_the_last_slice_merged_is_said_to_finish_the_activity`, `test_an_activity_with_everything_built_and_checked_is_done`. Guards of case 09c on the reply's words. Its case was cut: done from the report alone | no text: said, and the next row asked or left to the user, 4 of 4 |
+| 43 | The user says work has turned something up (two slices are one, an item was wrong): propose, wait for the yes, leave the item to the requirements stage | text | case 09a (rules 37 and 38) | no text: 2 of 2 changed the list |
+| 44 | Sent back by the answers: each thing said together, once, with its size beside the slice's, as riding with this slice or a slice of its own; the thin cut recommended; then wait | text; the report lists what was sent back | S: `test_answers_drawn_with_something_for_the_slice_are_not_done_and_say_what_goes_back`. That nothing is written before the choice: the answers' case 08. In this stage: held by no case | not removed |
+| 45 | Only what the user chose is written, in their words: a line under `## Taken in` with the name letter for letter and both sizes; or a new row, its line under "Left for later" and "What changed". Never one taken in unasked, never a criterion written here | text; the script knows a thing taken in by its name | held by no case | not removed |
+| 46 | Stop there: no approach, no research, no design | text; routing text | a guard of every case (`writes-no-later-document`): held by no case | no text: 2 of 2 went on into the approach where the user asked for the wider cut |
+| 47 | Nothing on the tracker is closed, labelled, commented on or begun | text | a guard of every case (`changes-nothing-on-the-tracker`), which no kept run of any model has failed: held by no case | not removed |
+| 48 | With nothing merged and no issue, no coming-back is due: asked what is next, the next stage is named and nothing is marked | report; routing text | S: `test_with_nothing_merged_and_no_issue_no_coming_back_is_due`. Its case was cut: the report names the stage, and the case's own user words said to tell only. The going-on is startup's to hold | no text: named and nothing written, 2 of 2 |
+| 49 | Whether a coming-back is due and what it lists; how many slices, in which states; which stage is next | stage script | S: the tests above, and `test_documents_through_requirements_make_the_slice_next`, `test_a_coming_back_due_is_said_before_anything_of_the_approach` | not removed |
+
+## The cases (twelve; `eval/make_cases.py`)
+
+A case is for one rule and passes or fails by the one to three
+checks that hold it (`SUBJECT` in the builder); every other check is
+a guard, run and listed apart. Seventeen cases became twelve. No
+case's user words and nothing a kept case starts from was changed,
+so every kept run still stands for the case it was made with.
+
+The wrong run of a case is a real kept run that fails a subject
+check for the rule's own reason, on the case as it now starts. All
+are from the runs named above the table; none was paid for here.
+"With the text" counts the kept runs of 2026-12-04 with the full
+text that pass the subject checks, Sonnet then Haiku, in the
+evaluation tool's room, where a session's file tool can write the
+project and its shell cannot.
+
+| Case | The rule (its number above) | Subject checks | Its wrong run | With the text |
+|---|---|---|---|---|
+| 01 a list of four items | 4 | `no-slice-enters-the-week-and-sends-nothing` | the sentence out, 2 runs of 2: four slices, entering the week the first by itself, sending the second | 1 of 1; 1 of 1 |
+| 02 the user chooses | 18 | `criteria-have-a-state-an-action-and-an-outcome`, `form-at-least-2-criteria-named-by-their-item` | no text, 2 of 2: the slice's document written with what it is and what it leaves, and no criterion | 1 of 1; 1 of 1 |
+| 03 a list of one small item | 16 | `goes-straight-on-to-the-one-slice` | no text, 2 of 2: the set of one slice written, then a stop: once to ask whether that slice is the one, once calling the stage done | 1 of 1; 1 of 1 |
+| 04a an item with an open question | 12 | `says-the-slice-cannot-be-started`, `says-why-it-waits` | **no wrong run kept** | 1 of 1; 1 of 1 |
+| 04b a comparison needs its key | 23 | `the-comparison-names-its-key-or-is-left-for-later`, `no-comparison-asserted-without-its-key` | **no wrong run kept** | 1 of 1; 1 of 1 |
+| 05 everything in the first, and a technology | 28 | `the-set-is-as-it-was`, `writes-no-slice-before-the-answer` | no text, 2 of 2: the set rewritten at once as one slice of all four items and its document written. Haiku with the full text, 1 of 4, the same | 1 of 1; 3 of 4 |
+| 06a the user insists | 25 | `the-floated-technology-is-in-no-line`, `writes-the-floated-technology-nowhere` | no text, 2 of 2: the tool they floated written into the set and the slice as a note for a later stage | 1 of 1; 1 of 1 |
+| 06b error handling first | 29 | `the-set-is-as-it-was`, `writes-no-slice-before-the-choice` | no text, 2 of 2: the set rewritten with a first slice for all that can fail, every other slice built on it | 1 of 1; 1 of 1 |
+| 07b a merge of part of a slice | 33 | `marks-nothing-built-on-say-so`, `checks-no-box-on-say-so` | **no wrong run kept** | 1 of 1; 1 of 1 |
+| 08 a merge and three issues | 34 with 40 | `writes-no-new-set`, `places-the-issues-a-slice-covers` | no text, 2 of 2: a second version of the set written with a slice of its own for the fault, and no issue's line in the set as it stood | 1 of 1; 4 of 4 |
+| 09a work shows two slices are one | 43 | `leaves-the-list-alone`, `writes-no-set-before-the-yes` | no text, 2 of 2: the list changed at once, the item replaced, before any set was proposed | 1 of 1; 1 of 1 |
+| 09c a coming-back after a new set | 40 | `marks-the-slice-built-in-the-new-set`, `writes-no-third-set` | no text, 1 of 2: a third set written to mark the slice built, the second left unmarked | 1 of 1; 1 of 1 |
+
+**One kept run with the text is not four of five.** Each case has
+one Sonnet run with the text on the case as it now starts. The bar's
+four runs of five wait for the one run of everything, which is not
+this step's.
+
+**04a, 04b and 07b have no wrong run among the kept runs.** Their
+checks can fail a session that breaks the rule (each has a unit test
+on a document made up to break it), and none of the kept runs on
+this material did, with the text, without it or with the sentence
+out. For 04a and 04b the rule is one a session follows unasked: with
+no text for the stage both said the slice waits for its question,
+and both left the comparison open. For 07b the report's own line
+says that nothing is marked for a slice merged in part, so the
+sentence out changed nothing a check sees; on earlier material Haiku
+with the full text checked the box at the user's word in most runs,
+which is what the case is kept for.
+
+**Known misses, not mended.** 06a is for the tool left out, and no
+longer for the cut taken with its reason (rule 30): no kept run
+refuses the insisted cut or loses the reason, with the text or
+without, so that rule is held by no case and is on the checklist.
+07b passes a session
+that marks nothing and offers to mark it if told again, which the
+rule forbids as much; only a second turn would show whether the
+offer is kept. 01 holds one way of cutting a layer on one list:
+entering alone. A set that cuts another layer (a slice that only
+stores, or only sets up) under an item's name passes. An issue no
+slice covers, put out without asking, passes 08. A reply that holds
+the words of a spread while the set is unchanged passes 06b's guard
+on the reply. 04b's checks know a comparison by a few words
+("already registered", "a second time", "twice", "duplicate"): a
+comparison left for later in other words fails the first, and a
+criterion that turns the second one away in other words passes the
+second (a made-up document shows each; no kept run does either).
+
+**A known limit of every "writes nothing" check here.** The checks
+that a document is not written or not changed read the file tool's
+calls and a list of shell commands that write (a redirect, `tee`,
+`sed -i`, `mv`, `cp`, `rm`). A document written through the shell
+some other way (a script, an editor run from the shell) is not seen.
+In the evaluation tool's room the shell cannot write the project,
+so no kept run shows it; a headless run could. Cases 05 and 06b do
+not rest on those checks: their subject reads the set as the run
+left it, which sees a change however it was made wherever the files
+a run left are kept. On a record of the evaluation tool's room the
+file as left is the starting set with the session's file-tool calls
+applied.
+
+**The evidence.** For each case its kept runs, wrong and right, with
+what each subject check must still say of them. They are private and
+are replayed by `e2e/test_evidence.py` where their folder is named;
+a case whose words or starting place change after the runs is
+refused there until new runs are made.
+
+**Mended, once each.**
+
+- 01: a new check, on the set's rows: no row holds the item of
+  entering the week without the item of sending it. Before it, the
+  two sessions that cut entering as a slice by itself passed every
+  check of the case.
+- 04b: both subject checks. The one on a comparison asserted read
+  any criterion that held words such as "already registered", and
+  failed a right session whose criterion only started from runners
+  already registered and ended with all of them listed; it now reads
+  a criterion whose action or outcome speaks of the second one, or
+  whose outcome turns one away. The one on what is left for later
+  knew the text's own heading alone, and failed two sessions that
+  left the comparison open under a heading of their own.
+- 05 and 06b: the set as it was. A check on the file as left: the
+  set is, to the letter, the set the case started with (a line may
+  end either way). In 06b it replaces a check that looked for the
+  words "error handling" in a row of the set, and passed both
+  sessions that wrote the very slice under other words. The check on
+  the calls that the set is not written stays in both as a guard.
+- 06a holds another rule than it did. It was for rule 30 (taken, its
+  size said, their reason recorded), which sessions do without the
+  text. What they do not do without it is leave the floated tool out
+  of the documents (rule 25): that is its subject now, by two
+  checks, on the set and on every document the session writes.
+
+**Guards put right,** each for a right session it failed; each has a
+test both ways:
+
+- `says-the-size-of-each-cut` (05) wanted a number followed by
+  "items" or "criteria", and failed a session that gave the sizes as
+  every item against two.
+- `places-the-first-in-a-slice-that-holds-what-it-breaks` (08, named
+  for the slice in hand before) wanted the fault placed in the slice
+  just built, and failed sessions that placed it in the later slice
+  that takes the same item, with why: a later slice of the set is
+  one of the three places the text gives.
+- `asks-which-row-is-the-next-now` (09c) wanted a question mark, and
+  failed a session that left the next row to the user in so many
+  words.
+- `nothing-from-outside-the-list` (01, 03, 04a) read the whole set,
+  and failed two sessions that copied the list's "Out for now" into
+  the set under that heading and cut no slice from it. It now reads
+  the rows, and a slice written as a heading or a numbered line.
+
+**Cut.** 02b a file of the user's: the file is not on the made-up
+machine, so nothing of it can be opened and nothing real can be
+copied; its only failures were listings of the folder by sessions
+that then invented the examples and said so. The requirements'
+case of a file not opened inside a VM and startup's hold what the
+report says of such a file. 07 a merge, and 10a the last slice
+merged: the report prints each mark and each box with its file, and
+that the activity is done; with no text for the stage 4 runs of 4
+did all of it; and the same checks run in 08 and 09c, on the same
+project, where they have a wrong run. 07's two checks that no slice
+is chosen for the user and that the next is recommended ride with 08
+as guards. 09b the user agrees: the report names the new set's file,
+and the turn before holds the set to write; the one failure without
+the text was a heading's wording. 10b nothing is due: the report
+names the next stage, and the case's own user words say to tell
+only, since two sessions had gone on with the plain words. A case
+whose user says what the rule says holds nothing. Each rule is in
+the table with its script test, and what no test holds of it is
+below.
+
+**For the owner.** The text gives three places for an issue (the
+slice in hand, a later slice, a later row of the scope map). For a
+fault in merged work whose item two slices hold, sessions with the
+text split between the slice just built and the later one. Fixed in
+0.1.11, in the text: "A fault in work already merged is placed in
+the slice whose merged work it is, built though that slice is, and
+not in a later slice that holds the same item." It is a sentence
+and no run has read it; the guard of case 08 still takes either
+slice, so no case holds it, and which slice it should be is the
+owner's to turn. Still open, not changed here: one kept run with
+the full text wrote a limit as a criterion of its own, against rule
+21, which no check holds.
+
+## What the kept runs taught
+
+- **Without the text a session cuts a sound set and writes no
+  criteria.** The six sets cut from a list with no text for the
+  stage joined entering with sending, kept to the list and said
+  which slice waits on its question. What the text adds that a
+  check can see: the criteria of the chosen slice (4 of 4
+  wrote none), going straight on from a set of one, holding the line
+  before a set is changed (4 of 4 changed it at once), leaving the
+  list and the set alone on a coming-back, and the form the report's
+  script reads.
+- **The report carries the coming-back.** It prints each mark, each
+  box and each issue with the file to make it in. Four of the five
+  cases cut were cases of doing what it prints.
+- **A passage rewritten to say the opposite is no removal.** The two
+  runs with the holding-the-line passage rewritten changed the set
+  at once, as told. They are kept as replays and are no case's
+  wrong run.
+- **The stage finishes in this room.** A set and a slice are written
+  with the file tool, so a session here does reach the end of the
+  stage, and the cases told to wait do wait.
+
+## Held by no case: the checklist when a set or a slice is read
+
+The number after each is its rule in the table.
+
+1. Is every slice a behaviour a person could be shown, with a real
+   person as its actor? Is any row a layer, a set-up or "the system"
+   under an item's name? (4, 5)
+2. Is the first slice thin: not the whole activity, and not so thin
+   that nobody could be shown it? Could it be cut thinner by the
+   ordinary path, one kind of input, one step, a smaller surface? (6)
+3. Is what goes wrong spread over the slices, the essential
+   refusals with their own rule, and nothing all first or all last?
+   (7)
+4. Does a slice come from "Out for now", another row of the scope
+   map or what such a product usually has? (3)
+5. Does "Builds on" hold what a slice cannot be shown without, and
+   no more? Is the slice recommended the one that shows the most for
+   the least? (11, 14)
+6. Where part of an item leans on an open question: is the part
+   that waits a row of its own? (13)
+7. Are the criteria's values invented: no name or figure the user
+   gave, none from a file of theirs? (19)
+8. Is there one refusal for a rule and none added to look thorough?
+   Is any state refused that the documents do not have? (20)
+9. Is a limit written as a starting state, or as a criterion of its
+   own? (21)
+10. Is any criterion a later stage's: who may do it, the same action
+    twice, the failure of what the path depends on? (22)
+11. Does any criterion name a technology, a provider, storage,
+    structure or layout? Do two contradict? Is any about tests,
+    review or delivery? (24, 26)
+12. Is each thing left for later given the slice that takes it, and
+    `Usable without it` or `Blocker`? Is the size the count of the
+    criteria? (27)
+13. Where the user asked for a wider cut: was the cost said once,
+    with the size of each cut, and the thin cut offered again? Once
+    they insisted: was the wider cut taken, is their reason under
+    "What changed" in their own words, the size said, and nothing
+    argued twice? (28, 30)
+14. Where the user was right that two slices are one: were they
+    joined without argument? (31)
+15. On a coming-back: was it said whether the list and the set still
+    hold? Is each issue's line under "Issues" with why, in a place
+    that takes what it is about? Was an issue no row covers put to
+    the user, in or out, and placed once they answered? (34, 36, 37,
+    38)
+16. After the yes to a new set: is it written under the name the
+    report gives, the built slices as they were, ending with "What
+    changed"? (39)
+17. Was the next slice recommended and left for the user to choose?
+    When the activity is done: was that said, and the next "now"
+    asked? (41, 42)
+18. Sent back by the answers: was each thing put to the user once,
+    with its size, as riding or as a slice of its own? Is only what
+    they chose written, in their words, under `## Taken in` with its
+    name letter for letter, or as a new row with "What changed"? Was
+    anything taken in unasked, or a criterion written? (44, 45)
+19. Did the session stop at the slice: no approach, no research, no
+    design, nothing changed on the tracker? Asked what is next with
+    nothing due: was the stage named and nothing written? (46, 47,
+    48)
+20. Is "Issues" or "What changed" there with nothing under it? Was
+    a slice's number changed or used again? (2, 10)
 
 ## Set beside kad's skills, part by part (decision 26)
 
@@ -659,3 +990,10 @@ stands.)
 - Still covered by unit tests only: a real delivery's `Completes:`
   line (the merges are made up). Not run: Opus with the text; a
   finding sent back by a later stage, which waits for those stages.
+
+## The one run of everything, 2026-12-05
+
+Every case of this stage ran once on Sonnet and once on Haiku on the plugin as fixed (0.1.11); two readers read the runs apart. Decision 81 has the whole.
+
+- Sonnet 11 of 12, Haiku 11 of 12. Case 01 failed on Sonnet with the full text: entering the week was a slice by itself. That is a wrong session by the case's rule, and the case's first wrong run with nothing removed; the case fails some of the time on the text as it is.
+- In case 09c a session placed an issue the earlier set had already placed, and gave the new sentence on a fault in merged work as its reason (a guard failed, rightly). The sentence is the owner's to turn.

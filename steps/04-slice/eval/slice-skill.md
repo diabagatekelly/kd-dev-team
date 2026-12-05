@@ -125,10 +125,12 @@ a person could not tell apart, join them without argument.
   while a slice that holds it is not built.
 - Place every issue it lists, without asking: in the slice in hand,
   in a later slice of the set, or in a later row of the scope map,
-  each under "Issues" with why. `gh issue view <number>` reads one
-  whose title does not say enough. Only an issue that no slice and
-  no row covers is put to the user, in or out, and it is placed
-  when they have answered.
+  each under "Issues" with why. A fault in work already merged is
+  placed in the slice whose merged work it is, built though that
+  slice is, and not in a later slice that holds the same item.
+  `gh issue view <number>` reads one whose title does not say
+  enough. Only an issue that no slice and no row covers is put to
+  the user, in or out, and it is placed when they have answered.
 - Say whether the list still holds. A change to it is named for the
   requirements stage, where the user confirms it: add or change no
   item yourself.

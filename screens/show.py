@@ -114,7 +114,18 @@ def pages(folder, named):
     return planning, found
 
 
+def absent(folder):
+    """What to say where the folder given for a slice is not there, or None (as every stage's script says it: `questions.py`)."""
+    if pathlib.Path(folder).is_dir():
+        return None
+    return (f"there is no folder '{folder}' from where this shell is ({pathlib.Path.cwd()}): no stage is missing for that. "
+            "The path is taken from the project's folder: run the command from there, or give the slice's folder by its full path.")
+
+
 def links(folder, named, out):
+    if absent(folder):
+        print(absent(folder), file=out)
+        return 1, pathlib.Path(folder).resolve().parent
     planning, found = pages(folder, named)
     at = door(planning)
     if at is None:

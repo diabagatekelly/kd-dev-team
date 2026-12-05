@@ -99,14 +99,36 @@ class Opened(Project):
         self.assertEqual(sorted(heads), ["main", "plan/slice-001"])
         self.assertIn("pr create --base main --head plan/slice-001", "\n".join(self.machine.calls()))
 
-    def test_run_again_it_brings_the_open_pull_request_up_to_date(self):
-        self.open()
-        self.machine.set("gh/summary", "#7 https://github.com/someone/something/pull/7")
+    def test_where_none_is_open_one_is_opened_with_its_address_and_where_one_is_it_is_brought_up_to_date_and_not_opened_twice(self):
+        # The made-up code host answered any `pr list` with its summary of the tracker, which every case's machine has: the command took
+        # that line for an open pull request, opened none and said "open: ... brought up to date", with no address (kept headless runs of
+        # the plan's case 09, 2026-12-04). Asked of one branch, it now answers with that branch's pull request on that machine, and with nothing where it has none.
+        self.machine.set("gh/summary", "- repository: someone/something on GitHub; signed in; nothing open")
+        done = self.open()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("- opened: the plan's pull request https://github.com/someone/something/pull/1\n", done.stdout)
+        self.assertNotIn("- open: ", done.stdout)
+        self.assertEqual([line.split()[2] for line in self.asked()], ["list", "create"])
         self.lay({"planning/slice-001/014_owner-list.md": LIST + "\n"})
         self.draw()
         done = self.open()
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertIn("- open: the plan's pull request #7 https://github.com/someone/something/pull/7, its text brought up to date", done.stdout)
+        self.assertIn("- open: the plan's pull request #1 https://github.com/someone/something/pull/1, its text brought up to date", done.stdout)
+        self.assertNotIn("- opened: ", done.stdout)
+        self.assertEqual([line.split()[2] for line in self.asked()], ["list", "create", "list", "edit"])
+        # A pull request of another branch is not the plan's.
+        self.machine.set("gh/pulls", "pr\t4\tsome-other-branch")
+        self.lay({"planning/slice-001/014_owner-list.md": LIST + "\n\n"})
+        self.draw()
+        self.assertIn("- opened: the plan's pull request https://github.com/someone/something/pull/2\n", self.open().stdout)
+
+    def test_run_again_it_brings_the_open_pull_request_up_to_date(self):
+        self.open()
+        self.lay({"planning/slice-001/014_owner-list.md": LIST + "\n"})
+        self.draw()
+        done = self.open()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("- open: the plan's pull request #1 https://github.com/someone/something/pull/1, its text brought up to date", done.stdout)
         self.assertEqual(len([line for line in self.asked() if line.startswith("gh pr create")]), 1)
         self.assertTrue(any(line.startswith(f"gh pr edit plan/slice-001 --title {TITLE} --body-file ") for line in self.asked()), self.asked())
         self.assertEqual(self.git("rev-parse", "HEAD").strip(), self.git("rev-parse", "plan/slice-001", cwd=self.remote).strip())
@@ -207,6 +229,16 @@ class Refused(Project):
         self.refused("the plan of slice-001 is not drawn", "no pull request is opened by hand")
         self.assertEqual(self.machine.calls(), [])
         self.assertEqual(self.git("branch", "-a").strip(), "")
+
+    def test_a_slice_folder_that_is_not_there_is_said_with_where_the_shell_is(self):
+        # As every stage's script says it: the shell had moved into the planning folder, and the folder was given from the project's.
+        done = self.machine.run("../plan/open.sh", "planning/slice-001", cwd=self.project / "planning")
+        self.assertEqual(done.returncode, 3, done.stdout + done.stderr)
+        self.assertIn("- REFUSED: there is no folder 'planning/slice-001' from where this shell is (", done.stdout)
+        self.assertIn("/planning): nothing is missing of the plan for that. The path is taken from the project's folder", done.stdout)
+        self.assertNotIn("no folder of a slice was named", done.stdout)
+        self.assertEqual(self.machine.run("../plan/open.sh").stdout, "- REFUSED: no folder of a slice was named\n")
+        self.assertEqual(self.machine.calls(), [])
 
     def test_no_pull_request_at_the_users_word_opens_none(self):
         self.draw("; no pull request")

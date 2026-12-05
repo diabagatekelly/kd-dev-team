@@ -342,6 +342,80 @@ class Refused(Slice):
         self.assertIn("1 things leaned on and not known", said)
         self.assertIn("- C2: whether an event can arrive before the reply Either way: an event for a payment", (self.folder / "010_designed.md").read_text(encoding="utf-8"))
 
+    def test_states_held_are_taken_as_next_lists_them_and_on_a_line_each(self):
+        # Met in 11 of 35 designs of 2026-12-05: `Holds:` written with the ids `next` prints, answered only by "N things settled before
+        # have no home"; and a second `Holds:` line, joined to the first, lost its thing.
+        ids = DESIGN.replace("Holds: a renewal payment: pending\n", "Holds: renewal-payment.pending\n")
+        code, said = self.run_("draw", ids)
+        self.assertEqual(code, 0, said)
+        self.assertIn("- renewal-payment.pending, a state of", (self.folder / "010_designed.md").read_text(encoding="utf-8"))
+        (self.folder / "010_designed.md").unlink()
+        self.assertEqual(design.held("renewal-payment.pending, `renewal-payment.lost`; a season ticket: renewed and lapsed"),
+                         ["renewal-payment.pending", "renewal-payment.lost", "season-ticket.renewed", "season-ticket.lapsed"])
+        self.assertEqual(design.held("pending, settled"), [])   # a state with no thing names nothing
+        block = {"fields": {"Holds": ["a renewal payment: pending, settled", "a season ticket: renewed"]}}
+        self.assertEqual(design.holds(block), ["renewal-payment.pending", "renewal-payment.settled", "season-ticket.renewed"])
+        self.refused(DESIGN.replace("Holds: a renewal payment: pending\n", "Holds: a season ticket: renewed\nHolds: a renewal payment: pending\n"),
+                     "'season-ticket.renewed' is given a home and is nothing the slice has")
+
+    def test_what_is_not_known_on_a_second_line_is_not_lost(self):
+        # Met in the runs of 2026-12-05: a second `Leans on:` line was joined to the first, and its `unknown:` drawn as nothing not known.
+        unknown = DESIGN.replace("; T1\n", "; T1\nLeans on: unknown: whether an event can arrive before the reply\n")
+        self.refused(unknown, "what is leaned on and not known says `Either way:`")
+        # A fact on a second line is held as the first is: its words are looked for, and a test named there is an open one.
+        self.refused(DESIGN.replace("; T1\n", "; T1\nLeans on: payright F6 \"words the page does not have\"\n"), "is not in the research document named")
+        self.refused(DESIGN.replace("; T1\n", "\nLeans on: T7\n"), "leans on T7, which is no open test of the slice")
+        code, said = self.run_("draw", unknown.replace("Isolates: PayRight\n", "Isolates: PayRight\nEither way: an event for a payment not yet recorded is kept and applied once it is.\n"))
+        self.assertEqual(code, 0, said)
+        self.assertIn("1 things leaned on and not known", said)
+        drawn = (self.folder / "010_designed.md").read_text(encoding="utf-8")
+        self.assertIn("- C2: whether an event can arrive before the reply Either way: an event for a payment", drawn)
+        self.assertIn('send POST /v1/payments"; T1; unknown: whether an event can arrive before the reply', drawn)
+
+    def test_what_is_not_known_on_a_second_line_is_counted(self):
+        # Met in the runs of 2026-12-05: the two lines were joined, the `unknown:` became the end of the fact cited, and the drawing said 0 not known.
+        either = "Either way: an event for a payment not yet recorded is kept and applied once it is.\n"
+        second = DESIGN.replace("; T1\n", "\nLeans on: unknown: whether an event can arrive before the reply\n")
+        self.refused(second, "what is leaned on and not known says `Either way:`")
+        for unknown in (second,                                                                              # a line of its own
+                        DESIGN.replace("; T1\n", "\n  unknown: whether an event can arrive before the reply\n"),   # the line carried on
+                        DESIGN.replace("; T1\n", " unknown: whether an event can arrive before the reply\n")):     # no `;` before it
+            code, said = self.run_("draw", unknown.replace("Isolates: PayRight\n", "Isolates: PayRight\n" + either))
+            self.assertEqual(code, 0, said)
+            self.assertIn("1 things leaned on and not known", said)
+            self.assertIn("- C2: whether an event can arrive before the reply Either way: an event for a payment", (self.folder / "010_designed.md").read_text(encoding="utf-8"))
+
+    def test_a_fact_on_each_of_two_lines_is_still_held_to_its_words(self):
+        two = DESIGN.replace("; T1\n", '\nLeans on: payright F6 "Payments are always taken at once"\n')
+        self.refused(two, '"payments are always taken at once" is not in the research document')
+        self.assertEqual(self.run_("draw", DESIGN.replace("; T1\n", '\nLeans on: payright F6 "Sending the same reference again within 24 hours"\n'))[0], 0)
+
+    def test_the_word_unknown_inside_quoted_words_is_the_documents(self):
+        self.lay({"slice-001/006_research/payright.md": PAYRIGHT.replace("- F6:", '- F7: A status may be new. "A status that is unknown: treat it as pending" (https://docs.payright.example/payments)\n- F6:')})
+        code, said = self.run_("draw", DESIGN.replace("; T1\n", '; payright F7 "A status that is unknown: treat it as pending"\n'))
+        self.assertEqual(code, 0, said)
+        self.assertIn("0 things leaned on and not known", said)
+
+    def test_a_state_held_may_be_written_as_next_prints_it(self):
+        # Met in eleven designs of 2026-12-05: `Holds: renewal-payment.pending`, the form `next` lists, was read as holding nothing.
+        both = DESIGN.replace("Holds: a renewal payment: pending", "Holds: `renewal-payment.pending`, renewal-payment.lost").replace("- renewal-payment.lost: a dispute", "- A4: a dispute")
+        self.refused(both, "'A4' is given a home and is nothing the slice has")
+        self.assertEqual(len(self.run_("draw", both)[1].splitlines()), 1)   # and nothing else: both states have their home
+        self.refused(DESIGN.replace("Holds: a renewal payment: pending", "Holds: renewal-payment.paid"), "'renewal-payment.paid' is given a home and is nothing the slice has")
+        code, said = self.run_("draw", DESIGN.replace("Holds: a renewal payment: pending", "Holds: renewal-payment.pending"))
+        self.assertEqual(code, 0, said)
+        self.assertIn("8 things settled before have their home, 1 have none in this slice", said)
+        self.assertIn("- renewal-payment.pending, a state of A renewal payment", (self.folder / "010_designed.md").read_text(encoding="utf-8"))
+
+    def test_a_thing_settled_before_that_goes_back_has_its_line_under_no_home(self):
+        # Said nowhere in the text until 2026-12-05, and five sessions did it four ways: the script takes this one.
+        back = DESIGN.replace("Home of: renew-and-pay / 1, refund-a-renewal / 1, A1, A2, A6, T1", "Home of: renew-and-pay / 1, refund-a-renewal / 1, A1, A6, T1")
+        self.refused(back + "\n## Goes back\n- answers: A2 and A1 cannot both hold.\n", "1 things settled before have no home (A2)")
+        code, said = self.run_("draw", back + "- A2: goes back to the answers.\n\n## Goes back\n- answers: A2 and A1 cannot both hold.\n")
+        self.assertEqual(code, 0, said)
+        self.assertIn("7 things settled before have their home, 2 have none in this slice", said)
+        self.assertIn("1 go back to an earlier stage", said)
+
     def test_a_chosen_decision_says_what_was_not_taken_and_what_it_costs(self):
         self.refused(DESIGN.replace("Costs: the refused change must be asked for again.\n", "").replace("Instead of: a lock held across the call to the provider, which a crash would leave held.\n", ""),
                      "a decision that is chosen says its `Instead of`", "a decision that is chosen says its `Costs`")
@@ -483,6 +557,26 @@ class Review(Slice):
         self.assertEqual(design.review(self.folder, said, command=["kd-no-such-reviewer"], model="a-model"), 1)
         self.assertIn("not reviewed: the reviewer could not be run", said.getvalue())
         self.assertFalse((self.folder / "010_review.md").exists())
+
+
+class NoSuchFolder(unittest.TestCase):
+    def test_a_slice_folder_that_is_not_there_is_said_and_no_stage_is_called_missing(self):
+        # Met in a third of the runs of 2026-12-05: the shell had moved into the planning folder, the command was given from the
+        # project's folder, and the script said a stage was missing where the folder was simply not found.
+        with tempfile.TemporaryDirectory() as project:
+            planning = pathlib.Path(project).resolve() / "planning"
+            (planning / "slice-001").mkdir(parents=True)
+            here = os.getcwd()
+            os.chdir(planning)
+            try:
+                for arguments in (("next", "planning/slice-001"), ("draw", "planning/slice-001"), ("state", "planning/slice-001"), ("review", "planning/slice-001")):
+                    said = io.StringIO()
+                    self.assertEqual(design.main([*arguments], said), 1, arguments)
+                    self.assertEqual(said.getvalue(), f"there is no folder 'planning/slice-001' from where this shell is ({pathlib.Path.cwd()}): no stage is missing "
+                                     "for that. The path is taken from the project's folder: run the command from there, or give the slice's folder by its full path.\n")
+            finally:
+                os.chdir(here)
+
 
 if __name__ == "__main__":
     unittest.main()

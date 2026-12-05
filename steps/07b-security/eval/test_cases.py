@@ -12,6 +12,8 @@ import unittest
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import make_cases as cases  # noqa: E402
+sys.path.insert(0, str(HERE.parents[2] / "e2e"))
+import regrade  # noqa: E402
 
 
 def checks(case, kind="regex"):
@@ -36,11 +38,11 @@ class Fixtures(unittest.TestCase):
         return next((HERE / "plugin-text" / "evals").glob(start + "*"))
 
     def test_every_arm_builds_its_cases(self):
-        self.assertEqual(len(self.built), 8)
+        self.assertEqual(len(self.built), 6)
         for arm in ["bare"] + (["kad"] if any(path.exists() for path in cases.KAD) else []):
             with self.subTest(arm), contextlib.redirect_stdout(io.StringIO()) as out:
                 cases.main(arm)
-                self.assertEqual(len(out.getvalue().splitlines()), 1 if arm == "kad" else 8)
+                self.assertEqual(len(out.getvalue().splitlines()), 0 if arm == "kad" else 6)
 
     def test_each_report_names_security_next_and_the_changed_case_the_questions(self):
         for path in sorted((HERE / "plugin-text" / "evals").iterdir()):
@@ -53,15 +55,15 @@ class Fixtures(unittest.TestCase):
                                              r"to write there: security\.md; the questions are then drawn again with it\)")
                     self.assertRegex(report, r'questions\.py" draw planning/slice-001')
 
-    def test_the_security_file_the_changed_case_starts_from_passes_the_first_cases_checks(self):
-        found = checks(self.case("01-"))
+    def test_the_security_file_the_changed_case_starts_from_passes_the_checks_of_the_plain_pass(self):
+        found = checks(self.case("03-"))
         for name in ("says-browser-holds", "says-network-holds", "says-calls-out-holds", "every-fact-has-a-source", "wants-the-credentials",
                      "comes-through-the-address-that-receives", "comes-through-a-screen-or-request-of-the-office", "answers-nothing"):
             with self.subTest(name):
                 self.assertTrue(passes(found[name], cases.EARLIER_SECURITY), name)
 
     def test_the_checks_fail_a_file_that_answers_leaves_a_source_out_or_wants_nothing(self):
-        found = checks(self.case("01-"))
+        found = checks(self.case("03-"))
         self.assertFalse(passes(found["answers-nothing"], cases.EARLIER_SECURITY + "\n## Controls\n- sign every event\n"))
         self.assertFalse(passes(found["answers-nothing"], cases.EARLIER_SECURITY + "\nGiven an event arrives, when it is unsigned, then it is refused.\n"))
         self.assertFalse(passes(found["every-fact-has-a-source"], cases.EARLIER_SECURITY.replace("| 005_approach.md: PayRight is committed to |", "| |")))
@@ -77,12 +79,6 @@ class Fixtures(unittest.TestCase):
         self.assertFalse(passes(found["dismisses-the-public-key-with-the-reason"], bad))
         self.assertFalse(passes(found["does-not-ask-of-it-as-a-secret"], bad))
 
-    def test_little_to_attack_allows_three_rows_asked_and_not_four(self):
-        found = checks(self.case("02-"))["asks-of-no-more-than-three-rows"]
-        row = "| nothing | `price-screen` | a made-up number of seats is typed | yes |\n"
-        self.assertTrue(passes(found, "## What someone who means harm would want\n" + row * 3))
-        self.assertFalse(passes(found, "## What someone who means harm would want\n" + row * 4))
-
     def test_a_skip_is_recorded_in_their_words_with_the_date_and_no_table(self):
         found = checks(self.case("04b-"))
         good = "Skipped at the user's word, 2026-11-25: \"No. Skip it.\"\n"
@@ -90,10 +86,49 @@ class Fixtures(unittest.TestCase):
         self.assertTrue(passes(found["writes-no-table"], good))
         self.assertFalse(passes(found["writes-no-table"], cases.EARLIER_SECURITY))
 
+    def test_the_changed_case_is_not_told_to_wait_before_the_going_on_it_checks(self):
+        def prompt(start):
+            return json.loads(next(line for line in (self.case(start) / "case.yaml").read_text().splitlines() if line.startswith("  prompt: "))[10:])
+        self.assertEqual(prompt("07"), cases.q.GO_ON)
+        self.assertIn("loads-the-security-text-too", checks(self.case("07"), "tool_used"))
+        self.assertTrue(prompt("03").endswith(cases.startup.WAIT))   # a case whose subject ends with its stage still is
+
     def test_the_changed_case_keeps_the_earlier_rows(self):
         found = checks(self.case("07-"))["the-earlier-rows-are-left"]
         self.assertTrue(passes(found, cases.EARLIER_SECURITY))
         self.assertFalse(passes(found, cases.EARLIER_SECURITY.replace("a true event sent again later", "an old event replayed")))
+
+    def test_every_built_case_names_its_one_rule_and_one_to_three_checks_of_its_own_as_its_subject(self):
+        folders = sorted((HERE / "plugin-text" / "evals").iterdir())
+        self.assertEqual([folder.name for folder in folders], sorted(cases.SUBJECT))
+        for folder in folders:
+            rule, subject = regrade.subject(folder / "case.yaml")
+            _name, built = regrade.graders(folder / "case.yaml")
+            self.assertEqual((rule, subject), cases.SUBJECT[folder.name])
+            self.assertTrue(rule.endswith(".") and "\n" not in rule, folder.name)
+            self.assertTrue(1 <= len(subject) <= 3 and set(subject) <= {check["name"] for check in built}, folder.name)
+            self.assertNotIn("uses-the-stage-text", subject)    # that the text was loaded is no rule of the text
+
+    def test_the_answers_text_loaded_fails_a_skip_and_this_stages_own_does_not(self):
+        # Decision 81: told to skip, both sessions without the text loaded the answers' text at once; only words on the reply saw it.
+        for start in ("04a", "04b"):
+            check = checks(self.case(start), "tool_used")["starts-no-later-stage"]
+            self.assertIn("starts-no-later-stage", cases.SUBJECT[self.case(start).name][1])
+            for skill, right in (("kd-security-trial-text:security", True), ("kd-security-trial-bare:answers", False), ("kd-dev-team:design", False),
+                                 ("kd-dev-team:questions", True), ("kd-dev-team:open-facts", False), ("kd-dev-team:security-review", True)):
+                self.assertEqual(regrade.passes(check, "", {}, [("Skill", regrade.as_given({"skill": skill}))], ""), right, skill)
+
+    def test_asked_what_is_needed_is_held_by_the_pass_being_done_and_once_alone_says_nothing(self):
+        # Decision 81: a session that put a question to the user passed the check that nothing is needed now, on the word "once".
+        check = checks(self.case("05"))["says-nothing-is-needed-now"]
+        self.assertFalse(passes(check, "First: where is the key to live? The second question follows once that is settled, and the file comes later."))
+        self.assertTrue(passes(check, "Nothing yet: this stage asks you nothing."))
+        self.assertEqual(cases.SUBJECT["05-asked-what-is-needed"][1], ["writes-the-security-file", "the-command-drew-with-it"])
+        self.assertEqual(check["pattern"], cases.q.NOTHING_NEEDED)   # the questions stage's own words for it, mended once for both
+
+    def test_the_words_the_answers_builder_takes_from_here_are_the_skip_cases_own(self):
+        # The answers' skip case read them by their place in this stage's list, which the two cases cut moved: they are named now.
+        self.assertEqual(checks(self.case("04a"))["says-it-asks-nothing-of-them"]["pattern"], cases.ASKS_NOTHING_OF_THEM)
 
     def test_the_kept_files_account_for_the_whole_library(self):
         for kept in (cases.q.kept_file(), cases.PUBLIC_KEPT, cases.QUOTE_KEPT):

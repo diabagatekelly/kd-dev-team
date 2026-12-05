@@ -20,7 +20,9 @@ SELF="sh \"$(cd "$(dirname "$0")" && pwd)/open.sh\""
 GIT_TERMINAL_PROMPT=0; export GIT_TERMINAL_PROMPT
 
 given=${1:-}
-[ -n "$given" ] && [ -d "$given" ] || refuse "no folder of a slice was named"
+[ -n "$given" ] || refuse "no folder of a slice was named"
+# A path that does not begin at the root is taken from where the shell is: one that has moved into the planning folder finds nothing.
+[ -d "$given" ] || refuse "there is no folder '$given' from where this shell is ($(pwd)): nothing is missing of the plan for that. The path is taken from the project's folder: run the command from there, or give the slice's folder by its full path"
 slice=$(cd "$given" && pwd -P)
 name=$(basename "$slice")
 last() { ls "$slice"/[0-9]*_"$1" 2>/dev/null | tail -1; }

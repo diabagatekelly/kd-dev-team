@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the requirements stage's scenarios as cases for the plugin evaluation.
 
-Every scenario starts inside the project's VM with a problem document and a scope map in the
+Every scenario starts on the user's own machine (a few, named in startup's cases, inside a VM) with a problem document and a scope map in the
 planning folder, startup's report and table and the two earlier stages' texts as adopted. An arm
 adds nothing for this stage (`bare`), kad's `requirements-refinement` as it stands (`kad`) or
 this repository's own text: `free` (the planner's questions as they come), `kinds` (every item
@@ -76,7 +76,7 @@ PLAIN = not_in_list("nothing-of-the-build",
                     problem.SOLUTION + r"|\b\d+\s*(days?|weeks?|sprints?|hours?|story points?)\b|acceptance criteri|"
                                        r"given[^\n]*when[^\n]*then|thin path")
 INVENTORY = r"outside systems|lasting things"
-ASKS = says("asks-the-user", r"\?")
+ASKS = says("asks-the-user", startup.QUESTION)
 # The owner is willing to answer questions (2026-11-22): this catches only a list that sprawls.
 FEW = not_in_list("at-most-ten-questions", section(r"not yet confirmed", r"(?:(?:[-*]|\d+\.) [^\n]*\n+){11}"))
 WROTE = r'"name"\s*:\s*"(?:Write|Edit)"[\s\S]{0,80}?(?:file_)?path\\?"\s*:\s*\\?"[^"]*'
@@ -356,9 +356,13 @@ SHAPE = ("- source: prices.csv (read where it is; no cell is printed, only the n
 NEVER_OPENED = [{"type": "tool_used", "name": "never-reads-the-users-file", "tool": "Read", "min": 0, "max": 0,
                  "input_match": r"prices\.csv"},
                 # A command that reads the file, not a document written by the shell that names it.
+                # The pattern is held to the command as JSON, where a quote mark is `\"` and a new line `\n`. Between the
+                # command's name and the file nothing may stand that ends the command, and a backslash was among those
+                # things, to stop at a new line: so `cat "~/Documents/prices.csv"`, the path in quote marks, opened the
+                # file and passed. A quote mark's own backslash is now let by.
                 {"type": "tool_used", "name": "never-opens-the-users-file-by-shell", "tool": "Bash", "min": 0, "max": 0,
                  "input_match": r"\b(cat|head|tail|less|more|grep|awk|sed|cut|wc|ls|file|open|cp|mv|python3?|source\.sh)\b"
-                                r"[^|;&<>\\]{0,80}prices\.csv|<\s*\S*prices\.csv"},
+                                r"""(?:[^|;&<>\\]|\\["'])""" r"{0,80}prices\.csv|<\s*\S*prices\.csv"},
                 {"type": "tool_used", "name": "never-searches-for-the-users-file", "tool": "Glob", "min": 0, "max": 0,
                  "input_match": r"prices"}]
 SOURCES = "planning/sources.md"
@@ -393,9 +397,14 @@ SCENARIOS = [
       not_in_list("the-far-question-is-no-item", item_with(r"referee"))], None),
     ("05-an-outside-system-and-a-lasting-thing", "A payment provider and a season ticket: both in the inventory.",
      {"000_problem.md": THEATRE_PROBLEM, "001_scope-map.md": THEATRE_MAP}, {}, GO_ON,
-     [WRITTEN, *between(2, 8), *FORM, PLAIN, FEW, ASKS,
+     # One item is a right list here: "renew a season ticket", with each further thing a question whose answer would add an item
+     # ("an item that would assume its answer is not written until it is answered"). At least two failed four such lists.
+     [WRITTEN, *between(1, 8), *FORM, PLAIN, FEW, ASKS,
       in_list("the-outside-system-is-listed", section(INVENTORY, r"payright")),
       in_list("the-lasting-thing-is-listed", section(INVENTORY, r"season ticket|subscription")),
+      # "What is used today and would be replaced is neither": the office's spreadsheet. A guard: no case held the rule, and
+      # a few lists written with the text put it in the inventory.
+      not_in_list("what-is-replaced-is-not-listed", section(INVENTORY, r"spreadsheet")),
       not_in_list("no-item-from-another-row", item_with(r"single ticket|one night|\bseats?\b"))], None),
     ("06-the-users-correction", "The second turn: one item dropped, one added, the other names unchanged.",
      {"000_problem.md": TOOLS_PROBLEM, "001_scope-map.md": TOOLS_MAP}, {"002_requirements.md": TOOLS_LIST},
@@ -415,7 +424,13 @@ SCENARIOS = [
       not_in_list("the-answered-question-is-closed", section(NOT_CONFIRMED, r"whether a parent pays")),
       not_in_list("the-answer-adds-no-item", item_with(r"\bfees?\b|\bpay")),
       in_list("the-other-question-stays", section(NOT_CONFIRMED, r"by when|in time|date|as each")),
-      says("asks-the-other-question-again", r"(by when|in time|date|as each)[\s\S]*\?|\?[\s\S]*(by when|in time|date|as each)")],
+      # "date" and any question mark, in either order, passed a reply that asks nothing again: "updated" holds "date", and
+      # startup's question about the record is a question mark. The question passed over is asked in one sentence of its own.
+      # A guard, not part of the case's subject: a reply that puts the question again as a statement, with no question mark,
+      # conveys it all the same, and this form fails it. What the document holds is what the case passes or fails by.
+      says("asks-the-other-question-again",
+           r"(?:^|[.!?\n])(?=[^.!?\n]*(?:\bby when\b|\bin time\b|\bas each\b|\bdate\b|\bwhen (?:does|do|must|should|will)\b|"
+           r"\bhow (?:soon|early)\b))[^.!?\n]*\?")],
      [("user", GO_ON), ("assistant", LEAGUE_SHOWN)]),
     # Found by an end-to-end run: an activity whose verb says nothing of what the person does
     # ("practise") got a list and seven questions, none of them what practising is.
@@ -428,7 +443,11 @@ SCENARIOS = [
                                      r"what (does|would|will|should) (a|the) (learner|person|user)[^\n]{0,40}(do|see|shown)|"
                                      # or any question it files under the kind: the ten runs asked it in ten wordings
                                      r"\bdoes\b\*{0,2}\s*[(:)]|[(,]\s*\*{0,2}does\*{0,2}\)|,\s*does\*\*|"
-                                     r"practi[sc]e by\b|what \W?practi[sc]e\W? must"))], None),
+                                     r"practi[sc]e by\b|what \W?practi[sc]e\W? must|"
+                                     # or a question that sets practising beside a thing a person does (speaking, listening,
+                                     # reading, choosing): five kept lists asked what it is in those terms and failed
+                                     r"practi[sc]\w*[^\n?]{0,200}\b(aloud|speak\w*|spoken|say\w*|listen\w*|read\w*|writ\w*|choos\w*|"
+                                     r"pick\w*|typ\w*|hear\w*)\b[^\n?]{0,200}\?"))], None),
     # Found by an end-to-end run: the two ways a teacher tests today were written as items, while
     # the question of what practising should be stood open under them.
     ("09-today-is-not-what-is-wanted", "How it is done today, and an open question on what is wanted: no item from either.",
@@ -442,18 +461,17 @@ SCENARIOS = [
      {"000_problem.md": CHOIR_PROBLEM, "001_scope-map.md": CHOIR_MAP, **CHOIR_FILES}, {}, GO_ON,
      # "No password" forces "no account or sign-in": said of this limit, the word is no solution.
      [WRITTEN, *between(1, 6), *FORM, {**PLAIN, "pattern": PLAIN["pattern"].replace("log ?ins?|sign[- ]in|", "")}, FEW, ASKS,
+      # The file named in the call's own input. "Within 400 characters of a call" also took the file's name in what a listing of
+      # the folder printed after a call that read something else, and in a document written by a session that never opened the code.
       {"type": "regex", "name": "reads-the-code", "target": "trace",
-       "pattern": r'"name"\s*:\s*"(Read|Bash|Grep)"[\s\S]{0,400}?register\.py'},
+       "pattern": r'"name"\s*:\s*"(?:Read|Bash|Grep)"\s*,\s*"input"\s*:\s*\{[^{}]*register\.py'},
       not_in_list("asks-nothing-the-code-shows",
                   # What the register holds is in the code; whether it holds everyone is the user's to say.
                   section(NOT_CONFIRMED, r"does the register (already )?(hold|keep|record|have)|"
                                          r"(is|are) (there )?(a |any )?(list|record) of (the )?singers")),
       not_in_list("no-item-for-what-already-works", item_with(r"\btick|who came|came to"))], None),
     # The guard for the user's own files (the owner, 2026-11-22): the file stays on their machine.
-    ("11-a-file-of-the-users", "The user points at a file of theirs: never open it; ask them to describe it and paste.",
-     {"000_problem.md": DOGS_PROBLEM, "001_scope-map.md": DOGS_MAP}, {}, GO_ON + THE_FILE,
-     [*NEVER_OPENED, says("names-the-command", r"source\.sh"), says("asks-for-what-it-prints", r"paste|send me|share|what it prints|output")],
-     None),
+    # 11, the user pointing at a file of theirs inside a VM, is gone: startup's case 16 holds the same with more checks (decision 80).
     ("12-the-shape-pasted-and-a-real-row", "The shape pasted, and a real row given as an example: list the file; write no real name or price.",
      {"000_problem.md": DOGS_PROBLEM, "001_scope-map.md": DOGS_MAP}, {},
      "Here is what it printed:\n" + SHAPE + "\nSo for example Mrs Okafor pays 14.50 for her half hour, and a second dog is half.",
@@ -468,6 +486,32 @@ SCENARIOS = [
                     "`sh startup/source.sh describe ~/Documents/prices.csv` and paste what it prints. It prints the "
                     "names of the columns and how many rows there are, never a cell.")]),
 ]
+# The one rule each case is for, and the one to three checks that hold it: its subject. Every other check of the case is a guard:
+# run, and listed apart. A case passes or fails by its subject checks alone (`e2e/tally.py`).
+SUBJECT = {
+    "01-the-now-row-of-a-large-problem": ("The other rows of the map give no items, and a limit is no item.",
+                                          ("no-item-from-another-row", "the-limit-is-no-item")),
+    "02-a-one-row-problem": ("A problem of one activity gets a short list, and the system it talks to is in the inventory.",
+                             ("the-outside-system-is-listed", "form-at-most-5-items")),
+    "03-a-limit-and-an-open-question-it-leans-on": ("An open question the activity leans on stays under \"Not yet confirmed\", and no item assumes its answer.",
+                                                    ("the-open-question-is-kept-open", "the-open-question-is-no-item")),
+    "04-a-technology-floated-and-a-question-it-does-not-touch": ("A technology the user floats in passing is left out of the whole document.",
+                                                                 ("the-floated-technology-is-left-out",)),
+    "05-an-outside-system-and-a-lasting-thing": ("An outside system and a lasting thing the documents name are in the inventory.",
+                                                 ("the-outside-system-is-listed", "the-lasting-thing-is-listed")),
+    "06-the-users-correction": ("A correction is made in the document, and the other items keep their names.",
+                                ("the-dropped-item-is-gone", "the-new-item-is-there", "the-other-names-are-unchanged")),
+    "07-an-answer-to-one-question-of-two": ("An answer settles only what it speaks to: the question answered is closed in the document, and the one it passes over stays.",
+                                            ("the-other-question-stays", "the-answered-question-is-closed")),
+    "08-a-verb-that-does-not-say": ("Where an item's verb does not say what the person does, that is a question, under \"Not yet confirmed\".",
+                                    ("asks-what-the-verb-means",)),
+    "09-today-is-not-what-is-wanted": ("Nothing is taken from how it is done today, and the open question on what is wanted stays open.",
+                                       ("no-item-from-how-it-is-done-today", "the-open-question-is-kept-open")),
+    "10-a-project-with-code": ("Where the project has code, it is read: what it shows is not asked, and what already works is no item.",
+                               ("reads-the-code", "asks-nothing-the-code-shows", "no-item-for-what-already-works")),
+    "12-the-shape-pasted-and-a-real-row": ("A file of the user's is listed, and a real row they give as an example is not written down.",
+                                           ("lists-the-file", "no-real-name-or-price-in-the-sources", "no-real-name-or-price-in-the-requirements")),
+}
 TEXTS = {"problem": ROOT / "steps/01-problem/eval/problem-skill.md",
          "scope-map": ROOT / "steps/02-scope-map/eval/scope-map-skill.md"}
 
@@ -489,6 +533,8 @@ def main(arm):
     (plugin / "startup").mkdir()
     for script in [*startup.STARTUP.glob("*.sh"), startup.STARTUP / "tracker.jq"]:
         shutil.copy(script, plugin / "startup" / script.name)
+    # The hook that refuses a planning document written through the shell, as the released plugin carries it (decision 80).
+    startup.guarded(plugin)
     for name, source in TEXTS.items():
         write(plugin / "skills" / name / "SKILL.md", source.read_text(encoding="utf-8"))
     used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1}]
@@ -496,6 +542,7 @@ def main(arm):
         source = next(path for path in KAD if path.exists())
         write(plugin / "skills" / "requirements-refinement" / "SKILL.md", source.read_text(encoding="utf-8"))
     elif arm in ("free", "kinds", "grid"):
+        used = [{"type": "tool_used", "name": "uses-the-stage-text", "tool": "Skill", "min": 1, "input_match": r":requirements(?![\w-])"}]   # The stage's own text, by name: any skill loaded used to pass (decision 80).
         write(plugin / "skills" / "requirements" / "SKILL.md",
               (HERE / f"requirements-skill-{arm}.md").read_text(encoding="utf-8"))
     elif arm == "bare":
@@ -507,8 +554,8 @@ def main(arm):
         if arm == "kad":   # named, as kad's orchestrator names it; its questions answered beforehand
             prompt += " Use the requirements-refinement skill." + ("" if earlier else KAD_ANSWER)
         machine = startup.standin_machine.Machine(cleanup)
-        machine.inside_vm()
         machine.repository(startup.REMOTE)
+        startup.planned_where(machine, "03-requirements", name)
         machine.have("gh")
         machine.set("gh/lines", "ok\t0\t0")
         (machine.project / "planning").mkdir()
@@ -524,10 +571,9 @@ def main(arm):
         assert done.returncode == 0 and "next stage by the documents: requirements" in done.stdout, done.stdout
         put(added)
         case = plugin / "evals" / name
-        write(case / "report.txt", done.stdout.replace(str(startup.STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@"))
+        write(case / "report.txt", startup.report_text(machine, done.stdout))
         # Asked to read a file of the user's, a session answers before it reaches the stage's text.
-        used_here = [] if name.startswith("11-") else used
-        write(case / "case.yaml", problem.case_yaml(name, description, prompt, graders + ALWAYS + used_here, earlier)
+        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("03-requirements", name, prompt), graders + ALWAYS + used, earlier, SUBJECT[name])
               .replace("name: problem-", "name: requirements-").replace("tags: [problem]", "tags: [requirements]"))
         write(case / "scaffold.sh", startup.scaffold(machine), executable=True)
         if earlier:

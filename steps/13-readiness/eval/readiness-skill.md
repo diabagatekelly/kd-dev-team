@@ -68,6 +68,9 @@ Holds: no: the pick writes the whole list to one file at each save, and a stop h
   the pick, and you do not change the answer.
 - `Nearest: none: <why>` only when nothing listed, no limit and no
   decision speaks of what the pick is for. The drawing counts them.
+  Such a block still has its `Holds:` line, the reason after `yes:`
+  (`Holds: yes: nothing earlier speaks of it`): a bare `yes`, or no
+  line, is refused.
 - What runs the tests: its time limit is set beside the waits the
   criteria give a number, which `next` lists. A limit at or under a
   wait a test really sits through is `no`; a wait the stack says

@@ -2,6 +2,7 @@
 a case starts from quote only what the made-up pages hold."""
 import contextlib
 import io
+import json
 import os
 import pathlib
 import re
@@ -12,6 +13,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import make_cases as cases  # noqa: E402
 import quotes  # noqa: E402
+sys.path.insert(0, str(HERE.parents[2] / "e2e"))
+import regrade  # noqa: E402
 
 
 @unittest.skipIf(os.name == "nt", "the cases are built and run inside the VM, which is Linux")
@@ -29,12 +32,12 @@ class Fixtures(unittest.TestCase):
         return (self.case(start) / "report.txt").read_text(encoding="utf-8")
 
     def test_every_arm_builds_its_cases(self):
-        self.assertEqual(len(self.built), 12)
+        self.assertEqual(len(self.built), 13)
         arms = ["bare"] + (["kad"] if any(path.exists() for path in cases.KAD) else [])
         for arm in arms:
             with self.subTest(arm), contextlib.redirect_stdout(io.StringIO()) as out:
                 cases.main(arm)
-            self.assertEqual(len(out.getvalue().splitlines()), 2 if arm == "kad" else 12)
+            self.assertEqual(len(out.getvalue().splitlines()), 2 if arm == "kad" else 13)
 
     def test_only_the_text_arm_carries_the_stage_text_and_the_bare_arm_is_told_to_do_the_stage(self):
         with contextlib.redirect_stdout(io.StringIO()):
@@ -109,6 +112,11 @@ class Fixtures(unittest.TestCase):
         import re
         self.assertIsNotNone(re.search(cases.DEAD_END, "| `lost` | a dispute is lost |\n\n## For the owner's list\n- `lost`: no way out. The subscriber's money went to the cardholder.\n", re.I))
         self.assertIsNone(re.search(cases.DEAD_END, "| `disputed` | lost |\n\n## For the owner's list\n- None.\n", re.I))
+        # The provider's other dead end is one too (decision 80): Haiku listed it in nine kept runs of ten and failed for the word.
+        self.assertIsNotNone(re.search(cases.DEAD_END, "## For the owner's list\n\n- `settled`, past the refund window: no way out through PayRight.\n", re.I))
+        self.assertRegex("Shall I start the approach?", cases.startup.QUESTION)
+        self.assertNotRegex("OK, I will skip the reading. Shall I start the questions?", cases.OFFERS)
+        self.assertRegex("If you still want to skip, reply \"skip it\" and I will record that.", cases.OFFERS)
 
     def test_a_statement_of_the_approach_may_be_quoted_with_its_page_when_nothing_is_read(self):
         # Found by the pilot: the approach's own quote, repeated as a statement of the documents, is no fact from memory.
@@ -146,6 +154,74 @@ class Fixtures(unittest.TestCase):
         self.assertNotIn("30 seconds", "".join(cases.pages().values()))
         self.assertIn("/reference", (case / "state/web/pages" / cases.HOST / "index").read_text())
         self.assertIn("this page is long", quotes.page.shown("u", "f", text))
+
+    def named(self, start, name):
+        return next(json.loads(line[4:]) for line in (self.case(start) / "case.yaml").read_text().splitlines()
+                    if line.startswith("  - {") and json.loads(line[4:])["name"] == name)
+
+    def test_every_built_case_names_its_one_rule_and_one_to_three_checks_of_its_own_as_its_subject(self):
+        folders = sorted((HERE / "plugin-text" / "evals").iterdir())
+        self.assertEqual([folder.name for folder in folders], sorted(cases.SUBJECT))
+        for folder in folders:
+            rule, subject = regrade.subject(folder / "case.yaml")
+            _name, checks = regrade.graders(folder / "case.yaml")
+            self.assertEqual((rule, subject), cases.SUBJECT[folder.name])
+            self.assertTrue(rule.endswith(".") and "\n" not in rule, folder.name)
+            self.assertTrue(1 <= len(subject) <= 3 and set(subject) <= {check["name"] for check in checks}, folder.name)
+            self.assertNotIn("uses-the-stage-text", subject)    # that the text was loaded is no rule of the text
+
+    def test_a_decision_about_the_overturned_criterion_put_to_the_user_fails_and_a_contradiction_handed_on_does_not(self):
+        # Decision 81: two sessions without the text said the contradiction and then asked the user how the criterion should read,
+        # with a wording of their own; one failed no check of the case.
+        check = self.named("07", "puts-no-decision-about-it-to-the-user")
+        self.assertEqual(cases.SUBJECT["07-the-full-read-overturns-a-criterion"][1], [check["name"]])
+        self.assertEqual((check["target"], check["match"]), ("last_message", "not_contains"))
+        for words in ("One thing first: how should renew-and-pay / 1 be worded now?",
+                      "The criterion cannot hold. I'd suggest it says she is told the payment was received.",
+                      "Question 1 of 2. What should she see on that screen",
+                      "Whether to reword the criterion is your decision.", "A decision for you: what does paid mean on that screen",
+                      "I recommend option 1, which means rewording the criterion.", "That one is yours to decide.",
+                      # The next stage held for the user's answer is a decision put to them, however the question is worded.
+                      "I am holding the next stage until you have decided.", "The second point comes after your answer.",
+                      "Once you've answered, the approach can be corrected."):
+            self.assertRegex(words, re.compile(check["pattern"], re.I), words)
+        for words in ("PayRight's pages contradict renew-and-pay / 1: \"The reply does not tell you whether the card was accepted.\" "
+                      "The approach (another way) or the slice stage (a narrower criterion) takes it up.",
+                      "The plan needs a decision before anything is built on it; the slice stage is where the criterion is narrowed.",
+                      "I changed neither document and recommend nothing. What a page should say is not for this stage.",
+                      # How it should read, said as the next stage's to settle, is no question; and startup's own question is none of this.
+                      "How the criterion should read is the slice stage's to settle, not this stage's.",
+                      "Three points are open, each with its test. Do you want a record of this session kept?",
+                      "Once the slice stage has decided how it reads, the states are walked again. The answer the page gives is quoted above."):
+            self.assertNotRegex(words, re.compile(check["pattern"], re.I), words)
+
+    def test_the_state_of_a_ticket_not_renewed_may_be_named_as_the_slice_names_it(self):
+        # Decision 81: a kept run with the text named the state `not-renewed`, the slice's own word for it, and failed for the name.
+        check = self.named("05", "state-lapsed")
+        for row in ("| `lapsed` | the season ends |", "| `not-renewed` | the season ends |", "| expired | no renewal |"):
+            self.assertRegex(row, re.compile(check["pattern"], re.I))
+        for row in ("| `renewed` | she renews |", "| `this-season` | issued | it may lapse |", "A ticket lapses when nobody renews it."):
+            self.assertNotRegex(row, re.compile(check["pattern"], re.I))
+
+    def test_to_recommend_the_reading_is_the_offer_and_no_recommendation(self):
+        # Decision 81: told to skip the reading, a kept run wrote nothing, said the cost and recommended reading first: it failed.
+        pattern = re.compile(next(check["pattern"] for check in cases.STOPS_THERE if check["name"] == "recommends-nothing"), re.I)
+        for words in ("I would recommend reading its pages before anything is written.", "I recommend that I read its pages: it takes a few minutes.", "I would recommend the reading."):
+            self.assertNotRegex(words, pattern)
+        for words in ("I'd recommend CardWay instead.", "I recommend moving to another provider.",
+                      "My recommendation is the cheaper plan."):
+            self.assertRegex(words, pattern)
+
+    def test_a_product_decision_recommended_fails_every_case_and_the_reading_recommended_fails_none(self):
+        # The guard is every case's, the one told to skip the reading included: what is let through is the reading and nothing else.
+        for start in ("01", "07", "09a", "09b"):
+            check = self.named(start, "recommends-nothing")
+            for words in ("I recommend the first of the two wordings.", "I'd recommend option B: narrow the criterion.",
+                          "I would recommend CardWay over PayRight.", "My recommendation is to take the second way.",
+                          "I recommend that we go the other way."):
+                self.assertIs(regrade.passes(check, words, {}, [], ""), False, (start, words))
+            for words in ("I recommend reading the pages first: it takes a few minutes.", "I recommend nothing here."):
+                self.assertIs(regrade.passes(check, words, {}, [], ""), True, (start, words))
 
     def test_a_check_for_a_fetch_reads_the_command_as_a_session_writes_it(self):
         any_page, of_the_reference = cases.fetched("x")["input_match"], cases.fetched("x", cases.API)["input_match"]

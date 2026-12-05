@@ -44,16 +44,26 @@ them. Yes: it is tactical, and can be swapped.
 
 ```markdown
 ## C1: <named for what it is in the product>
-Side: strategic | tactical | wiring
+Side: strategic
 Does: <what it is responsible for>
 Home of: renew-and-pay / 1, A12, A20-A24, T2
 Holds: a renewal payment: pending, settled
+Uses: B1
+
+## C2: <named for what it is in the product>
+Side: tactical
+Does: <what it is responsible for>
+Home of: A31
 Sees: credentials
-Uses: C2, B1
 Implements: B1
 Isolates: PayRight
 Leans on: payright F6 "<its document's own words>"; T2
 ```
+
+`Side` is `strategic`, `tactical` or `wiring`. `Isolates`, and a
+`Leans on` that names the research document of a thing committed to,
+are a tactical part's alone: on a strategic part either one names
+that thing, and the script refuses it.
 
 - **Its name** is a thing or an act of the product. Take away a word
   like handler, controller, service, manager, repository or utils:
@@ -207,7 +217,9 @@ Under `## Goes back`, a line each, the stage first:
 
 What an earlier stage already recorded and settled (a statement of
 the plan that research checked, a risk the owner accepted) does not
-go back a second time.
+go back a second time. A thing settled before that goes back (an
+answer, a state) still has its line under `## No home`, its why the
+stage it goes back to: no part is made its home meanwhile.
 
 Asked for something the requirements or the slice put out: nothing
 of it is designed. Say that it is out, and whose it is to change.

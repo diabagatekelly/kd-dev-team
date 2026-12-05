@@ -635,6 +635,16 @@ def show(kinds, out, library=None):
     return code
 
 
+def absent(folder):
+    """What to say where the folder given for a slice is not there, or None. Every stage's script says this first, and not that
+    a stage is missing: a path that does not begin at the root is taken from where the shell is, and a shell that has moved into
+    the planning folder finds nothing there (met in a third of the runs of 2026-12-05, each at the cost of a turn)."""
+    if pathlib.Path(folder).is_dir():
+        return None
+    return (f"there is no folder '{folder}' from where this shell is ({pathlib.Path.cwd()}): no stage is missing for that. "
+            "The path is taken from the project's folder: run the command from there, or give the slice's folder by its full path.")
+
+
 def main(arguments, out=sys.stdout):
     if len(arguments) < 2 or arguments[0] not in ("things", "library", "draw", "check", "state"):
         print(__doc__, file=out)
@@ -642,6 +652,9 @@ def main(arguments, out=sys.stdout):
     if arguments[0] == "library":
         return show(arguments[1:], out)
     command, folder = arguments[0], arguments[1]
+    if absent(folder):
+        print(absent(folder), file=out)
+        return 1
     library = arguments[2] if len(arguments) > 2 else LIBRARY
     read, entries, kept = load(folder, library)
     if command == "state":

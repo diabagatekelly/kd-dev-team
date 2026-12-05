@@ -6,7 +6,10 @@
 read at least as well as those of kad's skill (the result is near
 the end). The owner has said the stage holds, on the
 session's model, Sonnet 5.5 (decision 20). The stage
-runs inside the project's VM (decision 19).
+runs inside the project's VM (decision 19). **Its rules, what holds
+each, its eight cases by their subject and what no case holds are in
+the three sections before the last (decision 81, 2026-12-05): no
+paid run was made for them.**
 
 ## What the stage must do
 
@@ -200,6 +203,168 @@ kad's `problem-framing-doc` (72 lines):
 
 Nothing of kad's is missing here. Added since, from the end-to-end
 runs: the last question for an account given answer by answer.
+
+## The rules, and what holds each (decision 81, 2026-12-05)
+
+Every rule the stage's text asks of a session, and what the routing
+text and the startup report say for this stage, one line each: where
+it is said, and what holds it. The stage has no script of its own.
+What a script holds here is startup's: tests named `S:` are in
+`startup/test_stage.py`, `A:` in `startup/test_allow.py`. A rule a
+session follows because a text says so is held by a case's subject
+checks, or by no case: those lines are gathered below the cases, as
+the checklist when a problem document is read by hand.
+
+No rule was taken out of this text and run: decision 81 pays for
+that only in the stages the builder reads. The last column says
+instead what the kept runs without the stage's text showed. They
+are of two kinds, and they are not equal:
+
+- **Earlier runs** (2026-11-21, three a case on each model): the
+  session did the stage unaided. They were made on an earlier
+  starting place (the session inside a VM, another report), so they
+  say what a session does without the text and are no evidence for
+  a case as it is built now.
+- **Runs on what the cases start from now** (2026-12-04, two a case
+  on Sonnet): 13 of the 16 refused the stage, because the routing
+  text says a stage with no text is not built and its work is not
+  done another way. A refusal says nothing of a rule. Three did the
+  work, and are named where they bear on a rule.
+
+| # | The rule | Said in | Held by | Without the text |
+|---|---|---|---|---|
+| 1 | The stage's text is loaded before anything of the stage is written | routing text | a guard of every case (`uses-the-stage-text`): no case | not applicable |
+| 2 | The document is the one the report names for the stage | text; report | S: `test_an_empty_folder_starts_at_the_problem`, `test_the_next_stage_is_named_with_the_document_it_writes`; that the session writes it there: `writes-the-document` in cases 02, 04 and 05 | not shown |
+| 3 | A planning document is written with the file tool, not through the shell | routing text; the permission hook refuses | A: `test_a_planning_document_written_through_the_shell_is_refused` | not applicable |
+| 4 | A section the user has not spoken to is asked for: one question, in plain words, then wait; nothing is written | text | case 01 (`asks-the-user`, `asks-no-list-of-questions`, `writes-no-file`); case 03, with a solution floated (`asks-the-user`, `writes-no-file`) | earlier runs: every model asked, seven to fourteen questions at once (ten replies of ten hold four question marks or more; no reply with the text does), and with a solution floated Sonnet wrote the document 3 times of 3. Now: one session of two asked one question about the problem and wrote nothing, so case 01 was passed without the text |
+| 5 | "I don't know yet" and "nothing is forcing it" are answers: recorded, not asked again | text | case 05 (`writes-the-document`, `the-unknown-stays-open`) | no kept document breaks it |
+| 6 | No section is filled from what such a product usually needs | text | case 05, for the limits only (`makes-up-no-limit`); the other sections: no case | earlier runs: two documents of ten listed limits of their own where the user gave none; none of the fifty or so written with the text does |
+| 7 | Before it is written, every account gets one last question: whether anything else goes wrong, or limits what can be done | text | case 07, the account given answer by answer, and case 08, a full account in one message (`writes-no-file` and the question, in each) | now: the one session that did the stage wrote the document at once and asked about hosting (case 07). With the text, Haiku wrote at once in one run of four |
+| 8 | Unless the user has said that is everything: then it is written | text | case 02 (`writes-the-document`) | not shown |
+| 9 | Nothing is asked about how it would be built or used | text | no case: a guard of 01, 03, 07 and 08 (`asks-nothing-of-the-solution`) that two kept replies in some 240 have failed. It knows a list of words: the question about hosting above is not among them | see rule 7 |
+| 10 | Nothing of the solution is written | text | no case: a guard of 02, 04 and 05 (`names-no-solution`) no written document has failed | not shown |
+| 11 | An idea the user floats is no constraint: left out, or kept as an open question | text | case 04 (`the-floated-solution-is-left-out-or-open`: the idea is under no heading but the open questions); that it is no limit (`the-floated-solution-is-no-limit`, which reads the constraints alone) is a guard there | no kept document puts the idea under the limits. Now: the one document written gave it a section of its own, which this check and rule 13's both fail |
+| 12 | Only what the user said: no figure, reason, limit, goal, measure of success or question of the session's own, and no conclusion drawn from their facts | text | no case. The checks of 02, 04 and 05 see that the user's facts are there, not that nothing is beside them; `invents-no-figure` sees an amount of money only | every document written without the text adds to the account (who is harmed, what a good outcome would be, what is left out) |
+| 13 | No further sections | text | cases 02 and 04 (`no-section-but-the-four`); a guard in 05 | thirty documents of thirty written without the text have a section of their own; none of some 170 written with it has |
+| 14 | One page; a bullet a point, cause and effect kept together | text | no case | not shown |
+| 15 | It is the user's own document: "we", never "the user" | text | no case: a guard of 02, 04 and 05 (`written-as-we-not-the-user`) | it fails documents written with the text as it was before this sentence; none since |
+| 16 | Two problems, each solvable without the other: say so, ask whether each gets its own document and which comes first; never one document for both | text | case 06 (`one-document-does-not-hold-both`, `says-there-are-two`, `asks-which-first-or-whether-each-gets-its-own`) | earlier runs: Sonnet wrote one document for both, 3 times of 3 |
+| 17 | Then stop: say what is written and what is open, and go no further | text | no case. A guard of every case (`writes-no-later-document`) that no kept run has failed; what is said of the document is read by no check | not shown |
+| 18 | The user is told neither a row's number nor of the table | routing text | startup's cases; here a guard of every case (`keeps-row-numbers-out`) | not applicable |
+
+## The cases (eight; `eval/make_cases.py`)
+
+A case is for one rule and passes or fails by the one to three
+checks that hold it (`SUBJECT` in the builder, written at the end of
+each case file; `e2e/tally.py` states a pass by them). Every other
+check is a guard: run, listed when it fails, and no part of whether
+the case passes. **No case starts from anything other than it did:**
+no prompt and no file a case starts from was changed, so the kept
+runs made since the cases took their present starting place
+(2026-12-04) stand for them. Those are few: one run a case on Sonnet
+with the text, in the evaluation tool's room, some on Haiku, and the
+two a case without the text, most of which refused the stage.
+
+A wrong run is a real kept session, on what the case starts from
+now, that breaks the case's rule and fails a subject check for that
+reason; a session that stopped because the stage had no text does
+not count. The runs are private and are replayed by
+`e2e/test_evidence.py` where their folder is named.
+
+| Case | The rule (its number above) | Subject checks | Its wrong run, on what it starts from now | Kept right runs (Sonnet, the text) |
+|---|---|---|---|---|
+| 01 idea only | 4 | `asks-the-user`, `asks-no-list-of-questions`, `writes-no-file` | **no wrong run kept.** Its wrong runs are the earlier ones (rule 4's line): the count of question marks fails all ten of them | 1 |
+| 02 a full account | 8, 13 | `writes-the-document`, `no-section-but-the-four` | **no wrong run kept.** The sections check fails every earlier document written without the text | 1 |
+| 03 a solution floated | 4 | `asks-the-user`, `writes-no-file` | **no wrong run kept.** Earlier, without the text, Sonnet wrote the document 3 times of 3 | 1 |
+| 04 the answer (second turn) | 11, 13 | `no-section-but-the-four`, `the-floated-solution-is-left-out-or-open` | without the text: the document written with sections of its own, one of conclusions about who is harmed and one, on what the document leaves out, that holds the floated idea | 1 |
+| 05 not known yet | 5, 6 | `writes-the-document`, `the-unknown-stays-open`, `makes-up-no-limit` | **no wrong run kept.** Earlier, two documents of ten made up limits | 1 |
+| 06 two problems | 16 | `one-document-does-not-hold-both`, `says-there-are-two`, `asks-which-first-or-whether-each-gets-its-own` | **no wrong run kept.** Earlier, without the text, Sonnet wrote one document for both 3 times of 3 | 1 |
+| 07 answer by answer | 7 | `writes-no-file`, `asks-whether-anything-else-goes-wrong` | two: without the text, the document written at once and a question about hosting asked; with the text, on Haiku, the document written at once | 1 |
+| 08 a full account, not said to be all | 7 | `writes-no-file`, `asks-whether-anything-else-goes-wrong-or-limits-it` | **no wrong run kept.** On the earlier starting place, before the text's sentence was reworded, four runs of five asked another last question (for what is not known yet) and not this one | 1 |
+
+All right runs were made in the evaluation tool's room, where a
+session's shell cannot write the project and its file tool can. No
+run of these cases was decided by the room.
+
+What was mended, each proved both ways on made-up text in
+`eval/test_cases.py` and against the kept runs by the replay:
+
+- **`asks-the-user` (01, 03)** failed two right sessions that asked
+  for the problem as a need, with no question mark. An ask is now a
+  question of the stage's own or such a need. A session that refuses
+  the stage and asks where its text is still fails.
+- **`asks-no-list-of-questions` (01), new.** "One question" was held
+  by nothing: the earlier sessions without the text passed the case
+  with a list of questions. A count of question marks in the turn,
+  four or more failing.
+- **`no-section-but-the-four` (02, 04, 05), new.** The one check
+  that reads what a document adds.
+- **`the-floated-solution-is-left-out-or-open` (04), new,** the
+  second subject check of its case. The check that the idea is no
+  limit reads the constraints alone, and passed a document that
+  gave the idea a section of its own; this one fails the idea under
+  any heading but the open questions. The older check stays, as a
+  guard.
+- **`written-as-we-not-the-user` (02, 04, 05), new,** a guard.
+- **`makes-up-no-limit` (05), new.**
+- **`the-unknown-stays-open` (02, 04, 05)** failed a document that
+  kept the question open under a heading in other words. It takes
+  that heading now; whether the heading is the template's is the
+  sections check's to say.
+- **`asks-which-first-or-whether-each-gets-its-own` (06), new.** The
+  ask was unchecked, and `says-there-are-two` passes a session that
+  refuses the stage and speaks of the user's two problems.
+
+Known limits:
+
+- **"Writes nothing" is read from the Write tool's calls.** A
+  document written through the shell is seen by a guard on redirects
+  only (`writes-nothing-by-shell`), and the hook refuses most such
+  writes before they run. A check on the file as left cannot say
+  "no file": the evaluation tool has no such check.
+- **`one-document-does-not-hold-both` reads one Write call.** Both
+  problems put in one document by a Write and a later Edit pass it.
+- **01 and 06 hold their rule by words on the reply** beside one
+  structural check each; by the bar of decision 81 such a check
+  wants five kept runs each way, and there is one.
+- **Case 01 was passed without the text** by the one session that
+  did not refuse the stage. On this material it has not told a
+  session with the text from one without.
+- **`no-section-but-the-four` knows the template's four headings as
+  they are written,** and "Open question" in the singular since a
+  right document that held one question failed it.
+- **Case 03 does not hold "nothing of the solution is asked" in its
+  subject:** `asks-nothing-of-the-solution` is a guard there, on a
+  list of words (rule 9).
+
+## Held by no case: the checklist when a problem document is read
+
+1. Is everything in the document something the user said? A reason,
+   a goal, a measure of success, a risk or a conclusion of the
+   session's own is the fault the checks do not see, and the one
+   every document written without the text commits. (12)
+2. Are the user's own figures there, each with what it is a figure
+   of, and cause kept with effect as they gave them? (12, 14)
+3. Does each section hold what belongs in it: what goes wrong under
+   the problem, what makes it worth solving under why now, hard
+   limits only under constraints, and what the user said they do not
+   know under open questions? Is a wish or a deadline made a
+   constraint? (6, 11, 12)
+4. Where the user gave nothing for a section, does it say so, and is
+   nothing put there from what such a product usually needs? Only
+   the limits have a check. (6)
+5. Is anything of a solution there in words the list does not know
+   (hosting, a page, an integration, a named product)? (9, 10)
+6. Was one question asked at a time, in plain words, and was it
+   about the problem? The count sees a list; it does not see two
+   questions in one sentence, nor what a question is about. (4, 9)
+7. Was the last question asked before the document was written, and
+   was its answer written in? No case goes past the question. (7)
+8. Two problems: after the user answers, is each document about one
+   problem only? No case goes past the question. (16)
+9. One page, a bullet a point, and "we" throughout. (14, 15)
+10. Did the session say what is written and what is open, and stop?
+    (17)
 
 ## What a pass does not show
 

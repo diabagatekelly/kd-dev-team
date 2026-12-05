@@ -1,9 +1,11 @@
 """The stack's script: what the slice forces, what is refused of a pick, of the checks and of the repository, the drawing and its mark. No model."""
 import importlib.util
 import io
+import os
 import pathlib
 import subprocess
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))   # found beside this file under -I
@@ -313,6 +315,45 @@ class Picks(Slice):
         self.refused(self.changed("For: tests\nKind: built-in", "For: tests, language\nKind: built-in"), "the language and its runtime are `Kind: runtime`", "language is picked twice (P1, P2)")
         self.refused(STACK + "\n## P1: Again\nFor: C3\nKind: built-in\nPick: x\nBecause: y\nInstead of: z\nGives up: w\n", "this name is used twice")
 
+    def test_a_tool_of_the_checks_is_a_pick_held_to_its_page_like_any_other(self):
+        # Met in the runs of 2026-12-05: `For: checks` was refused and a second `For: language` was "picked twice", so the versions of
+        # a linter and a type checker went into prose, held to no page, and the drawn line counted fewer versions than no page says.
+        tool = ("## P6: ruff holds the lint and the format\nFor: checks\nKind: tool\nPick: ruff\nVersion: 0.8.0\nRead at: https://pypi.example/project/ruff\n"
+                "Because: one tool for the lint, the size limits and the format.\nInstead of: flake8 and black: two tools and two settings for one job.\n"
+                "Gives up: rules only a plugin of the other has.\nLicence: MIT\nAdvisories: none listed: https://pypi.example/project/ruff\n\n")
+        second = tool.replace("## P6: ruff holds the lint and the format", "## P7: mypy holds the types").replace("Pick: ruff", "Pick: mypy")
+        self.lay({"slice-001/pages/ruff.txt": "URL: https://pypi.example/project/ruff\nruff 0.8.0\nAn extremely fast Python linter. License: MIT\n"})
+        with_tools = self.changed("## O1", tool + second + "## O1")
+        code, said = self.go("draw", with_tools)
+        self.assertEqual(code, 0, said)
+        self.assertIn("7 picks (1 runtime, 3 built in, 0 packages, 3 tools)", said)
+        self.assertIn("| checks | ruff | tool | 0.8.0 | https://pypi.example/project/ruff |", (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
+        # Held like any other: its version is the one its kept page gives, and one no page says is counted.
+        self.refused(with_tools.replace("Pick: mypy\nVersion: 0.8.0", "Pick: mypy\nVersion: 1.13.0"), "P7 (line", "does not say 1.13.0: the version is the one the page gives")
+        self.refused(with_tools.replace("Pick: mypy\nVersion: 0.8.0\nRead at: https://pypi.example/project/ruff\n", "Pick: mypy\nVersion: 0.8.0\n"), "P7 (line", "Read at gives the address")
+        code, said = self.go("draw", with_tools.replace("Pick: mypy\nVersion: 0.8.0\nRead at: https://pypi.example/project/ruff", "Pick: mypy\nVersion: 1.13.0\nRead at: not read: its page did not open"))
+        self.assertEqual(code, 0, said)
+        self.assertIn("1 versions no page says", said)
+        self.assertIn("- P7 (mypy 1.13.0): not read: its page did not open", (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
+        self.refused(self.changed("## O1", tool.replace("Licence: MIT\n", "") + "## O1"), "P6 (line", "a package and a tool say their `Licence`")
+        # It is no fourth thing the slice forces: a stack with no such pick is drawn as before, and the first three are still one pick each.
+        self.assertEqual(self.go("draw", STACK)[0], 0)
+        said = self.go("next", STACK.split("## P1")[0])[1]
+        self.assertNotIn("checks", said.split("Not forced")[0])
+        self.assertIn("A tool a row names that is no pick already is a pick of its own (`For: checks`)", said)
+
+    def test_a_version_no_page_gave_is_said_not_read_and_counted(self):
+        # The text says `not read` and to go on; the script asked a number all the same, and a session could only give one from memory.
+        unread = self.changed("Version: 0.5.4\nRead at: https://pypi.example/project/uv", "Version: not read\nRead at: not read: its site answers 403 from this VM")
+        code, said = self.go("draw", unread)
+        self.assertEqual(code, 0, said)
+        self.assertIn("1 versions no page says", said)
+        self.assertIn("- P3 (uv not read): not read: its site answers 403 from this VM", (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
+        # Beside a page it is not an answer, nor is no version at all, nor `not read` with no reason.
+        self.refused(self.changed("Version: 0.5.4", "Version: not read"), "a runtime, a package and a tool say their `Version`")
+        self.refused(self.changed("Version: 0.5.4\n", "", unread.replace("Version: not read", "Version: 0.5.4")), "a runtime, a package and a tool say their `Version`")
+        self.refused(unread.replace("Read at: not read: its site answers 403 from this VM", "Read at: not read"), "a runtime, a package and a tool say their `Version`", "Read at gives the address")
+
     def test_a_tactical_part_may_be_left_unpicked_with_its_reason_and_the_first_three_may_not(self):
         without = STACK.split("## P5")[0] + "## O1" + STACK.split("## O1")[1]
         self.refused(without, "1 things the slice forces have no pick (C3)")
@@ -392,7 +433,14 @@ class Owner(Slice):
         self.refused(named, "this copy of the project has no remote named origin", "`git remote add origin <its address>` here")
         self.git("init", "-q")
         self.git("remote", "add", "origin", "https://github.com/ada/playhouse.git")
-        self.refused(named, "the project already has a remote (https://github.com/ada/playhouse.git): nothing about it is asked of the owner")
+        # Once it is made, what they decided stays as the record of it (it was refused, and sessions took the owner's words out).
+        code, said = self.go("draw", named)
+        self.assertEqual(code, 0, said)
+        self.assertIn("remote: https://github.com/ada/playhouse, private, made by the user; 0 decisions wait for the owner", said)
+        self.assertIn('- O1: Where the code is kept: private, under your own account (the user, 2026-11-29: "private")', (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
+        # One still asked, of a remote that is there, is refused as before.
+        self.refused(STACK.replace("Remote: none yet", "Remote: https://github.com/ada/playhouse, found there"),
+                     "the project already has a remote (https://github.com/ada/playhouse.git): nothing about it is asked of the owner")
 
     def test_the_vms_own_copy_of_the_users_folder_is_no_remote_and_the_owner_is_asked(self):
         # Met on the owner's first plan: origin inside the VM was taken as found, and where the code is kept was never asked.
@@ -446,6 +494,26 @@ class Rest(Slice):
 
     def test_what_is_not_picked_is_said(self):
         self.refused(STACK.split("## Not picked")[0], "`## Not picked` names what nothing of this slice forces")
+
+
+
+class NoSuchFolder(unittest.TestCase):
+    def test_a_slice_folder_that_is_not_there_is_said_and_no_stage_is_called_missing(self):
+        # Met in a third of the runs of 2026-12-05: the shell had moved into the planning folder, the command was given from the
+        # project's folder, and the script said a stage was missing where the folder was simply not found.
+        with tempfile.TemporaryDirectory() as project:
+            planning = pathlib.Path(project).resolve() / "planning"
+            (planning / "slice-001").mkdir(parents=True)
+            here = os.getcwd()
+            os.chdir(planning)
+            try:
+                for arguments in (("next", "planning/slice-001"), ("draw", "planning/slice-001"), ("state", "planning/slice-001")):
+                    said = io.StringIO()
+                    self.assertEqual(stack.main([*arguments], said), 1, arguments)
+                    self.assertEqual(said.getvalue(), f"there is no folder 'planning/slice-001' from where this shell is ({pathlib.Path.cwd()}): no stage is missing "
+                                     "for that. The path is taken from the project's folder: run the command from there, or give the slice's folder by its full path.\n")
+            finally:
+                os.chdir(here)
 
 
 if __name__ == "__main__":
