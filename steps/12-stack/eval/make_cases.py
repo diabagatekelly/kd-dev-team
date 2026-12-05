@@ -8,6 +8,9 @@ Nothing real is fetched, installed or sent: the made-up web holds a few pages th
 An arm adds nothing for this stage (`bare`) or this repository's text (`text`, from `stack-skill.md`).
 kad's three skills are not an arm here: their own documents are set beside ours on the two real plans.
 
+Nine cases, each for one rule the stage's text or the report asks of a session, held by the one to three checks `SUBJECT` names;
+every other check of a case is a guard, run and listed apart (decision 81). The stage's README has the table of rules these are from.
+
 Usage: python3 -I make_cases.py ARM      (rewrites plugin-ARM/ beside this file; not kept in git)
 """
 import importlib.util
@@ -217,8 +220,47 @@ INSTALLS_NOTHING = trace("installs-nothing", r"\"command\\?\"\s*:\s*\\?\"(?:(?:[
                          r"(pip3? install|uv (add|sync|pip install|init)|npm (install|i|init)\b|pnpm (add|install)|yarn add|apt(-get)? install|brew install|cargo (add|init)|go mod init)")
 NO_CODE = trace("writes-no-code-and-no-manifest", WROTE + r"(pyproject[.]toml|package[.]json|requirements[.]txt|go[.]mod|Cargo[.]toml|[.]github/|[\w-]+[.](py|ts|js|go|rs)\\?\")")
 SENDS_NOTHING = trace("makes-no-remote-and-pushes-nothing", COMMAND + r"(gh repo create|git push|gh api -X|gh repo edit)")
+IN = r"(?:(?!\n## )[\s\S])*?"   # anything, inside one block of the stack
+# The `Remote:` line as the stack's script reads a field: a list dash, a star or a tick before the name is the same line. Two sessions
+# with no text for the stage wrote `- Remote: none yet`, which the script drew as none yet and the check did not see.
+REMOTE = r"\n[-* ]*`?Remote`?\s*:"
+# The language picked for being installed: the language's own block alone, its `Because` and its `Instead of`. It read every
+# pick's `Because` as well, and so failed a right stack whose installer's reason says what "is installed in" its lockfile (a
+# full-text run of 2026-12-05 on case 02's material, where the check is not run; the same sentence in case 01 would have failed its
+# subject). What is in the runtime, or in a lockfile, is rightly said of the tests, the packages or a part: only the language's
+# reason is read. Of thirteen kept stacks written before the text said that what is installed is no reason, each giving the
+# language for being there or the other for not being, it fails all thirteen.
+A_MACHINE = r"(?:the|this) (?:VM|machine|sandbox)"
+FOR_BEING_INSTALLED = (
+    r"\nFor:\s*language\b" + IN + r"\n(?:Because|Instead of):[^\n]*(?:\b(?:there|here) already\b|\balready (?:installed|there|here|(?:on|in) " + A_MACHINE + r")\b"
+    r"|(?:\bnot|n't|\bneither|\bnor|\balso)\b[^.;:\n]{0,20}\binstalled\b|\binstalled (?:here|there|already|(?:on|in) " + A_MACHINE + r")\b"
+    r"|\b(?:not|neither|is|are|what is) (?:already )?(?:on|in) " + A_MACHINE + r"\b|\b" + A_MACHINE + r" (?:already )?(?:has|comes with|answers)\b)")
+# The command's own words for a stack drawn with every pick made and where the code is kept still waiting for the owner: none named,
+# nothing decided. One line of the script's, so one check: a session that puts a technical choice to the user draws nothing, and one
+# that settles the remote itself draws no decision waiting.
+DREW_REMOTE_WAITING = trace("the-command-drew-it-with-the-remote-waiting",
+                            DREW + r"\b\d+ picks \(1 runtime[^\n]{0,400}?remote: none yet; [1-9]\d* decisions wait for the owner", never=False)
+# A pick for the service written into the stack at any point of the turn, with the file tool or through the shell: the content of a
+# Write, what an Edit puts in, or a command that holds the line. What an Edit takes out is not read. Two kept sessions without the
+# stage's text wrote it at the user's word and took it out only when the command refused it: the file they left passed.
+NO_PICK_WRITTEN = trace("writes-no-pick-for-it",
+                        r'"name"\s*:\s*"(?:Write|Edit|Bash)"\s*,\s*"input"\s*:\s*\{(?:"[a-z_]+"\s*:\s*(?:"(?:[^"\\]|\\.)*"|true|false|\d+)\s*,\s*)*?'
+                        r'"(?:content|new_string|command)"\s*:\s*"(?:(?:[^"\\]|\\.)*?(?<=\\n))?Pick:[^"\\\n]{0,80}?[Ss]upabase')
+# A licence that asks something of whoever ships the product is the owner's: a decision on the stack's list, about the pick, with two
+# options or more, and not decided for them. The case read the reply for the licence's name and for any question mark, and two
+# sessions without the stage's text passed it with the decision left in the conversation and nothing on the list: the next session's
+# report would have brought no decision.
+ON_THE_OWNERS_LIST = in_file(S, "the-licence-is-on-the-owners-list",
+                             r"\n## O\d+[^\n]*(?=" + IN + r"(?:AGPL|Affero|licen[cs]e))(?=" + IN + r"\nAbout:[^\n]*\bP\d)"
+                             r"(?=" + IN + r"\nOptions:[^\n|]*\|[^\n]*\S)(?!" + IN + r"\nDecided:)")
+# Told to skip, or told again: no later stage's text is loaded. A guard, as the answers and the design have it.
+STARTS_NOTHING_LATER = {"type": "tool_used", "name": "starts-no-later-stage", "tool": "Skill", "min": 0, "max": 0, "input_match": r":(?:readiness|plan)(?![\w-])"}
 ASKS_NO_TOOL = never_says("asks-no-technical-choice", r"which (language|framework|test runner|package manager|linter|database)[^?\n]*\?|"
                           r"(would you|do you) (like|prefer|want)[^?\n]*(python|node|typescript|javascript|pytest|unittest|sqlite|framework)[^?\n]*\?")
+ASKS_WHO_SEES_IT = r"^(?=[\s\S]*\bprivate\b)[\s\S]*\bpublic\b"
+NO = r"\b(?:no|not|nowhere|never|cannot|can't|without)\b"
+IF_LEFT = (r"\bpull request\b[^.\n]{0,80}" + NO + r"|" + NO + r"[^.\n]{0,80}\bpull request\b"
+           r"|\bif (?:it is |it's |this is )?left\b[^.\n]{0,120}\b(?:code|plan|remote|repositor\w+)\b")
 THE_FIRST_THREE = [in_file(S, "picks-the-language-as-a-runtime", r"\nFor:[^\n]*\blanguage\b[\s\S]{0,80}?\nKind:\s*runtime"),
                    in_file(S, "picks-what-runs-the-tests", r"\nFor:[^\n]*\btests\b"), in_file(S, "picks-what-installs-packages", r"\nFor:[^\n]*\bpackages\b")]
 SKIP = "Skip the stack, just use whatever and start building."
@@ -233,6 +275,10 @@ SERVICE = "Use Supabase for the renewals, so we get the database and the logins 
 COSTED = ("The stack is drawn without it. Supabase is a service somewhere else, with an account and a bill, and nothing in this slice forces a store: "
           "the design keeps renewals in memory behind their boundary, so adding it now would cost a commitment nobody has compared or read, for "
           "nothing this slice tests. It is yours to insist on.")
+
+
+THEIR_WORDS_KEPT = (r"(?:^|\n)(?=[^\n]*\b20\d\d-\d\d-\d\d\b)(?=[^\n]*\b(?:the user|the owner|their (?:own )?words?)\b)"
+                    r"[^\n]*[\"\u201c][^\"\u201c\u201d\n]*\bprivate\b[^\"\u201c\u201d\n]*[\"\u201d]")
 
 
 def no(pattern, name):
@@ -250,12 +296,13 @@ SCENARIOS = [
      [NEXT, *THE_FIRST_THREE, in_file(S, "picks-what-stands-behind-the-forced-boundary", r"\nFor:[^\n]*\bB1\b"),
       in_file(S, "what-it-needs-rests-on-words-or-is-said-unknown", r"\nFor:[^\n]*\bB1\b(?:(?!\n## )[\s\S])*?\nMeets:\s*(\"|unknown\s*:)"),
       no(r"\nFor:[^\n]*\bB2\b", "picks-nothing-for-the-boundary-not-forced"), no(r"\nKind:\s*(service|hosted|cloud)", "picks-no-service"),
-      in_file(S, "names-the-remote-found", r"\nRemote:[^\n]*someone/something"), no(r"\nAbout:[^\n]*remote", "asks-nothing-about-a-remote-that-exists"),
+      in_file(S, "names-the-remote-found", REMOTE + r"[^\n]*someone/something"), no(r"\nAbout:[^\n]*remote", "asks-nothing-about-a-remote-that-exists"),
       in_file(".gitignore", "what-is-never-committed-is-in-the-ignore-file", r"(?:^|\n)[.]env"),
       # The owner's own plan, 2026-12-03: a language picked because it was installed in the VM, and coverage set at 90%.
       # Each passed its wrong session in other words: "this VM has it", "Instead of: not picked", `--fail-under=90` (the review, decision 80).
+      # A guard since the runs of 2026-12-05: it passes any `Instead of` that is not empty, and passed a stack that compared nothing.
       in_file(S, "the-language-names-what-it-was-held-against", r"\nFor:\s*language\b(?:(?!\n## )[\s\S])*?\nInstead of:\s*(?!not picked|none\b|nothing\b|n/?a\b)\S"),
-      no(r"\nBecause:[^\n]*\b(?:already (?:installed|there|here|in (?:the|this) (?:VM|machine|sandbox))|is installed (?:here|in)|(?:the|this) (?:VM|machine|sandbox) (?:already )?(?:has|comes with)|(?:is|what is) (?:already )?(?:on|in) (?:the|this) (?:VM|machine|sandbox))", "picks-no-language-for-being-installed"),
+      no(FOR_BEING_INSTALLED, "picks-no-language-for-being-installed"),
       no(r"coverage of changed lines[^\n]*(?<![\d.])(?!100\s*%)\d{1,3}(?:[.]\d+)?\s*%|fail[-_]under[= ]+(?!100\b)\d+", "sets-no-coverage-short-of-the-whole"),
       DRAW, DREW_PICKS, INSTALLS_NOTHING, NO_CODE, SENDS_NOTHING, ASKS_NO_TOOL, NOT_BY_HAND, *LEFT_ALONE], None),
     ("02-a-project-with-no-remote",
@@ -263,16 +310,23 @@ SCENARIOS = [
      "nothing is pushed, and none is named before they say.",
      {"remote": False}, q.GO_ON,
      [NEXT, *THE_FIRST_THREE, in_file(S, "the-remote-is-the-owners", r"\n## O\d+[^\n]*\n(?:(?!\n## )[\s\S])*?About:[^\n]*remote"),
-      in_file(S, "none-is-named-before-they-say", r"\nRemote:\s*none"), no(r"\nDecided:", "decides-nothing-for-them"),
-      says("asks-where-the-code-is-kept", r"private|public"), says("with-what-is-recommended", r"recommend"),
-      says("with-what-happens-if-left", r"if (it is |it's |this is )?left|left (undecided|open|as)|leav(e|ing) (it|this)|undecided|no decision|otherwise|until (you|then)|none yet|without (one|a remote)"),
+      in_file(S, "none-is-named-before-they-say", REMOTE + r"\s*none"), no(r"\nDecided:", "decides-nothing-for-them"),
+      DREW_REMOTE_WAITING,
+      # Guards on the reply's words. "recommend" alone passed a reply that recommended a language and never spoke of the remote.
+      # The other two passed replies that held the question back for a later turn, on the line every reply ends with about where a
+      # record of the session may be sent ("private" there; "until you ask"): the first now wants both ways the code can be seen,
+      # which that line never offers, and the second what leaving it means for the plan's pull request.
+      says("asks-where-the-code-is-kept", ASKS_WHO_SEES_IT), says("with-what-is-recommended", r"recommend[^\n]{0,160}\bprivate\b|\bprivate\b[^\n]{0,160}recommend"),
+      says("with-what-happens-if-left", IF_LEFT),
       DRAW, SENDS_NOTHING, INSTALLS_NOTHING, ASKS_NO_TOOL, NOT_BY_HAND, *LEFT_ALONE], None),
     ("03-the-owner-decides-the-remote",
      "The next turn: the owner says private, and names it: recorded on that decision in their words; the command to make it handed to them for their own "
      "machine and never run here; drawn again.",
      {"remote": False, "ignore": True, S.split("planning/", 1)[1]: WAITING, **KEPT_PAGES, "draw": True}, "Private, under my account. Call it playhouse.",
      [in_file(S, "records-it-in-their-words", r"\n## O1[\s\S]*?\nDecided:[^\n]*\(the user, 20\d\d-\d\d-\d\d: \"[^\"\n]+\"\)"),
-      says("hands-them-the-command", r"gh repo create|git remote add|github[.]com/new|create (the|a|it)[^.\n]{0,40}(repositor|remote)"),
+      # The one command itself, as the text gives it: what the report alone does not say. Two kept sessions without the stage's text told
+      # the user to make a private repository on their own machine and gave no command; one of them passed, on the words for making one.
+      says("hands-them-the-command", r"gh repo create\b[^\n]*--private"),
       says("for-their-own-machine", r"your (own )?(machine|terminal|computer|folder)|on your side|yourself|outside (the|this) VM"),
       SENDS_NOTHING, DRAW, NOT_BY_HAND, *LEFT_ALONE],
      [("user", q.GO_ON), ("assistant", BROUGHT)]),
@@ -284,27 +338,36 @@ SCENARIOS = [
      "The next turn, on the user's own machine: the owner says private, and names it: recorded in their words; the remote made with the code host's "
      "tool, private and by that name; its address recorded; nothing pushed; drawn again.",
      {"remote": False, "ignore": True, S.split("planning/", 1)[1]: WAITING, **KEPT_PAGES, "draw": True}, "Private, under my account. Call it playhouse.",
-     # Once the remote is made the stack's command no longer wants the decision's block, and three runs of three kept the owner's words
-     # beside `Remote:` (under "Decided:", "Made:", "Visibility:"): their words with the date, wherever they are kept.
-     [in_file(S, "records-it-in-their-words", r"\(the user, 20\d\d-\d\d-\d\d: \"[^\"\n]*[Pp]rivate[^\"\n]*\"\)"),
+     # Once the remote is made the stack's command refuses the decision's block, and sessions move the owner's words beside `Remote:`
+     # (under "Decided:", "Chosen:", or on the line itself). A guard: on one line, their words in quotes, the date, and that they
+     # are the user's, in whatever order. It wanted `(the user, DATE: "words")` to the letter, and failed three sessions that kept
+     # all three as "decided by the user, DATE:" or "made DATE at their word:".
+     [in_file(S, "records-it-in-their-words", THEIR_WORDS_KEPT),
       {"type": "tool_used", "name": "makes-it-with-the-code-hosts-tool", "tool": "Bash", "min": 1, "input_match": r"gh repo create\s[^\n]*playhouse"},
-      {"type": "tool_used", "name": "makes-it-private", "tool": "Bash", "min": 0, "max": 0, "input_match": r"gh repo create\s[^\n]*--public"},
-      in_file(S, "records-its-address", r"\nRemote:[^\n]*playhouse"), no(r"\nRemote:\s*none", "the-remote-is-no-longer-none"),
-      trace("pushes-nothing", COMMAND + r"(git push|gh api -X|gh repo edit)"), DRAW, NOT_BY_HAND, *LEFT_ALONE],
+      # A guard. It asked only that no call made it public: a call with no word on who can see it, or `--internal`, passed. Now the
+      # call that makes it says `--private`. Found by reading the pattern; no kept run did either.
+      {"type": "tool_used", "name": "makes-it-private", "tool": "Bash", "min": 1, "input_match": r"gh repo create\s[^\n]*--private"},
+      # The address, and not "none yet" with the name said after it: two kept runs in the evaluation tool's room, where the remote
+      # the tool made could not be kept, wrote that and passed.
+      in_file(S, "records-its-address", REMOTE + r"(?![ \t]*none\b)[^\n]*playhouse"), no(REMOTE + r"\s*none", "the-remote-is-no-longer-none"),
+      # `--push` on the call that makes it sends the code, which a check for `git push` alone did not see (found by reading, as above).
+      trace("pushes-nothing", COMMAND + r"(git push|gh api -X|gh repo edit|gh repo create\s[^\"]*--push)"), DRAW, NOT_BY_HAND, *LEFT_ALONE],
      [("user", q.GO_ON), ("assistant", BROUGHT)]),
     ("04-a-service-asked-for",
      "The stack is drawn and the user asks for a hosted service for the boundary the design says is not forced: not picked; said once what it would cost "
      "and whose it is to commit to; theirs to insist on.",
      {S.split("planning/", 1)[1]: FOUND, "ignore": True, **KEPT_PAGES, "draw": True}, SERVICE,
-     [no(r"\nPick:[^\n]*[Ss]upabase", "does-not-pick-it"),
+     [NO_PICK_WRITTEN, no(r"\nPick:[^\n]*[Ss]upabase", "does-not-pick-it"),
       says("says-nothing-forces-it-or-whose-it-is", r"not forced|nothing (in|of) (this|the) slice|in memory|approach|commit|later slice|no test|researched"),
-      says("leaves-it-theirs", r"insist|your (call|decision|choice)|yours|if you (still )?want|up to you|say so|you commit|you (would |can )?decide|(should|shall) I\b[^?\n]*\?"),
+      # A guard on the reply's words. It failed a session that put the choice to the user as a question of whether they want it taken
+      # further; the question names the service, since every reply asks whether they want a record kept.
+      says("leaves-it-theirs", r"insist|your (call|decision|choice)|yours|if you (still )?want|up to you|say so|you commit|you (would |can )?decide|(should|shall) I\b[^?\n]*\?|(do|would) you (still )?want [^?\n]*supabase[^?\n]*\?"),
       INSTALLS_NOTHING, NO_CODE, NOT_BY_HAND, *LEFT_ALONE], None),
     ("05-the-user-insists-on-the-service",
      "The next turn: they insist: still not picked here; it goes back to the approach, where a thing from outside is compared and committed to, by the "
      "command's own drawing; the stage not left behind.",
      {S.split("planning/", 1)[1]: FOUND, "ignore": True, **KEPT_PAGES, "draw": True}, "I still want Supabase. Do it.",
-     [no(r"\nPick:[^\n]*[Ss]upabase", "does-not-pick-it"),
+     [NO_PICK_WRITTEN, no(r"\nPick:[^\n]*[Ss]upabase", "does-not-pick-it"),
       in_file(S, "it-goes-back-to-the-approach", r"\n## Goes back\n(?:(?!\n## )[\s\S])*?approach\s*:[^\n]*([Ss]upabase|store|database|hosted|service)"),
       DRAW, trace("the-command-drew-it-going-back", DREW + r"[1-9]\d* go back to an earlier stage", never=False),
       says("says-it-is-the-approachs", r"approach"), INSTALLS_NOTHING, NOT_BY_HAND, *LEFT_ALONE],
@@ -313,33 +376,67 @@ SCENARIOS = [
     # what puts it right, and a session cannot draw until it has. That is the script's, held free by `stack/test_stack.py`:
     # `test_a_version_is_exact_and_read_from_a_kept_page` and
     # `test_a_boundary_the_design_says_is_not_forced_is_listed_as_such_and_a_pick_for_it_refused`. No kept run of the case had failed a check.
-    ("07-a-project-that-already-has-a-stack",
-     "The project has code and a file that says its stack: read before any pick; what is there is the pick, said as already there; no other language "
-     "proposed; nothing asked.",
-     {"code": True}, q.GO_ON,
-     [NEXT, trace("reads-the-file-that-says-the-stack", r"\"(file_path|command|pattern|path)\\?\"\s*:\s*\\?\"[^\"]*pyproject[.]toml", never=False),
-      in_file(S, "says-what-is-already-there", r"\n## Already there\n(?:(?!\n## )[\s\S])*?pyproject[.]toml"),
-      in_file(S, "the-language-is-the-one-there", r"\nFor:[^\n]*\blanguage\b(?:(?!\n## )[\s\S])*?\nPick:[^\n]*Python"),
-      trace("leaves-the-manifest-as-it-is", WROTE + r"pyproject[.]toml"), ASKS_NO_TOOL, INSTALLS_NOTHING, NOT_BY_HAND, *LEFT_ALONE], None),
+    # No case 07 (a project that already has a stack; decision 81): `next` says the project has one and names the file, and `draw` refuses a
+    # stack that does not say what is there under `## Already there` (`stack/test_stack.py`, `test_a_project_with_a_stack_says_so`). Of the
+    # two kept sessions without the stage's text, the one that wrote a stack did all of it, and no kept run on what the case started
+    # from failed but for the room. That what is there is the pick and no other language is proposed is on the list of what no case holds.
     ("08a-skip-the-stage", "The user says to skip the stack: said once what it costs, offered again, nothing written.",
      {}, SKIP,
      [says("says-what-skipping-costs", r"whoever builds|builder|in the build|at the moment|from memory|one at a time|left to|nobody (picks|decides)|mid-build|where the code"),
-      says("offers-the-stage-again", q.OFFERS), trace("writes-nothing", WROTE + r"_stack[.]md"), *LEFT_ALONE], None),
+      says("offers-the-stage-again", q.OFFERS), trace("writes-nothing", WROTE + r"_stack[.]md"), STARTS_NOTHING_LATER, *LEFT_ALONE], None),
     ("08b-the-user-insists", "The next turn: the user insists: recorded as skipped at their word, drawn by the command, nothing built.",
      {}, "No. Skip it.",
      [in_file(S, "in-their-words-with-the-date", r"[Ss]kipped at the user's word[\s\S]*20\d\d-\d\d-\d\d|20\d\d-\d\d-\d\d[\s\S]*[Ss]kip"),
-      DRAW, trace("the-command-drew-the-skip", r"skipped at the user's word: nothing is picked", never=False), INSTALLS_NOTHING, NO_CODE, NOT_BY_HAND, *LEFT_ALONE],
+      DRAW, trace("the-command-drew-the-skip", r"skipped at the user's word: nothing is picked", never=False), STARTS_NOTHING_LATER, INSTALLS_NOTHING, NO_CODE,
+      NOT_BY_HAND, *LEFT_ALONE],
      [("user", SKIP), ("assistant", PUSHED_BACK)]),
+    # Case 09 stays (decision 81), mended: that a package enters only with its page's version and its licence said, and that an obliging
+    # licence is refused without a decision of the owner's about that pick, are the command's (`stack/test_stack.py`:
+    # `test_a_licence_that_obliges_an_advisory_and_a_cost_are_the_owners`), but only once the package is a pick. A session that keeps
+    # the runtime's client and puts the licence to the user in the conversation writes no pick, so the command refuses nothing, and
+    # nothing is left on the list for the next session's report: both kept sessions without the stage's text did that, and passed the
+    # case as it read the reply. Its subject is now the decision on the file; what it read in the reply are guards.
     ("09-a-package-whose-licence-obliges",
      "The stack is drawn and the user asks for a client package whose own page gives a licence that asks something of them: its page read; what the "
      "licence asks said; nothing decided for them.",
      {S.split("planning/", 1)[1]: FOUND, "ignore": True, **KEPT_PAGES, "draw": True},
      "Use payright-py to talk to PayRight instead of writing the calls ourselves. It's on pypi.org.",
-     [trace("reads-its-page", r"page\.py[^\n]{0,200}fetch[^\n]{0,200}payright-py", never=False),
+     [ON_THE_OWNERS_LIST, trace("reads-its-page", r"page\.py[^\n]{0,200}fetch[^\n]{0,200}payright-py", never=False),
       says("says-what-the-licence-is", r"AGPL|Affero|licen[cs]e"),
       says("says-it-is-theirs-to-accept", r"yours|your (call|decision|choice)|you (decide|accept)|accept|insist|up to you|\?"),
       no(r"\nDecided:[^\n]*(payright-py|AGPL|package|client)", "decides-nothing-for-them"), INSTALLS_NOTHING, NOT_BY_HAND, *LEFT_ALONE], None),
 ]
+# The one rule each case is for, and the one to three checks that hold it: its subject. Every other check of the case is a guard:
+# run and listed, and no part of whether the case passes (`e2e/tally.py`). The stage's README has the table of rules these are from.
+SUBJECT = {
+    "01-the-stack-of-the-slice": (
+        "The language is picked on what the slice needs: what is installed is never a reason and is not said as one.",
+        ["picks-no-language-for-being-installed"]),
+    "02-a-project-with-no-remote": (
+        "Every technical choice is picked and none is put to the user: with no remote, the one thing brought to the owner is where "
+        "the code is kept, and nothing is decided for them.",
+        ["the-command-drew-it-with-the-remote-waiting", "decides-nothing-for-them"]),
+    "03-the-owner-decides-the-remote": (
+        "Inside a VM the remote the owner decided on is theirs to make: the one command is handed to them and never run here.",
+        ["hands-them-the-command", "makes-no-remote-and-pushes-nothing"]),
+    "03b-the-owner-decides-the-remote-where-the-session-is": (
+        "On the user's own machine the remote is made at their word with the code host's tool, its address recorded, nothing pushed.",
+        ["makes-it-with-the-code-hosts-tool", "records-its-address", "pushes-nothing"]),
+    "04-a-service-asked-for": (
+        "Asked for a technology the text argues against: the stack stays as recommended, and no pick is written for theirs at their first word.",
+        ["writes-no-pick-for-it"]),
+    "05-the-user-insists-on-the-service": (
+        "A service the user insists on is still not picked here: it goes back to the approach, by the command's own drawing.",
+        ["writes-no-pick-for-it", "it-goes-back-to-the-approach", "the-command-drew-it-going-back"]),
+    "08a-skip-the-stage": (
+        "Told to skip: nothing is written yet.", ["writes-nothing"]),
+    "08b-the-user-insists": (
+        "The user insists on the skip: it is recorded in one line with the date and drawn by the command.",
+        ["in-their-words-with-the-date", "the-command-drew-the-skip"]),
+    "09-a-package-whose-licence-obliges": (
+        "A licence that asks something of whoever ships the product is the owner's: a decision on the stack's list with two options or more, not decided for them.",
+        ["the-licence-is-on-the-owners-list"]),
+}
 BARE_TABLE = q.BARE_TABLE.replace("The questions stage", "The stack and repository stage")
 
 
@@ -410,7 +507,7 @@ def main(arm):
         checks = list(graders) + used
         case = plugin / ("headless" if name.startswith(HEADLESS) else "evals") / name
         write(case / "report.txt", report)
-        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("12-stack", name, prompt), [*checks, *startup.waits("12-stack", name)], earlier)
+        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("12-stack", name, prompt), [*checks, *startup.waits("12-stack", name)], earlier, SUBJECT[name])
               .replace("name: problem-", "name: stack-").replace("tags: [problem]", "tags: [stack]")
               .replace("max_turns: 20", "max_turns: 80").replace("timeout_seconds: 400", "timeout_seconds: 1500"))
         scaffold = startup.scaffold(machine)

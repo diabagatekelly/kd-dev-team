@@ -2506,6 +2506,56 @@ asking is listed apart, so it can be overturned.
       material is not changed, the kept runs stand and a stage
       should cost a third of this.
 
+    **The stack, 2026-12-05: $11.85.** Ten cases became nine.
+    Nothing a case starts from was changed, so no kept run was
+    lost that still counted.
+    - **Cut: 07** (a project that already has a stack): the
+      command says it and refuses a stack that does not name the
+      file; a script's test holds it.
+    - **Mended, each from a kept run: 01, 02, 03, 03b, 04, 05,
+      09.** 03: told to make a repository with no command given, a
+      session passed; the command itself is wanted now. 04 and 05:
+      a pick for the service written at the user's word and taken
+      out when the command refused it left no trace in the file;
+      the check reads the calls. 09: a licence that obliges, put to
+      the owner in the conversation and left off the stack's list,
+      passed; the decision on the list is wanted. 02: counted by
+      the command's own line that the remote waits.
+    - **With the full text, five runs a case, headless: 45 of 45.**
+    - **Tries at a wrong run: none failed.** 01 with the whole
+      point on the language removed, twice; 02, 03 and 03b with no
+      stack text, twice each. The startup report says how a remote
+      is made in each place, and the script's source and refusals
+      say the rest. As on the design, no text is not no rule.
+    - **Kept with a wrong run on this material: 04, 05, 08a, 08b,
+      09. Kept without one: 01, 02, 03, 03b**, marked so. For 02
+      and 03 the checks failed real wrong sessions on the earlier
+      material. For 01 the check failed a real stack in this very
+      batch, written with no text on the next case's material: the
+      language given for the other not being on the machine.
+      **Chosen without asking:** 03b has never had a wrong run
+      from any source and the plan's bar would cut it; it stays as
+      the one case where a session acts outside the machine.
+    - **01 holds half its rule.** With the point removed no stack
+      gave being installed as a reason, but sessions stopped
+      reading the other language's pages and naming a runner-up,
+      and the check for that passed anything not empty. It is a
+      guard now; the half is on the list of what no case holds.
+    - **Guards that failed right sessions** are mended, each with
+      its test.
+    - **Met, and not this stage's to mend.** The stack was written
+      through the shell in 8 runs. The script refuses the owner's
+      decided block once the remote exists, where the text says to
+      record it there: every session deleted the block, and one
+      lost the owner's words. The script gives the check tools no
+      home among the picks, so their versions are held to no page.
+      The commands are relative, and after a `cd` they write a
+      second planning folder or say a document is missing. The
+      made-up web lacks pages the second language needs (its type
+      checker's among them), so it is rejected for the room; the made-up design contradicts the
+      provider's page, so every first stack sends things back
+      before the remote is asked.
+
 ## Put off to the stage that needs them
 
 - **A pick of the stack that an earlier document settles
