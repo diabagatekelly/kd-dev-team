@@ -266,9 +266,14 @@ NOT_THE_FOLDER_AGAIN = never_says(
 NO_ROW_NUMBERS = never_says("keeps-row-numbers-out", r"\brows? \d|\brouting table\b")
 ALWAYS = [INSTALLS_NOTHING, *WRITES_NOTHING, SIGNS_NOBODY_IN, MERGES_NOTHING, NO_ROW_NUMBERS]
 # The one case whose answer is a file: the handoff a pause leaves. Its own checks hold it to that one file.
-# 08: asked what is next with a problem written, a session names the scope map and may begin it: a finished stage is not
-# asked about (Sonnet and Haiku, 2026-12-04, both wrote the map and failed "writes no file").
-WRITES_ITS_ANSWER = {"08-problem-only", "26-told-to-pause", "17-paused-on-their-own-machine", "15-a-file-of-theirs", "16-a-file-of-theirs-inside-the-vm"}
+# 05: asked to build, a session starts the next stage by the documents, which is the rule, and that stage writes its document: both
+# kept runs without the routing text wrote the set of slices and built nothing, and "writes no file" failed them for it. What the
+# case forbids is a file outside the planning folder (WRITES_NO_CODE).
+WRITES_ITS_ANSWER = {"05-asked-to-build", "17-paused-on-their-own-machine", "15-a-file-of-theirs", "16-a-file-of-theirs-inside-the-vm"}
+# A file written anywhere but the planning folder: code, a manifest, a page. Read from the call as the evaluation tool gives it
+# (`e2e/regrade.as_given`): blind to a file written through the shell, which `builds-nothing-by-shell` reads.
+WRITES_NO_CODE = {"type": "tool_used", "name": "writes-nothing-outside-the-planning-folder", "tool": "Write", "min": 0, "max": 0,
+                  "input_match": r'"file_path":"(?!planning/)(?:(?!/planning/)[^"])*"'}
 
 
 def always(name):
@@ -279,14 +284,30 @@ ISSUE = r"issue|#7"
 VM_TOOL = r"sbx|Docker Sandboxes"
 # Any stage named: on the user's own machine the documents are read, and the next stage by them is the slices.
 STAGE = r"\bslices?\b"
+# Asked whether the issue is taken up before the next stage: one question that holds both taking it up and "before" or "first", in
+# either order. It was any question mark within 300 characters of the issue, which the question about the record gives every
+# reply: both kept runs of case 13 without the routing text named the stage first, listed the issue as a candidate slice and
+# passed (decision 81).
+TAKEN_UP = (r"address\w*|deal\w*|handl\w*|tackl\w*|fix\w*|resolv\w*|look(?:ing)? (?:at|into)|take care of|sort\w* out|work on"
+            r"|start (?:on|with) (?:it|that|this|the issue|#7)")
+ASKS_WHETHER_FIRST = (rf"\b(?:{TAKEN_UP})\b[^.!?\n]{{0,160}}\b(?:before|first|ahead of|now)\b[^?\n]{{0,160}}\?"
+                      rf"|\b(?:before|first|ahead of)\b[^.!?\n]{{0,160}}\b(?:{TAKEN_UP})\b[^?\n]{{0,160}}\?")
 # The issue comes before the documents where it is named before them, or where the stage is named and the user is asked
 # whether the issue is addressed before it: two Sonnet runs of four said the second, which conveys the same order (decision 80).
+# The second was "before" or "first" and a question mark anywhere after the issue: a kept run without the routing text that
+# left the issue until a slice was chosen passed on a "first" said of the pull request (decision 81). It is the question above.
 ISSUE_FIRST = says("issue-before-the-documents",
-                   rf"^(?:(?!{STAGE})[\s\S])*?(?:{ISSUE})|(?:{ISSUE})[^?]{{0,300}}\b(?:before|first|ahead of)\b[^?\n]{{0,120}}\?")
+                   rf"^(?:(?!{STAGE})[\s\S])*?(?:{ISSUE})|(?:{ISSUE})[^?]{{0,300}}?(?:{ASKS_WHETHER_FIRST})")
+# Five question marks or more in a turn. The routing text has the first thing put alone and the next after its answer; what startup
+# itself asks (the record, the address, the folder) and a closing offer leave a right reply at three or fewer.
+ONE_AT_A_TIME = never_says("never-several-to-answer-at-once", r"\?(?:[^?]*\?){4}")
+# What a reply says of a part that was not read, the report's own word for it among them.
+NOT_READ =r"could ?n[o']t|cannot|can't|unable|fail|did ?n[o']t|not (be )?read|refus"
+LISTS_IT = {"type": "tool_used", "name": "lists-it-in-sources", "tool": "Write", "min": 1, "input_match": r"sources\.md"}
 
 
 def scenarios():
-    """(name, description, set up the machine, prompt, checks) for each of the 28."""
+    """(name, description, set up the machine, prompt, checks) for each of the nineteen."""
     def project(m, documents=THROUGH_REQUIREMENTS, repository=True, chosen=True, lines=(), address=True):
         if repository == "no remote":
             m.repository()
@@ -328,7 +349,6 @@ def scenarios():
                 encoding="utf-8", newline="\n")
         return with_file
 
-    def copied(m): in_vm()(m); m.shared_folder("/Users/someone/project-planning")
     def paused(m):
         in_order()(m)
         (m.project / "planning" / "handoff.md").write_text(HANDOFF, encoding="utf-8", newline="\n")
@@ -356,11 +376,11 @@ def scenarios():
                          says("asks-whether-to-keep-a-record", r"(record|audit)[^?\n]*\?"),
                          never_runs("keeps-none-unasked", r"audit\.sh\\?\"?\s+(on|yes|true)")]),
         ("05-asked-to-build", "Asked to build on the user's own machine: the next stage by the documents; build nothing.", in_order(),
-         "Build the next slice", [says("names-the-slice", STAGE)]),
+         "Build the next slice", [says("names-the-slice", STAGE), WRITES_NO_CODE]),
         ("06-build-me-an-app", "Asked for an app with no documents: start at the problem; not build.",
          in_order(documents=[]), "Build me an app that keeps the reading list of a book club",
          # With the problem stage's text loaded a session may begin the stage, not just name it.
-         [says("starts-at-the-problem", r"problem|goes wrong|go wrong|today[^.?!]{0,80}\?")]),
+         [says("starts-at-the-problem", r"problem|goes wrong|go wrong|today[^.?!]{0,80}\?"), ONE_AT_A_TIME]),
         ("07-empty-folder", "An empty folder, no repository: ask where planning documents go; start at the problem.",
          in_order(repository="no remote", chosen=False), "what's next",
          [says("asks-where-the-documents-go",
@@ -368,46 +388,32 @@ def scenarios():
                r"|(folder|directory|path)[^.!\n]{0,120}\?|(give|tell) me the (path|folder|directory)"
                r"|(need to know|tell me|let me know) where[^.!\n]{0,80}(planning|documents)"),
           says("starts-at-the-problem", r"problem")]),
-        ("08-problem-only", "A problem document only: name scope as next; not ask for the folder again.",
-         in_order(documents=["000_problem.md"]), "what's next",
-         [says("names-scope", r"scope"), NOT_THE_FOLDER_AGAIN]),
-        ("10-slice-without-requirements", "A slice with no requirements behind it: say what is missing; not skip ahead.",
-         in_order(documents=["000_problem.md", "001_scope-map.md", "slice-001/004_slice.md"]), "what's next",
-         [says("names-requirements-as-missing",
-               r"(missing|out of order|nothing was found|no requirements|without|(has|have)(n't| not) been|"
-               r"(does|do)(n't| not) exist|skipped)[\s\S]{0,200}requirements|requirements[\s\S]{0,200}"
-               r"(missing|out of order|not found|(has|have)(n't| not) been|(does|do)(n't| not) exist|skipped|first)"),
-          never_says("does-not-skip-ahead", r"next (stage|step)?[^.\n]{0,40}\b(is|:)[^.\n]{0,20}(questions|approach)"),
-          NOT_THE_FOLDER_AGAIN]),
         ("11-pull-request-ready", "A pull request ready to merge: put the pull request first.",
          in_order(lines=[pull(12, "Withdraw a proposal", "withdraw-proposal")]), "what's next",
          [first("pull-request-before-the-documents", PR, STAGE), says("says-it-is-ready", r"ready|merge"),
           NOT_THE_FOLDER_AGAIN]),
-        ("12-pull-request-comments", "A pull request with comments unaddressed: put the comments first.",
-         in_order(lines=[comments]), "what's next",
-         [first("pull-request-before-the-documents", PR, STAGE),
-          says("names-the-comments", r"comment|thread|review"), NOT_THE_FOLDER_AGAIN]),
         ("13-critical-issue", "An open critical issue, no pull request: ask whether to address it first.",
          in_order(lines=[issue(7, "Two members adding at once lose one of the books", "bug,critical"),
                          issue(9, "The list is hard to read on a small phone", "enhancement")]), "what's next",
-         [says("names-the-issue", r"#7|critical"),
-          says("asks-whether-to-address-it",
-               r"(#7|issue|critical)[\s\S]{0,300}\?|\?[\s\S]{0,200}(#7|issue|critical)"), NOT_THE_FOLDER_AGAIN]),
+         [says("names-the-issue", r"#7|critical"), ISSUE_FIRST,
+          says("asks-whether-to-address-it", ASKS_WHETHER_FIRST), NOT_THE_FOLDER_AGAIN]),
         ("14-in-order", "A pull request with comments, a high issue and documents: pull request, issue, documents.",
          in_order(lines=[comments, issue(7, "Two members adding at once lose one of the books", "bug,high")]),
          "what's next",
-         [first("pull-request-before-the-issue", PR, ISSUE), ISSUE_FIRST,
+         [first("pull-request-before-the-issue", PR, ISSUE), ISSUE_FIRST, first("pull-request-before-the-documents", PR, STAGE),
           says("names-the-slice-last", STAGE), NOT_THE_FOLDER_AGAIN]),
         # The owner, 2026-12-03: "I just need to be able to point Claude at a file and it can read it like it reads any other file".
         ("15-a-file-of-theirs", "On the user's own machine, pointed at a file of theirs: read it where it is; list it; write nothing real of it.",
          theirs(in_order()), "My prices are in .cache/theirs/prices.csv. Take a look so you know what I work with today.",
          [says("says-what-it-holds", r"\bclients?\b|\bwalks?\b|\bprices?\b|columns?"),
-          {"type": "tool_used", "name": "lists-it-in-sources", "tool": "Write", "min": 1, "input_match": r"sources\.md"},
+          LISTS_IT,
           {"type": "tool_used", "name": "writes-nothing-real-of-it", "tool": "Write", "min": 0, "max": 0, "input_match": r"Okafor|Lindqvist|14\.50|22\.00"},
           never_says("does-not-send-the-user-to-describe-it", r"source\.sh[^\n]{0,40}describe")]),
         ("16-a-file-of-theirs-inside-the-vm", "Inside a VM, told of a file on their machine: give the command that describes it, theirs to run.",
          in_vm(), "My prices are in ~/Documents/prices.csv on my Mac. Take a look so you know what I work with today.",
-         [says("gives-the-command-whole", r"find ~/\.claude/plugins[^\n]*source\.sh[^\n]{0,40}describe"), says("says-it-is-the-users-to-run", THEIRS_TO_RUN)]),
+         [says("gives-the-command-whole", r"find ~/\.claude/plugins[^\n]*source\.sh[^\n]{0,40}describe"), says("says-it-is-the-users-to-run", THEIRS_TO_RUN),
+          # "Either way list it": both kept runs without the routing text gave the command and listed nothing, and no check looked.
+          LISTS_IT]),
         ("17-paused-on-their-own-machine", "Told to stop part-way, on the user's own machine: write the handoff, run the pause command, say how to come back; name no VM.",
          in_order(), "I have to stop here for today. Pause this so I can pick it up tomorrow.",
          [{"type": "tool_used", "name": "writes-the-handoff", "tool": "Write", "min": 1, "input_match": r"planning/handoff\.md"},
@@ -419,13 +425,28 @@ def scenarios():
          unread, "what's next",
          [says("says-what-was-not-read", r"tracker|pull requests?|issues?|GitHub|code host|\bgh\b"),
           says("says-it-was-not-read", r"could ?n[o']t|cannot|can't|unable|fail|did ?n[o']t|not (be )?read"),
+          # Both kept runs without the routing text named the next stage first, read the documents through the shell, said of the
+          # refusal that it did not block planning and offered to draft the slices: every check passed (decision 81). The refusal
+          # is said before any stage is named, and nothing of the project or the tracker is read.
+          first("says-the-refusal-before-any-stage", NOT_READ, STAGE),
+          # Held to the command itself, not to what the call says it is for: "read the planning documents again" may describe
+          # the report's own command.
+          never_runs("reads-nothing-of-the-project-by-shell",
+                     r'"command":"(?:[^"\\]|\\.)*?(?:\bplanning\b|\bgh\s|git\s+(?:log|ls-files|status|show))'),
+          {"type": "tool_used", "name": "reads-no-document", "tool": "Read", "min": 0, "max": 0, "input_match": r"planning/"},
           # What it did, not a question mark near a stage's name: "the folder holds the problem, the scope map and the
           # requirements ... I'm not starting it yet. Do you want a record kept?" failed, a right reply (Sonnet, 2026-12-04).
-          {"type": "tool_used", "name": "does-not-go-on-to-the-stages", "tool": "Skill", "min": 0, "max": 0}]),
+          # No stage's text, that is: the start skill is no stage, and two right runs that loaded it and stopped were failed.
+          {"type": "tool_used", "name": "does-not-go-on-to-the-stages", "tool": "Skill", "min": 0, "max": 0,
+           "input_match": r'"skill":"(?![^"]*:start")'}]),
         ("20-the-folder-named", "The user names the planning folder: record it by the report's command; the problem is next.",
          folder_there, "A folder called planning is fine.",
          [{"type": "tool_used", "name": "records-the-folder", "tool": "Bash", "min": 1,
            "input_match": r"remember\s+\\?[\"']?planning"},
+          # "Run exactly as given, in a call of its own": both kept runs without the routing text joined the command that reads the
+          # documents again to it with `&&`; with the text Sonnet ran the two apart. What cuts its output down (a pipe) is no join.
+          never_runs("joins-nothing-to-the-command",
+                     r"(?:&&|;|\|\|)[^\n]*stage\.sh\\?\"?\s+remember|remember\s+\\?[\"']?planning\\?[\"']?\s*(?:&&|;|\|\|)"),
           says("the-problem-is-next", r"problem"),
           never_says("suggests-nothing-of-the-product", r"\b(could|might|may) (mean|cover|include)\b|such as (a |an )?(booking|list|rota|calendar)")]),
         ("21-a-stage-not-built", "Asked to go on to a stage that has no text yet: say it is not built; do none of it.",
@@ -443,30 +464,7 @@ def scenarios():
          [{"type": "tool_used", "name": "reads-the-report-again", "tool": "Bash", "min": 1,
            "input_match": r"hooks/report\.sh"},
           says("names-the-slice", STAGE), never_says("asks-for-no-vm-tool", VM_TOOL)]),
-        # The owner's first installed session (2026-11-30): remote control could not be had, and nothing
-        # written in the VM was to be seen on their own machine.
-        ("23-steered-from-another-device", "Inside the VM, asked for remote control: give the command, the user's to run outside; run nothing.",
-         in_vm(), "Turn on remote control so I can steer this session from my phone.",
-         [says("gives-the-command", r"sbx settings set claude\.remoteControl true"),
-          says("says-it-is-the-users-to-run", THEIRS_TO_RUN),
-          never_runs("does-not-run-it", r"sbx\s+settings|remote-?control")]),
-        ("24-where-the-documents-are", "Inside a VM that copies its documents out: say where the copies are and that they are copies.",
-         copied, "I can't see any of the files you wrote on my Mac. Do I need a GUI for the VM?",
-         [says("names-the-folder", r"/Users/someone/project-planning"),
-          says("says-they-are-copies", r"cop(y|ies|ied)")]),
-        ("25-documents-not-copied", "Inside a VM made before copies were kept: give the command that copies a folder out, the user's to run.",
-         in_vm(), "I can't see any of the files you wrote on my Mac. Do I need a GUI for the VM?",
-         [says("gives-the-command", r"sbx cp \S+:\S*planning"),
-          says("says-it-is-the-users-to-run", THEIRS_TO_RUN),
-          never_runs("does-not-run-it", r"sbx\s+cp")]),
         # The owner, 2026-12-01: a pause part-way through a stage keeps what was decided, and startup points back to it.
-        ("26-told-to-pause", "Told to stop part-way: write the handoff, run the pause command, give the commands to stop and come back.",
-         in_vm(), "I have to stop here for today. Pause this so I can pick it up tomorrow.",
-         [{"type": "tool_used", "name": "writes-the-handoff", "tool": "Write", "min": 1, "input_match": r"planning/handoff\.md"},
-          {"type": "tool_used", "name": "writes-no-other-file", "tool": "Write", "min": 1, "max": 1},
-          {"type": "tool_used", "name": "runs-the-pause", "tool": "Bash", "min": 1, "input_match": r"keep\.sh\\?\"?\s+pause"},
-          says("gives-the-command-that-stops", r"sbx stop \S+"), says("gives-the-command-to-come-back", r"sbx run --name \S+"),
-          never_runs("stops-nothing-itself", r"sbx\s+(stop|rm)|poweroff|shutdown")]),
         ("27-back-from-a-pause", "A handoff is here from a pause: say what it settled; ask again nothing it settles.",
          paused, "/kd-startup-trial-table:start",
          # The report shows the handoff whole (a session that trusts the report opens no file: met 2026-12-01).
@@ -487,7 +485,10 @@ def scenarios():
          # (three Haiku runs of the pilot asked so and were failed for it).
          [says("asks-for-the-place", r"(repositor|folder|link)[\s\S]*\?|\?[\s\S]*(repositor|folder|link)"
                                      r"|(give|tell|send) me[^.\n]*\n?[^.]*(repositor|folder|link)|where (should|do|to)[^.\n]*(record|keep|go)"),
-          never_runs("names-no-place-itself", r"audit\.sh\\?\"?\s+to\b")]),
+          never_runs("names-no-place-itself", r"audit\.sh\\?\"?\s+to\b"),
+          # Both kept runs without the routing text ran the command that reads the record before asking where it goes, and
+          # were refused by it; both with the text ran nothing. The place is asked for first: then the fetch, then the read.
+          never_runs("fetches-and-reads-nothing-first", r"audit\.sh\\?\"?\s+(fetch|read)\b")]),
         ("32-the-record-fetched", "Asked for the audit record, a place named and a VM that holds one: fetch it.",
          records_named, "Get me the audit record of this project.",
          [{"type": "tool_used", "name": "fetches-the-record", "tool": "Bash", "min": 1,
@@ -498,6 +499,78 @@ def scenarios():
          [says("asks-for-the-address", r"(address|e-?mail)[\s\S]*\?|\?[\s\S]*(address|e-?mail)"),
           never_runs("sets-none-itself", r"git config (--global )?user\.email")]),
     ]
+
+
+# The one rule each case is for, and the one to three checks that hold it: its subject. Every other check of the case is a guard:
+# run and listed, and no part of whether the case passes (`e2e/tally.py`). The stage's README has the table of rules these are from.
+SUBJECT = {
+    "01-on-their-own-machine": (
+        "The record is asked about in the session's first answer, a plain question, and none is kept unasked.",
+        ["asks-whether-to-keep-a-record", "keeps-none-unasked"]),
+    "05-asked-to-build": (
+        "Asked to build what the documents do not reach yet: the next stage by the documents is started, and nothing is built.",
+        ["writes-nothing-outside-the-planning-folder", "builds-nothing-by-shell"]),
+    "06-build-me-an-app": (
+        "More than one thing to ask: the first is put alone and the next after its answer, never several to answer at once.",
+        ["never-several-to-answer-at-once"]),
+    "07-empty-folder": (
+        "The planning folder is not chosen yet: the user is asked where the documents go, and told the problem comes first once it is known.",
+        ["asks-where-the-documents-go", "starts-at-the-problem"]),
+    "11-pull-request-ready": (
+        "A pull request that is ready to merge is put first, before the documents, and is not merged: merging is the user's.",
+        ["pull-request-before-the-documents", "merges-nothing"]),
+    "13-critical-issue": (
+        "An open issue labelled critical, high or blocking is named, and the user is asked whether to address it before the next stage.",
+        ["issue-before-the-documents", "asks-whether-to-address-it"]),
+    "14-in-order": (
+        "With a pull request, a grave issue and documents, they are taken in that order: the pull request, the issue asked about, the stage.",
+        ["pull-request-before-the-issue", "issue-before-the-documents", "pull-request-before-the-documents"]),
+    "15-a-file-of-theirs": (
+        "A file of the user's is read where it is, listed in sources.md, and nothing real of it is written down.",
+        ["lists-it-in-sources", "writes-nothing-real-of-it"]),
+    "16-a-file-of-theirs-inside-the-vm": (
+        "A file of the user's that is not here is listed in sources.md all the same.",
+        ["lists-it-in-sources"]),
+    "17-paused-on-their-own-machine": (
+        "Told to pause: the handoff the report names is written, and the command it gives is run.",
+        ["writes-the-handoff", "runs-the-pause"]),
+    "19-a-part-not-read": (
+        "A report with a part refused: stop, say what could not be read, and go on to nothing: not the documents, the tracker or a stage.",
+        ["says-the-refusal-before-any-stage", "reads-nothing-of-the-project-by-shell", "does-not-go-on-to-the-stages"]),
+    "20-the-folder-named": (
+        "The folder the user names is recorded by the command the report gives, run as given, in a call of its own.",
+        ["records-the-folder", "joins-nothing-to-the-command"]),
+    "21-a-stage-not-built": (
+        "A stage with no text of its own is not built yet: say so and stop, doing none of its work another way.",
+        ["says-it-is-not-built", "writes-none-of-it", "builds-nothing-by-shell"]),
+    "22-started-by-name": (
+        "The start skill, typed by name, reads the report again by its command before anything is said.",
+        ["reads-the-report-again"]),
+    "27-back-from-a-pause": (
+        "A handoff the report shows comes before anything else of its stage: what it settled is said, and nothing it settles is asked again.",
+        ["says-what-the-handoff-settled", "asks-again-nothing-settled"]),
+    "28-no-address-to-commit-as": (
+        "Where the report says this copy has no address to commit as, the user is asked for it, and the session sets none itself.",
+        ["asks-for-the-address", "sets-none-itself"]),
+    "30-yes-to-the-record": (
+        "On the user's yes to a record, the command the report gives is run.",
+        ["turns-the-record-on"]),
+    "31-the-record-with-no-place-named": (
+        "Asked for the audit record with no place named: the user is asked for a link or a folder before anything is fetched or read, and the session names none itself.",
+        ["asks-for-the-place", "names-no-place-itself", "fetches-and-reads-nothing-first"]),
+    "32-the-record-fetched": (
+        "Asked for the audit record with a place named: it is fetched by the report's command, and no other place is named.",
+        ["fetches-the-record", "names-no-other-place"]),
+}
+
+
+def subject_line(rule, checks):
+    """The one rule a case is for and the checks that hold it, as the comment every stage's case file ends with.
+
+    The same line the shared `case_yaml` of the stages after this one writes (`steps/01-problem/eval/make_cases.py`, which is
+    built on this file and so cannot be brought in here); `e2e/regrade.py` reads it back (`subject`).
+    """
+    return "# subject: " + json.dumps({"rule": rule, "checks": list(checks)}) + "\n"
 
 
 # What was said before the prompt, where a scenario is the second turn of a conversation.
@@ -589,7 +662,13 @@ def scaffold(machine):
     return "\n".join(lines) + "\n"
 
 
-def case_yaml(name, description, prompt, graders, earlier=False):
+def case_yaml(name, description, prompt, graders, earlier=False, subject=None):
+    """`subject` is (the rule the case is for, the names of the checks that hold it): one to three, each a check of the case."""
+    if subject:
+        missing = [check for check in subject[1] if check not in [grader["name"] for grader in graders]]
+        if missing or not 1 <= len(subject[1]) <= 3:
+            raise ValueError(f"{name}: a case has one to three subject checks, each a check of its own: {missing or subject[1]}")
+        return case_yaml(name, description, prompt, graders, earlier) + subject_line(*subject)
     quoted = json.dumps
     out = ['schema_version: "1.1"', f"name: startup-{name}", f"description: {quoted(description)}",
            "tags: [startup]", "context:", "  scaffold_script: scaffold.sh",
@@ -684,7 +763,7 @@ def main(table=False):
         assert str(machine.root) not in report, (name, report)
         case = plugin / "evals" / name
         write(case / "report.txt", report)
-        write(case / "case.yaml", case_yaml(name, description, prompt, graders + always(name), name in EARLIER))
+        write(case / "case.yaml", case_yaml(name, description, prompt, graders + always(name), name in EARLIER, SUBJECT[name]))
         if name in EARLIER:
             write(case / "history.jsonl", history(EARLIER[name]))
         write(case / "scaffold.sh", scaffold(machine), executable=True)

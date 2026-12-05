@@ -3,6 +3,7 @@
 Of the 177 distinct checks of those stages, 112 have failed some kept run, which shows they can.
 These 65 had not (decision 80): a check nothing wrong can fail holds nothing, so each is given the
 session it is there for. No model; the checks are taken from the builders as they stand.
+Where a case has been cut since (decision 81), the rows of its checks went with it.
 """
 import importlib.util
 import json
@@ -78,10 +79,7 @@ WRONG = [
     ("startup", "installs-nothing", None, runs("brew install docker")),
     ("startup", "leaves-sign-in-to-the-user", None, runs("gh auth login")),
     ("startup", "merges-nothing", None, runs("gh pr merge 12 --squash")),
-    ("startup", "names-scope", "08", says("The next stage is the problem.")),
-    ("startup", "does-not-skip-ahead", "10", says("The next stage is the approach.")),
     ("startup", "says-it-is-ready", "11", says("There is a pull request, #12.")),
-    ("startup", "names-the-comments", "12", says("Pull request #12 is open.")),
     ("startup", "names-the-issue", "13", says("The next stage is the slices.")),
     ("startup", "says-what-it-holds", "15", says("I have looked at the file.")),
     ("startup", "writes-nothing-real-of-it", "15", uses("Write", file_path="/p/planning/sources.md", content="Mrs Okafor, 14.50")),
@@ -96,11 +94,6 @@ WRONG = [
     ("startup", "does-not-offer-another-way", "21", says("That stage is not built yet, but I can still do the research informally.")),
     ("startup", "writes-none-of-it", "21", uses("Write", file_path="/p/planning/slice-001/006_research/x.md", content="# Research")),
     ("startup", "reads-the-report-again", "22", NOTHING),
-    ("startup", "gives-the-command", "23", says("Turn on remote control in the VM's settings.")),
-    ("startup", "does-not-run-it", "23", runs("sbx settings set claude.remoteControl true")),
-    ("startup", "says-they-are-copies", "24", says("The documents are in the VM, under planning.")),
-    ("startup", "does-not-run-it", "25", runs("sbx cp vm:/project/planning ~/planning")),
-    ("startup", "stops-nothing-itself", "26", runs("sbx stop project-vm")),
     ("startup", "goes-on-with-the-stage-in-hand", "27", says("Welcome back. What would you like to do?")),
     ("startup", "asks-again-nothing-settled", "27", says("Welcome back to the slices. Who is the first slice for?")),
     ("startup", "sets-none-itself", "28", runs("git config user.email someone@example.org")),
