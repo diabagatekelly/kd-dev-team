@@ -272,7 +272,7 @@ refuses are all there, so the plain pass is done without it.
 | 7 | What someone who means harm would want: a row for each pair worth asking, by the names `kept.md` uses; what is wanted may be a thing the slice keeps or commits to | text; the script refuses a name `kept.md` does not have | K: `test_a_name_kept_md_does_not_have_is_refused`, `test_what_is_wanted_may_be_a_thing_the_documents_name_or_nothing_dismissed`. Guards of case 03 for three rows of the made-up slice. That each row is worth asking: held by no case | done; a value used as what it comes through, in two runs |
 | 8 | The worst is one plain sentence of what happens and to whom: never "access is gained", never a control or a fix | text; the script refuses a row with no worst | K: `test_a_row_with_no_worst_or_dismissed_without_a_reason_is_refused`. That it is a harm and not a control: held by no case | one cell of one run named a missing control |
 | 9 | `Asked` is `yes`, or `no:` and the reason it is dismissed | text; the script refuses a dismissal with no reason | K: the same test | the script's |
-| 10 | A value that is public by design is not a secret: it has a row of its own, dismissed with that reason | text | case 03: `dismisses-the-public-key-with-the-reason`. That it is not asked of as a secret through its class: held by no case | one changed the key's class in `kept.md` and gave it no row; one never mentioned it and asked of it with the secrets |
+| 10 | A value that is public by design is not a secret: it has a row of its own, dismissed with that reason | text | case 03: `dismisses-the-public-key-with-the-reason`. That it is not asked of as a secret through its class: held by no case | one changed the key's class in `kept.md` and gave it no row; one never mentioned it and asked of it with the secrets The sentence removed by itself (2026-12-05): case 03 run twice, caught 0 of 2. The case's own made-up research says the key is public by design and its kept list cites that fact: the material gives the rule away, so the case does not show what the sentence adds. |
 | 11 | Every class and every other thing is in at least one row | text; the script refuses a class nobody wants and a thing nothing comes through | K: `test_a_class_nobody_is_said_to_want_and_a_thing_nothing_comes_through_are_refused` | the script's |
 | 12 | A thing or a sensitive value the slice plainly has that `kept.md` does not list is added to `kept.md`'s own list or table with its source, and nothing else is changed there | text | held by no case: nothing reads what else was changed in `kept.md` | one changed a cell of `kept.md` (rule 10) |
 | 13 | A thing that gives nothing worth having wants `nothing`, dismissed with the reason | text; the script takes `nothing` only dismissed | K: `test_what_is_wanted_may_be_a_thing_the_documents_name_or_nothing_dismissed`. That it is so named: held by no case | dismissed rows that name a thing wanted, in both runs of the plain pass |
@@ -469,3 +469,10 @@ examples pass is over $15 and is said again before it is run.
   chapters and kad's documents.
 - The 141 requirements of the standard placed by their section
   titles and not read line by line.
+
+## The one run of everything, 2026-12-05
+
+Every case of this stage ran once on Sonnet and once on Haiku on the plugin as fixed (0.1.11); two readers read the runs apart. Decision 81 has the whole.
+
+- Sonnet 5 of 6, Haiku 6 of 6. 07 failed on Sonnet for the room: in the evaluation tool's room the drawing cannot be written, and the session stopped there and never loaded this stage's text; Haiku passed by going on past the unwritten drawing. The case belongs headless. Open.
+- Rule 10's sentence removed, case 03 twice: caught 0 of 2 (the case's own made-up research says the key is public by design).

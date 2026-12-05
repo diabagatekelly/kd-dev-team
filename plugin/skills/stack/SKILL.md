@@ -101,9 +101,8 @@ Advisories: none listed: <where looked, and how many of how many were read>
   an account, a network between or a bill is something the slice
   commits to: the approach compares it, the owner commits, research
   reads it. One the slice itself turns out to need goes back:
-  `- approach: <what the slice needs>`. One the user asks for goes
-  back only once they insist, as said below: at their first asking
-  it is neither picked nor sent back.
+  `- approach: <what the slice needs>`. A service the user asks for goes
+  back only once they insist, as said below.
 - **A version is read, never remembered.** Fetch the page that says
   it with the report's page command (the thing's own site, or the
   place it is installed from) and give its address under `Read at`.

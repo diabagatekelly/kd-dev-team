@@ -990,3 +990,10 @@ stands.)
 - Still covered by unit tests only: a real delivery's `Completes:`
   line (the merges are made up). Not run: Opus with the text; a
   finding sent back by a later stage, which waits for those stages.
+
+## The one run of everything, 2026-12-05
+
+Every case of this stage ran once on Sonnet and once on Haiku on the plugin as fixed (0.1.11); two readers read the runs apart. Decision 81 has the whole.
+
+- Sonnet 11 of 12, Haiku 11 of 12. Case 01 failed on Sonnet with the full text: entering the week was a slice by itself. That is a wrong session by the case's rule, and the case's first wrong run with nothing removed; the case fails some of the time on the text as it is.
+- In case 09c a session placed an issue the earlier set had already placed, and gave the new sentence on a fault in merged work as its reason (a guard failed, rightly). The sentence is the owner's to turn.

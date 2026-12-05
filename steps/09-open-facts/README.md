@@ -800,3 +800,11 @@ It is over $15 and is said again before it is run.
 - Whether the decisions the owner takes are the ones a build needed:
   the build.
 - What the open facts cost a design: stage 10.
+
+## The one run of everything, 2026-12-05
+
+Every case of this stage ran once on Sonnet and once on Haiku on the plugin as fixed (0.1.11); two readers read the runs apart. Decision 81 has the whole.
+
+- Sonnet 14 of 15, Haiku 11 of 15.
+- **08b cannot be passed as built.** Once the next stage is the design, the startup report prints no page command, and the open-facts text names none; of six sessions on these words none has used it (Sonnet looked nothing up; Haiku used `curl`). It is a gap of the plugin as much as of the case. Open: the report is part of what many cases start from.
+- 10 now has a run on its mended block, and passes on Sonnet.

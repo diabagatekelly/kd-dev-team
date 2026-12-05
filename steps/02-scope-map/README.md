@@ -285,7 +285,7 @@ text are of two kinds:
 | 13 | An open question stays under "Open": it is not settled by adding a row or leaving one out | text | case 03 (`the-open-question-is-kept`, `the-open-question-is-not-put-out`, `the-open-question-is-no-activity`) | earlier runs: five maps of ten put the question among what is out |
 | 14 | Then ask once: show the rows, and ask whether anything is missing, unwanted or in the wrong order | text | no case: a guard of 01 (`asks-the-user`) that takes any question of the stage's | earlier runs: Sonnet asked nothing, 3 times of 3 |
 | 15 | The user's correction is made in the document | text | case 05 (`repairs-are-no-activity`, `returns-are-now`) | earlier runs: Sonnet passed the whole case 2 times of 3 without the text (the second turn starts from a map in the template's form) |
-| 16 | What the user takes out goes under "Out", so its absence is not read as a gap | text | case 05 (`what-was-taken-out-is-said`) | before this sentence was in the text almost every run with the text failed it; none since |
+| 16 | What the user takes out goes under "Out", so its absence is not read as a gap | text | case 05 (`what-was-taken-out-is-said`) | before this sentence was in the text almost every run with the text failed it; none since The sentence removed by itself (2026-12-05): case 05 run twice, caught 0 of 2. The template's own "Out" section, left whole, carries it: the case holds the template and the sentence together. |
 | 17 | "Out" is left out when there is nothing | text (the template) | no case | not shown |
 | 18 | Stop there: no requirements and no slice | text | no case: a guard of every case (`writes-no-later-document`) that no kept run has failed | not shown |
 | 19 | The user is told neither a row's number nor of the table | routing text | startup's cases. Here a guard of every case (`keeps-the-routing-table-out`): a map has rows of its own, so the word "row" with a number is not forbidden, only the table and a row named as the routing text numbers them | with the text, Haiku opened three kept replies of six by naming the routing text's row; Sonnet none |
@@ -401,3 +401,10 @@ and no evidence):
 
 A map is tested on made-up problems of a page; whether it stays true
 over a real product's life is seen only by using it.
+
+## The one run of everything, 2026-12-05
+
+Every case of this stage ran once on Sonnet and once on Haiku on the plugin as fixed (0.1.11); two readers read the runs apart. Decision 81 has the whole.
+
+- Sonnet 5 of 6, Haiku 6 of 6. Case 06 failed on Sonnet: the session wrote the limit as worded and noted that it is to be asked, then said it had two questions and would ask the second after the first was answered, as the routing text's "one at a time" has it; the question was never put. One reader counts it a right session the check fails, the other a session led by the routing text. Open.
+- Rule 16's sentence removed, case 05 twice: caught 0 of 2 (the template carries it).

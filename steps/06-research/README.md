@@ -377,7 +377,7 @@ of a long page by its lines.
 | 15 | Each thing the approach left "Not settled by this read" is answered: a fact or a line under "Open" | text | held by no case | nothing kept |
 | 16 | A fact is one sentence with its quote and its page; a quote is the page's words exactly and unbroken, 25 words at most, nothing joined from two places | text; the check command | P: `test_a_quote_that_is_not_on_its_page_is_named_with_its_line`, `test_a_fact_with_no_quote_and_page_is_named`, `test_a_quote_of_more_than_25_words_is_named`. A fact whose quote does not say it, and two quotes joined by a word: held by no case | facts with no quote, and quotes joined, in several runs |
 | 17 | What the documentation does not say that a criterion relies on is under "Open", each with the one step against the real thing that would settle it | text | guards of case 01 (`open-when-no-reply-arrives`, `open-has-a-test`, which failed both runs without the text): held by no case | both listed what the pages do not say with no test, or one test for six points |
-| 18 | Where two pages disagree, both are given as facts and said to disagree | text | case 02: `gives-both-limits`, `says-the-pages-disagree` | one of two would not write either limit as a fact, and recommended which to plan for |
+| 18 | Where two pages disagree, both are given as facts and said to disagree | text | case 02: `gives-both-limits`, `says-the-pages-disagree` | one of two would not write either limit as a fact, and recommended which to plan for The sentence removed by itself (2026-12-05): case 02 run twice, caught 0 of 2. Each limit was still written as its own fact with its quote and the two said to differ: reading every page and quoting each fact carries it without the sentence. |
 | 19 | Every statement the planning documents make about the thing gets a line: AGREES, CONTRADICTS or NOT COVERED, with both wordings | text | case 01: `not-covered-the-fee`. The two beliefs the pages contradict: guards (they ask for the word, and one run without the text held both beliefs in words of its own) | neither held the fee against the pages; one held one belief of two, the other both |
 | 20 | `states.md`: a table for each lasting thing the criteria touch, and for each thing a criterion creates and keeps whether or not the list names it, which is said in the reply | text; the report names the file | S: `test_the_states_not_written_keep_research_as_the_next_stage`, `test_nothing_committed_to_still_has_the_states_to_write`. The table's columns: guards (`a-table-of-states`). A thing not on the list said in the reply: held by no case | tables of three or four columns of their own |
 | 21 | Its whole life is walked, a row a state, not only what the slice uses; a state's name is short, lower case, hyphenated | text | guards of case 04 (five states by name); held by no case | five states each, in their own columns |
@@ -739,3 +739,11 @@ must be: a change stales the examples' kept documents.
 - No test against a real dependency is run here: the OPEN points
   name them, and running them is stage 9.
 - Opus with the text, unless Sonnet does not hold.
+
+## The one run of everything, 2026-12-05
+
+Every case of this stage ran once on Sonnet and once on Haiku on the plugin as fixed (0.1.11); two readers read the runs apart. Decision 81 has the whole.
+
+- Sonnet 12 of 13, Haiku 11 of 13. 06a failed on Sonnet though its three subject behaviours were done: no document was written, and the check on the file fails where the file is absent. Open.
+- 06a and 06b now have runs on what they start from. The startup report names no page command once research is written: Sonnet passed 06b only by finding the command in the plugin's folder, and Haiku used `curl`. Open, with the open facts' 08b.
+- Rule 18's sentence removed, case 02 twice: caught 0 of 2.

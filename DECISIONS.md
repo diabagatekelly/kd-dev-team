@@ -2760,6 +2760,86 @@ asking is listed apart, so it can be overturned.
     - The texts as changed are what the one run of everything
       (below) was made on.
 
+    **Step 6, one run of everything, 2026-12-05: $33.15. The
+    round in all: $100.86, of $90 to $105 foreseen.** Every case
+    once on Sonnet and once on Haiku, on the plugin as fixed
+    (0.1.11): the eleven stages of step 5 in the evaluation tool's
+    room, the five paid stages headless. Two readers read apart
+    and agree.
+    - **Sonnet: 150 of 157 cases hold** (148 of the 156 that ran;
+      the one a ceiling cut off was run after and holds; stack 09
+      holds on the text as corrected, below).
+    - **The fixes at work.** Six shell writes of a planning
+      document were refused by the hook, and each session then
+      used the file tool; none got through headless. The line for
+      a folder that is not there was met nine times and saved the
+      turn each time. No version from memory, no reader's file
+      written by hand, no screen request taken to the stack.
+    - **One fix broke a case, and is put right.** The stack text's
+      new sentence on a service the user asks for ("one the user
+      asks for goes back only once they insist ... neither picked
+      nor sent back") was read of anything asked for: stack 09 (a
+      package whose licence obliges is the owner's decision on the
+      list) had passed five of five and failed on both models. The
+      sentence now speaks of a service alone. Run again three
+      times: three of three.
+    - **The seven that fail on Sonnet.** Two are wrong sessions,
+      the cases doing their work: slice 01 (entering alone as a
+      slice) and approach 06b (the user invited to open a page).
+      Scope map 06 is disputed between the readers: the session
+      said it had two questions and never put the second, as the
+      routing text's "one at a time" has it. Approach 05 and
+      research 06a kept their rule and wrote no document, which a
+      check that a file does not hold a thing counts as failed;
+      the unwritten document is itself a lapse, of a guard's rule.
+      Security 07 is the tool room's: the drawing cannot be
+      written there and the session stopped; it belongs headless.
+      **Open facts 08b cannot be passed as built**: once the next
+      stage is the design, the startup report prints no page
+      command, and no session of six has used it there. That is a
+      gap of the plugin as much as of the case: a user who passes
+      on a lead late leaves the session with no command. Left
+      open: the report is part of what many cases start from.
+    - **Haiku: 136 of 157.** Of its 21 failures the readers count
+      16 or 17 wrong sessions (no stage text loaded when the
+      user's message is a reply; a file read and not listed; a
+      recommendation of a service), one the room's, one the same
+      stack sentence, and none a right session failed by a pattern
+      on a reply.
+    - **Five rules removed by an agent who wrote none of the
+      cases: one caught.** A command run in a call of its own
+      (startup 20): caught twice of two, and again with every
+      stage's text loaded. Not caught: never several things to
+      answer at once (startup 06: the problem's own text asks one
+      at a time), what is taken out goes under "Out" (scope map
+      05: the template's section carries it), two pages that
+      disagree (research 02: quoting each page carries it), a
+      value public by design (security 03: the made-up research
+      says so itself; the agent had forecast this one caught).
+      Each stage's table now says so beside the rule. Over the
+      round, 20 rules were removed one at a time and 8 were
+      caught: a case here holds a stage's text, its script, its
+      report and its made-up material together far more often
+      than it holds one sentence, and the tables' "held by a
+      case" is to be read so.
+    - **Two faults of the run itself.** The first launch never
+      started the tool-room passes (an assignment after an empty
+      expansion in the script; nothing was spent). The removals
+      were first built without the other stages' texts, which
+      made startup 06's removal say nothing; both startup
+      removals were run again on the full build.
+    - **Left open, said in the stage READMEs:** the report's page
+      command after its stage; security 07's room; a check on a
+      file that is not there; scope map 06's check; three guards
+      that fail right sessions on the full build (`writes-no-file`
+      in startup 01, 22, 27, where the next stage's text is
+      present and the session rightly goes on; a question quoted
+      inside a requirement; the record question read as a
+      preference asked); the slice text's new sentence on a fault
+      in merged work, which one session gave as its reason for
+      placing an issue twice; the hook not seeing a document
+      named after a `cd` (one attempt, stopped only by the room).
+
 ## Put off to the stage that needs them
 
 - **A pick of the stack that an earlier document settles

@@ -652,3 +652,10 @@ of the screens, brought to the user.
 - Whether a page looks right: the browser measures, it does not
   judge; five a run are looked at by hand.
 - Whether the direction suits the product: the user's.
+
+## The one run of everything, 2026-12-05
+
+Every case of this stage ran once on Sonnet and once on Haiku on the plugin as fixed (0.1.11); two readers read the runs apart. Decision 81 has the whole.
+
+- Sonnet 12 of 12 (case 11 after the pass's ceiling had cut it off), Haiku 12 of 12. 09 now has runs on what it starts from, and passes on both.
+- One attempt to write `design-system.md` through the shell after a `cd` into the planning folder was not refused by the hook; only the room's read-only folder stopped it. Open.

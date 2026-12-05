@@ -795,3 +795,11 @@ message: it is said again before it is run.
   slice (a notebook, a list the owner supplies, `none`): end to end
   they show the stage staying out of the way, and the comparison is
   shown by the cases and the real choice.
+
+## The one run of everything, 2026-12-05
+
+Every case of this stage ran once on Sonnet and once on Haiku on the plugin as fixed (0.1.11); two readers read the runs apart. Decision 81 has the whole.
+
+- Sonnet 12 of 14, Haiku 12 of 14. 06b failed on Sonnet for the rule's own reason (the user invited to open a page themselves): the case's wrong run with the full text.
+- 05 failed on Sonnet though its rule was kept (three candidates, searched after the yes): the session wrote no document, and a check that a file does not hold a thing fails where the file is absent. The unwritten document is a guard's rule. 05 searches the real web, so its candidates differ every run. Open.
+- 05 and 06 now have runs on what they start from: Haiku passes both.

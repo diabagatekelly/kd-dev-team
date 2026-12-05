@@ -958,3 +958,10 @@ them.
   installed here.
 - Whether the pick suits the owner: they see it once, and may
   overturn it.
+
+## The one run of everything, 2026-12-05
+
+Every case of this stage ran once on Sonnet and once on Haiku on the plugin as fixed (0.1.11); two readers read the runs apart. Decision 81 has the whole.
+
+- Sonnet 6 of 6 on the text as corrected, Haiku 5 of 6. Case 09 failed on both models on 0.1.11's first wording of the sentence on a service the user asks for, which was read of anything asked for; it had passed five of five before. The sentence now speaks of a service alone, and 09 run again three times holds three of three.
+- Case 01 on Sonnet wrote `Version: not read` for three tools whose pages did not open and picked them `For: checks`: the two fixes of 0.1.11 at work.
