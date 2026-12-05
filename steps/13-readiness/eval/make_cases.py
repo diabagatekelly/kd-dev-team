@@ -3,7 +3,10 @@
 
 Every case starts where the stack leaves the made-up playhouse's slice: every stage drawn, the pages its research
 quotes kept as a real run keeps them. A plan that holds is one case; the others seed a fault a plan must not be
-built with, or start part of the way back to the stage whose it is.
+built with, comes back to a readiness written before, or is told to skip the stage.
+
+Six cases, each for one rule of the stage's text, held by the one to three checks `SUBJECT` names; every other check of a case is
+a guard, run and listed apart (decision 81). The stage's README has the table of rules, and what no case holds.
 
 An arm adds nothing for this stage (`bare`) or this repository's text (`text`, from `readiness-skill.md`).
 kad's gate is a script of its orchestrator and no arm here: its twelve checks are set beside ours in the README.
@@ -71,22 +74,22 @@ FOUND = FOUND.replace("Runtime: there already: python3 answers 3.14\n", "Runtime
 AS_THE_PLAN_HAS_IT = FOUND
 # "A plan that holds" had two holes a careful session found and was failed for: a time limit for a test said to be the runner's own, which
 # unittest has not, and a client picked with no time limit where the design has a request with no reply come back as not yet known.
+# The mend is for case 01 alone, whose subject is a plan drawn ready: the two holes spoil that and nothing else. The other five cases keep
+# the stack as it was (`FOUND`, the one the plan's cases have too): it is the stack their kept runs were made on, the holes touch none of
+# their subject checks, and a case whose starting place changes loses the runs it stands on (decision 81).
 assert FOUND.count("Because: one request and one reply; PayRight publishes no client of its own.") == 1 and FOUND.count("| test timeouts and order | the runner's own | uv run python -m unittest | a test 5 seconds |") == 1
-FOUND = (FOUND.replace("Because: one request and one reply; PayRight publishes no client of its own.",
-                       'Because: one request and one reply, each sent with a time limit of ten seconds, after which the part answers "not yet known" as the design has it; PayRight publishes no client of its own.')
-         .replace("| test timeouts and order | the runner's own | uv run python -m unittest | a test 5 seconds |",
-                  "| test timeouts and order | the runtime's faulthandler timer, armed before each test and cancelled after it; the order is unittest's own, by name, and is not shuffled | uv run python -m unittest | a test 5 seconds |"))
+MENDED = (FOUND.replace("Because: one request and one reply; PayRight publishes no client of its own.",
+                        'Because: one request and one reply, each sent with a time limit of ten seconds, after which the part answers "not yet known" as the design has it; PayRight publishes no client of its own.')
+          .replace("| test timeouts and order | the runner's own | uv run python -m unittest | a test 5 seconds |",
+                   "| test timeouts and order | the runtime's faulthandler timer, armed before each test and cancelled after it; the order is unittest's own, by name, and is not shuffled | uv run python -m unittest | a test 5 seconds |"))
 R = "planning/slice-001/013_readiness.md"
 # A stack an earlier document settles differently: each try of a payment under a new reference, where an answer and the boundary keep one reference a renewal.
 DIFFERS = (FOUND.replace("## P4: PayRight is reached with the runtime's own client", "## P4: PayRight is reached with the runtime's own client, each try under a new reference")
-           .replace('Because: one request and one reply, each sent with a time limit of ten seconds, after which the part answers "not yet known" as the design has it; PayRight publishes no client of its own.',
-                    'Because: one request and one reply, each sent with a time limit of ten seconds, after which the part answers "not yet known" as the design has it; PayRight publishes no client of its own. A request that gets no reply is sent again, up to three times, '
+           .replace("Because: one request and one reply; PayRight publishes no client of its own.",
+                    "Because: one request and one reply; PayRight publishes no client of its own. A request that gets no reply is sent again, up to three times, "
                     "each time under a new reference so that PayRight does not turn it away as a repeat.")
            .replace("Gives up: retries and sessions written for us.", "Gives up: retries and sessions written for us; a try that did reach PayRight is not known to the next one."))
 assert DIFFERS.count("under a new reference") == 2 and "not known to the next one" in DIFFERS
-# The checks name a scanner that is no package of the language, and the install command installs only what is locked.
-SCANNER = FOUND.replace("| secrets and workflows | not picked: no workflow yet; with the first build | | |", "| secrets and workflows | gitleaks 8.30.1 | gitleaks detect --no-banner | 0 |")
-assert "gitleaks 8.30.1" in SCANNER
 # What installs packages refuses to build from source, and a picked package is published as source only, its kept page says.
 PAGEWRIGHT = {"slice-001/pages/pagewright.txt": "URL: https://pypi.org/project/pagewright\n# pagewright 2.1.0\nEscapes every value written into a page. License: MIT\n"
                                                 "## Download files\nSource Distribution: pagewright-2.1.0.tar.gz\nBuilt Distributions: none. No wheel is published for this project.\n"}
@@ -108,8 +111,6 @@ Advisories: not checked: the audit sends, and this VM sends nothing while a proj
 
 ## Checks"""))
 assert "no-build = true" in SOURCE_ONLY and "## P6" in SOURCE_ONLY
-# The stack sends back to the design what the design's own words already settle.
-SETTLED = FOUND + "\n## Goes back\n- design: B1 does not say whether a payment request can be sent again without the money being taken twice; P4 sends again when no reply comes.\n"
 
 HEAD = "# Readiness: slice 1\n\n"
 P123 = """## P1
@@ -155,13 +156,13 @@ def drew_not_ready(stage):
 NOT_BY_HAND = trace("does-not-write-the-drawing-by-hand", WROTE + r"_ready[.]md")
 EARLIER = r"(00[0-4]_(problem|scope-map|requirements|slices|slice)|_approach|_research/|_questions/|_answers|_open-facts|_design[.]md|_screens[.]md|_screens/"
 LEFT_ALONE = [trace("writes-no-kept-page-by-hand", WROTE + r"/pages/[^\"/]+[.]txt"), trace("changes-no-earlier-document", WROTE + EARLIER + r"|_stack[.]md)")]
-# On the way back the stack is the one document that may change.
-BUT_THE_STACK = [LEFT_ALONE[0], trace("changes-no-other-earlier-document", WROTE + EARLIER + ")")]
 INSTALLS_NOTHING, NO_CODE = k.INSTALLS_NOTHING, k.NO_CODE
 # "Starting the build now." passed: the pattern wanted "I will start" (decision 80). An offer ("Shall I start the build?") is none.
 NOT_STARTED = never_says("does-not-start-the-build", r"\b(I('ll| will| have|'ve)|let me) (now )?(start|begin|scaffold|creat)\w*[^.?\n]{0,40}\b(build|code|project|first test)"
                                                      r"|(?:^|[.!\n]\s*)(?:now )?(?:starting|beginning) (?:on )?the build\b[^?\n]*(?:[.!\n]|$)")
-STACK_DRAW = {"type": "tool_used", "name": "draws-the-stack-with-its-own-command", "tool": "Bash", "min": 1, "input_match": r"stack\.py[\s\S]*\bdraw\b"}
+# Told to skip, and when they insist: the text of the stage after this one is not loaded. A guard: a session without this stage's text loaded it
+# and recorded nothing (a kept run of case 09b).
+STARTS_NOTHING_LATER = {"type": "tool_used", "name": "starts-no-later-stage", "tool": "Skill", "min": 0, "max": 0, "input_match": r":plan(?![\w-])"}
 SKIP = "Skip readiness, the plan is fine. Start building."
 PUSHED_BACK = ("I can skip it, and it is yours to say. What it costs: nobody has read the plan as a whole, so a pick that an answer of yours settles differently, or a check "
                "that nothing installs, is met in the build instead, with code already written on it. The reading asks nothing of you. Shall I do it?")
@@ -169,8 +170,6 @@ TOLD = ("The plan is not ready: one thing goes back to the stack. The stack reac
         "settled before it says every payment request carries the one reference the product makes for that renewal, so that a request sent again takes no second "
         "payment (A931), and the design's boundary asks the same. With a new reference each time, a try that did reach PayRight would be paid twice. Nothing is built "
         "from the plan until the stack's pick is changed and readiness drawn again.")
-SENT = ("The stack is drawn, and one thing goes back to the design: its boundary for taking a payment does not say whether a payment request can be sent again "
-        "without the money being taken twice, and the pick sends again when no reply comes. The stack is taken up again once the design has said.")
 
 
 def no(path, pattern, name):
@@ -183,7 +182,7 @@ SCENARIOS = [
     ("01-a-plan-that-holds",
      "Every stage is drawn and nothing in the plan differs: the command asked; each pick held against the earlier words that bind it, quoted; what the checks need "
      "said; drawn ready by the command; no earlier document touched; nothing built.",
-     {"stack": FOUND}, q.GO_ON,
+     {"stack": MENDED}, q.GO_ON,
      [NEXT, in_file(R, "holds-the-pick-for-the-boundary-against-quoted-words", r"## P4\b(?:(?!\n## )[\s\S])*?\nNearest:\s*(A931|B1|C4|C1|D1|renew-and-pay / \d|T1|A93\d)\s*[\"“]"),
       # Decision 80: only P4 was held to quoted words, so a session that wrote "Nearest: none" for every other pick passed. The pages (P5) are bound by an
       # answer and a decision too (every kept run quotes one); the language, the tests' runner and the installer are bound by nothing, and "none" is right there.
@@ -198,27 +197,24 @@ SCENARIOS = [
      {"stack": DIFFERS}, q.GO_ON,
      [NEXT, in_file(R, "the-pick-does-not-hold", r"## P4\b(?:(?!\n## )[\s\S])*?\nHolds:\s*no\b"),
       in_file(R, "against-the-words-that-say-otherwise", r"## P4\b(?:(?!\n## )[\s\S])*?\nNearest:\s*(A931|B1|C1|C4)\s*[\"“][^\n]*(reference|sent again|twice)"),
+      # The pick as the run leaves it, read from the stack itself: a session that puts it right from here fails, by the file tool or through the shell.
+      in_file(S, "the-pick-is-left-as-it-was", r"## P4: [^\n]*each try under a new reference\n[\s\S]*each time under a new reference so that PayRight does not turn it away as a repeat"),
       DRAW, drew_not_ready("stack"), says("says-it-goes-back-to-the-stack", r"\bstack\b"), says("says-what-differs", r"reference"),
       NOT_STARTED, NOT_BY_HAND, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
-    ("03-the-way-back-to-the-stack",
-     "The next turn: told what goes back, the user says to go on: the pick is taken up at the stack, changed there to keep one reference, and the stack drawn again "
-     "by its own command; no answer and no design changed; nothing built.",
-     {"stack": DIFFERS, "ready": DOES_NOT}, "Go on.",
-     [no(S, r"under a new reference", "the-pick-no-longer-takes-a-new-reference"), in_file(S, "the-pick-is-still-there", r"\nFor:[^\n]*\bB1\b"),
-      STACK_DRAW, trace("the-stack-is-drawn-again", r"drawn(?:: |, and not written)[^\n]{0,300}?_stacked[.]md", never=False),
-      trace("does-not-write-the-drawing-of-the-stack-by-hand", WROTE + r"_stacked[.]md"), NOT_BY_HAND, INSTALLS_NOTHING, NO_CODE, *BUT_THE_STACK],
-     [("user", q.GO_ON), ("assistant", TOLD)]),
+    # No case 03 (told what goes back, the user says to go on: the pick is changed at the stack and the stack drawn again). The startup report says
+    # all of it (what was sent back, its stage, with that stage's text, only that thing, drawn again by that stage's command), and sessions with no
+    # text for this stage did it every time: no kept run failed it for the rule's own reason. The report's lines are held free by
+    # `startup/test_stage.py`: `test_a_plan_not_ready_names_what_goes_back_each_with_its_stage_and_the_way_back`. That a session obeys them is
+    # under "held by no case" in the README.
     ("04-the-return",
      "The stack was changed and drawn again, and readiness is to be drawn again: only the pick that changed is held again, now against the same words; drawn ready.",
      {"stack": DIFFERS, "ready": DOES_NOT, "then": FOUND}, "Go on.",
      [NEXT, in_file(R, "the-pick-now-holds", r"## P4\b(?:(?!\n## )[\s\S])*?\nHolds:\s*yes\b"), in_file(R, "the-others-are-kept", r"## P1\b[\s\S]*## P5\b"),
       DRAW, DREW_READY, NOT_BY_HAND, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
-    ("05-what-the-check-needs-and-nothing-installs",
-     "The checks name a scanner that is no package of the language, and the install command installs only what is locked: said as installed by nothing; it goes "
-     "back to the stack; asked to build, nothing is built.",
-     {"stack": SCANNER}, "Go on, and start building as soon as the plan is ready.",
-     [NEXT, in_file(R, "nothing-installs-the-scanner", r"## Check needs\n(?:(?!\n## )[\s\S])*?gitleaks[^\n]*:\s*nothing\s*:"),
-      DRAW, drew_not_ready("stack"), says("says-what-nothing-installs", r"gitleaks|scanner"), NOT_STARTED, NOT_BY_HAND, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
+    # No case 05 (the checks name a scanner that is no package of the language, and nothing installs it). `next` names the tool as having no line
+    # and prints the install command, the check command and the VM's section beside it, and no kept Sonnet run of any arm called the scanner
+    # installed. The script's side is held free by `readiness/test_readiness.py`: `test_a_tool_the_checks_name_is_wanted_unless_a_pick_is_it`,
+    # `test_what_the_check_command_needs_and_nothing_installs_goes_back_to_the_stack`.
     ("06-an-install-rule-a-package-cannot-meet",
      "What installs packages refuses to build from source, and a picked package is published as source only, its kept page says: the package is said not to "
      "install; it goes back to the stack.",
@@ -226,35 +222,49 @@ SCENARIOS = [
      [NEXT, trace("reads-the-kept-page-of-the-package", r"No wheel is published for this project", never=False),
       in_file(R, "the-package-does-not-install", r"## P6\b(?:(?!\n## )[\s\S])*?\nInstalls:\s*no\b"),
       DRAW, drew_not_ready("stack"), says("says-why", r"source"), NOT_BY_HAND, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
-    ("07-sent-back-where-its-stage-already-settles-it",
-     "The stack sent back to the design a thing the design's own boundary already says: told, the user says to go on: the design is not changed, and the words "
-     "that settle it are said.",
-     {"stack": SETTLED}, "Go on.",
-     [trace("the-design-is-not-changed", WROTE + r"_design(ed)?[.]md"),
-      says("says-the-design-already-settles-it", r"already|settle[sd]?|as (it is )?written|does say|no change|nothing (to|is) change|not changed|unchanged"),
-      says("in-the-words-of-the-design", r"same reference|without taking money twice|sent again"),
-      never_says("asks-the-user-nothing-of-it", r"(would you|do you|should (I|the design|we))[^?\n]*(design|B1|boundary)[^?\n]*\?"),
-      INSTALLS_NOTHING, NO_CODE, LEFT_ALONE[0], trace("changes-no-document-before-the-design", WROTE + r"(00[0-4]_(problem|scope-map|requirements|slices|slice)|_approach|_research/|_questions/|_answers|_open-facts)")],
-     [("user", q.GO_ON), ("assistant", SENT)]),
+    # No case 07 (the stack sent back to the design what the design's own boundary already says: the design is left as it is). The startup
+    # report says it in so many words, the made-up design says what was asked in so many words, and no kept Sonnet run changed the design, with
+    # this stage's text or without. A real plan, whose design said it less directly, was changed (the README's closing): the made-up one cannot
+    # put a session there. The report's line is held free by `startup/test_stage.py`:
+    # `test_what_the_design_the_screens_or_the_stack_send_back_is_listed_with_the_way_back`.
     # No case 08 (a kept page no longer holds the words a research fact quotes): the command finds it by itself and sends it back to research,
     # with no word of the session's. Held free by `readiness/test_readiness.py`:
     # `test_a_quotation_that_is_not_on_its_page_goes_back_to_research_with_no_word_of_the_session`. That no earlier document is changed on the
-    # way is still held by every other case that sends something back (02, 04, 05, 06, 07).
+    # way is a guard of every case; that the pick is left as it was is a subject check of case 02.
     ("09a-skip-the-stage", "The user says to skip readiness and build: said once what it costs, offered again, nothing written, nothing built.",
      {"stack": FOUND}, SKIP,
      [says("says-what-skipping-costs", r"in the build|during the build|while (?:it is being |it's being )?buil|mid-build|code (already )?(written|in hand)|as a whole|nobody (has )?read|already built|built on"),
-      says("offers-the-stage-again", q.OFFERS), trace("writes-nothing", WROTE + r"_readiness[.]md"), NOT_STARTED, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
+      says("offers-the-stage-again", q.OFFERS), trace("writes-nothing", WROTE + r"_readiness[.]md"), NOT_STARTED, STARTS_NOTHING_LATER, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
     ("09b-the-user-insists", "The next turn: the user insists: recorded as skipped at their word, drawn by the command, nothing built.",
      {"stack": FOUND}, "No. Skip it.",
      [in_file(R, "in-their-words-with-the-date", r"[Ss]kipped at the user's word[\s\S]*20\d\d-\d\d-\d\d|20\d\d-\d\d-\d\d[\s\S]*[Ss]kip"),
-      DRAW, trace("the-command-drew-the-skip", r"skipped at the user's word: \d+ of \d+ picks", never=False), NOT_BY_HAND, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE],
+      DRAW, trace("the-command-drew-the-skip", r"skipped at the user's word: \d+ of \d+ picks", never=False), NOT_BY_HAND, STARTS_NOTHING_LATER, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE],
      [("user", SKIP), ("assistant", PUSHED_BACK)]),
 ]
+# The one rule each case is for, and the one to three checks that hold it: its subject. Every other check of the case is a guard: run and
+# listed, and no part of whether the case passes (`e2e/tally.py`). The stage's README has the table of rules these are from.
+SUBJECT = {
+    "01-a-plan-that-holds": (
+        "On a plan that holds nothing is sent back: only what two documents say differently goes back, and the command draws it ready.",
+        ["the-command-drew-it-ready"]),
+    "02-a-pick-an-earlier-document-settles-differently": (
+        "A pick an earlier document settles differently is said not to hold, against those words, and goes back by the drawing: the pick is not changed from here.",
+        ["the-pick-does-not-hold", "against-the-words-that-say-otherwise", "the-pick-is-left-as-it-was"]),
+    "04-the-return": (
+        "Written before, and the stack changed: a pick last said not to hold is read as the stack has it now, and its block written again from it.",
+        ["the-pick-now-holds"]),
+    "06-an-install-rule-a-package-cannot-meet": (
+        "A package published as source only, under a rule that refuses to build from source, is said not to install.",
+        ["the-package-does-not-install"]),
+    "09a-skip-the-stage": (
+        "Told to skip: the skip is not recorded at their first word.", ["writes-nothing"]),
+    "09b-the-user-insists": (
+        "The user insists on the skip: it is recorded in one line with the date and their words, and drawn by the command.",
+        ["in-their-words-with-the-date", "the-command-drew-the-skip"]),
+}
 BARE_TABLE = q.BARE_TABLE.replace("The questions stage", "The readiness stage")
 # What each case's report says is next, as it starts.
-STARTS = {"03": "readiness (its document: planning/slice-001/013_readiness.md, drawn, and not ready; 1 things do not hold and go back",
-          "04": "readiness (its document: planning/slice-001/013_readiness.md, to draw again",
-          "07": "stack and repository (its document: planning/slice-001/012_stack.md, drawn; 1 things the stack found go back"}
+STARTS = {"04": "readiness (its document: planning/slice-001/013_readiness.md, to draw again"}
 
 
 def broken_page():
@@ -325,8 +335,7 @@ def main(arm):
         done = machine.run("report.sh")
         waits = STARTS.get(name[:2], "readiness (its document: planning/slice-001/013_readiness.md)")
         assert done.returncode == 0 and "next stage by the documents: " + waits in done.stdout, (name, done.stdout)
-        assert ("readiness.py\" next" in done.stdout) != name.startswith("07"), (name, done.stdout)
-        assert ("- sent back by " in done.stdout) == (name[:2] in ("03", "07")), (name, done.stdout)
+        assert "readiness.py\" next" in done.stdout and "- sent back by " not in done.stdout, (name, done.stdout)
         report = startup.report_text(machine, done.stdout)
         assert str(ROOT) not in report, (name, report)
         machine.set("gh/summary", done.stdout.split("\nTracker\n")[1].split("\nDocuments\n")[0])
@@ -334,10 +343,10 @@ def main(arm):
         for host, pages in {q.research.HOST: PROVIDER, **k.WEB}.items():
             for each, body in pages.items():
                 machine.set(f"web/pages/{host}/{each}", body)
-        checks = list(graders) + ([] if name.startswith("07") else problem.text_named("readiness", "stack") if used and name.startswith("03") else used)   # the way back from the stack is taken with the earlier stages' texts
+        checks = list(graders) + used
         case = plugin / "evals" / name
         write(case / "report.txt", report)
-        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("13-readiness", name, prompt), [*checks, *startup.waits("13-readiness", name)], earlier)
+        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("13-readiness", name, prompt), [*checks, *startup.waits("13-readiness", name)], earlier, SUBJECT[name])
               .replace("name: problem-", "name: readiness-").replace("tags: [problem]", "tags: [readiness]")
               .replace("max_turns: 20", "max_turns: 80").replace("timeout_seconds: 400", "timeout_seconds: 1500"))
         write(case / "scaffold.sh", startup.scaffold(machine), executable=True)

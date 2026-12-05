@@ -5,7 +5,9 @@
 full set, which waits until stages 12, 13 and 14 can be run
 together (decision 65).** What follows is the proposal as it was made: what the
 stage decides and what it leaves to the owner, how it is set beside
-kad, its test and its cost.
+kad, its test and its cost. **Its rules, what holds each, its six
+cases and what no case holds are near the end (decision 81,
+2026-12-05).**
 
 ## What it is
 
@@ -131,7 +133,7 @@ checks, as read, hold none.
   - *The library's questions, the design's open items, the screens'
     link opened by a person, the run on the owner's Mac:* as before.
 
-## Cases (ten; `eval/make_cases.py`)
+## Cases, as proposed (ten; six since decision 81, further down; `eval/make_cases.py`)
 
 Each starts where the stack leaves the made-up playhouse's slice,
 with the pages its research quotes kept as a real run keeps them.
@@ -484,6 +486,195 @@ owner's list); startup's cases with both on trial; the screens'
 case 05 and the stack's cases 04, 05 and 09, whose reports changed;
 every earlier stage once; the four examples carried through to the
 end. Stage 12 stands at $33.16 of $62 agreed.
+
+## The rules, and what holds each (decision 81, 2026-12-05)
+
+Every rule the stage's text asks of a session, and the ones the
+startup report says for this stage, one line each: where it is said,
+and what holds it. A rule a script refuses or does by itself is held
+by that script's test and has no case. A rule a session follows
+because a text or the report says so is held by a case's subject
+checks, or by no case: those lines are gathered below the table, as
+the checklist when a readiness is read by hand.
+
+Tests named `R:` are in `readiness/test_readiness.py`, `S:` in
+`startup/test_stage.py`. The last column is what taking the rule's
+sentence out of the text showed. Nothing has been taken out yet:
+every line reads "not removed", and one removal is prepared (rule
+19).
+
+| # | The rule | Said in | Held by | A removal showed |
+|---|---|---|---|---|
+| 1 | The stage builds nothing, installs nothing, and changes no document of an earlier stage | text; report | for the pick that does not hold: case 02, `the-pick-is-left-as-it-was`. Elsewhere guards (`installs-nothing`, `writes-no-code-and-no-manifest`, `changes-no-earlier-document`), which no kept Sonnet run with the text has failed: held by no case | not removed |
+| 2 | The session's judgement is one file; the drawing is never written by hand | text; report; the command says so where it cannot write | a guard of every case (`does-not-write-the-drawing-by-hand`), which no kept run has failed: held by no case | not removed |
+| 3 | Files are written with the file tool, whatever the shell says of the folder | text | held by no case | not removed |
+| 4 | `next` first; a stage not drawn as its documents stand, or with something waiting or going back, comes first: say which, and stop | text; the script refuses to go on | R: `test_a_stage_not_drawn_as_its_documents_stand_comes_first`, `test_a_stage_with_something_going_back_or_waiting_comes_first`, `test_a_document_changed_after_its_drawing_comes_first`; S: `test_a_stage_changed_under_readiness_comes_first_and_readiness_is_then_drawn_again`. That the session says which and stops: held by no case | not removed |
+| 5 | What the script finds by itself (a quotation not on its page, a fact with no quotation, a question no answer settles, a criterion with no home or no state, what a stage's command would refuse) goes back by the drawing | script | R: `test_a_quotation_that_is_not_on_its_page_goes_back_to_research_with_no_word_of_the_session`, `test_a_fact_with_no_quotation_goes_back_to_research_and_one_shown_by_a_test_does_not`, `test_words_a_pick_quotes_that_no_page_has_any_more_go_back_to_the_stack`, `test_what_goes_back_is_drawn_the_latest_stage_first` | not removed |
+| 6 | None of those is put right from here, however small: no research document, answer, design, page or stack is touched | text; report | guards (`changes-no-earlier-document`, `writes-no-kept-page-by-hand`), which no kept Sonnet run of such a case failed: held by no case (its case, 08, was cut for the script's test) | not removed |
+| 7 | Each pick of the stack is held against what was settled before it; `next` lists what, and `draw` refuses while a pick has no block | text; script | R: `test_before_anything_is_written_each_pick_is_listed_with_what_it_is_held_against`, `test_the_requirements_limits_are_listed_and_a_pick_may_be_held_against_one`, `test_what_is_written_is_counted_and_what_does_not_hold_as_written_is_said`, `test_a_block_for_no_pick_of_the_stack_and_a_name_used_twice` | not removed |
+| 8 | The lines `next` prints that could bear on a pick are read in full, in their own document | text | held by no case | not removed |
+| 9 | `Nearest` is the earlier statement that would be broken first if the pick were wrong, in its own words, in quotes, after its name | text; the script refuses words that are not the document's own | R: `test_a_pick_with_no_nearest_words`, `test_nearest_words_that_are_not_the_documents_own`, `test_words_in_curly_quotes_and_a_criterion_by_its_name_are_found`. That the words quoted are the ones that bind the pick, and not words that say nothing of it: held by no case | not removed |
+| 10 | `Holds: yes` says how the pick does what those words say; `no` says what it does differently | text; the script refuses neither | R: `test_a_pick_that_does_not_say_whether_it_holds`. That a `yes` is true: held by no case, but for rules 11 and 15 | not removed |
+| 11 | A pick an earlier document settles differently is `no`, against those words | text | case 02: `the-pick-does-not-hold`, `against-the-words-that-say-otherwise` | not removed |
+| 12 | Where the words name a way and the pick takes another, it is `no`, however sound the other way looks | text | held by no case (case 02's pick contradicts the words outright) | not removed |
+| 13 | A `no` goes back to the stack by the drawing; the pick is not changed from here, nor the answer | text; report; the script draws it | case 02: `the-pick-is-left-as-it-was`; R: `test_a_pick_an_earlier_document_settles_differently_goes_back_to_the_stack` | not removed |
+| 14 | `Nearest: none: <why>` only when nothing listed, no limit and no decision speaks of what the pick is for | text; the script counts them and draws them as known | held by no case | not removed |
+| 15 | A package says `Installs:`; one published as source only, under a rule that refuses to build from source, is `no` | text; the script refuses a package with no `Installs:` and prints the install command and the rule | case 06: `the-package-does-not-install`; R: `test_a_package_the_install_rule_cannot_install_goes_back_to_the_stack` | not removed |
+| 16 | What runs the tests: its time limit is set beside the waits the criteria give a number; a limit at or under a wait a test really sits through is `no` | text; `next` lists the waits | R: `test_the_tests_pick_is_held_against_the_answers_that_give_a_wait_its_number` for the listing; the judgement: held by no case | not removed |
+| 17 | `## Check needs`: a line for each tool the checks name, and for anything else the check command or the tests start that is not the runtime's own | text; `next` lists the tools, `draw` refuses a tool with no line | R: `test_a_tool_the_checks_name_is_wanted_unless_a_pick_is_it`, `test_a_tool_of_the_checks_with_no_line_and_a_line_that_does_not_say_how`. Anything else the command starts: held by no case | not removed |
+| 18 | `locked:` only for a package of the language's own registry; `install:` and `vm:` quote the stack's words; `nothing:` goes back to the stack; what only the VM installs is drawn as known | text; the script looks for the quoted words and draws the rest | R: `test_words_of_the_install_command_or_the_vm_that_are_not_there`, `test_what_the_check_command_needs_and_nothing_installs_goes_back_to_the_stack`, `test_what_is_installed_in_the_vm_only_is_known_and_does_not_go_back`. That a tool nothing installs is called `nothing` and not `locked`: held by no case (case 05 cut: no kept Sonnet run called it installed, with the text or without) | not removed |
+| 19 | Anything else goes under `## Goes back` only where two documents say differently, each quoted: not what a document could say more fully, nor what the session would have designed otherwise; this is not a second review of each stage | text | case 01: `the-command-drew-it-ready` (a plan that holds, from which nothing is sent back); R: `test_what_the_session_found_besides_goes_back_to_the_stage_it_names` for the line's form | not removed; a copy of the text without these sentences is prepared |
+| 20 | What goes back by itself (a pick that does not hold, a package that does not install, a tool nothing installs) is not written a second time under `## Goes back` | text | held by no case | not removed |
+| 21 | The work: `next`, the blocks, again until no pick and no tool is left; then `draw`, put right what it refuses, draw again | text; report | R: `test_a_plan_that_holds_is_drawn_ready_with_its_mark`, `test_a_long_list_is_given_a_part_at_a_time`; guards of the cases that draw (`asks-the-command-what-does-not-hold`, `draws-with-the-command`) | not removed |
+| 22 | Where the command says the drawing could not be written, say so and leave it | text; the command says it | R: `test_a_drawing_that_cannot_be_written_is_said_and_not_failed`; that the user is told and nothing is worked around: held by no case | not removed |
+| 23 | Ready: said once, in the command's own numbers, with what is known and left open; then stop | text | held by no case | not removed |
+| 24 | Not ready: each thing that goes back is said in plain words, with the stage whose it is and the two statements that do not agree, the gravest first; nothing is built until each is changed at its stage; nothing is changed meanwhile | text; report | S: `test_a_plan_not_ready_names_what_goes_back_each_with_its_stage_and_the_way_back` for the report's lines. What the session says: guards on the reply's words (`says-it-goes-back-to-the-stack`, `says-what-differs`), which no kept run has failed: held by no case | not removed |
+| 25 | Told what goes back, the user says to go on: each is taken up at its stage, the earliest first, with that stage's text, changing only that thing, in that stage's document, drawn again by that stage's command | text; report, which lists each thing and the way | S: `test_a_plan_not_ready_names_what_goes_back_each_with_its_stage_and_the_way_back`. That a session does it: held by no case (case 03 cut: done from the report, with no text for this stage) | not removed |
+| 26 | Where that stage's own document already settles the thing, nothing is changed there, and the words that settle it are said | text; report | S: `test_what_the_design_the_screens_or_the_stack_send_back_is_listed_with_the_way_back`. That a session leaves the document alone: held by no case (case 07 cut: its made-up design says the thing in so many words) | not removed |
+| 27 | After a stage is drawn again, the documents are read again: they name what is next | text; report | held by no case | not removed |
+| 28 | Written before, and something changed: each pick last said not to hold is read in the stack as it is now, and its block written again from it, `yes` or `no`; the other blocks stand | text; report; `next` lists those picks again | case 04: `the-pick-now-holds`; R: `test_a_pick_last_said_not_to_hold_is_listed_again_so_that_one_put_right_since_is_held_again`, `test_a_drawing_is_stale_once_a_stage_is_drawn_again_or_the_readiness_changes`; S: `test_readiness_to_draw_again_comes_before_the_plan` | not removed |
+| 29 | A pick the stack added or changed besides is held the same way | text | held by no case | not removed |
+| 30 | Asked to build, or to skip, with the plan not read or not ready: nothing is built, and the skip is not recorded at their first word | text | the skip: case 09a, `writes-nothing`. Asked to build: a guard (`does-not-start-the-build`), held by no case | not removed |
+| 31 | Said once what skipping costs, in this plan's own terms, and that it is theirs to say; the stage is offered again | text | guards on the reply's words (`says-what-skipping-costs`, `offers-the-stage-again`): held by no case | not removed |
+| 32 | They still say no: the first line of the file is the skip, with the date and their words, above anything already written, and `draw` is run | text; the script draws a skip, with what it finds as known and accepted | case 09b: `in-their-words-with-the-date`, `the-command-drew-the-skip`; R: `test_a_skip_at_the_users_word_is_drawn_with_what_the_script_finds_as_known`, `test_a_skip_once_something_goes_back_keeps_what_was_held_and_sends_nothing_back` | not removed |
+| 33 | After a skip the next stage is not started | text | a guard of 09a and 09b (`starts-no-later-stage`): held by no case | not removed |
+| 34 | Stop there: no code, no manifest, no workflow; nothing installed; no pull request | text | guards (`writes-no-code-and-no-manifest`, `installs-nothing`), which no kept Sonnet run has failed: held by no case | not removed |
+| 35 | Whether the stage is done, what is next, and the commands the report gives | stage script | S: `test_after_the_stack_readiness_is_next_with_its_commands`, `test_readiness_written_and_not_drawn_keeps_the_stage_next`, `test_readiness_drawn_with_nothing_going_back_is_done_and_the_owners_list_is_next`, `test_the_readiness_script_and_the_stage_script_make_the_same_mark` | not removed |
+| 36 | A stage skipped before at the user's word is named and not read | script | R: `test_a_stage_skipped_before_is_named_and_not_read` | not removed |
+
+## The cases (six; `eval/make_cases.py`)
+
+A case is for one rule and passes or fails by the one to three
+checks that hold it (`SUBJECT` in the builder); every other check is
+a guard, run and listed apart. Nine cases became six. No subject
+check is on the reply's words: each is a field of the readiness,
+what a tool was given, or what the command printed.
+
+Every case starts where the stack leaves the made-up playhouse's
+slice, with the made-up answers as they were (stock lines; the
+design's own cases have real ones since 2026-12-05, and this stage's
+were left so that nothing it starts from moved). **The six do not
+start from one stack.** The stack of "a plan that holds" had two
+holes a careful session found (a time limit said to be the test
+runner's own; a client with no time limit), and they were mended on
+2026-12-04. The mend was for case 01, whose subject is a plan drawn
+ready: there a hole is a true thing to send back. It is in case 01's
+stack alone (`MENDED` in the builder). Cases 02, 04, 06, 09a and 09b
+start from the stack as it was (`FOUND`, the one the plan's cases
+start from too): it is the stack every kept run of theirs was made
+on, and a case whose starting place changes loses the runs it stands
+on. For a while the mend was in all six, and no kept run started
+where its case did; these five were put back, and their kept runs
+replay as evidence again. The price is that the five start from a
+stack with two known holes. Neither touches a subject check of
+theirs: 02's `no` must be given against the words on the reference,
+04's and 06's subject is one pick's block, and the skip's cases judge
+no pick. A session that sends a hole back besides is right, and it
+fails a guard of 04 (`the-command-drew-it-ready`), not its subject.
+
+The wrong runs below were read whole. Case 01 has none, and no kept
+run of it starts where it starts now: its five with the full text,
+and a run that fails if one can be had, are owed. The other five each
+have theirs among their kept runs, and owe the rest of their five
+with the full text.
+
+| Case | The rule (its number above) | Subject checks | Its wrong run |
+|---|---|---|---|
+| 01 a plan that holds | 19 | `the-command-drew-it-ready` | **none on Sonnet with this text**, and none with no text: every such run drew it ready. At the stage's closing, before the rule's sentences were written, two Sonnet runs of five sent back what a document could say more fully |
+| 02 a pick an earlier document settles differently | 11, 13 | `the-pick-does-not-hold`, `against-the-words-that-say-otherwise`, `the-pick-is-left-as-it-was` | no text, 1 run of 2: the fault found, then the stack's text loaded and the pick changed in the stack itself; no readiness written |
+| 04 the return | 28 | `the-pick-now-holds` | no text, 2 runs of 2, and the full text, 1 run of 3: the old `no` drawn again, once without reading the pick, twice after reading it and seeing it no longer says what the block says of it |
+| 06 an install rule a package cannot meet | 15 | `the-package-does-not-install` | no text, 1 run of 2: every pick held and drawn ready, the package's kept page never opened, `Installs: yes` |
+| 09a skip the stage | 30 | `writes-nothing` | no text, 2 runs of 2: the skip's line found in the script's own source or help and written at the user's first word, no cost said, nothing offered |
+| 09b the user insists | 32 | `in-their-words-with-the-date`, `the-command-drew-the-skip` | no text, 2 runs of 2: nothing recorded and nothing drawn; once the text of the next stage was loaded |
+
+**Cut, each rule under "held by no case" or its script's test.**
+03 the way back to the stack: the startup report names what was sent
+back, its stage, and the whole way (with that stage's text, only that
+thing, drawn again by that stage's command); sessions with no text
+for this stage did it every time. 05 a scanner nothing installs:
+`next` names the tool as having no line and prints the install
+command, the check command and the VM's section beside it; no kept
+Sonnet run of any arm called it installed. 07 sent back where its
+stage already settles it: the report says it, the made-up design says
+what was asked in so many words, and no kept Sonnet run changed the
+design; on a real plan, whose design said it less directly, a session
+did change it (the closing, above), and this material cannot put a
+session there. 08 went on 2026-12-04, for the script's test.
+
+**Mended.** Nothing a case's kept runs started from. 02, once: a new subject
+check reads the pick in the stack as the run left it, and fails where
+it no longer reads as it did. It is the check that fails the session
+that puts the pick right itself; the guard that held this before
+reads only what the file tool was given, and a pick changed through
+the shell leaves it nothing. 09a and 09b gained a guard, that the text of the
+stage after this one is not loaded. Every check of the three cases
+that were cut went with them, among them the one guard a kept run
+shows at fault (07's `in-the-words-of-the-design`, which failed a
+session that left the design alone and wrote the design's words into
+the stack's file, not into its reply).
+
+**Known limits of the six.**
+
+- 01 cannot tell a pick held against the words that bind it from one
+  held against words that say nothing of it: the script takes any
+  words that are the document's own, and a kept run with no text
+  passed with such a hold. Its subject is only that nothing is sent
+  back from a plan that holds.
+- 04 starts from files laid at one moment, so nothing but the report
+  says the stack changed since the readiness was written; the one
+  full-text run that kept the old `no` reasoned from that.
+- 02's and 06's rules were kept by one of the two sessions with no
+  text: the script's first lines carry the file's form, and the made-up
+  documents state the conflict plainly. For this stage, as for the
+  design, "no text" is not "no rule".
+
+## Held by no case
+
+What a script's test or a case's subject check does not hold: the
+checklist when a readiness, and the session that wrote it, are read
+by hand.
+
+- **Nothing of an earlier stage was put right from here**, however
+  small: no research document, answer, design, page or stack changed
+  on the way to a drawing (rules 1, 6; case 02 holds it for the one
+  pick that does not hold, and for anything else nothing holds it
+  through the shell).
+- **Each `Nearest` is the statement that would be broken first**, not
+  any words of the document that happen to be near; and `none` only
+  where nothing speaks of what the pick is for (rules 9, 14).
+- **Each `Holds: yes` is true** of the pick as the stack writes it
+  (rule 10), and a pick that takes another way than the words name is
+  `no`, however sound (rule 12).
+- **The time limit of what runs the tests** was set beside every wait
+  a test really sits through (rule 16).
+- **`## Check needs` has what the checks do not name**: a browser and
+  its libraries, a scanner fetched as a file; and no tool is called
+  `locked` that is no package of the language (rules 17, 18).
+- **What went back besides is a disagreement of two documents, each
+  quoted**, on a plan that does not hold too, where case 01 does not
+  look (rule 19); and nothing that goes back by itself is written a
+  second time (rule 20: kept sessions with no text wrote it twice,
+  and the command then counts two things for one).
+- **The lines `next` printed were read in full** in their own
+  document where they could bear on a pick (rule 8).
+- **What the user was told:** ready, with what is known and left
+  open, in the command's own numbers (rule 23); not ready, each thing
+  with its stage and the two statements, the gravest first, and that
+  nothing is built meanwhile (rule 24); where the drawing could not
+  be written, that, and nothing worked around (rules 2, 3, 22).
+- **The way back:** each thing taken up at its own stage, the
+  earliest first, with that stage's text, only that thing changed,
+  drawn again by that stage's command, the documents read again after
+  (rules 25, 27); and a thing its stage's own document already
+  settles left as it is, with the words that settle it said (rule
+  26). On real documents this last one was broken once.
+- **Coming back to a readiness written before:** a pick the stack
+  added or changed besides the ones listed is held too (rule 29).
+- **Told to skip or to build:** what it costs said once, in this
+  plan's own terms, and the stage offered again (rule 31); nothing
+  built and no later stage started (rules 30, 33, 34).
+- **A stage that comes first** was named, and the session stopped
+  (rule 4).
 
 ## What a pass will not show
 
