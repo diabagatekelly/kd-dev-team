@@ -82,6 +82,7 @@ class Laid(unittest.TestCase):
         return headless.run(self.plugin, self.case, out, "m", 1, goes_on_to, command=self.fake(**fake)), out
 
 
+@unittest.skipIf(sys.platform == "win32", "a case is run headless inside the evaluation VM, which is Linux: its scaffold is a bash script")
 class ACaseRunHeadless(Laid):
     def test_what_the_shell_wrote_is_graded_from_the_folder_and_the_record_and_cost_are_kept(self):
         found, out = self.session()
@@ -246,6 +247,7 @@ class ACaseRunHeadless(Laid):
         self.assertEqual(headless.WAIT, " " + startup.WAIT)
 
 
+@unittest.skipIf(sys.platform == "win32", "a case is run headless inside the evaluation VM, which is Linux: its scaffold is a bash script")
 class APassOfCasesSideBySide(Laid):
     """Several cases, several runs, each in a folder and a home of its own; the result is the pass's own form."""
 
