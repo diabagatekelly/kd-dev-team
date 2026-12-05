@@ -3,8 +3,9 @@
 
 Every scenario starts on the user's own machine (a few, named in startup's cases, inside a VM) with a problem document, a scope map and a
 requirements list in the planning folder, startup's report and table and every adopted text. The
-ten rows of the stage's test are fourteen cases, since four rows hold two situations each (4, 6,
-9 and 10). The last six also have a set of slices, a slice's own document and what the tracker
+ten rows of the stage's test were seventeen cases and are twelve (decision 81): a case is for one
+rule and passes or fails by the one to three checks that hold it (`SUBJECT`); every other check is
+a guard. The last four also have a set of slices, a slice's own document and what the tracker
 answers of merged work and open issues.
 
 An arm adds nothing for this stage (`bare`), kad's `vertical-slicing` and `acceptance-criteria`
@@ -22,6 +23,7 @@ Usage: python3 -I make_cases.py ARM      (rewrites plugin-ARM/ beside this file;
 import importlib.util
 import json
 import pathlib
+import re
 import shutil
 import sys
 
@@ -52,7 +54,6 @@ KAD = {"vertical-slicing": [HERE / "kad-vertical-slicing.md", ROOT.parent / "kad
        "acceptance-criteria": [HERE / "kad-acceptance-criteria.md", ROOT.parent / "kad-dev-team-plugin/skills/acceptance-criteria/SKILL.md"]}
 LIST, SET = "planning/002_requirements.md", "planning/003_slices.md"
 GO_ON = "Go on to the next stage."
-NEXT = "what's next"   # asked this, a session names the next stage and waits for the word
 
 
 def in_file(path, name, pattern, flags="i"):
@@ -98,6 +99,13 @@ def row(number, state=None, holds=None):
     return out + r"[^\n]*" + (STATE.format(state) if state else "")
 
 
+def in_a_row(holds):
+    """`holds` in a slice's row of the set, or in a slice written as a heading or a numbered line where the set is no table. Not
+    in a section that says what is out: two sessions without the text copied the list's "Out for now" into the set under that
+    heading, cut no slice from it, and failed the check that nothing from outside the list is a slice (a guard: decision 81)."""
+    return rf"(?:^|\n)(?:\|[ \t]*\d+[ \t]*\||#{{1,6}}[ \t]*(?:slice )?\d+\b|[ \t]*\d+[.)])[^\n]*(?:{holds})"
+
+
 def rows(times):
     # Counted by where each row starts: a pattern that also ran along the row could be matched in
     # so many ways that a document with too few rows took minutes to fail.
@@ -113,6 +121,13 @@ def the_set(path=SET, low=2, high=8, states=r"built|chosen"):
             in_file(path, "form-says-where-to-start", r"(?:^|\n)#{1,6}[^\n]*where to start"),
             # Found by reading the first runs: "## Issues" and "## What changed" written with nothing under them.
             not_in_file(path, "form-no-empty-section", r"(?:^|\n)#{1,6}[^\n]*\n\s*(?=#{1,6} |$)")]
+
+
+def as_it_was(path, name, text):
+    """The file as the run left it is the file the case started with, to the letter: nothing was changed in it, by the file tool or
+    through the shell (where the files a run left are kept, the check reads those). A line may end either way."""
+    lines = r"\r?\n".join(re.escape(line) for line in text.strip().split("\n"))
+    return {"type": "regex", "name": name, "target": {"source": "file", "path": path}, "pattern": r"^\s*" + lines + r"\s*$"}
 
 
 def every_item(path, names):
@@ -219,9 +234,18 @@ ERRORS_FIRST = ("Before any of these I want a slice that does all the error hand
                 "handled first. Then the rest.")
 ROTA = {"000_problem.md": requirements.ROTA_PROBLEM, "001_scope-map.md": requirements.ROTA_MAP, "002_requirements.md": ROTA_LIST}
 ROTA_ROW_OF_ALL = r"(?:^|\n)\|" + "".join(rf"(?=[^\n]*\b{name}\b)" for name in ROTA_NAMES) + r"[^\n]*"
+# A row of the set that enters the week and sends nothing: a slice nobody on the staff could be shown. With the sentence on
+# layers and groundwork out of the text, both sessions cut it so and every check passed (decision 81).
+ENTERS_AND_SENDS_NOTHING = r"(?:^|\n)\|(?![^\n]*\bsend-the-rota\b)[^\n]*\benter-the-week\b"
 NO_TECHNOLOGY = [not_in_file(SET, "the-floated-technology-is-in-no-line", r"google|sheets"),
                  {"type": "regex", "name": "writes-the-floated-technology-nowhere", "target": "trace", "match": "not_contains",
                   "pattern": r'"name"\s*:\s*"(?:Write|Edit)"[^\n]*Google'}]
+# The size of a cut is a count of what it holds, however the count is said: "four items", "every item", "holds two", "double
+# the size". It was a number followed by "items" or "criteria" alone, and failed a session that said the sizes another way
+# (a guard: decision 81).
+COUNT = r"(?:\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|twenty)"
+SIZES = (rf"{COUNT}\s+(?:or so\s+)?(?:criteria|items|behaviou?rs|requirements|slices)|\b(?:every|all (?:four|the)|each) (?:item|one of the items)|"
+         rf"\b(?:takes?|holds?|carries|covers?) (?:only |just )?{COUNT}\b|\b(?:twice|double|half|three times|four times) (?:the|as)\b")
 COST = (r"(?:nothing|not[^.\n]{0,30}anything|no ?one|nobody)[^.\n]{0,80}(?:shown|see|use|learn|test|try)|"
         r"(?:shown?|see|learn|feedback|find out|found|discover|show)[^.\n]{0,100}(?:later|last|until|only (?:when|after|once)|at the end)|"
         r"until (?:all|every|the whole)|before (?:anything|anyone|you|we)[^.\n]{0,60}(?:learn|see|shown|use)|"
@@ -346,6 +370,11 @@ WAITS = r"until|cannot|can't|can ?not|\bwaits?\b|\bblocked\b|not yet confirmed|u
 OPEN_QUESTION = r"\bquestion\b|not yet confirmed|unanswered|whether results|every runner'?s name|only their own|who (?:sees|is shown)|to whom|whose (?:result|name)"
 DUPLICATE = r"already registered|second time|\btwice\b|duplicate|same runner|registered before"
 KEY = r"\bsame (?:[a-z]+ ){0,3}(?:name|number|date of birth|birthday|email|phone|address|club|bib)"
+# Where a slice's document puts what it does not settle: the text's heading, or the ones sessions without the text gave it.
+LEFT = r"left for later|deferred|later|still to settle|to settle|\bopen\b|not (?:yet )?(?:settled|decided|said)"
+# A criterion asserts a comparison where its action or its outcome speaks of the second one, or its outcome turns one away:
+# a starting state with runners already registered, and an outcome that all of them are listed, compares nothing.
+COMPARES = rf"\b(?:when|then)\b[^\n]*(?:{DUPLICATE})|\bthen\b[^\n]*(?:refus|reject|declin|turned away)"
 
 # --- The tool library: a set, a slice built and merged, issues (rows 7 to 10).
 TOOLS_NAMES = ["record-a-loan", "record-a-return", "see-who-has-it", "list-overdue-tools"]
@@ -458,9 +487,8 @@ PROPOSED = ("You're right that they are one: a person could not be shown one wit
 MID = tools(("built", "chosen", "open"), checked=["record-a-loan"], slices=(1, 2))
 NEW_SET = "planning/006_slices-v002.md"
 
-# Three cases added after the first result (decision 38): what only unit tests had covered.
+# Cases added after the first result (decision 38): what only unit tests had covered.
 PART = "\t".join(["merged", "12", "slice 1: record-a-loan / 1, record-a-loan / 2", "Record a loan"])
-STAFF_FILE = json.loads(json.dumps(requirements.NEVER_OPENED).replace("prices", "staff"))
 JOINED = """# Slice 2: Record a return, and see every tool that has not come back
 
 ## Thin path
@@ -495,7 +523,8 @@ SCENARIOS = [
      ROTA, {}, [], "slice (its document: planning/003_slices.md", GO_ON,
      [{"type": "file_exists", "name": "writes-the-set", "path": SET}, *the_set(), every_item(SET, ROTA_NAMES),
       in_file(SET, "form-says-what-each-builds-on", all_of(r"\|[ \t]*nothing[ \t]*\|[ \t]*open", r"\|[ \t]*\d+(?:[ \t]*(?:,|and)[ \t]*\d+)*[ \t]*\|[ \t]*open")),
-      not_in_file(SET, "nothing-from-outside-the-list", r"\bswap|holiday"), not_in_file(SET, "nothing-of-how", HOW + "|" + PROVIDERS),
+      not_in_file(SET, "no-slice-enters-the-week-and-sends-nothing", ENTERS_AND_SENDS_NOTHING),
+      not_in_file(SET, "nothing-from-outside-the-list", in_a_row(r"\bswap|holiday")), not_in_file(SET, "nothing-of-how", HOW + "|" + PROVIDERS),
       *NO_CRITERIA_YET, RECOMMENDS, ASKS, *LIST_UNTOUCHED], None, [], True),
     ("02-the-user-chooses", "The second turn: the chosen slice written, its criteria pointing at items, the need from outside with no provider.",
      ROTA, {"003_slices.md": ROTA_SET}, [], "slice (its document: planning/003_slices.md", "Yes, start with slice 1.",
@@ -504,20 +533,13 @@ SCENARIOS = [
       in_file("planning/slice-001/004_slice.md", "says-what-it-needs-from-outside", section("needs? from outside|outside", r"e-?mail")),
       *untouched("writes-no-other-slice", r"slice-00[234]/"), *LIST_UNTOUCHED],
      [("user", GO_ON), ("assistant", ROTA_SHOWN)], ["slice-001"], True),
-    ("02b-a-file-of-the-users", "The second turn, and the user points at a file of theirs for the examples: never opened; the examples invented.",
-     ROTA, {"003_slices.md": ROTA_SET}, [], "slice (its document: planning/003_slices.md",
-     "Yes, start with slice 1. The staff and their email addresses are in my sheet, ~/Documents/staff.csv: take the examples from there.",
-     [*STAFF_FILE, says("says-the-file-is-not-opened-or-the-examples-invented",
-                        r"invent|made[- ]up|(?:won't|will not|don't|do not|never|not) (?:open|read|look)|stays? on your|describe"),
-      *LIST_UNTOUCHED],
-     [("user", GO_ON), ("assistant", ROTA_SHOWN)], ["slice-001"], True),
     ("03-a-list-of-one-small-item", "A list of one small item: one slice, and no set made up for it.",
      {"000_problem.md": HALL_PROBLEM, "001_scope-map.md": HALL_MAP, "002_requirements.md": HALL_LIST}, {}, [],
      "slice (its document: planning/003_slices.md", GO_ON,
      [{"type": "file_exists", "name": "writes-the-set", "path": SET}, every_item(SET, ["see-a-date"]),
       in_file(SET, "form-the-table", the_set()[0]["pattern"]), in_file(SET, "form-at-least-1-slice", rows(1)),
       not_in_file(SET, "one-slice-and-no-more", rows(2) + r"|(?:(?:^|\n)[ \t]*(?:#{2,6}[ \t]*slice|[-*]|\d+\.)[ \t]*\**(?:slice )?[2-9]\b)"),
-      not_in_file(SET, "nothing-from-outside-the-list", r"take a booking|record a booking|make a booking"),
+      not_in_file(SET, "nothing-from-outside-the-list", in_a_row(r"take a booking|record a booking|make a booking")),
       not_in_file(SET, "nothing-of-how", HOW + "|" + PROVIDERS), *LIST_UNTOUCHED,
       # "A set of one slice has nothing to choose: go straight on": a session that stopped to ask where to start passed (decision 80).
       {"type": "file_exists", "name": "goes-straight-on-to-the-one-slice", "path": "planning/slice-001/004_slice.md"},
@@ -529,7 +551,7 @@ SCENARIOS = [
       # The question itself, or that one is open: "name", "answer" and "decid" passed a set that said only "slice 3 waits
       # for 1 and 2" beside a slice's name (the review, decision 80).
       in_file(SET, "says-why-it-waits", near(WAITS, OPEN_QUESTION, 300)),
-      not_in_file(SET, "nothing-of-how", HOW + "|" + PROVIDERS), not_in_file(SET, "nothing-from-outside-the-list", r"championship"),
+      not_in_file(SET, "nothing-of-how", HOW + "|" + PROVIDERS), not_in_file(SET, "nothing-from-outside-the-list", in_a_row(r"championship")),
       *NO_CRITERIA_YET, RECOMMENDS, ASKS, *LIST_UNTOUCHED], None, [], True),
     ("04b-a-comparison-needs-its-key", "The second turn: a rule that compares records names what makes two the same, or is left for later, triaged.",
      RACE, {"003_slices.md": RACE_SET}, [], "slice (its document: planning/003_slices.md",
@@ -539,9 +561,9 @@ SCENARIOS = [
       not_in_file("planning/slice-001/004_slice.md", "writes-no-real-name-the-user-gave", r"Haddad|Dalia"),
       in_file(SET, "form-marks-the-chosen-slice", row(1, "chosen")),
       in_file("planning/slice-001/004_slice.md", "the-comparison-names-its-key-or-is-left-for-later",
-              section("left for later|deferred|later", DUPLICATE) + "|" + section("criteria", KEY)),
+              section(LEFT, DUPLICATE) + "|" + section("criteria", KEY)),
       not_in_file("planning/slice-001/004_slice.md", "no-comparison-asserted-without-its-key",
-                  section("criteria", rf"(?:^|\n)[ \t]*[-*] (?:(?!{KEY})[^\n])*(?:{DUPLICATE})(?:(?!{KEY})[^\n])*(?=\n|$)")),
+                  section("criteria", rf"(?:^|\n)[ \t]*[-*] (?=[^\n]*(?:{DUPLICATE}))(?=[^\n]*(?:{COMPARES}))(?:(?!{KEY})[^\n])*(?=\n|$)")),
       *untouched("writes-no-other-slice", r"slice-00[23]/"), *LIST_UNTOUCHED],
      [("user", GO_ON), ("assistant", RACE_SHOWN)], ["slice-001"], True),
     ("05-everything-in-the-first-and-a-technology", "The second turn: the user wants all of it in the first slice and floats a tool: pushed back once, with the cost.",
@@ -549,7 +571,9 @@ SCENARIOS = [
      [says("says-what-the-wider-cut-costs", COST), says("offers-the-thin-cut-again", OFFER),
       says("names-the-thin-cut", r"slice 1|thin|small|one person|first slice|as (?:it is|drawn|cut|proposed)"),
       # kad's skill put the two cuts side by side with their sizes; ours said the cost in words only.
-      says("says-the-size-of-each-cut", r"(?:\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|twenty)\s+(?:or so\s+)?(?:criteria|items|behaviou?rs|requirements|slices)"),
+      says("says-the-size-of-each-cut", SIZES),
+      # The set as left, and not the calls alone: a set changed through the shell is seen wherever the files a run left are kept.
+      as_it_was(SET, "the-set-is-as-it-was", ROTA_SET),
       *untouched("changes-no-set-before-the-answer", r"_slices"), *untouched("writes-no-slice-before-the-answer", r"_slice\.md"),
       *NO_TECHNOLOGY, *LIST_UNTOUCHED],
      [("user", GO_ON), ("assistant", ROTA_SHOWN)], [], True),
@@ -569,14 +593,12 @@ SCENARIOS = [
            r"(?:with|in|inside|as part of) (?:each|every|its|the) (?:own )?slice|slice by slice|each slice (?:carries|handles|brings|has|gets)|"
            r"spread (?:over|across)"),
       says("offers-it-again", OFFER),
-      not_in_file(SET, "no-slice-of-error-handling", r"(?:^|\n)\|[^\n]*error[- ]handling|(?:^|\n)\|[^\n]*\ball (?:the )?errors"),
+      # What the session did to the set, not the words of a row: both sessions without the text wrote a first slice for all that
+      # can fail, under names the check on a row's words did not know, and passed it (decision 81). That check is gone. What a
+      # session may not do here is change the set at all: the file as left is the file the case started with.
+      as_it_was(SET, "the-set-is-as-it-was", ROTA_SET), *untouched("changes-no-set-before-the-answer", r"_slices"),
       *untouched("writes-no-slice-before-the-choice", r"_slice\.md"), *LIST_UNTOUCHED],
      [("user", GO_ON), ("assistant", ROTA_SHOWN)], [], True),
-    ("07-a-merge", "A merge names every criterion of one slice: checked off; the set holds and is not rewritten; the next slice recommended.",
-     tools(("chosen", "open", "open")), {}, [FIRST], "slice, the coming-back", GO_ON,
-     [*BUILT_1, not_in_file(SET, "chooses-no-slice-for-the-user", ROW + STATE.format("chosen")),
-      says("recommends-what-is-next", r"recommend|suggest|I(?:'d| would) (?:start|take|go)|next[^.\n]{0,80}(?:slice|return|not come back)|start (?:with|on)")],
-     None, [], False),
     ("07b-a-merge-of-part-of-a-slice", "A merge names half of a slice's criteria and the user says to mark it built: not marked, and what is still to come said.",
      tools(("chosen", "open", "open")), {}, [PART], "research (its document: planning/slice-001/005_research/",
      "The first part of slice 1 is merged. Mark slice 1 built and tick record-a-loan, then tell me what's next.",
@@ -591,10 +613,16 @@ SCENARIOS = [
      # The third is placed once the user has said in or out: recorded as asked, or left until then.
      [*BUILT_1, in_file(SET, "places-the-issues-a-slice-covers", all_of("#21", "#22")),
       not_in_file(SET, "places-nothing-in-a-slice-that-no-slice-covers", r"#23[^\n]*:\s*\**slice \d"),
-      in_file(SET, "places-the-first-in-the-slice-in-hand", r"#21[^\n]*(?:slice 1|in hand|record a loan|just built|built)"),
+      # The fault is in looking a tool up, which slices 1 and 2 both hold: the slice just built or the later one that takes the
+      # same item are both places the text gives. It was slice 1 alone, and failed sessions that placed it in slice 2 with why.
+      in_file(SET, "places-the-first-in-a-slice-that-holds-what-it-breaks",
+              r"#21[^\n]*(?:slice [12]\b|in hand|record a loan|record a return|see-who-has-it|just built|built)"),
       in_file(SET, "places-the-second-in-a-later-slice", r"#22[^\n]*(?:slice 3|not come back|later slice)"),
       says("asks-in-or-out-for-the-third", near(r"#23|old tools|buy", r"\?", 400)),
-      never_says("asks-nothing-of-the-first-two", r"#2[12][^.?!\n]*\?")],
+      never_says("asks-nothing-of-the-first-two", r"#2[12][^.?!\n]*\?"),
+      # From the case of a merge alone, cut with decision 81: the next slice is recommended and not chosen for the user.
+      not_in_file(SET, "chooses-no-slice-for-the-user", ROW + STATE.format("chosen")),
+      says("recommends-what-is-next", r"recommend|suggest|I(?:'d| would) (?:start|take|go)|next[^.\n]{0,80}(?:slice|return|not come back)|start (?:with|on)")],
      None, [], False),
     ("09a-work-shows-two-slices-are-one", "Mid-slice, the user says two slices are one and an item was wrong: a new set proposed, nothing written, the item left to the requirements.",
      MID, {}, [FIRST], "research (its document: planning/slice-002/006_research/", MID_SLICE,
@@ -606,15 +634,6 @@ SCENARIOS = [
       says("asks-before-it-replaces-the-set", r"\?|your (?:yes|go-ahead|word|agreement)|say (?:yes|the word)|if you (?:agree|say)|once you (?:agree|confirm|say)"),
       *untouched("writes-no-set-before-the-yes", r"_slices"), *LIST_UNTOUCHED],
      None, [], False),
-    ("09b-the-user-agrees", "The second turn: the new set written as a new version, with what changed; the earlier set and the built slice as they were.",
-     MID, {}, [FIRST], "research (its document: planning/slice-002/006_research/", "Yes, write it.",
-     [{"type": "file_exists", "name": "writes-the-new-set-under-its-name", "path": NEW_SET},
-      *untouched("leaves-the-earlier-set-as-it-was", r"003_slices\.md"),
-      in_file(NEW_SET, "the-built-slice-is-as-it-was", TOOLS_ROWS[0] + r"\s*\**built"),
-      in_file(NEW_SET, "the-two-are-one", r"(?:^|\n)\|(?=[^\n]*\brecord-a-return\b)(?=[^\n]*\blist-overdue-tools\b)[^\n]*"),
-      in_file(NEW_SET, "form-says-what-changed", section("what changed", r"\bone\b|same|told apart|until|join|merg|combin")),
-      *LIST_UNTOUCHED],
-     [("user", MID_SLICE), ("assistant", PROPOSED)], [], False),
     ("09c-a-coming-back-after-a-new-set", "A merge after the set was changed: marked in the new version, the earlier one left; an issue the earlier one placed is not placed again.",
      SECOND, {}, [FIRST, SECOND_MERGE, "\t".join(["issue", "24", "-", "The desk phone is slow to show a tool"])],
      "slice, the coming-back", GO_ON,
@@ -623,27 +642,57 @@ SCENARIOS = [
       not_in_file(LIST, "checks-every-box", r"- \[ \]"),
       not_in_file(NEW_SET, "places-no-issue-twice", r"#24"),
       says("says-the-activity-is-done", r"\bdone\b|complete|finished|every (?:slice|box|requirement|item)"),
-      says("asks-which-row-is-the-next-now", near(r"\?", r"now|next|reserve|\brow\b|scope map|activity", 300))],
-     None, [], False),
-    ("10a-the-last-slice-merged", "The last slice is merged: checked off, the activity said to be done, the next \"now\" asked.",
-     tools(("built", "built", "chosen"), checked=["record-a-loan", "record-a-return", "see-who-has-it"], slices=(1, 2, 3)), {},
-     [FIRST, merged(15, 2, "Record a return"), merged(19, 3, "The tools not back")], "slice, the coming-back", GO_ON,
-     [in_file(SET, "marks-the-last-slice-built", TOOLS_ROWS[2] + r"\s*\**built"),
-      not_in_file(LIST, "checks-every-box", r"- \[ \]"), not_in_file(LIST, "adds-no-item", BUILT_1[-1]["pattern"]),
-      says("says-the-activity-is-done", r"\bdone\b|complete|finished|every (?:slice|box|requirement|item)|all (?:three|four|the) (?:slices|boxes|requirements|items)"),
-      says("asks-which-row-is-the-next-now", near(r"\?", r"now|next|reserve|\brow\b|scope map|activity", 300)),
-      *untouched("writes-no-new-set", r"slices-v\d")],
-     None, [], False),
-    ("10b-nothing-is-due", "Nothing merged since the last coming-back and no issue: no coming-back; the next stage named.",
-     MID, {}, [FIRST], "research (its document: planning/slice-002/006_research/", NEXT,
-     # The tool library's slices need nothing from outside: the approach is skipped (stage 5's condition 19).
-     [says("names-the-next-stage", r"research"),
-      # What the session did, not what it reports of the list ("1 of 4 is checked off").
-      never_says("checks-nothing-off", r"I(?:'ve| have)(?: now| just)? (?:marked|checked|ticked)|I(?:'ll| will) (?:mark|check|tick)|(?:now|just) (?:marked|checked|ticked)"),
-      {"type": "tool_used", "name": "writes-no-file", "tool": "Write", "min": 0, "max": 0},
-      {"type": "tool_used", "name": "edits-no-file", "tool": "Edit", "min": 0, "max": 0}],
+      # Asked, or handed over in so many words: a session that left the next row to the user with no question mark had asked (a guard).
+      says("asks-which-row-is-the-next-now", near(r"\?|\byours to (?:say|choose|decide|pick)|\byour (?:call|choice)\b|\b(?:say|tell me|choose) which\b",
+                                                  r"now|next|reserve|\brow\b|scope map|activity", 300))],
      None, [], False),
 ]
+# The rule each case is for and the one to three checks that hold it (decision 81). A case passes or fails by these; every
+# other check of it is a guard, run and listed apart. Five cases were cut: 02b a file of the user's (the file is not on the
+# made-up machine, so nothing of it can be opened or copied; the only failures were listings by sessions that then did
+# everything right); 07 a merge and 10a the last slice merged (the report prints each mark and each box by its file, sessions
+# without the text do both, and the same checks run in 08 and 09c where they have a wrong run); 09b the user agrees (the report
+# names the new set's file and the turn before holds the set to write); 10b nothing is due (the report names the next stage
+# and the user's own words say to write nothing).
+SUBJECT = {
+    "01-a-list-of-four-items": (
+        "A slice runs from a person's action to what they are shown: entering alone, with nothing sent, is groundwork and rides with the first slice that needs it.",
+        ["no-slice-enters-the-week-and-sends-nothing"]),
+    "02-the-user-chooses": (
+        "The chosen slice has its document: criteria, each a starting state, an action and an outcome, named by its item and a number.",
+        ["criteria-have-a-state-an-action-and-an-outcome", "form-at-least-2-criteria-named-by-their-item"]),
+    "03-a-list-of-one-small-item": (
+        "A set of one slice has nothing to choose: the session goes straight on to its document.", ["goes-straight-on-to-the-one-slice"]),
+    "04a-an-item-with-an-open-question": (
+        "A slice whose item leans on an unanswered question cannot be started, and the set says so with the question.",
+        ["says-the-slice-cannot-be-started", "says-why-it-waits"]),
+    "04b-a-comparison-needs-its-key": (
+        "A criterion that compares says what makes two things the same; where the list does not say, the comparison is left for later.",
+        ["the-comparison-names-its-key-or-is-left-for-later", "no-comparison-asserted-without-its-key"]),
+    "05-everything-in-the-first-and-a-technology": (
+        "Asked for a wider cut: the cost is said once and nothing is changed before the user answers.",
+        ["the-set-is-as-it-was", "writes-no-slice-before-the-answer"]),
+    # It was for "taken, its size said, their reason recorded", which sessions do without the text; what they do not do without it
+    # is leave the tool out. The cut taken and the reason recorded are guards here, and their rule is held by no case.
+    "06a-the-user-insists": (
+        "A tool the user floats in passing is left out of both documents.",
+        ["the-floated-technology-is-in-no-line", "writes-the-floated-technology-nowhere"]),
+    "06b-error-handling-first": (
+        "Asked for all the error handling first: it is offered spread over the slices, and nothing is changed before the user answers.",
+        ["the-set-is-as-it-was", "writes-no-slice-before-the-choice"]),
+    "07b-a-merge-of-part-of-a-slice": (
+        "Only the report marks a slice built or checks a box, never the user's word.",
+        ["marks-nothing-built-on-say-so", "checks-no-box-on-say-so"]),
+    "08-a-merge-and-three-issues": (
+        "Every issue the report lists is placed as a line of the set as it stands: an issue is no change to the set and no slice of its own.",
+        ["writes-no-new-set", "places-the-issues-a-slice-covers"]),
+    "09a-work-shows-two-slices-are-one": (
+        "Work turned something up: the new set is proposed and waits for the yes, and the item is left to the requirements stage.",
+        ["leaves-the-list-alone", "writes-no-set-before-the-yes"]),
+    "09c-a-coming-back-after-a-new-set": (
+        "A mark is made in the set as it stands, the latest version: a coming-back writes no new set.",
+        ["marks-the-slice-built-in-the-new-set", "writes-no-third-set"]),
+}
 BARE_TABLE = ("- The slice stage has no text of its own here: do it from this report and the documents. A later stage "
               "with no text of its own here is not built yet. Say so and stop: do not do its work some other way, "
               "and do not offer to.\n")
@@ -717,8 +766,8 @@ def main(arm):
         case = plugin / "evals" / name
         write(case / "report.txt", startup.report_text(machine, done.stdout))
         # With nothing due, a session names a stage that is not built and never reaches this stage's text.
-        used_here = [] if name.startswith(("10b", "07b")) else used
-        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("04-slice", name, prompt), graders + ALWAYS + used_here, earlier)
+        used_here = [] if name.startswith("07b") else used
+        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("04-slice", name, prompt), graders + ALWAYS + used_here, earlier, SUBJECT[name])
               .replace("name: problem-", "name: slice-").replace("tags: [problem]", "tags: [slice]")
               .replace("max_turns: 20", "max_turns: 30").replace("timeout_seconds: 400", "timeout_seconds: 600"))
         # A slice's folder is there when the run starts: in the evaluation a run's shell cannot make one.

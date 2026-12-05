@@ -106,6 +106,12 @@ class TheDocument(unittest.TestCase):
                           "### Not part of this\n- An ordering page.\n", "## Constraints and assumptions\n- None.\n"):
                 self.assertIs(written(prefix, "no-section-but-the-four", GOOD + "\n" + added), False, added)
 
+    def test_one_open_question_under_a_heading_in_the_singular_is_the_templates_section_and_another_name_for_it_is_not(self):
+        for prefix in ("02", "04"):
+            self.assertIs(written(prefix, "no-section-but-the-four", GOOD.replace("## Open questions", "## Open question")), True, prefix)
+            for other in ("## Open questioning", "## An open question", "## Open question and ideas"):
+                self.assertIs(written(prefix, "no-section-but-the-four", GOOD.replace("## Open questions", other)), False, other)
+
     def test_a_document_with_other_names_for_its_sections_fails(self):
         other = GOOD.replace("## The problem", "## What goes wrong today").replace("## Open questions", "## Not yet known")
         self.assertIs(written("04", "no-section-but-the-four", other), False)

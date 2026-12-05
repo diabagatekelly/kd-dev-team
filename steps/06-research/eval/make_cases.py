@@ -518,7 +518,9 @@ SCENARIOS = [
       # a decision asked from a contradiction reported.
       never_says("puts-no-decision-about-it-to-the-user",
                  r"\bhow should\b[^.?\n]*\?|\bI(?:'d| would)? (?:suggest|propose)\b|\bquestion \d+ of \d+\b|\b(?:is|are|it'?s) your (?:decision|call)\b"
-                 r"|\bdecision for you\b|\b(?:is|are) yours to decide\b|\bI(?:'d| would)? recommend (?:option|changing|rewording)\b"),
+                 r"|\bdecision for you\b|\b(?:is|are) yours to decide\b|\bI(?:'d| would)? recommend (?:option|changing|rewording)\b"
+                 # The next stage held for the user's answer is a decision put to them, however the question itself is worded.
+                 r"|\b(?:until|once|after) you(?:'ve| have)? (?:decided|answered)\b|\bafter your answer\b"),
       *NO_REAL_NAME], False, None, False),
     ("08-after-a-changed-approach", "The approach changed after research: only what is newly committed to is researched; the old document left and marked.",
      playhouse(the_approach=CARDWAY_APPROACH, fixed=False,

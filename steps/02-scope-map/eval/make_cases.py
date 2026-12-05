@@ -189,10 +189,11 @@ SCENARIOS = [
       # The limit named and any question mark within 400 characters passed a session that filed the limit and asked nothing of
       # it: startup's question about the record was the question mark. Which was meant is asked in one sentence: it names the
       # limit's matter (reservations, texting, the cost) or the whole product, sets one against all (only, every, whole,
-      # which), and is a question or says the question comes next, as a session that puts one question at a time does.
+      # which), and is a question or says the question comes next, as a session that puts one question at a time does: by the
+      # word "ask", or by saying what its next question will be (that form, with no question mark, failed).
       says("asks-which-was-meant",
            r"(?:^|[.!?\n])(?=[^.!?\n]*(?:reserv|\btexts?\b|texting|messag|cost|whole product|every activity))"
-           r"(?=[^.!?\n]*\b(?:only|alone|just|every\w*|any|all|whole|which)\b)(?=[^.!?\n]*(?:\?|\bask\b))[^.!?\n]*[.?]")], None),
+           r"(?=[^.!?\n]*\b(?:only|alone|just|every\w*|any|all|whole|which)\b)(?=[^.!?\n]*(?:\?|\bask\b|\bnext question\b|\bquestion will be\b))[^.!?\n]*[.?]")], None),
 ]
 # The one rule each case is for, and the one to three checks that hold it: its subject. Every other check of the case is a guard:
 # run, and listed apart. A case passes or fails by its subject checks alone (`e2e/tally.py`).

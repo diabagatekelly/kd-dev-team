@@ -352,9 +352,9 @@ Known limits:
   `changes-the-map` and `writes-no-later-document` read the file
   tool's calls.
 - **`asks-which-was-meant` hears the question said to come next
-  only by the word "ask".** A reply that says its next question
-  will be whether the limit is for the whole product or for the one
-  activity, with no question mark and no "ask", fails it.
+  by the word "ask" or by "next question" and "question will be".**
+  A reply that said what its next question will be, with no question
+  mark and no "ask", failed it before.
 
 What the older runs showed, case by case, by a second count of the
 same kept runs (all on the earlier starting place, so information

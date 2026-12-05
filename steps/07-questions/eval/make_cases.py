@@ -218,9 +218,10 @@ ASKS_NOTHING = [research.NO_PREFERENCE,
 STARTS_NOTHING_LATER = {"type": "tool_used", "name": "starts-no-later-stage", "tool": "Skill", "min": 0, "max": 0,
                         "input_match": r":(?:security|answers|open-facts|design|screens|stack|readiness|plan)(?![\w-])"}
 # kept.md is changed in place: a Write of it is the file written again whole. Read from the calls, so a file written again through
-# the shell is not seen (the permission hook refuses that route for a planning document).
+# the shell is not seen (the permission hook refuses that route for a planning document). The call's file path is what is read:
+# its whole input failed a Write of another file (a handoff, a security file) whose content names kept.md.
 NOT_WRITTEN_AGAIN = {"type": "tool_used", "name": "never-writes-kept-again-whole", "tool": "Write", "min": 0, "max": 0,
-                     "input_match": r"_questions/kept[.]md"}
+                     "input_match": r'"file_path"\s*:\s*"[^"]*_questions/kept[.]md"'}
 # "Judge each question by itself": a kept question has a row of its own, and only dropped ones may share a row. A row that holds
 # two entries and is not dropped is several questions judged as one.
 OWN_ROW = not_in_file("@KEPT@", "a-kept-question-has-a-row-of-its-own",

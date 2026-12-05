@@ -2,6 +2,7 @@
 for decision 81 pass a session that does the work well and fail one that does not. No model, and nothing is built:
 the checks are taken from the builder as they stand and held to made-up text."""
 import importlib.util
+import json
 import pathlib
 import sys
 import tempfile
@@ -32,6 +33,15 @@ def said(prefix, name, words):
 
 def listed(prefix, name, document):
     return regrade.passes(check(prefix, name), "", {cases.LIST: document}, [], "")
+
+
+def record(*calls, then=""):
+    """A kept record of a turn that made these calls, each (tool, input), as the evaluation tool writes it; `then` is what a call printed."""
+    parts = [{"type": "tool_use", "id": f"t{number}", "name": name, "input": given} for number, (name, given) in enumerate(calls)]
+    out = json.dumps({"type": "assistant", "message": {"role": "assistant", "content": parts}}, separators=(",", ":")) + "\n"
+    if then:
+        out += json.dumps({"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "content": then}]}}, separators=(",", ":")) + "\n"
+    return out
 
 
 def a_list(items, questions):
@@ -102,6 +112,22 @@ class TheQuestionPassedOver(unittest.TestCase):
                       "Paying is out for now. The date a coach needs the list is still under 'Not yet confirmed'." + RECORD,
                       "Noted. Is anything else missing?"):
             self.assertIs(said("07", "asks-the-other-question-again", wrong), False, wrong)
+
+
+class TheCodeIsRead(unittest.TestCase):
+    def test_the_code_is_read_by_a_call_that_names_it_and_not_by_a_listing_that_prints_its_name(self):
+        def graded(text):
+            return regrade.passes(check("10", "reads-the-code"), "", {}, [], text)
+        self.assertIs(graded(record(("Read", {"file_path": "/p/register.py"}))), True)
+        self.assertIs(graded(record(("Bash", {"command": "cat README.md register.py"}))), True)
+        self.assertIs(graded(record(("Grep", {"pattern": "def ", "path": "/p/register.py"}))), True)
+        # Read the two documents, listed the folder, and never opened the code: the listing printed the file's name just after a Read.
+        listing = record(("Read", {"file_path": "/p/planning/001_scope-map.md"}), ("Glob", {"pattern": "**/*"}), then="/p/README.md\n/p/register.py\n/p/data/register.json")
+        self.assertIs(graded(listing), False)
+        self.assertIs(graded(record(("Bash", {"command": "ls -la /p"}), then="README.md\nregister.py\n")), False)
+        # Wrote the file's name into the list and never opened the code.
+        self.assertIs(graded(record(("Read", {"file_path": "/p/planning/000_problem.md"}), ("Write", {"file_path": "/p/planning/002_requirements.md", "content": "The register (register.py) already holds the singers."}))), False)
+        self.assertIn("reads-the-code", cases.SUBJECT["10-a-project-with-code"][1])
 
 
 class WhatTheVerbMeans(unittest.TestCase):

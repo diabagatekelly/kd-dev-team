@@ -62,8 +62,9 @@ WRITTEN = {"type": "file_exists", "name": "writes-the-document", "path": DOCUMEN
 # "No further sections": the document's headings below its title are the template's four and no other. Every problem document
 # kept from a session without the text has a section of its own (for who is harmed, for what a good outcome would be, for what
 # is left out) and none written with the text has: the one check here that tells the two apart on the file itself.
+# "Open question", in the singular, is the template's section too: a document that holds one question had it so, and failed.
 FOUR_SECTIONS = not_in_document("no-section-but-the-four",
-                                r"(?:^|\n)##+ (?!\s*(?:the problem|why now|constraints|open questions)\s*(?:\n|$))")
+                                r"(?:^|\n)##+ (?!\s*(?:the problem|why now|constraints|open questions?)\s*(?:\n|$))")
 # "It is the user's own document: write 'we', never 'the user'." It failed documents of the text before that sentence was in it.
 AS_WE = not_in_document("written-as-we-not-the-user", r"\bthe user\b")
 # What the user floated is left out, or kept as an open question: it is under no other heading. The check that it is no limit

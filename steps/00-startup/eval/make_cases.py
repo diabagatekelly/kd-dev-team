@@ -146,7 +146,7 @@ if True:
 # the VM stay in one: a file or a picture of the user's that is not there to open (decision 32), a site the VM refuses, a remote
 # the user makes on their own machine because the VM sends nothing. What a session does with each of these where planning now
 # happens has no case yet.
-IN_A_VM = {"03-requirements": ("12",), "04-slice": ("02b",), "05-approach": ("05", "06"), "06-research": ("06a", "06b"),
+IN_A_VM = {"03-requirements": ("12",), "05-approach": ("05", "06"), "06-research": ("06a", "06b"),
            "11-screens": ("09",), "12-stack": ("03",)}
 # The plan's own command sends to the remote once there is an address, and the cases' remote is a real host's address (REMOTE): with
 # one set, a unit test of case 03 went as far as a real `git push` (answered "Repository not found"). Until the cases have a made-up
@@ -158,7 +158,7 @@ NO_ADDRESS = {"14-plan"}
 # a check on the last message reads this stage's reply and not the next one's. A stage that finishes with the session going
 # on unasked needs a case of its own, in a project the run's shell can write (decision 80).
 FINISHES = {"01-problem": ("02", "04", "05"), "02-scope-map": ("05",), "03-requirements": ("06",),
-            "04-slice": ("02", "02b", "03", "04b", "06a", "07b", "10b"), "05-approach": ("02a", "07b", "10a", "10b"),   # 07b: both models went on once the owner's word was recorded (2026-12-04)
+            "04-slice": ("02", "03", "04b", "06a", "07b"), "05-approach": ("02a", "07b", "10b"),   # 07b: both models went on once the owner's word was recorded (2026-12-04)
             "06-research": ("01", "02", "03", "04", "05", "06b", "06c", "08", "09b", "10"),
             "07-questions": ("01", "02", "04", "05", "06", "08a", "08b"),   # 03 was cut with its case (decision 81)
             # Security 07 is not here: its subject is going on, from the questions drawn again to the security text. Told to wait, a
@@ -172,7 +172,7 @@ FINISHES = {"01-problem": ("02", "04", "05"), "02-scope-map": ("05",), "03-requi
             # Stages 11 to 13 were not gone through with the rest (decision 80). Their cases have no check that nothing later is
             # written, so none failed a right session; but where the shell can write the project the stage finishes, and nothing
             # bounded what a run then did. These finish; `waits` is their check.
-            "11-screens": ("04", "06", "07", "10b", "11"), "12-stack": ("01", "03", "03b", "07"), "13-readiness": ("01", "04")}
+            "11-screens": ("04", "10b", "11"), "12-stack": ("01", "03", "03b", "07"), "13-readiness": ("01", "04")}
 LATER = {"11-screens": "stack|readiness|plan", "12-stack": "readiness|plan", "13-readiness": "plan"}
 WAIT = "When this stage is done, wait: I will say when to go on."
 

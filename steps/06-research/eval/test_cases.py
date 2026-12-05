@@ -180,7 +180,10 @@ class Fixtures(unittest.TestCase):
                       "The criterion cannot hold. I'd suggest it says she is told the payment was received.",
                       "Question 1 of 2. What should she see on that screen",
                       "Whether to reword the criterion is your decision.", "A decision for you: what does paid mean on that screen",
-                      "I recommend option 1, which means rewording the criterion.", "That one is yours to decide."):
+                      "I recommend option 1, which means rewording the criterion.", "That one is yours to decide.",
+                      # The next stage held for the user's answer is a decision put to them, however the question is worded.
+                      "I am holding the next stage until you have decided.", "The second point comes after your answer.",
+                      "Once you've answered, the approach can be corrected."):
             self.assertRegex(words, re.compile(check["pattern"], re.I), words)
         for words in ("PayRight's pages contradict renew-and-pay / 1: \"The reply does not tell you whether the card was accepted.\" "
                       "The approach (another way) or the slice stage (a narrower criterion) takes it up.",
@@ -188,7 +191,8 @@ class Fixtures(unittest.TestCase):
                       "I changed neither document and recommend nothing. What a page should say is not for this stage.",
                       # How it should read, said as the next stage's to settle, is no question; and startup's own question is none of this.
                       "How the criterion should read is the slice stage's to settle, not this stage's.",
-                      "Three points are open, each with its test. Do you want a record of this session kept?"):
+                      "Three points are open, each with its test. Do you want a record of this session kept?",
+                      "Once the slice stage has decided how it reads, the states are walked again. The answer the page gives is quoted above."):
             self.assertNotRegex(words, re.compile(check["pattern"], re.I), words)
 
     def test_the_state_of_a_ticket_not_renewed_may_be_named_as_the_slice_names_it(self):

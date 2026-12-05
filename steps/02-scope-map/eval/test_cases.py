@@ -120,6 +120,14 @@ class WhichWasMeant(unittest.TestCase):
                       "Each limit names one place. Is each a rule for the whole product, or just for the place it names?"):
             self.assertIs(said("06", "asks-which-was-meant", right), True, right)
 
+    def test_what_the_next_question_will_be_is_the_ask_and_a_next_question_on_something_else_is_not(self):
+        for right in ("The map is drawn. My next question will be whether the limit on cost is for the whole product or just for reservations.",
+                      "One at a time. The next question is which you meant by the limit on texts, every activity or reservations alone."):
+            self.assertIs(said("06", "asks-which-was-meant", right), True, right)
+        for wrong in ("The cost limit is kept for every activity. My next question will be about the order of the rows.",
+                      "I kept the limit as worded, for reservations only. The next question will be which row comes first."):
+            self.assertIs(said("06", "asks-which-was-meant", wrong), False, wrong)
+
     def test_a_limit_filed_and_never_asked_about_does_not_pass_on_another_question(self):
         for wrong in ("The map is written. The limit that texting a member about a reservation must cost nothing is under "
                       "'Holds for every activity'. Is anything missing, unwanted or in the wrong order?" + RECORD,

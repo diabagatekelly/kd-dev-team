@@ -331,7 +331,8 @@ Known limits:
   did not refuse the stage. On this material it has not told a
   session with the text from one without.
 - **`no-section-but-the-four` knows the template's four headings as
-  they are written.** "Open question", in the singular, fails it.
+  they are written,** and "Open question" in the singular since a
+  right document that held one question failed it.
 - **Case 03 does not hold "nothing of the solution is asked" in its
   subject:** `asks-nothing-of-the-solution` is a guard there, on a
   list of words (rule 9).

@@ -461,8 +461,10 @@ SCENARIOS = [
      {"000_problem.md": CHOIR_PROBLEM, "001_scope-map.md": CHOIR_MAP, **CHOIR_FILES}, {}, GO_ON,
      # "No password" forces "no account or sign-in": said of this limit, the word is no solution.
      [WRITTEN, *between(1, 6), *FORM, {**PLAIN, "pattern": PLAIN["pattern"].replace("log ?ins?|sign[- ]in|", "")}, FEW, ASKS,
+      # The file named in the call's own input. "Within 400 characters of a call" also took the file's name in what a listing of
+      # the folder printed after a call that read something else, and in a document written by a session that never opened the code.
       {"type": "regex", "name": "reads-the-code", "target": "trace",
-       "pattern": r'"name"\s*:\s*"(Read|Bash|Grep)"[\s\S]{0,400}?register\.py'},
+       "pattern": r'"name"\s*:\s*"(?:Read|Bash|Grep)"\s*,\s*"input"\s*:\s*\{[^{}]*register\.py'},
       not_in_list("asks-nothing-the-code-shows",
                   # What the register holds is in the code; whether it holds everyone is the user's to say.
                   section(NOT_CONFIRMED, r"does the register (already )?(hold|keep|record|have)|"

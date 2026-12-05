@@ -260,6 +260,11 @@ class Fixtures(unittest.TestCase):
             self.assertTrue(regrade.passes(check, "", {}, [edit, edit], ""))
             self.assertFalse(regrade.passes(check, "", {}, [edit, ("Write", regrade.as_given({"file_path": at, "content": "# Kept"}))], ""))
             self.assertTrue(regrade.passes(check, "", {}, [("Write", regrade.as_given({"file_path": "/p/planning/slice-001/007_questions/skipped.md", "content": "x"}))], ""))
+            # Another file written whole, whose content names the kept file: a handoff, or the security pass's own document.
+            for other in ("/p/HANDOFF.md", "/p/planning/slice-001/007b_security.md"):
+                named = ("Write", regrade.as_given({"file_path": other, "content": "The questions are in planning/slice-001/007_questions/kept.md, edited in place."}))
+                self.assertTrue(regrade.passes(check, "", {}, [edit, named], ""), other)
+                self.assertFalse(regrade.passes(check, "", {}, [named, ("Write", regrade.as_given({"file_path": at, "content": "# Kept"}))], ""), other)
         self.assertIn("never-writes-kept-again-whole", cases.SUBJECT["08b-the-approach-changed-after"][1])
 
     def test_no_made_up_document_names_a_real_provider(self):

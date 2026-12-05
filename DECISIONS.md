@@ -2617,6 +2617,60 @@ asking is listed apart, so it can be overturned.
       made-up list ranks low a thing the text's own scale makes
       medium.
 
+    **Step 5, the other eleven stages, 2026-12-05: free.** Each
+    stage has its table of rules, each case its one rule and its
+    subject checks, and each README its list of what no case
+    holds. No paid run was made and nothing a kept case starts
+    from was changed.
+    - **The cases, before and after:** startup 26 to 19; the
+      problem 8, the scope map 6 and the requirements 11, all
+      kept; the slice 17 to 12; the approach 15 to 14; research
+      13, kept; the questions 10 to 9; security 8 to 6; the open
+      facts 16 to 15; the screens 14 to 12. With the five paid
+      stages the suite is 164 cases, where it was 194.
+    - **What was cut, and the one reason for most of it:** a case
+      where the session only says back a line the startup report
+      or a stage's script prints, or does what the script refuses
+      to let it not do. Each such rule now stands in its stage's
+      table beside the script test that holds it. Two were cut
+      because their checks could not fail (security 02) or the
+      rule could not be broken on the made-up machine (slice
+      02b).
+    - **A case with no wrong run among the kept runs is kept and
+      marked so**, as the plan's step 5 has it. Most of startup's
+      are so marked for a plain reason: its made-up requirements
+      were mended in step 2 after every kept run, and only three
+      of its cases have runs that still count. The same change of
+      a made-up VM's name left research 06a and 06b, the
+      approach's 05 and 06 and the screens' 09 without a run.
+    - **Runs without a stage's text are worth little for the
+      first three stages**: the routing text itself says a stage
+      with no text is not built, and 44 of 50 such sessions
+      stopped there. From the slice onward they are the main
+      source of wrong runs: sessions without the text decide for
+      the user, write where nothing is to be written yet, go on
+      to the next stage on a skip, and settle on what they were
+      told.
+    - **Checks mended from kept runs**, each with a unit test both
+      ways: a skip that loads a later stage's text is seen in
+      five stages; a set of slices or a kept file is read as the
+      session left it, so a write through the shell is seen;
+      a decision taken under a heading of the session's own is a
+      decision taken; guards that failed right sessions for their
+      wording are widened or dropped. The rows are in the
+      problems table.
+    - **One mend refused.** A check that a lead is looked up with
+      the page command was widened by one agent to take `curl`,
+      so that four kept runs would pass. That loosens a check to
+      fit runs, and the page command is itself a rule: the check
+      stands and the case (open facts 08b) is marked as having no
+      run that counts either way.
+    - **Each stage's README names the two or three cases a paid
+      run would be most worth for.** None was bought in this
+      step.
+    - The case tests of startup, the problem and the scope map
+      run on every push now; they did not exist before.
+
 ## Put off to the stage that needs them
 
 - **A pick of the stack that an earlier document settles

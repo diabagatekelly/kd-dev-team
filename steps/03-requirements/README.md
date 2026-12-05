@@ -559,12 +559,6 @@ Known limits:
 - **A check on an item reads lines that start with a box.** A list
   written without boxes passes every such check unread, and fails
   the guards on the form.
-- **`reads-the-code` reads the record for a call that names the
-  file.** A listing that prints the file's name right after a call
-  would pass it, and so would a document written with the file's
-  name in it by a session that never opened the code; no kept run
-  does either. A form that reads the call's own input gave the same
-  verdict on every kept run, and was not taken.
 - **08 holds its rule by words:** its one check, on the words of a
   question in the file. 07's subject is two checks on the file; that
   the question is asked again is heard by a guard only.

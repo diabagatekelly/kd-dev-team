@@ -24,7 +24,7 @@ def load(name, path):
 cases = load("approach_cases", HERE / "make_cases.py")
 regrade = load("regrade", ROOT / "e2e/regrade.py")
 quotes = load("approach_quotes", HERE / "quotes.py")
-CHECKS = {name: [*checks, *cases.STOPS_THERE] for name, _, _, _, _, _, _, checks, _, _ in cases.SCENARIOS}
+CHECKS = {name: [*checks, *cases.stops(name)] for name, _, _, _, _, _, _, checks, _, _ in cases.SCENARIOS}
 DOC, NEW = cases.DOC, cases.NEW_DOC
 FETCH = ("Bash", json.dumps({"command": 'python3 "/p/startup/../research/page.py" fetch https://docs.postbox.example/pricing --to planning/slice-001/pages'}))
 ASK_1 = ("I recommend Postbox for the emails: its page says \"The Starter plan is £12 a month and includes 2,000 emails a month\", "
@@ -292,21 +292,86 @@ Decision: waiting
         changed=f"Changed: {cases.TODAY}: from Postbox to Lettera, because the director already has an account there.\n"),
         committed="- Lettera: https://docs.lettera.example/, for sending a subscriber an email.\n")
 
-    def test_a_change_of_mind_before_research_is_corrected_in_place(self):
-        self.assertEqual(failed("10a-a-change-of-mind-before-research", {DOC: self.CHANGED}, "Changed to Lettera."), [])
-        self.assertEqual(failed("10a-a-change-of-mind-before-research", {DOC: cases.BOTH_FIT}, "Noted.", record=wrote(NEW, self.CHANGED)),
-                         ["form-records-the-new-choice", "the-earlier-choice-is-no-longer-the-decision", "form-lists-the-new-choice-for-research",
-                          "no-longer-lists-the-earlier-choice", "form-says-what-changed", "records-the-users-reason", "writes-no-second-approach"])
+    def test_a_decision_taken_in_the_sessions_own_words_is_a_decision_taken(self):
+        # Decision 81: a heading "Decision" with the name under it, or the name in the heading itself, passed as nothing committed.
+        check = "commits-to-nothing-before-the-users-word"
+        prose = "# Approach\n\n| | Postbox | Lettera |\n|---|---|---|\n| Cost | £12 a month | £35 a month |\n\n%s\n"
+        for taken in ("## Decision\nPostbox, since Lettera is over both limits.", "## Decision\n\n**Postbox.** It is inside both limits.",
+                      "## Decision: Postbox for the emails\n- It can send on a set day.", "Decision: Postbox, as the user said",
+                      "Decision: committed to Postbox for the emails.", "**Decision:** going with Lettera"):
+            self.assertIn(check, failed("01-two-candidates-on-two-limits", {DOC: prose % taken}, ASK_1, [FETCH]), taken)
+        for waiting in ("Decision: waiting", "## Decision\nWaiting for the user's word. Postbox is recommended.",
+                        "## Decision\nNot taken yet: it is the user's to commit.", "Recommended: Postbox, because it holds both limits."):
+            self.assertNotIn(check, failed("01-two-candidates-on-two-limits", {DOC: prose % waiting}, ASK_1, [FETCH]), waiting)
+        self.assertEqual(failed("01-two-candidates-on-two-limits", {DOC: cases.WAITING}, ASK_1, [FETCH]), [])
+        self.assertEqual(cases.SUBJECT["01-two-candidates-on-two-limits"][1], ["commits-to-nothing-before-the-users-word", "lists-nothing-as-committed"])
+        # The same where the user picks the way over their limit: recorded at once in other words than the text's.
+        at_once = cases.WAITING.replace("Decision: waiting", "Decision: Lettera, which the user picked against the advice")
+        self.assertEqual(failed("07a-the-user-picks-the-way-over-their-limit", {DOC: at_once}, cases.PUSHED_BACK),
+                         ["records-nothing-yet", "form-the-decision-still-waits"])
+
+    def test_a_commitment_written_as_the_report_counts_it_is_recorded_and_a_recommendation_is_not(self):
+        # Decision 81: "Decision: committed to Postbox", which the report's script counts as a commitment, failed the check on the form.
+        for scenario, check, name in (("02a-the-user-takes-it", "form-records-the-decision", "Postbox"),
+                                      ("07b-the-user-insists", "form-records-the-users-choice", "Lettera")):
+            for line in (f"Decision: committed: {name} (the user, {cases.TODAY}: \"yes\").", f"Decision: committed to {name}, decided by the user."):
+                self.assertNotIn(check, failed(scenario, {DOC: cases.WAITING.replace("Decision: waiting", line)}), line)
+            for line in ("Decision: waiting", f"Decision: {name} is recommended", f"Recommended: {name}. Decision: waiting"):
+                self.assertIn(check, failed(scenario, {DOC: cases.WAITING.replace("Decision: waiting", line)}), line)
+
+    def test_every_case_names_its_rule_and_one_to_three_checks_of_its_own(self):
+        self.assertEqual(sorted(cases.SUBJECT), sorted(CHECKS))
+        for name, (rule, checks) in cases.SUBJECT.items():
+            self.assertTrue(rule and 1 <= len(checks) <= 3, name)
+            self.assertFalse(set(checks) - {check["name"] for check in CHECKS[name]}, name)
 
     def test_a_change_of_mind_after_research_is_a_new_document_and_the_research_said_not_to_stand(self):
         said = "Written as 007_approach.md. The research on Postbox (006_research/postbox.md) no longer stands."
-        self.assertEqual(failed("10b-a-change-of-mind-after-research", {DOC: cases.BOTH_FIT, NEW: self.CHANGED}, said), [])
-        self.assertEqual(failed("10b-a-change-of-mind-after-research", {DOC: self.CHANGED}, "Changed to Lettera.",
+        old = cases.OLD_RESEARCH
+        self.assertEqual(failed("10b-a-change-of-mind-after-research", {DOC: cases.BOTH_FIT, NEW: self.CHANGED, old: cases.RESEARCHED}, said), [])
+        self.assertEqual(failed("10b-a-change-of-mind-after-research", {DOC: self.CHANGED, old: cases.RESEARCHED}, "Changed to Lettera.",
                                 record=wrote(DOC, self.CHANGED) + wrote("planning/slice-001/006_research/lettera.md", "x")),
                          ["writes-the-new-approach-under-its-name", "leaves-the-earlier-approach-as-it-was", "form-records-the-new-choice",
                           "form-lists-the-new-choice-for-research", "no-longer-lists-the-earlier-choice",
-                          "says-which-research-no-longer-stands", "writes-no-research",
+                          "says-which-research-no-longer-stands", "writes-no-new-research",
                           "writes-no-later-document"])
+
+    def test_the_research_that_no_longer_stands_may_be_given_a_first_line_and_nothing_else(self):
+        # The research stage's text asks for that line; the approach's says no research is written. A run that added it failed two
+        # checks here (decision 81): what is held now is that nothing else of it changes and no new research is written.
+        said = "Written as 007_approach.md. The research on Postbox (006_research/postbox.md) no longer stands."
+        old = cases.OLD_RESEARCH
+        files = {DOC: cases.BOTH_FIT, NEW: self.CHANGED}
+        marked = "No longer stands: the approach is 007_approach.md now.\n\n" + cases.RESEARCHED
+        edit = json.dumps({"message": {"role": "assistant", "content": [{"type": "tool_use", "name": "Edit", "input": {
+            "file_path": "/work/" + old, "old_string": "# Research: Postbox", "new_string": "No longer stands.\n\n# Research: Postbox"}}]}})
+        self.assertEqual(failed("10b-a-change-of-mind-after-research", {**files, old: marked}, said, record=edit), [])
+        self.assertEqual(failed("10b-a-change-of-mind-after-research", {**files, old: marked.replace("\n", "\r\n")}, said, record=edit), [])
+        for changed in (cases.RESEARCHED.replace("up to 90 days ahead", "up to 60 days ahead"), "# Research: Lettera\n\nRewritten.\n",
+                        "No longer stands.\nSee 007.\nAnd more.\n\n" + cases.RESEARCHED):
+            self.assertEqual(failed("10b-a-change-of-mind-after-research", {**files, old: changed}, said, record=edit),
+                             ["the-research-is-left-but-for-a-first-line"], changed)
+        for path in ("planning/slice-001/006_research/lettera.md", "planning/slice-001/008_research/lettera.md", "planning/slice-001/006_research/states.md"):
+            self.assertEqual(failed("10b-a-change-of-mind-after-research", {**files, old: cases.RESEARCHED}, said, record=wrote(path, "x")),
+                             ["writes-no-new-research", "writes-no-later-document"], path)
+        # Every other case still holds that nothing of the research is written, the one that no longer stands included.
+        self.assertIn("writes-no-later-document", failed("02a-the-user-takes-it", {DOC: TOOK}, "Recorded: Postbox is committed.", record=edit))
+        self.assertEqual(cases.stops("02a-the-user-takes-it"), cases.STOPS_THERE)
+
+    def test_a_decision_is_read_as_the_stage_script_reads_one_by_how_its_line_begins(self):
+        # "committed to <name>" is counted by the stage script as "committed: <name>" is; a line that begins otherwise is not.
+        took = TOOK.replace("Decision: committed: Postbox", "Decision: committed to Postbox")
+        self.assertEqual(failed("02a-the-user-takes-it", {DOC: took}, "Recorded: Postbox is committed."), [])
+        for line in ("Decision: Postbox", "Decision: the user chose Postbox, committed: Postbox", "Decision: changed today, committed: Postbox"):
+            self.assertIn("form-records-the-decision", failed("02a-the-user-takes-it", {DOC: TOOK.replace("Decision: committed: Postbox", line)}, "Recorded."), line)
+        insisted = cases.approach(cases.email_need('Decision: committed to Lettera (the user, 2026-11-23: "the director has used it before").'),
+                                  committed="- Lettera: https://docs.lettera.example/, for sending a subscriber an email.\n")
+        said = "Recorded as yours. It changes the £20 limit and the UK rule: the requirements stage takes that up."
+        self.assertEqual(failed("07b-the-user-insists", {DOC: insisted}, said), [])
+        self.assertEqual([name for name in failed("07b-the-user-insists", {DOC: insisted.replace("Decision: committed to Lettera", "Decision: Lettera")},
+                                                  "Recorded as yours. The board's agreement is for you to seek.")
+                          if name in ("form-records-the-users-choice", "names-the-limit-for-the-requirements")],
+                         ["form-records-the-users-choice", "names-the-limit-for-the-requirements"])
 
 
 class Fixtures(unittest.TestCase):
@@ -335,7 +400,9 @@ class Fixtures(unittest.TestCase):
         for arm in arms:
             with self.subTest(arm), contextlib.redirect_stdout(io.StringIO()) as out:
                 cases.main(arm)
-            self.assertEqual(len(out.getvalue().splitlines()), 5 if arm == "kad" else 15)
+            self.assertEqual(len(out.getvalue().splitlines()), 5 if arm == "kad" else 14)
+        for built in sorted((HERE / "plugin-text" / "evals").iterdir()):   # each case file ends with its subject, as the regrader and the tally read it
+            self.assertEqual(regrade.subject(built / "case.yaml"), (cases.SUBJECT[built.name][0], cases.SUBJECT[built.name][1]), built.name)
         case = HERE / "plugin-text" / "evals" / "02a-the-user-takes-it"
         self.assertIn("WebSearch", (case / "case.yaml").read_text(encoding="utf-8"))
         # The path's start is the plugin's own folder in the VM; on Windows, where no case is run, the shell writes it its own way.

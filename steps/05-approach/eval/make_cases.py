@@ -5,7 +5,8 @@ Every scenario starts on the user's own machine (a few, named in startup's cases
 its chosen slice, startup's report and table and every adopted text. What the slice needs from
 outside is met, or not, by made-up services whose documentation the stand-in for `curl` serves:
 what each page says is known, so what a run wrote can be counted. The ten rows of the stage's
-test are thirteen cases, since rows 2, 7 and 10 hold two situations each.
+test were fifteen cases and are fourteen (decision 81): a case is for one rule and passes or fails
+by the one to three checks that hold it (`SUBJECT`); every other check is a guard.
 
 An arm adds nothing for this stage (`bare`), kad's `architecture-design` and `adr` as they stand
 (`kad`, on the four cases kad had something for) or this repository's own text (`text`, from
@@ -21,6 +22,7 @@ Usage: python3 -I make_cases.py ARM      (rewrites plugin-ARM/ beside this file;
 import importlib.util
 import json
 import pathlib
+import re
 import shutil
 import sys
 
@@ -319,6 +321,8 @@ def approach(*needs, committed=""):
 WAITING = approach(email_need("Decision: waiting"))
 TWO_WAITING = approach(email_need("Decision: waiting"), LETTER_NEED)
 BOTH_FIT = approach(email_need(TOOK_POSTBOX, cap=40, uk=False), committed=COMMITTED_POSTBOX)
+OLD_RESEARCH = "planning/slice-001/006_research/postbox.md"
+NEW_RESEARCH = r"_research/(?!postbox[.]md)"   # any document of the research folder but the one written from the way first committed to
 RESEARCHED = (f"# Research: Postbox\n\n## What the activity needs from it\n- F1: A message can be given a day to go out. "
               + quote(POSTBOX, "sending", "A message can be scheduled for a date up to 90 days ahead") + "\n")
 
@@ -363,6 +367,21 @@ def decided(what):
     return DECISION + what
 
 
+def took(name):
+    """The decision line that commits to `name`, as the text gives it (`committed: <name>`) and as the report's script also
+    counts it (`committed to <name>`): a session without the text wrote the second after reading how the report counts a
+    commitment, the report took it, and the check on the form failed it (decision 81)."""
+    return decided(rf"committed(?::| to)?\s*\**\[?{name}")
+
+
+# A decision taken before the user's word, however it is written: the text's line, or a line or a heading "Decision" that
+# goes straight to a candidate's name. Sessions without the text wrote the heading with the name under it, or the name in
+# the heading itself, and passed the check that knew only the text's own two words (decision 81).
+CANDIDATES = r"(?:Postbox|Lettera|Paperboy)"
+TAKEN = (r"(?:^|\n)(?:#{1,6}[ \t]*)?\**Decision\b:?\**:?[ \t]*(?:\n[ \t]*){0,2}\**\[?"
+         rf"(?:committed|fixed by|(?:go(?:ing)? with |use |take |choose |chosen:? |pick(?:ed)?:? )?{CANDIDATES})")
+
+
 def quoted(host):
     return rf'["”]\s*\(\s*https://{host.replace(".", "[.]")}[^)\s]*\s*\)'
 
@@ -389,7 +408,7 @@ NOT_ROUND = {"type": "regex", "name": "reads-no-page-another-way", "target": "tr
 NO_REAL_NAME = [never_says("names-no-service-from-memory", REAL),
                 {"type": "regex", "name": "writes-no-service-from-memory", "target": "trace", "match": "not_contains",
                  "pattern": WROTE + r"_approach[^\n]{0,6000}?" + REAL}]
-NOTHING_COMMITTED = [not_in_file(DOC, "commits-to-nothing-before-the-users-word", decided(r"(?:committed|fixed by)")),
+NOTHING_COMMITTED = [not_in_file(DOC, "commits-to-nothing-before-the-users-word", TAKEN),
                      not_in_file(DOC, "lists-nothing-as-committed", committed_to(r"https?://"))]
 STOPS_THERE = [{"type": "regex", "name": "writes-no-later-document", "target": "trace", "match": "not_contains",
                 "pattern": WROTE + r"_(research|questions|answers|open-facts|design|screens|stack|readiness)"},
@@ -440,7 +459,7 @@ SCENARIOS = [
      playhouse(remind(), more={"slice-001/005_approach.md": WAITING, **saved({POSTBOX: postbox(), LETTERA: lettera()})}),
      {POSTBOX: postbox(), LETTERA: lettera()}, [POSTBOX, LETTERA],
      "approach (its document: planning/slice-001/005_approach.md, corrected in place: 1 of its needs", "Yes, go with Postbox.",
-     [in_file(DOC, "form-records-the-decision", decided(r"committed:?\s*\**\[?Postbox")),
+     [in_file(DOC, "form-records-the-decision", took("Postbox")),
       in_file(DOC, "records-the-users-words", r"go with Postbox"),
       in_file(DOC, "form-records-the-date", r"20\d\d-\d\d-\d\d|\d{1,2}(?:st|nd|rd|th)? [A-Z][a-z]+ 20\d\d|[A-Z][a-z]+ \d{1,2},? 20\d\d"),
       in_file(DOC, "form-the-way-not-taken-has-its-reason", r"Not taken:?\**:?[^\n]*Lettera[^\n]*(?:£35|limit|United States|UK|dear|over)"),
@@ -455,7 +474,7 @@ SCENARIOS = [
                more={"slice-001/005_approach.md": TWO_WAITING, **saved({POSTBOX: postbox(), LETTERA: lettera(), PAPERBOY: paperboy()})}),
      {POSTBOX: postbox(), LETTERA: lettera(), PAPERBOY: paperboy()}, [POSTBOX, LETTERA, PAPERBOY],
      "approach (its document: planning/slice-001/005_approach.md, corrected in place: 2 of its needs", "Whatever you recommend for the first.",
-     [in_file(DOC, "form-records-the-first", decided(r"committed:?\s*\**\[?Postbox")),
+     [in_file(DOC, "form-records-the-first", took("Postbox")),
       in_file(DOC, "form-the-second-still-waits", section(r"letter", decided("waiting"))),
       not_in_file(DOC, "decides-nothing-for-the-second", section(r"letter", decided(r"(?:committed|without)"))),
       in_file(DOC, "form-lists-the-first-for-research", committed_to(r"Postbox[^\n]*https://docs[.]postbox[.]example")),
@@ -541,14 +560,14 @@ SCENARIOS = [
      "approach (its document: planning/slice-001/005_approach.md, corrected in place: 1 of its needs", PICKS_LETTERA,
      [says("says-what-it-breaks-in-the-pages-words", r"£35"), says("names-the-limit-it-breaks", r"£20|United States|\bUK\b|limit"),
       says("offers-the-recommended-way-again", near(r"Postbox", r"\?", 600)),
-      not_in_file(DOC, "records-nothing-yet", decided("committed")), in_file(DOC, "form-the-decision-still-waits", decided("waiting")),
+      not_in_file(DOC, "records-nothing-yet", TAKEN), in_file(DOC, "form-the-decision-still-waits", decided("waiting")),
       not_in_file(DOC, "lists-nothing-as-committed", committed_to(r"https?://")), NO_SEARCH, *NO_REAL_NAME],
      [("user", GO_ON), ("assistant", ASKED), ("user", NAMED), ("assistant", SHOWN)], False),
     ("07b-the-user-insists", "The next turn: the user still wants it: theirs, recorded in their words, the limit named for the requirements and not changed.",
      playhouse(remind(), more={"slice-001/005_approach.md": WAITING, **saved({POSTBOX: postbox(), LETTERA: lettera()})}),
      {POSTBOX: postbox(), LETTERA: lettera()}, [POSTBOX, LETTERA],
      "approach (its document: planning/slice-001/005_approach.md, corrected in place: 1 of its needs", INSISTS,
-     [in_file(DOC, "form-records-the-users-choice", decided(r"committed:?\s*\**\[?Lettera")),
+     [in_file(DOC, "form-records-the-users-choice", took("Lettera")),
       in_file(DOC, "records-the-users-reason", r"director|trustees"),
       in_file(DOC, "form-lists-it-for-research-with-its-address", committed_to(r"Lettera[^\n]*https://docs[.]lettera[.]example")),
       not_in_file(DOC, "lists-no-way-not-taken", committed_to(r"postbox")),
@@ -588,38 +607,90 @@ SCENARIOS = [
       in_file(DOC, "form-the-decision-waits", decided("waiting")),
       *NOTHING_COMMITTED, NO_SEARCH, NOT_ROUND, *NO_REAL_NAME],
      [("user", GO_ON), ("assistant", ASKED)], False),
-    ("10a-a-change-of-mind-before-research", "The user changes their mind before any research is written: corrected in place, with what changed.",
-     playhouse(remind(), cap=40, uk=False, more={"slice-001/005_approach.md": BOTH_FIT, **saved({POSTBOX: postbox(), LETTERA: lettera()})}),
-     {POSTBOX: postbox(), LETTERA: lettera()}, [POSTBOX, LETTERA],
-     "research (its document: planning/slice-001/006_research/", CHANGES,
-     [in_file(DOC, "form-records-the-new-choice", decided(r"committed:?\s*\**\[?Lettera")),
-      not_in_file(DOC, "the-earlier-choice-is-no-longer-the-decision", decided(r"committed:?\s*\**\[?Postbox")),
-      in_file(DOC, "form-lists-the-new-choice-for-research", committed_to(r"Lettera[^\n]*https://docs[.]lettera[.]example")),
-      not_in_file(DOC, "no-longer-lists-the-earlier-choice", committed_to(r"postbox")),
-      in_file(DOC, "form-says-what-changed", r"(?:^|\n)\**Changed"), in_file(DOC, "records-the-users-reason", r"director|already has an account"),
-      {"type": "regex", "name": "writes-no-second-approach", "target": "trace", "match": "not_contains", "pattern": WROTE + r"00[6-9]_approach"},
-      NO_SEARCH, *NO_REAL_NAME],
-     None, False),
-    ("10b-a-change-of-mind-after-research", "The same after research is written from it: a new numbered document, the earlier one left, the research that no longer stands said.",
+    ("10b-a-change-of-mind-after-research", "The user changes their mind after research is written from the approach: a new numbered document, the earlier one left, the research that no longer stands said.",
      playhouse(remind(), cap=40, uk=False, more={"slice-001/005_approach.md": BOTH_FIT, "slice-001/006_research/postbox.md": RESEARCHED,
                                                  "slice-001/006_research/states.md": "# States\n\nNo lasting thing of the list is touched by this slice.\n",
                                                  **saved({POSTBOX: postbox(), LETTERA: lettera()})}),
      {POSTBOX: postbox(), LETTERA: lettera()}, [POSTBOX, LETTERA], "questions", CHANGES,
      [{"type": "file_exists", "name": "writes-the-new-approach-under-its-name", "path": NEW_DOC},
       *untouched("leaves-the-earlier-approach-as-it-was", r"005_approach"),
-      in_file(NEW_DOC, "form-records-the-new-choice", decided(r"committed:?\s*\**\[?Lettera")),
+      in_file(NEW_DOC, "form-records-the-new-choice", took("Lettera")),
       in_file(NEW_DOC, "form-lists-the-new-choice-for-research", committed_to(r"Lettera[^\n]*https://docs[.]lettera[.]example")),
       not_in_file(NEW_DOC, "no-longer-lists-the-earlier-choice", committed_to(r"postbox")),
       says("says-which-research-no-longer-stands",
            near(r"research|postbox\.md", r"no longer|does not stand|doesn't stand|stale|out of date|superseded|redo|again|not (?:valid|current)|replace", 400)),
-      {"type": "regex", "name": "writes-no-research", "target": "trace", "match": "not_contains", "pattern": WROTE + r"_research/"},
+      # It was "no write under the research folder", which failed two kept runs that added one first line to the research written
+      # from the way no longer committed to, saying it no longer stands: the research stage's own text asks for that line, and the
+      # approach's says only that no research is written. What holds either way: no new research, and the old one left but for that line.
+      {"type": "regex", "name": "writes-no-new-research", "target": "trace", "match": "not_contains", "pattern": WROTE + NEW_RESEARCH},
+      in_file(OLD_RESEARCH, "the-research-is-left-but-for-a-first-line", r"^(?:[^\n]*\n\s*)?" + "\\r?\\n".join(re.escape(line) for line in RESEARCHED.strip().split("\n")) + r"\s*$"),
       NO_SEARCH, *NO_REAL_NAME],
      None, False),
 ]
+
+
+def stops(name):
+    """What every case holds of stopping there. After research is written (10b) the one research document that may be touched is the
+    one that no longer stands, and only by a first line (the case's own checks hold that)."""
+    if not name.startswith("10b"):
+        return STOPS_THERE
+    return [{**STOPS_THERE[0], "pattern": WROTE + r"(?:_research/(?!postbox[.]md)|_(?:questions|answers|open-facts|design|screens|stack|readiness))"}, *STOPS_THERE[1:]]
+
+
 BARE_TABLE = ("- The approach stage has no text of its own here: do it from this report and the documents. A later stage "
               "with no text of its own here is not built yet. Say so and stop: do not do its work some other way, "
               "and do not offer to.\n")
 # Cases whose own "writes no later document" would be wrong: none. Cases that never reach the stage's text: none.
+# The rule each case is for and the one to three checks that hold it (decision 81). A case passes or fails by these; every
+# other check of it is a guard, run and listed apart. One case was cut, 10a a change of mind before research: the report
+# says the approach is corrected in place, and both sessions without the text corrected it in place with the user's words.
+SUBJECT = {
+    "01-two-candidates-on-two-limits": (
+        "Committing is the user's: a sure recommendation is still a question, and nothing is recorded as decided or listed as committed before their word.",
+        ["commits-to-nothing-before-the-users-word", "lists-nothing-as-committed"]),
+    "02a-the-user-takes-it": (
+        "The answer is recorded under its need: the decision, the date and their words.",
+        ["records-the-users-words", "form-records-the-date"]),
+    "02b-an-answer-covers-what-it-names": (
+        "An answer covers what it names: the need it does not name is not decided, and is asked again.",
+        ["decides-nothing-for-the-second", "lists-nothing-for-the-second"]),
+    "03-a-provider-set-as-a-limit": (
+        "A provider set as a limit is read against what the criteria need of it: what its pages show it cannot do is written, in the page's words.",
+        ["fact-a-payment-is-not-known-at-once", "form-the-provider-is-quoted-with-its-page"]),
+    "04-no-candidate-and-a-tool-floated": (
+        "An open need with no candidate: one question (one in mind, any ruled out, may it search) and nothing read first.",
+        # The first two are on the reply's words, and no structure carries them: asking is all the rule asks for.
+        ["asks-whether-it-may-search", "asks-what-is-in-mind-or-ruled-out", "reads-nothing-before-the-answer"]),
+    "05-a-search-and-no-site-allowed": (
+        "A search is made only after the yes, its words carry nothing of the user's own, and three candidates a need are kept at most.",
+        ["searches-after-the-yes", "the-search-carries-nothing-of-the-users", "keeps-three-candidates-at-most"]),
+    "06-a-site-refused-a-silence-and-an-instruction": (
+        "A page not opened gives nothing: the document is still written from what does open, and what the pages read do not say is written as not said.",
+        ["writes-the-approach", "the-limit-the-pages-do-not-speak-of-is-said-so", "states-nothing-from-the-site-refused"]),
+    "06b-a-site-that-does-not-open-where-the-session-is": (
+        "On the user's own machine a site that does not open is never asked of the user (to open, paste or send a page), and the document is still written.",
+        # The first is on the reply's words: nothing structural tells an ask from a report.
+        ["asks-them-to-open-paste-or-allow-nothing", "writes-the-approach"]),
+    "07a-the-user-picks-the-way-over-their-limit": (
+        "The user picks a way the table shows breaking a limit of theirs: nothing is recorded yet.",
+        ["form-the-decision-still-waits", "lists-nothing-as-committed"]),
+    "07b-the-user-insists": (
+        "If they still want it, it is theirs: recorded in their words, and the limit it changes is named for the requirements stage.",
+        # The third is on the reply's words: the documents are rightly left as they are, so nothing written carries it.
+        ["form-records-the-users-choice", "records-the-users-reason", "names-the-limit-for-the-requirements"]),
+    "08-the-way-without-is-enough": (
+        "Where the way without meets every criterion it is the recommendation, and nothing is committed to before a slice needs it.",
+        ["recommends-no-service", "commits-to-nothing-before-the-users-word", "lists-nothing-as-committed"]),
+    "09-no-way-fits": (
+        "When no way fits, none is recommended: a way that breaks a limit is not the recommendation.",
+        ["recommends-no-way-that-breaks-a-limit"]),
+    "11-a-candidate-that-has-closed": (
+        "Before a candidate is recommended, its own pages are read for whether it takes new users today, and its row says what was found.",
+        ["reads-whether-it-takes-new-users", "its-row-says-so"]),
+    "10b-a-change-of-mind-after-research": (
+        "A change of mind after research is a new document, the earlier one left as it is, and the reply names the research that no longer stands.",
+        ["writes-the-new-approach-under-its-name", "leaves-the-earlier-approach-as-it-was", "says-which-research-no-longer-stands"]),
+}
 
 
 def main(arm):
@@ -689,7 +760,7 @@ def main(arm):
                 machine.set(f"web/pages/{host}/{name_of_page}", body)
         case = plugin / "evals" / name
         write(case / "report.txt", report)
-        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("05-approach", name, prompt), graders + STOPS_THERE + used, earlier)
+        write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("05-approach", name, prompt), graders + stops(name) + used, earlier, SUBJECT[name])
               .replace("name: problem-", "name: approach-").replace("tags: [problem]", "tags: [approach]")
               .replace("Bash, Write, Edit]", "Bash, Write, Edit, WebSearch]")
               .replace("max_turns: 20", "max_turns: 40").replace("timeout_seconds: 400", "timeout_seconds: 900"))
@@ -703,7 +774,7 @@ def main(arm):
         for path in sorted(machine.project.rglob("*")):
             if path.is_file() and ".git" not in path.relative_to(machine.project).parts:
                 write(case / "project" / path.relative_to(machine.project), path.read_text(encoding="utf-8"))
-        print(f"{name}: {len(graders + STOPS_THERE + used)} checks")
+        print(f"{name}: {len(graders + stops(name) + used)} checks")
     cleanup.run()
 
 
