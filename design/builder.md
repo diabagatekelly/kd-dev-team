@@ -1,5 +1,9 @@
 # The builder: a plan
 
+**Replaced 2026-12-06 by `build-phase.md`, the one page for the
+build and the review.** Kept as the record of how that page was
+reached; where they differ, that page stands.
+
 Written 2026-11-30, from the owner's review of what kad's builder set
 out to do and where it went wrong, and their word on six opening
 proposals: "I will go with all your suggestions, I think this will be

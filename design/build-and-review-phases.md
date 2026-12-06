@@ -1,5 +1,9 @@
 # The build and the review: a design for the owner's review
 
+**Replaced 2026-12-06 by `build-phase.md`, the one page for the
+build and the review.** Kept as the record of how that page was
+reached; where they differ, that page stands.
+
 Written 2026-11-29, at the owner's word that these two phases come
 before their own tests of planning. **Nothing in this document is
 built, and nothing in it is decided:** it is the page to read before
