@@ -496,8 +496,38 @@ makes through the page.
 
 ## 14. Order of work
 
-Free first: the start's scripts, the register, the gate, the audit,
-the fake list, each with unit tests on three systems. Then the free
-first step and the pilot of `build-evals-merged.md` section 11. Then
-the builder's text, a sentence added only for a failing run. The end
-of the slice (sections 5 to 8) after the builder holds.
+The work follows the order a slice flows in, from a merged plan to a
+merged pull request, since each stage stands on what the one before
+hands it. The page on how the build is tested
+(`build-evals-merged.md`) moves two things forward. Its fixture comes
+first, since the builder is measured against it. And the builder is
+tried on bare scripts before its text is written, so each sentence of
+that text is added only for a failing run.
+
+That page stops at the build. Step 9 writes its fellow for the end of
+the slice before any of that is built.
+
+Every step goes as planning's stages did: scripts and their unit
+tests on three systems first, then the cases, then any paid run, then
+the record in `DECISIONS.md`.
+
+| # | Step | Paid |
+|---|---|---|
+| 0 | The owner's decisions that block the rest: the lacks of the playhouse plan, and who writes the held-out tests (section 13, point 1; the evals page, section 13) | no |
+| 1 | The fixture's own copy of the plan, mended. The held-out tests written from it alone, and the count against the bar of two thirds | no |
+| 2 | The start (section 3): the checks, the VM, the branch, the register, the list of what exists, the proof that `check` can fail | no |
+| 3 | The builder's script (section 4): `red`, `green`, `gap`, `resolve`, the audit, the fake list, the gate | no |
+| 4 | The first two steps of the reference build, by hand, and the exporter of starting places | no |
+| 5 | The pilot, part one: what a step costs, what the script adds, what goes wrong | $25 to $70, guessed |
+| 6 | The cut into steps, and the script that runs one builder after another | small |
+| 7 | The rest of the fixture: the provider's fake, the whole reference build, the wrong builds (one that fakes a part of the slice among them), the free proofs | no |
+| 8 | The pilot, part two; the builder's text; the smoke run; the builder adopted on its bar | yes |
+| 9 | The page on how the end of the slice is tested (sections 5 to 8) | no |
+| 10 | The scripts at the end of the slice (section 5) | small |
+| 11 | The readers (section 6): the cold readers, the walk, the angles, the matching | yes |
+| 12 | A finding and its fix, and the small lane after a merge (section 7) | yes |
+| 13 | The pull request and what follows it (section 8) | small |
+| 14 | One real build from end to end, its bar written first | $50 to $105, guessed |
+
+Steps 1 to 4 cost nothing, so nothing is spent before it is known
+whether the playhouse can serve as the fixture.
