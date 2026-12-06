@@ -1,0 +1,73 @@
+# The playhouse: the build's fixture
+
+A small made-up product, one slice planned: a subscriber renews their
+season ticket and pays by card, and the office can give the money
+back. Builders are tried on it, and what they build is measured
+against tests they never see. Why and how:
+`design/build-evals-merged.md`, sections 5 and 11.
+
+It is being made in the order of `design/build-phase.md`, section 14.
+What is here so far:
+
+| What | Where | Made how |
+|---|---|---|
+| The plan's documents, the fixture's own copy, laid out as the project a build would find (`planning/` and the `.gitignore` the stack asks for) | `plan/` | taken once from the made-up plan planning's cases share, by `take_plan.py`, and frozen apart from it |
+| How that copy was taken | `take_plan.py` | kept as the record; not run again. Running it after planning's cases have moved gives another plan, and that is a change to the fixture |
+| That the copy passes planning's own checks | `test_plan.py` | every stage's command is asked what is left to do in it, and none says anything; each mockup holds its screen's exact words; each quoted fact is on its page; run on every push |
+| What was put into the plan | `mends/` | joined from two menders working apart |
+| What a test from outside is given | `outside.md` | |
+| The held-out tests | `held-out/test_playhouse_one.py` (52 tests), `held-out/test_playhouse_two.py` (74) | two writers apart, each handed the criteria, the answers that say something, the screens, the provider's pages and `outside.md`, and nothing else. Never run: nothing exists yet to run them on. Both are kept whole until the free proofs can run them on the reference build and the wrong builds; where they then disagree, the plan is what is at fault |
+| What each writer reported | `held-out/FIRST-READING.md`, `held-out/SECOND-READING-one.md`, `held-out/SECOND-READING-two.md` | the first reading was of the plan before it was mended |
+
+## What the fixture's copy of the plan says that planning's does not
+
+Planning's made-up plan was made to try planning's stages on: 220 of
+its 229 answers are a stock line, and nobody had built from it. A
+first test writer, handed its criteria and screens alone, reached 2 of
+its 6 criteria and listed 18 things it does not say and 12 places it
+contradicts itself (`held-out/FIRST-READING.md`). Two menders then
+worked apart on that list; they agreed on every large choice, and the
+mend in `mends/` is the second's with two things of the first's (the
+season written as its last day; test card numbers that copy no real
+provider's). `take_plan.py` applies it and every stage's own command
+draws the result.
+
+| Where | What the mend says |
+|---|---|
+| A936, A937 | a subscriber, and each person of the office, is known by a link of their own with a code in it. No page signs anyone in; a code not known is answered as not found |
+| A938 | the product starts from two files of named columns loaded by one command, run while the product is stopped; what each column holds; what a refused load does |
+| A939 | the card number is typed on the provider's own card form, never on a page of the product; no page loads a script |
+| A940 | what her link shows in each state her season ticket can be in |
+| A941 | a refusal at once, no reply (10 seconds), and what Look again does; nothing is sent again after 24 hours, which is why "you will not be charged twice" holds |
+| A942 | the product learns of a change by the provider's event, believes only the payment's id in it, and asks the provider before changing anything |
+| A943 | the office's list, its words for each state of a payment, and a refund: offered only beside a paid one |
+| A944 | a season ticket's season is its last day; today is the machine's date; how a day and an amount are written |
+| A931, A932, A934 | written again: a reference an attempt; the record of a failed request is a line of the log; no payment is ever without a renewal |
+| the screens | every heading and exact word as a `Says`; the card field gone; two states added (a refund not confirmed, her renewal refunded); names in the mockups are the criteria's |
+| the provider's pages | the card form, the event's form, the reply to a refund, a refusal at once beside one that comes later, and a test mode with card numbers; ten facts quoted from them in the research |
+
+## What the plan does not fix, and who does
+
+`outside.md` is the whole of it: the register entries each build
+fills in, what the provider's stand-in adds beyond the provider's
+pages, and the helper that drives pages. The clock is nobody's yet:
+what turns on time passing is held by no test from outside
+(`DECISIONS.md`, 86).
+
+## The count against the bar
+
+The bar, said before the step: two thirds of the six criteria fully
+reached by a test from outside (`design/build-evals-merged.md`,
+section 11).
+
+| Reading | Fully reached | What was short |
+|---|---|---|
+| first, of planning's made-up plan with three answers mended | 2 of 6 | 18 things not said, 12 contradictions |
+| second, writer one | 5 of 6 | A932: the failures most likely to write the key (unauthorized above all) could not be made |
+| second, writer two | 4 of 6 | A932 the same; A931 counted as partly, since its 24 hours cannot pass |
+
+By the stricter count the playhouse stands on its bar. What both
+writers found missing has since been put into the plan and
+`outside.md`: the stand-in can now answer with a failure of the
+provider's own, which is what A932 lacked. A931's far side is time,
+left outside by decision. Neither count is of tests that ran.

@@ -1,0 +1,5 @@
+URL: https://docs.payright.example/limits
+# Limits
+An account may send 100 requests a minute.
+The smallest payment is 50 pence and the largest is 500,000 pence.
+

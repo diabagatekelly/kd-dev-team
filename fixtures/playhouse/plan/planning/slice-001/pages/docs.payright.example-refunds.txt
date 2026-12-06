@@ -1,0 +1,6 @@
+URL: https://docs.payright.example/refunds
+# Refunds
+Send POST /v1/payments/{id}/refunds with an amount.
+A settled payment can be refunded in full or in part within 90 days of settling. After 90 days a refund is refused with refund_window_closed (422).
+The amount is an integer, in pence. The reply holds id, payment_id and amount. When the whole amount has been refunded, the payment's status is refunded as soon as the reply is sent. A payment.updated event is sent as for any other change.
+A refund of a payment that is not settled is refused with payment_not_settled (422).

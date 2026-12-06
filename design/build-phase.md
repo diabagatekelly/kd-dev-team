@@ -105,6 +105,22 @@ systems, one trivial test. The script then proves `check` passes, and
 **fails when that test is broken**: the gate is shown able to refuse
 before anything leans on it.
 
+**Step 0 also says how the product is started.** The builder writes
+the command that starts it and the one address it answers at into the
+register. The script proves both: it starts the product by that
+command and waits for an answer at that address; none, and step 0
+fails. This is the build's to choose and not the plan's (the owner,
+2026-12-06): it follows from the stack already picked and is nothing a
+person meets. The smoke run, the README and every test that reaches
+the product from outside read it from the register.
+
+**Where no page makes what a test needs first, a command loads it.**
+What that starting data looks like is the plan's. The command is the
+build's (the owner, 2026-12-06): the builder writes it into the
+register in the first step that needs it, and the script proves it by
+loading a made-up file and finding what it holds in the product. It
+runs on made-up data only.
+
 **What a builder is handed:** the plan's documents by path, never a
 summary a session wrote; the register; the list of what exists; the
 stack's commands; one page of rules, the same for every project
@@ -196,7 +212,7 @@ script says, and never gates, tests a criterion and lines of test to
 lines of code. Over two to one is said in the pull request.
 
 **A smoke run at the end of each step that changes what a person
-meets.** One session starts the product by the stack's command, on
+meets.** One session starts the product by the register's command, on
 made-up data, and uses what the step added in a real browser (or by
 the real command, for a product with no screen): it does the step's
 criteria as a person would and tries each refusal. A browser that
@@ -457,15 +473,17 @@ makes through the page.
   builds;
 - its section 14 leaves stages 19 to 23 to a later page. Sections 5 to
   8 here are what that page will test;
-- its four lacks of the playhouse's plan stand. One is this page's
-  too: the smoke run and the README both need the command that starts
-  the product, and no planning stage names it yet.
+- its four lacks of the playhouse's plan are settled. Of the first: the command that starts the product is step 0's
+  (section 3), which the smoke run and the README need too.
 
 ## 13. Open: the owner's, in the order they block
 
 1. **The lacks of the playhouse's plan**, as `build-evals-merged.md`
-   section 13 point 2 puts them. The start command blocks the smoke
-   run as well.
+   section 13 point 2 puts them. The first is settled (2026-12-06):
+   all four (decisions 82 to 85): the start command and the load
+   command are the build's, in the register, proven by a run; the
+   subscriber is known by a personal link; the provider's fake serves
+   the card form.
 2. **A fresh builder a step, run by a script.** The one trial favoured
    steps, on one slice, with other things varied. The script as
    conductor has never been run. Proposed as here; measured on the

@@ -1,0 +1,3 @@
+URL: https://pypi.org/project/ruff
+# ruff 0.14.1
+An extremely fast Python linter and code formatter. Supports Python 3.8 to 3.14. License: MIT

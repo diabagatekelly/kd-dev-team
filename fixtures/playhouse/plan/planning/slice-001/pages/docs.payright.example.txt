@@ -1,0 +1,10 @@
+URL: https://docs.payright.example/
+# PayRight documentation
+Taking a payment <https://docs.payright.example/payments>
+Payment statuses <https://docs.payright.example/statuses>
+Errors <https://docs.payright.example/errors>
+Limits <https://docs.payright.example/limits>
+Refunds <https://docs.payright.example/refunds>
+Test mode <https://docs.payright.example/testing>
+Send your secret key in the Authorization header of every request.
+The header is written: Authorization: Bearer, a space, then your secret key. Requests go to https://api.payright.example. The body of a request and the body of a reply are JSON.

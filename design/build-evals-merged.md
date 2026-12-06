@@ -171,7 +171,8 @@ tuned is the owner's (section 13, point 7).
   it: a lack mended here changes no case of planning's and voids none
   of its kept runs;
 - **the surface, and no more than planning fixes:** how the product is
-  started (the stack's command, and the one address it answers at)
+  started (the command and the one address the register holds,
+  written at step 0 of the build and proven there by a run)
   and what a person meets (the screens' pages and their exact words).
   Every other route, and file names and function names, are the
   builder's. **The playhouse's plan does not yet fix this much:** see
@@ -494,10 +495,10 @@ way out proposed** (the owner's: section 13, point 2):
 
 | The lack | Proposed | Why |
 |---|---|---|
-| the stack names how to install, test and check, and no command that starts the product and no address it answers at | planning fixes it, in the stack stage | a real plan lacks it too: stage 18 has a stranger follow the README from its first command, and no stage says what that command is |
-| nothing says how a person is known to the product. The slice is the first and builds on nothing; one answer says signing in "was settled before this slice", and nothing before it exists | planning's: the fixture's copy of the plan says it, as an answer of the stage whose it is | a hole in the made-up plan, not older code the fixture is missing. The fixture grows by no earlier slice, and part one of the pilot stands as priced |
-| nothing says how a season ticket comes to be in the product: the office keeps them in a spreadsheet today | planning's, as a question the plan should have asked; until it is answered the fixture pins one command that puts the starting data in, and says so | it is starting data and not the clock: "holds a season ticket for this season" turns on nothing of time. The third ask of section 6 cannot be met while no page makes a ticket |
-| the card's token is made by the provider's form in the subscriber's browser, and the stack picks no browser | the wire's fake serves the provider's form as a plain page, and the helper fills it | the provider is made up, so its form is the fixture's to make; no name is pinned and the plan is not changed |
+| the stack names how to install, test and check, and no command that starts the product and no address it answers at | **settled by the owner, 2026-12-06: the build's, not planning's.** The builder writes the command and the address into the register at step 0, and the script proves them by starting the product and getting an answer. The fixture reads them there | how a product is started follows from the stack already picked and is nothing a person meets, so it is no decision of the plan's. What matters is that it is written where a script reads it and proven by a run. No stage's text changes |
+| nothing says how a person is known to the product. The slice is the first and builds on nothing; one answer says signing in "was settled before this slice", and nothing before it exists | **settled by the owner, 2026-12-06: a personal link.** The playhouse's renewal email carries a link with a code in it, and opening it is how the subscriber is known: no page signs anyone in, and there is no password. The fixture's copy of the plan says so as an answer. Whether planning should refuse "settled before" in a first slice is put off, to come back with its price | a hole in the made-up plan, not older code the fixture is missing. The fixture grows by no earlier slice, and part one of the pilot stands as priced |
+| nothing says how a season ticket comes to be in the product: the office keeps them in a spreadsheet today | **settled by the owner, 2026-12-06, in two parts.** What the data looks like is the product's: the fixture's copy of the plan names the columns of the office's sheet and says that sheet, saved as a plain file, is what the product starts from. The command that loads it is the build's: the builder writes it into the register and the script proves it, on made-up data only. Whether a plan must say where a product's first data comes from is put off, to come back with its price | it is starting data and not the clock: "holds a season ticket for this season" turns on nothing of time. The third ask of section 6 cannot be met while no page makes a ticket |
+| the card's token is made by the provider's form in the subscriber's browser, and the stack picks no browser | **settled, 2026-12-06:** the wire's fake serves the provider's form as a plain page, and the helper fills it. The owner chose the simpler way (a test asks the fake for a token and opens no form) if it lost no testing, and it does lose some, so the form stands | the provider is made up, so its form is the fixture's to make; no name is pinned and the plan is not changed. With a token asked for directly, a test has no page to give it to the product through, since the product's own page holds the provider's form and no field for a token: either a route is pinned that the plan does not fix, or the criteria of paying are reached by no held-out test, and the playhouse falls under its bar of two thirds |
 
 **What "planning fixes it" costs, said apart.** Mending the fixture's
 copy of the plan is free and touches nothing of planning's. A sentence
@@ -559,9 +560,10 @@ these runs and on what part one kept.
   builds of one plan give a new word the same name. Without it, tests
   that load a new word's name do not carry (section 6).
 - **`builder.md`, section 6:** the commands and the gate of section 4.
-- **Planning, the stack stage:** the command that starts the product
-  and the address it answers at, beside install, test and check
-  (section 11).
+- **The start of a build (`build-phase.md`, section 3):** the command
+  that starts the product and the address it answers at, written into
+  the register at step 0 and proven by a run. Not asked of planning
+  (the owner, 2026-12-06; section 11).
 - **Planning,** where the first step shows a real plan would lack it
   too: how a person is known to the product in a first slice, and how
   what the product starts from gets in (section 11).
@@ -573,14 +575,14 @@ these runs and on what part one kept.
 In the order they block: nothing after point 2 can begin before it.
 
 1. **This page, or either of the two before it, or parts of each.**
-2. **What the plan does not fix for a test from outside.** The four
-   lacks of section 11, each with the way out proposed there, and the
-   bar of two thirds. Each change to an adopted stage's text is asked
-   again with its price. And time and chance: left outside the
-   held-out tests, as here, or named by planning so they can be
-   brought in.
+2. **What the plan does not fix for a test from outside.** *Settled,
+   2026-12-06 (`DECISIONS.md`, 82 to 86).* The four lacks as section
+   11 now says, none by a change to a planning stage's text. The bar
+   stays at two thirds. Time and chance stay outside the held-out
+   tests for now; if the free first step counts fewer than two thirds
+   of the criteria reached, this comes back to the owner.
 3. **Who writes the held-out tests, and when they may change.**
-   Proposed: a separate session handed the criteria and the surface
+   *Settled as proposed, 2026-12-06 (`DECISIONS.md`, 87).* A separate session handed the criteria and the surface
    and never the reference build, and not the one that makes that
    build; held to the free proofs; changed only with the fixture, its
    cost said. The free first step needs this answer.

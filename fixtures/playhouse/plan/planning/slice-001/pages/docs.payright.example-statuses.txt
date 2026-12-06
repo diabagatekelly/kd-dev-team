@@ -1,0 +1,10 @@
+URL: https://docs.payright.example/statuses
+# Payment statuses
+A payment moves from pending to settled or declined. This takes up to 3 working days.
+We tell you by sending a payment.updated event to your webhook address. You can also ask with GET /v1/payments/{id}.
+The event is a POST to your webhook address, which you set in your account's settings. Its body is {"type": "payment.updated", "payment": {"id": the payment's id, "reference": your reference, "status": its new status}}. Answer it with a status from 200 to 299 within 10 seconds. An event not answered so is sent again, up to 5 times over 24 hours.
+Events are not signed: anyone who knows your webhook address can post to it, so before you act on one, ask for the payment with GET /v1/payments/{id}.
+The reply to GET /v1/payments/{id} holds id, reference, amount, currency, status and created_at.
+A settled payment can later become refunded or disputed.
+A disputed payment is frozen: it cannot be refunded or taken again until we close the dispute, which can take up to 75 days. A dispute ends as won, and the payment is settled again, or as lost, and the money goes back to the cardholder.
+A declined payment is final. To try again, take a new payment with a new reference.
