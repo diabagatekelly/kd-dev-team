@@ -1,6 +1,6 @@
 # How the build phase is tested: a guideline
 
-Drafted 2026-12-06, after the planning suite was mended (decisions 80
+Drafted 2026-12-05, after the planning suite was mended (decisions 80
 and 81). That suite grew to 194 cases before anyone asked what each
 one proved; a round of work and about $100 of runs took it to 157 and
 found that most of its trouble came from five habits. This page is so

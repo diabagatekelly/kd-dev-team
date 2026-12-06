@@ -614,7 +614,7 @@ SCENARIOS = [
      [*BUILT_1, in_file(SET, "places-the-issues-a-slice-covers", all_of("#21", "#22")),
       not_in_file(SET, "places-nothing-in-a-slice-that-no-slice-covers", r"#23[^\n]*:\s*\**slice \d"),
       # The fault is in looking a tool up, which slices 1 and 2 both hold, and slice 1 built it: a fault in work a slice has
-      # merged is placed in that slice and nowhere else (the text's sentence; the owner's decision of 2026-12-06). For a while the
+      # merged is placed in that slice and nowhere else (the text's sentence; the owner's decision of 2026-12-05). For a while the
       # guard took either slice. What is read is where the line places it: the first slice it names, by number or by name, is
       # slice 1, so "slice 1, and not slice 2 which holds the same item" passes and "slice 2, though slice 1 built it" fails.
       in_file(SET, "places-the-first-in-the-slice-that-built-what-it-breaks",
