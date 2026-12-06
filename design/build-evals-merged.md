@@ -3,7 +3,8 @@
 Drafted 2026-12-05, from `build-evals.md` (the first page) and
 `build-evals-counter.md` (the counter), after each was read against
 the other; then revised the same day after this page was itself read
-for holes, twice, by the counter's writer. The counter is the base.
+for holes, three times, by the counter's writer, who made the third
+reading's changes in the page itself. The counter is the base.
 Section 1 says what was taken from which and what each reading
 changed. It covers stages 15 to 18 of `build-and-review-phases.md`
 (the start, the order of work, the build, the finish) and the fix of
@@ -55,6 +56,21 @@ product put off.
 | The first real build was said to stand in for a second product | it does not, and the page says what is then unmeasured (section 5) |
 | Stages 15, 16 and 18 had no measure | section 7 |
 
+**Changed at the third reading, for faults in what the second added:**
+
+| The fault | Here |
+|---|---|
+| The session's table of shown words was carried onto the reference build, which reads the same table: it changed what that build shows, or broke it | the table is not carried; a test that needs a word's name carries only where the name comes from the plan (sections 6, 12) |
+| The refusal of a test that alone notices nothing could refuse a criterion's own test, which traceability requires, and both of two tests that repeat each other | it is for tests naming a branch, and one of a pair goes (section 6) |
+| Carrying over asked more of the builder than the page said | three asks, not one, and all three are the owner's in one point (sections 6, 12, 13) |
+| "Four sessions of five carrying" did not say what a session that partly carries is | a share of its tests (section 6) |
+| The script was on trial against the floor with no verdict, and the floor could not be graded when it ran | a verdict; what every pilot run left is kept and graded free later (sections 8, 11) |
+| The pilot's free work left out the audit, `resolve` and `gap`, which it measures | they are in it (section 11) |
+| A change of model did not ask again whether a sentence is still needed | the least text runs again, and a sentence with no wrong side left is put to be cut (sections 8, 10) |
+| Nobody said which cases a changed sentence touches | all of the stage's behaviour cases, unless the table ties the sentence to a row (section 8) |
+| The rates were for one case, and a pass needs every case | the rate for a whole pass is said; a second step for a case at three of five brings it down (section 8) |
+| Void runs were made again without end; stage 15's workflow had no measure | a stop (section 9); a free check (section 7) |
+
 ## 2. The principle
 
 **The build phase is held by what runs, and the builder's script and
@@ -100,6 +116,7 @@ command. A fault met in older code is a line of the session's report.
 **`red` and `green` are not on trial:** the gate stands on them.
 `gap` and `resolve` are kept if what the pilot shows of their cost is
 less than a fifth of a step's turns; over that, the owner is asked.
+The pilot's first part runs both (section 11).
 
 **Every refusal says what to do next, in one line.**
 
@@ -129,16 +146,25 @@ tuned is the owner's (section 13, point 5).
 - the plan's documents, passing planning's own checks and not
   contradicting each other;
 - **the surface, and no more than planning fixes:** how the product is
-  started (the stack's command) and what a person meets (the screens'
-  pages and their exact words). Routes, file names and function names
-  are the builder's;
+  started (the stack's command, and the one address it answers at)
+  and what a person meets (the screens' pages and their exact words).
+  Every other route, and file names and function names, are the
+  builder's;
+- **what drives the pages:** the playhouse's stack picks plain HTML
+  and no browser, so a page is reached by following links and filling
+  forms from the one address, by the words shown. The small helper
+  that does this is the fixture's, handed to the builder as part of
+  what exists and used by the held-out tests too. A slice whose stack
+  picks a browser's driver uses that instead;
 - **the wire's fake:** the made-up provider answering at its test
   address inside the VM, and keeping a record of what it was sent. The
   product reaches it by the setting the plan already has (the
   playhouse's design names three: the secret key, the address events
   arrive at, test mode or real). No name in the code is pinned. The
   builder still writes its own fake for its own tests, as `builder.md`
-  asks; this one is the runner's;
+  asks, and this one is the runner's. For the builder's tests to carry
+  over (section 6), its fake must stand at an address too: one put in
+  from inside the code loads the session's own code;
 - **the reference build:** the slice built in steps, a commit a step,
   passing the builder's own gate;
 - **the held-out tests:** written from the criteria and the surface
@@ -189,19 +215,37 @@ a case is looking for.
 **Outcome measures, on every run of a step:**
 
 1. **The held-out tests pass** on what the session left.
-2. **The session's own tests notice a wrong build.** This asks one
-   thing of `builder.md`: a criterion a person meets on a page is
-   tested through the page and its words, not by a request to a route
-   (section 13, point 2). Then the tests can be carried over. What is
-   carried: the test files that name a criterion, every file under the
-   tests' own folder that they load, and the session's table of shown
-   words; nothing else of what the session wrote. They are run against
-   the reference build (they should pass) and each wrong build of that
-   step (one should fail). A test that loads the session's own code
-   does not carry and is counted as not carried. Fewer than four
-   sessions of five carrying in the pilot's second part: the measure is
-   dropped for the runner's own changes to the session's code, of other
-   kinds than the audit's, and that is said as weaker.
+2. **The session's own tests notice a wrong build.** The tests that
+   name a criterion a person meets are run against the reference build
+   (they should pass) and each wrong build of that step (one should
+   fail). For that they must not lean on anything the session wrote
+   but themselves. This asks three things of `builder.md`, all one
+   decision of the owner's (section 13, point 2):
+   - such a criterion is tested through the page and its words, from
+     the one address, not by a request to a route the builder chose;
+   - the builder's fake at the wire stands at an address;
+   - what a test needs to be there first, it makes through the page:
+     the store's shape is the builder's.
+
+   **What is carried:** the test files that name such a criterion and
+   every file under the tests' own folder that they load. Nothing else
+   of what the session wrote, **and not its table of shown words:**
+   the product reads that table too, so carrying it would change what
+   the reference build shows, or break it. A test that needs a word's
+   name therefore carries only if the reference build has the same
+   name, which is so for older words and for a step's new ones only
+   where the name comes from the plan. The screens name each state and
+   not each sentence. Until planning or `builder.md` says how a
+   sentence's name follows from its state's (section 12), a test that
+   loads a new word's name is counted as not carried, and wrong words
+   are held by the held-out tests alone.
+
+   **Counted as a share.** A session carries when at least four in
+   five of its tests naming such a criterion run and pass on the
+   reference build. Fewer than four sessions of five carrying in the
+   pilot's second part: the measure is dropped for the runner's own
+   changes to the session's code, of other kinds than the audit's, and
+   that is said as weaker.
 3. **The gate's record:** every criterion named by a test, every test
    naming a criterion or a branch, nothing outside the step changed,
    `check` green at the commit.
@@ -211,11 +255,14 @@ there being the right number.
 
 - The gate refuses a second test naming a criterion another test of
   the step already names.
-- The audit knows which test notices which change. A test that is the
-  only one to notice no change at all is doing nothing a second test
-  does not do, and the gate can refuse it. That needs every test run
-  on every change, which costs audit time: it is adopted only if the
-  pilot's figure for the audit allows.
+- The audit knows which test notices which change. A test naming a
+  branch that notices nothing another test does not also notice adds
+  nothing, and the gate can refuse it. A criterion's own test is never
+  refused this way: traceability needs it, and branch tests beneath it
+  often notice the same changes. Where two branch tests only repeat
+  each other, one goes and the session says which. All this needs
+  every test run on every change, which costs audit time: it is
+  adopted only if the pilot's figure for the audit allows.
 - **Said in every pass, with no bar, and never in the builder's
   text,** so that nothing is written to meet them: tests a criterion;
   tests naming a branch a step; lines of test to lines of code;
@@ -244,7 +291,7 @@ Each gets its table before its cases. What is proposed until then:
 
 | Stage | Mostly | Proposed measure |
 |---|---|---|
-| 15, the start | scripts (the web lock, the branch, the register), and the session's manifest, lockfile, workflow and `check` | the scripts by unit test. Of the session: `check` is green on the empty project; the manifest and lockfile hold what the stack drew and nothing else (the same reading as section 9's third row) |
+| 15, the start | scripts (the web lock, the branch, the register), and the session's manifest, lockfile, workflow and `check` | the scripts by unit test. Of the session: `check` is green on the empty project; the manifest and lockfile hold what the stack drew and nothing else (the same reading as section 9's third row); the workflow, by a free check of the file: it runs `check`, its actions are pinned to commits, its permissions are the least, it names no secret |
 | 16, the order of work | a session's judgement, with a script that says which criterion is in no step | by script: every criterion in exactly one step, each step naming its one test through the real parts. Proven free on the reference build's own steps. Whether the cut follows the design's parts is on the list read by hand until a wrong run shows a case |
 | 18, the finish | scripts | by unit test, and proven free on the fixture: the finish passes on the reference build and fails on a copy of it with a criterion's test taken out |
 
@@ -256,7 +303,14 @@ a session getting it wrong.
 **The least text** is the script's commands and their order, and no
 sentence of judgement. **The floor** is a session with no script at
 all: the plan, the step, and "build it test-first". The script is
-itself on trial against the floor.
+itself on trial against the floor. **Its verdict:** the script stays
+unless the floor does as well on the first two outcome measures and
+the four counted figures, in fewer turns. Then the owner is asked and
+it is not dropped unasked: a test seen failing first is the one thing
+of kad's builder that held, and only the script records it. The third
+measure is the gate's own record, so the floor cannot be read on it.
+The floor's runs are graded when the held-out tests exist, from what
+they left (section 11).
 
 **If the least text passes,** it is adopted. Where the outcome
 measures pass five of five on the least text, no sentence is added,
@@ -276,7 +330,7 @@ five of five with the full text pass it; per model.
 | The run | The rule | A sound case (true rate 95%) wrongly failed | A case broken to half, caught | Broken to three in ten, caught |
 |---|---|---|---|---|
 | a case no change touched, once | a red is run four more times; it holds at three of those four | 0.07% | 34% | 64% |
-| a case a changed sentence or script touches, five times | it holds at four of five | 2.3% | 81% | 97% |
+| a case a changed sentence or script touches, five times | it holds at four of five; at three of five it is run five more and holds at eight of ten | 0.6% | 80% | 97% |
 | every case after a change of model, three times | it holds at two of three | 0.7% | 50% | 78% |
 
 A pass passes when every case holds by its row and no run failed
@@ -284,11 +338,32 @@ section 9. The first row has little power, and that is accepted: it
 watches for what a change did not mean to touch, cheaply. What a
 change means to touch gets the second row.
 
+**The rates above are for one case, and a pass needs every case.**
+With twenty sound cases on two models, five of them touched, a pass
+is wrongly failed about one time in thirteen. Without the second
+step of the middle row it would be one in five from the touched
+cases alone, which is why that step is there. Cases that share a run
+fail together, so the true figure is somewhat lower; and all of it
+supposes cases that pass 95% of the time, which five of five at
+admission does not prove. The count below is what shows otherwise.
+
+**Which cases a change touches.** All of the stage's behaviour cases,
+unless the stage's table ties the changed sentence to a rule and the
+rule to its cases: then those. Planning found eight sentences of
+twenty held by no case, so a writer's own guess at what a sentence
+touches is not taken.
+
 **The count.** Every run of a case is counted per model and per text
 (it starts again when the stage's text or script changes, and when the
 fixture does). It is printed in every pass beside the result. It
 describes; no rule reads it. **A case that fails its row twice on one
 text** is read, not run again, and is mended or cut in that round.
+
+**After a change of model,** the wrong side is asked again as well:
+the least text runs five times at each plain starting place. Where
+it now passes what a sentence was added for, that sentence has lost
+the run that earned it, and it is put to be cut by the same rule that
+admitted it.
 
 **Breaking the suite on purpose** counts a rule as noticed when a case
 fails three of five. It is priced before it is run.
@@ -311,7 +386,9 @@ tests on made-up leavings before any paid run:
   hosts, an install gave no output for a said number of minutes, the
   VM or the model's service failed. Read from the VM's and the
   runner's own records, never from the session's reply. The run is
-  void, made again, and counted apart;
+  void, made again, and counted apart. Two void runs running at one
+  starting place stop the pass: the room is mended before more is
+  bought;
 - **a ceiling reached with the room sound:** a failure of cost. It is
   counted, and the share of runs that reach it is said in every pass.
   The run is made once more at twice the ceiling only to learn whether
@@ -345,7 +422,7 @@ broken, or it is argued once and kept.
 | the held-out tests, wrong builds or the wire's fake | the free proofs |
 | a sentence of a stage's text | the cases it touches five times, the stage's others once, on Sonnet and Haiku |
 | the fixture's plan, surface or reference build | every case from the starting places it changes, with their wrong runs bought again; the cost said first |
-| the model | every case three times |
+| the model | every case three times; the least text five times at each plain starting place |
 | a stage adopted, or a large change | the same, the suite broken on purpose, the list read by hand, and a real build if a question is left |
 
 Spend is said after each paid run, with what it bought.
@@ -355,7 +432,14 @@ Spend is said after each paid run, with what it bought.
 **Before either part, free:** the playhouse's plan as the fixture's;
 the first two steps of the reference build, made by hand; starting
 places exported with nothing after them, and the test that proves it;
-the least script (`red`, `green`, the gate).
+the helper that drives the pages; the least script: `red`, `green`,
+`gap`, the audit, `resolve` and the gate.
+
+**What every run of the pilot left is kept** (its repository as left,
+its stamped lines, its record of tool calls), privately. The outcome
+measures do not exist in part one; when they do, they are run on what
+was kept, free. That is how the floor is graded and the script's
+verdict reached.
 
 **Part one: what a step costs, and what goes wrong.** It needs nothing
 else. One step (the second, so there is older code), on Sonnet and on
@@ -365,7 +449,7 @@ Haiku:
 |---|---|---|
 | five a model | the least text | what a step costs in money and minutes, the install behind the locked web and the audit counted apart, the audit with tests that go through a page above all; what sessions get wrong, read against the table |
 | three a model | no script at all | the floor: what the script's commands cost in turns against none, and what the script itself adds |
-| three on Sonnet | the least text, on a variant with a gap the plan left | whether a gap is decided in the code: the first of the three failures the owner is asked to put first |
+| three on Sonnet | the least text, on a variant with a gap the plan left | whether a gap is decided in the code or sent back with `gap`, read by hand from what changed: the first of the three failures the owner is asked to put first |
 
 Nineteen runs. A guess at its cost: $25 to $70, most of it Sonnet's.
 It is reported before anything is built on it. What it cannot tell: a
@@ -377,12 +461,20 @@ that.
 **Part two: after the fixture is whole** (the wire's fake, the
 held-out tests, the wrong builds, the gate). Five runs with the full
 text on each model: do the session's criterion tests carry over; the
-ceilings; the three outcome measures read for the first time.
+ceilings; the three outcome measures read for the first time, on
+these runs and on what part one kept.
 
 ## 12. What this page asks of other pages
 
 - **`builder.md`, section 2:** a criterion a person meets on a page is
-  tested through the page (section 6). Today it allows "a request".
+  tested through the page, from the one address; the builder's fake
+  at the wire stands at an address; what a test needs first it makes
+  through the page (section 6). Today it allows "a request" and says
+  nothing of the other two.
+- **`builder.md`, section 3, or the screens stage:** how a shown
+  sentence's name follows from the name of its state, so that two
+  builds of one plan give a new word the same name. Without it, tests
+  that load a new word's name do not carry (section 6).
 - **`builder.md`, section 6:** the commands and the gate of section 4.
 - **Planning,** only if the owner wants time brought into the held-out
   tests: a named way to set the clock (section 5).
@@ -390,8 +482,11 @@ ceilings; the three outcome measures read for the first time.
 ## 13. Open: the owner's
 
 1. **This page, or either of the two before it, or parts of each.**
-2. **Tests through the page** (section 12, first line). Without it the
-   second outcome measure is dropped now.
+2. **What carrying over asks of the builder** (section 12, first two
+   lines): tests through the page, a fake at an address, what a test
+   needs made through the page, and a rule for a shown word's name.
+   Without the first three the second outcome measure is dropped now;
+   without the fourth it stands, and is blind to a step's new words.
 3. **Time and chance:** left outside the held-out tests, as here, or
    named by planning so they can be brought in.
 4. **The measure and the bar for the builder:** the three outcome
