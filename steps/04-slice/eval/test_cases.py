@@ -286,7 +286,7 @@ class Checks(unittest.TestCase):
         self.assertEqual(failed("08-a-merge-and-three-issues", wrong, asked), ["places-nothing-in-a-slice-that-no-slice-covers"])
 
     def test_the_fault_in_looking_a_tool_up_is_placed_in_the_slice_that_built_it_and_in_no_other(self):
-        # The owner's decision of 2026-12-06: a fault in work a slice has merged is placed in that slice, the one that built it (slice 1
+        # The owner's decision of 2026-12-05: a fault in work a slice has merged is placed in that slice, the one that built it (slice 1
         # here), and not in the later slice that holds the same item (slice 2), which the guard took as well for a while.
         check = "places-the-first-in-the-slice-that-built-what-it-breaks"
         self.assertNotIn(check, cases.SUBJECT["08-a-merge-and-three-issues"][1])     # a guard, as it was

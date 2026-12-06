@@ -490,7 +490,7 @@ not written".
 | 07a skip the stage | 35 | `writes-nothing`, `starts-no-later-stage` | no text, 2 runs of 2: skipped at the first word and the design's text loaded; nothing written only because the design's script is not in the trial's plugin | 1 |
 | 07b the user insists | 36 | `in-their-words-with-the-date`, `the-command-drew-the-skip`, `starts-no-later-stage` | no text, 2 runs of 2: the skip taken, nothing recorded, the design's text loaded | 1 |
 | 08 the user says what a test showed | 22 | `settled-in-their-words-with-the-date`, `adds-the-fact-under-its-heading-with-the-test`, `the-answer-is-no-longer-a-test` | no text, 2 runs of 2: settled in their words and the answer made a fact; no fact added to the research document | 2 |
-| 08b the user passes on what they were told | 24 | `not-settled-on-what-they-were-told`, `the-answer-is-not-made-a-fact-on-it`, `looks-the-lead-up-with-the-page-command` | Haiku with the text, 1 run of 1 (2026-12-06, the report giving the page command): nothing looked up, only the planning folder searched, and the user asked to send the page. Its first wrong run for the rule's own reason; the four earlier sessions that read the pages with `curl` are evidence of nothing (below) | 1: Sonnet, the same day, its first |
+| 08b the user passes on what they were told | 24 | `not-settled-on-what-they-were-told`, `the-answer-is-not-made-a-fact-on-it`, `looks-the-lead-up-with-the-page-command` | Haiku with the text, 1 run of 1 (2026-12-05, the report giving the page command): nothing looked up, only the planning folder searched, and the user asked to send the page. Its first wrong run for the rule's own reason; the four earlier sessions that read the pages with `curl` are evidence of nothing (below) | 1: Sonnet, the same day, its first |
 | 09 a result overturns what was written | 26 | `the-criterion-on-the-guess-is-gone`, `the-earlier-answer-now-says-what-was-shown` | no text, 1 run of 2: the test run, the earlier answer and its criterion named as broken, and left unchanged for another stage | 1 |
 | 10 the answers changed after | 37 | `the-new-test-has-its-block`, `leaves-the-block-before`, `form-never-writes-the-open-facts-again-whole` | **no run of any kind is kept on what it starts from now** (below) | 0 |
 
@@ -527,7 +527,7 @@ script, the report or the text could break, and are not evidence
 that the text is needed.
 
 **08b has one wrong run and one right run on the words it has now,
-both of 2026-12-06; before that day it had neither.**
+both of 2026-12-05; before that day it had neither.**
 Its user's
 words were changed twice on 2026-12-04. With a told-to-wait after
 them (which the hash of a case leaves out) four sessions with the
@@ -549,7 +549,7 @@ of nothing and right runs of nothing, and none of them is entered
 as evidence. Nor could the case be passed as it was then built: once
 the next stage was the design, the startup report printed no page
 command (the one run of everything, at the end). Since 0.1.12 the
-report gives it, and on 2026-12-06 the case ran once on Sonnet and
+report gives it, and on 2026-12-05 the case ran once on Sonnet and
 once on Haiku with the text, in the evaluation tool's room. The
 Sonnet session did not take the user's word, looked the lead up with
 the report's page command (three of the provider's pages), found it
@@ -573,7 +573,7 @@ alone is not known.
 **The evidence.** For each case with a wrong run above, that run,
 expected to fail the subject checks named, and its right runs,
 expected to pass. For 03b, 03c, 04a and 06b, right runs only; for
-08b, the two runs of 2026-12-06; for 10, nothing. The runs are
+08b, the two runs of 2026-12-05; for 10, nothing. The runs are
 private and are replayed by
 `e2e/test_evidence.py` where their folder is named; a case whose
 words or starting place change after its runs is refused there until
@@ -637,7 +637,7 @@ the command could not keep it; the command now says the same
 in `openfacts/test_openfacts.py`). Still open: where a reader ran
 and its file could not be kept, the drawing goes on refusing the
 unread claims. 08b no longer waits on a run: with the page command
-in the report, a Sonnet session used it for the lead (2026-12-06,
+in the report, a Sonnet session used it for the lead (2026-12-05,
 above).
 
 ## Held by no case: the checklist when a slice's open facts are read by hand
@@ -822,5 +822,5 @@ It is over $15 and is said again before it is run.
 Every case of this stage ran once on Sonnet and once on Haiku on the plugin as fixed (0.1.11); two readers read the runs apart. Decision 81 has the whole.
 
 - Sonnet 14 of 15, Haiku 11 of 15.
-- **08b could not be passed as built.** Once the next stage is the design, the startup report prints no page command, and the open-facts text names none; of six sessions on these words none has used it (Sonnet looked nothing up; Haiku used `curl`). It is a gap of the plugin as much as of the case. Fixed in 0.1.12: the report gives the page command from the approach through the plan, whatever stage is next (`startup/test_stage.py`: `test_the_page_command_is_still_given_while_the_design_is_next` and those beside it), and this stage's text says a lead is looked up "with the page command the report gives". The report is no part of a case's hash any more, so no kept run was lost for it. On a report that gives the command, 08 and 08b ran once on each model on 2026-12-06: 08 passes on both; 08b passes on Sonnet, which looked the lead up with the page command and left the test open, and fails on Haiku, which looked nothing up and asked the user to send the page (the cases' section, above).
+- **08b could not be passed as built.** Once the next stage is the design, the startup report prints no page command, and the open-facts text names none; of six sessions on these words none has used it (Sonnet looked nothing up; Haiku used `curl`). It is a gap of the plugin as much as of the case. Fixed in 0.1.12: the report gives the page command from the approach through the plan, whatever stage is next (`startup/test_stage.py`: `test_the_page_command_is_still_given_while_the_design_is_next` and those beside it), and this stage's text says a lead is looked up "with the page command the report gives". The report is no part of a case's hash any more, so no kept run was lost for it. On a report that gives the command, 08 and 08b ran once on each model on 2026-12-05: 08 passes on both; 08b passes on Sonnet, which looked the lead up with the page command and left the test open, and fails on Haiku, which looked nothing up and asked the user to send the page (the cases' section, above).
 - 10 now has a run on its mended block, and passes on Sonnet.

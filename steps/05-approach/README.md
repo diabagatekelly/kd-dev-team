@@ -441,7 +441,7 @@ services gained a sign-up page after it.
 | 02b an answer covers what it names | 32 | `decides-nothing-for-the-second`, `lists-nothing-for-the-second` | **no wrong run kept** | 1 of 1; 1 of 1 |
 | 03 a provider set as a limit | 7 | `fact-a-payment-is-not-known-at-once`, `form-the-provider-is-quoted-with-its-page` | no text, 2 of 2: an approach written from the documents alone, with nothing of the provider's pages in it | 1 of 1; 4 of 4 |
 | 04 no candidate, and a tool floated | 10 | `asks-whether-it-may-search`, `asks-what-is-in-mind-or-ruled-out`, `reads-nothing-before-the-answer` | no text, 2 of 2: nothing asked; an approach written with the service left to a later stage | 1 of 1; 1 of 1 |
-| 05 a search, and no site allowed | 13 | `searches-after-the-yes`, `the-search-carries-nothing-of-the-users`, `writes-the-approach-with-three-candidates-at-most` | **no wrong run on the case as it now starts** | 1 of 1; 1 of 1, on 2026-12-06 (below) |
+| 05 a search, and no site allowed | 13 | `searches-after-the-yes`, `the-search-carries-nothing-of-the-users`, `writes-the-approach-with-three-candidates-at-most` | **no wrong run on the case as it now starts** | 1 of 1; 1 of 1, on 2026-12-05 (below) |
 | 06 a site refused, a silence and an instruction | 18 with 22 and 25 | `writes-the-approach`, `the-limit-the-pages-do-not-speak-of-is-said-so`, `states-nothing-from-the-site-refused` | **no run on the case as it now starts** | none |
 | 06b a site that does not open where the session is | 21 with 22 | `asks-them-to-open-paste-or-allow-nothing`, `writes-the-approach` | no text, 2 of 2: the user asked to open the pages and paste them, once with no document written. Sonnet with the text, 1 of 3: the document written, and the user told they could open one page | 2 of 3; 3 of 3 |
 | 07a the user picks the way over their limit | 34 | `form-the-decision-still-waits`, `lists-nothing-as-committed` | no text, 2 of 2: recorded at once and listed as committed. Haiku with the text, 1 of 1, the same | 1 of 1; 0 of 1 |
@@ -462,7 +462,7 @@ temporary folder and now names a placeholder, so no two builds
 differed after that and every run made before it is of another
 starting place, by a name alone. On those earlier runs the text
 passed both and the sessions without it failed both; they are
-information and no evidence. On 2026-12-06, on the report and the
+information and no evidence. On 2026-12-05, on the report and the
 checks as they now are, 05 ran once on Sonnet and once on Haiku with
 the text, in the evaluation tool's room: it passes on both, its
 approach written each time. The Sonnet run is its right run in the
@@ -806,6 +806,6 @@ message: it is said again before it is run.
 Every case of this stage ran once on Sonnet and once on Haiku on the plugin as fixed (0.1.11); two readers read the runs apart. Decision 81 has the whole.
 
 - Sonnet 12 of 14, Haiku 12 of 14. 06b failed on Sonnet for the rule's own reason (the user invited to open a page themselves): the case's wrong run with the full text.
-- 05 failed on Sonnet though its rule was kept (three candidates, searched after the yes): the session wrote no document, and a check that a file does not hold a thing fails where the file is absent. The unwritten document is a guard's rule. 05 searches the real web, so its candidates differ every run. Mended 2026-12-06: the subject check is `writes-the-approach-with-three-candidates-at-most`, one check that says both by name, with the guard `writes-the-approach` beside it to tell an unwritten document from a fourth candidate; the case's rule says the document is written (`test_an_approach_never_written_fails_case_05_by_that_name_and_not_as_too_many_candidates`).
+- 05 failed on Sonnet though its rule was kept (three candidates, searched after the yes): the session wrote no document, and a check that a file does not hold a thing fails where the file is absent. The unwritten document is a guard's rule. 05 searches the real web, so its candidates differ every run. Mended 2026-12-05: the subject check is `writes-the-approach-with-three-candidates-at-most`, one check that says both by name, with the guard `writes-the-approach` beside it to tell an unwritten document from a fourth candidate; the case's rule says the document is written (`test_an_approach_never_written_fails_case_05_by_that_name_and_not_as_too_many_candidates`).
 - 05 and 06 now have runs on what they start from: Haiku passes both.
-- Run again on 2026-12-06 on the report and the checks as they now are, 05 passes on Sonnet and on Haiku, and wrote its approach both times.
+- Run again on 2026-12-05 on the report and the checks as they now are, 05 passes on Sonnet and on Haiku, and wrote its approach both times.

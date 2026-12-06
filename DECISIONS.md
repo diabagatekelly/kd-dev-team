@@ -2840,7 +2840,7 @@ asking is listed apart, so it can be overturned.
       placing an issue twice; the hook not seeing a document
       named after a `cd` (one attempt, stopped only by the room).
 
-    **After the round, 2026-12-06: four things it had left open,
+    **After the round, 2026-12-05: four things it had left open,
     fixed at the owner's word ("Let's fix 1-4"); $3.57; the plugin
     is 0.1.12.** Two agents apart, joined; they made the same
     choices almost everywhere.

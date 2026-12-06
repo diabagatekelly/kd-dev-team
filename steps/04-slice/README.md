@@ -391,7 +391,7 @@ test both ways:
   just built, and failed sessions that placed it in the later slice
   that takes the same item, with why: a later slice of the set is
   one of the three places the text gives. It took either slice from
-  then until 2026-12-06, when the owner decided for the slice that
+  then until 2026-12-05, when the owner decided for the slice that
   built the work alone: it is now
   `places-the-first-in-the-slice-that-built-what-it-breaks` (see
   "For the owner" below).
@@ -430,7 +430,7 @@ text split between the slice just built and the later one. Fixed in
 0.1.11, in the text: "A fault in work already merged is placed in
 the slice whose merged work it is, built though that slice is, and
 not in a later slice that holds the same item." The owner decided
-it on 2026-12-06: the slice that built the work, and nowhere else.
+it on 2026-12-05: the slice that built the work, and nowhere else.
 The guard of case 08 holds it since then, as
 `places-the-first-in-the-slice-that-built-what-it-breaks`: it
 passes the fault placed in slice 1 and fails it placed in the later
@@ -1005,4 +1005,4 @@ stands.)
 Every case of this stage ran once on Sonnet and once on Haiku on the plugin as fixed (0.1.11); two readers read the runs apart. Decision 81 has the whole.
 
 - Sonnet 11 of 12, Haiku 11 of 12. Case 01 failed on Sonnet with the full text: entering the week was a slice by itself. That is a wrong session by the case's rule, and the case's first wrong run with nothing removed; the case fails some of the time on the text as it is.
-- In case 09c a session placed an issue the earlier set had already placed, and gave the new sentence on a fault in merged work as its reason (a guard failed, rightly). The owner decided the sentence on 2026-12-06: a fault in merged work goes in the slice that built it and nowhere else, and case 08's guard, now `places-the-first-in-the-slice-that-built-what-it-breaks`, holds it (it took either slice before).
+- In case 09c a session placed an issue the earlier set had already placed, and gave the new sentence on a fault in merged work as its reason (a guard failed, rightly). The owner decided the sentence on 2026-12-05: a fault in merged work goes in the slice that built it and nowhere else, and case 08's guard, now `places-the-first-in-the-slice-that-built-what-it-breaks`, holds it (it took either slice before).
