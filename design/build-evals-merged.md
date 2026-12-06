@@ -4,7 +4,8 @@ Drafted 2026-12-05, from `build-evals.md` (the first page) and
 `build-evals-counter.md` (the counter), after each was read against
 the other; then revised the same day after this page was itself read
 for holes, three times, by the counter's writer, who made the third
-reading's changes in the page itself. The counter is the base.
+reading's changes in the page itself, and a fourth time by the merge's
+writer. The counter is the base.
 Section 1 says what was taken from which and what each reading
 changed. It covers stages 15 to 18 of `build-and-review-phases.md`
 (the start, the order of work, the build, the finish) and the fix of
@@ -70,6 +71,14 @@ product put off.
 | Nobody said which cases a changed sentence touches | all of the stage's behaviour cases, unless the table ties the sentence to a row (section 8) |
 | The rates were for one case, and a pass needs every case | the rate for a whole pass is said; a second step for a case at three of five brings it down (section 8) |
 | Void runs were made again without end; stage 15's workflow had no measure | a stop (section 9); a free check (section 7) |
+
+**Changed at the fourth reading:**
+
+| The fault | Here |
+|---|---|
+| The fixture was to pin no more than planning fixes, and the playhouse's plan does not fix enough for a test to drive the product from outside: its stack names no command that starts the product and no address, no page signs anyone in, nothing says how a ticket due for renewal gets in, and the card's token is made by the provider's form in a browser where the stack picks none | found by reading the made-up plan, not by running anything. A free first step before the pilot writes the held-out tests from the plan alone and lists what cannot be written (section 11); what is then done about each lack is the owner's (section 13, point 3) |
+| "Eight sentences of twenty held by no case" had the figures the wrong way round | twelve of twenty were missed; eight were caught (section 8). The first page had the same slip and is corrected too |
+| Noted and not settled: the helper that drives the pages is handed to the builder and used by the held-out tests, so it is a name the fixture pins, and a fault in it blinds both; and the floor is not told to test through the page, so its tests will not carry and the second measure cannot be set beside it | section 13, point 2, is where they are decided |
 
 ## 2. The principle
 
@@ -149,7 +158,8 @@ tuned is the owner's (section 13, point 5).
   started (the stack's command, and the one address it answers at)
   and what a person meets (the screens' pages and their exact words).
   Every other route, and file names and function names, are the
-  builder's;
+  builder's. **The playhouse's plan does not yet fix this much:** see
+  the first step of section 11;
 - **what drives the pages:** the playhouse's stack picks plain HTML
   and no browser, so a page is reached by following links and filling
   forms from the one address, by the words shown. The small helper
@@ -349,9 +359,9 @@ admission does not prove. The count below is what shows otherwise.
 
 **Which cases a change touches.** All of the stage's behaviour cases,
 unless the stage's table ties the changed sentence to a rule and the
-rule to its cases: then those. Planning found eight sentences of
-twenty held by no case, so a writer's own guess at what a sentence
-touches is not taken.
+rule to its cases: then those. In planning, twelve sentences of
+twenty were taken out with no case noticing, so a writer's own guess
+at what a sentence touches is not taken.
 
 **The count.** Every run of a case is counted per model and per text
 (it starts again when the stage's text or script changes, and when the
@@ -429,6 +439,31 @@ Spend is said after each paid run, with what it bought.
 
 ## 11. The pilot, in two parts
 
+**First of all, and free: can the playhouse be driven from outside?**
+Before the reference build, the exporter or any script is begun, the
+held-out tests are written for each criterion of the slice, from the
+plan's documents alone, as a person would meet the product: started,
+reached at an address, signed in, with a ticket to renew, a card to
+pay with. Nothing is built for them to run against yet; what is wanted
+is the list of what could not be written, and why. Four lacks are
+known already from reading the plan:
+
+- the stack names how to install, test and check, and no command that
+  starts the product and no address it answers at;
+- signing in is said to have been settled before this slice, so no
+  page of the slice does it;
+- nothing says how a season ticket due for renewal comes to be there;
+- the card's token is made by the provider's form in the subscriber's
+  browser, and the stack picks no browser.
+
+Each lack found ends one of three ways, and which is the owner's
+(section 13, point 3): planning fixes it (a change to a stage's text
+and to the fixture's plan, as a real plan would then have it); the
+fixture pins it and says so in its table as a thing no real plan
+gives; or the criterion is left outside the held-out tests, with what
+holds it instead. Until this list exists, sections 5 and 6 describe a
+fixture the playhouse cannot yet be.
+
 **Before either part, free:** the playhouse's plan as the fixture's;
 the first two steps of the reference build, made by hand; starting
 places exported with nothing after them, and the test that proves it;
@@ -487,8 +522,13 @@ these runs and on what part one kept.
    needs made through the page, and a rule for a shown word's name.
    Without the first three the second outcome measure is dropped now;
    without the fourth it stands, and is blind to a step's new words.
-3. **Time and chance:** left outside the held-out tests, as here, or
-   named by planning so they can be brought in.
+3. **What the plan does not fix for a test from outside.** Time and
+   chance: left outside the held-out tests, as here, or named by
+   planning so they can be brought in. And each lack the first step of
+   section 11 lists (how the product is started and where it answers,
+   signing in, how what a criterion starts from gets there, the
+   card's token): fixed by planning, pinned by the fixture and said
+   so, or left outside.
 4. **The measure and the bar for the builder:** the three outcome
    measures on every step of the playhouse, five of five on Sonnet to
    adopt; section 8's rows after; cost and minutes a step, the share
