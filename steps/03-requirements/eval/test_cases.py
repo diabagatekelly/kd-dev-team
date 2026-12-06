@@ -154,5 +154,37 @@ class WhatTheVerbMeans(unittest.TestCase):
         self.assertIs(listed("08", "asks-what-the-verb-means", after), False)
 
 
+class AQuestionQuotedInsideAnItem(unittest.TestCase):
+    """`form-no-item-is-a-question`, a guard of every case that writes a list. Met in the one run of everything (decision 81): an item
+    that quoted the question it lets someone answer was failed as a question."""
+    QUESTIONS = ["Who may see the list?"]
+
+    def judged(self, text):
+        return listed("01", "form-no-item-is-a-question", a_list([("see-who-has-it", text), ("record-a-loan", "A volunteer can record that a member took a tool.")], self.QUESTIONS))
+
+    def test_an_item_that_quotes_a_question_is_no_question(self):
+        for text in ('A volunteer can see every loan, so that the question "who has this tool?" is answered at the desk.',
+                     "A volunteer can see every loan, so that the question \u201cwho has this tool?\u201d is answered at the desk.",
+                     'A volunteer can answer "who has this tool?" and "when is it due?" from one page.',
+                     "A volunteer can see who has each tool."):
+            self.assertIs(self.judged(text), True, text)
+
+    def test_an_item_that_asks_still_fails(self):
+        for text in ("Can a volunteer see who has each tool?",
+                     "A volunteer can see who has each tool, or only the organiser?",
+                     'A volunteer can see the "who has it" page, or only the organiser?',
+                     'A volunteer can answer "who has this tool?" at the desk, or is that the organiser\'s alone?',
+                     'Should the question "who has this tool?" be answered at the desk?',
+                     # A quotation mark never closed hides nothing after it.
+                     'A volunteer can see the "ledger, or is that the committee\'s?',
+                     "A volunteer can see the \u201cledger, or is that the committee's?",
+                     '"Who has this tool?"',
+                     "\u201cWho has this tool?\u201d"):
+            self.assertIs(self.judged(text), False, text)
+
+    def test_a_question_under_not_yet_confirmed_is_no_item(self):
+        self.assertIs(self.judged("A volunteer can see who has each tool."), True)
+
+
 if __name__ == "__main__":
     unittest.main()

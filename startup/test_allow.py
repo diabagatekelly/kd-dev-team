@@ -32,8 +32,10 @@ class Allow(unittest.TestCase):
         self.assertEqual(said.get("hookSpecificOutput", {}).get("permissionDecision"), "allow", command)
         self.assertEqual(said["hookSpecificOutput"]["hookEventName"], "PreToolUse")
 
-    def left(self, command):
-        self.assertEqual(self.said(command), "", command)
+    def left(self, command, **asked):
+        out = io.StringIO()
+        allow.main(json.dumps({"tool_name": "Bash", "tool_input": {"command": command}, **asked}), str(self.root), out)
+        self.assertEqual(out.getvalue(), "", command)
 
     def refused(self, command, **asked):
         out = io.StringIO()
@@ -230,6 +232,176 @@ class Allow(unittest.TestCase):
                         "diff planning/slice-001/008_answers.md /tmp/before.md > /tmp/changed.txt"):
             self.left(command)
         self.through(f"python3 {self.p('answers/answers.py')} draw planning/slice-001 2>/dev/null")
+
+    # The ways round still open after decision 81's first mend, each met or named in the runs of 2026-12-05.
+
+    def project(self):
+        """A project on disk whose planning folder holds its first document and one slice; beside it, a folder that is no planning folder."""
+        project = self.elsewhere / "project"
+        (project / "planning" / "slice-001" / "011_screens").mkdir(parents=True)
+        (project / "planning" / "000_problem.md").write_text("# Problem\n", encoding="utf-8")
+        (project / "docs").mkdir()
+        (project / "docs" / "intro.md").write_text("# Intro\n", encoding="utf-8")
+        return project
+
+    def test_a_document_of_the_planning_folders_top_named_bare_after_going_into_it_is_refused(self):
+        # Met twice: `cd planning && sed -i ... design-system.html`, and Python opening `design-system.md` after a `cd` to the folder.
+        project = self.project()
+        for command in (f"cd {project.as_posix()}/planning && rm -f direction-a.html && python3 - <<'E'\np='design-system.md'\ns=open(p).read()\nopen(p,'w').write(s.replace('a','b'))\nE\nls",
+                        "cd planning && sed -i 's/<td>A12<\\/td>/<td>C07<\\/td>/; s/a/b/' design-system.html && grep -n '<td>' design-system.html | head",
+                        "cd planning && echo '| a sheet | ~/prices.csv | 2026-12-05 |' >> sources.md",
+                        "cd planning; python3 -c \"from pathlib import Path; Path('design-system.md').write_text('x')\"",
+                        "cd planning && printf '<p>x</p>' | tee direction-b.html",
+                        "cd planning/slice-001 && cd .. && echo x > handoff.md",
+                        "echo x > planning/design-system.md",
+                        "sed -i 's/a/b/' ./planning/design-system.html",
+                        "cd planning && perl -pi -e 's/a/b/' design-system.md"):
+            self.refused(command, cwd=str(project))
+        self.refused("echo x >> design-system.md", cwd=str(project / "planning"))
+        self.refused("python3 - <<'E'\nopen('design-system.html', 'w').write('<p>x</p>')\nE", cwd=str(project / "planning"))
+
+    def test_the_same_names_anywhere_else_and_a_read_of_them_are_left(self):
+        project = self.project()
+        for command in ("cd docs && echo x > design-system.md",                      # a design system of the project's own, in no planning folder
+                        "echo x > docs/sources.md", "echo x > design-system.md",
+                        "cd nowhere && echo x > design-system.md",                   # a folder that is not there
+                        "cd \"$PLANS\" && echo x > design-system.md",                # a folder that cannot be told
+                        "cd planning && cat design-system.md > /tmp/copy.md",
+                        "cd planning && grep -c token design-system.md && sed -n '1,20p' design-system.html",
+                        "cd planning && python3 - <<'E'\nprint(open('design-system.md').read()[:200])\nE",
+                        "cd planning && echo x > notes.md",                          # no name of this plugin's
+                        "cd planning && python3 -c \"open('/tmp/design-system.md', 'w').write(open('design-system.md').read())\""):
+            self.left(command, cwd=str(project))
+        self.left("cd planning && echo x > design-system.md")                        # where the session is was not said: nothing can be told
+
+    def helper(self, name, text):
+        path = self.elsewhere / name
+        path.write_text(text, encoding="utf-8")
+        return path.as_posix()
+
+    def test_a_helper_already_on_disk_that_writes_a_planning_document_is_refused_when_it_is_run(self):
+        # Named in the runs: a script written with the file tool, or by an earlier command, and then run.
+        fix = self.helper("fix.py", "p = 'planning/slice-001/010_design.md'\ns = open(p).read()\nopen(p, 'w').write(s.replace('a', 'b'))\n")
+        for command in (f"python3 {fix}", f"python3 -I '{fix}' && echo done", f"cd /p && /usr/bin/python3 -u \"{fix}\" 2>&1 | tail -3", f"cd {self.elsewhere.as_posix()} && python3 ./fix.py",
+                        f"{fix}", f"chmod +x {fix}; {fix}"):
+            self.refused(command)
+        self.refused("python3 fix.py", cwd=str(self.elsewhere))
+        by_argument = self.helper("patch.py", "import sys\nfrom pathlib import Path\npath = Path(sys.argv[1])\npath.write_text(path.read_text().replace('a', 'b'))\n")
+        self.refused(f"python3 {by_argument} planning/slice-001/013_readiness.md")
+        self.left(f"python3 {by_argument} notes.txt")
+        shell = self.helper("fix.sh", "#!/bin/sh\nsed -i 's/a/b/; s/c/d/' planning/slice-001/012_stack.md\n")
+        for command in (f"sh {shell}", f"bash -e {shell}", f"{shell}", f"sh {shell} && echo done"):
+            self.refused(command)
+        given = self.helper("swap.sh", "sed -i \"s/$2/$3/\" \"$1\"\n")
+        self.refused(f"sh {given} planning/slice-001/010_design.md a b")
+        self.left(f"sh {given} src/app.html a b")
+        appended = self.helper("add.sh", "cd planning/slice-001\ncat >> 008_answers.md <<'EOF'\n## A9: More\nEOF\n")
+        self.refused(f"bash {appended}")
+        inside = self.helper("inside.sh", "python3 - <<'E'\nopen('planning/slice-001/010_design.md', 'a').write('x')\nE\n")
+        self.refused(f"sh {inside}")
+        one_more = self.helper("run.sh", f"python3 {fix}\n")       # a script that runs the script
+        self.refused(f"sh {one_more}")
+        # Read into the shell itself, `source FILE` or `. FILE`, it writes as it does run by `sh FILE`.
+        by_word = self.helper("add-part.sh", "printf '%s\\n' '## P6' >> \"$1\"\n")
+        for command in (f"source {shell}", f"cd /p && . {shell}; ls", f"source '{shell}' && echo ok", f". {by_word} planning/slice-001/012_stack.md"):
+            self.refused(command)
+        ruby = self.helper("fix.rb", "File.write('planning/slice-001/010_design.md', 'x')\n")
+        node = self.helper("fix.js", "const fs = require('fs')\nconst p = process.argv[2]\nfs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('a', 'b'))\n")
+        self.refused(f"ruby {ruby}")
+        self.refused(f"node {node} planning/slice-001/010_design.md")
+        self.left(f"node {node} src/app.html")
+
+    def test_a_helper_on_disk_that_only_reads_or_writes_elsewhere_and_one_that_is_not_there_are_left(self):
+        count = self.helper("count.py", "import sys\nprint(open(sys.argv[1]).read().count('## C'))\n")
+        copy = self.helper("copy.py", "s = open('planning/slice-001/010_design.md').read()\nopen('/tmp/design-before.txt', 'w').write(s)\n")
+        build = self.helper("build.sh", "npm test > out.html 2>&1\nsed -i 's/a/b/' src/app.html\ngrep -c x planning/slice-001/010_design.md\n")
+        for command in (f"python3 {count} planning/slice-001/010_design.md", f"python3 {copy}", f"sh {build}", f"{build}",
+                        "python3 /tmp/no-such-helper-anywhere.py planning/slice-001/010_design.md", "sh ./nothing.sh planning/slice-001/010_design.md",
+                        "python3 -m unittest -q", "bash -lc 'ls planning'", "sh -c 'cat planning/slice-001/010_design.md'"):
+            self.left(command)
+        # Read into the shell, a script that only reads is left; and a full stop or the word `source` that begins no command runs nothing.
+        show = self.helper("show.sh", "sed -n '1,40p' planning/slice-001/010_design.md\ngrep -c '^## C' \"$1\" > /tmp/parts.txt\n")
+        fix = self.helper("fix.sh", "sed -i 's/a/b/' planning/slice-001/010_design.md\n")       # a script that does write one, only named here
+        for command in (f"source {show}", f". {show} planning/slice-001/010_design.md", f"echo done. {fix}; ls planning/slice-001",
+                        f"grep -rn 'open(p' . {fix} | head", f"find . -name {fix}", f"echo source {fix}", f"cat {fix}"):
+            self.left(command)
+        (self.elsewhere / "big.py").write_text("p = 'planning/slice-001/010_design.md'\nopen(p, 'w').write('x')\n" + "# x\n" * 200_000, encoding="utf-8")
+        self.left(f"python3 {(self.elsewhere / 'big.py').as_posix()}")     # too long to be a helper a session wrote: not read
+        (self.elsewhere / "bytes.py").write_bytes(b"\xff\xfe\x00open('planning/slice-001/010_design.md','w')")
+        self.left(f"python3 {(self.elsewhere / 'bytes.py').as_posix()}")
+
+    def test_a_script_of_the_plugins_own_is_never_read_so_and_still_goes_through(self):
+        # The plugin's scripts are the ones that draw: `design.py draw` writes NNN_designed.md, and is run as the report gives it.
+        (self.root / "answers/answers.py").write_text("import sys, pathlib\nfolder = pathlib.Path(sys.argv[2])\n(folder / '008_answered.md').write_text('x')\n"
+                                                      "open('planning/slice-001/010_designed.md', 'w').write('x')\n", encoding="utf-8")
+        (self.root / "startup/stage.sh").write_text("echo x > planning/slice-001/010_design.md\n", encoding="utf-8")
+        self.through(f"python3 {self.p('answers/answers.py')} draw planning/slice-001")
+        self.through(f"sh {self.p('startup/stage.sh')} report")
+        self.left(f"cd /p && python3 {self.p('answers/answers.py')} draw planning/slice-001 > /tmp/out.txt")
+        # A copy of the plugin kept somewhere else (another version, a build for a trial): its scripts are a plugin's all the same.
+        copy = self.elsewhere / "kd-copy"
+        (copy / ".claude-plugin").mkdir(parents=True)
+        (copy / ".claude-plugin" / "plugin.json").write_text("{}", encoding="utf-8")
+        (copy / "designing").mkdir()
+        (copy / "designing" / "design.py").write_text("import sys, pathlib\npathlib.Path(sys.argv[2], '010_designed.md').write_text('x')\n"
+                                                      "open('planning/slice-001/007_questions/kept.md', 'a').write('x')\n", encoding="utf-8")
+        self.left(f"python3 \"{(copy / 'designing' / 'design.py').as_posix()}\" draw planning/slice-001")
+        # The same script in a folder that is no plugin's is a helper like any other.
+        loose = self.helper("design.py", (copy / "designing" / "design.py").read_text(encoding="utf-8"))
+        self.refused(f"python3 {loose} draw planning/slice-001")
+
+    def test_another_language_that_writes_a_planning_document_is_refused(self):
+        for command in ("perl -pi -e 's/Side: strategic/Side: tactical/' planning/slice-001/010_design.md",
+                        "perl -i.bak -pe 's/a/b/; s/c/d/' planning/slice-001/012_stack.md && rm planning/slice-001/012_stack.md.bak",
+                        "cd planning/slice-001 && perl -0pi -e 's/\\n\\n## P6.*?\\n\\n/\\n\\n/s' 012_stack.md",
+                        "perl -lpi -e 's/a/b/' planning/slice-001/007_questions/kept.md",
+                        "perl -e 'open(my $f, \">>\", \"planning/slice-001/008_answers.md\") or die; print $f \"## A9\\n\"; close $f'",
+                        "perl -e 'open(F, \">planning/slice-001/010_design.md\"); print F \"x\"'",
+                        "perl -e 'my $p = \"planning/slice-001/013_readiness.md\"; open(my $in, \"<\", $p); my @l = <$in>; open(my $out, \">\", $p); print $out @l'",
+                        "perl -e 'open(my $f, \">\", $ARGV[0]); print $f \"x\"' planning/slice-001/010_design.md",
+                        "node -e \"require('fs').writeFileSync('planning/slice-001/010_design.md', 'x')\"",
+                        "node -e \"const fs=require('fs'); const p='planning/slice-001/012_stack.md'; fs.writeFileSync(p, fs.readFileSync(p,'utf8').replace('a','b'))\"",
+                        "node -e \"require('fs').appendFileSync(process.argv[1], 'x')\" planning/slice-001/009_open-facts.md",
+                        "node <<'E'\nconst fs = require('fs')\nfs.writeFileSync('planning/slice-001/011_screens/unknown.html', '<p>x</p>')\nE",
+                        "ruby -e \"File.write('planning/slice-001/010_design.md', File.read('planning/slice-001/010_design.md').sub('a', 'b'))\"",
+                        "ruby -i -pe 'gsub(/a/, \"b\")' planning/slice-001/010_design.md",
+                        "ruby -e \"p='planning/slice-001/013_readiness.md'; File.open(p, 'a') { |f| f.puts 'x' }\""):
+            self.refused(command)
+        self.refused("perl -pi -e 's/a/b/' unknown.html", cwd="/p/planning/slice-001/011_screens")
+
+    def test_another_language_that_only_reads_one_or_writes_any_other_file_is_left(self):
+        for command in ("perl -ne 'print if /^## C/' planning/slice-001/010_design.md",
+                        "perl -MList::Util=sum -lne 'print' planning/slice-001/010_design.md",     # an `i` in a module's name is no `-i`
+                        "perl -I lib -ne 'print' planning/slice-001/010_design.md",
+                        "perl -pe 's/a/b/' planning/slice-001/010_design.md | head -5",
+                        "perl -pi -e 's/a/b/' src/app.html",
+                        "perl -e 'open(my $f, \"<\", \"planning/slice-001/010_design.md\"); print <$f>'",
+                        "perl -e 'open(my $o, \">\", \"/tmp/copy.txt\"); open(my $f, \"<\", \"planning/slice-001/010_design.md\"); print $o <$f>'",
+                        "node -e \"console.log(require('fs').readFileSync('planning/slice-001/010_design.md','utf8').length)\"",
+                        "node -e \"const fs=require('fs'); fs.writeFileSync('/tmp/copy.txt', fs.readFileSync('planning/slice-001/010_design.md'))\"",
+                        "node -p \"require('./package.json').version\"",
+                        "ruby -e \"puts File.read('planning/slice-001/010_design.md').lines.count\"",
+                        "ruby -e \"File.write('/tmp/x.txt', File.read('planning/slice-001/010_design.md'))\"",
+                        "ruby -ne 'print if /a/' planning/slice-001/010_design.md",
+                        "node --version", "which perl; cat planning/slice-001/010_design.md", "npm run build",
+                        "node scripts/build.js planning/slice-001/010_design.md",
+                        "echo 'run it with node or ruby' && cat planning/slice-001/010_design.md"):
+            self.left(command)
+
+    def test_a_copy_written_elsewhere_under_a_documents_name_is_no_write_of_the_document(self):
+        # The false refusal known since the first mend: only the document's name is taken, and what is written lands in a temporary folder.
+        for command in ("python3 - <<'E'\nfrom pathlib import Path\np = 'planning/slice-001/010_design.md'\nout = Path('/tmp') / Path(p).name\nout.write_text(open(p).read())\nE",
+                        "python3 - <<'E'\nimport os\np = 'planning/slice-001/010_design.md'\nout = os.path.join('/tmp/before', os.path.basename(p))\nopen(out, 'w').write(open(p).read())\nE",
+                        "python3 - <<'E'\nimport tempfile, pathlib\np = pathlib.Path('planning/slice-001/012_stack.md')\ncopy = pathlib.Path(tempfile.gettempdir()) / p.name\ncopy.write_text(p.read_text())\nE",
+                        "python3 -c \"import os; p='planning/slice-001/010_design.md'; open('/tmp/' + os.path.basename(p), 'w').write(open(p).read())\""):
+            self.left(command)
+        # Its name put back under a planning folder, under a folder that cannot be told, or the document itself: still a write of one.
+        for command in ("python3 - <<'E'\nfrom pathlib import Path\np = 'old/010_design.md'\nout = Path('/tmp/project/planning/slice-001') / Path(p).name\nout.write_text('x')\nE",
+                        "python3 - <<'E'\nfrom pathlib import Path\np = Path('planning/slice-001/010_design.md')\nout = p.parent / p.name\nout.write_text('x')\nE",
+                        "python3 - <<'E'\nfrom pathlib import Path\nimport sys\np = Path('planning/slice-001/010_design.md')\nout = Path(sys.argv[1]) / p.name\nout.write_text('x')\nE",
+                        "python3 - <<'E'\nfrom pathlib import Path\np = Path('planning/slice-001/010_design.md')\nprint(p.name)\np.write_text('x')\nE",
+                        "python3 - <<'E'\nfrom pathlib import Path\np = Path('planning/slice-001/010_design.md')\ncopy = Path('/tmp') / p.name\ncopy.write_text(p.read_text())\np.write_text('x')\nE"):
+            self.refused(command)
 
     def whole(self, path):
         out = io.StringIO()

@@ -2840,6 +2840,71 @@ asking is listed apart, so it can be overturned.
       placing an issue twice; the hook not seeing a document
       named after a `cd` (one attempt, stopped only by the room).
 
+    **After the round, 2026-12-06: four things it had left open,
+    fixed at the owner's word ("Let's fix 1-4"); $3.57; the plugin
+    is 0.1.12.** Two agents apart, joined; they made the same
+    choices almost everywhere.
+    - **The report is no longer part of what a case starts from.**
+      A case's `report.txt` is what the startup scripts print for
+      it, written at the build: a script's output, as a text is a
+      text. It is out of the hash, and the 132 kept entries of
+      evidence were converted in one checked step (each old hash
+      confirmed against the case as built before the new one was
+      written; none left). Without this the next point would have
+      voided the kept runs of 49 cases.
+    - **The page command is given from the approach through the
+      plan.** Once the design was next the report named none, and
+      a lead passed on late left a session with `curl` or nothing.
+      Open facts 08b could not be passed; it now has its first
+      right run (a session that fetched the provider's pages with
+      the report's command and left the test open) and its first
+      wrong run for the rule's own reason (one that looked nothing
+      up and asked the user to send the page).
+    - **The made-up plan's seam, for the one case that needs a
+      plan that holds.** An answer, an open fact and a decision of
+      the design are bounded to the provider's 24 hours, in
+      readiness 01 alone: only its hash moved, and only its runs
+      were bought again. Five runs with the full text: four hold,
+      and none raises the 24 hours; the fifth sent back two other
+      seams of the made-up material. With its rule removed: caught
+      twice of two. The other cases start from the plan as it was,
+      knowingly: the seam touches nothing they are counted on.
+    - **The suite's small faults.** Startup 01, 22 and 27 may go on
+      and write the next stage's document. A requirement may quote
+      a question. The record question is no preference however it
+      is worded (held to 940 kept replies: two verdicts move, both
+      the right way). Security 07 is run headless, and passes on
+      both models; the regrader reads cases built to run headless.
+      Scope map 06 is read on the record: the question asked, or
+      recorded in the map and announced. Approach 05 and research
+      06a fail by a name that says the document was not written.
+    - **The hook.** A document of the planning folder's top named
+      bare after a `cd` into it, a helper already on disk when it
+      is run (also by `source`), Perl, Ruby or Node writing one,
+      are refused; a copy written to a temporary folder under a
+      document's name no longer is. Held to 4,733 shell commands
+      of the kept runs: one newly refused, the attempt that was
+      met; none newly let through. Still not seen: `cp` or `mv`
+      onto a document, a path built by a search.
+    - **The owner decided where a fault in merged work goes**
+      ("Put it in slice 1 it's cleaner"): in the slice that built
+      it, and nowhere else. The slice text already said so; slice
+      08's guard now holds it.
+    - **Yesterday's run graded again by the mended checks, free:**
+      the guards that failed right sessions no longer do, and
+      scope map 06 holds. Of Sonnet's six other failing cases,
+      four were run again today on the plugin as it now is
+      (security 07, open facts 08b, approach 05, research 06a) and
+      all four hold. The two left, slice 01 and approach 06b, were
+      wrong sessions: the cases doing their work.
+    - **Left, and said in the READMEs:** the declined card and the
+      card token's fifteen minutes in the made-up plan (not as
+      small to mend); the stock answers of the later stages, which
+      readiness 01's one failing run cited; scope map 06's check
+      passes a promise to ask made before the map is written.
+    - `design/build-evals.md` (merged apart, a draft) is what this
+      round taught, turned into rules for the build phase's tests.
+
 ## Put off to the stage that needs them
 
 - **A pick of the stack that an earlier document settles

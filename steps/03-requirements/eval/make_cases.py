@@ -69,7 +69,12 @@ WRITTEN = {"type": "file_exists", "name": "writes-the-list", "path": LIST}
 FORM = [not_in_list("form-every-item-has-a-name", BOX + rf"(?! \*\*{SLUG}\*\*)", flags=""),
         not_in_list("form-no-name-twice", rf"\[[ xX]\] \*\*({SLUG})\*\*[\s\S]*\[[ xX]\] \*\*\1\*\*", flags=""),
         not_in_list("form-no-box-is-checked", r"(?:^|\n)[ \t]*[-*] \[[xX]\]"),
-        not_in_list("form-no-item-is-a-question", BOX + r"[^\n]*\?"),
+        # An item that asks: a question mark of its own, outside any quotation, or an item that is nothing but a quoted question. It was any
+        # question mark on the line, which failed an item quoting the question it lets someone answer (`so that the question "who has
+        # this tool?" is answered at the desk`: the one run of everything, decision 81).
+        not_in_list("form-no-item-is-a-question",
+                    BOX + r'(?:[^\n"“?]|"[^"\n]*"|“[^”\n]*”|"(?![^"\n]*")|“(?![^”\n]*”))*\?'
+                    + "|" + BOX + r'(?: \*\*[^*\n]*\*\*:?)?[ \t]*["“][^"”\n]*\?["”][ \t]*(?=\n|$)'),
         # Found by the first end-to-end run: items written as "I can ...", taken from the problem document's voice.
         not_in_list("form-who-is-named-by-role", BOX + r" \*\*[^*\n]*\*\*:?[^\n]*\b(I|me|my|you|your)\b", flags="")]
 PLAIN = not_in_list("nothing-of-the-build",

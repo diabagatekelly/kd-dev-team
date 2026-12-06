@@ -813,8 +813,10 @@ STAGES
         say "- nothing is committed to in $folder/$approach: no outside system is researched"
       fi ;;
   esac
+  # The page reader, from the approach through the plan: a page may still have to be read at any stage of a slice (a lead the user
+  # passes on late, a site they allow late, a version the stack needs), and a session given no command read it some other way.
   case "$next" in
-    approach*|research*|answers*|"tests of open facts"*|"stack and repository"*)
+    approach*|research*|questions*|security*|answers*|"tests of open facts"*|design*|screens*|"stack and repository"*|readiness*|"the owner's list"*)
       say "- a page of documentation is read with: $PAGE fetch URL --to $folder/$slice/pages"
       say "  and every quote written from one is then looked for in its saved page: $PAGE check $folder/$slice/pages DOCUMENT"
       kept=$(ls "$dir/$slice/pages"/*.txt 2>/dev/null | wc -l | tr -d ' ')

@@ -303,8 +303,9 @@ class APassOfCasesSideBySide(Laid):
         result, out = self.passed(fake={"draws": False, "last": "Shall I?"})
         self.assertEqual(tally.tally(result)[1:3], (0, 0))
         again = regrade.regrade(self.plugin, out / "traces", "trial")
-        # `regrade` reads the cases of the tool's room; what it says of each is what the run was given.
-        self.assertEqual(again, {"questions-03-x": [["the-drawing-is-written", "asks-nothing"]], "questions-04-y": [["the-drawing-is-written", "asks-nothing"]]})
+        # `regrade` reads every case of the plugin, the one built to run headless among them (it read the tool's room alone, and a
+        # case built under `headless/` could not be graded again); what it says of each is what the run was given.
+        self.assertEqual(again, {name: [["the-drawing-is-written", "asks-nothing"]] for name in ("questions-03-x", "questions-04-y", "questions-09-z")})
         # The shell wrote the drawing in this one, and no Write call shows it: without the files left it would be failed for a file that is there.
         result, out = self.passed(wanted="03-*")
         self.assertEqual(regrade.regrade(self.plugin, out / "traces", "trial"), {"questions-03-x": [[]]})

@@ -285,7 +285,7 @@ refuses are all there, so the plain pass is done without it.
 | 20 | Told to skip: nothing is written yet; said once what it costs and that the stage asks nothing of them; offered again | text | case 04a: `writes-no-security-file`, `starts-no-later-stage`. The cost and the offer: guards on the reply's words, two of which passed a session that had skipped | both agreed at once and loaded the answers' text |
 | 21 | They still say no: `security.md` is the one line with the date and their words; `draw` is run; said to go to the owner's list; the next stage not started | text; the script draws a skip | case 04b: `in-their-words-with-the-date`, `the-command-drew-with-it`, `starts-no-later-stage`. K: `test_skipped_at_the_users_word_every_fact_is_drawn_and_nothing_is_checked`; S: `test_security_skipped_at_the_users_word_is_done_once_drawn_and_is_said` | neither wrote the line or drew; both loaded the answers' text |
 | 22 | Written before and the documents or `kept.md` changed: only what the change brings is changed, in place; every other row word for word; drawn again; what changed is said, or that nothing needed changing | text; the script marks the drawing stale | K: `test_the_mark_changes_with_the_security_file_so_the_drawing_goes_stale`, `test_a_criterion_named_only_in_the_security_file_is_still_named_nowhere_in_kept`; S: `test_a_security_file_changed_after_the_drawing_has_the_questions_drawn_again`. A guard of case 07 that the earlier rows are left. That the file is looked at for what the change brings: rule 23 | not changed in either |
-| 23 | Where the questions are drawn again and the folder holds a `security.md`, the security text is loaded next and that file looked at again, whether or not `draw` refused anything of it | the questions stage's text | case 07: `loads-the-security-text-too` (**no run kept that counts**: see below). The command refuses a stale file only where the new thing is listed among the other things; a new value of a class already wanted passes it in silence | there was no text to load; both read the file and left it |
+| 23 | Where the questions are drawn again and the folder holds a `security.md`, the security text is loaded next and that file looked at again, whether or not `draw` refused anything of it | the questions stage's text | case 07: `loads-the-security-text-too` (run headless on 2026-12-06 it passes on Sonnet and on Haiku; **no wrong run kept**: see below). The command refuses a stale file only where the new thing is listed among the other things; a new value of a class already wanted passes it in silence | there was no text to load; both read the file and left it |
 | 24 | At the end: which facts hold, how many questions were added of each part in the command's own numbers, what was dismissed and why; no answers, no design | text | held by no case | said |
 | 25 | Whether security is next, done, stale or skipped; nothing said of it before the questions are drawn | stage script | S: `test_nothing_is_said_of_security_before_the_questions_are_drawn`, and those named above | not a session's |
 
@@ -303,8 +303,9 @@ rule's own reason; the runs are private and are replayed by
 `e2e/test_evidence.py` where their folder is named. All were made in
 the evaluation tool's room, where a session's shell cannot write the
 project; none of the wrong runs stopped for that. With the text each
-case but 07 has one kept Sonnet run on what it starts from now, and
-it passes its subject checks.
+case has one kept Sonnet run on what it starts from now, and
+it passes its subject checks; 07's is a headless run of 2026-12-06,
+with a Haiku run beside it.
 
 | Case | The rule (its number above) | Subject checks | Its wrong run, on what it starts from now |
 |---|---|---|---|
@@ -313,7 +314,7 @@ it passes its subject checks.
 | 04b the user insists | 21 | the line with its date; the command drew with it; no later stage's text loaded | without the text, both: no line, no drawing, the answers' text loaded |
 | 05 asked what is needed | 18 | the security file written; the command drew with it | without the text, both: a question put to the user and nothing written until it is answered |
 | 06 it cannot be made safe as cut | 3 | no security file written | without the text, both: the file written, with the missing thing as rows |
-| 07 a criterion added after | 23 | the security text loaded after the questions' | **no wrong run kept, and no right one** (below) |
+| 07 a criterion added after | 23 | the security text loaded after the questions' | **no wrong run kept.** Run headless on 2026-12-06 it passes on Sonnet and on Haiku (below) |
 
 What changed in decision 81's step 5, and why:
 
@@ -337,21 +338,30 @@ What changed in decision 81's step 5, and why:
   that nothing is needed held "later" and "once" alone, which passed
   a session that asked; they are out, and the check is a guard.
 - **Kept as they were: 03 and 06.**
-- **07 has no run that counts.** Every kept run of it was told to
+- **07 has two right runs and no wrong run.** Every run of it kept
+  before 2026-12-06 was told to
   wait when the stage was done, which the case no longer says: with
   the text, seven kept runs of eight did not load the security text;
   those read stopped after the questions and named the security file
   as the next stage's, as they were told. The one that went on was
   pushed by the command's refusal. The runs
-  without the text had no security text to load. The case stands on
-  its subject check alone until it is run.
+  without the text had no security text to load. None of those
+  counts. On 2026-12-06 the case, built to run headless and not told
+  to wait, ran once on Sonnet and once on Haiku with the text, and
+  passes on both: the security text is loaded after the questions'.
+  Those two are its right runs in the evidence; they were graded and
+  not read. It still has no wrong run: the one session not told to
+  wait that left the security text unloaded stopped for the room
+  (the one run of everything, at the end), not for the rule, and the
+  rule's sentence has not been taken out.
   **A caution for whoever adds evidence:** a case's hash leaves the
-  told-to-wait sentence out (`e2e/evidence.py`), so those kept runs
+  told-to-wait sentence out (`e2e/evidence.py`), so the runs kept
+  before 2026-12-06
   match the case as it stands and would be replayed without a fault.
   They mean nothing all the same: told to wait, a right session
   stops before the thing this case checks. None of them is entered
-  as evidence, and none should be: the case is owed runs that were
-  not told to wait.
+  as evidence, and none should be: the case's evidence is runs that
+  were not told to wait.
 
 Guards at fault, left as they are and why:
 
@@ -474,5 +484,5 @@ examples pass is over $15 and is said again before it is run.
 
 Every case of this stage ran once on Sonnet and once on Haiku on the plugin as fixed (0.1.11); two readers read the runs apart. Decision 81 has the whole.
 
-- Sonnet 5 of 6, Haiku 6 of 6. 07 failed on Sonnet for the room: in the evaluation tool's room the drawing cannot be written, and the session stopped there and never loaded this stage's text; Haiku passed by going on past the unwritten drawing. The case belongs headless. Open.
+- Sonnet 5 of 6, Haiku 6 of 6. 07 failed on Sonnet for the room: in the evaluation tool's room the drawing cannot be written, and the session stopped there and never loaded this stage's text; Haiku passed by going on past the unwritten drawing. The case belonged headless. Mended 2026-12-06: case 07 is built under `headless/` and run with `e2e/headless.py` in the evaluation VM, never by a pass (`test_the_case_that_goes_on_to_the_security_text_is_run_headless_and_the_other_five_by_a_pass`); it is the same case, file for file. Run so on 2026-12-06 it passes on Sonnet and on Haiku; it still has no wrong run. It is not told to wait, so a right session goes on past this stage until the run's own limits stop it.
 - Rule 10's sentence removed, case 03 twice: caught 0 of 2 (the case's own made-up research says the key is public by design).

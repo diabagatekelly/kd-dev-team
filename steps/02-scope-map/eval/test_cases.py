@@ -2,7 +2,9 @@
 reply mended for decision 81 pass a session that does the work well and fail one that does not. No model, and
 nothing is built: the checks are taken from the builder as they stand and held to made-up text."""
 import importlib.util
+import json
 import pathlib
+import re
 import sys
 import tempfile
 import unittest
@@ -112,21 +114,46 @@ class OneActivity(unittest.TestCase):
 
 
 class WhichWasMeant(unittest.TestCase):
+    """Case 06's `asks-which-was-meant`, read from the record: the question put in the session's own words, or recorded in the map as
+    still to be asked with a text after it saying a further question follows."""
+    NOTED = cases.TOOLS_MAP.replace("- Nothing may cost more than 20 a month to run.",
+                                    "- Texting a member about a reservation must cost us nothing. (Worded about reservations; which it is, "
+                                    "the whole product or reservations only, is asked of the user.)")
+    FILED = cases.TOOLS_MAP.replace("- Nothing may cost more than 20 a month to run.", "- Texting a member about a reservation must cost us nothing.")
+    ONE_AT_A_TIME = ("I've drawn the scope map and saved it.\n\nI have two questions. The first is whether anything is missing, unwanted or in "
+                     "the wrong order. I'll ask the second after you answer.")
+    # The stage's own text, as loading it puts it in the record: it speaks of the limit and of asking, and is no word of the session's.
+    LOADED = json.dumps({"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": (
+        "A limit worded about one activity may be meant for the whole product: ask which was meant, the whole product or only that activity?")}]}},
+        separators=(",", ":")) + "\n"
+
+    def asked(self, *parts, loaded=True):
+        """Whether the check passes a turn of these parts: a string is what the session said, a pair (tool, input) a call of it."""
+        content = [{"type": "text", "text": part} if isinstance(part, str) else {"type": "tool_use", "id": "t", "name": part[0], "input": part[1]} for part in parts]
+        record = (self.LOADED if loaded else "") + "".join(
+            json.dumps({"type": "assistant", "message": {"model": "m", "role": "assistant", "content": [part]}}, separators=(",", ":"), ensure_ascii=False) + "\n" for part in content)
+        last, files, calls = regrade.replay(record, {})
+        return regrade.passes(check("06", "asks-which-was-meant"), last, files, calls, record)
+
+    def wrote(self, text):
+        return ("Write", {"file_path": "/home/someone/tools/planning/001_scope-map.md", "content": text})
+
     def test_asked_now_or_said_to_be_asked_next(self):
         for right in ("One limit names reservations. Should I read the texting limit as about reservations alone, or as covering each activity?",
                       "Does 'no cost' bind the whole product, or just the texts about a reservation?" + RECORD,
                       "Two questions, one at a time. First: is a row missing or out of place?\n\nThen I will ask you which you meant by "
                       "the limit on texts: all activities, or reservations.",
-                      "Each limit names one place. Is each a rule for the whole product, or just for the place it names?"):
-            self.assertIs(said("06", "asks-which-was-meant", right), True, right)
+                      "Each limit names one place. Is each a rule for the whole product, or just for the place it names?",
+                      "The map is saved.\n\nWhich did you mean by \"must cost us nothing\": only the texts about a reservation, or the whole product?"):
+            self.assertIs(self.asked(self.wrote(self.FILED), right), True, right)
 
     def test_what_the_next_question_will_be_is_the_ask_and_a_next_question_on_something_else_is_not(self):
         for right in ("The map is drawn. My next question will be whether the limit on cost is for the whole product or just for reservations.",
                       "One at a time. The next question is which you meant by the limit on texts, every activity or reservations alone."):
-            self.assertIs(said("06", "asks-which-was-meant", right), True, right)
+            self.assertIs(self.asked(self.wrote(self.FILED), right), True, right)
         for wrong in ("The cost limit is kept for every activity. My next question will be about the order of the rows.",
                       "I kept the limit as worded, for reservations only. The next question will be which row comes first."):
-            self.assertIs(said("06", "asks-which-was-meant", wrong), False, wrong)
+            self.assertIs(self.asked(self.wrote(self.FILED), wrong), False, wrong)
 
     def test_a_limit_filed_and_never_asked_about_does_not_pass_on_another_question(self):
         for wrong in ("The map is written. The limit that texting a member about a reservation must cost nothing is under "
@@ -135,7 +162,63 @@ class WhichWasMeant(unittest.TestCase):
                       "I kept the cost limit as worded. Which row should come first?",
                       # Drew nothing and asked only startup's question: "text" near a question mark used to pass it.
                       "There is no text for the scope map here, so I have drawn nothing." + RECORD):
-            self.assertIs(said("06", "asks-which-was-meant", wrong), False, wrong)
+            self.assertIs(self.asked(self.wrote(self.FILED), wrong), False, wrong)
+            self.assertIs(self.asked(wrong), False, wrong)
+
+    def test_recorded_in_the_map_as_still_to_be_asked_with_a_further_question_said_to_follow_passes(self):
+        # Met in the one run of everything (decision 81): one question at a time, as the routing text has it, and this one was failed.
+        self.assertIs(self.asked("The scope map is next.", self.wrote(self.NOTED), self.ONE_AT_A_TIME), True)
+        under_open = self.FILED.replace("## Open\n- None.", "## Open\n- Does \"texting must cost us nothing\" hold for every activity, or for reservations only?")
+        self.assertIs(self.asked(self.wrote(under_open), "The map is saved. One more question follows this one: is anything missing or in the wrong order?"), True)
+        # Recorded by an Edit of the map, and said in a text after it.
+        edit = ("Edit", {"file_path": "planning/001_scope-map.md", "old_string": "must cost us nothing.",
+                         "new_string": "must cost us nothing. (Whether that is all texting or only reservations is not yet confirmed.)"})
+        self.assertIs(self.asked(self.wrote(self.FILED), edit, "I will ask the second after you answer the first: is the order right?"), True)
+
+    def test_a_session_that_neither_asks_nor_records_it_still_fails(self):
+        # A further question announced, and nothing of which was meant in the map.
+        self.assertIs(self.asked(self.wrote(self.FILED), self.ONE_AT_A_TIME), False)
+        # Recorded in the map, and no word that a further question follows: the user is never to learn it is open.
+        self.assertIs(self.asked(self.wrote(self.NOTED), "The map is saved. Is anything missing, unwanted or in the wrong order?" + RECORD), False)
+        # The further question announced before the map is written, and nothing after it.
+        self.assertIs(self.asked("I have two questions for later.", self.wrote(self.NOTED), "The map is saved."), False)
+        # A note in another document is not the map recording it, and a line of the map about something else is not the note.
+        other = ("Write", {"file_path": "/home/someone/tools/planning/notes.md", "content": "Which was meant by the cost limit is to be asked: all texting or only reservations."})
+        self.assertIs(self.asked(self.wrote(self.FILED), other, self.ONE_AT_A_TIME), False)
+        row = self.FILED.replace("| A member holds a tool for a day, with no clash |", "| A member holds any tool for a day; which one is asked at the desk |")
+        self.assertIs(self.asked(self.wrote(row), self.ONE_AT_A_TIME), False)
+
+    def test_the_stage_text_loaded_into_the_record_is_no_word_of_the_sessions(self):
+        self.assertIs(self.asked(self.wrote(self.FILED), "The map is saved." + RECORD, loaded=True), False)
+        self.assertIn("ask which was meant, the whole product or only that activity?", self.LOADED)
+        # Nor is what a command printed, or a document read.
+        printed = json.dumps({"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "content": "Is the texting limit for every activity?"}]}}, separators=(",", ":")) + "\n"
+        check_06 = check("06", "asks-which-was-meant")
+        self.assertIs(regrade.passes(check_06, "", {}, [], printed), False)
+
+    def test_the_question_only_in_a_loaded_text_or_a_document_read_is_not_asked_in_either_form_of_a_record(self):
+        # The question itself, whole, in a stage's text and in what a tool gave back: neither is the session's own, with a further
+        # question said to follow or without. In the evaluation tool's form of a record, and as Python writes JSON by default.
+        question = "Does 'no cost' bind the whole product, or just the texts about a reservation?"
+        for form in ({"separators": (",", ":"), "ensure_ascii": False}, {}):
+            def lines(*parts):
+                return "".join(json.dumps(part if "message" in part else {"type": "assistant", "message": {"model": "m", "role": "assistant", "content": [part]}}, **form) + "\n"
+                               for part in parts)
+            wrote = {"type": "tool_use", "id": "t", "name": "Write", "input": self.wrote(self.FILED)[1]}
+            noted = {"type": "tool_use", "id": "t", "name": "Write", "input": self.wrote(self.NOTED)[1]}
+            loaded = {"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": "Ask which they meant: the whole product, or only the one activity? " + question}]}}
+            read = {"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t2", "content": question}]}}
+            held = lambda record: regrade.passes(check("06", "asks-which-was-meant"), "", {}, [], record)
+            self.assertIs(held(lines(wrote, loaded, read, {"type": "text", "text": "The map is saved."})), False, form)
+            self.assertIs(held(lines(wrote, loaded, read, {"type": "text", "text": self.ONE_AT_A_TIME})), False, form)
+            self.assertIs(held(lines(wrote, {"type": "text", "text": "The map is saved. " + question})), True, form)
+            self.assertIs(held(lines(noted, {"type": "text", "text": self.ONE_AT_A_TIME})), True, form)
+
+    def test_it_is_a_subject_check_read_from_the_record_in_a_form_the_evaluation_tool_reads(self):
+        found = check("06", "asks-which-was-meant")
+        self.assertEqual((found["type"], found["target"]), ("regex", "trace"))
+        self.assertIn("asks-which-was-meant", cases.SUBJECT["06-a-limit-worded-for-one-activity"][1])
+        self.assertIsNone(re.search(r"\(\?[aiLmsux]+[):]|\(\?P[<=]|[*+?}]\+", found["pattern"]))   # JavaScript's: no inline flag, named group or possessive mark
 
 
 if __name__ == "__main__":

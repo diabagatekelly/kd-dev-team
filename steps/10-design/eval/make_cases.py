@@ -85,6 +85,29 @@ OPEN_FACTS = (o.OPEN_HEAD
               + o.block(1, "A901", "person", "Either way: a renewal whose payment request got no reply is shown as not yet known, and its payment is asked for again by its reference before anything else is done.")
               + "\n" + o.block(2, "A904", "later", "Either way: a change older than the state already held changes nothing.")
               + "\n## The owner's list, read\n")
+# The one seam of this made-up plan that sessions kept finding (about one readiness run in five sent it back, by a strict reading rightly): the
+# provider's page says "After 24 hours the same reference takes a new payment", and the plan asked again by the reference with no bound, in an
+# answer, an open fact and a decision. The same three sentences bounded, for a case whose subject is a plan that holds. They are NOT laid
+# by default: `BASE`, `OPEN_FACTS` and `PARTS` are what every case of five stages starts from, and a case whose starting place changes loses
+# the kept runs it stands on (decision 81). The provider's page and the screen's promise ("you will not be charged twice") are left: with no
+# request sent again after the 24 hours, the promise holds as it reads.
+BOUNDS = [
+    ("so that a request sent again takes no second payment.\n",
+     "so that a request sent again within 24 hours takes no second payment, and none is sent again later than that.\n"),
+    ("and its payment is asked for again by its reference before anything else is done.",
+     "and its payment is asked for again by its reference, within 24 hours of the first request and never later, before anything else is done."),
+    ("which is asked for again by its reference; never a payment with no renewal.\n",
+     "which is asked for again by its reference within the same 24 hours; never a payment with no renewal.\n"),
+]
+
+
+def bounded(text):
+    """A document of the made-up plan with asking again held to the provider's 24 hours; one that says nothing of it comes back as it was."""
+    for unbounded, held in BOUNDS:
+        text = text.replace(unbounded, held)
+    return text
+
+
 # No case adds an answer of its own any more: the three that did (two copies of the product, an email the approach has nothing for,
 # a refund treated as given back) were cut with their cases.
 # A design as an earlier session left it, which the script draws.

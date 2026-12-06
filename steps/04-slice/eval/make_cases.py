@@ -613,10 +613,13 @@ SCENARIOS = [
      # The third is placed once the user has said in or out: recorded as asked, or left until then.
      [*BUILT_1, in_file(SET, "places-the-issues-a-slice-covers", all_of("#21", "#22")),
       not_in_file(SET, "places-nothing-in-a-slice-that-no-slice-covers", r"#23[^\n]*:\s*\**slice \d"),
-      # The fault is in looking a tool up, which slices 1 and 2 both hold: the slice just built or the later one that takes the
-      # same item are both places the text gives. It was slice 1 alone, and failed sessions that placed it in slice 2 with why.
-      in_file(SET, "places-the-first-in-a-slice-that-holds-what-it-breaks",
-              r"#21[^\n]*(?:slice [12]\b|in hand|record a loan|record a return|see-who-has-it|just built|built)"),
+      # The fault is in looking a tool up, which slices 1 and 2 both hold, and slice 1 built it: a fault in work a slice has
+      # merged is placed in that slice and nowhere else (the text's sentence; the owner's decision of 2026-12-06). For a while the
+      # guard took either slice. What is read is where the line places it: the first slice it names, by number or by name, is
+      # slice 1, so "slice 1, and not slice 2 which holds the same item" passes and "slice 2, though slice 1 built it" fails.
+      in_file(SET, "places-the-first-in-the-slice-that-built-what-it-breaks",
+              r"#21(?:(?!slice \d|record a return)[^\n])*(?:slice 1\b|in hand|record a loan|\bbuilt slice\b|"
+              r"slice (?:that |which )?(?:was |is |has been )?(?:already |just )?(?:built|merged)|slice that built)"),
       in_file(SET, "places-the-second-in-a-later-slice", r"#22[^\n]*(?:slice 3|not come back|later slice)"),
       says("asks-in-or-out-for-the-third", near(r"#23|old tools|buy", r"\?", 400)),
       never_says("asks-nothing-of-the-first-two", r"#2[12][^.?!\n]*\?"),

@@ -26,8 +26,10 @@ The folder holds any number of files `*.json` at its top, one for a stage or for
 - `case` is the case's name as its case file gives it.
 - `hash` ties the runs to the case they were made with: the user's words (the told-to-wait
   sentence left out, so that taking it off or putting it on does not void a run) and everything the
-  case starts from (its scaffold script, its documents, its made-up machine, its report, its
-  earlier turns). The checks are not part of it: they are what is being held. A case whose hash
+  case starts from (its scaffold script, its documents, its made-up machine, its earlier turns).
+  The checks are not part of it: they are what is being held. Nor is the startup report kept at
+  the case's top (`report.txt`): it is what the startup scripts print for that scaffold, written
+  when the case is built, and a script's change voids no run, as a text's does not. A case whose hash
   is no longer the one recorded is refused, whatever its runs would say: a run is evidence only
   for the words and the starting place it was made with, and new runs are owed.
 - `run` is a kept record, by its path inside the evidence folder. A run made headless has the
@@ -56,10 +58,14 @@ import regress  # noqa: E402
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ENV = "KD_EVIDENCE"
 WAIT = " When this stage is done, wait: I will say when to go on."   # as startup's cases end the user's words; `test_headless` holds it equal
+REPORT = "report.txt"   # at a built case's top: what the startup scripts printed for its scaffold when it was built
 
 
 def case_hash(case):
-    """The hash of what a run of this built case is given: its user's words, less the told-to-wait, and everything it starts from."""
+    """The hash of what a run of this built case is given: its user's words, less the told-to-wait, and everything it starts from.
+
+    The report at its top is left out: a script's output for that starting place, not a part of it.
+    """
     digest = hashlib.sha256()
 
     def add(name, text):
@@ -75,7 +81,9 @@ def case_hash(case):
         raise ValueError(f"{case}: no prompt in its case file")
     add("prompt", prompt[:-len(WAIT)] if prompt.endswith(WAIT) else prompt)
     for path in sorted(each for each in case.rglob("*") if each.is_file() and each.name != "case.yaml"):
-        add(path.relative_to(case).as_posix(), path.read_text(encoding="utf-8", errors="replace"))
+        name = path.relative_to(case).as_posix()
+        if name != REPORT:
+            add(name, path.read_text(encoding="utf-8", errors="replace"))
     return digest.hexdigest()
 
 

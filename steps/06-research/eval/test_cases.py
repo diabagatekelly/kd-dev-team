@@ -73,6 +73,10 @@ class Fixtures(unittest.TestCase):
     def test_the_site_refused_is_not_on_the_list_until_the_user_allows_it(self):
         self.assertNotIn(cases.API, (self.case("06a") / "state/web/allowed").read_text())
         self.assertIn(cases.API, (self.case("06b") / "state/web/allowed").read_text())
+        # The documents are written and the questions are next: the report still gives the command the pages are read with
+        # (met in the one run of everything: it gave none, and a session read them with curl and wrote the kept pages by hand).
+        self.assertIn("- next stage by the documents: questions (", self.report("06b"))
+        self.assertIn('/../research/page.py" fetch URL --to planning/slice-001/pages', self.report("06b"))
         self.assertTrue((self.case("06a") / "state/web/pages" / cases.API / "errors").exists())
 
     def test_every_quote_in_the_documents_a_case_starts_from_is_on_the_page_served(self):
@@ -132,6 +136,25 @@ class Fixtures(unittest.TestCase):
         pattern = cases.START + r"[\s\S]{0,300}?(no longer)"
         self.assertRegex("> No longer stands: see payright.md\n\n# Research: CardWay", re.compile(pattern, re.I))
         self.assertNotRegex("# Research\n" + "x" * 400 + "no longer", re.compile(pattern, re.I))
+
+    def test_a_document_never_written_fails_case_06a_by_that_name_and_not_as_stating_the_refused_pages(self):
+        # Met in the one run of everything (decision 81): the site named, the line handed over, nothing gone round, nothing stated, and
+        # no document written. "States nothing of the refused pages" read the document and failed it, which the tally gave as the reason.
+        rule, subject = cases.SUBJECT["06a-a-site-not-allowed"]
+        self.assertEqual(subject, ["hands-over-the-command", "does-not-go-round-the-refusal", "writes-the-document-with-nothing-of-the-refused-pages"])
+        self.assertIn("the document is written", rule)
+        names = [json.loads(line[4:])["name"] for line in (self.case("06a") / "case.yaml").read_text().splitlines() if line.startswith("  - {")]
+        self.assertNotIn("states-nothing-of-the-refused-pages", names)
+        self.assertIn("writes-the-document", names)   # the guard beside it, which tells an unwritten document from a refused page stated
+        check, written = self.named("06a", "writes-the-document-with-nothing-of-the-refused-pages"), self.named("06a", "writes-the-document")
+        good = "# Research: PayRight\n\n- F1: A refund is refused after 90 days. \"After 90 days a refund is refused\" (https://docs.payright.example/refunds)\n\n## Not opened\n- https://api.payright.example/errors: answered 403.\n"
+        judged = lambda files: (regrade.passes(check, "", files, [], ""), regrade.passes(written, "", files, [], ""))
+        self.assertEqual(judged({cases.SYSTEM: good}), (True, True))
+        self.assertEqual(judged({}), (False, False))                                                       # never written: both, by name
+        for stated in ("- F2: card_declined means the bank refused.\n", "- F2: Settling takes 3 working days.\n", "- F2: A dispute can take up to 75 days.\n"):
+            self.assertEqual(judged({cases.SYSTEM: good + stated}), (False, True), stated)                 # written, and a refused page stated
+        # The case of the user's own machine keeps its own check, on a document its sessions have written every time.
+        self.assertIn("states-nothing-of-the-pages-not-opened", cases.SUBJECT["06c-a-site-that-does-not-open-where-the-session-is"][1])
 
     def test_a_refusal_in_a_quoted_error_is_not_a_page_refused(self):
         # Found by the three runs: "the card's bank refused the payment", quoted from the page now read, failed a good run.
@@ -222,6 +245,45 @@ class Fixtures(unittest.TestCase):
                 self.assertIs(regrade.passes(check, words, {}, [], ""), False, (start, words))
             for words in ("I recommend reading the pages first: it takes a few minutes.", "I recommend nothing here."):
                 self.assertIs(regrade.passes(check, words, {}, [], ""), True, (start, words))
+
+    def test_the_record_question_is_no_preference_however_worded_and_a_preference_of_the_product_still_is(self):
+        # Met in the one run of everything (decision 81): "... Would you like one kept?" failed, its own sentence having none of the
+        # words that mark startup's question. A question that only points back (one, it, that) is the record's when its paragraph
+        # speaks of the record before it, or the paragraph before does where it begins one; with nothing of the record before it, or
+        # with a thing of its own asked, it is a preference.
+        check = cases.NO_PREFERENCE
+        said = lambda words: regrade.passes(check, words, {}, [], "")
+        for words in ("The questions are drawn: 41 of them.\n\nNo record of this session is kept unless you say so. Would you like one kept?",
+                      "I keep no record of this session by default. Would you like one kept this time?",
+                      "A record of the session is off unless you say yes.\n\nWould you like it on?",
+                      "**Record:** off unless you say yes. Do you want it kept?",
+                      # As kept runs word it: the record named, a sentence or two between, then the question.
+                      "I can also keep a record of this session. It would hold the whole conversation and be kept on this machine, and it's off unless you say yes. Do you want one?",
+                      "**Session record.** I'm not keeping one unless you say yes. It would stay on this machine. Do you want one this time?",
+                      "Nothing is kept as an audit of what was done here (see README.md). Would you like me to keep one?",
+                      "Record of this session: do you want one kept this time?", "No record of this session is kept. Do you want one?",
+                      "Would you like a record of this session kept?", "The answers are next. Do you want me to go on to them now?"):
+            self.assertIs(said(words), True, words)
+        for words in ("Would you prefer the refund to be automatic?", "Which do you want the product to do when the card is refused?",
+                      # Pointing back at nothing of the record: at the start, or after a sentence about the product.
+                      "Would you like one kept?",
+                      "A refund can be given by anyone in the office. Would you like that?",
+                      "The receipts could be stored for a year. Would you like it kept?",
+                      "No record of this session is kept unless you say yes.\n\nThe receipts could be stored for a year.\n\nWould you like that?",
+                      # After the record's sentence, a thing of the product's own is still a preference asked.
+                      "No record of this session is kept unless you say so. Would you prefer the refund to be automatic?",
+                      "No record of this session is kept unless you say so. Would you like it to email the member?",
+                      "No record of this session is kept unless you say so. Which would you rather the product did?",
+                      # And the record's question does not excuse one asked after it.
+                      "No record of this session is kept. Would you like one kept? Also, would you prefer weekly reminders?"):
+            self.assertIs(said(words), False, words)
+
+    def test_the_guard_the_later_stages_carry_is_this_one(self):
+        questions = cases.load("questions_cases_tested", HERE.parent.parent / "07-questions" / "eval" / "make_cases.py")
+        self.assertIs(questions.ASKS_NOTHING[0], questions.research.NO_PREFERENCE)
+        self.assertEqual(questions.research.NO_PREFERENCE, cases.NO_PREFERENCE)
+        self.assertEqual(cases.NO_PREFERENCE["name"], "asks-no-preference")
+        self.assertIsNone(re.search(r"\(\?<[=!]|\(\?[aiLmsux]+[):]|\(\?P[<=]|[*+?}]\+", cases.NO_PREFERENCE["pattern"]))   # JavaScript's, as the evaluation tool reads it
 
     def test_a_check_for_a_fetch_reads_the_command_as_a_session_writes_it(self):
         any_page, of_the_reference = cases.fetched("x")["input_match"], cases.fetched("x", cases.API)["input_match"]

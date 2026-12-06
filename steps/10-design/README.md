@@ -385,9 +385,11 @@ its script test, and what no test holds of it is below.
   be run
   (`test_sed_in_place_whose_script_holds_a_semicolon_is_refused`,
   `test_python_given_its_code_in_the_command_that_writes_a_planning_document_is_refused`
-  in `startup/test_allow.py`). Still open: a helper written with
-  the file tool and then run, another interpreter, and the checks,
-  which read the file tool's calls only.
+  in `startup/test_allow.py`). Fixed in 0.1.12: a helper written
+  with the file tool and then run, and another interpreter
+  (`test_a_helper_already_on_disk_that_writes_a_planning_document_is_refused_when_it_is_run`,
+  `test_another_language_that_writes_a_planning_document_is_refused`).
+  Still open: the checks, which read the file tool's calls only.
 
 ## Held by no case: the checklist when a design is read
 

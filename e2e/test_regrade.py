@@ -115,6 +115,22 @@ class Regrade(unittest.TestCase):
         (case / "case.yaml").write_text((case / "case.yaml").read_text().replace('"checks": ["asks"]', '"checks": ["asks", "uses-the-text"]'))
         self.assertEqual(regrade.in_cases(folder / "plugin", found), [("stage-01-a", 0, 3)])
 
+    def test_a_case_built_to_run_headless_is_graded_again_as_any_other(self):
+        # A case built under `headless/` (security 07) had kept runs the regrader passed over: it read `evals/` alone.
+        folder = pathlib.Path(tempfile.mkdtemp())
+        check = {"type": "tool_used", "name": "uses-the-text", "tool": "Skill", "min": 1}
+        for room, name in (("evals", "01-a"), ("headless", "07-b")):
+            (folder / "plugin" / room / name).mkdir(parents=True)
+            (folder / "plugin" / room / name / "case.yaml").write_text(f"name: stage-{name}\ngraders:\n  - {json.dumps(check)}\n"
+                                                                       '# subject: {"rule": "The text is loaded.", "checks": ["uses-the-text"]}\n')
+        (folder / "traces").mkdir()
+        (folder / "traces" / "pass-stage-01-a-0.jsonl").write_text(RUN)
+        (folder / "traces" / "pass-stage-07-b-0.jsonl").write_text(RUN)
+        found = regrade.regrade(folder / "plugin", folder / "traces", "pass")
+        self.assertEqual(found, {"stage-01-a": [["uses-the-text"]], "stage-07-b": [["uses-the-text"]]})
+        self.assertEqual(regrade.in_cases(folder / "plugin", found), [("stage-01-a", 0, 1), ("stage-07-b", 0, 1)])
+        self.assertEqual([case.parent.name for case in regrade.built(folder / "plugin")], ["01-a", "07-b"])
+
 
 REPORT = "The two documents are in the folder. One address did not open, and nothing is stated from it. If you can open them yourself, say so."
 CLOSING = "That is this stage done."

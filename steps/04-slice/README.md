@@ -390,7 +390,11 @@ test both ways:
   for the slice in hand before) wanted the fault placed in the slice
   just built, and failed sessions that placed it in the later slice
   that takes the same item, with why: a later slice of the set is
-  one of the three places the text gives.
+  one of the three places the text gives. It took either slice from
+  then until 2026-12-06, when the owner decided for the slice that
+  built the work alone: it is now
+  `places-the-first-in-the-slice-that-built-what-it-breaks` (see
+  "For the owner" below).
 - `asks-which-row-is-the-next-now` (09c) wanted a question mark, and
   failed a session that left the next row to the user in so many
   words.
@@ -425,10 +429,15 @@ fault in merged work whose item two slices hold, sessions with the
 text split between the slice just built and the later one. Fixed in
 0.1.11, in the text: "A fault in work already merged is placed in
 the slice whose merged work it is, built though that slice is, and
-not in a later slice that holds the same item." It is a sentence
-and no run has read it; the guard of case 08 still takes either
-slice, so no case holds it, and which slice it should be is the
-owner's to turn. Still open, not changed here: one kept run with
+not in a later slice that holds the same item." The owner decided
+it on 2026-12-06: the slice that built the work, and nowhere else.
+The guard of case 08 holds it since then, as
+`places-the-first-in-the-slice-that-built-what-it-breaks`: it
+passes the fault placed in slice 1 and fails it placed in the later
+slice 2 (unit test
+`test_the_fault_in_looking_a_tool_up_is_placed_in_the_slice_that_built_it_and_in_no_other`).
+A guard still, and no subject check of the case; no run has been
+made since the sentence. Still open, not changed here: one kept run with
 the full text wrote a limit as a criterion of its own, against rule
 21, which no check holds.
 
@@ -996,4 +1005,4 @@ stands.)
 Every case of this stage ran once on Sonnet and once on Haiku on the plugin as fixed (0.1.11); two readers read the runs apart. Decision 81 has the whole.
 
 - Sonnet 11 of 12, Haiku 11 of 12. Case 01 failed on Sonnet with the full text: entering the week was a slice by itself. That is a wrong session by the case's rule, and the case's first wrong run with nothing removed; the case fails some of the time on the text as it is.
-- In case 09c a session placed an issue the earlier set had already placed, and gave the new sentence on a fault in merged work as its reason (a guard failed, rightly). The sentence is the owner's to turn.
+- In case 09c a session placed an issue the earlier set had already placed, and gave the new sentence on a fault in merged work as its reason (a guard failed, rightly). The owner decided the sentence on 2026-12-06: a fault in merged work goes in the slice that built it and nowhere else, and case 08's guard, now `places-the-first-in-the-slice-that-built-what-it-breaks`, holds it (it took either slice before).

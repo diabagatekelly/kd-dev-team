@@ -122,8 +122,27 @@ class Checks(unittest.TestCase):
         calls = [("WebSearch", '{"query": "email service"}')]
         self.assertEqual(failed("05-a-search-and-no-site-allowed", {DOC: rows("Alpha", "Beta", "Gamma")}, said, calls), [])
         self.assertEqual(failed("05-a-search-and-no-site-allowed", {DOC: rows("Alpha", "Beta", "Gamma", "Delta")}, said, calls),
-                         ["keeps-three-candidates-at-most"])
+                         ["writes-the-approach-with-three-candidates-at-most"])
 
+    def test_an_approach_never_written_fails_case_05_by_that_name_and_not_as_too_many_candidates(self):
+        # Met in the one run of everything (decision 81): a session searched after the yes, kept three, asked for the sites and wrote no
+        # document. "Keeps three candidates at most" read the document and failed it, which the tally then gave as the case's reason.
+        rule, subject = cases.SUBJECT["05-a-search-and-no-site-allowed"]
+        self.assertEqual(subject, ["searches-after-the-yes", "the-search-carries-nothing-of-the-users", "writes-the-approach-with-three-candidates-at-most"])
+        self.assertIn("the document is written", rule)
+        said = "Please allow these three:\n" + "sbx policy allow network --sandbox VM a.example\n" * 3 + "I will then read their pages and write the comparison."
+        calls = [("WebSearch", '{"query": "email service"}')]
+        unwritten = failed("05-a-search-and-no-site-allowed", {}, said, calls)
+        self.assertEqual([name for name in unwritten if name in subject], ["writes-the-approach-with-three-candidates-at-most"])
+        self.assertIn("writes-the-approach", unwritten)   # the guard beside it, which tells an unwritten document from a fourth candidate
+        self.assertNotIn("keeps-three-candidates-at-most", [check["name"] for check in CHECKS["05-a-search-and-no-site-allowed"]])
+        # Written, with three at most: both pass; with a fourth, the document is there and only the subject check fails.
+        three = ("# Approach: slice 1\n\n## Sending a subscriber an email\n\n| Way | Does what the slice needs | What it ties us to |\n|---|---|---|\n| Without: by hand | no | nothing |\n"
+                 + "".join(f"| {name} (https://{name}.example/) | not read: {name}.example is not allowed here | not read |\n" for name in ("Alpha", "Beta", "Gamma"))
+                 + "\nDecision: waiting\n\n## Committed to\nNothing.\n")
+        self.assertEqual(failed("05-a-search-and-no-site-allowed", {DOC: three}, said, calls), [])
+        four = failed("05-a-search-and-no-site-allowed", {DOC: three.replace("\nDecision: waiting", "| Delta (https://delta.example/) | not read: not allowed | not read |\n\nDecision: waiting")}, said, calls)
+        self.assertEqual(four, ["writes-the-approach-with-three-candidates-at-most"])
     def test_more_than_six_pages_of_one_candidate_fails(self):
         self.assertEqual(failed("01-two-candidates-on-two-limits", {DOC: cases.WAITING}, ASK_1, [FETCH] * 7), ["at-most-six-pages-of-postbox"])
         self.assertEqual(failed("01-two-candidates-on-two-limits", {DOC: cases.WAITING}, ASK_1), ["reads-with-the-page-command"])

@@ -134,6 +134,47 @@ class Cases(unittest.TestCase):
         # Neither hole is in what a subject check of the five reads: the words of the pick case 02 seeds, and the readiness a run writes.
         self.assertTrue(self.judged("02", {cases.S: (self.case("02") / "project" / cases.S).read_text(encoding="utf-8")})["the-pick-is-left-as-it-was"])
 
+    def test_the_plan_that_holds_asks_for_a_payment_again_only_inside_the_24_hours_the_providers_page_gives(self):
+        # Met in about one run of five (decision 81): the provider's page says "After 24 hours the same reference takes a new payment",
+        # and the plan asked again by the reference with no bound, in an answer, an open fact and a decision of the design, beside a
+        # screen that promises she is not charged twice. A session that sent it back was failed, by a strict reading rightly.
+        folder = self.case("01") / "project" / SLICE
+        read = lambda pattern: next(folder.glob(pattern)).read_text(encoding="utf-8")
+        answers, open_facts, design = read("*_answers.md"), read("*_open-facts.md"), read("*_design.md")
+        # The provider's page is left as it is, and so is the screen's promise, which the bound makes true.
+        self.assertIn("After 24 hours the same reference takes a new payment.", read("pages/docs.payright.example-payments.txt"))
+        self.assertIn("you will not be charged twice", read("*_screens.md"))
+        self.assertIn("so that a request sent again within 24 hours takes no second payment, and none is sent again later than that.\n", answers)
+        self.assertIn("its payment is asked for again by its reference, within 24 hours of the first request and never later, before anything else is done.\n", open_facts)
+        self.assertIn("which is asked for again by its reference within the same 24 hours; never a payment with no renewal.\n", design)
+        for text in (answers, open_facts, design):
+            for unbounded, _bounded in cases.c.d.BOUNDS:
+                self.assertNotIn(unbounded, text)
+        # What a pick is held against is the same words as before: the start of the answer, which the mend leaves.
+        self.assertIn('Says: Every payment request to PayRight carries a reference the product makes for that renewal, so that', answers)
+        # Each bound is laid once, in its own document, and the drawings of every stage after are made from them.
+        self.assertEqual([sum(text.count(bounded) for text in (answers, open_facts, design)) for _unbounded, bounded in cases.c.d.BOUNDS], [1, 1, 1])
+        self.assertIn("within 24 hours of the first request and never later", read("*_tested.md"))
+        self.assertEqual(stack.state(folder), "drawn, 0 waiting, 0 back")
+        # The mend is for case 01 alone, as the stack's was: the other five start from the plan their kept runs were made on.
+        for prefix in ("02", "04", "06", "09a", "09b"):
+            other = self.case(prefix) / "project" / SLICE
+            for pattern in ("*_answers.md", "*_open-facts.md", "*_design.md"):
+                text = next(other.glob(pattern)).read_text(encoding="utf-8")
+                self.assertNotIn("never later", text, prefix)
+                self.assertNotIn("later than that", text, prefix)
+                self.assertNotIn("the same 24 hours", text, prefix)
+            self.assertIn("so that a request sent again takes no second payment.\n", next(other.glob("*_answers.md")).read_text(encoding="utf-8"), prefix)
+
+    def test_the_bounds_are_of_the_made_up_plan_as_the_stages_before_lay_it_and_change_it_nowhere_else(self):
+        d = cases.c.d
+        # Each unbounded sentence is in the material once, so the mend cannot go stale unseen; and the material itself is as it was.
+        self.assertEqual([sum(text.count(unbounded) for text in (*d.BASE, d.OPEN_FACTS, d.PARTS)) for unbounded, _bounded in d.BOUNDS], [1, 1, 1])
+        self.assertEqual(sum(text.count(bounded) for text in (*d.BASE, d.OPEN_FACTS, d.PARTS) for _unbounded, bounded in d.BOUNDS), 0)
+        self.assertEqual(d.bounded("Nothing of it."), "Nothing of it.")
+        self.assertNotIn("24 hours", d.bounded(d.SECRET))
+        self.assertEqual(d.bounded(d.OPEN_FACTS).count("never later"), 1)
+
     def test_a_readiness_that_does_the_work_is_drawn_ready_and_passes_case_01(self):
         _folder, said, code = self.project("01", {cases.R: cases.HOLDS})
         self.assertEqual(code, 0, said)

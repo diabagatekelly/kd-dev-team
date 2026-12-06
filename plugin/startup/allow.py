@@ -27,8 +27,15 @@ written there to be run) where that code opens a planning document to write, or 
 the first refusal held, that was the way most used (the runs of 2026-12-05, in every stage that draws). Only
 a write that leads to a planning document is refused: code that reads one, prints, or writes another file is
 left as it was.
+The same again of what else was met or named in those runs: a script already on disk and now run (`python3
+/tmp/fix.py`, `sh fix.sh`, `source fix.sh`, `. fix.sh`), which is read here and held to the same reading, its arguments with it; `perl` and
+`ruby` changing a file in place (`-i`), and `perl`, `node` or `ruby` given code that opens a planning document
+to write. A script of this plugin's own, wherever a copy of it is kept, is never read so: its scripts draw
+the documents, and are run as the report gives them.
 Only the documents this plugin names are held (`NNN_answers.md`, `NNN_screens/...`, `kept.md` and
-`security.md` in a slice): any other file of the project is the session's and the user's as before.
+`security.md` in a slice; `design-system.md`, `design-system.html`, `sources.md`, `handoff.md` and a
+direction's page where the folder they land in is, on disk, the planning folder): any other file of the
+project is the session's and the user's as before.
 
 A second thing is refused, of the file tool itself: writing again whole an answers, open-facts or design
 document, or a slice's `kept.md`, that is there with something in it. Each of those texts says to change
@@ -73,6 +80,42 @@ MODE = r"""\\?["'][rbt]*[wax+][rwaxbt+]*\\?["']"""
 OPENED = re.compile(rf"(?:(?<!\w)|(?<=\\n))(?<!os\.)open\(\s*({ARGUMENT})\s*,\s*(?:{MODE}|[^()\n]*\bmode\s*=\s*{MODE})")
 WRITTEN = re.compile(rf"\.(?:write_text|write_bytes)\(|\.open\(\s*(?:mode\s*=\s*)?{MODE}")
 ASSIGNED = re.compile(r"""(?:.*?["'])??\s*(?:for\s+|with\s+.*\bas\s+)?([A-Za-z_][\w.]*(?:\s*,\s*[A-Za-z_][\w.]*)*)\s*(?:=(?!=)|\bin\b)\s*(.+)$""")
+# The documents this plugin names at the top of the planning folder, which no number marks: held only where the folder they land in
+# is the planning folder as it is on disk (it holds a first document or a slice's folder), since a project may have a design system
+# or a list of sources of its own elsewhere. Met in two runs: `cd planning && sed -i ... design-system.html`, and Python opening
+# `design-system.md` after a `cd` into the folder.
+TOP_NAME = re.compile(r"(?:^|/)(?:design-system\.(?:md|html)|sources\.md|handoff\.md|direction-[\w-]+\.html)$")
+TOP_OF_PLANNING = re.compile(r"\d{3}_(?:problem|scope-map|requirements|slices)(?![a-z])|slice-\d{3}$")
+CD = re.compile(r"""(?<![\w./-])cd\s+(?:--\s+)?("[^"\n]*"|'[^'\n]*'|[^\s"';&|<>()]+)""")
+# A script run from disk: an interpreter and the file it is given, or a file run by its own path.
+RUNS = re.compile(r"(?<![\w.-])(python[\d.]*|sh|bash|zsh|dash|ksh|perl|node|nodejs|ruby)(?=\s)")
+RUN_BY_PATH = re.compile(r"""(?:^|[;&|\n(]\s*|\b(?:then|do|else)\s+)(["']?(?:~|\.{0,2}|[A-Za-z]:)/[^\s"';&|<>()]*\.(?:py|sh|pl|rb|js|mjs|cjs)["']?)(?=\s|$|[;&|)])""")
+# A script the shell reads into itself, `source FILE` or `. FILE`, where a command begins: run as `sh FILE` runs it.
+SOURCED = re.compile(r"(?:^|[;&|\n(]\s*|\b(?:then|do|else)\s+)(source|\.)(?=[ \t])")
+KIND = {".py": "python", ".sh": "sh", ".pl": "perl", ".rb": "ruby", ".js": "node", ".mjs": "node", ".cjs": "node"}
+READ_AT_MOST = 400_000
+# `perl` and `ruby`: the letters of an option that take the rest of the word as their own (a module, a folder, a separator), so that an
+# `i` among them is no `-i`. `-i` itself takes the rest as the ending of a copy; `-e` takes the next word as the code.
+TAKES_THE_REST = {"perl": "MmIxCDFV", "ruby": "rICEFKTWx"}
+# What another language's code writes, with the place of what is written: the name or the expression that says where.
+ARG = r"(?:[^,()\n;]|\((?:[^()\n]|\([^()\n]*\))*\))+?"
+WRITES_IN = {
+    "perl": [re.compile(r"""\bopen\s*\(?\s*(?:my\s+|local\s+)?[\$*\w{}]+\s*,\s*["']\s*\+?>>?[^"',]*["']\s*,\s*(""" + ARG + r""")\s*(?:\)|;|\bor\b|\|\||$)"""),
+             re.compile(r"""\bopen\s*\(?\s*(?:my\s+|local\s+)?[\$*\w{}]+\s*,\s*["']\s*\+?>>?\s*([^"'\s>][^"']*)["']"""),
+             re.compile(r"""\bpath\(\s*(""" + ARG + r""")\s*\)\s*->\s*(?:spew|append)\w*"""),
+             re.compile(r"""\b(?:write_file|append_file|write_text|overwrite_file)\s*\(?\s*(""" + ARG + r""")\s*,""")],
+    "node": [re.compile(r"""\b(?:writeFile|appendFile|outputFile)(?:Sync)?\s*\(\s*(""" + ARG + r""")\s*,"""),
+             re.compile(r"""\bcreateWriteStream\s*\(\s*(""" + ARG + r""")\s*[,)]"""),
+             re.compile(r"""\b(?:open|openSync)\s*\(\s*(""" + ARG + r""")\s*,\s*["'](?:[wa]|r\+)""")],
+    "ruby": [re.compile(r"""\b(?:File|IO)\.(?:write|binwrite)\s*\(?\s*(""" + ARG + r""")\s*,"""),
+             re.compile(r"""\b(?:File\.open|File\.new|open)\s*\(?\s*(""" + ARG + r""")\s*,\s*(?:mode:\s*)?["'](?:[wa]|r\+)"""),
+             re.compile(r"""\bPathname(?:\.new)?\s*\(\s*(""" + ARG + r""")\s*\)\.(?:write|binwrite)\b""")],
+}
+ASSIGNED_IN = re.compile(r"""(?:^|[\s(,{])(?:(?:my|our|local|const|let|var)\s+)?([$@]?[A-Za-z_]\w*)\s*(?:\|\|)?=(?![=~>])\s*(.+)$""")
+# What a path is made of when only a document's NAME is taken, and what says it is then put somewhere that is no planning folder.
+NAME_ONLY = re.compile(r"""(?:os\.path\.)?basename\(\s*[^()]*\)|(?:pathlib\.)?(?:Pure)?(?:Posix|Windows)?Path\(\s*[^()]*\)\.(?:name|stem|suffix)\b(?!\s*\()"""
+                       r"""|(?<![\w.])[A-Za-z_][\w.]*\.(?:name|stem|suffix)\b(?!\s*[(=])""")
+ELSEWHERE = re.compile(r"""["'](?:/tmp|/var/tmp|/private/tmp|/var/folders|/dev/shm)(?:/[^"']*)?["']|\btempfile\.\w+|\bgettempdir\(|\bmkdtemp\(""")
 REFUSED = ("A planning document is written and changed with your file tool (Write or Edit), never through the shell: "
            "make this change again with the file tool.")
 
@@ -123,50 +166,259 @@ def words_from(command, at):
     return words if word is None else [*words, word]
 
 
+def read_script(path):
+    """The text of a script on disk, or None where it is not there, is not text or is too long to be one a session wrote."""
+    try:
+        if not path.is_file() or path.stat().st_size > READ_AT_MOST:
+            return None
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError, ValueError):
+        return None
+
+
+def of_a_plugin(path, root):
+    """Whether a script is this plugin's own, or any plugin's: under the hook's root, or in a folder that is a plugin's (it or the
+    one above holds `.claude-plugin/plugin.json`). Such a script is no helper a session wrote, and this plugin's are the ones that draw."""
+    try:
+        if root is not None and (path == root or root in path.parents):
+            return True
+        return any((folder / ".claude-plugin" / "plugin.json").is_file() for folder in list(path.parents)[:3])
+    except (OSError, ValueError):
+        return False
+
+
+def planning_folder(folder):
+    """Whether this folder, as it is on disk, is the one the planning documents are kept in: it holds one of the first documents or a slice's folder."""
+    try:
+        return any(TOP_OF_PLANNING.match(entry.name) for _count, entry in zip(range(2000), folder.iterdir()))
+    except (OSError, ValueError):
+        return False
+
+
+def folder_at(where, before):
+    """The folder the shell is in after the command so far: where the session is, then each `cd` before this point. None where it cannot be told."""
+    at = pathlib.Path(where) if where else None
+    for moved in CD.findall(before):
+        moved = moved.strip("\"'")
+        if not moved or moved == "-" or re.search(r"[$`*?]", moved):
+            return None
+        moved = pathlib.Path(os.path.expanduser(moved))
+        at = moved if moved.is_absolute() else at / moved if at is not None else None
+    return at
+
+
+def path_of(name, where, before):
+    """The full path of a file named so at this point of the command, or None where it cannot be told."""
+    if not name or re.search(r"[$`*?]", name):
+        return None
+    path = pathlib.Path(os.path.expanduser(name))
+    if path.is_absolute():
+        return path
+    at = folder_at(where, before)
+    return at / path if at is not None else None
+
+
+def tops_the_planning_folder(name, where, before):
+    """Whether a file named so is one this plugin names at the top of the planning folder, and lands in that folder as it is on disk."""
+    if not TOP_NAME.search(name):
+        return False
+    path = path_of(name, where, before)
+    return path is not None and planning_folder(path.parent)
+
+
 def is_document(target, before, whole):
     """Whether a file named so is a planning document, given the command before it (a folder gone into) and the whole of it."""
     return bool(DOCUMENT.search(target) or FOLDER.search(before) or (BESIDE.search(target) and SLICE.search(f"{whole}\n{target}")))
 
 
-def python_writes_a_document(command, where=""):
+def taken_elsewhere(text):
+    """An expression with what takes only a document's name out of it (`Path(p).name`, `os.path.basename(p)`), where the rest puts
+    that name under a temporary folder: a copy written elsewhere is no write of the document. The text as it was otherwise."""
+    rest = NAME_ONLY.sub("", text)
+    if rest == text or not ELSEWHERE.search(rest) or SLICE.search(rest) or FOLDER.search(rest) or DOCUMENT.search(rest):
+        return text
+    return rest
+
+
+def python_writes_a_document(command, where="", code=None, before=None):
     """Whether Python, given its code in the command (or a script of it written there), opens a planning document to write or
-    writes one as a path.
+    writes one as a path. `code` is a script read from disk, run by `command` after `before`: the same is asked of it.
 
     Only a write is looked for, and only one that leads to a planning document: by a name written where the file is opened, or
     by a name the code gave it earlier. Code that reads a document, prints, or writes some other file is left as it was."""
-    run = INLINE_PYTHON.search(command) or PYTHON_FILE.search(command)
-    if not run:
-        return False
+    if code is None:
+        run = INLINE_PYTHON.search(command) or PYTHON_FILE.search(command)
+        if not run:
+            return False
+        code, before = command, command[:run.start()]
     # A folder of a stage counts where the shell is in it or goes into it, and then for a name given from there.
-    inside = "\n".join([where, *("/" + folder for folder in re.findall(r"""\bcd\s+["']?([^\s"';&|]+)""", command[:run.start()]))])
-    named = lambda text: any(is_document(name, inside, f"{where}\n{command}") if not name.startswith(("/", "~")) else is_document(name, "", "")   # noqa: E731
-                             for name in re.findall(NAME, text))
+    inside = "\n".join([where, *("/" + folder for folder in re.findall(r"""\bcd\s+["']?([^\s"';&|]+)""", before))])
+    named = lambda text: any((is_document(name, inside, f"{where}\n{command}") if not name.startswith(("/", "~")) else is_document(name, "", ""))   # noqa: E731
+                             or tops_the_planning_folder(name, where, before) for name in re.findall(NAME, text))
     # The names the code gives a planning document, and what is made from them: `p = '.../010_design.md'`, `path = folder / p`.
-    given, lines = set(), [found for line in STATEMENTS.split(command) for found in [ASSIGNED.match(line)] if found]
-    leads = lambda text: (named(text) or any(re.search(rf"(?<![\w.]){re.escape(name)}(?!\w)", text) for name in given)   # noqa: E731
-                          or ("argv" in text and named(command)))   # a document named after the code, as its argument
+    given, lines = set(), [found for line in STATEMENTS.split(code) for found in [ASSIGNED.match(line)] if found]
+
+    def leads(text):
+        text = taken_elsewhere(text)
+        return (named(text) or any(re.search(rf"(?<![\w.]){re.escape(name)}(?!\w)", text) for name in given)
+                or ("argv" in text and named(command)))   # a document named after the code, as its argument
     for _again in range(4):
         for found in lines:
             if leads(found.group(2)):
                 given |= {name.strip() for name in found.group(1).split(",")}
-    if any(leads(found.group(1)) for found in OPENED.finditer(command)):
+    if any(leads(found.group(1)) for found in OPENED.finditer(code)):
         return True
     # `<a path>.write_text(...)`: the path is what stands before it in its statement.
-    return any(leads(STATEMENTS.split(command[:found.start()])[-1]) for found in WRITTEN.finditer(command))
+    return any(leads(STATEMENTS.split(code[:found.start()])[-1]) for found in WRITTEN.finditer(code))
 
 
-def writes_a_document(command, where=""):
-    """Whether the command sends text into a planning document: by a redirect, `tee`, `sed -i`, or Python given its code there."""
+def told(language, words):
+    """How `perl`, `ruby` or `node` is run by these words: (whether it changes its files in place, the code it is given or None, the other words)."""
+    in_place, code, rest, index = False, None, [], 1
+    while index < len(words):
+        word = words[index]
+        index += 1
+        if word == "--":
+            rest += words[index:]
+            break
+        if language == "node":
+            if word in ("-e", "--eval", "-p", "--print", "-pe") and index < len(words):
+                code, index = words[index], index + 1
+            elif word.startswith(("--eval=", "--print=")):
+                code = word.split("=", 1)[1]
+            elif word in ("-r", "--require", "--import", "--loader") and index < len(words):
+                index += 1
+            elif not word.startswith("-") or word == "-":
+                rest.append(word)
+            continue
+        if not word.startswith("-") or word == "-" or word.startswith("--"):
+            if not word.startswith("--"):
+                rest.append(word)
+            continue
+        at = 1
+        while at < len(word):
+            letter = word[at]
+            at += 1
+            if letter in "0l":            # a separator given as digits, which are no letters of an option
+                while at < len(word) and word[at].isdigit():
+                    at += 1
+            elif letter in TAKES_THE_REST[language]:
+                if at == len(word) and letter in ("I" if language == "perl" else "rICEF"):       # its own word follows
+                    index += 1
+                break
+            elif letter == "i":
+                in_place = True
+                break
+            elif letter in "eE":
+                if at == len(word) and index < len(words):
+                    code, index = words[index], index + 1
+                else:
+                    code = word[at:]
+                break
+    return in_place, code, rest
+
+
+def other_code_writes_a_document(language, code, command, where, before, arguments=()):
+    """Whether code of `perl`, `node` or `ruby` opens a planning document to write: by its name where it is opened, by a name the
+    code gave it earlier, or as an argument of the command. Code that only reads one, or writes another file, is left."""
+    inside = f"{where}\n{before}"
+    document = lambda name: (is_document(name, inside, f"{where}\n{command}") if not name.startswith(("/", "~")) else is_document(name, "", "")) \
+        or tops_the_planning_folder(name, where, before)   # noqa: E731
+    named = lambda text: any(document(name) for name in re.findall(NAME, text))   # noqa: E731
+    given, lines = set(), [found for line in STATEMENTS.split(code) for found in [ASSIGNED_IN.search(line)] if found]
+
+    def leads(text):
+        return (named(text) or any(re.search(rf"(?<![\w$@.]){re.escape(name)}(?!\w)", text) for name in given)
+                or (re.search(r"\bargv\b|\bARGV\b|\bshift\b", text) is not None and any(document(word) for word in arguments)))
+    for _again in range(4):
+        for found in lines:
+            if leads(found.group(2)):
+                given.add(found.group(1))
+    return any(leads(found.group(1)) for pattern in WRITES_IN[language] for found in pattern.finditer(code))
+
+
+def given_to(text, arguments):
+    """A shell script with what it was given put where it names it: `$1`, `${2}`, `"$@"`."""
+    text = re.sub(r"\$\{?([1-9])\}?", lambda found: arguments[int(found.group(1)) - 1] if int(found.group(1)) <= len(arguments) else "", text)
+    return re.sub(r"\$[@*]|\$\{[@*]\}", " ".join(arguments), text)
+
+
+def runs_a_script_that_writes_a_document(command, where, root, depth):
+    """Whether the command runs a script that is on disk already (written earlier, with the file tool or by a command) or gives
+    `perl`, `node` or `ruby` its code, and that code writes a planning document. A script of this plugin's own is not read: its
+    scripts are the ones that draw."""
+    found_runs = [(found.start(), found.group(1), None) for found in RUNS.finditer(command)]
+    found_runs += [(found.start(1), None, found.group(1)) for found in RUN_BY_PATH.finditer(command)]
+    found_runs += [(found.start(1), "sh", None) for found in SOURCED.finditer(command)]
+    for start, interpreter, by_path in found_runs:
+        words, before = words_from(command, start), command[:start]
+        language = "python" if (interpreter or "").startswith("python") else "node" if interpreter == "nodejs" else "sh" if interpreter in ("sh", "bash", "zsh", "dash", "ksh") else interpreter
+        in_place, code, rest = False, None, words[1:]
+        if by_path:
+            script, arguments = words[0] if words else "", words[1:]
+            language = KIND.get(pathlib.PurePosixPath(script).suffix)
+        elif language in ("perl", "ruby", "node"):
+            in_place, code, rest = told(language, words)
+            if in_place:
+                inside = f"{where}\n{before}"
+                if any(is_document(word, inside, inside) or tops_the_planning_folder(word, where, before) for word in rest if re.search(r"\.(?:md|html)$", word)):
+                    return True
+            fed = re.search(r"<<-?\s*[\"']?(\w+)", command[start:].split("\n", 1)[0])
+            if code is None and fed and [word for word in rest if word not in (fed.group(1), "-")] == []:
+                code = command[start:]    # its code on its input, written in the command
+            script, arguments = (None, rest) if code is not None else (rest[0], rest[1:]) if rest and rest[0] != "-" else (None, [])
+        else:
+            # `python3 -I /tmp/fix.py x`, `sh ./fix.sh x`: the options before the file are passed over; code given in the command is read elsewhere.
+            index = 0
+            while index < len(rest) and rest[index].startswith("-") and rest[index] != "-":
+                if rest[index] in ("-c", "-m") or (language == "sh" and "c" in rest[index][1:]):
+                    index = len(rest)
+                    break
+                index += 2 if language == "python" and rest[index] in ("-W", "-X") else 1
+            if index >= len(rest) or rest[index] == "-":
+                continue
+            script, arguments = rest[index], rest[index + 1:]
+        if code is None:
+            path = path_of(script, where, before) if script else None
+            if path is None or language is None:
+                continue
+            try:
+                path = path.resolve()
+            except OSError:
+                continue
+            if of_a_plugin(path, root):
+                continue
+            code = read_script(path)
+            if code is None:
+                continue
+        at = folder_at(where, before)
+        here = str(at) if at is not None else where
+        if language == "python":
+            if python_writes_a_document(command, where, code, before):
+                return True
+        elif language == "sh":
+            if depth < 2 and writes_a_document(given_to(code, arguments), here, root, depth + 1):
+                return True
+        elif other_code_writes_a_document(language, code, command, where, before, arguments):
+            return True
+    return False
+
+
+def writes_a_document(command, where="", root=None, depth=0):
+    """Whether the command sends text into a planning document: by a redirect, `tee`, `sed -i`, Python given its code there, another
+    language given its code or changing a file in place, or a script on disk that does one of these."""
     for found in WRITES.finditer(command):
-        if is_document(found.group(1), f"{where}\n{command[:found.start()]}", f"{where}\n{command[:found.start()]}"):
+        before = command[:found.start()]
+        if is_document(found.group(1), f"{where}\n{before}", f"{where}\n{before}") or tops_the_planning_folder(found.group(1), where, before):
             return True
     for found in SED.finditer(command):
         words = words_from(command, found.start())
         if any(IN_PLACE_FLAG.fullmatch(word) or word.startswith(("-i", "--in-place")) for word in words[1:]):
             before = f"{where}\n{command[:found.start()]}"
-            if any(is_document(word.strip("\"'\\"), before, before) for word in words[1:] if re.search(r"\.(?:md|html)[\"'\\]*$", word)):
+            if any(is_document(word.strip("\"'\\"), before, before) or tops_the_planning_folder(word.strip("\"'\\"), where, command[:found.start()])
+                   for word in words[1:] if re.search(r"\.(?:md|html)[\"'\\]*$", word)):
                 return True
-    return python_writes_a_document(command, where)
+    return python_writes_a_document(command, where) or runs_a_script_that_writes_a_document(command, where, root, depth)
 
 
 def parts(command):
@@ -254,7 +506,7 @@ def main(given, root, out=sys.stdout):
         command = (asked.get("tool_input") or {}).get("command") or ""
         if asked.get("tool_name") != "Bash" or not command.strip() or not root:
             return 0
-        if writes_a_document(command, asked.get("cwd") or ""):
+        if writes_a_document(command, asked.get("cwd") or "", pathlib.Path(root).resolve()):
             json.dump({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                               "permissionDecisionReason": REFUSED}}, out)
             return 0
