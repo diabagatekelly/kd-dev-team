@@ -4,3 +4,5 @@
 startup/standin/* text eol=lf
 # The released plugin is read by a shell and marked by checksum: the same bytes on every system.
 plugin/** text eol=lf
+# A plan's drawings are marked by the checksum of its documents: the fixture's plan is the same bytes on every system.
+fixtures/playhouse/plan/** text eol=lf
