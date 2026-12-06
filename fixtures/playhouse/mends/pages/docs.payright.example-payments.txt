@@ -1,0 +1,10 @@
+URL: https://docs.payright.example/payments
+# Taking a payment
+To take a payment, send POST /v1/payments with amount (an integer, in pence), currency, card_token and reference (your own id for the payment, up to 64 characters).
+The reply holds id, status and created_at. A new payment always has the status pending. The reply does not tell you whether the card was accepted.
+A card that its bank refuses at once is answered with an error and no payment is made (see Errors). A reply that holds a payment means only that the payment was started: the bank can still refuse it, and the payment then becomes declined.
+Sending the same reference again within 24 hours returns the first payment and does not take a second one. After 24 hours the same reference takes a new payment.
+The reference is looked at before the card_token. The same reference sent again returns the first payment even though its card_token has been used. A request refused at once uses up its card_token, and the same reference sent again within 24 hours is refused with the same error.
+A card_token is made by our card form in the subscriber's browser and can be used once, within 15 minutes.
+Our card form is a page at https://api.payright.example/card-form. Send the subscriber's browser to it with GET and one query value, return_to: the address of yours she is to come back to. The page has one field, Card number, and one button, Use this card. It loads no script. When she presses the button we send her browser to return_to with card_token added to its query. Your own pages never see the card number.
+The currency is written in lower case, as gbp.

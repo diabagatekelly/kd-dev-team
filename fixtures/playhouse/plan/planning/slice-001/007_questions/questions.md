@@ -1,0 +1,419 @@
+# Questions
+
+<!-- drawn from: 1172470445 -->
+
+Drawn by script from kept.md and the slice's documents. Nothing here is answered.
+
+## From the library
+
+- L.call-external-01.payment-request: payment-request: What does the product do, and what exists on the other side, when a request may or may not have taken effect?
+- L.call-external-02.payment-reference: payment-reference: Which requests are safe to send again, and how is a second copy of the same request recognised so its effect happens only once?
+- L.call-external-03.payright: payright: How long does the product wait for each outside system before it stops waiting, and what does it do then?
+- L.call-external-04.payright: payright: How is the waiting limit chosen so that a slow but working outside system is not treated as broken?
+- L.call-external-05.payment-request: payment-request: How many times, how far apart and for how long does the product try again, and when does it stop trying altogether?
+- L.call-external-06.payment-error-code: payment-error-code: Which kinds of refusal are worth another attempt, and which are reported at once as final?
+- L.call-external-07.payright: payright: What does the product still offer, and what does it tell people, while an outside system it depends on is down for a long time?
+- L.call-external-08.renew-and-pay-1: renew-and-pay-1: What is the longest a person waits for an operation that depends on an outside system, counting every repeated attempt, and what do they see meanwhile?
+- L.call-external-09.renew-and-pay-2: renew-and-pay-2: When a later step fails, what happens to the steps that already succeeded: are they undone, finished later, or left as they are and shown as such?
+- L.call-external-10.refund-request: refund-request: For how long may an old request still be sent again, and what should happen when the thing it refers to no longer exists or has moved on?
+- L.call-external-11.payright: payright: Which outside systems can the product not work without, and which may fail while only the feature that uses them is lost?
+- L.call-external-12.renew-and-pay-1: renew-and-pay-1: What can a person still do, and what are they told, when the product cannot reach an outside system at all?
+- L.receive-external-data-01.payment-reply: payment-reply: Which checks does every value from an outside system pass before the product stores, shows or acts on it, and what happens to a value that fails them?
+- L.receive-external-data-01.payment-updated-event: payment-updated-event: Which checks does every value from an outside system pass before the product stores, shows or acts on it, and what happens to a value that fails them?
+- L.receive-external-data-02.payment-updated-event: payment-updated-event: How does the product recognise a notification it has already handled, so that handling it again changes nothing?
+- L.receive-external-data-03.payment-updated-event: payment-updated-event: What does the product do when it learns of a later change before the earlier one it builds on?
+- L.receive-external-data-04.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): How does the product find out about changes it was never told of, and how soon after an outage of its own?
+- L.receive-external-data-05.webhook-address: webhook-address: How does the product prove a notification really came from the system it claims to come from before acting on it?
+- L.receive-external-data-06.payment-updated-event: payment-updated-event: Does the product confirm receipt before or after doing the work a notification calls for, and what happens to the work if it then fails?
+- L.receive-external-data-07.payment-status: payment-status: What does the product do with a kind, status or category it does not recognise: refuse the whole record, keep it as unknown, or guess?
+- L.receive-external-data-08.payright: payright: How does the product notice that data from an outside system has changed shape, and what does it do with records it can no longer read fully?
+- L.receive-external-data-09.retry-after: retry-after: What are the largest and most exact numbers an outside system can send, and does the product keep them unchanged?
+- L.receive-external-data-10.payright: payright: What is the largest reply the product accepts from an outside system, and what does it do with one that is larger?
+- L.receive-external-data-11.payment-reply: payment-reply: How does the product know it has received everything it asked for, and what does it show when it has only some of it?
+- L.receive-external-data-12.payment-reply: payment-reply: When arriving data does not match what was agreed, is it refused, set aside for review or repaired, and who is told?
+- L.sync-01.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): When two copies hold different changes to the same thing, which one stands, and is the person shown both?
+- L.sync-02.payment-updated-event: payment-updated-event: Is any change ever discarded without the person who made it being told, and can a discarded change be recovered?
+- L.sync-03.renew-and-pay-1: renew-and-pay-1: How and when is a person told that something they saved earlier was not accepted, and what happens to their change?
+- L.sync-04.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): How does a person know how old the information in front of them is, and what is shown when there is none yet?
+- L.sync-10.renew-and-pay-1: renew-and-pay-1: What does a person see when the thing they are working on changes underneath them?
+- L.limits-01.payright: payright: What does the product do, and what do people see, when an outside system tells it that it has asked too often?
+- L.limits-02.retry-after: retry-after: When a system says when to come back, does the product wait at least that long, and what happens to the waiting work meanwhile?
+- L.limits-03.renewal-request: renewal-request: How much may any one user or group consume, and what happens to them, and to the others, when they reach that amount?
+- L.limits-04.renewal-request: renewal-request: What is the most the product is meant to handle at one time, and what does it do with demand beyond that?
+- L.limits-05.payright: payright: Which features are given up first when the product is close to its limit, and which must keep working?
+- L.limits-06.payment-error-code: payment-error-code: What is a person or a calling system told when a limit stops them, and can they tell what to do next?
+- L.limits-09.payright: payright: What is the most the product may spend on each paid outside service in a period, who is warned as it approaches, and what stops at the ceiling?
+- L.limits-11.payment-request: payment-request: How much waiting work does the product hold, and what does it do with new work once that much is waiting?
+- L.limits-12.renew-and-pay-1: renew-and-pay-1: How does the product learn that nobody is waiting for a piece of work any more, and does it stop?
+- L.durable-write-01.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): What does the product guarantee is stored when a save is cut off partway: all of the old content, all of the new, or something it can detect and repair?
+- L.durable-write-02.renew-and-pay-1: renew-and-pay-1: At what moment does the product say a change is saved, and how much recently confirmed work may be lost if power fails right after?
+- L.durable-write-03.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): On what kinds of storage does the product promise its saved data survives a power loss, and how would it notice damage on storage that does not keep that promise?
+- L.durable-write-04.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): What does the person see, and what state is the previously saved data in, when a save fails for lack of space?
+- L.durable-write-05.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): What does the product do after storage reports a failed save, given that trying again and being told it worked does not prove the data is there?
+- L.durable-write-06.season-ticket: season-ticket (in each of its states: this-season, renewed, lapsed): When saved data is replaced wholesale, what is guaranteed to be found after a crash at any point during the replacement?
+- L.durable-write-07.payment-updated-event: payment-updated-event: How does the product recognise and treat an incomplete or meaningless final record in a history it adds to over time?
+- L.durable-write-08.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): Which pieces of saved data must always agree with one another, and what does the product do when it finds them disagreeing after a crash?
+- L.durable-write-09.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): How does the product detect saved data that has silently changed since it was written, and what does it do with it?
+- L.durable-write-10.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): How are copies of the saved data (backups, exports, device transfers) taken so that a copy made during a save is still usable?
+- L.durable-write-11.season-ticket: season-ticket (in each of its states: this-season, renewed, lapsed): Which files together make up the saved data, and what happens when only some of them are moved, copied, restored or cleaned up?
+- L.durable-write-12.renew-and-pay-1: renew-and-pay-1: What happens to a save that is still in progress when the product is closed, and how does the person learn on return that it did not happen?
+- L.startup-read-01.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): What does the product do at start when its saved data is damaged: refuse to run, run with what can be read, or start fresh, and what is the person told?
+- L.startup-read-02.season-ticket: season-ticket (in each of its states: this-season, renewed, lapsed): What does the product do when the thing in its saved-data location is not recognisably its own, and does it ever overwrite it?
+- L.startup-read-03.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): How does the product tell a first run with nothing saved apart from saved data that exists but cannot be opened, and what does it do in each case?
+- L.startup-read-04.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): What does the product do at start when it finds a save that an earlier run left unfinished: complete it, undo it, or ask?
+- L.startup-read-05.season-ticket: season-ticket (in each of its states: this-season, renewed, lapsed): What does the product do when it may read its saved data but not change it, including when that data needs repair first?
+- L.startup-read-06.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): What does a starting copy of the product do when another copy is already repairing the saved data: wait, for how long, and what does it show meanwhile?
+- L.startup-read-07.season-ticket: season-ticket (in each of its states: this-season, renewed, lapsed): Where can the platform remove the product's saved data on its own, and what does the person find, and can get back, when that has happened?
+- L.startup-read-08.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): After a rescue of damaged saved data, what is checked before the result is used, and how is the person told what may be missing, changed or back again?
+- L.startup-read-09.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): How would the product or its owner find out that saved data is readable but wrong, and how far back can a good version be recovered?
+- L.startup-read-10.season-ticket: season-ticket (in each of its states: this-season, renewed, lapsed): Which spare copy does the product fall back on when its saved data is unusable, and when was bringing it back last actually tried?
+- L.migration-12.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): What happens to work that was in progress when the product was updated: can the new version continue it, or must it be finished or abandoned first?
+- L.concurrency-01.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): When two changes to the same item are made from what each saw earlier, which survives, and is the person whose change was replaced told?
+- L.concurrency-02.season-ticket: season-ticket (in each of its states: this-season, renewed, lapsed): Which rules span more than one item, and how are they kept true when two operations each change a different item at the same moment?
+- L.concurrency-05.renew-and-pay-1: renew-and-pay-1: Can anything see or act on a change before it is final, and what happens to what was built on it if the change is withdrawn?
+- L.concurrency-06.refund-a-renewal-1: refund-a-renewal-1: After a change is confirmed, how soon must every window, copy and device show it, and what does a person see in the meantime?
+- L.concurrency-07.card-token: card-token: When the exclusive right to do something has a time limit, what stops a holder that was delayed past the limit from acting anyway?
+- L.concurrency-08.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): What does the product do when the stored data is in use by another operation: wait, try again, or tell the person, and for how long?
+- L.concurrency-09.renew-and-pay-1: renew-and-pay-1: When an operation is cancelled because it clashed with another, is it repeated automatically from the start, and what if it cannot simply be repeated?
+- L.concurrency-10.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): Which operations hold several things at once, what happens when two of them wait on each other, and is anything ever held while waiting for a person?
+- L.concurrency-12.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): What stops two copies of the product from changing the same stored data at once, and in which setups (shared or remote storage, mixed versions) does that protection not hold?
+- L.lifecycle-01.renew-and-pay-2: renew-and-pay-2: When making something takes several steps and a later one fails, what is done about the steps already carried out, and who decides between undoing them and carrying on another way?
+- L.lifecycle-02.refund-a-renewal-1: refund-a-renewal-1: How is a thing shown and handled when undoing it has itself failed, and who is alerted to sort it out by hand?
+- L.lifecycle-03.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): Which steps cannot be taken back once done, and is everything that could still fail checked before them?
+- L.lifecycle-04.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): How long may a thing stay in progress before the product treats the work as failed, and what then happens to it?
+- L.lifecycle-05.season-ticket: season-ticket (in each of its states: this-season, renewed, lapsed): Which records only make sense as a pair or set, and how is one that exists without its partner found and dealt with?
+- L.lifecycle-08.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): How long is something that was started and then abandoned kept, and what removes it afterwards?
+- L.lifecycle-12.card-token: card-token: What is held for a limited time while work is in progress, and what happens to the work when a hold runs out first?
+- L.user-input-02.renewal-request: renewal-request: Which fields are truly required, and what can a person do who has no value for one of them?
+- L.user-input-05.renewal-request: renewal-request: Where is each rule about a typed value enforced, and what happens to a value that arrives without having passed the on-screen check?
+- L.user-input-06.refund-screen: refund-screen: For each way a value can be refused, what does the message say and where does it appear?
+- L.user-input-08.refund-amount: refund-amount: What are the smallest and largest numbers each field accepts, and what happens at and just beyond each edge?
+- L.user-input-09.payment-reference: payment-reference: Which values must be unique, how is sameness judged, and what is the person told when theirs is taken?
+- L.user-input-11.refund-amount: refund-amount: Which fields depend on one another, and what happens when their values do not agree?
+- L.user-input-12.refund-amount: refund-amount: In which written forms may a number or a date be typed, and how is an ambiguous one settled?
+- L.user-action-01.renew-and-pay-1: renew-and-pay-1: What does the person see at once after starting an operation, and what happens if they start it a second time before the first has finished?
+- L.user-action-02.renewal-screen: renewal-screen: What does reloading do on each screen that follows an operation that changed something?
+- L.user-action-03.renewal-screen: renewal-screen: What does each screen show, and what can be done from it, when it is reached by stepping back after the operation it led to?
+- L.user-action-05.renew-and-pay-1: renew-and-pay-1: When are a person's changes saved, and what becomes of unsaved ones when they leave without warning the product?
+- L.user-action-06.renewal-screen: renewal-screen: What does a person find when they come back to a screen their device has suspended or discarded in the meantime?
+- L.user-action-07.renewal-request: renewal-request: When the same person has several windows open, how does each learn of a change made in another, and which one wins if both act?
+- L.user-action-08.refund-a-renewal-1: refund-a-renewal-1: Which actions can be undone, for how long, and what can a person do about one that cannot?
+- L.user-action-09.refund-screen: refund-screen: Which actions ask for confirmation, and why will a person still read the question on the one that matters?
+- L.user-action-10.renew-and-pay-1: renew-and-pay-1: At each step of a longer operation, how does a person back out, and what is left behind if they do or simply leave?
+- L.user-action-11.renew-and-pay-1: renew-and-pay-1: What happens to work in progress when a person's signed-in period ends, and can they carry on after signing in again?
+- L.user-action-12.renewal-screen: renewal-screen: What does a saved address to each screen lead to when the person is signed out, or when what it pointed at no longer exists?
+- L.long-operation-01.renew-and-pay-1: renew-and-pay-1: For each operation that can take more than a few seconds, what is the person shown while it runs?
+- L.long-operation-02.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): How can a person tell an operation that is still working from one that has stopped?
+- L.long-operation-03.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): Which operations can be stopped once started, and how?
+- L.long-operation-04.renew-and-pay-1: renew-and-pay-1: When an operation is stopped partway, is the finished part undone, kept or completed later, and how is it shown?
+- L.long-operation-05.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): How does a person who went elsewhere learn that an operation ended, and where do they find its result?
+- L.long-operation-06.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): After an interruption in the middle of an operation, does it resume, restart or stay abandoned, and what state is left meanwhile?
+- L.long-operation-07.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): Where is a late failure recorded, and how does the person who started the operation come to know of it?
+- L.long-operation-09.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): After how long without progress is an operation treated as stuck, and what happens to it then?
+- L.long-operation-10.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): How long is the result of a finished operation kept, and what does a person find after that?
+- L.long-operation-11.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): When an operation is requested on something that already has one running, is the new one refused, queued, or does it replace the old?
+- L.long-operation-12.refund-request: refund-request: What is checked before a long operation is accepted, so that a request sure to fail is refused at once?
+- L.time-01.payment-reference: payment-reference: Which behaviours depend on the device's own clock, and what happens to each when that clock is wrong?
+- L.time-02.created-at: created-at: When two machines' clocks differ, whose time decides, and how large a difference is tolerated?
+- L.time-03.payment-reference: payment-reference: What do waits, expiries and the order of events do when the clock is set back or leaps ahead?
+- L.time-04.refund-request: refund-request: Is each span the product measures meant in elapsed hours or in calendar days, and what happens on a day the clocks change?
+- L.time-07.season-ticket: season-ticket (in each of its states: this-season, renewed, lapsed): Which values are plain dates or plain times with no zone, and how are they kept from shifting when stored, moved or shown?
+- L.time-08.created-at: created-at: Whose time zone governs each date and time the product handles, and what changes when a person's zone does?
+- L.time-09.refund-request: refund-request: What date results when counting forward from the last days of a month or from a leap day?
+- L.time-11.payment-updated-event: payment-updated-event: What tells two events apart and orders them when their recorded times are equal?
+- L.time-12.created-at: created-at: For each recorded time, is it when the thing happened or when it was recorded, and which of the two do later decisions use?
+- L.text-09.renewal-screen: renewal-screen: Wherever a stored or typed value is put into a sentence or a row, what keeps text of the opposite direction from disturbing what surrounds it?
+- L.text-10.refund-screen: refund-screen: Where must people tell names or labels apart by eye, and what stops one being made to look like another?
+- L.text-12.card-refused-screen: card-refused-screen: How much room does each label and message have, and what happens when the wording in another language is longer or taller?
+- L.presentation-02.refund-amount: refund-amount: Whose conventions decide how numbers are written on screen, and are they applied everywhere a number appears?
+- L.presentation-03.refund-amount: refund-amount: How does each amount shown make its unit unmistakable to every reader?
+- L.presentation-05.refund-amount: refund-amount: How many decimal places, and what rounding, does each kind of amount get, and what decides it?
+- L.secrets-01.secret-key: secret-key: Where does each credential the product uses live, and who can read that place?
+- L.secrets-02.secret-key: secret-key: Which credentials are unique to each installation or person, and how does each one come to be set?
+- L.secrets-03.secret-key: secret-key: How is each credential kept out of everything the product records or prints, and what is done when one is found there?
+- L.secrets-04.secret-key: secret-key: How often is each credential replaced, and does the product keep working while the replacement happens?
+- L.secrets-05.secret-key: secret-key: When a credential is exposed, who cancels it, how fast, and what stops working until the new one is in place?
+- L.secrets-06.secret-key: secret-key: What does the product do and tell the person when a credential it holds is no longer accepted?
+- L.secrets-07.secret-key: secret-key: What is the least each credential must be allowed to do, and is it limited to that?
+- L.secrets-08.secret-key: secret-key: Which credentials are shared, by whom, and how would the source of a leak be found?
+- L.secrets-09.secret-key: secret-key: In what form is each credential stored and sent, and who could read it on the way or at rest?
+- L.secrets-10.secret-key: secret-key: How does each credential reach the running product, and what else on that machine can see it on the way?
+- L.secrets-11.secret-key: secret-key: What does the product do when the place its credentials are kept cannot be reached, and how are they recovered if it is lost?
+- L.secrets-12.secret-key: secret-key: What record is kept of who asked for and used each credential, and who reviews it?
+- L.authorization-01.refund-a-renewal-1: refund-a-renewal-1: For every operation and every kind of data, who is allowed, and where is that checked?
+- L.authorization-02.season-ticket: season-ticket (in each of its states: this-season, renewed, lapsed): How does the product confirm that the particular record asked for belongs to, or is shared with, the person asking?
+- L.authorization-03.refund-a-renewal-1: refund-a-renewal-1: Where is each permission enforced, and what happens to a request that bypasses the screen?
+- L.authorization-04.renewal-request: renewal-request: What may a person do when no rule mentions them or the thing they ask for?
+- L.authorization-05.refund-a-renewal-1: refund-a-renewal-1: When and how are a person's permissions reduced or removed as their role changes?
+- L.authorization-06.renewal-request: renewal-request: How does the product tell a request the person meant to make from one sent in their name by someone else's page?
+- L.authorization-07.renewal-request: renewal-request: Which operations change something, and can any of them happen just because a link was followed or a page was loaded?
+- L.authorization-08.refund-a-renewal-1: refund-a-renewal-1: What does the product do with a request when the check of its permission cannot be completed?
+- L.authorization-10.renewal-request: renewal-request: Which facts about a person's identity and permissions does the product take from the person's device, and how does it know they were not altered?
+- L.authorization-11.renewal-screen: renewal-screen: How soon after signing out or losing access does everything a person already held stop working?
+- L.authorization-12.renewal-request: renewal-request: How does the product make sure the account a person ends up signed in to is the one they chose?
+- L.configuration-01.payright: payright: Which settings are checked when the product starts, and what does the product do if one is missing or wrong?
+- L.configuration-02.webhook-address: webhook-address: For each setting, what values make sense, and what happens when a well-formed value falls outside them?
+- L.configuration-03.payright: payright: Which values differ between installations, and where is each one set?
+- L.configuration-04.payright: payright: Where can someone see, in one place, every setting an installation is using and where each came from?
+- L.configuration-05.payright: payright: What does each setting default to, and is the product safe to run if no default is ever changed?
+- L.configuration-06.webhook-address: webhook-address: What is switched on in a fresh installation, and which of it is actually needed?
+- L.configuration-07.payright: payright: In what ways do the settings of the trial and real installations differ, and how is each difference accounted for?
+- L.configuration-08.payright: payright: How is a changed setting introduced, and how many are affected before it is known to be good?
+- L.configuration-09.payright: payright: How is a setting returned to its previous value, and how long does that take?
+- L.configuration-10.payright: payright: What record is kept of each change to a setting, and who owns each setting?
+- L.configuration-11.payright: payright: Which diagnostic modes exist, and what guarantees each is off where the product is really used?
+- L.configuration-12.webhook-address: webhook-address: Who and what can change each setting, and which settings can be influenced from outside?
+- L.logging-01.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): Which events must always leave a record?
+- L.logging-02.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): What must every record say so that someone can later tell what happened and to whom?
+- L.logging-03.card-token: card-token: Which values must never appear in a record, and how are they kept out?
+- L.logging-04.payment-updated-event: payment-updated-event: How is outside-supplied text recorded so that it cannot pass for, or damage, the product's own entries?
+- L.logging-05.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): What does the product do when it cannot write a record: stop, continue without it, or something else?
+- L.logging-06.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): How much may the records grow, and what happens when that limit is reached?
+- L.logging-07.renew-and-pay-2: renew-and-pay-2: When something fails, what does the person see and what goes only into the records?
+- L.logging-08.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): Where are the records kept, and do they survive the loss of the machine that wrote them?
+- L.logging-09.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): Who or what reads the records, and which entries make someone get told?
+- L.logging-10.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): Who can change or remove records, and how would a change or removal be noticed?
+- L.logging-11.created-at: created-at: Which clock does each record's time come from, and how are records from different places put in order?
+- L.logging-12.renewal-payment: renewal-payment (in each of its states: pending, settled, declined, refunded, disputed, lost): How long is each kind of record kept, and what removes it when that time is up?
+- L.accessibility-01.renewal-screen: renewal-screen: For each thing a person can do on the screen, how is it done using the keyboard alone?
+- L.accessibility-02.card-refused-screen: card-refused-screen: From every part of the screen a keyboard user can enter, how do they leave it?
+- L.accessibility-03.renewal-screen: renewal-screen: How is the item that has keyboard focus shown, on every item that can take it?
+- L.accessibility-04.card-refused-screen: card-refused-screen: Where does focus go when the item holding it closes or is removed?
+- L.accessibility-05.refund-screen: refund-screen: What name and purpose does each control announce to someone who cannot see it?
+- L.accessibility-06.renewal-screen: renewal-screen: For everything shown that is not text, what words give the same meaning?
+- L.accessibility-07.renew-and-pay-1: renew-and-pay-1: How does someone who cannot see the screen learn the result of what they just did?
+- L.accessibility-08.card-refused-screen: card-refused-screen: Wherever colour carries meaning, what else on the screen carries the same meaning?
+- L.accessibility-09.renewal-screen: renewal-screen: What contrast between text and its background does every screen keep, in every state and theme?
+- L.accessibility-10.renewal-screen: renewal-screen: What happens to each screen when its text is enlarged to twice its size?
+- L.accessibility-11.card-token: card-token: Which steps have a time limit, and how does a person who needs longer get it?
+- L.accessibility-12.renewal-screen: renewal-screen: What moves on the screen, and how does a person who asked for less motion get the product without it?
+- L.stored-data-01.renewal-payment: A renewal payment (in each of its states: pending, settled, declined, refunded, disputed, lost): Which data the product creates or holds would harm someone if seen or changed, and how strongly must each kind be protected?
+- L.stored-data-01.season-ticket: The season ticket (in each of its states: this-season, renewed, lapsed): Which data the product creates or holds would harm someone if seen or changed, and how strongly must each kind be protected?
+- L.stored-data-02.renewal-payment: A renewal payment (in each of its states: pending, settled, declined, refunded, disputed, lost): Who could read each kind of sensitive data where it is stored and in every copy made of it, and what makes it unreadable to anyone else?
+- L.stored-data-05.season-ticket-id: season-ticket-id: Does any sensitive value travel in an address or its query, and where would that be recorded?
+- L.stored-data-05.renewal-to-refund: renewal-to-refund: Does any sensitive value travel in an address or its query, and where would that be recorded?
+- L.stored-data-07.payment-request: payment-request: Which other parties receive any data from the product, and is any of it sensitive?
+- L.stored-data-08.payment-reply: payment-reply: For each reply, which fields are sent, and is any sent that the asker does not need or may not see?
+- L.stored-data-09.renewal-payment: A renewal payment (in each of its states: pending, settled, declined, refunded, disputed, lost): How long is each kind of sensitive data kept, and what removes it when that time is up?
+- L.stored-data-12.renewal-payment: A renewal payment (in each of its states: pending, settled, declined, refunded, disputed, lost): Is the reading of sensitive data recorded, without the data itself, and who looks at that record?
+- L.misuse-01.renewal-request: renewal-request: Which steps must happen in order, and what does the product do with a request for a later step when an earlier one was not done?
+- L.misuse-01.refund-request: refund-request: Which steps must happen in order, and what does the product do with a request for a later step when an earlier one was not done?
+- L.misuse-03.renewal-request: renewal-request: What could a script do by calling the product again and again, and what stops it?
+- L.misuse-05.refund-request: refund-request: Which actions are grave enough to need a second person's agreement?
+- L.misuse-08.refund-amount: refund-amount: What is in limited supply, and can a person take more than their share by how they ask?
+
+## Each value taken in, each way it can be wrong
+
+- V.season-ticket-id.empty: `season-ticket-id` (the subscriber, naming the ticket to renew) is empty: what does the product do, and what is the person told?
+- V.season-ticket-id.missing: `season-ticket-id` (the subscriber, naming the ticket to renew) is missing, or null: what does the product do, and what is the person told?
+- V.season-ticket-id.malformed: `season-ticket-id` (the subscriber, naming the ticket to renew) is of the wrong type or malformed: what does the product do, and what is the person told?
+- V.season-ticket-id.twice: `season-ticket-id` (the subscriber, naming the ticket to renew) is the same as one already there: what does the product do, and what is the person told?
+- V.season-ticket-id.dangling: `season-ticket-id` (the subscriber, naming the ticket to renew) names something that does not exist, or no longer does: what does the product do, and what is the person told?
+- V.card-token.empty: `card-token` (PayRight's card form in the subscriber's browser) is empty: what does the product do, and what is the person told?
+- V.card-token.missing: `card-token` (PayRight's card form in the subscriber's browser) is missing, or null: what does the product do, and what is the person told?
+- V.card-token.malformed: `card-token` (PayRight's card form in the subscriber's browser) is of the wrong type or malformed: what does the product do, and what is the person told?
+- V.card-token.twice: `card-token` (PayRight's card form in the subscriber's browser) is the same as one already there: what does the product do, and what is the person told?
+- V.card-token.dangling: `card-token` (PayRight's card form in the subscriber's browser) names something that does not exist, or no longer does: what does the product do, and what is the person told?
+- V.payment-id.empty: `payment-id` (PayRight's reply to a payment request) is empty: what does the product do, and what is the person told?
+- V.payment-id.missing: `payment-id` (PayRight's reply to a payment request) is missing, or null: what does the product do, and what is the person told?
+- V.payment-id.malformed: `payment-id` (PayRight's reply to a payment request) is of the wrong type or malformed: what does the product do, and what is the person told?
+- V.payment-id.twice: `payment-id` (PayRight's reply to a payment request) is the same as one already there: what does the product do, and what is the person told?
+- V.payment-id.dangling: `payment-id` (PayRight's reply to a payment request) names something that does not exist, or no longer does: what does the product do, and what is the person told?
+- V.payment-status.missing: `payment-status` (PayRight's reply and its payment.updated event) is missing, or null: what does the product do, and what is the person told?
+- V.created-at.empty: `created-at` (PayRight's reply) is empty: what does the product do, and what is the person told?
+- V.created-at.missing: `created-at` (PayRight's reply) is missing, or null: what does the product do, and what is the person told?
+- V.created-at.malformed: `created-at` (PayRight's reply) is of the wrong type or malformed: what does the product do, and what is the person told?
+- V.created-at.edge: `created-at` (PayRight's reply) is at the very edge of what is allowed: what does the product do, and what is the person told?
+- V.created-at.outside: `created-at` (PayRight's reply) is outside what is allowed: what does the product do, and what is the person told?
+- V.payment-error-code.missing: `payment-error-code` (PayRight, when the card is refused or too many requests were sent) is missing, or null: what does the product do, and what is the person told?
+- V.payment-error-code.outside: `payment-error-code` (PayRight, when the card is refused or too many requests were sent) is outside what is allowed: what does the product do, and what is the person told?
+- V.retry-after.empty: `retry-after` (PayRight's Retry-After header) is empty: what does the product do, and what is the person told?
+- V.retry-after.missing: `retry-after` (PayRight's Retry-After header) is missing, or null: what does the product do, and what is the person told?
+- V.retry-after.malformed: `retry-after` (PayRight's Retry-After header) is of the wrong type or malformed: what does the product do, and what is the person told?
+- V.retry-after.edge: `retry-after` (PayRight's Retry-After header) is at the very edge of what is allowed: what does the product do, and what is the person told?
+- V.retry-after.outside: `retry-after` (PayRight's Retry-After header) is outside what is allowed: what does the product do, and what is the person told?
+- V.refund-amount.empty: `refund-amount` (the office, asking for a refund) is empty: what does the product do, and what is the person told?
+- V.refund-amount.missing: `refund-amount` (the office, asking for a refund) is missing, or null: what does the product do, and what is the person told?
+- V.refund-amount.malformed: `refund-amount` (the office, asking for a refund) is of the wrong type or malformed: what does the product do, and what is the person told?
+- V.renewal-to-refund.empty: `renewal-to-refund` (the office, naming the renewal to give back) is empty: what does the product do, and what is the person told?
+- V.renewal-to-refund.missing: `renewal-to-refund` (the office, naming the renewal to give back) is missing, or null: what does the product do, and what is the person told?
+- V.renewal-to-refund.malformed: `renewal-to-refund` (the office, naming the renewal to give back) is of the wrong type or malformed: what does the product do, and what is the person told?
+- V.renewal-to-refund.twice: `renewal-to-refund` (the office, naming the renewal to give back) is the same as one already there: what does the product do, and what is the person told?
+- V.renewal-to-refund.dangling: `renewal-to-refund` (the office, naming the renewal to give back) names something that does not exist, or no longer does: what does the product do, and what is the person told?
+- V.refund-error-code.missing: `refund-error-code` (PayRight, when a refund is refused) is missing, or null: what does the product do, and what is the person told?
+- V.refund-error-code.outside: `refund-error-code` (PayRight, when a refund is refused) is outside what is allowed: what does the product do, and what is the person told?
+- V.secret-key.empty: `secret-key` (the playhouse's PayRight account, set where the product runs) is empty: what does the product do, and what is the person told?
+- V.secret-key.missing: `secret-key` (the playhouse's PayRight account, set where the product runs) is missing, or null: what does the product do, and what is the person told?
+- V.secret-key.malformed: `secret-key` (the playhouse's PayRight account, set where the product runs) is of the wrong type or malformed: what does the product do, and what is the person told?
+- V.secret-key.edge: `secret-key` (the playhouse's PayRight account, set where the product runs) is at the very edge of what is allowed: what does the product do, and what is the person told?
+- V.secret-key.outside: `secret-key` (the playhouse's PayRight account, set where the product runs) is outside what is allowed: what does the product do, and what is the person told?
+- V.secret-key.long: `secret-key` (the playhouse's PayRight account, set where the product runs) is far longer or larger than expected: what does the product do, and what is the person told?
+- V.secret-key.twice: `secret-key` (the playhouse's PayRight account, set where the product runs) is the same as one already there: what does the product do, and what is the person told?
+- V.secret-key.dangling: `secret-key` (the playhouse's PayRight account, set where the product runs) names something that does not exist, or no longer does: what does the product do, and what is the person told?
+- V.secret-key.characters: `secret-key` (the playhouse's PayRight account, set where the product runs) holds unusual characters or another encoding: what does the product do, and what is the person told?
+- V.stored-payment-state.missing: `stored-payment-state` (read back from where the renewal payment is kept) is missing, or null: what does the product do, and what is the person told?
+- V.stored-payment-state.outside: `stored-payment-state` (read back from where the renewal payment is kept) is outside what is allowed: what does the product do, and what is the person told?
+- V.stored-ticket-state.missing: `stored-ticket-state` (read back from where the season ticket is kept) is missing, or null: what does the product do, and what is the person told?
+- V.stored-ticket-state.outside: `stored-ticket-state` (read back from where the season ticket is kept) is outside what is allowed: what does the product do, and what is the person told?
+Not drawn, 7 already asked of the same thing by a library question above.
+
+## Each class of sensitive values, each place it can leak to
+
+- X.her-details.logs: can any of `season-ticket-id`, `renewal-to-refund` reach what the product logs, on the path that works and on each that fails?
+- X.her-details.errors-inside: can any of `season-ticket-id`, `renewal-to-refund` reach an error's own message and trace, on the path that works and on each that fails?
+- X.her-details.errors-shown: can any of `season-ticket-id`, `renewal-to-refund` reach an error shown or returned to whoever asked, on the path that works and on each that fails?
+- X.her-details.telemetry: can any of `season-ticket-id`, `renewal-to-refund` reach what is sent to monitoring or measurement, on the path that works and on each that fails?
+- X.her-details.samples: can any of `season-ticket-id`, `renewal-to-refund` reach test data and examples kept with the code, on the path that works and on each that fails?
+- X.her-details.replies: can any of `season-ticket-id`, `renewal-to-refund` reach a reply that succeeded, to whoever asked, on the path that works and on each that fails?
+- X.her-details.stored: can any of `season-ticket-id`, `renewal-to-refund` reach where it is stored, and every copy made of that, on the path that works and on each that fails?
+- X.credentials.errors-inside: can any of `card-token`, `secret-key` reach an error's own message and trace, on the path that works and on each that fails?
+- X.credentials.errors-shown: can any of `card-token`, `secret-key` reach an error shown or returned to whoever asked, on the path that works and on each that fails?
+- X.credentials.telemetry: can any of `card-token`, `secret-key` reach what is sent to monitoring or measurement, on the path that works and on each that fails?
+- X.credentials.samples: can any of `card-token`, `secret-key` reach test data and examples kept with the code, on the path that works and on each that fails?
+- X.credentials.replies: can any of `card-token`, `secret-key` reach a reply that succeeded, to whoever asked, on the path that works and on each that fails?
+- X.credentials.stored: can any of `card-token`, `secret-key` reach where it is stored, and every copy made of that, on the path that works and on each that fails?
+Not drawn, 1 already asked of the same thing by a library question above.
+
+## Each state, each event
+
+- S.renewal-payment.pending.renew-and-pay-1: A renewal payment is `pending` and what renew-and-pay / 1 describes is done: what happens to it, and what is the person shown?
+- S.renewal-payment.pending.renew-and-pay-2: A renewal payment is `pending` and what renew-and-pay / 2 describes is done: what happens to it, and what is the person shown?
+- S.renewal-payment.pending.refund-a-renewal-1: A renewal payment is `pending` and what refund-a-renewal / 1 describes is done: what happens to it, and what is the person shown?
+- S.renewal-payment.pending.reopened: A renewal payment is `pending` and the page is reloaded, or the product closed and reopened, partway through: what happens to it, and what is the person shown?
+- S.renewal-payment.pending.payright-down: A renewal payment is `pending` and PayRight cannot be reached: what happens to it, and what is the person shown?
+- S.renewal-payment.pending.payright-slow: A renewal payment is `pending` and PayRight answers very slowly: what happens to it, and what is the person shown?
+- S.renewal-payment.pending.payright-lost: A renewal payment is `pending` and PayRight acted, and its reply never arrived: what happens to it, and what is the person shown?
+- S.renewal-payment.settled.renew-and-pay-1: A renewal payment is `settled` and what renew-and-pay / 1 describes is done: what happens to it, and what is the person shown?
+- S.renewal-payment.settled.renew-and-pay-2: A renewal payment is `settled` and what renew-and-pay / 2 describes is done: what happens to it, and what is the person shown?
+- S.renewal-payment.settled.refund-a-renewal-1: A renewal payment is `settled` and what refund-a-renewal / 1 describes is done: what happens to it, and what is the person shown?
+- S.renewal-payment.settled.reopened: A renewal payment is `settled` and the page is reloaded, or the product closed and reopened, partway through: what happens to it, and what is the person shown?
+- S.renewal-payment.settled.payright-down: A renewal payment is `settled` and PayRight cannot be reached: what happens to it, and what is the person shown?
+- S.renewal-payment.settled.payright-slow: A renewal payment is `settled` and PayRight answers very slowly: what happens to it, and what is the person shown?
+- S.renewal-payment.settled.payright-lost: A renewal payment is `settled` and PayRight acted, and its reply never arrived: what happens to it, and what is the person shown?
+- S.renewal-payment.declined.renew-and-pay-1: A renewal payment is `declined` and what renew-and-pay / 1 describes is done: what happens to it, and what is the person shown?
+- S.renewal-payment.declined.renew-and-pay-2: A renewal payment is `declined` and what renew-and-pay / 2 describes is done: what happens to it, and what is the person shown?
+- S.renewal-payment.declined.refund-a-renewal-1: A renewal payment is `declined` and what refund-a-renewal / 1 describes is done: what happens to it, and what is the person shown?
+- S.renewal-payment.declined.reopened: A renewal payment is `declined` and the page is reloaded, or the product closed and reopened, partway through: what happens to it, and what is the person shown?
+- S.renewal-payment.declined.payright-down: A renewal payment is `declined` and PayRight cannot be reached: what happens to it, and what is the person shown?
+- S.renewal-payment.declined.payright-slow: A renewal payment is `declined` and PayRight answers very slowly: what happens to it, and what is the person shown?
+- S.renewal-payment.declined.payright-lost: A renewal payment is `declined` and PayRight acted, and its reply never arrived: what happens to it, and what is the person shown?
+- S.renewal-payment.refunded.renew-and-pay-1: A renewal payment is `refunded` and what renew-and-pay / 1 describes is done: what happens to it, and what is the person shown?
+- S.renewal-payment.refunded.renew-and-pay-2: A renewal payment is `refunded` and what renew-and-pay / 2 describes is done: what happens to it, and what is the person shown?
+- S.renewal-payment.refunded.refund-a-renewal-1: A renewal payment is `refunded` and what refund-a-renewal / 1 describes is done: what happens to it, and what is the person shown?
+- S.renewal-payment.refunded.reopened: A renewal payment is `refunded` and the page is reloaded, or the product closed and reopened, partway through: what happens to it, and what is the person shown?
+- S.renewal-payment.refunded.payright-down: A renewal payment is `refunded` and PayRight cannot be reached: what happens to it, and what is the person shown?
+- S.renewal-payment.refunded.payright-slow: A renewal payment is `refunded` and PayRight answers very slowly: what happens to it, and what is the person shown?
+- S.renewal-payment.refunded.payright-lost: A renewal payment is `refunded` and PayRight acted, and its reply never arrived: what happens to it, and what is the person shown?
+- S.renewal-payment.disputed.renew-and-pay-1: A renewal payment is `disputed` and what renew-and-pay / 1 describes is done: what happens to it, and what is the person shown?
+- S.renewal-payment.disputed.renew-and-pay-2: A renewal payment is `disputed` and what renew-and-pay / 2 describes is done: what happens to it, and what is the person shown?
+- S.renewal-payment.disputed.refund-a-renewal-1: A renewal payment is `disputed` and what refund-a-renewal / 1 describes is done: what happens to it, and what is the person shown?
+- S.renewal-payment.disputed.reopened: A renewal payment is `disputed` and the page is reloaded, or the product closed and reopened, partway through: what happens to it, and what is the person shown?
+- S.renewal-payment.disputed.payright-down: A renewal payment is `disputed` and PayRight cannot be reached: what happens to it, and what is the person shown?
+- S.renewal-payment.disputed.payright-slow: A renewal payment is `disputed` and PayRight answers very slowly: what happens to it, and what is the person shown?
+- S.renewal-payment.disputed.payright-lost: A renewal payment is `disputed` and PayRight acted, and its reply never arrived: what happens to it, and what is the person shown?
+- S.renewal-payment.lost.renew-and-pay-1: A renewal payment is `lost` and what renew-and-pay / 1 describes is done: what happens to it, and what is the person shown?
+- S.renewal-payment.lost.renew-and-pay-2: A renewal payment is `lost` and what renew-and-pay / 2 describes is done: what happens to it, and what is the person shown?
+- S.renewal-payment.lost.refund-a-renewal-1: A renewal payment is `lost` and what refund-a-renewal / 1 describes is done: what happens to it, and what is the person shown?
+- S.renewal-payment.lost.reopened: A renewal payment is `lost` and the page is reloaded, or the product closed and reopened, partway through: what happens to it, and what is the person shown?
+- S.renewal-payment.lost.payright-down: A renewal payment is `lost` and PayRight cannot be reached: what happens to it, and what is the person shown?
+- S.renewal-payment.lost.payright-slow: A renewal payment is `lost` and PayRight answers very slowly: what happens to it, and what is the person shown?
+- S.renewal-payment.lost.payright-lost: A renewal payment is `lost` and PayRight acted, and its reply never arrived: what happens to it, and what is the person shown?
+- S.season-ticket.this-season.renew-and-pay-1: A season ticket is `this-season` and what renew-and-pay / 1 describes is done: what happens to it, and what is the person shown?
+- S.season-ticket.this-season.renew-and-pay-2: A season ticket is `this-season` and what renew-and-pay / 2 describes is done: what happens to it, and what is the person shown?
+- S.season-ticket.this-season.refund-a-renewal-1: A season ticket is `this-season` and what refund-a-renewal / 1 describes is done: what happens to it, and what is the person shown?
+- S.season-ticket.this-season.again: A season ticket is `this-season` and the same action is done again at once: what happens to it, and what is the person shown?
+- S.season-ticket.this-season.reopened: A season ticket is `this-season` and the page is reloaded, or the product closed and reopened, partway through: what happens to it, and what is the person shown?
+- S.season-ticket.this-season.restart: A season ticket is `this-season` and the product stops and starts again: what happens to it, and what is the person shown?
+- S.season-ticket.this-season.second: A season ticket is `this-season` and a second copy of the product, a second device or a second person acts on it at the same moment: what happens to it, and what is the person shown?
+- S.season-ticket.this-season.time: A season ticket is `this-season` and a long time passes with nothing done: what happens to it, and what is the person shown?
+- S.season-ticket.this-season.payright-down: A season ticket is `this-season` and PayRight cannot be reached: what happens to it, and what is the person shown?
+- S.season-ticket.this-season.payright-slow: A season ticket is `this-season` and PayRight answers very slowly: what happens to it, and what is the person shown?
+- S.season-ticket.this-season.payright-lost: A season ticket is `this-season` and PayRight acted, and its reply never arrived: what happens to it, and what is the person shown?
+- S.season-ticket.renewed.renew-and-pay-1: A season ticket is `renewed` and what renew-and-pay / 1 describes is done: what happens to it, and what is the person shown?
+- S.season-ticket.renewed.renew-and-pay-2: A season ticket is `renewed` and what renew-and-pay / 2 describes is done: what happens to it, and what is the person shown?
+- S.season-ticket.renewed.refund-a-renewal-1: A season ticket is `renewed` and what refund-a-renewal / 1 describes is done: what happens to it, and what is the person shown?
+- S.season-ticket.renewed.again: A season ticket is `renewed` and the same action is done again at once: what happens to it, and what is the person shown?
+- S.season-ticket.renewed.reopened: A season ticket is `renewed` and the page is reloaded, or the product closed and reopened, partway through: what happens to it, and what is the person shown?
+- S.season-ticket.renewed.restart: A season ticket is `renewed` and the product stops and starts again: what happens to it, and what is the person shown?
+- S.season-ticket.renewed.second: A season ticket is `renewed` and a second copy of the product, a second device or a second person acts on it at the same moment: what happens to it, and what is the person shown?
+- S.season-ticket.renewed.time: A season ticket is `renewed` and a long time passes with nothing done: what happens to it, and what is the person shown?
+- S.season-ticket.renewed.payright-down: A season ticket is `renewed` and PayRight cannot be reached: what happens to it, and what is the person shown?
+- S.season-ticket.renewed.payright-slow: A season ticket is `renewed` and PayRight answers very slowly: what happens to it, and what is the person shown?
+- S.season-ticket.renewed.payright-lost: A season ticket is `renewed` and PayRight acted, and its reply never arrived: what happens to it, and what is the person shown?
+- S.season-ticket.lapsed.renew-and-pay-1: A season ticket is `lapsed` and what renew-and-pay / 1 describes is done: what happens to it, and what is the person shown?
+- S.season-ticket.lapsed.renew-and-pay-2: A season ticket is `lapsed` and what renew-and-pay / 2 describes is done: what happens to it, and what is the person shown?
+- S.season-ticket.lapsed.refund-a-renewal-1: A season ticket is `lapsed` and what refund-a-renewal / 1 describes is done: what happens to it, and what is the person shown?
+- S.season-ticket.lapsed.again: A season ticket is `lapsed` and the same action is done again at once: what happens to it, and what is the person shown?
+- S.season-ticket.lapsed.reopened: A season ticket is `lapsed` and the page is reloaded, or the product closed and reopened, partway through: what happens to it, and what is the person shown?
+- S.season-ticket.lapsed.restart: A season ticket is `lapsed` and the product stops and starts again: what happens to it, and what is the person shown?
+- S.season-ticket.lapsed.second: A season ticket is `lapsed` and a second copy of the product, a second device or a second person acts on it at the same moment: what happens to it, and what is the person shown?
+- S.season-ticket.lapsed.time: A season ticket is `lapsed` and a long time passes with nothing done: what happens to it, and what is the person shown?
+- S.season-ticket.lapsed.payright-down: A season ticket is `lapsed` and PayRight cannot be reached: what happens to it, and what is the person shown?
+- S.season-ticket.lapsed.payright-slow: A season ticket is `lapsed` and PayRight answers very slowly: what happens to it, and what is the person shown?
+- S.season-ticket.lapsed.payright-lost: A season ticket is `lapsed` and PayRight acted, and its reply never arrived: what happens to it, and what is the person shown?
+Not drawn, 24 already asked of the same thing by a library question above.
+
+## By what the slice is
+
+- F.browser.context: What stops a reply meant as data, or a file someone submitted, from being shown and run as a page when its address is opened directly?
+- F.browser.page-policy: From where may the page load and run code, and what does the browser do with anything else?
+- F.browser.framing: May another site show this product inside a page of its own, and what prevents it?
+- F.browser.type-guessing: How is the browser kept from treating a reply as a different type from the one it was sent as?
+- F.browser.came-from: What does the browser tell other sites about the address a person came from, and is anything sensitive in that address?
+- F.browser.other-sites: Which other sites' pages may call this product and read its replies, and how are all the rest refused?
+- F.browser.messages: Does the page take messages from other windows, and how does it know which to trust?
+- F.browser.others-code: Which code or styles on the page come from another party, and what stops a changed copy from running with everything the page can reach?
+- F.browser.sent-on: Can the product send a person on to an address that someone else supplied?
+- F.browser.kept-by-browser: What does the browser keep of a page that showed sensitive data, and for how long?
+- F.browser.known-by: What does the product keep in the browser to know a person by, and what else can read it or cause it to be sent?
+- F.network.answers-to: At which addresses and under which host names does the product answer, and what does it do with a request that names another?
+- F.network.transport: Is every connection to it encrypted, and what happens to one that is not?
+- F.network.in-between: Which facts about a request does it take from something in between (the sender's address, the host first asked for), and can the sender set them?
+- F.network.kinds-of-request: Which kinds of request does each address accept, and what happens to the others?
+- F.network.left-on: What can be reached that nobody meant to offer: a diagnostic mode, a listing of files, the history of the source, pages of documentation or measurement, test code?
+- F.network.gives-away: What does a reply reveal about what the product is built from, a refusal included?
+- F.calls-out.where: Which outside addresses may the product call, and what stops it calling any other?
+- F.calls-out.supplied: Can a person give the product an address to fetch or call, and what could they reach through it?
+- F.calls-out.follows: Does the product follow a redirect an outside system gives it, and to where?
+- F.calls-out.proves: How does the product know that the system which answered is the one it meant to call?
+- F.calls-out.their-sign-in: Does what a person types to sign in to the other system (a password, a code) ever pass through this product, and is any of it kept or recorded?
+- F.calls-out.first-given: By which route does each credential for the other system first reach the product, and where else does that route leave a copy (a command line, a history, a file)?
+- F.dependency.known-flaw: When a component the product uses is found to have a known flaw, how is that learned, and how soon is the component replaced?
+- F.dependency.inventory: Is there a list of every component used, those they bring with them included, and of where each comes from?
+- F.dependency.look-alike: What makes sure each component is fetched from the place intended, and is the one intended?
+- F.dependency.trusted-most: Which components are trusted with the most (they see credentials, read outside data, run when installed), and what limits them?
+- F.several-people.fields: Within a record a person may see or change, are there fields they may not?
+- F.several-people.groups: Can one group's use ever show or change what belongs to another group?
+- F.unguessable.made: Which values are meant to be impossible to guess (a link, a code, a session, an identifier), and how is each one made?
+
+## What someone who means harm would want
+
+- T.credentials.payment-request: someone after `credentials` comes through `payment-request`: someone holding the secret key takes payments or gives refunds as the playhouse. What stops it, and how would anyone know it was tried?
+- T.credentials.refund-request: someone after `credentials` comes through `refund-request`: someone who can send it gives back money that was never asked for. What stops it, and how would anyone know it was tried?
+- T.card-token.renewal-request: someone after `card-token` comes through `renewal-request`: a token read on its way is used once, within its 15 minutes, to pay for someone else's renewal. What stops it, and how would anyone know it was tried?
+- T.her-details.refund-screen: someone after `her-details` comes through `refund-screen`: someone who is not the office sees whose renewals were paid, and refunds them. What stops it, and how would anyone know it was tried?
+- T.her-details.renewal-screen: someone after `her-details` comes through `renewal-screen`: another subscriber is shown her renewal and its payment by naming her ticket. What stops it, and how would anyone know it was tried?
+- T.her-details.webhook-address: someone after `her-details` comes through `webhook-address`: anyone who knows the address sends a made-up event and a renewal is shown as paid. What stops it, and how would anyone know it was tried?
+- T.her-details.payment-updated-event: someone after `her-details` comes through `payment-updated-event`: a true event sent again later puts a refunded renewal back to paid. What stops it, and how would anyone know it was tried?
+- T.credentials.payment-reference: someone after `credentials` comes through `payment-reference`: a reference that can be guessed lets someone make a payment request pass for a repeat. What stops it, and how would anyone know it was tried?
+
+## Asked of every slice
+
+- W.unavailable: What happens, and to whom, if what this slice adds cannot be used for an hour?
+- W.target: How often may it fail, and how slow is too slow, before someone would say it does not work?
+- W.noticed: Who notices when it breaks, and how?
+- W.sensitive: What does this slice touch that would harm someone if another person saw or changed it?
+- W.who-sees: Who uses it, and may any of them see or change what belongs to another?
+- W.obligations: Does a law, a contract or an outside system's terms bind how this is handled?
+- W.prize: What would someone who means harm want from what this slice adds?
+
+## Carried from research
+
+- C.payright.S1: S1 CONTRADICTS: 000_problem.md says "PayRight tells us straight away whether a card payment has gone through". "The reply does not tell you whether the card was accepted." (https://docs.payright.example/payments)
+- C.payright.S2: S2 CONTRADICTS: 000_problem.md says "We can refund a subscriber at any time". "After 90 days a refund is refused with refund_window_closed (422)." (https://docs.payright.example/refunds)
+- C.payright.S3: S3 NOT COVERED: 000_problem.md says "PayRight charges us 1.4% of each payment". No page read speaks of it.
+- C.payright.O1: O1: What has happened when a request to take a payment gets no reply. Test: in PayRight's test mode, cut the connection after sending and ask for the payment by its reference.
+- C.payright.O2: O2: Whether two events for one payment can arrive out of order. Test: in test mode, settle and refund a payment within a second and record the order the events arrive in.
+- C.states.season-ticket.renewed: A season ticket, `renewed`: not said in the documents (the subscriber renews it and pays | not said in the documents | the office refunds the renewal -> not said in the documents | "then she is shown that her renewal is recorded" (slice-001/004_slice.md, renew-and-pay / 1))
+- C.states.season-ticket.lapsed: A season ticket, `lapsed`: not said in the documents (the season ends and it was not renewed | not said in the documents | not said in the documents | "about one in six lapses without anyone noticing" (000_problem.md))
+- C.states.dead-end.1: for the owner's list: `lost`: no way out. The money is the cardholder's again and the renewal stays recorded.

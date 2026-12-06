@@ -2905,7 +2905,153 @@ asking is listed apart, so it can be overturned.
     - `design/build-evals.md` (merged apart, a draft) is what this
       round taught, turned into rules for the build phase's tests.
 
+82. **How a product is started is the build's, not the plan's (the
+    owner, 2026-12-06).** The stack stage names install, test and
+    check, and no command that starts the product nor an address it
+    answers at. It was first proposed that planning name them. The
+    owner asked whether that needs planning at all, and it does not:
+    it follows from the stack already picked and is nothing a person
+    meets. The builder writes both into the register at step 0, and
+    the script proves them by starting the product and getting an
+    answer. No stage's text changes, so no case runs again and no
+    kept run is voided. Said in `design/build-phase.md` section 3 and
+    `design/build-evals-merged.md` sections 5, 11 and 12. This is the
+    first of the four lacks of the playhouse's plan; three stand.
+
+83. **The playhouse knows a subscriber by a personal link (the owner,
+    2026-12-06: "Personal link is fine, put off").** The made-up
+    slice is its product's first, and one of its answers says signing
+    in "was settled before this slice", where nothing is before it.
+    The fixture's copy of the plan now says: the renewal email
+    carries a link with a code in it, and opening it is how the
+    subscriber is known. No sign-in slice is built first: it would
+    need a second reference build and teach nothing more of the
+    builder. **Put off, with its price to be said when it comes
+    back:** whether a planning stage should refuse "settled before"
+    in a first slice, where there is no before.
+    **Met when the copy was taken, and settled the same way without
+    asking:** the office had the same hole (the criterion of who may
+    refund needs the named person told from the others), so each
+    person of the office has a link of their own too. The copy is
+    `fixtures/playhouse/plan/`, taken by `take_plan.py` there: three
+    answers (A936 to A938) in place of stock ones, a home for each in
+    the design, every later drawing drawn again by its own command.
+
+84. **Starting data: its shape is the plan's, the command that loads
+    it the build's (the owner, 2026-12-06: "Yes to all suggestions
+    here").** The playhouse's slice renews a season ticket and no
+    page of it makes one; the office keeps them in a sheet. The
+    fixture's copy of the plan names the sheet's columns and says the
+    sheet, saved as a plain file, is what the product starts from.
+    The builder writes the command that loads it into the register,
+    and the script proves it, on made-up data only
+    (`design/build-phase.md`, section 3). No page for the office is
+    added: a second slice's screens, and nothing more learned of the
+    builder. **Put off:** whether a plan must say where a product's
+    first data comes from.
+
+85. **The provider's fake serves the card form as a plain page
+    (2026-12-06).** In the playhouse's plan the card is typed into
+    the provider's form, which hands back a token. The owner: "If we
+    don't lose any real testing opportunity from the simpler approach
+    then let's go with that", the simpler being a test that asks the
+    fake for a token and opens no form. It does lose some: the
+    product's page holds the provider's form and no field for a
+    token, so a test with a token in hand has no page to give it
+    through. Either a route is pinned that the plan does not fix, or
+    no held-out test reaches the criteria of paying, which are the
+    heart of the slice. So the form stands, by the owner's own
+    condition; they can overturn it. The four lacks are now settled.
+
+86. **Time stays outside the held-out tests for now, and the bar
+    stays at two thirds (the owner, 2026-12-06: "Do as suggested").**
+    Two of the playhouse slice's six criteria turn on time passing,
+    and the plan names no way to set the product's clock. They are
+    held by the builder's own tests and by no test from outside.
+    Four of six reached is the bar exactly, with no slack: if the
+    free first step counts fewer, the question comes back, the other
+    way being that planning names how the clock is set, at the price
+    of changing an adopted stage's text.
+
+87. **Who writes the held-out tests (the owner, 2026-12-06: "Yes").**
+    A separate session, handed the slice's criteria and what a person
+    meets and nothing else, and never the reference build. Never the
+    session that makes the reference build, then or later. Changed
+    only with the fixture, the cost said, and never to make a failing
+    run pass. Held to the free proofs: passing on the reference
+    build, failing on each wrong build. **Its limit, said to the
+    owner:** both sessions are one model, so a misreading the model
+    always makes could sit in both; the wrong builds, each made by
+    hand around a named fault, are the guard. The owner reading the
+    tests themself was not asked for.
+
+88. **The playhouse's plan is mended by hand, by two apart (the owner,
+    2026-12-06: "Have 2 subagents write the consequential parts
+    independently, and you take the best of both. Same for
+    mending").** The first count of the free first step was 2 of 6
+    criteria fully reached, under the bar of two thirds: 18 things the
+    plan does not say and 12 contradictions
+    (`fixtures/playhouse/held-out/FIRST-READING.md`). It says little
+    of real planning: the made-up plan was a prop for planning's
+    cases, 220 of its 229 answers a stock line. The other way, a plan
+    made by running planning on the playhouse's idea, was not priced
+    and would make the reference build many times larger. Two menders
+    worked apart from the first reading and agreed on every large
+    choice: the card typed on the provider's own form; a refusal at
+    once and one that comes later both true; the provider's event
+    unsigned, the product asking before it changes anything; nothing
+    sent again after 24 hours. Taken from the second: the base, no
+    reply steered by the stand-in and by no documented card (which
+    keeps the plan's open fact open), a link not known answered as
+    not found with no screen of its own, the answer on a payment with
+    no renewal written again. Taken from the first: the season
+    written as its last day, test card numbers that copy no real
+    provider's. Planning's own commands refused four things of the
+    mend as first written (an answer naming the provider and resting
+    on no fact; a thing not shown that the slice does not have; a
+    quote readiness held in other words; a quote of more than 25
+    words), each put right. **What this leaves unmeasured, said to
+    the owner:** the fixture's plan is partly hand-written, so it
+    measures whether a builder keeps its rules, not how one copes
+    with a real plan; that waits for the one real build or a second
+    product. From here every consequential text of the fixture is
+    written by two apart and joined.
+
+89. **The free first step's count, 2026-12-06: the playhouse stands
+    on its bar.** Two writers, apart, wrote the held-out tests from
+    the mended plan alone (52 and 74 tests; none run, nothing exists
+    to run them on). Fully reached: 5 of 6 by one, 4 of 6 by the
+    other, against a bar of 4. Both left A932 partly reached, the
+    stand-in being unable to make the failures most likely to write
+    the key; one also counted A931 partly, for the 24 hours that
+    cannot pass. What both found missing was put into the plan and
+    `fixtures/playhouse/outside.md` without asking, each a sentence:
+    who starts and stops the product; the form of the stand-in's
+    record; a failure of the provider's own steered at the stand-in;
+    a day below 10; what a refused load names; what a renewal keeps
+    when the sheet is loaded again; what becomes of a renewal whose
+    token the provider does not know; the answer to an event for a
+    payment the provider does not know. **The join is put off to the
+    free proofs:** both suites are kept whole, the helper is built to
+    what both ask of it, and the two are reconciled when they can be
+    run on the reference build and the wrong builds. Joining 126
+    tests nobody has run would be judging by reading alone. Still
+    said by both and left: a refused first attempt makes a row in a
+    list whose empty state says "as soon as a subscriber pays".
+
 ## Put off to the stage that needs them
+
+- **"Settled before" in a first slice** (the owner, 2026-12-06,
+  decision 83): the made-up playhouse plan says of its first slice
+  that signing in "was settled before this slice", and nothing is
+  before it. Whether a planning stage should refuse this, and which,
+  comes back with the price of changing an adopted stage's text. It
+  blocks nothing of the build's fixture.
+
+- **Where a product's first data comes from** (the owner,
+  2026-12-06, decision 84): the playhouse's plan renews a ticket
+  that no page makes. Whether a planning stage should ask how what a
+  slice starts from gets in comes back with its price.
 
 - **A pick of the stack that an earlier document settles
   differently** (the owner, 2026-11-29: "Can we address it with

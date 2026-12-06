@@ -1,0 +1,12 @@
+URL: https://docs.payright.example/errors
+# Errors
+An error is a reply with the status shown here and the body {"error": the error's name}. A request answered with an error has taken no payment and made no refund.
+card_declined (402): the card's bank refused the payment.
+insufficient_funds (402): the bank says the account cannot cover it.
+invalid_card_token (422): the token is unknown, already used or older than 15 minutes.
+duplicate_reference (409): the reference was used before with a different amount.
+rate_limited (429): wait for the number of seconds in the Retry-After header.
+unauthorized (401): the secret key is missing or wrong.
+not_found (404): there is no payment with that id.
+payment_not_settled (422): a refund was asked of a payment that is not settled.
+payment_not_pending (422): test mode only; see Test mode.

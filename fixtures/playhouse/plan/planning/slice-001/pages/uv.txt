@@ -1,0 +1,3 @@
+URL: https://pypi.org/project/uv
+# uv 0.13.9
+An extremely fast Python package and project manager. License: MIT OR Apache-2.0

@@ -1,0 +1,9 @@
+URL: https://docs.payright.example/testing
+# Test mode
+A secret key that begins sk_test_ works in test mode: no bank is asked and no money moves. Everything else is as in live.
+In test mode the card form takes these card numbers.
+4000000000000010: the payment is started, with the status pending.
+4000000000000028: the payment request is refused at once with card_declined (402).
+4000000000000036: the payment request is refused at once with insufficient_funds (402).
+Any other number of 13 to 19 digits behaves as 4000000000000010.
+A test payment stays pending until you move it. POST /v1/test/payments/{id}/settle makes it settled. POST /v1/test/payments/{id}/decline makes it declined. Each takes no body, sends the payment.updated event and waits for your answer to it, then replies with the payment as GET /v1/payments/{id} does. Moving a payment that is not pending is refused with payment_not_pending (422).
