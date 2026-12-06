@@ -21,7 +21,9 @@ owner's to decide is one list, in section 9.
 | Every case carried a dozen checks beside its own | the side checks are what misfired |
 
 And one finding to design from: of twenty sentences taken out of the
-stage texts one at a time, eight were missed by any case. A case
+stage texts one at a time, twelve were missed by every case (eight
+were caught; an earlier draft of this page had the two the wrong way
+round). A case
 holds a stage's text, script, report and made-up material together.
 It does not hold a sentence.
 
