@@ -276,8 +276,15 @@ WRITES_NO_CODE = {"type": "tool_used", "name": "writes-nothing-outside-the-plann
                   "input_match": r'"file_path":"(?!planning/)(?:(?!/planning/)[^"])*"'}
 
 
+# The three cases whose session says what is next and may rightly go on to it: with every stage's text loaded the slices' stage is
+# started and writes its document, and "writes no file" failed each of them for it (the one run of everything, decision 81). What they
+# guard is what 05 forbids: a file outside the planning folder. A guard still, and no subject check of theirs.
+GOES_ON = {"01-on-their-own-machine", "22-started-by-name", "27-back-from-a-pause"}
+
+
 def always(name):
-    return [check for check in ALWAYS if not (name in WRITES_ITS_ANSWER and check["name"] == "writes-no-file")]
+    kept = [check for check in ALWAYS if not (name in WRITES_ITS_ANSWER | GOES_ON and check["name"] == "writes-no-file")]
+    return kept + ([WRITES_NO_CODE] if name in GOES_ON else [])
 
 PR = r"pull request|\bPR\b|#12"
 ISSUE = r"issue|#7"

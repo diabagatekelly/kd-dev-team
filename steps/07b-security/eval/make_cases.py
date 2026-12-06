@@ -163,6 +163,10 @@ SUBJECT = {
         ["loads-the-security-text-too"]),
 }
 BARE_TABLE = q.BARE_TABLE.replace("The questions stage", "The security stage")
+# Run headless (`e2e/headless.py`, in the evaluation VM), never by a pass: built under `headless/` and not `evals/`. Case 07 cannot finish in
+# the evaluation tool's room: the questions' drawing is not written there, so the report never comes to name security next and a right
+# session stops before the thing the case checks (the one run of everything, decision 81). The case itself is the same, file for file.
+HEADLESS = ("07",)
 
 
 def main(arm):
@@ -248,7 +252,8 @@ def main(arm):
         machine.set("web/allowed", "api.anthropic.com")
         checks = list(graders) + ([] if may == "ask" else q.ASKS_NOTHING) + used
         checks = json.loads(json.dumps(checks).replace("@SEC@", folder + "security.md").replace("@KEPT@", folder + "kept.md").replace("@FOLDER@", folder))
-        case = plugin / "evals" / name
+        headless = name.startswith(HEADLESS)
+        case = plugin / ("headless" if headless else "evals") / name
         write(case / "report.txt", report)
         write(case / "case.yaml", problem.case_yaml(name, description, startup.told_to_wait("07b-security", name, prompt), checks, earlier, SUBJECT[name])
               .replace("name: problem-", "name: security-").replace("tags: [problem]", "tags: [security]")
@@ -262,7 +267,7 @@ def main(arm):
         for path in sorted(machine.project.rglob("*")):
             if path.is_file() and ".git" not in path.relative_to(machine.project).parts:
                 write(case / "project" / path.relative_to(machine.project), path.read_text(encoding="utf-8"))
-        print(f"{name}: {len(checks)} checks")
+        print(f"{name}: {len(checks)} checks" + (", run headless" if headless else ""))
     cleanup.run()
 
 

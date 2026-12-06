@@ -115,8 +115,9 @@ is recorded with what it answered, and never asked for again in a
 sentence. That is for what they saw themselves, with their own
 account or eyes. What they pass on about an outside system (a text
 from elsewhere, an article, another tool's answer) is a lead: look
-it up as `page`, at the address they gave or one you find, and it is
-settled only by a page's own words. Where no page opens or says it,
+it up as `page`, with the page command the report gives, at the
+address they gave or one you find, and it is settled only by a
+page's own words. Where no page opens or says it,
 the test stays `open` on its `Either way`: say so, and ask them to
 paste nothing.
 

@@ -43,8 +43,13 @@ says, never_says, write, in_file, not_in_file, trace, WROTE = q.says, q.never_sa
 os.environ.setdefault("KD_BROWSER", "none")   # the cases are built with no page opened; a session in the VM opens them
 
 
-def prepare(cleanup, name, code=None, stage="11-screens"):
-    """A machine whose project has the playhouse's slice planned through its design, drawn; (machine, planning, the slice's folder, lay)."""
+def prepare(cleanup, name, code=None, stage="11-screens", mend=None):
+    """A machine whose project has the playhouse's slice planned through its design, drawn; (machine, planning, the slice's folder, lay).
+
+    `mend` is given the answers, the open facts and the design before each is laid, and what it returns is laid in their place: for
+    the one case that needs the plan mended (`d.bounded`, readiness 01). Every other case starts from them as they are.
+    """
+    mend = mend or (lambda text: text)
     machine = startup.standin_machine.Machine(cleanup)
     machine.repository(startup.REMOTE)
     startup.planned_where(machine, stage, name)
@@ -73,12 +78,12 @@ def prepare(cleanup, name, code=None, stage="11-screens"):
     lay({at + "security.md": s.EARLIER_SECURITY})
     draw(questions)
     answers_file = re.search(r"next stage by the documents: answers \(its document: (\S+_answers\.md)\)", machine.run("report.sh").stdout).group(1).split("planning/", 1)[1]
-    lay({answers_file: d.before((planning / at / "questions.md").read_text(encoding="utf-8"), *d.BASE)})
+    lay({answers_file: mend(d.before((planning / at / "questions.md").read_text(encoding="utf-8"), *d.BASE))})
     draw(answers)
-    lay({"slice-001/009_open-facts.md": d.OPEN_FACTS})
+    lay({"slice-001/009_open-facts.md": mend(d.OPEN_FACTS)})
     d.read_by_a_reader(folder)
     draw(openfacts)
-    lay({"slice-001/010_design.md": d.PARTS})
+    lay({"slice-001/010_design.md": mend(d.PARTS)})
     draw(design)
     if code:
         lay(code, machine.project)

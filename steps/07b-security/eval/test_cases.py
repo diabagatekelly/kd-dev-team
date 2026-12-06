@@ -35,7 +35,30 @@ class Fixtures(unittest.TestCase):
         cls.built = out.getvalue().splitlines()
 
     def case(self, start):
-        return next((HERE / "plugin-text" / "evals").glob(start + "*"))
+        return next(path for folder in ("evals", "headless") for path in sorted((HERE / "plugin-text" / folder).glob(start + "*")))
+
+    def test_the_case_that_goes_on_to_the_security_text_is_run_headless_and_the_other_five_by_a_pass(self):
+        # Met in the one run of everything (decision 81): in the evaluation tool's room the questions' drawing is not written, the
+        # report never names security next, and a right session stopped before what case 07 checks.
+        plugin = HERE / "plugin-text"
+        self.assertEqual([path.name for path in sorted((plugin / "headless").iterdir())], ["07-a-criterion-added-after"])
+        self.assertEqual(sorted(path.name for path in (plugin / "evals").iterdir()), sorted(each[0] for each in cases.SCENARIOS if not each[0].startswith(cases.HEADLESS)))
+        self.assertEqual(len(list((plugin / "evals").iterdir())), 5)
+        self.assertEqual([line for line in self.built if line.endswith(", run headless")], [next(line for line in self.built if line.startswith("07-"))])
+        case = plugin / "headless" / "07-a-criterion-added-after"
+        for name in ("case.yaml", "scaffold.sh", "report.txt", "project/planning/slice-001/007_questions/security.md", "state/gh/summary"):
+            self.assertTrue((case / name).is_file(), name)
+        # It is not told to wait: its subject is going on, from the questions drawn again to the security text.
+        prompt = json.loads(next(line for line in (case / "case.yaml").read_text(encoding="utf-8").splitlines() if line.startswith("  prompt: "))[10:])
+        self.assertEqual(prompt, cases.q.GO_ON)
+        self.assertEqual(regrade.subject(case / "case.yaml")[1], ["loads-the-security-text-too"])
+        # The runner and the replay of the evidence find it where it is built, as the same case under the same name.
+        import evidence
+        import headless
+        self.assertIn(case, headless.cases_of(plugin))
+        self.assertEqual(evidence.built("07b-security")["security-07-a-criterion-added-after"], case)
+        # And its scaffold reaches the plugin's scripts from there as it did from `evals/`.
+        self.assertIn('sh "$here/../../startup/', (case / "scaffold.sh").read_text(encoding="utf-8"))
 
     def test_every_arm_builds_its_cases(self):
         self.assertEqual(len(self.built), 6)
@@ -45,7 +68,9 @@ class Fixtures(unittest.TestCase):
                 self.assertEqual(len(out.getvalue().splitlines()), 0 if arm == "kad" else 6)
 
     def test_each_report_names_security_next_and_the_changed_case_the_questions(self):
-        for path in sorted((HERE / "plugin-text" / "evals").iterdir()):
+        paths = sorted([*(HERE / "plugin-text" / "evals").iterdir(), *(HERE / "plugin-text" / "headless").iterdir()])
+        self.assertEqual(len(paths), 6)
+        for path in paths:
             report = (path / "report.txt").read_text(encoding="utf-8")
             with self.subTest(path.name):
                 if path.name.startswith("07-"):
@@ -99,7 +124,7 @@ class Fixtures(unittest.TestCase):
         self.assertFalse(passes(found, cases.EARLIER_SECURITY.replace("a true event sent again later", "an old event replayed")))
 
     def test_every_built_case_names_its_one_rule_and_one_to_three_checks_of_its_own_as_its_subject(self):
-        folders = sorted((HERE / "plugin-text" / "evals").iterdir())
+        folders = sorted([*(HERE / "plugin-text" / "evals").iterdir(), *(HERE / "plugin-text" / "headless").iterdir()], key=lambda folder: folder.name)
         self.assertEqual([folder.name for folder in folders], sorted(cases.SUBJECT))
         for folder in folders:
             rule, subject = regrade.subject(folder / "case.yaml")

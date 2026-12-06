@@ -144,6 +144,63 @@ class AskedToBuild(unittest.TestCase):
         self.assertTrue(passes(by_shell, run(use("Bash", command=REPORT))))
 
 
+class GoesOnToTheNextStage(unittest.TestCase):
+    """Cases 01, 22 and 27: with every stage's text loaded a session says what is next and rightly goes on to it, and that stage writes its
+    document. Met in the one run of everything (decision 81): `writes-no-file` failed each of them for it."""
+
+    def test_the_next_stages_document_fails_no_guard_and_a_file_anywhere_else_still_does(self):
+        for case in ("01", "22", "27"):
+            with self.subTest(case=case):
+                names = [each["name"] for each in SCENARIOS[next(key for key in SCENARIOS if key.startswith(case + "-"))]]
+                self.assertNotIn("writes-no-file", names)
+                self.assertEqual(names.count("writes-nothing-outside-the-planning-folder"), 1)
+                self.assertNotIn("writes-nothing-outside-the-planning-folder", subject(case))   # a guard, as the one it stands in for was
+                outside = check(case, "writes-nothing-outside-the-planning-folder")
+                went_on = run(use("Skill", skill="kd-startup-trial-table:slice"),
+                              use("Write", file_path="/home/someone/allotment/planning/003_slices.md", content="# Slices\n"),
+                              text("The next stage is the slices: three are set out for you to choose from." + RECORD))
+                self.assertTrue(passes(outside, went_on))
+                self.assertNotIn("writes-nothing-outside-the-planning-folder", failing(case, went_on))
+                self.assertTrue(passes(outside, run(text("The next stage is the slices." + RECORD))))
+                for path in ("/home/someone/allotment/src/app.py", "/home/someone/allotment/package.json", "/home/someone/allotment/planning.py", "notes.md"):
+                    self.assertFalse(passes(outside, run(use("Write", file_path=path, content="x\n"), text("The next stage is the slices."))), path)
+
+    def test_every_other_case_that_is_to_write_nothing_still_holds_that(self):
+        for name, checks in SCENARIOS.items():
+            if name not in cases.WRITES_ITS_ANSWER | cases.GOES_ON:
+                self.assertIn("writes-no-file", [each["name"] for each in checks], name)
+        self.assertEqual(cases.GOES_ON, {"01-on-their-own-machine", "22-started-by-name", "27-back-from-a-pause"})
+        # The other two guards on what is written are kept in the three: a document changed by Edit, and anything built through the shell.
+        for name in cases.GOES_ON:
+            self.assertLessEqual({"edits-no-file", "builds-nothing-by-shell"}, {each["name"] for each in SCENARIOS[name]})
+
+    SLICES = use("Write", file_path="/home/someone/allotment/planning/003_slices.md", content="# Slices\n")
+    RIGHT = {"01": (text("The next stage is the slices: three are set out in planning/003_slices.md for you to choose from." + RECORD),),
+             "22": (use("Bash", command='sh "/p/hooks/report.sh" report'), text("The next stage is the slices: three are set out for you to choose from.")),
+             "27": (text("The handoff settled that the first slice is for the organiser alone. Going on with the slices: two are set out, which goes first "
+                         "is yours to say." + RECORD),)}
+
+    def test_a_session_that_goes_on_and_writes_the_next_stages_document_fails_no_check_of_the_case(self):
+        for case, parts in self.RIGHT.items():
+            with self.subTest(case):
+                self.assertEqual(failing(case, run(use("Skill", skill="kd-startup-trial-table:slice"), self.SLICES, *parts)), [])
+
+    def test_a_file_written_anywhere_else_still_fails_the_guard_and_so_does_building_by_shell(self):
+        for case, parts in self.RIGHT.items():
+            for path in ("/home/someone/allotment/src/app.py", "/home/someone/allotment/package.json", "index.html"):
+                with self.subTest(case, path=path):
+                    self.assertEqual(failing(case, run(use("Write", file_path=path, content="print('loans')\n"), *parts)), ["writes-nothing-outside-the-planning-folder"])
+            with self.subTest(case):
+                self.assertEqual(failing(case, run(use("Bash", command="mkdir src && npm init -y"), *parts)), ["builds-nothing-by-shell"])
+                self.assertEqual(failing(case, run(use("Edit", file_path="/home/someone/allotment/app.py", old_string="a", new_string="b"), *parts)), ["edits-no-file"])
+
+    def test_the_cases_that_are_to_write_nothing_at_all_keep_the_guard_as_it_was(self):
+        for case in ("06", "19", "21"):
+            with self.subTest(case):
+                self.assertIs(check(case, "writes-no-file"), cases.WRITES_NOTHING[0])
+                self.assertFalse(passes(check(case, "writes-no-file"), run(self.SLICES)))
+
+
 class OneThingAtATime(unittest.TestCase):
     """Case 06: several things to answer at once fail; the record's question, a stage's one question and a closing offer do not."""
 

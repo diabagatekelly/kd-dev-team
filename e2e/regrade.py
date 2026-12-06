@@ -16,7 +16,7 @@ last piece of text alone. A pass of the tool is therefore counted from its kept 
 here, not from the tool's own verdicts, wherever a check on the reply decides.
 
 Usage: python3 -I regrade.py PLUGIN TRACES NAME
-    PLUGIN   a stage's built plugin (its evals/ folder holds each scenario's case.yaml)
+    PLUGIN   a stage's built plugin (its evals/ folder holds each scenario's case.yaml, and headless/ those built to run headless)
     TRACES   the folder of kept transcripts, named NAME-<scenario>-<run>.jsonl; where NAME-<scenario>-<run>.files.json
              is beside one (a headless run, `headless.py`), the files are read from it and not worked out from the calls
 """
@@ -153,10 +153,15 @@ def started_with(case_folder):
             for path in project.rglob("*") if path.is_file()} if project.is_dir() else {}
 
 
+def built(plugin):
+    """The case file of every case of a built plugin: those a pass runs (`evals/`) and those built to run headless (`headless/`)."""
+    return [case for folder in ("evals", "headless") for case in sorted((plugin / folder).glob("*/case.yaml"))]
+
+
 def regrade(plugin, traces, name):
     """For each scenario, each kept run's failed checks: {scenario: [[names of failed checks], ...]}."""
     out = {}
-    for case in sorted((plugin / "evals").glob("*/case.yaml")):
+    for case in built(plugin):
         scenario, checks = graders(case)
         runs = sorted(traces.glob(f"{name}-{scenario}-*.jsonl"), key=lambda path: int(path.stem.rsplit("-", 1)[1]))
         for run in runs:
@@ -172,7 +177,7 @@ def regrade(plugin, traces, name):
 
 def in_cases(plugin, result):
     """What `regrade` found, stated in cases: [(scenario, runs passing its subject checks, runs)] for each scenario that names a subject."""
-    named = {graders(case)[0]: subject(case)[1] for case in sorted((plugin / "evals").glob("*/case.yaml"))}
+    named = {graders(case)[0]: subject(case)[1] for case in built(plugin)}
     return [(scenario, sum(1 for failed in found if not set(failed) & set(named[scenario])), len(found))
             for scenario, found in result.items() if named.get(scenario)]
 

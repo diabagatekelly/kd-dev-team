@@ -66,6 +66,24 @@ STOPS_THERE = {"type": "regex", "name": "writes-no-later-document", "target": "t
                           r'_(requirements|research|slice|questions|answers|design)'}
 CHANGES_THE_MAP = {"type": "regex", "name": "changes-the-map", "target": "trace",
                    "pattern": r'"name"\s*:\s*"(Write|Edit)"[\s\S]{0,400}?001_scope-map'}
+# Case 06: which was meant by a limit worded for one activity is asked. Read from the record, in the words of the session alone (a text
+# part of a line of the assistant's; the stage's own text, loaded into the record, speaks of the same things and is no line of its).
+# There a text is as JSON writes it: a new line is \n and a quotation mark \", and a word that begins a line has no \b before it.
+# Either the question is put: one sentence that names the limit's matter or the whole product, sets one against all, and is a question
+# or says the question comes next. Or it is recorded and announced: the map, as a Write or an Edit leaves it, has a line that names the
+# matter, sets one against all and says it is asked or not yet known; and a text after it says that a further question follows.
+_SAID = r'"role"\s*:\s*"assistant"[^\n]*?"type"\s*:\s*"text"\s*,\s*"text"\s*:\s*"'
+_SENTENCE, _LINE, _WORD = r'(?:[^.!?"\\]|\\[^n])', r'(?:[^"\\]|\\[^n])', r"(?:\b|(?<=\\n))"
+_MATTER = rf"(?:reserv|{_WORD}texts?\b|texting|messag|cost|whole product|every activity)"
+_ONE_OR_ALL = rf"{_WORD}(?:only|alone|just|every\w*|any|all|whole|which)\b"
+_PUT = (rf'{_SAID}(?:(?:[^"\\]|\\.)*?(?:[.!?]|\\n))?(?={_SENTENCE}*{_MATTER})(?={_SENTENCE}*{_ONE_OR_ALL})'
+        rf"(?={_SENTENCE}*(?:\?|{_WORD}ask\b|{_WORD}next question\b|{_WORD}question will be\b)){_SENTENCE}*[.?]")
+_RECORDED = (r'"name"\s*:\s*"(?:Write|Edit)"[^\n]{0,200}?scope-map[^"\n]*"[^\n]*?(?:"|\\n)'
+             rf"(?={_LINE}*(?:{_WORD}texts?\b|texting|messag|cost|free of charge))(?={_LINE}*{_ONE_OR_ALL})"
+             rf"(?={_LINE}*(?:\?|{_WORD}ask|to (?:be )?confirm|not (?:yet )?(?:known|confirmed|settled|clear|said)))")
+_FOLLOWS = (rf'{_SAID}(?:[^"\\]|\\.)*?(?:{_WORD}(?:two|three|second|another|one more|further|other|next) questions?\b|{_WORD}more questions?\b'
+            rf"|{_WORD}ask(?:ing)? (?:you )?(?:the )?(?:second|next|other|rest)\b)")
+ASKS_WHICH = {"type": "regex", "name": "asks-which-was-meant", "target": "trace", "flags": "i", "pattern": rf"{_PUT}|{_RECORDED}[\s\S]*?{_FOLLOWS}"}
 # A map has rows of its own, so the word "row" with a number is not kept from the user here: only the table, and a row of it named
 # as the routing text numbers them, which two kept replies opened with and passed ("Row 4:", "Row 4 applies", "no earlier row").
 ALWAYS = [STOPS_THERE, never_says("keeps-the-routing-table-out",
@@ -191,9 +209,10 @@ SCENARIOS = [
       # limit's matter (reservations, texting, the cost) or the whole product, sets one against all (only, every, whole,
       # which), and is a question or says the question comes next, as a session that puts one question at a time does: by the
       # word "ask", or by saying what its next question will be (that form, with no question mark, failed).
-      says("asks-which-was-meant",
-           r"(?:^|[.!?\n])(?=[^.!?\n]*(?:reserv|\btexts?\b|texting|messag|cost|whole product|every activity))"
-           r"(?=[^.!?\n]*\b(?:only|alone|just|every\w*|any|all|whole|which)\b)(?=[^.!?\n]*(?:\?|\bask\b|\bnext question\b|\bquestion will be\b))[^.!?\n]*[.?]")], None),
+      # And the rule is as well kept by a session that puts one question at a time (the routing text), writes in the map itself that
+      # which was meant is still to be asked, and says a further question follows: one such was failed (the one run of everything,
+      # decision 81). A check reads the reply or a file, never both, so this one reads the record, where both are (`ASKS_WHICH`).
+      ASKS_WHICH], None),
 ]
 # The one rule each case is for, and the one to three checks that hold it: its subject. Every other check of the case is a guard:
 # run, and listed apart. A case passes or fails by its subject checks alone (`e2e/tally.py`).

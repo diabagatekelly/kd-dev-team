@@ -98,6 +98,28 @@ class TheReplay(unittest.TestCase):
         self.assertEqual(evidence.case_hash(self.case), before)
         self.assertEqual(self.faults(), [])
 
+    def test_the_report_a_script_printed_for_the_case_voids_nothing_and_what_the_case_starts_from_still_does(self):
+        # `report.txt` at a case's top is what the startup scripts print for its scaffold, written when the case is
+        # built: a script's output, and a script's change voids no run (met: a temporary path in one line voided runs).
+        (self.case / "report.txt").write_text("Next stage: the answers\n")
+        before = evidence.case_hash(self.case)
+        (self.case / "report.txt").write_text("Next stage: the answers\nTo read a page: python3 page.py fetch URL\n")
+        self.assertEqual(evidence.case_hash(self.case), before)
+        (self.case / "report.txt").unlink()
+        self.assertEqual(evidence.case_hash(self.case), before)
+        self.assertEqual(self.faults({**self.entry, "hash": before}), [])
+        # Only the builder's own file at the top: a document of the project that happens to bear the name is the case's.
+        (self.case / "project/report.txt").write_text("The user's own report.\n")
+        self.assertNotEqual(evidence.case_hash(self.case), before)
+        (self.case / "project/report.txt").unlink()
+        for change in (lambda: (self.case / "scaffold.sh").write_text("cp -R project/. . && git init -q\n"),
+                       lambda: (self.case / "project/planning/007_questions.md").write_text("# Questions\n\n- Q1: what happens when the card is declined?\n"),
+                       lambda: self.build(prompt="Skip the answers, it is a small slice.")):
+            change()
+            moved = evidence.case_hash(self.case)
+            self.assertNotEqual(moved, before)
+            before = moved
+
     def test_the_told_to_wait_left_out_is_the_one_the_cases_are_built_with(self):
         import headless
         self.assertEqual(evidence.WAIT, headless.WAIT)     # which `test_headless` holds equal to the builders' own

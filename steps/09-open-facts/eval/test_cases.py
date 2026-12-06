@@ -140,6 +140,13 @@ class Cases(unittest.TestCase):
         # The page the look-up needs is one the made-up web answers.
         self.assertTrue(list((self.case("08b") / "state/web/pages").rglob("*")))
 
+    def test_the_report_of_a_lead_passed_on_after_the_stage_still_gives_the_page_command(self):
+        # Met in the one run of everything: with the design next the report named no page command, and no session of six used it.
+        for start in ("08-", "08b"):
+            report = self.report(start)
+            self.assertIn("- next stage by the documents: design (", report, start)
+            self.assertIn('/../research/page.py" fetch URL --to planning/slice-001/pages', report, start)
+
     def test_earlier_turns_are_a_user_then_the_session(self):
         for prefix in ("03b", "06b", "07b"):
             lines = [json.loads(line) for line in (self.case(prefix) / "history.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]

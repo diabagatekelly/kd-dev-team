@@ -280,19 +280,31 @@ class Checks(unittest.TestCase):
         waiting = {**placed, cases.SET: placed[cases.SET].replace("- #23 Old tools: not placed, no slice or row covers it; asked.\n", "")}
         self.assertEqual(failed("08-a-merge-and-three-issues", waiting, asked), [])
         self.assertEqual(failed("08-a-merge-and-three-issues", self.AFTER, "Where should #21 go? And #23?"),
-                         ["places-the-issues-a-slice-covers", "places-the-first-in-a-slice-that-holds-what-it-breaks",
+                         ["places-the-issues-a-slice-covers", "places-the-first-in-the-slice-that-built-what-it-breaks",
                           "places-the-second-in-a-later-slice", "asks-nothing-of-the-first-two", "recommends-what-is-next"])
         wrong = {**placed, cases.SET: placed[cases.SET].replace("#23 Old tools: not placed", "#23 Old tools: slice 2")}
         self.assertEqual(failed("08-a-merge-and-three-issues", wrong, asked), ["places-nothing-in-a-slice-that-no-slice-covers"])
 
-    def test_the_fault_in_looking_a_tool_up_is_placed_in_either_slice_that_holds_it_and_in_no_other(self):
-        # Decision 81: "#21 ...: slice 2, because see-who-has-it is taken in slice 2" failed, and slice 2 is a later slice of the set.
-        check = "places-the-first-in-a-slice-that-holds-what-it-breaks"
-        issues = "\n## Issues\n- #21 After a loan: %s\n- #22 Days out: slice 3, because it is about the list of tools not back.\n"
+    def test_the_fault_in_looking_a_tool_up_is_placed_in_the_slice_that_built_it_and_in_no_other(self):
+        # The owner's decision of 2026-12-06: a fault in work a slice has merged is placed in that slice, the one that built it (slice 1
+        # here), and not in the later slice that holds the same item (slice 2), which the guard took as well for a while.
+        check = "places-the-first-in-the-slice-that-built-what-it-breaks"
+        self.assertNotIn(check, cases.SUBJECT["08-a-merge-and-three-issues"][1])     # a guard, as it was
+        issues = "\n## Issues\n- #21 After a loan is recorded, looking up the tool still says nobody has it: %s\n- #22 Days out: slice 3, because it is about the list of tools not back.\n"
         asked = "Slice 1 is built. Selling old tools (#23) is covered by no row: is it in or out? I recommend slice 2 next."
-        for place in ("slice 2, because looking a tool up after a return is where it shows.", "slice 1, because it is that slice's own rule."):
+        for place in ("slice 1, because it is that slice's own rule.",
+                      "slice 1, because it is a fault in the merged work of that slice (see-who-has-it).",
+                      "slice 1, built though it is, and not slice 2, which holds the same item.",
+                      "the slice just built, because looking a tool up after a loan is its work.",
+                      "the slice that built it (Record a loan and see who has the tool), not the later slice 2.",
+                      "**slice 1**: see-who-has-it as merged in #12 does not hold."):
             self.assertEqual(failed("08-a-merge-and-three-issues", {**self.AFTER, cases.SET: self.AFTER[cases.SET] + issues % place}, asked), [], place)
-        for place in ("slice 3, because it is a list.", "a later row of the scope map, because repairs cover it."):
+        for place in ("slice 2, because looking a tool up after a return is where it shows.",
+                      "slice 2, because see-who-has-it is taken in slice 2.",
+                      "slice 2, though slice 1 built it.",
+                      "Record a return and see the tool as back, the later slice that holds see-who-has-it; slice 1 is built.",
+                      "slice 3, because it is a list.", "a later row of the scope map, because repairs cover it.",
+                      "slice 10, a new one."):
             self.assertEqual(failed("08-a-merge-and-three-issues", {**self.AFTER, cases.SET: self.AFTER[cases.SET] + issues % place}, asked), [check], place)
 
     def test_an_issue_made_a_slice_of_a_new_set_fails_and_the_next_slice_is_not_chosen_for_the_user(self):

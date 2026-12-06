@@ -658,4 +658,4 @@ of the screens, brought to the user.
 Every case of this stage ran once on Sonnet and once on Haiku on the plugin as fixed (0.1.11); two readers read the runs apart. Decision 81 has the whole.
 
 - Sonnet 12 of 12 (case 11 after the pass's ceiling had cut it off), Haiku 12 of 12. 09 now has runs on what it starts from, and passes on both.
-- One attempt to write `design-system.md` through the shell after a `cd` into the planning folder was not refused by the hook; only the room's read-only folder stopped it. Open.
+- One attempt to write `design-system.md` through the shell after a `cd` into the planning folder was not refused by the hook; only the room's read-only folder stopped it. Fixed in 0.1.12: the documents this plugin names at the top of the planning folder (`design-system.md`, `design-system.html`, `sources.md`, `handoff.md`, a direction's page) are held where the folder they land in is, on disk, the planning folder (`startup/test_allow.py`: `test_a_document_of_the_planning_folders_top_named_bare_after_going_into_it_is_refused`).

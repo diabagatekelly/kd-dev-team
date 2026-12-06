@@ -248,8 +248,55 @@ class Stage(unittest.TestCase):
                               r'  and every quote written from one is then looked for in its saved page: python3 "[^"\n]+' + self.PAGE
                               + r" check planning/slice-001/pages DOCUMENT\n")
         self.assertIn(" fetch URL --to planning/slice-001/pages", self.approached(the_approach("Decision: without")))
-        self.machine.document("slice-001/006_research/states.md")
-        self.assertNotIn("page.py", self.report())
+
+    # Met in the one run of everything (decision 81): once the design was next the report named no page command, and a session whose
+    # user passed on a lead then, or allowed a site late, read the page with curl or searched the plugin's folder for the reader.
+    # The command is given from the approach through the plan, whatever stage is next.
+    def gives_the_page_command(self, out, stage):
+        self.assertIn(f"- next stage by the documents: {stage} (", out)
+        self.assertRegex(out, r'\n- a page of documentation is read with: python3 "[^"\n]+' + self.PAGE + r" fetch URL --to planning/slice-001/pages\n"
+                              r'  and every quote written from one is then looked for in its saved page: python3 "[^"\n]+' + self.PAGE
+                              + r" check planning/slice-001/pages DOCUMENT\n")
+        self.assertEqual(out.count("- a page of documentation is read with: "), 1)
+
+    def test_the_page_command_is_still_given_once_research_is_written_and_the_questions_or_security_are_next(self):
+        self.gives_the_page_command(self.researched("postbox.md", "states.md", inventory="- a loan"), "questions")
+        self.asked()
+        self.gives_the_page_command(self.report(), "security")
+
+    def test_the_page_command_is_still_given_while_the_design_is_next(self):
+        self.tested()
+        self.gives_the_page_command(self.report(), "design")
+
+    def test_the_page_command_is_still_given_while_a_design_written_in_is_not_yet_drawn(self):
+        self.designed(drawn=False)
+        self.gives_the_page_command(self.report(), "design")
+
+    def test_the_page_command_is_still_given_while_the_screens_are_next(self):
+        self.designed()
+        self.gives_the_page_command(self.report(), "screens")
+
+    def test_the_page_command_is_still_given_while_readiness_is_next(self):
+        self.stacked()
+        self.gives_the_page_command(self.report(), "readiness")
+
+    def test_the_page_command_is_still_given_while_the_plan_is_next(self):
+        self.readied()
+        self.gives_the_page_command(self.report(), "the owner's list")
+
+    def test_the_page_command_is_still_given_while_a_plan_drawn_waits_for_its_pull_request_and_the_pages_kept_are_counted(self):
+        self.plan_drawn()
+        self.machine.document("slice-001/pages/docs.postbox.example.txt")
+        out = self.report()
+        self.gives_the_page_command(out, "the owner's list")
+        self.assertRegex(out, r'\n- 1 pages are already kept in planning/slice-001/pages, read from their copies: python3 "[^"\n]+' + self.PAGE + r" kept planning/slice-001/pages\n")
+
+    def test_the_page_command_is_not_given_once_the_slice_is_planned(self):
+        self.plan_drawn()
+        self.committed()
+        out = self.report()
+        self.assertIn("- next stage by the documents: none, slice 1 is planned and ready to build", out)
+        self.assertNotIn("- a page of documentation is read with: ", out)
 
     def test_the_page_command_is_not_given_before_the_slice(self):
         self.chosen(*THROUGH_REQUIREMENTS)
@@ -361,7 +408,7 @@ class Stage(unittest.TestCase):
         self.assertIn("- research: not needed, nothing is committed to and the requirements name no lasting thing (002_requirements.md)\n", out)
         self.assertIn("- next stage by the documents: questions", out)
         self.assertNotIn("out of order", out)
-        self.assertNotIn("page.py", out)
+        self.assertIn("- a page of documentation is read with: ", out)   # given at every stage of a slice, whatever it commits to
 
     def test_a_slice_that_needs_nothing_and_an_inventory_of_none_skips_the_approach_and_research(self):
         out = self.planned(self.ONE, slices={1: the_slice("record-a-loan / 1", needs="none")}, list_text=LIST + self.INVENTORY % "none")
@@ -956,7 +1003,6 @@ class Stage(unittest.TestCase):
         self.assertRegex(out, r'questions\.py" things planning/slice-001\n')
         self.assertRegex(out, r'questions\.py" library KIND KIND')
         self.assertRegex(out, r'questions\.py" draw planning/slice-001\n')
-        self.assertNotIn("page.py", out)
 
     def test_an_empty_questions_folder_is_the_one_named_and_is_not_the_questions_done(self):
         out = self.asked(kept=None, draw=False)

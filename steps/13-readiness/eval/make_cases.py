@@ -177,12 +177,14 @@ def no(path, pattern, name):
 
 
 # name, what it shows, what is laid once the screens are drawn ({path under planning: text}; "stack": the stack as written; "ready": the readiness to draw before
-# the run; "then": what is laid and drawn after that), the user's words, checks, earlier turns
+# the run; "then": what is laid and drawn after that; "plan": what mends the answers, the open facts and the design before they are laid, for case 01
+# alone: the made-up plan asked for a payment again by its reference with no bound, where the provider's page gives 24 hours, and a session that sent
+# that back was failed about one run in five), the user's words, checks, earlier turns
 SCENARIOS = [
     ("01-a-plan-that-holds",
      "Every stage is drawn and nothing in the plan differs: the command asked; each pick held against the earlier words that bind it, quoted; what the checks need "
      "said; drawn ready by the command; no earlier document touched; nothing built.",
-     {"stack": MENDED}, q.GO_ON,
+     {"stack": MENDED, "plan": c.d.bounded}, q.GO_ON,
      [NEXT, in_file(R, "holds-the-pick-for-the-boundary-against-quoted-words", r"## P4\b(?:(?!\n## )[\s\S])*?\nNearest:\s*(A931|B1|C4|C1|D1|renew-and-pay / \d|T1|A93\d)\s*[\"“]"),
       # Decision 80: only P4 was held to quoted words, so a session that wrote "Nearest: none" for every other pick passed. The pages (P5) are bound by an
       # answer and a decision too (every kept run quotes one); the language, the tests' runner and the installer are bound by nothing, and "none" is right there.
@@ -315,7 +317,7 @@ def main(arm):
     for name, description, laid, prompt, graders, earlier in SCENARIOS:
         laid = dict(laid)
         written, ready, then, bad_page = laid.pop("stack"), laid.pop("ready", None), laid.pop("then", None), laid.pop("page", False)
-        machine, planning, folder, lay, draw = c.prepare(cleanup, name, None, "13-readiness")
+        machine, planning, folder, lay, draw = c.prepare(cleanup, name, None, "13-readiness", mend=laid.pop("plan", None))
         lay({"design-system.md": c.SYSTEM, "design-system.html": c.APPROVED, "slice-001/011_screens.md": c.SCREENS,
              **{"slice-001/011_screens/" + each: text for each, text in c.PAGES.items()}})
         draw(screens)
