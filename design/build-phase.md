@@ -1,0 +1,503 @@
+# The build and the review: one design
+
+Drafted 2026-12-06. **The one page for how a planned slice becomes a
+pull request of working code.** It replaces
+`build-and-review-phases.md` and `builder.md`, which are kept as the
+record of how it was reached. How the phase is *tested* before it is
+adopted is another page, `build-evals-merged.md`, and that page stands
+as it is: where the two meet, section 12 says what each asks of the
+other.
+
+**A draft. Nothing here is built.** What is the owner's to decide is
+one list, in section 13.
+
+**Where it comes from.** Three proposals set side by side: the two
+pages above, and two written on 2026-12-06 by sessions that had not
+seen them, each from kad's principles, skills, incidents and
+experiments and from the reviews of every real build kad made (kept
+privately). Then the owner's word on four things, which this page
+holds to throughout:
+
+1. **Test-driven, red then green.** One test at a time, seen failing
+   before the code that passes it.
+2. **The code being tested is never faked.**
+3. **The cold read and the smoke run earned their place** and stay.
+4. **The code is reviewed from every angle kad's personas stood for.**
+   Section 6 lists each and where it now lives.
+
+Figures are kad's own, nearly all from one run of one build; the
+products were of one kind. Each is a guide, and section 13 says which
+choices rest on the thinnest of them.
+
+## 1. What kad's builds showed
+
+- **More review bought nothing.** Seven times the review for 2.3 times
+  the money, and an independent read scored the builds the same.
+  Readers at every step, with rounds "until clean", averaged 3.4
+  rounds and never ended.
+- **The reader with the plan in hand accepts what the plan accepts.**
+  In six runs, a reader with no documents who ran the code found a bug
+  that mattered and that every informed reader had passed. One such
+  reader finds about half of what four find; three are supported.
+- **A real browser finds what a pretend one cannot.** A screen drawn
+  far outside the window passed eight pretend-browser runs and six
+  readers; a walk in a real browser found two grave faults six readers
+  had passed.
+- **The worst bugs sat at a seam, or in a belief about the outside
+  world.** Two parts each right alone and wrong together, unseen
+  because every test faked one of them. And tests whose fakes repeated
+  the plan's own wrong belief about an outside system, so they passed.
+- **More tests did not move the readers' scores, and fewer tests did
+  lose strength.** The same plan built twice: 105 tests noticed 93.6%
+  of small breaks, 38 tests 80.9%, and some of what the 38 missed was
+  real. Suites at three times the size of the code scored no better.
+- **The fixer was the second source of defects.** A quarter to a third
+  of fixes brought a new fault, most often a test that could not fail.
+- **What a session says it did is not evidence.** A step committed on
+  a failing run and reported green; results invented by a session that
+  was only meant to pass them on.
+- **A model keeping the record was dear.** 18 to 44% of a slice's
+  cost.
+- **About twenty decisions were taken mid-build** that planning could
+  have taken. Planning now exists to take them.
+
+## 2. Principles
+
+1. **Held by what runs.** A script decides whatever has a definition.
+   A reader's finding is a lead until something run shows it.
+2. **Red, then green, one test at a time**, and the red is a fact the
+   script recorded, not a line of the builder's report.
+3. **Nothing of the slice is faked.** Only the wire to an outside
+   system, the clock and chance; and a fake says only what the plan
+   knows.
+4. **The build carries the plan through and decides nothing the plan
+   should have.** A gap goes back to the planning stage whose it is.
+5. **Review once, at the end, from every angle, on the running
+   product.** Never at each step by reading, never in rounds.
+6. **A fix is made with the care of a build, once, and is read.**
+7. **The owner is asked only what is theirs.**
+8. **Any product; nothing adopted untested.**
+
+## 3. Before any code is written (stage 15)
+
+**Checked by script, each a yes or a no:**
+
+- the plan's pull request is merged, and readiness is drawn `Ready`
+  (or skipped at the owner's recorded word), with no drawing stale;
+- no pull request of an earlier slice and no blocking issue is open;
+- the VM is up, every lock on, its hosts the stack's list and no more;
+- the stack's `install` works in the VM, held to the lockfile, and
+  its `check` runs. A failure stops the start: no builder is ever left
+  to find a way round a host that was refused;
+- for a slice with screens, a real browser in the VM opens a page and
+  captures it. No browser, no start;
+- the product can be started only on made-up data.
+
+**Made by script:** the branch; **the register**, one row a criterion
+under the name planning gave it, with its home in the design, its
+screen state, and the harm of the answer it came from; the list of
+what exists (test helpers, shown words).
+
+**Step 0, by a builder, and nothing else in it:** the manifest and
+lockfile from the stack as drawn, the checks wired behind the one
+`check` command, the workflow that runs the same command on two
+systems, one trivial test. The script then proves `check` passes, and
+**fails when that test is broken**: the gate is shown able to refuse
+before anything leans on it.
+
+**What a builder is handed:** the plan's documents by path, never a
+summary a session wrote; the register; the list of what exists; the
+stack's commands; one page of rules, the same for every project
+(sections 4 and 9). Not handed: any earlier finding or opinion.
+
+## 4. The build (stages 16 and 17)
+
+**The steps** are cut by one session along the design's parts: two to
+eight, each ending in something that runs and naming the register's
+rows it holds. A script refuses a cut that leaves a row in no step or
+in two.
+
+**A fresh builder a step, and a script between them.** The script
+launches each builder, waits, runs the checks itself, records, and
+launches the next. No model conducts: it keeps no record a document
+can keep and passes on no result a script can read. What the script
+cannot handle goes to the owner's session in plain words.
+
+**The cycle, a criterion at a time.**
+
+1. **Red.** One test for the criterion, at the outermost level the
+   project's tests can drive (the page a person meets, the command, a
+   request), through the real parts. It names the criterion. The
+   builder calls `red`: the script runs the test and records that it
+   failed **on what it asserts**, not on a missing file or a mistake
+   in its setup. The script refuses a test that passes.
+2. **Green.** The least code that passes it. The builder calls
+   `green`: the script runs it and refuses a test that is no longer
+   the one seen red.
+3. **Tidy.** The stack's own checks on what changed, the tests still
+   green. The builder never raises a limit, adds an ignore or edits a
+   tool's settings.
+
+**Only where needed, an inner cycle:** a branch the criterion's test
+cannot reach (an outside system failing part way, the edge of a sum,
+two requests at once) gets a small test named for the branch, red
+first. It asserts nothing a criterion's test asserts.
+
+**Tests the plan itself asks for, each one test with many rows:**
+
+- a row for each case the plan's grids give a criterion (a received
+  value and a way it can be wrong; a state meeting an event);
+- one walk of every screen state in a real browser, reading what is
+  shown, what is announced, where the keyboard is and how the state is
+  left **from the plan's own pages**, never typed again;
+- one test for each order of events the design keeps apart.
+
+**The audit, at the end of the step.** The script changes each line
+the step added, one small change at a time, and runs the tests. A
+change no test notices is one of two things, and the builder says
+which with `resolve`: the line was written ahead of any test and is
+deleted, or a test is missing and is written, red on that change.
+Each change is tied to the register's row it sits under, so the result
+reads "this criterion: nothing fails when its code is broken".
+
+**The gate at the commit refuses** unless every test the step added
+has its recorded red; every surviving change is resolved; every row of
+the step is named by a test and every test names a row or a branch;
+no fake stands in for a part of the slice (below); the plan's
+documents are byte for byte unchanged; nothing of the owner's own data
+and no secret is in the tree; and `check` is green, run by the script
+from a clean state. Then the commit, a step a commit.
+
+**Never faking the code being tested. Guarded six ways:**
+
+1. The design's `Faked:` line is the whole list of what may be faked.
+2. **The fake list, by script:** every fake, stub and replaced module
+   in the tests is listed, and the gate refuses one that stands for a
+   part of the slice.
+3. A rule in the stack's `check` forbids replacing one of the
+   project's own modules from a test, where the stack's tools can say
+   so.
+4. A criterion's test goes in at the product's real entry, so there
+   is nothing of the slice's left to fake.
+5. The audit: a test that fakes what it claims to hold notices no
+   break in it, and shows as a criterion held by nothing.
+6. The test reader at the end (section 6), and the cold readers.
+
+**A fake at the wire says only what the plan knows.** Each reply it
+pretends names the research fact or the kept output of a test of an
+open fact it was copied from. A reply with nothing behind it is not
+typed from memory: it is listed in `assumed.md`, which goes in the
+pull request, and the question goes back to research.
+
+**Tests in proportion.** One test a criterion; nothing asserted at
+two levels; none for a constant, a type or wiring a criterion's test
+passes through; words shown to a person held once, by name. The
+script says, and never gates, tests a criterion and lines of test to
+lines of code. Over two to one is said in the pull request.
+
+**A smoke run at the end of each step that changes what a person
+meets.** One session starts the product by the stack's command, on
+made-up data, and uses what the step added in a real browser (or by
+the real command, for a product with no screen): it does the step's
+criteria as a person would and tries each refusal. A browser that
+does not answer is a failure, never a pass. What it finds goes back to
+the step's builder, confirmed by the run that showed it.
+
+**A gap.** Would the answer change what is built, or only how?
+
+- **Only how** (a name, the order of two checks with one outcome): the
+  builder decides and says so.
+- **What is built** (a rule, a state, a number, a word, what an
+  outside system does): the builder calls `gap`, builds what the gap
+  does not touch, and stops there. The script takes the gap to the
+  planning stage whose it is; it is settled and drawn again there; the
+  register is made again; the build goes on.
+
+## 5. When the slice stands: scripts first (stages 18 and 19)
+
+All by script, side by side with the readers of section 6:
+
+- **the done check:** every row of the register held by a test that
+  ran; the README followed from its first command on a clean clone;
+  no comment citing a planning file; what the design keeps for later
+  slices is there; a test never reads today's date;
+- **what the code brought:** every setting, route, log field and
+  package in the code that the plan does not name, each held against
+  the plan's rules;
+- **the built screens:** every state of the plan reached and captured
+  in a real browser, measured as planning measured its pages
+  (contrast, names, target sizes, order of headings), and set beside
+  its planned page;
+- **the outside world again:** where an outside system has a test
+  side, planning's tests of open facts are run again and their replies
+  compared with what the fakes pretend;
+- **the scans:** known advisories, the lockfile held, secrets, the
+  owner's own data, over every commit to be pushed;
+- **the structure:** who may import whom, from the design's parts.
+
+## 6. When the slice stands: the readers (stages 20 and 21)
+
+Once a slice, side by side, each a fresh session. **Every finding is a
+lead until a run shows it.**
+
+**Three blind cold readers** (two for a light slice: one that adds no
+outside system, no lasting thing, no stored data and no secret). Each
+in its own VM on a clean copy with no plan, no history and no remote.
+Each reads all the code and tests, follows the README from its first
+command, and probes every suspicion by running it. Three things are
+added to kad's brief: for each thing the slice adds, the older code it
+runs beside, probed as a pair; for each action, the state where it is
+refused every time, and what the person can still do; malformed input,
+a wrong setting, a bad start.
+
+**The walk.** One session with the plan does every criterion and
+every screen state on the running product, as a person would, and for
+each answer with real harm and each `Either way` of an open fact
+makes it happen and says: holds, does not hold, could not be reached.
+After every refusal it tries every other action.
+
+**The angles.** Each of kad's reviewing personas stood for a way of
+looking at the code. Each is kept, in three places: decided **before**
+the build by a planning stage; **held during** it by a script; and
+**read once at the end** by a session that carries that angle's
+principles and nothing else. What changes from kad is when and how
+often, not whether.
+
+| The angle (kad's persona and skill) | Decided before the build | Held by script | Read at the end |
+|---|---|---|---|
+| **Tests** (`tdd-coach`, `test-quality-review`): faked too much, cannot fail, tests the code's shape and not its behaviour, defensive code the tests reveal | the design's `Tests: Real / Faked` | the recorded red, the fake list, the audit, the gate | a test reader: every test file |
+| **Code** (`code-reviewer`, `code-review`, `why-comments`): duplication, names, comments, code the change does not need | the stack's checks and limits | format, lint, size, duplication, unused code; the list of what exists | a code reader: the whole change. The cold readers also score it |
+| **Structure** (`software-architect`, `architecture-review`): which side owns what, what sits behind an adapter, names from the business, abstraction too early or missing | the design: its parts and boundaries | the import rule | a structure reader. A change it proposes is never a fix: it goes back to the design stage |
+| **What exists already** (`architecture-cartographer`, the map) | | the list of what exists, handed to every builder; duplication | none: the map never stopped a duplicate in kad, the list and the tool stand where it stood |
+| **Security** (`devsecops-engineer`, `security-review`): sensitive data in logs and errors, injection, who may do what, secrets, too broad a right | the security stage and its criteria | secret scan, the owner's-data scan, what the code brought | a security reader, on the running product: it tries what each security answer forbids |
+| **Dependencies** (`supply-chain-review`) | the stack: each pick, its version, the hosts | lockfile held, advisories, the workflow's actions pinned and its rights the least | none unless a scan speaks; accepting an advisory is the owner's |
+| **When things go wrong** (`reliability-review`, `reliability-requirements`): unhandled failure, a wait with no end, what cannot be diagnosed | the answers on failure; the design's orders of events | the tests of each order; time limits on every test | a reliability reader: it makes each outside failure happen on the running product |
+| **Shipping and putting back** (`operational-readiness`) | not yet decided anywhere | the README on a clean clone; the workflow | **not covered:** section 13, point 9 |
+| **Accessibility** (`accessibility-engineer`, `accessibility-review`) | the screens: each state measured as a page | the built screens measured the same way | an accessibility reader drives every state by keyboard alone. What a screen reader says stays the owner's to hear |
+| **The screen as designed** (`ux-designer`) | the screens, with their exact words | words by name against the plan; built state beside planned page | the walk; and the owner looks |
+| **Is it what was asked** (`product-manager`, `product-slicer`) | requirements, the slice, its criteria | the register, both ways | the walk; and the cold readers' probe for a criterion that is met and is itself a dead end |
+| **What a stranger reads** (`docs-writer`, `readme`, `staleness-audit`) | | the README followed; comments | the cold readers start from the README |
+| **Getting it out** (`release-engineer`, `delivery`, `external-review-triage`) | | section 8 | section 8 |
+
+That is up to five angle readers a slice (tests, code, structure,
+security, when things go wrong) and a sixth where there is a screen.
+Each ran in kad for well under a dollar. They cost little once a
+slice; they cost $184 of one build when run at every step in rounds.
+**Their yield is counted per slice:** three of them gave about one
+finding in three runs in kad, and the count is what would say, later,
+that one can go.
+
+**Matching.** One fresh session says which findings are one defect; a
+script counts them and prints the estimate of what no reader found,
+which goes in the pull request.
+
+## 7. A finding (stage 22)
+
+**Confirmed by a run, or not fixed.** A script's own output; a cold
+reader's finding it ran itself; a row of the walk that did not hold;
+a surviving change that alters what a person would meet. A finding
+marked "to verify", and every angle reader's finding, is tried once by
+a fresh session: reproduced, or listed as not reproduced and shown.
+
+**Then one of five:**
+
+| What it is | Where it goes |
+|---|---|
+| the plan decided it and the build missed it; or a fault of the code under no rule of the plan | the fix |
+| the plan is silent, or two parts of it disagree | back to the planning stage whose it is |
+| the plan is wrong about the outside world | back to research and the tests of open facts; never fixed on a guess |
+| a risk to accept, a cost, shipping with something known | the owner |
+| true, small and not grave | a line in the pull request; an issue only at the owner's word |
+
+**The fix. One round.** One fresh fixer is handed each confirmed
+finding with its reproduction and no suggested mechanism. For each:
+the reproduction becomes a test, seen red by the script; then the
+fix; then green. Where a criterion's test should have caught it, that
+test is corrected and keeps what it asserted. A change of structure is
+never a fix. The fix passes the same gate as a step.
+
+**Then the fix is read, once,** by a fresh reader of what it changed,
+every reproduction is run again, and the audit runs on its lines. A
+second fix only for what the first one broke. **Then it stops.** What
+still stands is written down by harm. Something grave still standing
+goes to the owner before any pull request.
+
+**A fault found after the merge takes a small lane, not a slice:** a
+failing test, the fix, the gate, one reading, a small pull request.
+Planning runs only if the plan changes.
+
+**What the plugin learns.** Each confirmed defect is set beside
+planning's library of questions: a question dropped or never applied
+(the triage is corrected), or none (a candidate entry, in words of no
+one field). Each stop that was the plugin's own fault ends in a unit
+test of the script concerned. Kept per slice by script: cost, time,
+tests to code, what the audit showed, defects found and the estimate
+unfound, each angle's yield, the share of fixes that broke something,
+how often the owner was stopped.
+
+## 8. The pull request (stage 23)
+
+**Before it is opened,** by script: the tree clean and not the default
+branch; `install` and `check` from a clean clone; the register
+complete; sections 5 to 7 done, each with its line; the plan
+unchanged since its merge; cost and time from the sessions' own
+records.
+
+**It holds** code, tests, the workflow, the README and `assumed.md`.
+Not the build's records: those are copied out of the VM and linked.
+Its text is drawn from the scripts' lines and names the criteria it
+completes.
+
+**It is sent from the owner's machine,** which fetches the VM's
+commits. No sign-in to the code host is ever inside the VM.
+
+**After it is opened:**
+
+- the checks on two systems are watched to a settled result after
+  every push. No result is never green, and nothing is called built
+  while a check is red. A red check goes to one fresh fixer with the
+  failing lines, told no test is to be weakened; three rounds at most,
+  then it is the owner's;
+- an outside reviewer's comments, where the repository has one, are
+  each given a verdict against the code as it stands: fix, decline
+  with a reason that can be checked, later, or already done. A fix
+  from a comment goes the way of any fix and is read before "fixed" is
+  answered;
+- from the second slice, changed screens are shown to the owner as
+  before and after. A state that failed to capture is a failure;
+- merging is the owner's. After it, planning's own coming-back marks
+  the slice built, and the VM is destroyed once its commits are
+  fetched and its records copied out.
+
+## 9. What phase 1 gives, and what the build never decides
+
+| From the plan | The build | The review |
+|---|---|---|
+| criteria, by name | the register; one test each | both ways; each walked; the audit tied to them |
+| answers and their harm | built as written; the gravest rows early | the walk takes the gravest first |
+| the plan's grids | the rows of the table tests | a surviving change in a cell with a criterion is a missing row |
+| research facts and kept pages | the only source of what a fake says | `assumed.md` |
+| tests of open facts | the `Either way` behaviour; real replies for the fakes | run again at the end; open facts stay listed as open |
+| the design: parts, boundaries | where code goes | the import rule; the structure reader |
+| the design: orders of events | one test each | the reliability reader makes each happen |
+| the design: `Tests` | what may be faked | the fake list |
+| screens: each state, its words | built from the pages | the built screens beside them; the walk |
+| the stack | step 0; nothing else installed | the same command in the workflow |
+| the security stage | criteria like any other | the security reader |
+| what is left open | not "fixed" | a finding that matches one is marked accepted, once |
+
+**The cold readers are never shown any of it.** The plan can be wrong,
+and a reader who holds it will not see that. A blind finding that
+contradicts a criterion is not dismissed: it goes back to planning.
+
+**Never decided in the build:** what the product does where no
+criterion or answer says; a word a person reads; a state of a screen;
+a number for a wait, a retry or a limit; how an outside system
+behaves; a package, a tool or a version; what is faked; where a
+person's data is kept or what is deleted; anything added or left out;
+a risk accepted; a check loosened to pass; a host added; that a
+deferral is fine; that it is done.
+
+**The builder's own, written in one short list the owner can
+overturn:** names in the code, files inside a part, the order of
+steps, made-up test data.
+
+## 10. What reaches the owner
+
+- **Before:** nothing new. Merging the plan was the yes. Hand steps
+  the VM needs, once a machine.
+- **During:** nothing, except a stop: a gap that is theirs, a host to
+  allow, a check that still fails after its one fixer, their own data
+  found in the code. One at a time.
+- **At the end, once:** the pull request, green, with a text read in
+  five minutes: what was built; what stands, gravest first, with what
+  a person would meet; what the fakes assumed; the measures; what only
+  they can judge (how each screen looks, what a screen reader says).
+  Or one question, if something grave stands: fix it in a further
+  round, ship with it written down, or go back to the plan.
+- **Merging** is theirs.
+
+## 11. What it should cost
+
+Kad's first slices cost $38 to $346 and took 2 h 18 m to 14.5 h. A
+guess for this design, on a slice of kad's size (30 to 60 criteria),
+to be replaced by the first measured build:
+
+| Part | About |
+|---|---|
+| the steps cut, step 0, the builders | $25 to $45 |
+| a smoke run a step | $5 to $10 |
+| three cold readers and the matching | $7 to $15 |
+| the walk | $5 to $8 |
+| the angle readers, once | $3 to $6 |
+| trying the leads, one fixer, the reading of the fix | $7 to $15 |
+| comments and a red check | $0 to $6 |
+| the scripts, the audit, the conductor | time, not money |
+| **A first slice** | **about $50 to $105, three to four hours** |
+
+**The large doubt:** planning's plans are bigger than kad's ever were.
+The two made by hand hold 60 and 120 criteria. Nothing of that size
+has been built.
+
+## 12. This page and the page on how it is tested
+
+`build-evals-merged.md` stands. This page gives it what it asked of
+`builder.md`, and asks three things back.
+
+**Given:** `red`, `green`, `gap`, `resolve` and the gate, as its
+section 4 asks; a criterion a person meets is tested through the page;
+the builder's fake stands at an address; what a test needs first, it
+makes through the page.
+
+**Asked of it:**
+
+- its fixture and its cases know the things this page adds: the fake
+  list, `assumed.md`, the table tests, the smoke run, the readers. A
+  wrong build that fakes a part of the slice belongs among its wrong
+  builds;
+- its section 14 leaves stages 19 to 23 to a later page. Sections 5 to
+  8 here are what that page will test;
+- its four lacks of the playhouse's plan stand. One is this page's
+  too: the smoke run and the README both need the command that starts
+  the product, and no planning stage names it yet.
+
+## 13. Open: the owner's, in the order they block
+
+1. **The lacks of the playhouse's plan**, as `build-evals-merged.md`
+   section 13 point 2 puts them. The start command blocks the smoke
+   run as well.
+2. **A fresh builder a step, run by a script.** The one trial favoured
+   steps, on one slice, with other things varied. The script as
+   conductor has never been run. Proposed as here; measured on the
+   pilot.
+3. **The audit at each step, or once a slice.** Proposed: each step,
+   while the builder still knows why the code is as it is; once a
+   slice if the pilot shows it costs more than a fifth of a step.
+4. **The smoke run: every step that changes what a person meets.**
+   Kept at the owner's word. In kad it found two grave faults on one
+   slice and nothing on another; its yield is counted.
+5. **The angle readers: all of them, once a slice.** Kept at the
+   owner's word, their yield counted.
+6. **Three cold readers on a first slice, two on a light one.** From
+   one build of one product.
+7. **Who fixes.** Proposed: one fresh fixer on the strongest model,
+   confirmed findings only. It is the least measured choice here: a
+   fresh cheap fixer broke something one time in four, a resumed
+   builder one in three.
+8. **Which model builds.** Proposed: the cheapest that holds the bar,
+   measured.
+9. **Shipping and putting back.** Kad had a reader for whether a
+   thing can be shipped safely and recovered. No planning stage
+   decides it and nothing here reads it. Proposed: a later page, once
+   a product has somewhere to be shipped to.
+10. **The limit on a slice's build,** in money and hours, said once;
+    at it, stop at the end of the step in hand and say what is built.
+11. **The first real build:** which plan, and the bar written first.
+
+## 14. Order of work
+
+Free first: the start's scripts, the register, the gate, the audit,
+the fake list, each with unit tests on three systems. Then the free
+first step and the pilot of `build-evals-merged.md` section 11. Then
+the builder's text, a sentence added only for a failing run. The end
+of the slice (sections 5 to 8) after the builder holds.
