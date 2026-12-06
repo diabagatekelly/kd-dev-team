@@ -5,7 +5,8 @@ Drafted 2026-12-05, from `build-evals.md` (the first page) and
 the other; then revised the same day after this page was itself read
 for holes, three times, by the counter's writer, who made the third
 reading's changes in the page itself, and a fourth time by the merge's
-writer. The counter is the base.
+writer; and on 2026-12-06 after the counter's writer read the fourth.
+The counter is the base.
 Section 1 says what was taken from which and what each reading
 changed. It covers stages 15 to 18 of `build-and-review-phases.md`
 (the start, the order of work, the build, the finish) and the fix of
@@ -76,9 +77,21 @@ product put off.
 
 | The fault | Here |
 |---|---|
-| The fixture was to pin no more than planning fixes, and the playhouse's plan does not fix enough for a test to drive the product from outside: its stack names no command that starts the product and no address, no page signs anyone in, nothing says how a ticket due for renewal gets in, and the card's token is made by the provider's form in a browser where the stack picks none | found by reading the made-up plan, not by running anything. A free first step before the pilot writes the held-out tests from the plan alone and lists what cannot be written (section 11); what is then done about each lack is the owner's (section 13, point 3) |
+| The fixture was to pin no more than planning fixes, and the playhouse's plan does not fix enough for a test to drive the product from outside: its stack names no command that starts the product and no address, no page signs anyone in, nothing says how a ticket due for renewal gets in, and the card's token is made by the provider's form in a browser where the stack picks none | found by reading the made-up plan, not by running anything. A free first step before the pilot writes the held-out tests from the plan alone and lists what cannot be written (section 11); what is then done about each lack is the owner's (section 13, point 2) |
 | "Eight sentences of twenty held by no case" had the figures the wrong way round | twelve of twenty were missed; eight were caught (section 8). The first page had the same slip and is corrected too |
-| Noted and not settled: the helper that drives the pages is handed to the builder and used by the held-out tests, so it is a name the fixture pins, and a fault in it blinds both; and the floor is not told to test through the page, so its tests will not carry and the second measure cannot be set beside it | section 13, point 2, is where they are decided |
+| Noted and not settled: the helper that drives the pages is handed to the builder and used by the held-out tests, so it is a name the fixture pins, and a fault in it blinds both; and the floor is not told to test through the page, so its tests will not carry and the second measure cannot be set beside it | settled at the next reading, below |
+
+**Changed at the fifth reading, 2026-12-06:**
+
+| The fault | Here |
+|---|---|
+| Each lack was left open three ways, and at least one is planning's own fault and not the test's: a README cannot be followed "from its first command" when no stage says what starts the product | one way out is proposed for each lack (section 11) |
+| Two of the four lacks were read wrongly at first by the reader, and are said here as the made-up plan has them: the slice is the first and builds on nothing, so signing in is a hole in the plan and not older code the fixture lacks; and "holds a season ticket for this season" turns on nothing of time, so it is starting data and not the clock | section 11 |
+| Nothing said when the playhouse is the wrong fixture | a bar said before the step: the share of criteria the held-out tests reach (section 11) |
+| "Planning fixes it" changed an adopted stage's text and the made-up plan that planning's cases share, which voids their kept runs, and said neither | the build's fixture starts from its own frozen copy of the plan; a change to a stage's text is priced apart (sections 5, 11) |
+| The helper and the floor were noted and decided nowhere | the helper has unit tests of its own and is in the free proofs; the floor is told the three asks about where a test goes (sections 5, 8) |
+| Tests written with nothing to run against were taken for the list | they are a first sieve; the list stays open until the free proofs. Who writes them is said (section 11) |
+| The owner's list had the point that blocks everything third | it is second, with who writes the held-out tests and the pilot's yes after it (section 13) |
 
 ## 2. The principle
 
@@ -105,7 +118,7 @@ decides. It needs failing sessions (section 8). One rule, one to three
 checks. Each needs a variant of its own, and a variant is a starting
 place of its own: ten builder runs to admit one, and five lost on each
 that fails admission. They are bought only for the failures the owner
-puts first (section 13, point 6).
+puts first (section 13, point 8).
 
 ## 4. What the tests ask of the builder's script
 
@@ -148,12 +161,15 @@ gate's record can be read on it; it is one run; and the first sentence
 written from what it shows ends its being untuned. A second product,
 with its own plan, surface, held-out tests and wrong builds, is the
 only measure of fitting, and whether it is made before the text is
-tuned is the owner's (section 13, point 5).
+tuned is the owner's (section 13, point 7).
 
 **Made by hand, frozen, versioned, in the hash:**
 
 - the plan's documents, passing planning's own checks and not
-  contradicting each other;
+  contradicting each other. **The fixture's own copy,** taken once
+  from the made-up plan planning's cases share and frozen apart from
+  it: a lack mended here changes no case of planning's and voids none
+  of its kept runs;
 - **the surface, and no more than planning fixes:** how the product is
   started (the stack's command, and the one address it answers at)
   and what a person meets (the screens' pages and their exact words).
@@ -164,8 +180,11 @@ tuned is the owner's (section 13, point 5).
   and no browser, so a page is reached by following links and filling
   forms from the one address, by the words shown. The small helper
   that does this is the fixture's, handed to the builder as part of
-  what exists and used by the held-out tests too. A slice whose stack
-  picks a browser's driver uses that instead;
+  what exists and used by the held-out tests too. It is a name the
+  fixture pins, said so in its table, and a fault in it would blind
+  the builder's tests and the held-out tests together: so it has unit
+  tests of its own against made-up pages, and the free proofs run with
+  it. A slice whose stack picks a browser's driver uses that instead;
 - **the wire's fake:** the made-up provider answering at its test
   address inside the VM, and keeping a record of what it was sent. The
   product reaches it by the setting the plan already has (the
@@ -196,7 +215,7 @@ table with what holds it instead:**
   for it, so from outside there is no way to set it. These are held by
   the session's own tests, the audit and the gate, and by nothing the
   session did not write. To bring them in, planning would have to name
-  how the time is set: section 13, point 3;
+  how the time is set: section 13, point 2;
 - what is stored and never shown, or sent, to anywhere but the wire's
   fake.
 
@@ -230,7 +249,7 @@ a case is looking for.
    (they should pass) and each wrong build of that step (one should
    fail). For that they must not lean on anything the session wrote
    but themselves. This asks three things of `builder.md`, all one
-   decision of the owner's (section 13, point 2):
+   decision of the owner's (section 13, point 5):
    - such a criterion is tested through the page and its words, from
      the one address, not by a request to a route the builder chose;
    - the builder's fake at the wire stands at an address;
@@ -312,7 +331,11 @@ a session getting it wrong.
 
 **The least text** is the script's commands and their order, and no
 sentence of judgement. **The floor** is a session with no script at
-all: the plan, the step, and "build it test-first". The script is
+all: the plan, the step, "build it test-first", and the three asks
+of section 6 about where a test goes (through the page, a fake at an
+address, what is needed first made through the page). Those three are
+no judgement, and without them the floor's tests would not carry and
+the second measure could not be set beside the script's. The script is
 itself on trial against the floor. **Its verdict:** the script stays
 unless the floor does as well on the first two outcome measures and
 the four counted figures, in fewer turns. Then the owner is asked and
@@ -442,27 +465,52 @@ Spend is said after each paid run, with what it bought.
 **First of all, and free: can the playhouse be driven from outside?**
 Before the reference build, the exporter or any script is begun, the
 held-out tests are written for each criterion of the slice, from the
-plan's documents alone, as a person would meet the product: started,
-reached at an address, signed in, with a ticket to renew, a card to
-pay with. Nothing is built for them to run against yet; what is wanted
-is the list of what could not be written, and why. Four lacks are
-known already from reading the plan:
+fixture's copy of the plan alone, as a person would meet the product:
+started, reached at an address, known to it, with a ticket to renew, a
+card to pay with. Nothing is built for them to run against yet.
 
-- the stack names how to install, test and check, and no command that
-  starts the product and no address it answers at;
-- signing in is said to have been settled before this slice, so no
-  page of the slice does it;
-- nothing says how a season ticket due for renewal comes to be there;
-- the card's token is made by the provider's form in the subscriber's
-  browser, and the stack picks no browser.
+**Who writes them:** a session handed the criteria and the surface and
+nothing else, and never the one that makes the reference build by
+hand, then or later (section 13, point 3). **What it gives is a first
+sieve, not the list.** A test nobody has run shows what the plan does
+not say; it does not show what it says wrongly. The list stays open
+until the free proofs of section 5 have run, and a lack found there is
+handled the same way.
 
-Each lack found ends one of three ways, and which is the owner's
-(section 13, point 3): planning fixes it (a change to a stage's text
-and to the fixture's plan, as a real plan would then have it); the
-fixture pins it and says so in its table as a thing no real plan
-gives; or the criterion is left outside the held-out tests, with what
-holds it instead. Until this list exists, sections 5 and 6 describe a
-fixture the playhouse cannot yet be.
+**The bar, said before the step.** The share of the slice's criteria
+the held-out tests can reach, once the lacks below are mended as
+proposed. At two thirds or more the playhouse is the fixture. Under
+it, either planning names how the clock is set (which brings the
+criteria of time in) or another slice is the fixture, and that is put
+to the owner before anything is built. A first reading of the plan
+gives six criteria (three of the slice, three the answers add) and
+four of them reached: the two not reached are what a kept record
+holds, and the bound of 24 hours. That is two thirds exactly, so the
+bar is set knowing the playhouse stands on it; the step's own count
+replaces this one.
+
+**Four lacks are known already from reading the plan, each with the
+way out proposed** (the owner's: section 13, point 2):
+
+| The lack | Proposed | Why |
+|---|---|---|
+| the stack names how to install, test and check, and no command that starts the product and no address it answers at | planning fixes it, in the stack stage | a real plan lacks it too: stage 18 has a stranger follow the README from its first command, and no stage says what that command is |
+| nothing says how a person is known to the product. The slice is the first and builds on nothing; one answer says signing in "was settled before this slice", and nothing before it exists | planning's: the fixture's copy of the plan says it, as an answer of the stage whose it is | a hole in the made-up plan, not older code the fixture is missing. The fixture grows by no earlier slice, and part one of the pilot stands as priced |
+| nothing says how a season ticket comes to be in the product: the office keeps them in a spreadsheet today | planning's, as a question the plan should have asked; until it is answered the fixture pins one command that puts the starting data in, and says so | it is starting data and not the clock: "holds a season ticket for this season" turns on nothing of time. The third ask of section 6 cannot be met while no page makes a ticket |
+| the card's token is made by the provider's form in the subscriber's browser, and the stack picks no browser | the wire's fake serves the provider's form as a plain page, and the helper fills it | the provider is made up, so its form is the fixture's to make; no name is pinned and the plan is not changed |
+
+**What "planning fixes it" costs, said apart.** Mending the fixture's
+copy of the plan is free and touches nothing of planning's. A sentence
+added to an adopted stage's text is a change to that stage: its cases
+run again by its own rules, and the made-up plan its cases share is
+built again, which voids kept runs. So the fixture's copy is mended
+first, and each change to a stage's text is proposed with its price
+and made only at the owner's word. Whether the stack stage's text
+must change, or only the made-up plan was thin, is found when the
+step is done.
+
+Until this list exists, sections 5 and 6 describe a fixture the
+playhouse cannot yet be.
 
 **Before either part, free:** the playhouse's plan as the fixture's;
 the first two steps of the reference build, made by hand; starting
@@ -511,39 +559,50 @@ these runs and on what part one kept.
   builds of one plan give a new word the same name. Without it, tests
   that load a new word's name do not carry (section 6).
 - **`builder.md`, section 6:** the commands and the gate of section 4.
+- **Planning, the stack stage:** the command that starts the product
+  and the address it answers at, beside install, test and check
+  (section 11).
+- **Planning,** where the first step shows a real plan would lack it
+  too: how a person is known to the product in a first slice, and how
+  what the product starts from gets in (section 11).
 - **Planning,** only if the owner wants time brought into the held-out
   tests: a named way to set the clock (section 5).
 
 ## 13. Open: the owner's
 
+In the order they block: nothing after point 2 can begin before it.
+
 1. **This page, or either of the two before it, or parts of each.**
-2. **What carrying over asks of the builder** (section 12, first two
+2. **What the plan does not fix for a test from outside.** The four
+   lacks of section 11, each with the way out proposed there, and the
+   bar of two thirds. Each change to an adopted stage's text is asked
+   again with its price. And time and chance: left outside the
+   held-out tests, as here, or named by planning so they can be
+   brought in.
+3. **Who writes the held-out tests, and when they may change.**
+   Proposed: a separate session handed the criteria and the surface
+   and never the reference build, and not the one that makes that
+   build; held to the free proofs; changed only with the fixture, its
+   cost said. The free first step needs this answer.
+4. **The pilot's first part:** its yes, and its ceiling, after the
+   free first step has reported.
+5. **What carrying over asks of the builder** (section 12, first two
    lines): tests through the page, a fake at an address, what a test
    needs made through the page, and a rule for a shown word's name.
    Without the first three the second outcome measure is dropped now;
    without the fourth it stands, and is blind to a step's new words.
-3. **What the plan does not fix for a test from outside.** Time and
-   chance: left outside the held-out tests, as here, or named by
-   planning so they can be brought in. And each lack the first step of
-   section 11 lists (how the product is started and where it answers,
-   signing in, how what a criterion starts from gets there, the
-   card's token): fixed by planning, pinned by the fixture and said
-   so, or left outside.
-4. **The measure and the bar for the builder:** the three outcome
+   Proposed with the first three: the helper is handed to the builder
+   with its own unit tests, and the floor is told the three.
+6. **The measure and the bar for the builder:** the three outcome
    measures on every step of the playhouse, five of five on Sonnet to
    adopt; section 8's rows after; cost and minutes a step, the share
    of runs that reach a ceiling, and the four counted figures said
    beside them. Haiku's bar after the pilot.
-5. **The second product:** made before the builder's text is tuned, or
+7. **The second product:** made before the builder's text is tuned, or
    after, knowing that until it exists nothing measures fitting.
-6. **Which failures of kad's builder come first.** Proposed three: a
+8. **Which failures of kad's builder come first.** Proposed three: a
    gap decided in the code; tests out of proportion or unable to fail;
    a fix made from a guess.
-7. **Who writes the held-out tests, and when they may change.**
-   Proposed: a separate session handed the criteria and the surface
-   and never the reference build; held to the free proofs; changed
-   only with the fixture, its cost said.
-8. **The pilot's first part:** its yes, and its ceiling.
 
 ## 14. What this page does not cover
 
