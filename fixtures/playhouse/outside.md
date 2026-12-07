@@ -55,12 +55,30 @@ sends that event once, unanswered.
 
 ## The helper that drives pages
 
-`drive`, the fixture's, with unit tests of its own. A person
-(`drive.person()`) opens an address, follows a link by its exact
-words, fills a field by its label, presses a button by its exact
-words (in a table, the one in the row whose first cell reads so), and
-reads the page's text, its source, its status, and every address the
-browser asked for on the way. It
-follows redirects across the product and the stand-in, keeps cookies a
-person and an address, runs no script, and treats a page sent with an
-error status as a page.
+`drive` (`drive.py` here), the fixture's, with unit tests of its own
+(`test_drive.py`). A person (`drive.person()`) opens an address,
+follows a link by its exact words, fills a field by its label, presses
+a button by its exact words (in a table, the one in the row whose
+first cell reads so), and reads the page's text, its source, its
+status, the address of the page now shown, and every address the
+browser asked for on the way. It follows redirects across the product
+and the stand-in, keeps cookies a person and an address (a host and
+its port), runs no script, and treats a page sent with an error status
+as a page.
+
+What it holds a page to, since a helper that passes anything blinds
+every test above it:
+
+- words are matched whole, white space run together: a part of the
+  words, or another case, is no match;
+- exactly one link, field or button fits, or it refuses
+  (`drive.Refused`, which a test meets as a failure), saying what the
+  page does hold;
+- a field's label is a `<label>`: a placeholder or words beside the
+  field are not one;
+- what is marked `hidden` is not read, followed, filled or pressed;
+- a button that needs a script, or is disabled, is not pressed;
+- a form is sent as a browser sends it, and says which site its page
+  came from;
+- no answer at all is `drive.NoAnswer`, which a test meets as an
+  error and not as a failure of what it asserts.

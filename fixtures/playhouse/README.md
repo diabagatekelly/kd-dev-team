@@ -16,6 +16,7 @@ What is here so far:
 | That the copy passes planning's own checks | `test_plan.py` | every stage's command is asked what is left to do in it, and none says anything; each mockup holds its screen's exact words; each quoted fact is on its page; run on every push |
 | What was put into the plan | `mends/` | joined from two menders working apart |
 | What a test from outside is given | `outside.md` | |
+| The helper that drives pages, handed to a builder as part of what exists and used by the held-out tests | `drive.py`, `test_drive.py` (53 tests against made-up pages) | joined from two built apart, to the union of what both held-out suites call. Where the suites differ (one finds a button's row by its first cell, the other by any cell), `outside.md` is followed: the first cell |
 | The held-out tests | `held-out/test_playhouse_one.py` (52 tests), `held-out/test_playhouse_two.py` (74) | two writers apart, each handed the criteria, the answers that say something, the screens, the provider's pages and `outside.md`, and nothing else. Never run: nothing exists yet to run them on. Both are kept whole until the free proofs can run them on the reference build and the wrong builds; where they then disagree, the plan is what is at fault |
 | What each writer reported | `held-out/FIRST-READING.md`, `held-out/SECOND-READING-one.md`, `held-out/SECOND-READING-two.md` | the first reading was of the plan before it was mended |
 
