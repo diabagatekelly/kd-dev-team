@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""The register of a build: one row a criterion, and what the build says of itself.
+
+The start of a build makes it from the plan (`start.py start`), a builder fills its entries through the script
+(`start.py set`), and every later command of the build stamps its rows (a test seen red, seen green, a gap).
+It is one file, `register.json`, in the build's own folder, `building/<slice>/`, beside the project's
+`planning/`: never in the plan's folder, which a build leaves byte for byte as it was merged.
+
+Why a file of JSON, and a page drawn beside it:
+
+- a script reads and writes it whole with the language's own library, the same on every system. A criterion's
+  words hold bars, quotes, colons and signs of money, and none of them needs a rule of escape of this script's;
+- a stamp is a thing with parts (what was seen, when, by which test, at which commit), and a later command adds
+  a kind of stamp without the file changing its form;
+- it is written in one move (a file beside it, then put in its place), so a command stopped half-way leaves the
+  register as it was, never half of one;
+- a person reads `register.md`, drawn from it at every write. Nothing is read back from that page.
+
+Nobody writes either file by hand. Its form:
+
+    {"register": 1, "slice": "slice-001", "title": "...", "plan": "<the mark of the plan it was made from>",
+     "parts": {"C1": "<the part's title in the design>"},
+     "rows": [{"name": "renew-and-pay / 1", "criterion": "Given ...", "from": "the slice" | "answer A931: its title",
+               "under": "renew-and-pay", "homes": ["C1"], "no home": "" | "<the design's why>",
+               "shown": [{"state": "S2", "title": "..."}], "not shown": "" | "<the plan's why>",
+               "harm": "" | "high" | "medium" | "low",
+               "mark": "<of everything above>", "stamps": [{"what": "red", "at": "...", ...}]}],
+     "entries": {"start": {"holds": "...", "by": "step 0", "value": "", "proven": null | {"at": "...", "how": "..."}}},
+     "step 0": null | {"at": "...", ...}}
+
+No model, no cost.
+"""
+import json
+import os
+import pathlib
+import re
+import zlib
+
+FORM = 1
+NAME = "register.json"
+PAGE = "register.md"
+ASIDE = NAME + ".unreadable"
+# What every build says of itself, empty until a builder fills it and the script proves it by a run.
+OWN = (("start", "the command that starts the product, run from the project's folder", "step 0"),
+       ("address", "the one address it answers at once started, on the machine it runs on", "step 0"),
+       ("load", "the command that loads the starting data, with {name} where each file's path goes; run with the product stopped",
+        "the first step that needs it"))
+ENTRY = re.compile(r"[a-z][a-z0-9]*(-[a-z0-9]+)*\Z")
+AGAIN = "It is never written by hand: make it again with the start's `register` command, inside the VM, which sets this one aside and keeps the plan's rows."
+
+
+class Unreadable(Exception):
+    """The register is not as the script wrote it; the words say what is wrong and what to do."""
+
+
+def mark(*parts):
+    """A number that changes when any of these words does."""
+    return str(zlib.crc32("\x1f".join(parts).encode("utf-8")))
+
+
+def row_mark(row):
+    shown = ";".join(f"{each['state']}={each['title']}" for each in row["shown"])
+    return mark(row["name"], row["criterion"], row["from"], row["under"], ",".join(row["homes"]), row.get("no home", ""), shown, row["not shown"], row["harm"])
+
+
+def new(slice_, title, plan, rows, old=None, parts=None):
+    """(the register made from these rows, what to say of the one it replaces).
+
+    Made again over an older one, it keeps what the build has said of itself, and the stamps of every row
+    whose words in the plan are the same. A row the plan changed starts again with no stamp."""
+    said, kept = [], {row["name"]: row for row in (old or {}).get("rows", [])}
+    drawn = []
+    for row in rows:
+        row = {**row, "stamps": []}
+        row["mark"] = row_mark(row)
+        before = kept.pop(row["name"], None)
+        if before is not None and before.get("mark") == row["mark"]:
+            row["stamps"] = before.get("stamps", [])
+        elif before is not None and before.get("stamps"):
+            said.append(f"{row['name']}: the plan says it differently now, so its {len(before['stamps'])} stamps are dropped: its test is seen red again")
+        drawn.append(row)
+    for name, before in kept.items():
+        said.append(f"{name}: no longer a criterion of the plan, so its row is gone" + (f", with its {len(before['stamps'])} stamps" if before.get("stamps") else ""))
+    entries = {name: {"holds": holds, "by": by, "value": "", "proven": None} for name, holds, by in OWN}
+    for name, entry in (old or {}).get("entries", {}).items():
+        entries[name] = {**entries.get(name, {}), **entry}
+    return {"register": FORM, "slice": slice_, "title": title, "plan": plan, "parts": dict(parts or {}), "rows": drawn, "entries": entries,
+            "step 0": (old or {}).get("step 0")}, said
+
+
+def parse(text, named):
+    """The register these words are, wherever they were read from (`named` says where, for the refusal)."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as error:
+        raise Unreadable(f"the register ({named}) is not as the script wrote it (line {error.lineno}: {error.msg}). {AGAIN}") from None
+    if not isinstance(data, dict) or data.get("register") != FORM or not isinstance(data.get("rows"), list) or not isinstance(data.get("entries"), dict):
+        raise Unreadable(f"the register ({named}) is not as the script wrote it: it has no rows, no entries, or another form than {FORM}. {AGAIN}")
+    for row in data["rows"]:
+        if not isinstance(row, dict) or not isinstance(row.get("name"), str) or not isinstance(row.get("stamps"), list):
+            raise Unreadable(f"the register ({named}) holds a row with no name or no stamps. {AGAIN}")
+    for name, entry in data["entries"].items():
+        if not isinstance(entry, dict) or not isinstance(entry.get("value"), str):
+            raise Unreadable(f"the register ({named}) holds an entry, {name}, with no value. {AGAIN}")
+    return data
+
+
+def load(path):
+    """The register as kept, or None where there is none yet."""
+    path = pathlib.Path(path)
+    if not path.is_file():
+        return None
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        raise Unreadable(f"the register ({path}) cannot be read ({error}). {AGAIN}") from None
+    return parse(text, path)
+
+
+def text(data):
+    """The register as it is written in its file."""
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
+def save(path, data):
+    """Write the register in one move, and the page a person reads beside it."""
+    path = pathlib.Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    for target, words in ((path, text(data)), (path.with_name(PAGE), drawing(data))):
+        beside = target.with_name(target.name + ".writing")
+        beside.write_text(words, encoding="utf-8", newline="\n")
+        os.replace(beside, target)
+
+
+def set_aside(path):
+    """A register that cannot be read, kept beside where it was under another name; where it is now."""
+    path = pathlib.Path(path)
+    aside = path.with_name(ASIDE)
+    os.replace(path, aside)
+    return aside
+
+
+def row(data, name):
+    """The row of that name, or None."""
+    return next((each for each in data["rows"] if each["name"] == name), None)
+
+
+def stamp(data, name, what, at, **said):
+    """Add a stamp to a row: what was seen (`red`, `green`, `gap`, ...), when, and whatever the command that saw it records."""
+    held = row(data, name)
+    if held is None:
+        raise KeyError(f"the register has no row named '{name}': its rows are {', '.join(each['name'] for each in data['rows'])}")
+    held["stamps"].append({"what": what, "at": at, **said})
+    return held
+
+
+def stamps(held, what):
+    """The stamps of one kind on a row, oldest first."""
+    return [each for each in held["stamps"] if each.get("what") == what]
+
+
+def fill(data, name, value):
+    """A builder's word for an entry. What was proven of the older word is proven no longer. Returns what to say of that, or ''."""
+    entry = data["entries"].setdefault(name, {"holds": "said by the builder; this script proves nothing of it", "by": "the builder", "value": "", "proven": None})
+    said = ""
+    if entry.get("proven") and entry["value"] != value:
+        said = f"`{name}` was proven as it stood, and is not as it stands now: it is proven again"
+        if name in ("start", "address") and data.get("step 0"):
+            said += ", and step 0 with it"
+    if entry["value"] != value:
+        entry["proven"] = None
+        if name in ("start", "address"):
+            data["step 0"] = None        # step 0 was proven of another command or address
+    entry["value"] = value
+    return said
+
+
+def proved(data, name, at, how):
+    data["entries"][name]["proven"] = {"at": at, "how": how}
+
+
+def cell(text):
+    return re.sub(r"\s+", " ", str(text)).replace("|", "/").strip() or "-"
+
+
+def drawing(data):
+    """The page a person reads: the same rows and entries, as tables."""
+    parts = data.get("parts", {})
+    lines = [f"# The register: {data['title']}", "",
+             f"Drawn by script from `{NAME}` beside it, which is the register. Nothing here is written by hand, and nothing is read back from this page.", "",
+             f"## Each criterion ({len(data['rows'])})", "",
+             "| Criterion | Says | From | Home | Shown by | Harm | Stamps |", "|---|---|---|---|---|---|---|"]
+    for each in data["rows"]:
+        home = ", ".join(f"{part} ({parts[part]})" if parts.get(part) else part for part in each["homes"]) or "none: " + each.get("no home", "")
+        shown = ", ".join(f"{state['state']} ({state['title']})" for state in each["shown"]) or "not shown: " + each["not shown"]
+        seen = ", ".join(f"{one['what']} {one['at']}" for one in each["stamps"]) or "none yet"
+        lines.append(f"| {cell(each['name'])} | {cell(each['criterion'])} | {cell(each['from'])} | {cell(home)} | {cell(shown)} | {cell(each['harm'])} | {cell(seen)} |")
+    lines += ["", "## What the build says of itself", "", "| Entry | Holds | Filled by | As it stands | Proven |", "|---|---|---|---|---|"]
+    for name, entry in data["entries"].items():
+        proven = f"{entry['proven']['at']}: {entry['proven']['how']}" if entry.get("proven") else "no"
+        lines.append(f"| `{name}` | {cell(entry.get('holds', ''))} | {cell(entry.get('by', ''))} | {'`' + cell(entry['value']) + '`' if entry['value'] else 'empty'} | {cell(proven)} |")
+    done = data.get("step 0")
+    lines += ["", "## Step 0", "", f"Proven {done['at']}: {done['how']}" if done else "Not proven yet."]
+    return "\n".join(lines) + "\n"

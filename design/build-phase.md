@@ -80,30 +80,77 @@ choices rest on the thinnest of them.
 
 ## 3. Before any code is written (stage 15)
 
-**Checked by script, each a yes or a no:**
+Corrected 2026-12-07 for what building it showed (`DECISIONS.md`, 90):
+where the script runs, what a first slice cannot be asked, what
+"made-up data" and "no more" mean, how the test is broken.
+
+**Where it runs.** The code host's sign-in and the VM's locks are
+read only on the owner's machine; what a builder wrote is run only in
+the VM. So:
+
+- **the checks and the start are run on the owner's machine,** in the
+  project's folder. What is asked of the VM is asked from there, as
+  plain commands through the VM tool: no word is carried into the VM
+  saying a check passed, and nothing of the plugin need be inside it
+  yet;
+- **what is made is made in the VM's copy,** where the builder works,
+  under `building/<slice>/`, and is in no commit: the build's records
+  are not in the pull request (section 8). Nothing is written,
+  switched or committed in the owner's folder;
+- **what a builder says of the build, and every proof, is run inside
+  the VM** and refuses anywhere else.
+
+**Checked by script, each a yes or a no. A check that cannot be
+answered is a no:**
 
 - the plan's pull request is merged, and readiness is drawn `Ready`
   (or skipped at the owner's recorded word), with no drawing stale;
-- no pull request of an earlier slice and no blocking issue is open;
-- the VM is up, every lock on, its hosts the stack's list and no more;
-- the stack's `install` works in the VM, held to the lockfile, and
-  its `check` runs. A failure stops the start: no builder is ever left
-  to find a way round a host that was refused;
+- no pull request of an earlier slice and no blocking issue is open.
+  A tracker that cannot be read, or is read only in part, is a no;
+- the VM is there, every lock on, its hosts the stack's list **and no
+  more: the rules made for this one VM are listed** (`sbx policy ls
+  NAME --json`), and a host allowed to it that the stack does not
+  name is a no;
+- **the VM's copy is the default branch as merged, with nothing in it
+  the repository does not hold.** That is what "the product can be
+  started only on made-up data" means before a product exists: no
+  settings file, store or log is there to start on, so whatever it is
+  later started on, the build made, and the gate holds that at each
+  commit (section 4). Not looked at, and said so: the VM's
+  environment, and the owner's own folder, which the VM can read
+  (section 13, point 12);
+- **from the second slice on,** the stack's `install` works in the
+  VM and changes no file the repository holds (it is held to the
+  lockfile), and its `check` passes. A failure stops the start: no
+  builder is ever left to find a way round a host that was refused.
+  **A first slice has nothing to install:** the manifest, the
+  lockfile and `check` are step 0's. Asked then is only that the
+  install's tool answers in the VM; the answer is `later`, which does
+  not refuse, and the install and the check are proven at step 0;
 - for a slice with screens, a real browser in the VM opens a page and
-  captures it. No browser, no start;
-- the product can be started only on made-up data.
+  captures it. No browser, no start.
 
 **Made by script:** the branch; **the register**, one row a criterion
-under the name planning gave it, with its home in the design, its
-screen state, and the harm of the answer it came from; the list of
-what exists (test helpers, shown words).
+under the name planning gave it, with its home in the design (or the
+design's own reason it has none), its screen state, and the harm of
+the answer it came from; the list of what exists (test helpers, shown
+words); and the hand-over, which is paths and the stack's own lines.
+The register is one file of JSON, written only by the script, with a
+page drawn beside it for reading; it is drawn again after a gap, and
+a row the plan did not change keeps what was recorded of it.
 
 **Step 0, by a builder, and nothing else in it:** the manifest and
 lockfile from the stack as drawn, the checks wired behind the one
 `check` command, the workflow that runs the same command on two
-systems, one trivial test. The script then proves `check` passes, and
-**fails when that test is broken**: the gate is shown able to refuse
-before anything leans on it.
+systems, one trivial test. The script then proves, by running each:
+the install works and is held to the lockfile; `check` passes; and
+`check` **fails when that test is broken**: the gate is shown able to
+refuse before anything leans on it. **How it is broken:** the builder
+names the test's file and the words in it to change, which are there
+once, so the proof holds in any language; the stack's own test
+command must fail on the change too, so that it is the test that
+failed; and the test is put back byte for byte, also after a run that
+was stopped.
 
 **Step 0 also says how the product is started.** The builder writes
 the command that starts it and the one address it answers at into the
@@ -125,6 +172,10 @@ runs on made-up data only.
 summary a session wrote; the register; the list of what exists; the
 stack's commands; one page of rules, the same for every project
 (sections 4 and 9). Not handed: any earlier finding or opinion.
+
+**Not settled here:** how the build's own scripts come to be inside
+the VM, where a builder calls them. The start does not need it. It
+is settled with how a builder is launched (section 14, steps 4 to 6).
 
 ## 4. The build (stages 16 and 17)
 
@@ -511,6 +562,14 @@ makes through the page.
 10. **The limit on a slice's build,** in money and hours, said once;
     at it, stop at the end of the step in hand and say what is built.
 11. **The first real build:** which plan, and the bar written first.
+12. **The owner's own folder can be read from the VM** (it is there
+    to be read, never written), and may hold what is never committed:
+    a file of theirs that planning read, a settings file with a real
+    key, real data. *Settled by the owner, 2026-12-07 (`DECISIONS.md`,
+    90):* a build already started goes on. Before a start, a file in
+    that folder that the repository does not hold has no reason to be
+    there: the start stops, names it without opening it, and asks the
+    owner before going on. Not built yet.
 
 ## 14. Order of work
 

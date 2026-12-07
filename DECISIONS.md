@@ -3039,6 +3039,103 @@ asking is listed apart, so it can be overturned.
     said by both and left: a refused first attempt makes a row in a
     list whose empty state says "as soon as a subscriber pays".
 
+90. **The start of a build, joined from two built apart
+    (2026-12-07).** Step 2 of `design/build-phase.md` section 14:
+    `build/start.py` and `build/register.py`. Two engineers built it
+    apart from section 3 (decision 88's rule, kept for every
+    consequential implementation), and both found the same holes in
+    that section, which is corrected with this entry. Before the
+    join, the real VM tool was asked four things, free, since
+    neither engineer had run it; what it answered decided most of
+    what follows.
+    - **Where it runs: the checks and the start on the owner's
+      machine, the proofs inside the VM, and what is made put into
+      the VM's copy and committed nowhere.** The tracker and the
+      VM's locks can be read only outside; what a builder wrote is
+      run only inside. One engineer ran the script outside and then
+      again inside, carrying a word that said the outside checks
+      had passed; it said itself that a session inside could type
+      that word. The other ran the start outside and asked the VM
+      plain commands through the VM tool, which needs no such word:
+      taken. But it also made the branch and committed the build's
+      records in the owner's folder, for the VM to fetch from
+      `origin`. Not taken: decision 79 writes only the planning
+      folder outside a VM; section 8 keeps the build's records out
+      of the pull request; and on a real VM `origin` is the code
+      host, which the VM is never signed in to, so the fetch could
+      not have worked. The start draws the register and the rest on
+      the owner's machine and writes each file into the VM's copy
+      through the VM tool, with the branch made there too.
+    - **A file is written into the VM on the tool's standard
+      input, not copied in.** A file copied in with the tool's copy
+      command belonged to another user there, and the VM's own user
+      could not have written the register again.
+    - **"Its hosts the stack's list and no more" is answered in
+      full.** Both engineers found no command that lists a rule
+      made for one VM alone; one said yes with that part named as
+      unasked. The tool has one (`sbx policy ls NAME --json`), so a
+      host allowed to that VM which the stack does not name is a
+      no, and an answer the script cannot read is a no.
+    - **A first slice has nothing to install,** as both found: the
+      manifest, the lockfile and `check` are step 0's. Taken from
+      the first: a third answer, `later`, which does not refuse and
+      is used for this alone. Asked at the start is that the
+      install's tool answers in the VM (the second's); the install
+      and the check are proven at step 0.
+    - **"Started only on made-up data"** had no meaning before a
+      product exists. Taken from the second: the VM's copy is the
+      default branch as merged, with nothing in it the repository
+      does not hold. The first looked for files of the kinds the
+      stack never commits; that is kept for the question below.
+    - **How the trivial test is broken:** the second's. The builder
+      names the words to change, which are in the file once, and
+      the stack's own test command must fail too. It holds in any
+      language; the first's table of assertion words could never
+      be whole and could turn a comment round. From the first: the
+      test is put back also after a run that was stopped, and step
+      0 is refused before anything runs where the manifest or the
+      workflow is missing or the install changes a file the
+      repository holds.
+    - **The register:** JSON with a page drawn beside it, as both
+      chose. The first's module: written in one move, a row the
+      plan changed loses what was recorded of it and says so, and
+      a stamp is a thing with parts, which step 3's commands add
+      to. From the second: a criterion the design gives no home,
+      with the design's own reason, is a row and not a refusal,
+      since planning's own check accepts it; and the load is proven
+      with a value the script puts in, so that a page repeating a
+      fixed word proves nothing.
+    - **One thing weighed:** the two shared a scratch folder, and
+      the first saw a fragment of the second's patch after its own
+      design was written and passing. The two differ at every large
+      choice, which is what taking nothing looks like. Every agent
+      now has a scratch folder of its own.
+    - **Not settled, and said in section 3:** how the build's own
+      scripts come to be inside the VM. The start does not need
+      it; it is settled with how a builder is launched.
+    - **The owner's own folder can be read from the VM,** and may
+      hold what is never committed. The owner, 2026-12-07: "If we
+      are continuing a build we started before then obviously it
+      should continue. Otherwise there isn't really a reason why
+      there should be uncommitted files, and it should clarify
+      before proceeding". So a build already started goes on; before
+      a start, a file there that the repository does not hold stops
+      the start, which names it, never opens it, and asks the owner
+      before going on. Section 13, point 12. Not built yet: it
+      comes with the next change to the start.
+    - **Added at the join, each with its test:** the start refuses
+      a plan whose documents here are not the default branch's (the
+      VM's copy would not hold it); the register is read back out
+      of the VM after it is written; at step 0 every file not
+      ignored is compared across the install, since the lockfile
+      may be in no commit yet.
+    - **Not run:** the joined script against a real VM from end to
+      end, with a real browser, or on Linux and Windows before the
+      pull request's checks. Its 179 unit tests stand in for the VM
+      tool; what the real tool showed is each a unit test
+      (`e2e/README.md`). The load proof's one real run is skipped
+      on Windows.
+
 ## Put off to the stage that needs them
 
 - **"Settled before" in a first slice** (the owner, 2026-12-06,
