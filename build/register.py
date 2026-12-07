@@ -26,7 +26,10 @@ Nobody writes either file by hand. Its form:
                "harm": "" | "high" | "medium" | "low",
                "mark": "<of everything above>", "stamps": [{"what": "red", "at": "...", ...}]}],
      "entries": {"start": {"holds": "...", "by": "step 0", "value": "", "proven": null | {"at": "...", "how": "..."}}},
-     "step 0": null | {"at": "...", ...}}
+     "step 0": null | {"at": "...", ...},
+     "steps": {"1": {"rows": ["renew-and-pay / 1"], "base": "<the commit it started from>", "commit": "" | "<its own>", ...}}, "stamped": 12}
+
+`steps` and `stamped` are the builder's script's (`builder.py`): there once a step is opened, and kept when the register is made again.
 
 No model, no cost.
 """
@@ -84,8 +87,9 @@ def new(slice_, title, plan, rows, old=None, parts=None):
     entries = {name: {"holds": holds, "by": by, "value": "", "proven": None} for name, holds, by in OWN}
     for name, entry in (old or {}).get("entries", {}).items():
         entries[name] = {**entries.get(name, {}), **entry}
+    steps = {name: (old or {})[name] for name in ("steps", "stamped") if name in (old or {})}     # the builder's script's: each step, and how many stamps were given
     return {"register": FORM, "slice": slice_, "title": title, "plan": plan, "parts": dict(parts or {}), "rows": drawn, "entries": entries,
-            "step 0": (old or {}).get("step 0")}, said
+            "step 0": (old or {}).get("step 0"), **steps}, said
 
 
 def parse(text, named):
@@ -201,4 +205,8 @@ def drawing(data):
         lines.append(f"| `{name}` | {cell(entry.get('holds', ''))} | {cell(entry.get('by', ''))} | {'`' + cell(entry['value']) + '`' if entry['value'] else 'empty'} | {cell(proven)} |")
     done = data.get("step 0")
     lines += ["", "## Step 0", "", f"Proven {done['at']}: {done['how']}" if done else "Not proven yet."]
+    for number, step in data.get("steps", {}).items():
+        lines += ["", f"## Step {number}", "", f"Holds: {', '.join(step['rows'])}.", ""]
+        lines += ([f"Committed {step.get('at', '')}: {step['commit']}.", *([f"Waiting on a gap: {', '.join(step['waits'])}."] if step.get("waits") else []), step.get("said", "")]
+                  if step.get("commit") else [f"Open since {step.get('opened', '')}, from {step.get('base', '')}: not committed yet."])
     return "\n".join(lines) + "\n"
