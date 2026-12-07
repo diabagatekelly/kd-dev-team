@@ -5,6 +5,7 @@ second real copy of the repository, in which what the start asks of the VM by gi
 
     python3 -I -m unittest -q
 """
+import atexit
 import base64
 import functools
 import importlib.util
@@ -34,6 +35,20 @@ PLAN = ROOT / "fixtures" / "playhouse" / "plan"
 SH = standin_machine.SH
 PY = f'"{sys.executable}"' if " " in sys.executable else sys.executable
 VM = "kd-project-4242"
+# A small real server for the tests that start a product. Python's own (`-m http.server`) asks the machine for its full name before it
+# answers, which took longer than a product is waited for on a hosted macOS machine (the first run on three systems, 2026-12-07).
+_SERVER = pathlib.Path(tempfile.mkdtemp(prefix="kd-small-server-")) / "small_server.py"
+_SERVER.write_text("""import http.server, socketserver, sys
+class Quick(http.server.HTTPServer):
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = "127.0.0.1", self.server_address[1]
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *said): pass
+Quick(("127.0.0.1", int(sys.argv[1])), Quiet).serve_forever()
+""", encoding="utf-8", newline="\n")
+atexit.register(shutil.rmtree, str(_SERVER.parent), True)
+SERVER = f'"{_SERVER}"' if " " in str(_SERVER) else str(_SERVER)
 INSPECT = f"""- system: macOS 15.1 on Apple silicon (supported by the VM tool)
 - VM tool (Docker Sandboxes, `sbx`): installed (v0.54.0)
 - signed in to the VM tool: yes
@@ -1520,14 +1535,18 @@ class TheLoadCommand(Inside):
         self.assertIn("what the product kept before was set aside and is put back", said)
 
 
-APP = '''import http.server, pathlib, sys
+APP = '''import http.server, pathlib, socketserver, sys
 class Pages(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         held = pathlib.Path("data/loaded.txt")
         page = (held.read_text(encoding="utf-8") if held.is_file() else "nothing is loaded").encode("utf-8")
         self.send_response(200); self.send_header("Content-Type", "text/plain; charset=utf-8"); self.end_headers(); self.wfile.write(page)
     def log_message(self, *said): pass
-http.server.HTTPServer(("127.0.0.1", int(sys.argv[1])), Pages).serve_forever()
+class Quick(http.server.HTTPServer):
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = "127.0.0.1", self.server_address[1]
+Quick(("127.0.0.1", int(sys.argv[1])), Pages).serve_forever()
 '''
 LOAD = '''import pathlib, sys
 text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
@@ -1547,7 +1566,7 @@ class RunForReal(Project):
         self.machine.stands = {INSTALL: f"{PY} -I -c pass", CHECK: f"{PY} -I -m unittest discover -s tests -q", TEST: f"{PY} -I -m unittest discover -s tests -q"}
         self.port = free_port()
         self.address = f"http://127.0.0.1:{self.port}"
-        self.serve = f"{PY} -I -m http.server {self.port} --bind 127.0.0.1"
+        self.serve = f"{PY} -I {SERVER} {self.port}"
         self.assertEqual(self.go("set", "start", self.serve)[0], 0)
         self.assertEqual(self.go("set", "address", self.address)[0], 0)
         self.test = self.project / "tests" / "test_trivial.py"
@@ -1598,7 +1617,7 @@ class RunForReal(Project):
         self.assertLess(time.monotonic() - began, 60)
 
     def test_refused_where_something_already_answers_at_the_address(self):
-        other = subprocess.Popen([sys.executable, "-I", "-m", "http.server", str(self.port), "--bind", "127.0.0.1"], cwd=self.top, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        other = subprocess.Popen([sys.executable, "-I", str(_SERVER), str(self.port)], cwd=self.top, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.addCleanup(other.wait)
         self.addCleanup(other.kill)
         until = time.monotonic() + 20
@@ -1765,7 +1784,7 @@ class TheRealMachine(unittest.TestCase):
         self.assertEqual(ran[0][0], ["sbx", "policy", "ls", VM, "--json"])
 
     def test_a_product_is_started_answers_at_its_address_and_is_stopped(self):
-        kept = {"entries": {"start": {"value": f"{PY} -I -m http.server {self.address.rsplit(':', 1)[1]} --bind 127.0.0.1"}, "address": {"value": self.address}}}
+        kept = {"entries": {"start": {"value": f"{PY} -I {SERVER} {self.address.rsplit(':', 1)[1]}"}, "address": {"value": self.address}}}
         self.assertIsNone(self.machine.ask(self.address))
         process, wrong = start.started(None, self.machine, kept)
         self.assertIsNone(wrong)
