@@ -211,6 +211,9 @@ class Where(Building):
         (self.project / "stray.py").unlink()
         said = self.ok("step", "1", ROW1, ROW2)
         self.assertIn(f"step 1 is open, from {self.git('rev-parse', 'HEAD')[:7]}: it holds {ROW1}, {ROW2}", said)
+        self.assertIn("its own test, one file marked `kd-holds: ROW`, and its `red`; beneath it, a test that imports the code for each piece of logic and each edge "
+                      "(`kd-branch: ROW: what it checks`), each `red`, its code, `green`; then `green` for the row's own test.", said)
+        self.assertNotIn("the least code", said)
         self.assertEqual(self.register()["steps"]["1"]["rows"], [ROW1, ROW2])
         self.assertIn(f"## Step 1\n\nHolds: {ROW1}, {ROW2}.\n\nOpen since ", self.made.joinpath("register.md").read_text(encoding="utf-8"))
         self.refused(("step", "2", "A931"), "step 1 is open and not committed", "`gate` command")
@@ -276,7 +279,8 @@ class Red(Building):
     def test_a_test_that_fails_on_what_it_asserts_is_recorded_with_its_content_and_what_it_names(self):
         self.lay({RENEW: A_TEST})
         said = self.ok("red", RENEW)
-        self.assertIn(f"red: {RENEW} failed on what it asserts (FAILED (failures=1)). It holds the criterion {ROW1}.", said)
+        self.assertIn(f"red: {RENEW} failed on what it asserts (FAILED (failures=1)). It holds the criterion {ROW1}. Next, beneath it: a test that imports the code for each "
+                      f"piece of logic and each edge (`kd-branch: {ROW1}: what it checks`), each `red`, its code, then `green`; then `green {RENEW}`.", said)
         seen = self.stamps()[-1]
         self.assertEqual({name: seen[name] for name in ("what", "test", "kind", "step", "command", "said", "shown")},
                          {"what": "red", "test": RENEW, "kind": "holds", "step": "1", "command": f"uv run python -m unittest {RENEW}", "said": "FAILED (failures=1)", "shown": "sign"})
@@ -289,7 +293,8 @@ class Red(Building):
 
     def test_a_test_that_passes_is_refused(self):
         self.lay({RENEW: A_TEST, "box.py": BOX, "till.py": TILL})
-        self.refused(("red", RENEW), f"{RENEW} passes", "nothing is recorded", "what passes it is taken out until its red is recorded")
+        said = self.refused(("red", RENEW), f"{RENEW} passes", "nothing is recorded", "it is made to assert what is not built yet")
+        self.assertNotIn("taken out", said, "no code is taken out to make a red")
         self.assertEqual(self.stamps(), [])
 
     def test_a_test_that_fails_on_a_missing_file_or_a_mistake_is_refused(self):
@@ -328,8 +333,11 @@ class Red(Building):
         self.ok("red", RENEW)
         self.refused(("red", other), f"{RENEW} ({ROW1}) is red and not yet green: one criterion at a time", f"`green {RENEW}`")
         said = self.ok("red", AMOUNT)
-        self.assertIn(f"It holds a branch of {ROW1}: the amount she paid is shown.", said)
+        self.assertIn(f"It holds a branch of {ROW1}: the amount she paid is shown. Next: the least code that passes it, then `green`.", said)
         self.assertEqual([(each["what"], each["kind"], each["branch"]) for each in self.stamps()], [("red", "holds", ""), ("red", "branch", "the amount she paid is shown")])
+        self.lay({"box.py": BOX, "till.py": TILL})
+        self.assertIn(f"Next: the next test beneath {RENEW}, or `green {RENEW}` for the row's own test.", self.ok("green", AMOUNT))
+        self.assertIn("Next: tidy, with the stack's own checks; then the next criterion", self.ok("green", RENEW), "the row's own test green, the next row")
 
     def test_a_second_test_naming_a_criterion_is_refused(self):
         self.lay({RENEW: A_TEST, "tests/test_renew_again.py": A_TEST})
@@ -447,7 +455,7 @@ class Next(Building):
         self.assertIn(f"Step 1 ({ROW1}), open since ", said)
         self.assertIn(f"- {RENEW}: holds {ROW1}: new\n", said)
         self.assertIn(f"- {AMOUNT}: no mark that holds: new\n", said)
-        self.assertIn(f"- NO: {RENEW} has no recorded red", said)
+        self.assertIn(f"- NO: {RENEW} has no recorded red: it is seen failing first (`red {RENEW}`)\n", said, "and no code is taken out for it")
         (self.project / AMOUNT).unlink()
         self.ok("red", RENEW)
         self.assertIn(f"- {RENEW}: holds {ROW1}: red\n- NO: {RENEW} was seen red and never green: `green {RENEW}`", self.ok("next"))
@@ -476,6 +484,45 @@ class Gap(Building):
         seen = self.stamps(ROW2)[-1]
         self.assertEqual((seen["what"], seen["stage"], seen["missing"], seen["plan"]), ("gap", "open facts", "the plan does not say what she is shown when her card has run out", self.register()["plan"]))
         self.assertEqual(builder.waiting(self.register(), "1"), [ROW2])
+
+    def test_a_gap_met_after_a_rows_red_holds_up_no_other_row_and_the_step_is_committed_without_it(self):
+        self.ok("step", "1", ROW1, ROW2)
+        self.lay({RENEW: A_TEST})
+        self.ok("red", RENEW)
+        self.ok("gap", ROW1, "answers", "the plan does not say what she is shown once renewed")
+        self.assertEqual(builder.standing_red(self.register(), "1"), [], "a row that waits on a gap holds up no other row's red")
+        (self.project / RENEW).unlink()                 # its tests taken out, with what was written for them
+        self.lay({THANKS: A_SECOND})
+        self.ok("red", THANKS)
+        self.lay({"box.py": BOX, "till.py": TILL_THANKS})
+        self.ok("green", THANKS)
+        said = self.ok("next")
+        self.assertNotIn("green", said.split(f"- {THANKS}: holds {ROW2}: green\n", 1)[1], "nothing asks for the green of a test taken out")
+        self.assertIn(f"- waiting on a gap, and left out of this step's commit: {ROW1}", said)
+        said = self.ok("gate", "Thanks")
+        self.assertIn(f"The build stops here: {ROW1} waits on a gap", said)
+        self.assertEqual(self.register()["steps"]["1"]["waits"], [ROW1])
+
+    def test_a_test_of_a_row_that_waits_on_a_gap_left_in_and_not_green_is_refused_by_the_gate(self):
+        self.ok("step", "1", ROW1, ROW2)
+        self.lay({RENEW: A_TEST})
+        self.ok("red", RENEW)
+        self.ok("gap", ROW1, "answers", "the plan does not say what she is shown once renewed")
+        self.lay({THANKS: A_SECOND})
+        self.ok("red", THANKS)
+        self.lay({"box.py": BOX, "till.py": TILL_THANKS.replace("Your renewal is recorded.", "Renewed.")})
+        self.ok("green", THANKS)
+        line = (f"- NO: {RENEW} is a test of {ROW1}, which waits on a gap, and it is not green: it is taken out, with what was written for it, "
+                "since a test that fails cannot be committed")
+        self.assertIn(line, self.ok("next"))
+        self.assertNotIn("never green", self.ok("next"))
+        head = self.git("rev-parse", "HEAD")
+        code, said = self.build("gate", "Thanks")
+        self.assertEqual(code, 1, said)
+        self.assertIn(line + "\n", said)
+        self.assertEqual(said.count(RENEW), 1, "one line says it")
+        self.assertIn("The gate refuses step 1: nothing is committed.", said)
+        self.assertEqual(self.git("rev-parse", "HEAD"), head)
 
     def test_a_gap_names_a_row_of_the_step_a_stage_of_planning_and_says_what_is_missing(self):
         self.ok("step", "1", ROW1)
@@ -765,7 +812,7 @@ class TheGate(Cycled):
         self.assertEqual((said.count("- yes: "), self.runs()), (6, ["uv run python -m unittest"]))
 
     def test_a_test_changed_after_its_red_and_a_test_with_no_red_are_refused(self):
-        self.lay({RENEW: A_TEST + "\n\n# and a row more\n", "tests/test_more.py": A_TEST.replace("/ 1", "/ 2"), "tests/test_bare.py": "import unittest\n"})
+        self.lay({RENEW: A_TEST + "\n\n# and a row more\n", "tests/test_more.py": A_BRANCH.replace("the amount", "more of the amount"), "tests/test_bare.py": "import unittest\n"})
         self.unchecked(f"- NO: {RENEW} is not the test that was seen red: its content changed since",
                        "- NO: tests/test_more.py has no recorded red: it is seen failing first (`red tests/test_more.py`)",
                        "- NO: tests/test_bare.py: it carries 0 marks, and a test names one thing")
