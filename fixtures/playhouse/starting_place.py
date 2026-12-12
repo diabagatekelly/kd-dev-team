@@ -139,7 +139,8 @@ def export(number, dest):
         lines.write(f"/{start.BUILDING}/\n")
     machine = start.Machine(dest, environ)
     older = start.register.parse(kept.read_text(encoding="utf-8"), kept) if number else None
-    texts, why = start.drawn(read, machine, "HEAD", older)
+    # Where nothing is built yet the register says, as the start's own does, the commit the build's branch was made from: step 0's gate commits on it.
+    texts, why = start.drawn(read, machine, "HEAD", older, None if number else {"from": made[0][1]})
     if texts is None:
         raise Refused("the build's own script cannot make the register from the fixture's plan: " + "; ".join(why))
     for name, text in texts.items():

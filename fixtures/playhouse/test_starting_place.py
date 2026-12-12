@@ -275,8 +275,12 @@ class TheFixture(unittest.TestCase):
             self.assertEqual((git(dest, "config", "--local", "user.name"), git(dest, "config", "--local", "user.email")), (SAID["commits as"]["name"], SAID["commits as"]["address"]))
             kept = register.load(dest / "building" / "slice-001" / "register.json")
             self.assertEqual((dest / ".kd" / "entries.json").read_text(encoding="utf-8"), start.entries_text(kept))
-            self.assertEqual((kept["from"], kept["step 0"]["commit"]), (SAID["plan"]["commit"], STEPS[0]["commit"]))
+            self.assertEqual((kept["from"], kept["step 0"]["base"], kept["step 0"]["commit"]), (SAID["plan"]["commit"], SAID["plan"]["commit"], STEPS[0]["commit"]),
+                             "step 0's commit is said as the gate says it: made on the commit the branch was made from")
             self.assertTrue(all(kept["entries"][name]["proven"] for name in ("start", "address", "load", "test-one", "asserted", "errored")))
+            place.export(0, dest.with_name("nothing-built"))
+            kept = register.load(dest.with_name("nothing-built") / "building" / "slice-001" / "register.json")
+            self.assertEqual((kept["from"], kept["step 0"]), (SAID["plan"]["commit"], None), "where nothing is built, the register says where the branch began, for step 0's gate")
 
     def test_the_register_is_kept_as_it_stood_when_each_step_but_the_first_began(self):
         kept = sorted(path.name for path in (place.REFERENCE / "building").iterdir())
