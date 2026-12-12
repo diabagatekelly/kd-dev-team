@@ -131,7 +131,9 @@ answered is a no:**
   captures it. No browser, no start.
 
 **Made by script:** the branch; **the register**, one row a criterion
-under the name planning gave it, with its home in the design (or the
+under the name planning gave it (and a row for an answer the design
+gives a home and no criterion, under its own name: `DECISIONS.md`,
+92), with its home in the design (or the
 design's own reason it has none), its screen state, and the harm of
 the answer it came from; the list of what exists (test helpers, shown
 words); and the hand-over, which is paths and the stack's own lines.
