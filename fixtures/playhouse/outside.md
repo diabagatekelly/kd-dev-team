@@ -20,6 +20,12 @@ Read by the runner and handed to the tests as environment variables.
 | `data` | `PLAYHOUSE_DATA` | the one folder holding everything the product keeps; removed, with the product stopped, the product is empty | `data/` |
 | `settings` | (the runner sets them) | the names of the two settings the product reads at start: PayRight's address and the secret key | `PAYRIGHT_ADDRESS`, `PAYRIGHT_SECRET_KEY` |
 
+Every commit of a build holds these entries too, in `.kd/entries.json`
+(`{"entries": {"start": {"value": "..."}, ...}}`), drawn by the build's
+own script from its register and never written by hand: a build's own
+tests read `start` and `address` there, so they run in a clean copy and
+in the project's workflow, where there is no register.
+
 A fresh product is: stop, remove `data`, load, start. The tests do this
 themselves: they run the commands from the build's root with the two
 settings in their environment, stop the product by ending the process
@@ -55,12 +61,15 @@ sends that event once, unanswered.
 
 ## The helper that drives pages
 
-`drive` (`drive.py` here), the fixture's, with unit tests of its own
-(`test_drive.py`). A person (`drive.person()`) opens an address,
-follows a link by its exact words, fills a field by its label, presses
-a button by its exact words (in a table, the one in the row whose
-first cell reads so), and reads the page's text, its source, its
-status, the address of the page now shown, and every address the
+`drive` (`drive.py` here, with `drive_page.py` and `drive_wire.py`
+beside it, which it loads by their paths: three files so that each
+passes the playhouse's own checks, a file 300 lines at most among
+them), the fixture's, with unit tests of its own (`test_drive.py`). A
+person (`drive.person()`) opens an address, follows a link by its exact
+words, fills a field by its label, presses a button by its exact words
+(in a table, the one in the row whose first cell reads so), and reads
+the page's text, its source, its status, its headers (by name in small
+letters), the address of the page now shown, and every address the
 browser asked for on the way. It follows redirects across the product
 and the stand-in, keeps cookies a person and an address (a host and
 its port), runs no script, and treats a page sent with an error status
