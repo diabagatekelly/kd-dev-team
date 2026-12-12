@@ -4585,3 +4585,24 @@ asking is listed apart, so it can be overturned.
       an earlier step's, since it has no setting by line.
     - **Next:** the script mended on the three points, each with a
       test; then the three Sonnet runs made again, on the same bar.
+
+102. **The script mended after the first eight runs, and one line added
+    to the bar before the runs made again (2026-12-12).**
+    - **Mended, each with a test seen failing on the script as it
+      was:** the list of fakes lets a test call the project's own code
+      with a fake's address, and still refuses a part replaced; the
+      green of a red not reached tries first the changes in the files
+      its test loads, forty at most or ten minutes, and says how many
+      of how many it tried; what a branch is, in its mark's line, is
+      no part of the test's content; the usage says beside `gap` that
+      a setting's name is no gap.
+    - **Still slipping, and said:** a fake handed into the project's
+      code that stands for a part of the project; a stub of the
+      product's own function under a fake's mark.
+    - **Added to the bar (the owner asked that it be verified):** no
+      test asserts a sentence typed into it; a page's words are held
+      only by the plan's own page. Read in the first eight: three of
+      four builds looked at have none, one Sonnet build six. Counted
+      in the runs made again by reading every assertion: what the
+      code does, the plan's own page, or words typed.
+    - **The runs made again:** three on Sonnet 5.5, the plan as it is.
