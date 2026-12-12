@@ -4840,3 +4840,33 @@ asking is listed apart, so it can be overturned.
       the VM where the tools are. A limit that refuses nothing goes
       back to the stack as a gap. Built after the mends.
     - **The release waits** for the two cases run again.
+
+111. **The stack's change is released, 0.1.13, on its second paid pass
+    (2026-12-13).** $3.25; with the first, $6.28. The same sixteen
+    cases; the stack's first case and readiness's first, three times
+    each on Sonnet 5.5.
+    - **The bar is met on Sonnet:** every case passes what it passed
+      before, readiness's first three of three; the stack's first case
+      writes every row in three of three; and read in those three
+      stacks: no picked row names a person as its tool or prose as
+      its command, every number of the size limits has its rule
+      beside it or says it is not held, no rule stands under two
+      kinds, and no advisory line claims a look not taken. A session
+      that wrote round a refusal ("a person reading the diff" with a
+      command beside it) was refused again and then wrote the row as
+      not picked.
+    - **Haiku beside it:** twelve of sixteen whole; four fail, two of
+      them newly.
+    - **Still untrue in the stacks, and seen by no script:** a rule
+      that counts another thing than its row says (statements for
+      lines; a rule set of another test runner; one that flags every
+      assertion where the row wants a test with none; a tool for
+      advisories named for licences too); a depth rule that the tool
+      holds only in preview; a person in the limit's cell of a picked
+      row. These are what step 0's proof is for (decision 110): each
+      limit shown to refuse a file written to break it.
+    - **To mend with that work:** the script refuses "not picked: no
+      tool" for who may import whom unless the build's import rule
+      is named, which sent two runs to a stand-in rule; the refusal
+      says what to write, and the build's import rule is run at every
+      step so that the words are true.

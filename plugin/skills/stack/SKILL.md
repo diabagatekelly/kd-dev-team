@@ -117,6 +117,9 @@ Advisories: none listed: <where looked, and how many of how many were read>
   other on those pages: the language says `Agrees with:` each tool
   picked that reads its version, with the versions that tool's page
   supports as the page gives them, or `none: <why>`.
+- **Advisories are looked for, or said not read.** `none listed:
+  <the page or command>` only where one was looked at; else `not
+  read: <why>`, which the drawing counts.
 - **What a boundary needs rests on the pick's own words.** `next`
   gives each forced boundary's need. `Meets` quotes the pick's
   documentation, from a page you fetched or a research document,
@@ -147,21 +150,40 @@ asks nothing is among the options.
 
 **The checks.** Under `## Checks`, a row a kind, with what holds it
 on this stack, the exact command, and its limits as numbers; or `not
-picked: <why>`:
+picked: <why>`. A row is held by a tool's rule that counts that very
+thing, run by its command as typed; where no tool of the stack has
+one, or only a person reads it, it is `not picked:` with that, never
+another rule under its name:
 
 ```markdown
 | Check | With | Command | Limit or baseline |
 |---|---|---|---|
 | type-aware lint | ... | ... | ... |
 | strict types | | | |
-| size limits | | | complexity 10, depth 4, a function 40 lines, a file 300, a line 100 |
+| size limits | | | complexity 10 (rule), depth 4 (rule), parameters 4 (rule), a function 40 lines (rule), a file 300 lines (rule), a line 100 columns (rule) |
 | duplication | | | |
 | unused code | | | |
 | coverage of changed lines | | | 100% unless the user says another figure; which files count, which do not |
 | test timeouts and order | | | a test 5 seconds |
 | secrets and workflows | | | |
 | format | | | |
+| cognitive complexity | | | 15 |
+| imports and cycles | | | who may import whom, from the design's parts; no cycle |
+| unused and undeclared packages | | | |
+| tests that cannot fail or are switched off | | | no assertion, skipped, singled out, sleeping |
+| code in comments and to-dos | | | |
+| marks that silence a check | | | an unused one reported; a new one refused |
+| security reading | | | once a slice |
+| advisories and licences | | | once a slice |
 ```
+
+A number holds where nothing asks another: a stricter one freely, a
+looser one with `looser: <why>` in its row. Each number of the size
+limits is followed by the rule or flag that holds it, in brackets
+(`depth 4 (PLR1702)`), or by `(not held: <why>)`. The last two run once a
+slice, at its end, and say `once a slice`; every other row runs at
+every step. Imports are `not picked` only where the build's own
+import rule holds them.
 
 What the language's own tools hold comes first, then one tool for
 one job, exactly versioned. A tool a row names that is no pick
