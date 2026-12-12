@@ -420,6 +420,30 @@ class TheFixture(unittest.TestCase):
                 self.assertIn(".kd/entries.json", support.read_text(encoding="utf-8"))
                 self.assertNotIn("SkipTest", support.read_text(encoding="utf-8"))
 
+    def test_each_steps_settings_hold_what_the_plans_stack_says_its_checks_are(self):
+        """The stack's rows are what the reference build runs: every ruff rule a picked row names is selected, at the stack's numbers, and the one
+        rule the comments' row turns down is not. A row the build does not run would be told to a builder as a limit the gate never holds."""
+        import re
+        stack = start.stack
+        rows = stack.checks(stack.load(HERE / "plan" / "planning" / "slice-001"))
+        named = {code for with_, _command, _limit in rows.values() if not with_.lower().startswith("not picked")
+                 for code in re.findall(r"\b[A-Z]{1,4}\d{3,4}\b", with_.split("held by no tool")[0])}
+        self.assertLessEqual({"C901", "PLR1702", "PLR0913", "PLR0915", "E501", "F401", "F841", "FIX001", "RUF100"}, named)
+        numbers = stack.numbers("size limits", rows["size limits"][2])
+        for step in STEPS:
+            folder = place.REFERENCE / f"step-{step['step']}"
+            settings = (folder / "pyproject.toml").read_text(encoding="utf-8")
+            selected = re.findall(r'"([A-Z]+\d*)"', re.search(r"^select = \[(.*)\]$", settings, re.M).group(1))
+            for code in [*named, "ERA001"]:
+                linter = re.match(r"[A-Z]+", code).group()     # a selection by its linter's letters: E is not ERA, nor F FIX
+                held = any(re.match(r"[A-Z]+", each).group() == linter and code.startswith(each) for each in selected)
+                self.assertEqual(held, code != "ERA001", f"{folder.name}: {code} is named by the stack and not selected, or turned down by it and selected")
+            said = {"complexity": r"max-complexity = (\d+)", "depth": r"max-nested-blocks = (\d+)", "parameters": r"max-args = (\d+)",
+                    "a function": r"max-statements = (\d+)", "a line": r"line-length = (\d+)"}
+            self.assertEqual({name: int(re.search(pattern, settings).group(1)) for name, pattern in said.items()},
+                             {name: numbers[name] for name in said}, folder.name)
+            self.assertIn(f'-le {numbers["a file"]} ]', (folder / "check.sh").read_text(encoding="utf-8"), folder.name)
+
     def test_a_starting_place_has_a_name_to_commit_as_and_its_entries_are_the_registers(self):
         with tempfile.TemporaryDirectory() as top:
             dest = pathlib.Path(top) / "place"
