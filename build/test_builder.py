@@ -10,6 +10,7 @@ import importlib.util
 import io
 import json
 import pathlib
+import re
 import os
 import subprocess
 import sys
@@ -1254,6 +1255,29 @@ class TheFakeListMended(Building):
         code, said = self.build("fakes")
         self.assertIn("tests/test_pay.py:1 `from tests.fake_store import FakeStore`: its file says it stands for 'database' (as tests/fake_store.py says, which this file loads), which the "
                       "design's `Faked:` line does not allow", said)
+
+
+class TheFakeListSecondPart(Building):
+    """Met in the pilot's second part: a test that imports the project's own client of the outside provider and hands it the fake's address was refused."""
+
+    def test_a_line_that_calls_a_part_of_the_project_and_hands_it_a_fakes_address_is_at_the_wire_and_one_that_replaces_a_part_is_refused(self):
+        self.lay({"playhouse/card_payments.py": "def take(address, key, payment):\n    pass\n", "playhouse/pages.py": "def render():\n    pass\n", "tests/fake_payright.py": WIRE,
+                  "tests/test_payright_take.py": "# kd-branch: renew-and-pay / 1: a payment PayRight takes\nfrom playhouse import card_payments\nfrom tests import fake_payright\n"
+                                                 "done = card_payments.take(fake_payright.ADDRESS, fake_payright.KEY, PAYMENT)\n"
+                                                 "client = card_payments.Client(fake_payright.FakePayRight(), pages.render())\n"})
+        code, said = self.build("fakes")
+        self.assertEqual((code, said.count("- REFUSED")), (0, 0), said)
+        self.assertIn("- at the wire: tests/test_payright_take.py:4 `done = card_payments.take(fake_payright.ADDRESS, fake_payright.KEY, PAYMENT)`: stands for payright at its wire", said)
+        self.lay({"tests/test_payright_take.py": "# kd-branch: renew-and-pay / 1: a payment PayRight takes\nfrom tests import fake_payright\n"
+                                                 "fake = card_payments.take(fake_payright.ADDRESS)\ncard_payments.take = fake_payright.take\n"
+                                                 "monkeypatch.setattr(card_payments, 'take', fake_payright.take)\nclass FakeTake(card_payments.Take):\n"
+                                                 "card_payments.take(mock.patch('playhouse.pages.render'))\nstub = card_payments.take\n"})
+        code, said = self.build("fakes")
+        self.assertEqual(code, 1, said)
+        for number, part in ((3, "card_payments"), (4, "card_payments"), (5, "card_payments"), (6, "card_payments"), (7, "playhouse.pages"), (8, "card_payments")):
+            self.assertIn(f"tests/test_payright_take.py:{number} `", said)
+            self.assertRegex(said, rf"- REFUSED: tests/test_payright_take.py:{number} `[^\n]*`: it names `{re.escape(part)}`, a part of this project")
+        self.assertEqual(said.count("- REFUSED"), 6, said)
 
 
 class StepZeroCommitted(Building):

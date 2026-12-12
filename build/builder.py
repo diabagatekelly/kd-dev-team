@@ -1178,6 +1178,34 @@ def uses(line, name):
     return False
 
 
+def calls_in(line, whole, bare):
+    """The line with the head of each call into a part of the project blanked (`card_payments.take(`), where every word of faking on it stands among
+    the arguments of such a call: a line that calls the project's own code and hands it a fake's address, key or object stands in for no part of it.
+    Else the line as it is. A part handed over, patched, quoted or reached without a call is still named in what is left. Met in the pilot's second
+    part: `card_payments.take(fake_payright.ADDRESS, fake_payright.KEY, PAYMENT)` was refused, and two sessions deleted or reworded sound tests."""
+    names = sorted(whole | bare, key=len, reverse=True)
+    if not names:
+        return line
+    quoted = [found.span() for found in STRING.finditer(line)]
+    inside_quotes = lambda at: any(first <= at < after for first, after in quoted)   # noqa: E731
+    heads, spans = [], []
+    for found in re.finditer(r"(?<![\w./])(?:" + "|".join(re.escape(name) for name in names) + r")(?:\.\w+)*\s*\(", line):
+        if inside_quotes(found.start()):
+            continue
+        depth, at = 1, found.end()
+        while at < len(line) and depth:
+            depth += {"(": 1, ")": -1}.get(line[at], 0) if not inside_quotes(at) else 0
+            at += 1
+        heads.append(found.span())
+        spans.append((found.end(), at))
+    faking = list(FAKING.finditer(line))
+    if not heads or not all(any(first <= each.start() and each.end() <= after for first, after in spans) for each in faking):
+        return line
+    for first, after in reversed(heads):
+        line = line[:first] + " " * (after - first - 1) + "(" + line[after:]
+    return line
+
+
 def called(path):
     """What another file among the tests could call this one by: its path without its ending, with slashes and with dots, and its own name."""
     name = path.rsplit("/", 1)[-1]
@@ -1200,7 +1228,8 @@ def fakes(read, machine, kept):
         for number, line in enumerate(text.splitlines(), 1):
             if not FAKING.search(line) or MARK.search(line):
                 continue
-            part = next((name for name in sorted(whole, key=len, reverse=True) if names_part(line, name)), None) or next((name for name in sorted(bare, key=len, reverse=True) if uses(line, name)), None)
+            rest = calls_in(line, whole, bare)
+            part = next((name for name in sorted(whole, key=len, reverse=True) if names_part(rest, name)), None) or next((name for name in sorted(bare, key=len, reverse=True) if uses(rest, name)), None)
             words = {word for word in re.findall(r"\w+", line) if FAKING.search(word)}
             lent = [other for other in lenders if any(names_part(line, name) for name in called(other))
                     or (words and all(re.search(r"(?<![\w])" + re.escape(word) + r"(?![\w])", texts[other]) for word in words))]
