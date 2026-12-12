@@ -348,6 +348,16 @@ documents are byte for byte unchanged; nothing of the owner's own data
 and no secret is in the tree; and `check` is green, run by the script
 from a clean state. Then the commit, a step a commit.
 
+**The import rule at every step (`DECISIONS.md`, 108 and 111).** The
+gate, step 0's too, runs the build's own import rule, the one the end
+runs again (section 5): an import the design's parts do not allow, and
+modules that import each other round when the code runs (an import
+for the type checker alone is none), are refused, each with its file
+and line and what to do. So a stack's row of imports and cycles is
+`not picked: the build's import rule holds it`, and that is true at
+each step. Python only; a module no part names, and other code, are
+said as not read.
+
 **Never faking the code being tested. Guarded six ways:**
 
 1. The design's `Faked:` line is the whole list of what may be faked.

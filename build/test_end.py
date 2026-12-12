@@ -263,8 +263,8 @@ class WhatTheCodeBrought(Ending):
 
 class TheImportRule(Ending):
     def test_a_module_belongs_to_the_part_whose_title_holds_its_name(self):
-        parts = end.parts_of(tb.start.load(self.folder))
-        self.assertEqual({name: end.part_of(f"playhouse/{name}.py", parts) for name in ("renewal", "records", "cards", "pages", "__main__", "load")},
+        parts = tb.builder.parts_of(tb.start.load(self.folder))
+        self.assertEqual({name: tb.builder.part_of(f"playhouse/{name}.py", parts) for name in ("renewal", "records", "cards", "pages", "__main__", "load")},
                          {"renewal": "C1", "records": "C5", "cards": "C4", "pages": "C7", "__main__": "C6", "load": None})
         self.assertEqual(sorted(parts["C1"][2]), ["C1", "C4", "C5"], "C1 uses B1 and B2, which C4 and C5 implement")
 
@@ -277,7 +277,14 @@ class TheImportRule(Ending):
         self.lay({"playhouse/pages.py": "from playhouse import renewal\nfrom playhouse.cards import PayRight\n"})
         found = self.check("imports")["findings"]
         self.assertEqual([(one["file"], one["line"]) for one in found], [("playhouse/pages.py", 2)])
-        self.assertIn("imports playhouse/cards.py (C4, Card payments), and the design does not let C7 use C4", found[0]["says"])
+        self.assertIn("imports playhouse/cards.py (C4, Card payments), and the design does not let C7 (Subscriber and office pages) use C4", found[0]["says"])
+
+    def test_an_import_cycle_when_the_code_runs_is_named_as_the_gate_names_it(self):
+        self.lay({"playhouse/__init__.py": "", "playhouse/renewal.py": "from playhouse import records\n", "playhouse/records.py": "import playhouse.renewal\n"})
+        found = self.check("imports")["findings"]
+        self.assertEqual([(one["file"], one["line"]) for one in found if "cycle" in one["says"]], [("playhouse/records.py", 1)])
+        self.assertIn("playhouse/records.py:1 imports playhouse/renewal.py, and playhouse/renewal.py:1 imports playhouse/records.py",
+                      next(one["says"] for one in found if "cycle" in one["says"]))
 
 
 class TheScans(Ending):

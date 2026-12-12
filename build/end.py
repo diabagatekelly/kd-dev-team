@@ -8,7 +8,8 @@
                                           entries, and the code where a reader is written for its language), log fields (the log the product
                                           wrote while the build's tests ran, in a clean copy), routes (a small reader for Python; "not read"
                                           for a stack with none)
-    python3 -I end.py imports SLICE       who may import whom, from the design's parts and what each `Uses:`
+    python3 -I end.py imports SLICE       who may import whom, from the design's parts and what each `Uses:`, and no import cycle when the
+                                          code runs: the gate's own check at every step (`builder.py`), run again
     python3 -I end.py scans SLICE [--advisories FILE]
                                           a secret in any commit of the branch; a value of a file of the owner's that `sources.md` lists; the
                                           lockfile held by the install, in a clean copy; each pinned version against a saved advisory list
@@ -100,7 +101,6 @@ SEGMENT = re.compile(r"/?[A-Za-z0-9][\w.~-]*(/[\w.~{}-]+)*/?")
 DECORATED = {"route", "get", "post", "put", "patch", "delete", "api_route", "websocket"}
 STARTS = re.compile(r"\bsubprocess\b|\bPopen\b|\bos\.system\b|\bsocket\b|\bhttp\.client\b|\burllib\.request\b|\bwebbrowser\b|\bmultiprocessing\b")
 RESULT = re.compile(r"^\s*([\w.ǁ]+__mutmut_\d+)\s*:\s*(.+?)\s*$")
-CODE_KINDS = {"py", "js", "jsx", "mjs", "cjs", "ts", "tsx", "go", "rs", "rb", "java", "kt", "php", "cs", "swift", "scala", "ex", "exs"}
 TEE = '''import subprocess, sys
 capture = open(sys.argv[1], "ab")
 process = subprocess.Popen(sys.argv[2], shell=True, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -162,17 +162,6 @@ def clean_copy(machine, commit="HEAD"):
         finally:
             machine.git("worktree", "remove", "--force", str(copy))
             machine.git("worktree", "prune")
-
-
-def code_files(read, machine, tests=False):
-    """The project's files of code a person's product runs (or, with `tests`, those among the tests): not the plan's, the build's, a tool's or prose."""
-    found_ = []
-    for path in builder.files(machine):
-        if path.startswith(start.BUILDING + "/") or builder.no_code(read, path) or path.rsplit(".", 1)[-1].lower() not in CODE_KINDS:
-            continue
-        if builder.among_tests(path) == tests:
-            found_.append(path)
-    return found_
 
 
 def since(machine, kept):
@@ -294,7 +283,7 @@ def cites_planning(read, machine, check, changed=None):
     folder = start.relative(read, read["planning"])
     cites = re.compile(rf"(?<![\w/]){re.escape(folder)}/|\b\d{{3}}_[a-z][\w-]*\.(md|html)\b")
     findings, looked = [], 0
-    for path in code_files(read, machine) + code_files(read, machine, tests=True):
+    for path in builder.code_files(read, machine) + builder.code_files(read, machine, tests=True):
         if changed is not None and path not in changed:
             continue
         text = start.text_of(read, path)
@@ -320,7 +309,7 @@ def kept_for_later(read, machine, check):
     if not names:
         return [], ["what the design keeps for later slices names nothing in backticks a script could find in the code: it is read by hand (\""
                     + said[:160] + "\")"], "the design's Kept for later slices, read by hand"
-    code = {path: start.text_of(read, path) or "" for path in code_files(read, machine)}
+    code = {path: start.text_of(read, path) or "" for path in builder.code_files(read, machine)}
     findings = [found(check, f"the design keeps `{name}` for later slices, and no file of the code holds it", "a later slice finds nothing to read",
                       address="the design's Kept for later slices", command=ours(read, check)) for name in names if not any(name in text for text in code.values())]
     return findings, [], f"the {len(names)} names the design keeps for later slices, in {len(code)} files of code"
@@ -360,7 +349,7 @@ def done(read, machine, kept):
     cited, comments = cites_planning(read, machine, check, changed)
     later, later_not, kept_later = kept_for_later(read, machine, check)
     today = []
-    tests_ = [path for path in code_files(read, machine, tests=True) if changed is None or path in changed]
+    tests_ = [path for path in builder.code_files(read, machine, tests=True) if changed is None or path in changed]
     for path in tests_:
         lines = (start.text_of(read, path) or "").splitlines()
         comment, _known = builder.comments(path, lines)
@@ -416,7 +405,7 @@ def settings(read, machine, kept, text, check):
     declared = {each.strip(" `") for each in entry(kept, "settings").split(",") if each.strip()}
     declared |= {each.split("=", 1)[0] for each in entry(kept, "made-up-settings").split() if "=" in each}
     findings, other = [], []
-    for path in code_files(read, machine):
+    for path in builder.code_files(read, machine):
         if not path.endswith(".py"):
             other.append(path)
             continue
@@ -478,7 +467,7 @@ def routes(read, machine, kept, raw, check):
     known |= {each.lower() for each in re.findall(r"(?<![<\w/.])/([A-Za-z][\w-]*)", raw)}
     known.discard("")
     findings, read_, other = [], 0, []
-    for path in code_files(read, machine):
+    for path in builder.code_files(read, machine):
         if not path.endswith(".py"):
             other.append(path)
             continue
@@ -562,7 +551,7 @@ def fields_of_log(read, machine, kept, raw, text, check):
     for at, line in enumerate(lines, 1):
         for field in log_fields(line):
             seen.setdefault(field, at)
-    code = {path: start.text_of(read, path) or "" for path in code_files(read, machine)}
+    code = {path: start.text_of(read, path) or "" for path in builder.code_files(read, machine)}
     for field, at in seen.items():
         words = plain(field).split()
         place = written_at(code, field)
@@ -587,99 +576,16 @@ def brought(read, machine, kept):
 
 # --- the import rule ----------------------------------------------------------------------------------------------------
 
-def singular(word):
-    return word[:-1] if word.endswith("s") and len(word) > 3 else word
-
-
-def parts_of(read):
-    """{a part: (its title, its side, the parts it may import)}, from the design: what it `Uses:`, and the parts that implement a boundary it uses."""
-    blocks = read["readiness"]["designed"]["blocks"]
-    parts = {block["name"]: block for block in blocks if block["letter"] == "C"}
-    implements = {name: set(re.findall(r"\b[A-Z]\d+\b", start.one(block, "Implements"))) for name, block in parts.items()}
-    found_ = {}
-    for name, block in parts.items():
-        uses = set(re.findall(r"\b[A-Z]\d+\b", start.one(block, "Uses")))
-        may = {name} | {each for each in uses if each in parts} | {other for other, boundaries in implements.items() if boundaries & uses}
-        found_[name] = (block["title"], start.one(block, "Side").split(":")[0].strip().lower(), may)
-    return found_
-
-
-def part_of(path, parts):
-    """The part a module belongs to: the one whose title holds its name; the wiring part for `__main__`; None where none, or more than one."""
-    stem = pathlib.PurePosixPath(path).stem.lower()
-    if stem == "__main__":
-        wiring = [name for name, (_title, side, _may) in parts.items() if side == "wiring"]
-        return wiring[0] if len(wiring) == 1 else None
-    word = singular(stem)
-    holding = [name for name, (title, _side, _may) in parts.items() if word in {singular(each) for each in re.findall(r"[a-z]+", title.lower())}]
-    if len(holding) > 1:
-        holding = [name for name in holding if singular(parts[name][0].lower()) == word]
-    return holding[0] if len(holding) == 1 else None
-
-
-def modules(paths):
-    """{a module's dotted name: its file} of Python files."""
-    held = {}
-    for path in paths:
-        dotted = path[:-3].replace("/", ".")
-        held[dotted[: -len(".__init__")] if dotted.endswith(".__init__") else dotted] = path
-    return held
-
-
-def imported(path, text):
-    """[(its line, a dotted name it imports)] of a Python file, relative imports made whole."""
-    found_, package = [], path[:-3].replace("/", ".").split(".")[:-1]
-    for node in ast.walk(ast.parse(text)):
-        if isinstance(node, ast.Import):
-            found_ += [(node.lineno, alias.name) for alias in node.names]
-        elif isinstance(node, ast.ImportFrom):
-            base = node.module or ""
-            if node.level:
-                base = ".".join(package[: len(package) - node.level + 1] + ([base] if base else []))
-            found_ += [(node.lineno, f"{base}.{alias.name}" if base else alias.name) for alias in node.names] + [(node.lineno, base)]
-    return found_
-
-
-def resolve(name, held):
-    while name:
-        if name in held:
-            return name
-        name = name.rpartition(".")[0]
-    return None
-
-
 def imports(read, machine, kept):
-    check, parts = "imports", parts_of(read)
-    code = [path for path in code_files(read, machine) if path.endswith(".py")]
-    other = [path for path in code_files(read, machine) if not path.endswith(".py")]
-    held = modules(code)
-    owner = {path: part_of(path, parts) for path in code}
-    findings, not_run, said = [], [], set()
-    for path in code:
-        if pathlib.PurePosixPath(path).name == "__init__.py":
-            continue
-        if owner[path] is None:
-            not_run.append(f"{path} is no part of the design by its name: what it imports, and who imports it, is not held")
-            continue
-        try:
-            found_ = imported(path, start.text_of(read, path) or "")
-        except SyntaxError as error:
-            not_run.append(f"{path} cannot be read as Python ({error.msg}): its imports are not held")
-            continue
-        for at, name in found_:
-            target = resolve(name, held)
-            other_part = owner.get(held[target]) if target else None
-            if not target or other_part is None or held[target] == path or (path, at, held[target]) in said:
-                continue
-            said.add((path, at, held[target]))
-            title, _side, may = parts[owner[path]]
-            if other_part not in may:
-                findings.append(found(check, f"{path} ({owner[path]}, {title}) imports {held[target]} ({other_part}, {parts[other_part][0]}), and the design does not let "
-                                             f"{owner[path]} use {other_part} (it uses {', '.join(sorted(may - {owner[path]})) or 'nothing'})",
-                                      "a change to one part reaches another the design keeps apart", file=path, line=at, command=ours(read, check)))
-    if other:
-        not_run.append(f"imports not read: no reader for this kind of code ({other[0]}{', ...' if len(other) > 1 else ''})")
-    return result(check, findings, f"{len(code)} Python modules against the design's {len(parts)} parts", not_run)
+    """Who may import whom, from the design's parts, and no import cycle when the code runs: the gate's own check at every step (`builder.py`),
+    run again once the slice stands."""
+    check, parts, paths = "imports", builder.parts_of(read), builder.code_files(read, machine)
+    wrong, not_run = builder.wrong_imports(read, paths)
+    findings = [found(check, builder.said_wrong_import(parts, *each), "a change to one part reaches another the design keeps apart", file=each[0], line=each[1],
+                      command=ours(read, check)) for each in wrong]
+    findings += [found(check, builder.said_cycle(cycle), "a module cannot be loaded without the other half-loaded, and neither part can change alone",
+                       file=cycle[0][0], line=cycle[0][1], command=ours(read, check)) for cycle in builder.import_cycles(read, paths)]
+    return result(check, findings, f"{sum(path.endswith('.py') for path in paths)} Python modules against the design's {len(parts)} parts", not_run)
 
 
 # --- the scans ------------------------------------------------------------------------------------------------------------
@@ -1006,19 +912,19 @@ def mutate(machine, copy):
 def unit_tests(read, machine, kept):
     """The tests that import the product's code and start nothing: no process, no socket, no request, in them or in a helper of the tests they import."""
     marked, _helpers = builder.tests(read, machine, kept)
-    code = modules([path for path in code_files(read, machine) if path.endswith(".py")])
-    helpers = modules([path for path in code_files(read, machine, tests=True) if path.endswith(".py")])
+    code = builder.modules([path for path in builder.code_files(read, machine) if path.endswith(".py")])
+    helpers = builder.modules([path for path in builder.code_files(read, machine, tests=True) if path.endswith(".py")])
     found_ = []
     for path, mark in sorted(marked.items()):
         if not isinstance(mark, dict) or not path.endswith(".py"):
             continue
         text = start.text_of(read, path) or ""
         try:
-            names = [name for _at, name in imported(path, text)]
+            names = [name for _at, name in builder.imported(path, text)]
         except SyntaxError:
             continue
-        reaches = [helpers[each] for each in filter(None, (resolve(name, helpers) for name in names)) if helpers[each] != path]
-        if any(resolve(name, code) for name in names) and not STARTS.search(text) and not any(STARTS.search(start.text_of(read, each) or "") for each in reaches):
+        reaches = [helpers[each] for each in filter(None, (builder.module_of(name, helpers) for name in names)) if helpers[each] != path]
+        if any(builder.module_of(name, code) for name in names) and not STARTS.search(text) and not any(STARTS.search(start.text_of(read, each) or "") for each in reaches):
             found_.append(path)
     return found_
 
@@ -1083,7 +989,7 @@ def mutation(read, machine, kept):
         return result(check, [], "nothing", ["not run: no test imports the code and starts nothing, so the tool has nothing to run"])
     base = kept.get("from", "")
     moved = start.changed(machine, base, "HEAD") if base else {path: "A" for path in builder.files(machine)}
-    paths = sorted(path for path, how in moved.items() if how != "D" and path.endswith(".py") and path in code_files(read, machine)
+    paths = sorted(path for path, how in moved.items() if how != "D" and path.endswith(".py") and path in builder.code_files(read, machine)
                    and (start.text_of(read, path) or "").strip())
     if not paths:
         return result(check, [], "nothing", ["not run: the slice's commits changed no Python code"])

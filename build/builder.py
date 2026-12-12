@@ -122,6 +122,13 @@ What the gate refuses besides, at every step's commit and not at step 0's, read 
                             more); a file of another kind is left out of the count, and said. Still slips: a comment at a line's end, and a
                             comment of a kind the table does not know
 
+And at every step's commit and at step 0's, the build's own import rule (`gate_imports`, the one `end.py imports` runs again once the slice stands):
+
+    who may import whom     an import of the project's Python code that the design does not let its part make (a module is the part whose title
+                            holds its name; a part may import itself, what it `Uses:`, and the parts that implement a boundary it uses)
+    a cycle                 modules of the project that import each other, round, when the code runs: an import under `if TYPE_CHECKING:` is none.
+                            Over the whole project, not the step's diff. Not read, and said: a module no part names, and code other than Python
+
 Not held by this script, and so by no script: that each reply of a fake names the research fact it was copied from, and `assumed.md`; that
 nothing outside the step changed; which test notices which change
 (so a branch's test that notices nothing new is not refused); that a branch's test asserts nothing a criterion's test asserts; and, in the
@@ -132,6 +139,7 @@ nor a cut of three lines or fewer (`ALLOWED`).
 
 No model, no cost.
 """
+import ast
 import collections
 import contextlib
 import hashlib
@@ -1686,6 +1694,187 @@ def gate_comments(read, machine, kept, number, held, moved, now):
     return [], f"{figure}, within {COMMENTS_AT_MOST}%" + left
 
 
+# --- the import rule: who may import whom, from the design's parts, and no cycle when the code runs (`DECISIONS.md`, 108). Run by the gate
+# at every step, and by the end's `imports` (`end.py`) once the slice stands ---------------------------------------------------------------
+
+CODE_KINDS = {"py", "js", "jsx", "mjs", "cjs", "ts", "tsx", "go", "rs", "rb", "java", "kt", "php", "cs", "swift", "scala", "ex", "exs"}
+TYPE_CHECKING = re.compile(r"^(typing\.)?TYPE_CHECKING$")
+
+
+def code_files(read, machine, tests=False):
+    """The project's files of code a person's product runs (or, with `tests`, those among the tests): not the plan's, the build's, a tool's or prose."""
+    found = []
+    for path in files(machine):
+        if path.startswith(start.BUILDING + "/") or no_code(read, path) or path.rsplit(".", 1)[-1].lower() not in CODE_KINDS:
+            continue
+        if among_tests(path) == tests:
+            found.append(path)
+    return found
+
+
+def singular(word):
+    return word[:-1] if word.endswith("s") and len(word) > 3 else word
+
+
+def parts_of(read):
+    """{a part: (its title, its side, the parts it may import)}, from the design: what it `Uses:`, and the parts that implement a boundary it uses."""
+    blocks = read["readiness"]["designed"]["blocks"]
+    parts = {block["name"]: block for block in blocks if block["letter"] == "C"}
+    implements = {name: set(re.findall(r"\b[A-Z]\d+\b", start.one(block, "Implements"))) for name, block in parts.items()}
+    found = {}
+    for name, block in parts.items():
+        uses = set(re.findall(r"\b[A-Z]\d+\b", start.one(block, "Uses")))
+        may = {name} | {each for each in uses if each in parts} | {other for other, boundaries in implements.items() if boundaries & uses}
+        found[name] = (block["title"], start.one(block, "Side").split(":")[0].strip().lower(), may)
+    return found
+
+
+def part_of(path, parts):
+    """The part a module belongs to: the one whose title holds its name; the wiring part for `__main__`; None where none, or more than one."""
+    stem = pathlib.PurePosixPath(path).stem.lower()
+    if stem == "__main__":
+        wiring = [name for name, (_title, side, _may) in parts.items() if side == "wiring"]
+        return wiring[0] if len(wiring) == 1 else None
+    word = singular(stem)
+    holding = [name for name, (title, _side, _may) in parts.items() if word in {singular(each) for each in re.findall(r"[a-z]+", title.lower())}]
+    if len(holding) > 1:
+        holding = [name for name in holding if singular(parts[name][0].lower()) == word]
+    return holding[0] if len(holding) == 1 else None
+
+
+def modules(paths):
+    """{a module's dotted name: its file} of Python files."""
+    held = {}
+    for path in paths:
+        dotted = path[:-3].replace("/", ".")
+        held[dotted[: -len(".__init__")] if dotted.endswith(".__init__") else dotted] = path
+    return held
+
+
+def imported(path, text, running=False):
+    """[(its line, a dotted name it imports)] of a Python file, relative imports made whole. `running`: only what is imported when the code runs,
+    so not under `if TYPE_CHECKING:`."""
+    found, package, tree = [], path[:-3].replace("/", ".").split(".")[:-1], ast.parse(text)
+    skipped = {id(each) for node in ast.walk(tree) if running and isinstance(node, ast.If)
+               and TYPE_CHECKING.match(ast.unparse(node.test)) for statement in node.body for each in ast.walk(statement)}
+    for node in ast.walk(tree):
+        if id(node) in skipped:
+            continue
+        if isinstance(node, ast.Import):
+            found += [(node.lineno, alias.name) for alias in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            base = node.module or ""
+            if node.level:
+                base = ".".join(package[: len(package) - node.level + 1] + ([base] if base else []))
+            found += [(node.lineno, f"{base}.{alias.name}" if base else alias.name) for alias in node.names] + [(node.lineno, base)]
+    return found
+
+
+def module_of(name, held):
+    """The module of `held` a dotted name is, or is inside; None where it is none of the project's."""
+    while name:
+        if name in held:
+            return name
+        name = name.rpartition(".")[0]
+    return None
+
+
+def wrong_imports(read, paths):
+    """([(file, line, the file it imports, its part, that file's part)] for each import the design does not let its part make; what was not read,
+    a line each), over the Python files among `paths`."""
+    parts, code = parts_of(read), [path for path in paths if path.endswith(".py")]
+    held, wrong, not_read, said = modules(code), [], [], set()
+    owner = {path: part_of(path, parts) for path in code}
+    for path in code:
+        if pathlib.PurePosixPath(path).name == "__init__.py":
+            continue
+        if owner[path] is None:
+            not_read.append(f"{path} is no part of the design by its name: what it imports, and who imports it, is not held")
+            continue
+        try:
+            found = imported(path, start.text_of(read, path) or "")
+        except SyntaxError as error:
+            not_read.append(f"{path} cannot be read as Python ({error.msg}): its imports are not held")
+            continue
+        for at, name in found:
+            target = module_of(name, held)
+            other = owner.get(held[target]) if target else None
+            if other is not None and held[target] != path and (path, at, held[target]) not in said and other not in parts[owner[path]][2]:
+                said.add((path, at, held[target]))
+                wrong.append((path, at, held[target], owner[path], other))
+    other_kinds = [path for path in paths if not path.endswith(".py")]
+    if other_kinds:
+        not_read.append(f"imports not read: no reader for this kind of code ({other_kinds[0]}{', ...' if len(other_kinds) > 1 else ''})")
+    return wrong, not_read
+
+
+def said_wrong_import(parts, path, at, target, own, other):
+    """An import the design does not allow, said as the end and the gate both say it."""
+    may = sorted(parts[own][2] - {own})
+    return (f"{path}:{at} imports {target} ({other}, {parts[other][0]}), and the design does not let {own} ({parts[own][0]}) use {other} "
+            f"(it uses {', '.join(may) or 'nothing'})")
+
+
+def import_cycles(read, paths):
+    """Each cycle of imports among the project's Python modules that is there when the code runs, once: [[(file, line, the file it imports), ...]],
+    a cycle's files in the order they import each other, from the first by name."""
+    code = [path for path in paths if path.endswith(".py")]
+    held, edges = modules(code), {}
+    for path in code:
+        try:
+            found = imported(path, start.text_of(read, path) or "", running=True)
+        except SyntaxError:
+            continue        # said by `wrong_imports`, where its part is known
+        for at, name in found:
+            target = module_of(name, held)
+            if target and held[target] != path:
+                edges.setdefault(path, {}).setdefault(held[target], at)
+    cycles, seen = [], set()
+    for first in sorted(edges):
+        way = way_back(edges, first)
+        if way and frozenset(way) not in seen:
+            seen.add(frozenset(way))
+            cycles.append([(path, edges[path][after], after) for path, after in zip(way, way[1:] + way[:1])])
+    return cycles
+
+
+def said_cycle(cycle):
+    """An import cycle, said as the end and the gate both say it."""
+    steps = [f"{path}:{at} imports {after}" for path, at, after in cycle]
+    return f"an import cycle when the code runs: {', '.join(steps[:-1])}, and {steps[-1]}"
+
+
+def way_back(edges, first):
+    """The shortest way of imports from a file back to itself, as the files it passes through from it; [] where there is none."""
+    came, queue = {}, [first]
+    for path in queue:
+        for after in sorted(edges.get(path, {})):
+            if after == first:
+                way = [path]
+                while way[-1] != first:
+                    way.append(came[way[-1]])
+                return way[::-1]
+            if after not in came:
+                came[after] = path
+                queue.append(after)
+    return []
+
+
+def gate_imports(read, machine, kept, number, held, moved, now):
+    """Who may import whom, from the design's parts, and no import cycle when the code runs: the build's own import rule, at every step."""
+    paths, parts = code_files(read, machine), parts_of(read)
+    wrong, not_read = wrong_imports(read, paths)
+    lines = [said_wrong_import(parts, *each) + ": the import is taken out, and what it needed is reached through a part it may use; where the design "
+             "is wrong for this code, that is the design's: `gap ROW design what this code needs to import and why`" for each in wrong]
+    lines += [said_cycle(cycle) + ": one of the imports is taken out, and what both need is put where each may import it, as the design's parts allow"
+              for cycle in import_cycles(read, paths)]
+    loose = [line.partition(" is no part")[0] for line in not_read if " is no part of the design" in line]
+    rest = [line for line in not_read if " is no part of the design" not in line]
+    return lines, (f"the {sum(path.endswith('.py') for path in paths)} Python modules of the code import only what the design's parts allow, and no import "
+                   "makes a cycle when the code runs" + (f"; not held, as no part of the design has its name: {', '.join(loose)}" if loose else "")
+                   + "".join(f"; {line}" for line in rest))
+
+
 # --- the gate ------------------------------------------------------------------------------------------------------------------
 
 def gate_tests(read, machine, kept, number, held, moved, now):
@@ -1798,7 +1987,7 @@ def idle(read, machine, kept, moved):
     return found
 
 
-CHECKS = (gate_tests, gate_names, gate_fakes, gate_plan, gate_secrets, gate_entries, gate_loosened, gate_comments)
+CHECKS = (gate_tests, gate_names, gate_fakes, gate_plan, gate_secrets, gate_entries, gate_loosened, gate_comments, gate_imports)
 
 
 def start_again(read, machine, kept):
@@ -1836,7 +2025,7 @@ def commit_of(read, machine, base, now, message, since):
     return commit, said
 
 
-ZERO_CHECKS = (gate_fakes, gate_plan, gate_secrets, gate_entries)
+ZERO_CHECKS = (gate_fakes, gate_plan, gate_secrets, gate_entries, gate_imports)
 
 
 def gate_zero(read, machine, kept, message, out):
