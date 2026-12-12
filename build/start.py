@@ -909,7 +909,9 @@ def held_to(read):
         if re.match(r"not picked\b", with_, re.I):
             return f"- {kind}: {with_}"
         numbers = stack.numbers(kind, limit)
-        held = ", ".join(f"{name} {number:g}" + ("%" if name == "coverage" else "") for name, number in numbers.items() if number is not None) or limit or "no number"
+        by = stack.holders(kind, limit)
+        held = ", ".join(f"{name} {number:g}" + ("%" if name == "coverage" else "") + (f" ({by[name]})" if stack.NOT_HELD.match(by.get(name, "")) else "")
+                         for name, number in numbers.items() if number is not None) or limit or "no number"
         why = re.search(r"\blooser\s*:\s*(.+)", limit, re.I)
         return f"- {kind}: {held}" + (f" (looser: {why.group(1).rstrip('. ')})" if why else "") + f"; with {with_}" + (f": `{command}`" if command else "")
 

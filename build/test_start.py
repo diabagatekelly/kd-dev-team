@@ -1060,6 +1060,11 @@ class TheRegister(Project):
         self.assertIn("\n- size limits: complexity 12, depth 3, parameters 4, a function 40, a file 300, a line 100 (looser: ruff counts", handed)
         self.assertIn("\n- type-aware lint: not picked: the language's own reading is enough here\n", handed)
 
+    def test_a_number_the_stack_says_no_rule_holds_is_told_as_not_held(self):
+        self.changed("012_stack.md", "depth 4,", "depth 4 (not held: no rule of this tool counts depth),")
+        handed = start.handover(self.read())
+        self.assertIn("depth 4 (not held: no rule of this tool counts depth), parameters 4", handed)
+
     def test_a_stack_with_no_table_of_checks_tells_the_check_command_alone(self):
         stacked = self.folder / "012_stack.md"
         text = stacked.read_text(encoding="utf-8")
