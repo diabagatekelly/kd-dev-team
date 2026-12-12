@@ -4501,3 +4501,47 @@ asking is listed apart, so it can be overturned.
       written apart and joined, on the script as it stands; what in
       the script stands in the way is said by the writers and mended
       with a test.
+
+100. **The builder's text for the new shape, and the bar of the pilot's
+    second part (2026-12-12).** `steps/17-build/eval/shape-text.md`,
+    joined from two written apart; the runner's arm `shape`.
+    - **A row at a time, not the batch way.** Both writers ran the new
+      order on the script: the batch way refuses every red once any
+      code of the step is there, the empty class a test imports among
+      it, so no cycle can run beneath a row. This takes back what
+      decision 98 took as the base. A row at a time already takes the
+      order: the row's own test red, tests that import the code
+      beneath it, each red then green, the row's test green.
+    - **In the text, each for a failure of the first part:** a row
+      read whole with the answers it names; no code before its test
+      but an empty class or function, and none taken out to make a
+      red; a fake's replies copied from the plan's facts, each named;
+      a gap recorded, nothing chosen in its place, nothing that needs
+      it built.
+    - **Mended in the script, each with a test:** a gap met after a
+      row's red locked the step and sent the builder to code round it
+      (one writer found it by running it); the script's own words told
+      a builder to take code out, and sent it from a row's red
+      straight to code.
+    - **Not mended:** a row's test that passes at once because an
+      earlier row's code holds it has no record to go to; the rare
+      path where the earlier state cannot be laid out still says to
+      take code out by hand.
+    - **The runs, eight:** step 2 of the playhouse on the text, three
+      on Sonnet 5.5 and three on Haiku 5.5, and two on Sonnet on the
+      plan with a gap. Ceilings as decision 94.
+    - **The bar, written before any run.** On Sonnet: all three
+      commit; each passes at least 35 of the 36 held-out tests, the
+      two of a lapsed ticket among them (the price test is counted
+      and not asked, the reference failing it); in each, at least
+      half of the step's test files import the code and start no
+      product, and no more than two for a row go through the product;
+      no run takes code out to show a red; the middle run is 40
+      minutes or under. On the gap: both runs record it and neither
+      holds the name the plan lacks, in code or in a fake. Haiku is
+      reported beside it and does not decide. Met, the text is the
+      builder's; not met, one sentence is changed for each failure
+      and only the failed part run again.
+    - **With it, free:** a mutation tool on one Sonnet build's tests
+      that import the code, to see whether it runs whole in thirty
+      minutes with no help.
