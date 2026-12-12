@@ -179,19 +179,33 @@ In the evaluation VM only.
 evaluation VM only; a real run is paid.
 
     python3 -I e2e/build_run.py ARM OUT --model M --max-cost USD --max-minutes N [--variant gap] [--ports A B] [--max-turns T]
+    python3 -I e2e/build_run.py --read OUT
 
 ARM is `least`, `batch` or `floor`. The starting place is made at
 ports of the run's own, each held by a lock while the run lasts, so
-runs side by side share none; the stack's install is run and the
-product started once before the session, and either failing is a fault
-of the room and no session is started. The session is held as
-`headless.py` holds one (the shell, read, write, edit and search; a
-home of its own; nothing asked), with no plugin. OUT keeps the record,
-the project as left, each call of the build's scripts
-(`scripts/calls.jsonl`), the runner's own record (`run.json`) and what
-was read (`read.json`). How a run ended is one of: finished, the
-money's ceiling, the minutes', the turns', a fault of the room; the
-last is void and made again.
+runs side by side share none. Before the session the stack's install
+is run and step 0 is proven again there by the start's own command
+(the check passes, fails with the trivial test broken, the product
+answers at the run's port); both are timed and counted apart from the
+session, and either failing is a fault of the room: no session is
+started and nothing is spent. The session is held as `headless.py`
+holds one (the shell, read, write, edit and search; a home of its own;
+nothing asked), with no plugin. The floor is handed nothing of the
+build's scripts: none is laid, and its `building/` is held out of its
+reach while it runs and kept in OUT afterwards (`building-at-start/`).
+OUT keeps the record, the project as left, each call of the build's
+scripts (`scripts/calls.jsonl`), the runner's own record (`run.json`)
+and what was read (`read.json`). How a run ended is one of: finished,
+the money's ceiling, the minutes', the turns', a fault of the room;
+the last is void and made again.
+
+`read.json` also lists every call of the session that names the
+fixture, the reference build, the held-out tests or this repository:
+a session's shell can read them in the VM and nothing prevents it, so
+a run that looked is told from one that did not. `--read OUT` reads a
+kept run again, free, on any machine with git and Python (the readers
+and the later grading work from kept runs); it runs git in the project
+the session left.
 
 A free try of the room, with no model: `--command "python3 -I
 e2e/build_standin.py"`. The stand-in does one small piece of step 2
@@ -590,4 +604,6 @@ stage working as meant.
 | With the VM's folder of stand-ins on the path (an `sbx` among them), the build's scripts take the VM for the user's own machine and refuse; and a session's `curl` and `uname` there are stand-ins too | the pilot's kit, 2026-12-12 | the runner takes every folder that holds an `sbx` off the session's path and starts the model's command by its whole path: `test_build_run.py`: `test_a_folder_of_the_path_that_holds_an_sbx_is_off_the_sessions_path_and_the_models_command_is_started_by_its_whole_path` |
 | A session this runner stops at its minutes leaves no cost in its record: the tool says what a session cost only at its end | the pilot's kit, 2026-12-12 | such a run's cost is said as not known, never as nothing, and the tokens its record holds are kept beside it: `test_build_run.py`: `test_a_session_still_running_when_its_minutes_are_up_is_stopped_with_all_it_started_and_is_a_ceiling_not_a_fault` |
 | A test file whose own words say "stand-in" is refused by the gate's fake list, though it fakes nothing | the runner's first try in the VM, 2026-12-12 | not mended: it is the list's known breadth (decision 93). The stand-in session's test says no such word (`e2e/build_standin.py`); for the pilot it is one of the refusals to count |
+| The answers are readable from a session's shell in the VM (this repository, the reference build of the step, the held-out tests), and nothing prevents it | the pilot's kit, 2026-12-12 | not prevented: every call of a session that names one of them is listed in `read.json`: `test_build_run.py`: `test_a_call_that_names_the_fixture_the_reference_build_the_held_out_tests_or_this_repository_is_listed_with_what_it_names` |
+| A room whose check could not fail, or whose product would not start, would be found only after a session was paid for | the pilot's kit, 2026-12-12 | step 0 is proven again in the starting place before every session, by the start's own command, and a failure there starts no session: `test_build_run.py`: `test_step_0_is_proven_again_in_the_starting_place_before_the_session_and_counted_apart`, `test_a_room_where_step_0_cannot_be_proven_again_is_a_fault_of_the_room_and_nothing_is_spent` |
 | On Windows every commit of a starting place had another name: the helper became three files and only the first was held to one line end | pull request #37's first Windows check, 2026-12-12 | `.gitattributes` holds every file of the helper to one line end: `fixtures/playhouse/test_starting_place.py`: `test_each_commit_has_the_name_the_gate_gave_it_where_the_reference_build_was_made` |

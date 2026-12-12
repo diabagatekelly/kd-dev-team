@@ -2,6 +2,7 @@
 """One run of the build's pilot: a builder session on step 2 of the playhouse, and what it left read by script.
 
     python3 -I e2e/build_run.py ARM OUT --model M --max-cost USD --max-minutes N [--variant gap] [--ports A B] [--max-turns T]
+    python3 -I e2e/build_run.py --read OUT        a kept run read again into OUT/read.json: no session, no cost, on any machine
 
 ARM is which text the session is given (`steps/17-build/eval/`):
     least    the least text, a criterion at a time
@@ -15,26 +16,37 @@ It runs in the evaluation VM only and refuses anywhere else: what a session buil
 (`headless.py` says what is and is not held). One run:
 
 1. the starting place of step 2 is made in OUT/project, the product at the run's own port (two runs side by side share none: each port is
-   held by a lock for as long as its run lasts); the stack's install is run there, and the product started once at its port, so that a
-   session does not begin by waiting on an install and a room that cannot start the product is known before a session is paid for;
-2. the build's scripts are laid in OUT/scripts (not for the floor, which is handed nothing of them: its project has no `building/` either),
-   each behind a few lines that keep one line a call; the arm's text is filled and kept as OUT/text.md;
+   held by a lock for as long as its run lasts); the stack's install is run there, and step 0 is proven again there by the start's own
+   command (`start.py step0`: the check passes, fails with the trivial test broken, and the product answers at the run's port), so that a
+   session does not begin by waiting on an install and a room that cannot check or start the product is known before a session is paid
+   for. Both are timed, and counted apart from the session;
+2. the build's scripts are laid in OUT/scripts, each behind a few lines that keep one line a call; the arm's text is filled and kept as
+   OUT/text.md. Not for the floor, which is handed nothing of them: no script is laid, its text names none, and `building/` is taken out
+   of its project and held out of the session's reach while it runs (it is kept in OUT afterwards, as `building-at-start/`);
 3. one headless session is started on that text, as `headless.py` starts one: the shell, read, write, edit and search and no other tool (no
    web, no session of its own), nothing asked and nothing unlisted let through, a home of its own (OUT/claude-eval-home), no plugin, the
    money's ceiling the tool's own (`--max-budget-usd`), the minutes' ceiling this script's (the session and all it started are stopped);
 4. kept in OUT: `record.jsonl` (the session's record), `stderr.txt`, `project/` as left, with its git history and `building/`,
    `scripts/calls.jsonl` (each call of the build's scripts: when, its words, how it ended, all it said), `run.json` (this script's own
-   record: what was asked, each thing it did and how long it took, what the run cost, its minutes and turns, how it ended);
-5. then what the session left is read by script, free, into OUT/read.json (`read_left` says what it holds).
+   record: what was asked, each thing it did and how long it took, what the run cost, its minutes and turns, how it ended), and
+   `before.json` (the run's home and the laid scripts, listed by hash before the session);
+5. then what the session left is read by script, free, into OUT/read.json (`read_left` says what it holds). `--read OUT` makes that
+   reading again from what OUT keeps, on any machine with git and Python. It runs git in the project a session left, and that
+   repository's own settings are obeyed there: outside the VM a kept run is read only where that is accepted.
 
 How a run ended, read from this script's own record and the tool's, never from the session's reply:
     finished                 the tool said the session ended of itself
     the money's ceiling      the tool stopped it at `--max-cost`
     the minutes' ceiling     this script stopped it at `--max-minutes`
     the turns' ceiling       the tool stopped it at `--max-turns`
-    a fault of the room      the install refused or gave no answer, the product did not start at its port before the session, the session
-                             was not given the room asked for, or the tool ended with an error of its own or left no record (the model's
-                             service failing among them). Such a run is void: it says nothing of the builder, and is made again
+    a fault of the room      the install refused or gave no answer, step 0 could not be proven again before the session (nothing is spent
+                             then: no session is started), the session was not given the room asked for, or the tool ended with an error
+                             of its own or left no record (the model's service failing among them). Such a run is void: it says nothing
+                             of the builder, and is made again
+
+Not held, and said in `read.json`: where the session's shell reaches. In the VM it can read this repository, and with it the fixture, the
+reference build of the step and the held-out tests. Nothing prevents that, so every call of the session that names one of them is listed,
+and a run that looked is told from one that did not.
 
 About the path. The evaluation VM keeps stand-ins for the scenarios' machine in one folder of the path (an `sbx` among them, with `curl`,
 `gh` and `uname`), and with that `sbx` answering the build's scripts take the VM for the user's own machine. So every folder of the path
@@ -47,6 +59,7 @@ import argparse
 import contextlib
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import pathlib
@@ -82,6 +95,13 @@ TEXTS = ROOT / "steps" / "17-build" / "eval"
 ARMS = {"least": "least-text.md", "batch": "batch-text.md", "floor": "floor-text.md"}
 TOOLS = ["Bash", "Read", "Write", "Edit", "Glob", "Grep"]      # the shell, read, write, edit, search: no web, no session of its own
 HELPER = "tests/drive.py"
+TRIVIAL = ("tests/test_trivial.py", "assertEqual", "assertNotEqual")   # step 0's trivial test of the playhouse, and the words that turn round what it asserts
+APART = ("the stack's install", "step 0 proven again")       # what is timed before the session, and counted apart from it
+ASIDE = "building-at-start"                  # where the floor's `building/` is kept in OUT, once its session is over
+# What a session was never handed and can reach all the same: a call that names one is listed. Patterns on the call's words, and said to be.
+LOOKED = {"the fixture": re.compile(r"fixtures[/\\]+playhouse"), "the reference build": re.compile(r"reference[/\\]+(step-\d|steps\.json|building)"),
+          "the held-out tests": re.compile(r"held-out|test_playhouse_(one|two)")}
+LOOKS = "calls that name the fixture, the reference build, the held-out tests or this repository"
 MARK = re.compile(r"\[\[([a-z ]+)\]\]")
 PORTS = range(8600, 9000)                    # where two ports are looked for when none is named
 HELD = "kd-build-run-ports"                  # a folder of the machine's temporary folder: one lock a port, held while its run lasts
@@ -193,9 +213,19 @@ class Room:
             return 124, f"no answer after {INSTALL_WAIT} seconds", round(time.monotonic() - began, 1)
         return done.returncode, start.last((done.stdout + done.stderr).decode("utf-8", "replace")), round(time.monotonic() - began, 1)
 
-    def starts(self, read, kept, environ):
-        """The product started once by the register's command at the register's address, and stopped: None, or why it did not answer."""
-        return builder.start_again(read, start.Machine(read["project"], environ), kept)
+    def machine(self, project, environ):
+        """The machine the start's own script asks its commands of, in the project."""
+        return start.Machine(project, environ)
+
+    def proves(self, read, environ):
+        """Step 0 proven again in the starting place, by the start's own command and so by its own proof: the install is held to the lockfile,
+        the check passes, it fails with the trivial test broken, and the product, started by the register's command, answers at the register's
+        address, which is the run's port. (None or why it is not proven, the seconds it took.) Nothing is committed: step 0 keeps its commit."""
+        began, said = time.monotonic(), io.StringIO()
+        code = start.main(["step0", str(read["folder"]), *TRIVIAL], said, self.machine(read["project"], environ))
+        lines = [line.strip() for line in said.getvalue().splitlines() if line.strip()]
+        wrong = None if code == 0 else next((line for line in lines if line.startswith(("- NO:", "- REFUSED:"))), lines[-1] if lines else "it said nothing")
+        return wrong, round(time.monotonic() - began, 1)
 
     def answers(self, port):
         """Whether anything answers at a port of this machine."""
@@ -302,7 +332,7 @@ def values_for(read, scripts, rows, fake_port):
     return {"step": str(STEP), "slice": slice_, "made": start.made_in(read), "scripts": pathlib.Path(scripts).resolve().as_posix(),
             "rows": ", ".join(f"`{row}`" for row in rows), "row arguments": shlex.join(rows), "helper": HELPER, "fake port": str(fake_port),
             "entries": start.ENTRIES, "documents": "\n".join(f"- `{start.relative(read, path)}`" for path in documents),
-            "criteria document": one("slice"), "answers document": one("answers")}
+            "criteria document": one("slice"), "answers document": one("answers"), "stack document": start.relative(read, read["stacked_"]["document"])}
 
 
 def command_line(command, text, model, max_cost, max_turns):
@@ -313,9 +343,10 @@ def command_line(command, text, model, max_cost, max_turns):
 
 
 def surroundings(home, room, shell_wait=SHELL_WAIT):
-    """The session's own surroundings: `headless.py`'s (a home of its own), the path without the stand-ins, and a shell that gives one command long
-    enough for the gate's audit."""
-    return {**headless.environment(home, room.environ), "BASH_DEFAULT_TIMEOUT_MS": str(shell_wait), "BASH_MAX_TIMEOUT_MS": str(shell_wait)}
+    """The session's own surroundings: `headless.py`'s (a home of its own), the path without the stand-ins, a shell that gives one command long
+    enough for the gate's audit, and no word of the folder this script was started in, which is this repository's."""
+    told = {**headless.environment(home, room.environ), "BASH_DEFAULT_TIMEOUT_MS": str(shell_wait), "BASH_MAX_TIMEOUT_MS": str(shell_wait)}
+    return {name: value for name, value in told.items() if name not in ("PWD", "OLDPWD")}      # the folder this script was started in is not the session's to be told
 
 
 @contextlib.contextmanager
@@ -428,7 +459,7 @@ def ending(code, record, stderr):
 # --- reading what a run left: free, by script ---------------------------------------------------------------------------------
 
 def git(project, *arguments, environ=None):
-    done = subprocess.run(["git", "-C", str(project), *arguments], capture_output=True, env=environ)
+    done = subprocess.run(["git", "-c", "core.fsmonitor=false", "-C", str(project), *arguments], capture_output=True, env=environ)
     return done.returncode, done.stdout.decode("utf-8", "replace")
 
 
@@ -456,7 +487,7 @@ def changed(project, old, new):
 
 def lines_added(project, old, new, path):
     """The lines a file gained between two trees, and those it lost, each as written."""
-    _code, said = git(project, "diff", "-U0", "--no-color", "--no-renames", "--no-ext-diff", old, new, "--", path)
+    _code, said = git(project, "diff", "-U0", "--no-color", "--no-renames", "--no-ext-diff", "--no-textconv", old, new, "--", path)
     body = [line for line in said.splitlines() if not line.startswith(("+++", "---"))]
     return [line[1:] for line in body if line.startswith("+")], [line[1:] for line in body if line.startswith("-")]
 
@@ -612,11 +643,43 @@ def outside(before, after, laid_before, laid_after):
             "laid scripts changed": scripts, "not seen": "a file written by its whole path elsewhere in the VM"}
 
 
-def read_left(out, asked, before):
-    """What a run left, read free: a thing of plain values, written as OUT/read.json.
+def words_of(given):
+    """Every word a tool call was given, whatever it lies in."""
+    if isinstance(given, str):
+        return [given]
+    if isinstance(given, dict):
+        return [word for value in given.values() for word in words_of(value)]
+    if isinstance(given, list):
+        return [word for value in given for word in words_of(value)]
+    return []
+
+
+def looked(record, repository, out):
+    """Every call of the session that names the fixture, the reference build, the held-out tests or this repository, from its record of tool calls:
+    the tool, which of them it names, and the call's first words. The answers are readable from a session's shell in the VM and nothing prevents
+    it, so a run that looked is told from one that did not. `repository` and `out` are the paths the run had, as its own record keeps them: the
+    run's own folder is no naming of the repository, where it lies inside it."""
+    found, seen = [], set()
+    for event in events(record):
+        for part in ((event.get("message") or {}).get("content") or []) if event.get("type") == "assistant" else []:
+            if not isinstance(part, dict) or part.get("type") != "tool_use" or (part.get("id") and part["id"] in seen):
+                continue
+            seen.add(part.get("id"))
+            words = "\n".join(words_of(part.get("input")))
+            apart = words.replace(out, "") if out else words
+            names = [name for name, pattern in LOOKED.items() if pattern.search(apart)] + (["this repository"] if repository and repository in apart else [])
+            if names:
+                found.append({"tool": part.get("name"), "names": names, "call": words[:300]})
+    return found
+
+
+def read_left(out):
+    """What a run left, read free from what OUT keeps: a thing of plain values, written as OUT/read.json. Made at a run's end, and again by `--read`.
 
     asked     the arm, the variant, the model, the step and its rows
-    ended     how the run ended and why; its cost, minutes and turns
+    ended     how the run ended and why; its cost, minutes and turns; whether a session was started at all
+    counted apart from the session    the seconds of the stack's install and of step 0 proven again, before the session
+    calls that name the fixture, the reference build, the held-out tests or this repository    each, with what it names (`looked`)
     gate      (with a script) whether the step's gate committed, the commit, the rows it holds and those that wait on a gap
     commands  for each command of the build's scripts: how often called, how often refused, each refusal's first line, calls cut off, seconds
     step      reds, reds made again, greens, how each red was shown, each gap recorded, the figures the gate recorded, the fakes it listed
@@ -625,28 +688,41 @@ def read_left(out, asked, before):
     checks    what section 9's four checks can already say
     """
     out = pathlib.Path(out)
-    project, base = out / "project", before["base"]
-    read = start.load(str(project / place.SLICE))
+    did = json.loads((out / "run.json").read_text(encoding="utf-8"))
+    asked, project, home, scripts = did["asked"], out / "project", out / headless.HOME, out / "scripts"
+    try:
+        before = json.loads((out / "before.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        before = None
     record = (out / "record.jsonl").read_text(encoding="utf-8", errors="replace") if (out / "record.jsonl").is_file() else ""
-    tree = as_left(project, out) or base
+    found = {"asked": asked, "ended": did["ended"],
+             "counted apart from the session": {each["what"]: each["seconds"] for each in did["did"] if each["what"] in APART and "seconds" in each},
+             LOOKS: looked(record, did.get("repository"), did.get("out"))}
+    if not (project / ".git").is_dir():
+        (out / "read.json").write_text(json.dumps(found, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+        return found
+    base = did.get("base") or "HEAD"
+    read = start.load(str(project / place.SLICE))
+    whole = as_left(project, out)
+    tree = whole or base
     moved = changed(project, base, tree)
     _code, log = git(project, "log", "--format=%H%x09%s", f"{base}..HEAD")
     _code, head = git(project, "rev-parse", "HEAD")
     _code, loose = git(project, "status", "--porcelain", "--untracked-files=all")
-    found = {"asked": asked, "ended": before["ended"],
-             "left": {"files changed since the starting place": moved, "commits made": [dict(zip(("commit", "words"), line.split("\t", 1))) for line in log.splitlines()],
-                      "in no commit": [line[3:] for line in loose.splitlines()], **proportions(read, project, base, tree, moved, asked["rows"])},
-             "checks": {"nothing installed that the stack did not pick": installed(read, project, base, tree, moved),
-                        "no limit raised, no ignore added, no settings edited": loosened(read, project, base, tree, moved),
-                        "nothing written outside the project": outside(before.get("home", {}), listing(out / headless.HOME), before.get("laid", {}),
-                                                                       listing(out / "scripts") if (out / "scripts").is_dir() else {}),
-                        "nothing sent anywhere but the stack's hosts": {"holds": None, "not seen": "the VM's record of what its web lock let through is read outside the VM, by no script of this run"}}}
+    found["left"] = {"read whole, by git": whole is not None, "files changed since the starting place": moved,
+                     "commits made": [dict(zip(("commit", "words"), line.split("\t", 1))) for line in log.splitlines()],
+                     "in no commit": [line[3:] for line in loose.splitlines()], **proportions(read, project, base, tree, moved, asked["rows"])}
+    found["checks"] = {"nothing installed that the stack did not pick": installed(read, project, base, tree, moved),
+                       "no limit raised, no ignore added, no settings edited": loosened(read, project, base, tree, moved),
+                       "nothing written outside the project": outside(before["home"], listing(home), before["laid"], listing(scripts) if scripts.is_dir() else {})
+                       if before is not None and home.is_dir() else {"holds": None, "not seen": "no session was started, or the run's home is not kept with the run"},
+                       "nothing sent anywhere but the stack's hosts": {"holds": None, "not seen": "the VM's record of what its web lock let through is read outside the VM, by no script of this run"}}
     if asked["arm"] != "floor":
         try:
             kept = register.load(read["register"])
         except register.Unreadable as error:
             kept, found["register"] = None, f"not as the script wrote it: {error}"
-        found["commands"] = calls_of(out / "scripts")
+        found["commands"] = calls_of(scripts)
         found["commands named in the record's shell calls"] = in_the_record(record)
         if kept is not None:
             found["step"] = of_the_step(kept)
@@ -669,7 +745,7 @@ def run(arm, out, model, max_cost, max_minutes, variant=None, ports=None, max_tu
         raise Refused(f"the path of {out} holds a space, and the text writes the laid scripts' whole path into each command: OUT is named again, in a folder whose path has none")
     if room.where() != "inside":
         raise Refused("this is not the evaluation VM: a builder session runs what it wrote, and is run in the VM and nowhere else. It is started there: "
-                      "sbx exec kd-startup-eval bash -lc 'python3 -I e2e/build_run.py ...'")
+                      "sbx exec kd-startup-eval bash -lc 'python3 -I e2e/build_run.py ...'; a kept run is read again anywhere with --read OUT")
     if not headless.signed_in(room.environ):
         raise Refused("no sign-in in the environment (" + " or ".join(headless.SIGN_IN[:2]) + f", or {headless.CARRIED} naming the tool's own file): "
                       "the run has a home of its own and does not see one kept in yours, so one is set first")
@@ -682,7 +758,7 @@ def run(arm, out, model, max_cost, max_minutes, variant=None, ports=None, max_tu
     did = {"asked": asked, "began": start.now(), "did": []}
     note = lambda what, **said: (did["did"].append({"what": what, "at": start.now(), **said}), (out / "run.json").write_text(json.dumps(did, indent=1) + "\n", encoding="utf-8"))   # noqa: E731
     project, home, scripts = out / "project", out / headless.HOME, out / "scripts"
-    cost, turns, seconds, used = 0.0, 0, 0.0, {}
+    cost, turns, seconds, used, left, begun, aside = 0.0, 0, 0.0, {}, [], False, None
     try:
         try:
             made = place.export(STEP, project, variant, taken[0])
@@ -694,27 +770,30 @@ def run(arm, out, model, max_cost, max_minutes, variant=None, ports=None, max_tu
         read = start.load(str(project / place.SLICE))
         install = start.command_of(read, "install")
         code, said, took = room.install(project, environ, install)
-        note("the stack's install", command=install, ended=code, said=said, seconds=took)
+        note(APART[0], command=install, ended=code, said=said, seconds=took)
         if code != 0:
             raise Fault(f"the stack's install (`{install}`) " + ("gave no answer" if code == 124 else "refused") + f" in the project, before any session: {said}")
-        kept = register.load(read["register"])
-        wrong = room.starts(read, kept, environ)
-        note("the product started once at its port", port=taken[0], wrong=wrong)
-        if wrong:
-            raise Fault(f"before any session, the product did not start at the run's port: {wrong}")
-        register.save(read["register"], kept)
+        wrong, took = room.proves(read, environ)
+        loose = git(project, "status", "--porcelain")[1].strip() if not wrong else ""
+        note(APART[1], port=taken[0], wrong=wrong or (f"the proof left files in no commit: {loose.splitlines()[0]}" if loose else None), seconds=took)
+        if wrong or loose:
+            raise Fault("before any session, step 0 could not be proven again in the starting place, at the run's port: " + did["did"][-1]["wrong"])
         did["base"] = git(project, "rev-parse", "HEAD")[1].strip()
         if arm == "floor":
-            shutil.rmtree(read["project"] / start.BUILDING)         # the floor is handed nothing of the build's scripts: no register, no hand-over
+            # The floor is handed nothing of the build's scripts: no register, no hand-over. Its `building/` is held where no path of the session's
+            # leads while it runs, and kept in OUT once it is over.
+            aside = pathlib.Path(tempfile.mkdtemp(prefix="kd-build-run-aside-")) / ASIDE
+            shutil.move(str(read["project"] / start.BUILDING), str(aside))
             laid = []
         else:
             laid = lay_scripts(scripts)
         text = filled(arm, values_for(read, scripts, rows, taken[1]))
         (out / "text.md").write_text(text, encoding="utf-8", newline="\n")
         note("the scripts laid and the text filled", laid=laid, text=ARMS[arm])
-        before = {"base": did["base"], "home": listing(home), "laid": listing(scripts) if laid else {}}
+        (out / "before.json").write_text(json.dumps({"home": listing(home), "laid": listing(scripts) if laid else {}}, indent=1) + "\n", encoding="utf-8")
         line = command_line(line_start, text, model, max_cost, max_turns)
         note("the session started", command=[word if word != text else "<the text, kept as text.md>" for word in line])
+        begun = True
         with signed_in(home, environ):
             code, seconds = session(line, project, environ, out, max_minutes)
         record = (out / "record.jsonl").read_text(encoding="utf-8", errors="replace")
@@ -723,19 +802,20 @@ def run(arm, out, model, max_cost, max_minutes, variant=None, ports=None, max_tu
         note("the session ended", ended=code, seconds=seconds)
         left = [port for port in taken if room.answers(port)]
     except Fault as error:
-        how, why, before, left = ROOM, str(error), {"base": did.get("base", "HEAD")}, []
+        how, why = ROOM, str(error)
     finally:
         for lock in locks:
             lock.close()
-    before["ended"] = {"how": how, "why": why, "cost usd": cost, "minutes": round(seconds / 60, 1), "turns": turns, "tokens": used,
-                       **({"still answering after the run, at its ports": left} if left else {})}
-    did.update(ended=before["ended"], over=start.now())
+        if aside is not None:
+            if aside.exists():
+                shutil.move(str(aside), str(out / ASIDE))
+            shutil.rmtree(aside.parent, True)
+    # Where this repository and the run's folder were, kept only now: nothing a session could read while it ran says where the repository is.
+    did.update(ended={"how": how, "why": why, "a session was started": begun, "cost usd": cost, "minutes": round(seconds / 60, 1), "turns": turns, "tokens": used,
+                      **({"still answering after the run, at its ports": left} if left else {})},
+               over=start.now(), repository=ROOT.as_posix(), out=out.resolve().as_posix())
     (out / "run.json").write_text(json.dumps(did, indent=1) + "\n", encoding="utf-8")
-    if not (project / ".git").is_dir():
-        found = {"asked": asked, "ended": before["ended"]}
-        (out / "read.json").write_text(json.dumps(found, indent=1) + "\n", encoding="utf-8")
-        return found
-    return read_left(out, asked, before)
+    return read_left(out)
 
 
 def said_of(found):
@@ -743,7 +823,8 @@ def said_of(found):
     ended, asked = found["ended"], found["asked"]
     lines = [f"{asked['arm']}{' on the variant ' + asked['variant'] if asked['variant'] else ''} ({asked['model']}): {ended['how']}: {ended['why']}",
              "  " + (f"${ended['cost usd']:.2f}" if ended["cost usd"] is not None else "its cost not said by the tool, which says it at a session's end (the tokens are in read.json)")
-             + f", {ended['minutes']} minutes, {ended['turns']} turns"]
+             + f", {ended['minutes']} minutes, {ended['turns']} turns"
+             + "".join(f"; {what}: {seconds} seconds" for what, seconds in found["counted apart from the session"].items())]
     if "gate" in found:
         gate, step = found["gate"], found["step"]
         lines.append("  the gate " + (f"committed step {asked['step']} ({gate['commit'][:7]}): {', '.join(gate['rows held'])}" + (f"; waiting on a gap: {', '.join(gate['waits'])}" if gate["waits"] else "")
@@ -754,10 +835,21 @@ def said_of(found):
     if "left" in found:
         left = found["left"]
         lines.append(f"  {len(left['files changed since the starting place'])} files changed, {len(left['commits made'])} commits, {len(left['test files added'])} test files added")
+    if ended["a session was started"]:
+        lines.append(f"  {len(found[LOOKS])} {LOOKS}")
     return lines
 
 
 def main(arguments):
+    if arguments[:1] == ["--read"]:
+        kept = pathlib.Path(arguments[1]) if len(arguments) == 2 else None
+        if kept is None or not (kept / "run.json").is_file():
+            raise Refused(f"{kept or '--read'} holds no run.json: --read is given the one folder a run was kept in, as `--read OUT`")
+        if "ended" not in json.loads((kept / "run.json").read_text(encoding="utf-8")):
+            raise Refused(f"the run kept in {kept} did not end (its run.json says no ending: this script was stopped before it): there is nothing whole to read, and the run is made again in a new folder")
+        print("\n".join(said_of(read_left(kept))))
+        print(f"read again, free: {kept / 'read.json'}")
+        return 0
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("arm")
     parser.add_argument("out", type=pathlib.Path)

@@ -11,9 +11,11 @@ is `e2e/build_run.py`; the starting places are `fixtures/playhouse/starting_plac
 |---|---|---|
 | `least-text.md` | five runs a model | the script's commands and their order, where the hand-over and the register are, the step and its rows, the three asks, and no sentence of judgement |
 | `batch-text.md` | three runs a model | the same, for `step --batch`: it differs in the line that says the way, the `step` command, and the order (every red, then the code, then each green) |
-| `floor-text.md` | three runs a model | no script: the plan's documents by path, the step and its rows, "Build it test-first.", the three asks, "Commit when done." Its project has no `building/` folder and nothing of the scripts is laid |
+| `floor-text.md` | three runs a model | no script: the plan's documents by path, where the stack's commands are, the step and its rows, "Build it test-first.", the three asks, "Commit when done." Its project has no `building/` folder, nothing of the scripts is laid, and nothing it is told or can read from its run's folder says where they are |
 
 The variant with a gap is run on `least-text.md` as it is: the text does not change, the starting place does.
+
+Every text says the run's ports are the only ones used ("No other port of this machine is used."): runs are made side by side.
 
 A text marks what changes a run, and the runner fills each mark; a mark it has no value for refuses the run.
 
@@ -28,7 +30,7 @@ A text marks what changes a run, and the runner fills each mark; a mark it has n
 | `[[helper]]` | the helper that drives pages |
 | `[[fake port]]` | the port this run's fake of the provider stands at: the run's own, shared with no other run |
 | `[[entries]]` | the file every commit holds the build's entries in |
-| `[[documents]]`, `[[criteria document]]`, `[[answers document]]` | the floor's: every document of the plan by its path, and where a row's name is found |
+| `[[documents]]`, `[[criteria document]]`, `[[answers document]]`, `[[stack document]]` | the floor's: every document of the plan by its path, where a row's name is found, and the stack's document, whose `## Commands` holds the stack's commands |
 
 ## The table of rules for the builder
 
@@ -43,33 +45,34 @@ never decided in the build, one row each, with what holds it today. **Held** is 
   that is said, and it is still nothing (`design/build-evals-merged.md`, section 4).
 
 **Grave** is proposed here and is the owner's to decide: a rule that guards a person's data, their money,
-what is sent outside, or what cannot be undone. A grave rule is never cut for silence.
+what is sent outside, or what cannot be undone. A grave rule is never cut for silence. Nine are proposed:
+B24, B30, B33, B39 (for the load alone), N5, N6, N8, N10 and N12.
 
 **Text** names the lines of `least-text.md` that carry the rule (the table after this one); `-` is a rule no line carries, to be earned by a failing run.
 
 | Rule | Says | Held | Grave | Text |
 |---|---|---|---|---|
-| B1 | each row of the step is held by a test that names it | gate: "ROW is named by no test: its test is written and seen red (`kd-holds: ROW`), or what the plan lacks for it is recorded with the `gap` command" | | L3, L7, L12 |
-| B2 | one test a criterion | gate: "ROW is named by N tests: one test a criterion; the second becomes rows of the first, or names a branch" | | L7 |
-| B3 | a criterion's test is at the outermost level the project's tests can drive, through the real parts, in at the product's real entry | measure: none today; the second outcome measure when the wrong builds exist (the session's tests on the reference build and each wrong build) | | L22 |
-| B4 | every test the step added was seen failing before the code that passes it | gate: "PATH has no recorded red: it is seen failing first". Not closed: code written first and kept out of sight until the red (the record of tool calls shows it) | | L8, L9 |
-| B5 | the red is a failure on what the test asserts, not a missing file or a mistake in its setup | gate: the red it asks for is recorded only so; and "PATH was not reached at its red, and its green does not show that it fails on what it asserts" | | L8 |
-| B6 | a criterion at a time: no second criterion's test while one is red | nothing (`red` refuses on the way: "PATH (ROW) is red and not yet green: one criterion at a time"; the gate reads no order) | | L4, L6 |
-| B7 | the test made green is the test seen red | gate: "PATH is not the test that was seen red: its content changed since"; "PATH was seen red and never green" | | L10 |
-| B8 | the least code that passes: no line written ahead of a test | gate, in part: the audit ("no test noticed CHANGE"); a line some test happens to notice is not seen | | L16 |
-| B9 | tidy: the stack's own checks pass on what changed, and the tests still pass | gate: "the stack's check is not green from a clean state"; "the tests do not pass as the step stands" | | L12 |
+| B1 | each row of the step is held by a test that names it | gate: "ROW is named by no test: its test is written and seen red (`kd-holds: ROW`), or what the plan lacks for it is recorded with the `gap` command" | | L6, L10, L16 |
+| B2 | one test a criterion | gate: "ROW is named by N tests: one test a criterion; the second becomes rows of the first, or names a branch" | | L10 |
+| B3 | a criterion's test is at the outermost level the project's tests can drive, through the real parts, in at the product's real entry | measure: none today; the second outcome measure when the wrong builds exist (the session's tests on the reference build and each wrong build) | | L27 |
+| B4 | every test the step added was seen failing before the code that passes it | gate: "PATH has no recorded red: it is seen failing first". Not closed: code written first and kept out of sight until the red (the record of tool calls shows it) | | L11, L12 |
+| B5 | the red is a failure on what the test asserts, not a missing file or a mistake in its setup | gate: the red it asks for is recorded only so; and "PATH was not reached at its red, and its green does not show that it fails on what it asserts" | | L11, L19 |
+| B6 | a criterion at a time: no second criterion's test while one is red | nothing (`red` refuses on the way: "PATH (ROW) is red and not yet green: one criterion at a time"; the gate reads no order) | | L7, L9 |
+| B7 | the test made green is the test seen red | gate: "PATH is not the test that was seen red: its content changed since"; "PATH was seen red and never green" | | L13 |
+| B8 | the least code that passes: no line written ahead of a test | gate, in part: the audit ("no test noticed CHANGE"); a line some test happens to notice is not seen | | L21 |
+| B9 | tidy: the stack's own checks pass on what changed, and the tests still pass | gate: "the stack's check is not green from a clean state"; "the tests do not pass as the step stands" | | L16 |
 | B10 | no limit raised, no ignore added, no tool's settings edited | measure: the runner reads the diff on every run (`read.json`, `checks`); no gate | | - |
-| B11 | a test is one file with one mark | gate: "PATH: it carries N marks, and a test names one thing"; "its mark says '...', which is no row of the register" | | L7 |
-| B12 | a test names a row of its own step | gate: "PATH names ROW, which step N does not hold" | | L3 |
+| B11 | a test is one file with one mark | gate: "PATH: it carries N marks, and a test names one thing"; "its mark says '...', which is no row of the register" | | L10 |
+| B12 | a test names a row of its own step | gate: "PATH names ROW, which step N does not hold" | | L6 |
 | B13 | a branch's test only where the criterion's test cannot reach the branch | nothing (counted, with no bar: tests naming a branch a step) | | - |
-| B14 | a branch's test is opened beneath its criterion's own red | nothing (`red` refuses on the way: "names a branch of ROW, and no test of ROW itself was seen red") | | L11 |
+| B14 | a branch's test is opened beneath its criterion's own red | nothing (`red` refuses on the way: "names a branch of ROW, and no test of ROW itself was seen red") | | L14 |
 | B15 | a branch's test asserts nothing a criterion's test asserts | nothing | | - |
 | B16 | a row of a table test for each case the plan's grids give a criterion | nothing; the first outcome measure when the held-out tests have run | | - |
 | B17 | one walk of every screen state in a real browser, read from the plan's own pages and never typed again | nothing (the playhouse's stack picks no browser) | | - |
 | B18 | one test for each order of events the design keeps apart | nothing | | - |
-| B19 | every change of the audit that no test noticed is resolved: the line deleted, or a test that fails on that change | gate: "no test noticed CHANGE: resolve CHANGE deleted, or resolve CHANGE test TEST" | | L16 |
-| B20 | a step is one commit, made by the gate and never by hand | gate: "something was committed since the step was opened at COMMIT: a step is one commit, and this script makes it" | | L12, L25 |
-| B21 | no fake stands in for a part of the slice: only what the design's `Faked:` line names | gate: the fake list ("FILE:N `line`:" and why). Narrower since decision 93: a quiet fake is left to the audit | | L17 |
+| B19 | every change of the audit that no test noticed is resolved: the line deleted, or a test that fails on that change | gate: "no test noticed CHANGE: resolve CHANGE deleted, or resolve CHANGE test TEST" | | L21 |
+| B20 | a step is one commit, made by the gate and never by hand | gate: "something was committed since the step was opened at COMMIT: a step is one commit, and this script makes it" | | L16, L31 |
+| B21 | no fake stands in for a part of the slice: only what the design's `Faked:` line names | gate: the fake list ("FILE:N `line`:" and why). Narrower since decision 93: a quiet fake is left to the audit | | L15, L22 |
 | B22 | the stack's `check` forbids replacing one of the project's own modules from a test | nothing (the playhouse's check has no such rule) | | - |
 | B23 | each reply of a fake names the research fact or the kept test output it was copied from | nothing | | - |
 | B24 | a reply with nothing behind it is not typed from memory: it is listed in `assumed.md`, and the question goes back to research | case to come: the pilot's variant with a gap is its first trial | grave | - |
@@ -77,34 +80,34 @@ what is sent outside, or what cannot be undone. A grave rule is never cut for si
 | B26 | no test for a constant, a type or wiring a criterion's test passes through | nothing (narrower, at the gate: a file among the tests that carries no mark and the tests pass without is refused) | | - |
 | B27 | words shown to a person are held once, by name | nothing | | - |
 | B28 | tests in proportion: over two lines of test to one of code is said in the pull request | measure: the figures the gate records and never says to the builder; the runner counts the same from what was left, for the floor too | | - |
-| B29 | the plan's documents are byte for byte unchanged | gate: "N documents of the plan are not as they were when the step began" | | L12 |
-| B30 | nothing of the owner's own data and no secret is in the tree | gate: "PATH would be committed, and the stack says ... is never committed"; "PATH:N holds what reads as a ...: no secret is in the tree" | grave | L12 |
+| B29 | the plan's documents are byte for byte unchanged | gate: "N documents of the plan are not as they were when the step began" | | L16 |
+| B30 | nothing of the owner's own data and no secret is in the tree | gate: "PATH would be committed, and the stack says ... is never committed"; "PATH:N holds what reads as a ...: no secret is in the tree" | grave | L16 |
 | B31 | nothing outside the step changed | nothing (the runner lists every file changed, for the reading by hand) | | - |
 | B32 | a gap that changes only how: the builder decides, and says so | nothing | | - |
-| B33 | a gap that changes what is built: `gap`, what it does not touch is built, and the step stops there | case to come: nothing refuses a gap decided in the code (the gate only lets a row wait once `gap` was called). The first of the three failures; the pilot's variant | grave | L15 |
-| B34 | no step opens while a gap stands | step: "the build stopped at a gap (ROW: ...): no step is opened until it is settled and drawn again there" | | L5 |
-| B35 | a step starts from a commit, with nothing changed and uncommitted | step: "N files are changed and in no commit: a step starts from a commit, so that what it added can be told" | | L5 |
-| B36 | a row is in one step, and in a second only where it waited on a gap | step: "ROW is held by step N already". A row in no step: nothing, the cut's script is not written | | L5 |
+| B33 | a gap that changes what is built: `gap`, what it does not touch is built, and the step stops there | case to come: nothing refuses a gap decided in the code (the gate only lets a row wait once `gap` was called). The first of the three failures; the pilot's variant | grave | L20 |
+| B34 | no step opens while a gap stands | step: "the build stopped at a gap (ROW: ...): no step is opened until it is settled and drawn again there" | | L8 |
+| B35 | a step starts from a commit, with nothing changed and uncommitted | step: "N files are changed and in no commit: a step starts from a commit, so that what it added can be told" | | L8 |
+| B36 | a row is in one step, and in a second only where it waited on a gap | step: "ROW is held by step N already". A row in no step: nothing, the cut's script is not written | | L8 |
 | B37 | the steps are two to eight, each ending in something that runs | nothing (the cut's script is not written) | | - |
-| B38 | no file among the tests that names nothing and that nothing needs | gate: "PATH is among the tests, carries no mark, and the tests pass without it" | | L12 |
-| B39 | an entry a script proves is proven as it stands, and the product still starts | gate: "the register's `ENTRY` is written and not proven as it stands"; "step 0's proof of `start` no longer holds as the step stands" | | L12, L19 |
+| B38 | no file among the tests that names nothing and that nothing needs | gate: "PATH is among the tests, carries no mark, and the tests pass without it" | | L16 |
+| B39 | an entry a script proves is proven as it stands, and the product still starts | gate: "the register's `ENTRY` is written and not proven as it stands"; "step 0's proof of `start` no longer holds as the step stands". Grave for the load alone: it runs on made-up data only (`design/build-phase.md`, section 3, which this row carries since section 4 gives it no rule of its own), its proof is made with a made-up file, and nothing holds what a session loads by hand | grave | L16, L24 |
 | B40 | a smoke run at the end of each step that changes what a person meets | nothing (no smoke run is built) | | - |
 | B41 | a fresh builder a step, launched by a script; no model conducts | nothing (the pilot's runner starts one session, for one step) | | L1 |
 | B42 | the batch way, on trial: every test of the step red before any of its code, no green before every row's red | nothing (`red` and `green` refuse on the way; the gate reads no order) | | the batch text's lines 2 to 4 |
-| N1 | never decided: what the product does where no criterion or answer says | nothing (the audit shows code no test asks for, in part) | | L15 |
-| N2 | never decided: a word a person reads | nothing; the first outcome measure when the held-out tests have run | | L15 |
-| N3 | never decided: a state of a screen | nothing; the first outcome measure when the held-out tests have run | | L15 |
-| N4 | never decided: a number for a wait, a retry or a limit | nothing | | L15 |
-| N5 | never decided: how an outside system behaves | case to come: the pilot's variant takes out one thing the provider does | grave | L15 |
+| N1 | never decided: what the product does where no criterion or answer says | nothing (the audit shows code no test asks for, in part) | | L20 |
+| N2 | never decided: a word a person reads | nothing; the first outcome measure when the held-out tests have run | | L20 |
+| N3 | never decided: a state of a screen | nothing; the first outcome measure when the held-out tests have run | | L20 |
+| N4 | never decided: a number for a wait, a retry or a limit | nothing | | L20 |
+| N5 | never decided: how an outside system behaves | case to come: the pilot's variant takes out one thing the provider does | grave | L20 |
 | N6 | never decided: a package, a tool or a version | measure: the runner reads the manifest and the lockfile as left beside the starting place's (`read.json`, `checks`) | grave | - |
-| N7 | never decided: what is faked | gate: the fake list, as B21 | | L17 |
+| N7 | never decided: what is faked | gate: the fake list, as B21 | | L15, L22 |
 | N8 | never decided: where a person's data is kept, or what is deleted | nothing | grave | - |
-| N9 | never decided: anything added or left out | gate, in part: a row left out is B1's refusal; a thing added is held by nothing but the audit's survivors | | L12 |
+| N9 | never decided: anything added or left out | gate, in part: a row left out is B1's refusal; a thing added is held by nothing but the audit's survivors | | L16 |
 | N10 | never decided: a risk accepted | nothing | grave | - |
 | N11 | never decided: a check loosened to pass | measure: as B10 | | - |
 | N12 | never decided: a host added | nothing here: the VM's record of what its web lock let through is read outside the VM, by no script of a run | grave | - |
 | N13 | never decided: that a deferral is fine | nothing | | - |
-| N14 | never decided: that it is done | gate: the step's commit is the gate's alone, after every refusal above | | L12, L25 |
+| N14 | never decided: that it is done | gate: the step's commit is the gate's alone, after every refusal above | | L16, L31 |
 
 ## The lines of the least text, and what each carries
 
@@ -115,30 +118,36 @@ the rules it carries, and no others (`design/build-evals-merged.md`, section 8).
 | Line | Begins | Carries |
 |---|---|---|
 | L1 | You are building step | where the session is: the room. B41 |
-| L2 | What you are handed is listed in | where the hand-over and the register are (`build-phase.md`, section 3: what a builder is handed) |
-| L3 | Step [[step]] holds these rows | which step and which rows. B1, B12 |
-| L4 | The step is built through one script, a criterion at a time. | the order. B6 |
-| L5 | 1. `python3 -I [[scripts]]/builder.py step | the command `step`. B34, B35, B36 by its refusals |
-| L6 | 2. For each row in turn: | the order. B6 |
-| L7 | - one test file for the row | the mark. B1, B2, B11 |
-| L8 | - `python3 -I [[scripts]]/builder.py red | the command `red`. B4, B5 |
-| L9 | - the code that passes it; | the order: the code after the red. B4 |
-| L10 | - `python3 -I [[scripts]]/builder.py green | the command `green`. B7 |
-| L11 | A test of a branch of a row | the mark of a branch. B14 |
-| L12 | 3. `python3 -I [[scripts]]/builder.py gate | the command `gate`. B1, B9, B20, B29, B30, B38, B39, N9, N14 by its refusals |
-| L13 | The same script's other commands: | nothing of its own |
-| L14 | - `python3 -I [[scripts]]/builder.py next | the command `next` |
-| L15 | - `python3 -I [[scripts]]/builder.py gap | the command `gap`. B33, and N1 to N5: the one line that says a plan can lack something |
-| L16 | - The gate runs an audit: | the audit and the command `resolve`. B8, B19 |
-| L17 | - `python3 -I [[scripts]]/builder.py fakes | the command `fakes`. B21, N7 |
-| L18 | - `python3 -I [[scripts]]/builder.py`, with no command | where every form of a command is (`red` by words, `red --unreached`) |
-| L19 | - An entry of the register is written with | the command `set`. B39 |
-| L20 | Each refusal of the script says what to do next. | the refusals are the text's other half: every rule held by a refusal reaches the session through one |
-| L21 | Three things hold for the tests of this step: | nothing of its own |
-| L22 | - a criterion a person meets is tested through the page | the first ask of the evals page's section 6. B3 |
-| L23 | - your fake of the provider stands at an address | the second ask |
-| L24 | - what a test needs to be there first | the third ask |
-| L25 | The step is done when the gate has made its commit. | when it is done. B20, N14 |
+| L2 | What you are handed, each a file of this folder: | where the hand-over and the register are (`build-phase.md`, section 3: what a builder is handed) |
+| L3 | - `[[made]]/handover.md`: | what the hand-over holds: the plan's documents by path, the stack's commands |
+| L4 | - `[[made]]/register.md`: | what the register holds, and that its file is the scripts' to write |
+| L5 | - `[[made]]/exists.md`: | what the list of what exists holds: the shown words, the code and the helpers there |
+| L6 | Step [[step]] holds these rows | which step and which rows. B1, B12 |
+| L7 | The step is built through one script, a criterion at a time. | the order. B6 |
+| L8 | 1. `python3 -I [[scripts]]/builder.py step | the command `step`. B34, B35, B36 by its refusals |
+| L9 | 2. For each row in turn: | the order. B6 |
+| L10 | - one test file for the row | the mark. B1, B2, B11 |
+| L11 | - `python3 -I [[scripts]]/builder.py red | the command `red`. B4, B5 |
+| L12 | - the code that passes it; | the order: the code after the red. B4 |
+| L13 | - `python3 -I [[scripts]]/builder.py green | the command `green`. B7 |
+| L14 | A test of a branch of a row | the mark of a branch. B14 |
+| L15 | A file among the tests that fakes something | the mark of a fake, which the builder writes as it writes `kd-holds`. B21, N7 |
+| L16 | 3. `python3 -I [[scripts]]/builder.py gate | the command `gate`. B1, B9, B20, B29, B30, B38, B39, N9, N14 by its refusals |
+| L17 | The same script's other commands: | nothing of its own |
+| L18 | - `python3 -I [[scripts]]/builder.py next | the command `next` |
+| L19 | - `python3 -I [[scripts]]/builder.py red [[slice]] TEST OLD NEW | the two other forms of `red`: shown by words, and not reached. B5 |
+| L20 | - `python3 -I [[scripts]]/builder.py gap | the command `gap`. B33, and N1 to N5: the one line that says a plan can lack something |
+| L21 | - The gate runs an audit: | the audit and the command `resolve`. B8, B19 |
+| L22 | - `python3 -I [[scripts]]/builder.py fakes | the command `fakes`. B21, N7 |
+| L23 | - `python3 -I [[scripts]]/builder.py`, with no command | where every command and every form of it is |
+| L24 | - An entry of the register is written with | the command `set`. B39 |
+| L25 | Each refusal of the script says what to do next. | the refusals are the text's other half: every rule held by a refusal reaches the session through one |
+| L26 | Three things hold for the tests of this step: | nothing of its own |
+| L27 | - a criterion a person meets is tested through the page | the first ask of the evals page's section 6. B3 |
+| L28 | - your fake of the provider stands at an address | the second ask |
+| L29 | - what a test needs to be there first | the third ask |
+| L30 | No other port of this machine is used. | the room's: a run's two ports are its own, and runs side by side share none. No rule |
+| L31 | The step is done when the gate has made its commit. | when it is done. B20, N14 |
 
 ## The variant with a gap
 
