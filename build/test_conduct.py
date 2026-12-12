@@ -150,7 +150,7 @@ class TheConductor(Conducted):
             self.ok("step", "1", ROW1, ROW2)
             self.cycle()
             self.ok("gap", ROW2, "answers", "the plan does not say what she is thanked with")
-            self.ok("gate", "Renewing")
+            self.ok("gate", "Renewing: her ticket renewed")
         self.does["1"] = renew
         code, said = self.conduct("run", "--command", "the builder", "--audit")
         self.assertEqual(code, 1, said)

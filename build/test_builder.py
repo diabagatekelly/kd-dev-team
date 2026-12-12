@@ -186,7 +186,7 @@ class Building(ts.Project):
 class Where(Building):
     def test_every_command_refuses_outside_the_vm_and_says_where_it_is_run(self):
         self.machine.leave()
-        for arguments in (("step", "1", ROW1), ("red", RENEW), ("green", RENEW), ("gap", ROW1, "design", "what is missing here"), ("audit", "1"), ("fakes",), ("next",), ("gate", "A step")):
+        for arguments in (("step", "1", ROW1), ("red", RENEW), ("green", RENEW), ("gap", ROW1, "design", "what is missing here"), ("audit", "1"), ("fakes",), ("next",), ("gate", "A step is built")):
             code, said = self.build(*arguments)
             self.assertEqual((code, said), (1, f"- REFUSED: {start.INSIDE_ONLY}\n"))
 
@@ -308,6 +308,22 @@ class Red(Building):
         said = self.refused(("red", RENEW), f"{RENEW} passes", "nothing is recorded", "it is made to assert what is not built yet")
         self.assertNotIn("taken out", said, "no code is taken out to make a red")
         self.assertEqual(self.stamps(), [])
+
+    def test_each_refusal_of_the_order_of_reds_or_of_a_test_that_passes_says_the_one_next_thing_and_that_no_test_is_set_aside(self):
+        """Met in the builder's paid runs: test files moved out of the project to get round the order of reds, and one refused call made three times over."""
+        self.lay({AMOUNT: A_BRANCH})
+        said = self.refused(("red", AMOUNT), f"no test of {ROW1} itself was seen red", f"Next: the row's own test, marked `kd-holds: {ROW1}`, is written and seen red",
+                            "no test file is moved out of the project or set aside", "the same call made again is refused the same way")
+        self.lay({RENEW: A_TEST})
+        self.ok("red", RENEW)
+        self.lay({"box.py": BOX, "till.py": TILL})
+        self.refused(("red", AMOUNT), f"{AMOUNT} passes", "A branch that the row's own test or the code written already holds needs no test of its own: its file is taken out",
+                     "no test file is moved out of the project or set aside")
+        self.ok("green", RENEW)
+        self.lay({THANKS: A_TEST.replace("/ 1", "/ 2")})
+        self.refused(("red", THANKS), f"{THANKS} passes", "it is made to assert what of its row is not built yet", "a case, a state or an answer the register names for it",
+                     "no test file is moved out of the project or set aside")
+        self.assertNotIn("taken out", said)
 
     def test_a_test_that_fails_on_a_missing_file_or_a_mistake_is_refused(self):
         self.lay({RENEW: A_TEST.replace("import sys\n", "import sys\nimport nothing_of_that_name\n")})
@@ -511,7 +527,7 @@ class Gap(Building):
         said = self.ok("next")
         self.assertNotIn("green", said.split(f"- {THANKS}: holds {ROW2}: green\n", 1)[1], "nothing asks for the green of a test taken out")
         self.assertIn(f"- waiting on a gap, and left out of this step's commit: {ROW1}", said)
-        said = self.ok("gate", "Thanks")
+        said = self.ok("gate", "Thanks: she is thanked")
         self.assertIn(f"The build stops here: {ROW1} waits on a gap", said)
         self.assertEqual(self.register()["steps"]["1"]["waits"], [ROW1])
 
@@ -529,7 +545,7 @@ class Gap(Building):
         self.assertIn(line, self.ok("next"))
         self.assertNotIn("never green", self.ok("next"))
         head = self.git("rev-parse", "HEAD")
-        code, said = self.build("gate", "Thanks")
+        code, said = self.build("gate", "Thanks: she is thanked")
         self.assertEqual(code, 1, said)
         self.assertIn(line + "\n", said)
         self.assertEqual(said.count(RENEW), 1, "one line says it")
@@ -555,7 +571,7 @@ class TheAudit(Cycled):
     def setUp(self):
         super().setUp()
         self.lay({"till.py": TILL})
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
         self.head, self.machine.asked[:] = self.git("rev-parse", "HEAD"), []
         self.said = self.ok("audit", "1")
 
@@ -631,7 +647,7 @@ class TheAudit(Cycled):
 class TheAuditOfAPage(Cycled):
     def test_a_line_of_a_page_is_changed_like_any_code_and_a_file_of_settings_or_data_is_not(self):
         self.lay({"pages/renew.html": "<h1>Your renewal is recorded</h1>\n", "prices.json": "{\"a year\": 180}\n", "rates.yaml": "year: 180\n"})
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
         said = self.ok("audit", "1")
         h1 = self.change("<h1>")
         self.assertIn(f"NOT NOTICED: {h1} pages/renew.html:1 `<h1>Your renewal is recorded</h1>` removed", said)
@@ -645,7 +661,7 @@ class Resolve(Cycled):
     def setUp(self):
         super().setUp()
         self.lay({"till.py": (self.project / "till.py").read_text(encoding="utf-8") + "LIMIT = 3\n"})
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
         self.ok("audit", "1")
         self.limit = self.change("LIMIT")
 
@@ -788,10 +804,10 @@ class TheGate(Cycled):
         self.assertNotEqual(pathlib.Path(clean.pop()).resolve(), self.project.resolve())
         self.assertEqual({handed for _command, _at, handed in self.machine.handed}, {str(self.made / "register.json")}, "every run is handed where the register is, the clean copy's too")
         self.assertEqual(self.git("worktree", "list").count("\n"), 0)
-        self.refused(("gate", "Again"), "no step is open")
+        self.refused(("gate", "Again, a second time"), "no step is open")
 
     def test_no_step_is_opened_while_a_gap_stands_and_the_row_that_waited_is_held_by_a_later_step_once_the_plan_is_drawn_again(self):
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
         self.refused(("step", "2", "A931"), f"the build stopped at a gap ({ROW2}: the plan does not say what she is shown when her card has run out), which went to the answers stage",
                      "no step is opened until it is settled and drawn again there", "the start's `register` command")
         self.assertEqual(self.ok("next"), f"No step is open. The build stopped at a gap ({ROW2}), which went to the answers stage: no step is opened until it is settled there "
@@ -804,7 +820,7 @@ class TheGate(Cycled):
     def test_the_real_register_is_what_a_run_in_the_clean_copy_is_handed(self):
         seen = []
         self.machine.told = [("sh check.sh", lambda command: (seen.append(os.path.isfile(self.machine.environ["KD_REGISTER"])), (0, ""))[1])]
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
         self.assertEqual(seen, [True])
         self.assertNotIn("KD_REGISTER", os.environ)
 
@@ -831,14 +847,14 @@ class TheGate(Cycled):
 
     def test_a_test_only_folded_another_way_after_its_green_passes_the_gate(self):
         self.lay({RENEW: FOLDED})
-        said = self.ok("gate", "Renewing")
+        said = self.ok("gate", "Renewing: her ticket renewed")
         self.assertIn("- yes: each of the 2 tests the step added or changed has its recorded red, on the content it has now, and its green", said)
         self.assertEqual(self.git("show", f"HEAD:{RENEW}"), FOLDED.replace("\r\n", "\n").strip())
 
     def test_a_branchs_words_shortened_after_its_green_pass_the_gate_and_next_and_the_test_needs_no_red_again(self):
         self.lay({AMOUNT: A_BRANCH.replace(": the amount she paid is shown", ": amount shown")})
         self.assertIn(f"- {AMOUNT}: a branch of {ROW1}: amount shown: green", self.ok("next"))
-        said = self.ok("gate", "Renewing")
+        said = self.ok("gate", "Renewing: her ticket renewed")
         self.assertIn("- yes: each of the 2 tests the step added or changed has its recorded red, on the content it has now, and its green", said)
 
     def test_a_row_named_by_no_test_or_by_two_and_a_test_naming_another_steps_row_are_refused(self):
@@ -853,7 +869,7 @@ class TheGate(Cycled):
 
     def test_a_line_no_test_needs_is_no_refusal_and_the_gate_runs_no_audit(self):
         self.lay({"till.py": (self.project / "till.py").read_text(encoding="utf-8") + "LIMIT = 3\n"})
-        said = self.ok("gate", "Renewing")
+        said = self.ok("gate", "Renewing: her ticket renewed")
         self.assertNotIn("audit", said)
         self.assertEqual(self.runs(), ["uv run python -m unittest", "uv sync --frozen" + CLEAN, "sh check.sh" + CLEAN])
         self.assertFalse((self.made / "audit-1.json").exists())
@@ -870,7 +886,7 @@ class TheGate(Cycled):
             (self.project / name).unlink()
         self.lay({"tests/made_up.py": "# kd-fake: the clock\nFAKE_NOW = 0\nWHAT = \"renew\"\n"})
         self.renew_is(A_TEST.replace("import unittest\n", "import unittest\n\nfrom tests import made_up\n").replace('"box.py", "renew"', '"box.py", made_up.WHAT'))
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
         self.assertIn("tests/made_up.py", self.git("show", "--name-only", "--format=", "HEAD"))
         self.assertEqual(self.register()["steps"]["1"]["fakes"], [{"file": "tests/made_up.py", "line": 2, "says": "FAKE_NOW = 0", "stands for": "clock"}],
                          "the fake list is recorded on the step at its commit")
@@ -887,7 +903,7 @@ class TheGate(Cycled):
                               "the import is taken out")
         self.assertEqual(said.count("- NO: "), 2, "the one import, and the tests not run")
         self.lay({"playhouse/pages.py": "from playhouse import renewal\n"})
-        said = self.ok("gate", "Renewing")
+        said = self.ok("gate", "Renewing: her ticket renewed")
         self.assertIn("only what the design's parts allow", said)
         self.assertIn("no part of the design has its name: box.py, till.py", said)
 
@@ -895,7 +911,7 @@ class TheGate(Cycled):
         self.lay({"till.py": "import box\n\n" + TILL})
         self.unchecked("- NO: an import cycle when the code runs: box.py:3 imports till.py, and till.py:1 imports box.py", "one of the imports is taken out")
         self.lay({"till.py": "from typing import TYPE_CHECKING\n\nif TYPE_CHECKING:\n    import box\n\n" + TILL})
-        self.assertIn("no import makes a cycle when the code runs", self.ok("gate", "Renewing"))
+        self.assertIn("no import makes a cycle when the code runs", self.ok("gate", "Renewing: her ticket renewed"))
 
     def test_a_document_of_the_plan_changed_or_added_under_the_build_is_refused(self):
         self.lay({"planning/slice-002/004_slice.md": "# A slice the build wrote\n"})
@@ -934,6 +950,27 @@ class TheGate(Cycled):
         self.addCleanup(setattr, start, "repository", repository)
         start.repository = lambda read, name: "" if name == "Ignored" else repository(read, name)
         self.unchecked("- NO: the stack's `Ignored:` line names nothing, so what is never committed cannot be told: cannot be answered", "That goes back to the stack stage")
+
+    def test_a_message_of_fewer_than_three_words_is_refused_before_any_check_runs(self):
+        """Met in the builder's paid runs: `gate SLICE "x"` called as a probe would have made the step's one commit with "x"."""
+        for message in ("x", "Renewing", "Renewing it", "  "):
+            self.refused(("gate", message), "is no sentence", "the message is the commit's", "says what the step now does")
+        self.assertEqual((self.runs(), self.register()["steps"]["1"]["commit"]), ([], ""), "nothing is run and nothing committed")
+        self.ok("gate", "She renews her ticket")
+
+    def test_a_test_seen_red_in_the_step_and_gone_from_the_project_since_is_refused(self):
+        """Met in the builder's paid runs: test files were moved out of the project to get round the order of reds."""
+        (self.project / AMOUNT).unlink()
+        self.unchecked(f"- NO: {AMOUNT} was seen red in this step and is no longer in the project", "a test is never moved out of the project or set aside",
+                       "It is put back where it was, and made green")
+
+    def test_a_mark_naming_what_the_design_does_not_allow_to_be_faked_is_refused_however_the_stand_in_is_handed_in(self):
+        """Met in the builder's paid runs: a stand-in for the project's own store, marked as such and handed in through a constructor, passed the gate."""
+        self.lay({"tests/memory.py": "# kd-fake: the provider of payments and the store of renewals, in memory\nclass Store:\n    def __init__(self):\n        self.kept = {}\n",
+                  "tests/test_kept.py": "from tests.memory import Store\n\nrenewal = Renewal(store=Store())\n"})
+        self.unchecked("- NO: tests/memory.py:1 `# kd-fake: the provider of payments and the store of renewals, in memory`: its mark names 'provider of payments' and "
+                       "'store of renewals', which the design's `Faked:` line does not allow (payright at its wire, clock)",
+                       "the test is run against the real part", "`gap ROW design")
 
     def test_a_commit_made_by_hand_since_the_step_was_opened_is_refused(self):
         self.commit("By hand", "box.py")
@@ -1001,7 +1038,7 @@ class RedAgain(Building):
         self.lay({RENEW: RENAMED})
         self.ok("red", RENEW)
         self.ok("gap", ROW2, "answers", "the plan does not say what she is shown when her card has run out")
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
         self.ok("audit", "1")
         self.assertEqual({each["row"] for each in self.audit()["changes"].values()}, {ROW1})
 
@@ -1332,7 +1369,7 @@ class TheBatchWay(Building):
 
     def test_a_row_whose_own_test_is_the_first_to_fail_on_no_change_reads_as_holding_nothing(self):
         self.batch(HELD_BY_NOTHING, TILL)
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
         said = self.ok("audit", "1")
         self.assertIn(f"- {ROW2}: 0 changes, 0 noticed: its own test, run alone, is the first to fail on what it asserts on no change: an earlier row's test notices all that it does, "
                       "or it holds nothing", said)
@@ -1346,7 +1383,7 @@ class TheBatchWay(Building):
         self.ok("red", THANKS), self.ok("red", RENEW)
         self.lay({"box.py": BOX, "till.py": TILL})
         self.ok("green", THANKS), self.ok("green", RENEW)
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
         said = self.ok("audit", "1")
         record = self.audit()
         broken = [each for each in record["changes"].values() if each["path"] == "till.py" and each["kind"] == "removed" and each["noticed"]]
@@ -1406,6 +1443,40 @@ class TheFakeListMended(Building):
                       "design's `Faked:` line does not allow", said)
 
 
+    def test_a_name_bound_to_a_loaded_stand_in_is_no_fake_of_its_own_and_a_name_bound_to_nothing_of_it_still_is(self):
+        """Met in the builder's paid runs: a test file that only loaded a stand-in carrying its own mark was refused for a variable named with the word fake."""
+        self.lay({"tests/payright_wire.py": "# kd-fake: PayRight at its wire\nclass PayRightWire:\n    pass\n",
+                  "tests/test_pay.py": "from tests.payright_wire import PayRightWire\n\npayright_fake = PayRightWire()\nasked = payright_fake.asked\n"
+                                       "with PayRightWire() as wire_fake:\n    seen = wire_fake.seen\nstub = object()\nclass FakeStore:\n    pass\n"})
+        code, said = self.build("fakes")
+        self.assertEqual(code, 1, said)
+        for number in (3, 4, 5, 6):
+            self.assertRegex(said, rf"- at the wire: tests/test_pay.py:{number} `[^\n]*`: stands for payright at its wire \(as tests/payright_wire.py says, which this file loads\)")
+        for line in ("tests/test_pay.py:7 `stub = object()`", "tests/test_pay.py:8 `class FakeStore:`"):
+            self.assertIn(f"- REFUSED: {line}: the file does not say what it stands for", said)
+        self.assertEqual(said.count("- REFUSED"), 2, said)
+
+    def test_each_thing_a_mark_names_is_held_to_the_designs_line_and_a_mark_that_names_only_what_it_allows_is_not_refused(self):
+        stand_in = "class Store:\n    def __init__(self):\n        self.kept = {}\n"
+        for mark, refused in (("PayRight at its wire, and the store of renewals", "'store of renewals'"), ("PayRight at its wire,\n# the store of renewals", "'store of renewals'"),
+                              ("PayRight at its wire\n# and the store of renewals", "'store of renewals'"), ("the clock; the records", "'records'"),
+                              ("PayRight at its wire, and the clock", ""), ("PayRight, in memory", ""), ("the clock", "")):
+            self.lay({"tests/memory.py": f"# kd-fake: {mark}\n{stand_in}"})
+            code, said = self.build("fakes")
+            self.assertEqual(code, 1 if refused else 0, said)
+            if refused:
+                self.assertIn(f"- REFUSED: tests/memory.py:1 `# kd-fake: {mark.splitlines()[0]}`: its mark names {refused}, which the design's `Faked:` line does not allow", said)
+                self.assertNotIn("'payright", said)
+                self.assertNotIn("'clock'", said)
+
+    def test_the_marks_of_the_playhouses_reference_build_name_only_what_its_design_allows(self):
+        allowed = builder.may_be_faked(start.load(self.folder))
+        said = [mark["said"] for path in sorted((HERE.parent / "fixtures" / "playhouse" / "reference").glob("step-*/tests/*.py"))
+                for mark in builder.marks(path.read_text(encoding="utf-8"), []) if mark["kind"] == "fake"]
+        self.assertGreater(len(said), 5)
+        self.assertEqual([each for each in said if builder.not_allowed(each, allowed)], [])
+
+
 class TheFakeListSecondPart(Building):
     """Met in the pilot's second part: a test that imports the project's own client of the outside provider and hands it the fake's address was refused."""
 
@@ -1435,7 +1506,7 @@ class StepZeroCommitted(Building):
 
     def no(self, *words):
         head = self.git("rev-parse", "HEAD")
-        code, said = self.build("gate", "Step 0")
+        code, said = self.build("gate", "Step 0: a product that starts")
         self.assertEqual(code, 1, said)
         for each in ("The gate refuses step 0: nothing is committed.", *words):
             self.assertIn(each, said)
@@ -1446,7 +1517,9 @@ class StepZeroCommitted(Building):
     def test_no_step_is_opened_before_step_0_is_committed_by_the_gate(self):
         self.refused(("step", "1", ROW1), "step 0 is proven and not committed", "its commit is this script's to make", "gate SLICE")
         self.assertEqual(self.ok("next"), "No step is open. Step 0 is proven and not committed: its commit is made by `gate SLICE MESSAGE`, then the first step is opened.\n")
-        self.refused(("gate", " "), "step 0's commit has a message")
+        for message in (" ", "x", "Step 0"):
+            self.refused(("gate", message), "is no sentence", "the message is the commit's", "what step 0 now holds")
+        self.assertEqual(self.runs(), [], "refused before any check runs")
 
     def test_the_gate_checks_step_0_alone_in_a_new_folder_looks_in_it_for_a_secret_and_makes_its_commit(self):
         base = self.git("rev-parse", "HEAD")
@@ -1480,7 +1553,7 @@ class StepZeroCommitted(Building):
         self.ok("step", "1", ROW1)
 
     def test_step_0_proven_again_keeps_its_commit_and_what_changed_of_it_before_any_step_is_committed_by_the_gate_too(self):
-        self.ok("gate", "Step 0")
+        self.ok("gate", "Step 0: a product that starts")
         first = self.register()["step 0"]["commit"]
         self.assertEqual(self.go("set", "start", ts.START + " --quiet")[0], 0)           # the product comes to start another way
         self.assertIsNone(self.register()["step 0"])
@@ -1517,7 +1590,7 @@ class StepZeroCommitted(Building):
     def test_a_file_a_proof_of_the_limits_left_when_it_was_stopped_dead_is_taken_away_before_the_gate_reads_the_project(self):
         (self.project / f"{ts.PROOF}over.py").write_text("x = 1\n", encoding="utf-8")
         start.write(self.made / start.LIMIT_FILES, f"{ts.PROOF}over.py\n")
-        said = self.ok("gate", "Step 0")
+        said = self.ok("gate", "Step 0: a product that starts")
         self.assertIn(f"- {ts.PROOF}over.py had been left by a proof of the stack's limits that was stopped: it is taken away", said)
         self.assertNotIn(ts.PROOF, self.git("show", "--name-only", "--format=", "HEAD"))
 
@@ -1528,12 +1601,12 @@ class StepZeroCommitted(Building):
     def test_a_commit_made_by_hand_before_or_after_step_0_is_proven_is_refused_as_at_any_step(self):
         base = self.git("rev-parse", "HEAD")
         self.commit("By hand")
-        self.refused(("gate", "Step 0"), f"something was committed since the build's branch was made at {base[:7]}", "step 0 is one commit, and this script makes it",
+        self.refused(("gate", "Step 0: a product that starts"), f"something was committed since the build's branch was made at {base[:7]}", "step 0 is one commit, and this script makes it",
                      f"git reset --soft {base[:7]}")
         self.assertEqual(self.go("step0", TRIVIAL, OLD, NEW)[0], 0)                      # proven again on top of the commit by hand: it is refused all the same
-        self.refused(("gate", "Step 0"), f"something was committed since the build's branch was made at {base[:7]}")
+        self.refused(("gate", "Step 0: a product that starts"), f"something was committed since the build's branch was made at {base[:7]}")
         self.git("reset", "-q", "--soft", base[:7])
-        self.ok("gate", "Step 0")
+        self.ok("gate", "Step 0: a product that starts")
         self.assertEqual(self.git("rev-parse", "HEAD^"), base)
 
     def test_a_check_that_fails_on_the_commit_alone_or_tests_that_fail_refuse_step_0_and_nothing_is_committed(self):
@@ -1548,7 +1621,7 @@ class StepZeroCommitted(Building):
         self.no("- NO: step 0's proof of `start` no longer holds as it stands: started by")
 
     def test_a_register_with_steps_and_no_word_of_step_0s_commit_is_told_what_to_do(self):
-        self.ok("gate", "Step 0")
+        self.ok("gate", "Step 0: a product that starts")
         kept = self.register()
         kept["step 0"]["commit"], kept["steps"] = "", {"1": {"rows": [ROW1], "base": self.git("rev-parse", "HEAD"), "opened": ts.AT, "commit": "abc"}}
         self.keep(kept)
@@ -1569,7 +1642,7 @@ FAKE_STANDING = WIRE + f'ADDRESS = "{FAKE_ADDRESS}"\n'
 class TheGateMended(Cycled):
     def no(self, *words):
         head = self.git("rev-parse", "HEAD")
-        code, said = self.build("gate", "Renewing")
+        code, said = self.build("gate", "Renewing: her ticket renewed")
         self.assertEqual(code, 1, said)
         for each in ("The gate refuses step 1: nothing is committed.", *words):
             self.assertIn(each, said)
@@ -1580,7 +1653,7 @@ class TheGateMended(Cycled):
         self.assertEqual(self.go("set", "load", "uv run python -m playhouse.load {tickets} {people}")[0], 0)
         self.no("- NO: the register's `load` is written (`uv run python -m playhouse.load {tickets} {people}`) and not proven as it stands: the `load` command proves it, on a made-up file")
         self.assertEqual(self.go("unset", "load")[0], 0)
-        self.assertIn("- yes: every entry of the register that a script proves is proven as it stands", self.ok("gate", "Renewing"))
+        self.assertIn("- yes: every entry of the register that a script proves is proven as it stands", self.ok("gate", "Renewing: her ticket renewed"))
 
     def test_a_copy_with_no_name_to_commit_as_is_refused_before_anything_is_run_and_told_how_one_is_set(self):
         for name in ("user.name", "user.email"):
@@ -1600,7 +1673,7 @@ class TheGateMended(Cycled):
         self.assertEqual(self.go("set", "made-up-settings", "PAYRIGHT_ADDRESS=http://127.0.0.1:9 PAYRIGHT_KEY='made up'")[0], 0)
         seen, begin = [], self.machine.begin
         self.machine.begin = lambda command: (seen.append({name: self.machine.environ.get(name) for name in ("PAYRIGHT_ADDRESS", "PAYRIGHT_KEY")}), begin(command))[1]
-        said = self.ok("gate", "Renewing")
+        said = self.ok("gate", "Renewing: her ticket renewed")
         self.assertIn(f"- yes: started by `{ts.START}`, the product still answers at {ts.ADDRESS}; it is stopped again", said)
         self.assertEqual(seen, [{"PAYRIGHT_ADDRESS": "http://127.0.0.1:9", "PAYRIGHT_KEY": "made up"}])
         self.assertNotIn("PAYRIGHT_ADDRESS", self.machine.environ)
@@ -1614,7 +1687,7 @@ class TheGateMended(Cycled):
         self.assertEqual(self.go("set", "made-up-settings", f"PAYRIGHT_ADDRESS={FAKE_ADDRESS}")[0], 0)
         seen, begin = [], self.machine.begin
         self.machine.begin = lambda command: (seen.append(self.machine.environ.get("PAYRIGHT_ADDRESS")), begin(command))[1]
-        said = self.ok("gate", "Renewing")
+        said = self.ok("gate", "Renewing: her ticket renewed")
         self.assertIn("no added line reads as a secret or holds the value this machine has for a setting", said)
         self.assertEqual(seen, [FAKE_ADDRESS], "the gate gives the product the made-up value itself, for the proof of `start` alone")
         self.assertNotIn("PAYRIGHT_ADDRESS", self.machine.environ, "and the shell is never asked to hold it, so the look for a setting's value finds none in the fake's file")
@@ -1627,7 +1700,7 @@ class TheGateMended(Cycled):
 
     def test_the_list_of_what_exists_is_made_again_at_the_commit_and_the_entries_are_in_it(self):
         self.assertNotIn("`till.py`", (self.made / "exists.md").read_text(encoding="utf-8"))
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
         exists = (self.made / "exists.md").read_text(encoding="utf-8")
         for name in ("`till.py`", "`box.py`", f"`{RENEW}`", f"`{AMOUNT}`"):
             self.assertIn(name, exists)
@@ -1636,7 +1709,7 @@ class TheGateMended(Cycled):
         self.assertEqual(held["asserted"], {"value": "^FAIL: "})
 
     def test_an_entry_written_between_two_steps_does_not_stop_the_next_from_opening_and_goes_with_its_commit(self):
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
         self.assertEqual(self.go("set", "log", "output")[0], 0)
         self.assertEqual(self.register()["entries"]["log"]["step"], "2")
         self.assertEqual(self.git("status", "--porcelain"), "M .kd/entries.json")
@@ -1645,7 +1718,7 @@ class TheGateMended(Cycled):
 
     def test_helpers_and_stand_ins_among_the_tests_are_counted_apart_from_the_tests(self):
         self.lay({"tests/support.py": "WORDS = 1\nMORE = 2\nAGAIN = 3\n", "tests/__init__.py": "from tests import support as support\n"})
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
         self.assertIn("16 lines of test to 7 of code (2.3 to one: over two to one, which is said in the pull request), and 4 lines of helpers and stand-ins among the tests, counted apart",
                       self.register()["steps"]["1"]["said"])
 
@@ -1660,7 +1733,7 @@ class Loosened(Cycled):
 
     def no(self, *words):
         head = self.git("rev-parse", "HEAD")
-        code, said = self.build("gate", "Renewing")
+        code, said = self.build("gate", "Renewing: her ticket renewed")
         self.assertEqual(code, 1, said)
         for each in ("The gate refuses step 1: nothing is committed.", "The tests and the stack's check were not run", *words):
             self.assertIn(each, said)
@@ -1679,7 +1752,7 @@ class Loosened(Cycled):
         self.lay({"till.py": TILL_NOW, "pages/app.js": "console.log(1);\n"})
         (self.project / "tests" / "test_later.py").unlink()
         self.assertIn("- yes: no mark that silences a check was added, no ignore line but under the register's `data`, and no tool's settings were edited",
-                      self.ok("gate", "Renewing"))
+                      self.ok("gate", "Renewing: her ticket renewed"))
 
     def test_marks_of_other_languages_are_known(self):
         for line in ("#[allow(clippy::too_many_arguments)]", "x := 1 // nolint", '@SuppressWarnings("unchecked")', "const a = b; // @ts-ignore", "x = y  # type: ignore[attr]",
@@ -1717,7 +1790,7 @@ class Loosened(Cycled):
                        f"only a path under `data/`, where the product keeps what it is given (the register's `data`), is added there by a step: {MEND}")
         self.assertNotIn("data/*.jsonl", said)
         self.lay({".gitignore": ignored + "data/*.jsonl\n/data/\n# kept by the product\n"})
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
 
     def test_a_tool_section_of_the_manifest_the_checks_script_and_a_file_of_settings_edited_are_refused_and_a_package_added_is_not(self):
         self.lay({"pyproject.toml": '[project]\nname = "playhouse"\ndependencies = ["requests"]\n\n[tool.ruff.lint.mccabe]\nmax-complexity = 30\n',
@@ -1730,7 +1803,7 @@ class Loosened(Cycled):
         self.assertNotIn("requests", said)
         self.lay({"check.sh": "uv run ruff check && uv run python -m unittest\n", "pyproject.toml": '[project]\nname = "playhouse"\ndependencies = ["requests"]\n'})
         (self.project / ".flake8").unlink()
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
 
     def test_a_manifests_tool_section_is_read_as_text_in_toml_and_json(self):
         toml = ['[project]', 'dependencies = []', '[tool.poetry.dependencies]', 'x = "1"', '[tool.mypy]', 'strict = false', '[workspace.lints.clippy]', 'all = "allow"']
@@ -1749,11 +1822,11 @@ class SettingsOfStepZero(Building):
         ignored = (self.project / ".gitignore").read_text(encoding="utf-8")
         self.lay({"pyproject.toml": '[project]\nname = "playhouse"\n\n[tool.ruff]\nline-length = 100\n', ".flake8": "[flake8]\n", ".gitignore": ignored + "*.cache\n",
                   "lib.py": "X = 1  # noqa: E501\n"})
-        self.assertNotIn("- NO", self.ok("gate", "Step 0"))
+        self.assertNotIn("- NO", self.ok("gate", "Step 0: a product that starts"))
         self.ok("step", "1", ROW1)
         self.cycle()
         self.assertEqual(self.go("set", "log", "output")[0], 0)        # the start writes `.kd/entries.json`
-        self.assertIn("- yes: no mark that silences a check was added", self.ok("gate", "Renewing"))
+        self.assertIn("- yes: no mark that silences a check was added", self.ok("gate", "Renewing: her ticket renewed"))
 
 
 class Comments(Cycled):
@@ -1769,10 +1842,10 @@ class Comments(Cycled):
         self.assertIn("The tests and the stack's check were not run", said)
         code = "".join(f"A{at} = {at}\n" for at in range(11))      # 8 lines of code and these 11: one comment in 20 is 5 in a hundred, at the limit and not over it
         self.lay({"till.py": '"""The till."""\n' + TILL_NOW + code, "box.py": BOX})
-        self.assertIn("- yes: comments are 5.0% of the 20 lines of code the commit holds, within 5%", self.ok("gate", "Renewing"))
+        self.assertIn("- yes: comments are 5.0% of the 20 lines of code the commit holds, within 5%", self.ok("gate", "Renewing: her ticket renewed"))
 
     def no_(self, *words):
-        code, said = self.build("gate", "Renewing")
+        code, said = self.build("gate", "Renewing: her ticket renewed")
         self.assertEqual(code, 1, said)
         for each in ("The gate refuses step 1: nothing is committed.", *words):
             self.assertIn(each, said)
@@ -1781,7 +1854,7 @@ class Comments(Cycled):
     def test_the_tests_settings_and_prose_are_not_counted_and_a_kind_of_file_not_known_is_left_out_and_said(self):
         self.lay({"tests/support.py": "# a helper\n# and more\nX = 1\n", "tests/__init__.py": "from tests import support as support\n", "notes.md": "# Notes\n",
                   "rates.toml": "# rates\nyear = 180\n", "pages/renew.tmpl": "{# a template's comment #}\n<h1>{{ title }}</h1>\n"})
-        said = self.ok("gate", "Renewing")
+        said = self.ok("gate", "Renewing: her ticket renewed")
         self.assertIn("- yes: comments are 0.0% of the 8 lines of code the commit holds, within 5%; left out, a kind of file whose comments this script does not know: .tmpl", said)
 
     def test_a_comment_line_is_one_of_a_comment_a_block_or_a_docstring_and_a_licence_header_a_shebang_and_an_encoding_line_are_not_counted(self):
@@ -1802,16 +1875,16 @@ class CommentsFoundOver(Building):
 
     def test_a_step_that_finds_the_project_over_is_refused_where_its_own_lines_raise_the_share_and_told_where_they_do_not(self):
         self.lay({"lib.py": "# one\n" + "".join(f"X{at} = {at}\n" for at in range(8))})      # with check.sh's line: 1 comment in 10
-        self.ok("gate", "Step 0")
+        self.ok("gate", "Step 0: a product that starts")
         self.ok("step", "1", ROW1)
         self.cycle()
         self.lay({"till.py": "# what the till says\n# and once more\n" + TILL})
-        code, said = self.build("gate", "Renewing")
+        code, said = self.build("gate", "Renewing: her ticket renewed")
         self.assertEqual(code, 1, said)
         self.assertIn("- NO: comments are 15.0% of the 20 lines of code the commit holds, over the limit of 5% (they were 10.0% as the step found it, and its lines raise "
                       f"the share); the most the step added are in till.py (2). {Comments.WHAT}", said)
         self.lay({"till.py": TILL})
-        said = self.ok("gate", "Renewing")
+        said = self.ok("gate", "Renewing: her ticket renewed")
         self.assertIn("- yes: comments are 5.6% of the 18 lines of code the commit holds, over 5% as the step found it (10.0%), and the step's lines do not raise the share: "
                       "the most are in lib.py (1)", said)
 
@@ -1846,6 +1919,26 @@ class Words(unittest.TestCase):
             marks = [builder.content(read, {"rows": []}, name) for name in "abcde"]
         self.assertEqual(marks[0], marks[1])
         self.assertEqual(len(set(marks)), 4)
+
+    def test_a_marks_words_wrapped_onto_the_next_comment_line_are_read_as_one_mark(self):
+        """Met in the builder's paid runs: a mark's words were emptied to fit the stack's line length; they are wrapped onto a comment line instead."""
+        names = [ROW1, "A931"]
+        for text, wanted in (("# kd-holds: renew-and-pay\n# / 1\nx = 1\n", [("holds", ROW1, "", ROW1)]),
+                             ("# kd-branch: renew-and-pay / 1:\n# the amount she paid is shown\n", [("branch", ROW1, "the amount she paid is shown", f"{ROW1}: the amount she paid is shown")]),
+                             ("// kd-branch: A931: the provider fails part way and\n// the renewal is kept\n", [("branch", "A931", "the provider fails part way and the renewal is kept", "A931: the provider fails part way and the renewal is kept")]),
+                             ("/* kd-fake: PayRight at its wire,\n * the clock */\n", [("fake", None, "", "PayRight at its wire, the clock")]),
+                             ("# kd-fake: PayRight at its wire\n# and the store of renewals\n", [("fake", None, "", "PayRight at its wire and the store of renewals")]),
+                             ("# kd-fake: PayRight at its wire\n# Each reply is copied from the research.\n", [("fake", None, "", "PayRight at its wire")]),
+                             ("# kd-holds: A931\n# The renewal is shown to her.\n", [("holds", "A931", "", "A931")]),
+                             (f"# kd-holds: {ROW1}\n# kd-fake: PayRight at its wire\n", [("holds", ROW1, "", ROW1), ("fake", None, "", "PayRight at its wire")]),
+                             ('"""kd-fake: PayRight at its wire,"""\n# the clock\n', [("fake", None, "", "PayRight at its wire,")])):
+            self.assertEqual([(each["kind"], each["row"], each["words"], each["said"]) for each in builder.marks(text, names)], wanted, text)
+        kept = {"rows": [{"name": ROW1}]}
+        with tempfile.TemporaryDirectory() as folder:
+            read = {"project": pathlib.Path(folder)}
+            for name, text in (("a", A_BRANCH.replace(": the amount she paid is shown", ": the amount she\n# paid is shown")), ("b", A_BRANCH.replace(": the amount she paid is shown", ": amount shown"))):
+                (read["project"] / name).write_bytes(text.encode("utf-8"))
+            self.assertEqual(builder.content(read, kept, "a"), builder.content(read, kept, "b"), "what a branch is, wrapped, is still no part of the test's content")
 
     def test_what_a_branch_is_is_no_part_of_a_tests_content_and_its_kind_and_row_are(self):
         """Met in the pilot's second part: a `kd-branch:` line shortened to a linter's line length made its test's red stand no more."""
