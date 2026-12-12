@@ -1,0 +1,1165 @@
+#!/usr/bin/env python3
+"""The scripts when a slice stands (stages 18 and 19): each check a command of its own, and one that runs them all and keeps one record.
+
+    python3 -I end.py done SLICE          every row of the register held by a test that ran and passes; the README followed from its first
+                                          command on a clean clone; no comment citing a planning file; what the design keeps for later
+                                          slices is there; no test reads today's date
+    python3 -I end.py brought SLICE       what the code brought that the plan does not name: packages (the manifest), settings (the register's
+                                          entries, and the code where a reader is written for its language), log fields (the log the product
+                                          wrote while the build's tests ran, in a clean copy), routes (a small reader for Python; "not read"
+                                          for a stack with none)
+    python3 -I end.py imports SLICE       who may import whom, from the design's parts and what each `Uses:`
+    python3 -I end.py scans SLICE [--advisories FILE]
+                                          a secret in any commit of the branch; a value of a file of the owner's that `sources.md` lists; the
+                                          lockfile held by the install, in a clean copy; each pinned version against a saved advisory list
+                                          (FILE, else `advisories.json` in the build's folder)
+    python3 -I end.py screens SLICE       each page the build's tests saved for a state (`building/SLICE-NAME/pages/STATE.html`), measured as
+                                          planning measured its pages, captured in the browser (`captures/STATE.png`), and every state the
+                                          register's rows name reached
+    python3 -I end.py compare SLICE KEPT [--captures NOW]
+                                          the captures kept at an earlier slice's merge (the folder KEPT) beside those of this one (NOW, else the
+                                          build's `captures/`): a difference on a state no row of this slice names is a failure; on one a row
+                                          names, it is listed for the owner as before and after
+    python3 -I end.py mutation SLICE      the mutation tool (mutmut) on the tests that import the code and start nothing, over the code the
+                                          slice's commits changed; its survivors are findings, each with its file, line and the nearest row
+    python3 -I end.py all SLICE [--kept KEPT] [--advisories FILE]
+                                          each of these in that order (compare only where KEPT is given), and one record of them all,
+                                          `building/SLICE-NAME/end.json`
+
+SLICE is the slice's folder, for example planning/slice-001. Every command is run inside the project's VM, in its copy of the project: what a
+builder wrote is run nowhere else. `scans` alone may be run outside it too, where the owner's own files can be read; the lockfile is then not tried.
+
+Every check gives its findings in one form, the finding format of `design/end-evals.md`, section 3: each names its place (a file and line, or an
+address), what is wrong, what a person would meet, the command that showed it and whether that command was run. Beside its findings each check
+says what it looked at and what it could not look at and why ("not run"): no check is silent about what it did not do. A check that cannot be
+answered at all is a refusal, in one line.
+
+The exit is 0 where nothing was found, 1 where something was found or a command refused, 2 for a command not written as above.
+
+Settled here where the pages are silent, and said where each is used: a row is held by a test that ran when a file marked `kd-holds: ROW`
+passes alone by the register's `test-one`; a README's commands are the lines of its fenced blocks of shell; a comment cites a planning file
+where it names the planning folder or a planning document's file name; what the design keeps for later is checked by the names it writes
+in backticks, and read by hand where it writes none; a log is "output" (what the product prints, caught through `.kd/entries.json`'s
+`start`) or a file in the clean copy; a log field is a key of a line of JSON or a `name=` of a line of text, and one the plan keeps out of
+its log (`the X is kept out of the log`) is a finding even where the plan names it; a route is a path an `if` of a handler's `do_` method
+compares a part of the request's path with, or a framework's decorator names, and it is named where its first part is the first part of an
+address the register's entries or the plan's documents write; a module belongs to the part whose title holds its name (the wiring part's
+for `__main__`); the saved advisory list is JSON (below); a capture is a PNG, and what passes as no difference is `no_difference`, its
+figures in one place, to be settled on real pages.
+
+    advisories.json     {"advisories": [{"id": "...", "package": "NAME", "versions": ["1.2.3", ...], "says": "..."}]}
+
+No model, no cost. The browser and the mutation tool are each behind one function the unit tests replace (`capture`, `measure`, `mutate`).
+"""
+import ast
+import contextlib
+import importlib.util
+import json
+import os
+import pathlib
+import re
+import shlex
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+import tomllib
+import urllib.parse
+import zlib
+
+_HERE = pathlib.Path(__file__).resolve().parent
+
+
+def _load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+builder = _load("builder", _HERE / "builder.py")
+start, register, last = builder.start, builder.register, builder.last
+source = _load("source", _HERE.parent / "plugin" / "startup" / "source.py")       # reads a file of the owner's where it is, never a cell shown
+Refused = builder.Refused
+
+RECORD, PAGES, CAPTURES, ADVISORIES = "end.json", "pages", "captures", "advisories.json"
+ORDER = ("done", "brought", "imports", "scans", "screens", "compare", "mutation")
+# What passes as no difference between two captures of one state: a share of the pixels at most, each pixel told apart only where a channel
+# moves by more than CHANNEL. Provisional, to be settled on the reference's own pages (`design/end-evals.md`, section 4): written once, here.
+CHANNEL, SHARE = 2, 0.0005
+SHELL = {"", "sh", "bash", "shell", "zsh", "console", "terminal"}
+FENCE = re.compile(r"^\s*(```|~~~)\s*([\w+-]*)")
+README = re.compile(r"^readme(\.md|\.markdown|\.txt|\.rst)?$", re.I)
+TODAY = re.compile(r"\b(date\.today|datetime\.(now|utcnow|today)|time\.(localtime|gmtime)|Date\.now|new Date\(\s*\)|LocalDate\.now|Instant\.now|"
+                   r"LocalDateTime\.now|time\.Now|Time\.now|DateTime\.(Now|Today|UtcNow))\b")
+OPENERS = ("#", "//", "/*", "<!--")
+LOG_IS_OUTPUT = re.compile(r"(standard )?(output|stdout|stderr)\b", re.I)
+KEPT_OUT = re.compile(r"\b(?:the|a|an|her|his|their|its)\s+([A-Za-z_][\w ]{0,40}?)\s+(?:is|are)\s+kept out of (?:the log|the logs|what the product logs)", re.I)
+SEGMENT = re.compile(r"/?[A-Za-z0-9][\w.~-]*(/[\w.~{}-]+)*/?")
+DECORATED = {"route", "get", "post", "put", "patch", "delete", "api_route", "websocket"}
+STARTS = re.compile(r"\bsubprocess\b|\bPopen\b|\bos\.system\b|\bsocket\b|\bhttp\.client\b|\burllib\.request\b|\bwebbrowser\b|\bmultiprocessing\b")
+RESULT = re.compile(r"^\s*([\w.ǁ]+__mutmut_\d+)\s*:\s*(.+?)\s*$")
+CODE_KINDS = {"py", "js", "jsx", "mjs", "cjs", "ts", "tsx", "go", "rs", "rb", "java", "kt", "php", "cs", "swift", "scala", "ex", "exs"}
+TEE = '''import subprocess, sys
+capture = open(sys.argv[1], "ab")
+process = subprocess.Popen(sys.argv[2], shell=True, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+for line in process.stdout:
+    sys.stdout.buffer.write(line)
+    sys.stdout.buffer.flush()
+    capture.write(line)
+    capture.flush()
+sys.exit(process.wait())
+'''
+
+
+# --- one form for every finding ---------------------------------------------------------------------------------
+
+def found(check, says, meets="", *, file="", line=0, address="", command="", run=False, row="", grave=False, commit=""):
+    """A finding, in the form `design/end-evals.md` section 3 asks of every reader and script: its place, what is wrong, what a person would meet,
+    the command that showed it, and whether that command was run."""
+    place = address or (f"{file}:{line}" if file and line else file) or (f"the register's row {row}" if row else "the project")
+    return {"check": check, "place": place, "file": file, "line": line, "address": address, "commit": commit, "row": row,
+            "says": says, "meets": meets, "command": command, "run": run, "grave": grave}
+
+
+def result(check, findings, looked, not_run=(), **more):
+    return {"check": check, "findings": findings, "looked at": looked, "not run": list(dict.fromkeys(not_run)), **more}
+
+
+def ours(read, check):
+    """This script's own command for a check, as it is given in a finding."""
+    return f"python3 -I end.py {check} {start.relative(read, read['folder'])}"
+
+
+def say(each, out):
+    print(f"\n## {each['check']}", file=out)
+    for one in each["findings"]:
+        print(f"- FOUND{' (grave)' if one['grave'] else ''}: {one['place']}{' in commit ' + one['commit'][:7] if one['commit'] else ''}: {one['says']}", file=out)
+        if one["meets"]:
+            print(f"  a person meets: {one['meets']}", file=out)
+        print(f"  shown by: {one['command'] or 'reading, no command'} ({'run' if one['run'] else 'not run'})", file=out)
+    for key in ("shown to the owner", "new", "not reached"):
+        for one in each.get(key, []):
+            print(f"- {key.upper()}: " + ", ".join(f"{name} {value}" for name, value in one.items()), file=out)
+    for one in each["not run"]:
+        print(f"- NOT RUN: {one}", file=out)
+    print(f"Looked at: {each['looked at']}", file=out)
+
+
+# --- what the project holds ---------------------------------------------------------------------------------------
+
+@contextlib.contextmanager
+def clean_copy(machine, commit="HEAD"):
+    """A new folder holding what the commit holds and nothing else, as the gate makes one; taken away after."""
+    with tempfile.TemporaryDirectory(prefix="kd-end-") as folder:
+        copy = pathlib.Path(folder).resolve() / "copy"
+        code, said = machine.git("worktree", "add", "--detach", str(copy), commit)
+        if code != 0:
+            raise Refused(f"a clean copy of {commit} could not be made ({last(said)}): it is put right in the VM's copy, and the command run again")
+        try:
+            yield copy
+        finally:
+            machine.git("worktree", "remove", "--force", str(copy))
+            machine.git("worktree", "prune")
+
+
+def code_files(read, machine, tests=False):
+    """The project's files of code a person's product runs (or, with `tests`, those among the tests): not the plan's, the build's, a tool's or prose."""
+    found_ = []
+    for path in builder.files(machine):
+        if path.startswith(start.BUILDING + "/") or builder.no_code(read, path) or path.rsplit(".", 1)[-1].lower() not in CODE_KINDS:
+            continue
+        if builder.among_tests(path) == tests:
+            found_.append(path)
+    return found_
+
+
+def plan_text(read):
+    """Every document of the slice's plan and of the planning folder above it, as one text."""
+    texts = []
+    for path in sorted(read["planning"].rglob("*")):
+        inside = path.relative_to(read["planning"]).as_posix()
+        if path.is_file() and (path.parent == read["planning"] or inside.startswith(read["folder"].name + "/")):
+            try:
+                texts.append(path.read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError):
+                continue
+    return "\n".join(texts)
+
+
+def plain(words):
+    return " ".join(re.sub(r"[_\-./]+", " ", words.lower()).split())
+
+
+def named(word, text):
+    """Whether the plan's words (`plain`) name this, as a whole word or words."""
+    return bool(plain(word)) and bool(re.search(rf"(?<![a-z0-9]){re.escape(plain(word))}(?![a-z0-9])", text))
+
+
+def line_of(text, words):
+    """The number of the first line holding these words, from 1, or 0."""
+    return next((at for at, line in enumerate(text.splitlines(), 1) if words in line), 0)
+
+
+def entry(kept, name):
+    return (kept["entries"].get(name) or {}).get("value", "").strip()
+
+
+def quoted(word):
+    return subprocess.list2cmdline([word]) if os.name == "nt" else shlex.quote(word)
+
+
+# --- the done check -------------------------------------------------------------------------------------------------
+
+def readme_commands(text):
+    """[(its line, the command)] of a README: each line of a fenced block of shell, in order; in a console's block only the lines after `$`."""
+    found_, fence, lines = [], None, text.splitlines()
+    held = ""
+    for at, line in enumerate(lines, 1):
+        opened = FENCE.match(line)
+        if opened and fence is None:
+            fence = opened.group(2).lower()
+            continue
+        if opened:
+            fence = None
+            continue
+        if fence is None or fence not in SHELL:
+            continue
+        bare = line.strip()
+        if fence in ("console", "terminal"):
+            if not bare.startswith("$ "):
+                continue
+        if not bare or bare.startswith("#"):
+            continue
+        bare = re.sub(r"^\$\s+", "", bare)
+        if bare.endswith("\\"):
+            held += bare[:-1] + " "
+            continue
+        found_.append((at, (held + bare).strip()))
+        held = ""
+    return found_
+
+
+def follow_readme(read, machine, kept, check):
+    """The README followed from its first command on a clean clone of the commit: [findings], [not run], what was looked at."""
+    names = [path for path in builder.files(machine) if "/" not in path and README.match(path)]
+    if not names:
+        return [found(check, "the project has no README: a stranger cannot get from a clone to a running product and its checks",
+                      "nothing says how to install, check or start it", command=ours(read, check))], [], "no README"
+    name = names[0]
+    commands = readme_commands(start.text_of(read, name) or "")
+    if not commands:
+        return [found(check, f"{name} gives no command in a fenced block of shell: nothing can be followed from it",
+                      "a stranger is told no command to run", file=name, command=ours(read, check))], [], f"{name}: no command"
+    started, address = entry(kept, "start"), entry(kept, "address")
+    with clean_copy(machine) as copy:
+        for at, command in commands:
+            if started and command == started:
+                was = machine.project
+                machine.project = copy
+                try:
+                    process = machine.begin(command)
+                    up = machine.answers(process, address) if address else False
+                    words = machine.end(process)
+                finally:
+                    machine.project = was
+                if not up:
+                    return [found(check, f"`{command}`, the README's command that starts the product, gives no answer at {address or 'the register`s address'} "
+                                         f"on a clean clone: {words}", "a stranger who follows the README has no product to open",
+                                  file=name, line=at, command=command, run=True)], [], f"{name}: {len(commands)} commands, stopped at line {at}"
+                continue
+            code, said = machine.vm(command, timeout=900, at=copy)
+            if code != 0:
+                return [found(check, f"`{command}` fails on a clean clone: {last(said)}", "a stranger who follows the README is stopped there",
+                              file=name, line=at, command=command, run=True)], [], f"{name}: {len(commands)} commands, stopped at line {at}"
+    return [], [], f"{name}: its {len(commands)} commands followed in order on a clean clone, each passing"
+
+
+def cites_planning(read, machine, check):
+    """A comment of the code or the tests that names a planning file: the cold copy holds none of them."""
+    folder = start.relative(read, read["planning"])
+    cites = re.compile(rf"(?<![\w/]){re.escape(folder)}/|\b\d{{3}}_[a-z][\w-]*\.(md|html)\b")
+    findings, looked = [], 0
+    for path in code_files(read, machine) + code_files(read, machine, tests=True):
+        text = start.text_of(read, path)
+        if text is None:
+            continue
+        looked += 1
+        lines = text.splitlines()
+        comment, _known = builder.comments(path, lines)
+        for at, line in enumerate(lines):
+            hit = cites.search(line)
+            if hit and (at in comment or any(opener in line[:hit.start()] for opener in OPENERS)):
+                findings.append(found(check, f"a comment cites a planning file ({hit.group(0).rstrip('/')}): the plan is no part of what a stranger is given, so it points at nothing",
+                                      "a reader of the code is sent to a file that is not there", file=path, line=at + 1, command=ours(read, check)))
+    return findings, f"the comments of {looked} files of code and tests"
+
+
+def kept_for_later(read, machine, check):
+    """What the design's `## Kept for later slices` names in backticks, each found in the code: ([findings], [not run], looked at)."""
+    said = " ".join(read["readiness"]["designed"]["sections"].get("kept for later slices", []))
+    if not said.strip():
+        return [], [], "the design keeps nothing for later slices"
+    names = list(dict.fromkeys(re.findall(r"`([^`\n]+)`", said)))
+    if not names:
+        return [], ["what the design keeps for later slices names nothing in backticks a script could find in the code: it is read by hand (\""
+                    + said[:160] + "\")"], "the design's Kept for later slices, read by hand"
+    code = {path: start.text_of(read, path) or "" for path in code_files(read, machine)}
+    findings = [found(check, f"the design keeps `{name}` for later slices, and no file of the code holds it", "a later slice finds nothing to read",
+                      address="the design's Kept for later slices", command=ours(read, check)) for name in names if not any(name in text for text in code.values())]
+    return findings, [], f"the {len(names)} names the design keeps for later slices, in {len(code)} files of code"
+
+
+def done(read, machine, kept):
+    check, findings, not_run = "done", [], []
+    marked, _helpers = builder.tests(read, machine, kept)
+    by_row = {}
+    for path, mark in marked.items():
+        if isinstance(mark, dict) and mark["kind"] == "holds":
+            by_row.setdefault(mark["row"], []).append(path)
+    waits = {row for row, _stamp in builder.standing_gaps(kept)}
+    ran = 0
+    for row in kept["rows"]:
+        name = row["name"]
+        if name in waits:
+            findings.append(found(check, f"{name} waits on a gap: the slice does not stand until it is settled and built", f"what {name} says is not built",
+                                  row=name, command=ours(read, check)))
+            continue
+        if not by_row.get(name):
+            findings.append(found(check, f"{name} is held by no test (no file marked `kd-holds: {name}`)", f"nothing checks that {row['criterion'][:140]}",
+                                  row=name, command=ours(read, check)))
+        for test in by_row.get(name, []):
+            try:
+                command = builder.one_test(read, kept, test, proven=False)
+            except Refused as error:
+                not_run.append(f"no test was run alone: {error}")
+                continue
+            code, said = machine.vm(command, timeout=builder.WAIT)
+            ran += 1
+            if code != 0:
+                findings.append(found(check, f"{test}, the test of {name}, does not pass: {last(said)}", f"what {name} says may not hold",
+                                      file=test, row=name, command=command, run=True))
+    more, also, readme = follow_readme(read, machine, kept, check)
+    cited, comments = cites_planning(read, machine, check)
+    later, later_not, kept_later = kept_for_later(read, machine, check)
+    today = []
+    tests_ = code_files(read, machine, tests=True)
+    for path in tests_:
+        lines = (start.text_of(read, path) or "").splitlines()
+        comment, _known = builder.comments(path, lines)
+        for at, line in enumerate(lines):
+            hit = TODAY.search(line)
+            if hit and at not in comment:
+                today.append(found(check, f"a test reads today's date ({hit.group(0)}): what it checks moves with the day it is run",
+                                   "a test that passes today and fails another day, or the other way", file=path, line=at + 1, command=ours(read, check)))
+    return result(check, findings + more + cited + later + today,
+                  f"the register's {len(kept['rows'])} rows, {ran} tests run alone; {readme}; {comments}; {kept_later}; {len(tests_)} files of tests for today's date",
+                  not_run + also + later_not)
+
+
+# --- what the code brought --------------------------------------------------------------------------------------------
+
+def packages(read, machine, text, check):
+    """Each package the manifests name that the plan does not: (findings, what was looked at)."""
+    findings, seen = [], []
+    for name in ("pyproject.toml", "package.json", *sorted(path for path in builder.files(machine) if re.fullmatch(r"requirements[\w.-]*\.txt", path))):
+        words = start.text_of(read, name)
+        if words is None:
+            continue
+        listed = []
+        try:
+            if name == "pyproject.toml":
+                held = tomllib.loads(words)
+                listed += held.get("project", {}).get("dependencies", [])
+                for group in list(held.get("project", {}).get("optional-dependencies", {}).values()) + list(held.get("dependency-groups", {}).values()):
+                    listed += [each for each in group if isinstance(each, str)]
+            elif name == "package.json":
+                held = json.loads(words)
+                for kind in ("dependencies", "devDependencies", "optionalDependencies", "peerDependencies"):
+                    listed += list(held.get(kind, {}))
+            else:
+                listed += [line for line in words.splitlines() if line.strip() and not line.strip().startswith(("#", "-"))]
+        except (ValueError, tomllib.TOMLDecodeError) as error:
+            findings.append(found(check, f"{name} cannot be read ({error}): what it brings cannot be told", file=name, command=ours(read, check)))
+            continue
+        for each in listed:
+            package = re.split(r"[\s<>=!~;\[@(]", each.strip(), maxsplit=1)[0]
+            seen.append(package)
+            if package and not named(package, text):
+                findings.append(found(check, f"{package} is a package the plan does not name: every package is the stack stage's to pick",
+                                      file=name, line=line_of(words, package), command=ours(read, check)))
+    return findings, f"{len(seen)} packages of the manifests"
+
+
+ENVIRON = re.compile(r"\bos\.(?:environ(?:\.get)?\s*[\[(]|getenv\s*\()\s*[\"']([A-Za-z_][A-Za-z0-9_]*)[\"']")
+
+
+def settings(read, machine, kept, text, check):
+    """Each setting the code reads that neither the register's entries nor the plan name. Read in Python's code; other kinds are said."""
+    declared = {each.strip(" `") for each in entry(kept, "settings").split(",") if each.strip()}
+    declared |= {each.split("=", 1)[0] for each in entry(kept, "made-up-settings").split() if "=" in each}
+    findings, other = [], []
+    for path in code_files(read, machine):
+        if not path.endswith(".py"):
+            other.append(path)
+            continue
+        for at, line in enumerate((start.text_of(read, path) or "").splitlines(), 1):
+            for name in ENVIRON.findall(line):
+                if name not in declared and not named(name, text):
+                    findings.append(found(check, f"the code reads the setting {name}, which neither the register's `settings` nor the plan names",
+                                          "a product that will not start where it is not set, and nobody told", file=path, line=at, command=ours(read, check)))
+    not_run = [f"the settings the code reads are read in Python alone: {len(other)} files of other kinds were not read for them (the first: {other[0]})"] if other else []
+    return findings, not_run, f"{len(declared)} settings the register names"
+
+
+def path_literals(test):
+    """The parts of a request's path an `if` compares with, in the order written."""
+    found_ = []
+    for node in ast.walk(test):
+        words = []
+        if isinstance(node, ast.Compare) and any(isinstance(op, (ast.Eq, ast.NotEq, ast.In)) for op in node.ops):
+            words = [each for each in [node.left, *node.comparators] if isinstance(each, ast.Constant) and isinstance(each.value, str)]
+            if not any(isinstance(each, (ast.Name, ast.Attribute, ast.Subscript, ast.Call)) for each in [node.left, *node.comparators]):
+                words = []
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "startswith" and node.args \
+                and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
+            words = [node.args[0]]
+        found_ += [(each.lineno, each.col_offset, each.value) for each in words if SEGMENT.fullmatch(each.value)]
+    return [value for _line, _col, value in sorted(found_)]
+
+
+def python_routes(text):
+    """[(its line, the route)] a Python module answers at: a framework's decorator or `path()`, or the parts of a path an `if` of a handler's
+    `do_` method compares with (the standard library's server). The reader of routes for Python; no other language has one."""
+    tree, found_ = ast.parse(text), []
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            for deco in node.decorator_list:
+                if isinstance(deco, ast.Call) and isinstance(deco.func, ast.Attribute) and deco.func.attr in DECORATED and deco.args \
+                        and isinstance(deco.args[0], ast.Constant) and isinstance(deco.args[0].value, str):
+                    found_.append((deco.lineno, deco.args[0].value))
+            if node.name.startswith("do_"):
+                for inner in ast.walk(node):
+                    if isinstance(inner, (ast.If, ast.While, ast.IfExp)):
+                        parts = path_literals(inner.test)
+                        if parts:
+                            found_.append((inner.lineno, "/" + "/".join(part.strip("/") for part in parts)))
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in ("path", "re_path") and node.args \
+                and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
+            found_.append((node.lineno, "/" + node.args[0].value.lstrip("^/")))
+    return sorted(set(found_))
+
+
+def first_part(address):
+    path = urllib.parse.urlsplit(address).path if "://" in address else address
+    return next((part.lower() for part in path.split("/") if part and not part.startswith(("{", "<", ":"))), "")
+
+
+def routes(read, machine, kept, raw, check):
+    """Each route whose first part no address of the register's entries or of the plan's documents begins with."""
+    known = {first_part(value) for value in (each.get("value", "") for each in kept["entries"].values()) if value.startswith("/") or "://" in value}
+    known |= {each.lower() for each in re.findall(r"(?<![<\w/.])/([A-Za-z][\w-]*)", raw)}
+    known.discard("")
+    findings, read_, other = [], 0, []
+    for path in code_files(read, machine):
+        if not path.endswith(".py"):
+            other.append(path)
+            continue
+        try:
+            found_ = python_routes(start.text_of(read, path) or "")
+        except SyntaxError as error:
+            other.append(f"{path} (it cannot be read as Python: {error.msg})")
+            continue
+        read_ += 1
+        for at, route in found_:
+            if first_part(route) not in known:
+                findings.append(found(check, f"the code answers at {route}, which no address of the plan or of the register begins with: a route the plan does not name",
+                                      f"anyone who asks {route} is answered by what the plan never decided", file=path, line=at, command=ours(read, check)))
+    not_run = [f"routes not read: no reader for this kind of code ({', '.join(other[:3])}{', ...' if len(other) > 3 else ''}); they are on the list read by hand"] if other else []
+    return findings, not_run, f"the routes of {read_} Python files"
+
+
+def log_fields(line):
+    bare = line.strip()
+    if bare.startswith("{"):
+        try:
+            held = json.loads(bare)
+            if isinstance(held, dict):
+                return list(held)
+        except ValueError:
+            pass
+    return re.findall(r"(?<![\w.-])([A-Za-z_][\w.-]*)=(?!=)", bare)
+
+
+def kept_out(raw):
+    """What the plan keeps out of its log: the last word of each thing a sentence says is kept out of it."""
+    return {plain(thing).split()[-1] for thing in KEPT_OUT.findall(raw) if plain(thing)}
+
+
+def logged(read, machine, kept):
+    """(the lines the product wrote to its log while the build's own tests ran in a clean copy, why none were read or '', what the tests did)."""
+    where, test = entry(kept, "log"), start.command_of(read, "test")
+    if not where:
+        return [], "the register names no log (its `log` entry): no log field could be read", ""
+    if not test:
+        return [], "the stack names no test command: the tests could not be run to write a log", ""
+    with clean_copy(machine) as copy, tempfile.TemporaryDirectory(prefix="kd-log-") as aside:
+        aside = pathlib.Path(aside)
+        capture = aside / "log"
+        capture.write_bytes(b"")
+        if LOG_IS_OUTPUT.match(where):
+            entries = copy / start.ENTRIES
+            try:
+                held = json.loads(entries.read_text(encoding="utf-8"))
+                begun = held["entries"]["start"]["value"]
+            except (OSError, ValueError, KeyError):
+                return [], f"the commit holds no `start` in {start.ENTRIES}: what the product prints could not be caught", ""
+            (aside / "tee.py").write_text(TEE, encoding="utf-8", newline="\n")
+            held["entries"]["start"]["value"] = " ".join(quoted(word) for word in (sys.executable, "-I", str(aside / "tee.py"), str(capture), begun))
+            entries.write_text(json.dumps(held, indent=2) + "\n", encoding="utf-8", newline="\n")
+        code, said = machine.vm(test, timeout=1800, at=copy)
+        files = [capture] if LOG_IS_OUTPUT.match(where) else sorted(path for path in copy.glob(where.strip("/")) if path.is_file())
+        if not LOG_IS_OUTPUT.match(where) and (copy / where.strip("/")).is_dir():
+            files = sorted(path for path in (copy / where.strip("/")).rglob("*") if path.is_file())
+        lines = []
+        for path in files:
+            lines += path.read_text(encoding="utf-8", errors="replace").splitlines()
+    return lines, "", f"`{test}` ended with {code}" + (f" ({last(said)})" if code else "")
+
+
+def fields_of_log(read, machine, kept, raw, text, check):
+    lines, why, ran = logged(read, machine, kept)
+    if why:
+        return [], [why], "no log"
+    out_, findings, seen = kept_out(raw), [], {}
+    for at, line in enumerate(lines, 1):
+        for field in log_fields(line):
+            seen.setdefault(field, at)
+    code = {path: start.text_of(read, path) or "" for path in code_files(read, machine)}
+    for field, at in seen.items():
+        words = plain(field).split()
+        place = next(((path, line_of(text_, f"{field}=") or line_of(text_, f'"{field}"')) for path, text_ in code.items()
+                      if line_of(text_, f"{field}=") or line_of(text_, f'"{field}"')), ("", 0))
+        where = {"file": place[0], "line": place[1]} if place[0] else {"address": f"the log, line {at}"}
+        if words and words[-1] in out_:
+            findings.append(found(check, f"the log holds a field {field}, and the plan keeps the {words[-1]} out of what the product logs",
+                                  f"whoever reads the log reads the {words[-1]}", command=ours(read, check), run=True, grave=True, **where))
+        elif not named(field, text):
+            findings.append(found(check, f"the log holds a field {field}, which the plan does not name", command=ours(read, check), run=True, **where))
+    return findings, [], f"{len(lines)} lines of the log written while the tests ran ({ran}), {len(seen)} fields"
+
+
+def brought(read, machine, kept):
+    check, raw = "brought", plan_text(read)
+    text = plain(raw)
+    one, looked_one = packages(read, machine, text, check)
+    two, not_two, looked_two = settings(read, machine, kept, text, check)
+    three, not_three, looked_three = routes(read, machine, kept, raw, check)
+    four, not_four, looked_four = fields_of_log(read, machine, kept, raw, text, check)
+    return result(check, one + two + three + four, "; ".join((looked_one, looked_two, looked_three, looked_four)), not_two + not_three + not_four)
+
+
+# --- the import rule ----------------------------------------------------------------------------------------------------
+
+def singular(word):
+    return word[:-1] if word.endswith("s") and len(word) > 3 else word
+
+
+def parts_of(read):
+    """{a part: (its title, its side, the parts it may import)}, from the design: what it `Uses:`, and the parts that implement a boundary it uses."""
+    blocks = read["readiness"]["designed"]["blocks"]
+    parts = {block["name"]: block for block in blocks if block["letter"] == "C"}
+    implements = {name: set(re.findall(r"\b[A-Z]\d+\b", start.one(block, "Implements"))) for name, block in parts.items()}
+    found_ = {}
+    for name, block in parts.items():
+        uses = set(re.findall(r"\b[A-Z]\d+\b", start.one(block, "Uses")))
+        may = {name} | {each for each in uses if each in parts} | {other for other, boundaries in implements.items() if boundaries & uses}
+        found_[name] = (block["title"], start.one(block, "Side").split(":")[0].strip().lower(), may)
+    return found_
+
+
+def part_of(path, parts):
+    """The part a module belongs to: the one whose title holds its name; the wiring part for `__main__`; None where none, or more than one."""
+    stem = pathlib.PurePosixPath(path).stem.lower()
+    if stem == "__main__":
+        wiring = [name for name, (_title, side, _may) in parts.items() if side == "wiring"]
+        return wiring[0] if len(wiring) == 1 else None
+    word = singular(stem)
+    holding = [name for name, (title, _side, _may) in parts.items() if word in {singular(each) for each in re.findall(r"[a-z]+", title.lower())}]
+    if len(holding) > 1:
+        holding = [name for name in holding if singular(parts[name][0].lower()) == word]
+    return holding[0] if len(holding) == 1 else None
+
+
+def modules(paths):
+    """{a module's dotted name: its file} of Python files."""
+    held = {}
+    for path in paths:
+        dotted = path[:-3].replace("/", ".")
+        held[dotted[: -len(".__init__")] if dotted.endswith(".__init__") else dotted] = path
+    return held
+
+
+def imported(path, text):
+    """[(its line, a dotted name it imports)] of a Python file, relative imports made whole."""
+    found_, package = [], path[:-3].replace("/", ".").split(".")[:-1]
+    for node in ast.walk(ast.parse(text)):
+        if isinstance(node, ast.Import):
+            found_ += [(node.lineno, alias.name) for alias in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            base = node.module or ""
+            if node.level:
+                base = ".".join(package[: len(package) - node.level + 1] + ([base] if base else []))
+            found_ += [(node.lineno, f"{base}.{alias.name}" if base else alias.name) for alias in node.names] + [(node.lineno, base)]
+    return found_
+
+
+def resolve(name, held):
+    while name:
+        if name in held:
+            return name
+        name = name.rpartition(".")[0]
+    return None
+
+
+def imports(read, machine, kept):
+    check, parts = "imports", parts_of(read)
+    code = [path for path in code_files(read, machine) if path.endswith(".py")]
+    other = [path for path in code_files(read, machine) if not path.endswith(".py")]
+    held = modules(code)
+    owner = {path: part_of(path, parts) for path in code}
+    findings, not_run, said = [], [], set()
+    for path in code:
+        if pathlib.PurePosixPath(path).name == "__init__.py":
+            continue
+        if owner[path] is None:
+            not_run.append(f"{path} is no part of the design by its name: what it imports, and who imports it, is not held")
+            continue
+        try:
+            found_ = imported(path, start.text_of(read, path) or "")
+        except SyntaxError as error:
+            not_run.append(f"{path} cannot be read as Python ({error.msg}): its imports are not held")
+            continue
+        for at, name in found_:
+            target = resolve(name, held)
+            other_part = owner.get(held[target]) if target else None
+            if not target or other_part is None or held[target] == path or (path, at, held[target]) in said:
+                continue
+            said.add((path, at, held[target]))
+            title, _side, may = parts[owner[path]]
+            if other_part not in may:
+                findings.append(found(check, f"{path} ({owner[path]}, {title}) imports {held[target]} ({other_part}, {parts[other_part][0]}), and the design does not let "
+                                             f"{owner[path]} use {other_part} (it uses {', '.join(sorted(may - {owner[path]})) or 'nothing'})",
+                                      "a change to one part reaches another the design keeps apart", file=path, line=at, command=ours(read, check)))
+    if other:
+        not_run.append(f"imports not read: no reader for this kind of code ({other[0]}{', ...' if len(other) > 1 else ''})")
+    return result(check, findings, f"{len(code)} Python modules against the design's {len(parts)} parts", not_run)
+
+
+# --- the scans ------------------------------------------------------------------------------------------------------------
+
+def commits(machine, kept):
+    """The branch's commits since it was made, oldest first."""
+    base = kept.get("from", "")
+    code, said = machine.git("rev-list", "--reverse", f"{base}..HEAD" if base else "HEAD")
+    if code != 0:
+        raise Refused(f"git could not list the branch's commits ({last(said)}): it is put right in the VM's copy, and the command run again")
+    return said.split()
+
+
+def added_lines(machine, commit):
+    """[(the file, its line, the line)] a commit added."""
+    code, said = machine.git("show", "--format=", "--no-color", "-U0", "--no-renames", "--no-ext-diff", commit)
+    if code != 0:
+        raise Refused(f"git could not show commit {commit[:7]} ({last(said)})")
+    found_, path, at = [], None, 0
+    for line in said.splitlines():
+        if line.startswith("+++ "):
+            path = None if line[4:].strip() == "/dev/null" else re.sub(r"^b/", "", line[4:].strip())
+        elif line.startswith("@@"):
+            hunk = re.match(r"@@ -\S+ \+(\d+)", line)
+            at = int(hunk.group(1)) if hunk else 0
+        elif line.startswith("+") and path is not None:
+            found_.append((path, at, line[1:]))
+            at += 1
+    return found_
+
+
+def owners_files(read):
+    """[(the path, as sources.md writes it)] of each file of the owner's that `sources.md` lists."""
+    listed = read["planning"] / "sources.md"
+    if not listed.is_file():
+        return None
+    text = listed.read_text(encoding="utf-8", errors="replace")
+    return list(dict.fromkeys(match.group(1) or match.group(2) for match in
+                              re.finditer(r"`([^`]+\.(?:csv|tsv|txt|xlsx|xlsm))`|((?:~|/|[A-Za-z]:\\)[^\s`,;)]+\.(?:csv|tsv|txt|xlsx|xlsm))", text, re.I)))
+
+
+def owners_values(path):
+    """[(a column's name, a value of it in lower case)] worth looking for, read where the file is and never shown."""
+    rows = source.rows_of(pathlib.Path(os.path.expanduser(path)), None)
+    names = [cell.strip() for cell in rows[0]] if rows else []
+    return list(dict.fromkeys((names[at] if at < len(names) else f"column {at + 1}", " ".join(cell.split()).lower())
+                              for row in rows[1:] for at, cell in enumerate(row) if cell.strip() and source.telling(cell.strip()) and cell.strip() != "0000-00-00"))
+
+
+def holds_value(line, value):
+    line, at = line.lower(), 0
+    while True:
+        at = line.find(value, at)
+        if at < 0:
+            return False
+        if not (at and line[at - 1].isalnum()) and not line[at + len(value):at + len(value) + 1].isalnum():
+            return True
+        at += 1
+
+
+def pins(read):
+    """[(the lockfile, its line, the package, the version)] of every pinned version: uv's or poetry's lock, npm's, or a requirements file's `==`."""
+    found_ = []
+    for path in sorted(read["project"].glob("*")):
+        if not path.is_file():
+            continue
+        name, text = path.name, None
+        try:
+            if name in ("uv.lock", "poetry.lock", "package-lock.json") or re.fullmatch(r"requirements[\w.-]*\.txt", name):
+                text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        if text is None:
+            continue
+        if name.endswith(".lock"):
+            for each in tomllib.loads(text).get("package", []):
+                found_.append((name, line_of(text, f'name = "{each.get("name")}"'), each.get("name", ""), each.get("version", "")))
+        elif name == "package-lock.json":
+            for where, each in json.loads(text).get("packages", {}).items():
+                if where:
+                    package = where.rsplit("node_modules/", 1)[-1]
+                    found_.append((name, line_of(text, f'"{where}"'), package, each.get("version", "")))
+        else:
+            for at, line in enumerate(text.splitlines(), 1):
+                pinned = re.match(r"\s*([A-Za-z0-9_.\-\[\]]+)\s*==\s*([^\s;#]+)", line)
+                if pinned:
+                    found_.append((name, at, pinned.group(1).split("[")[0], pinned.group(2)))
+    return found_
+
+
+def scans(read, machine, kept, advisories=None, inside=True):
+    check, findings, not_run = "scans", [], []
+    listed = commits(machine, kept)
+    lines = {commit: added_lines(machine, commit) for commit in listed}
+    for commit, added in lines.items():
+        for path, at, line in added:
+            kind = next((name for name, shape in start.SECRETS if shape.search(line)), None)
+            if kind:
+                findings.append(found(check, f"commit {commit[:7]} adds, at {path}:{at}, what reads as {kind}: a secret in any commit is pushed with the branch, "
+                                             "whatever a later commit takes out. Its owner makes it new; the history is rewritten before anything is pushed",
+                                      "whoever can read the repository can use it", file=path, line=at, commit=commit, command=ours(read, check), run=True, grave=True))
+    files = owners_files(read)
+    if files is None:
+        looked_owner = "no sources.md: nothing of the owner's is listed"
+    else:
+        looked_owner = f"{len(files)} files sources.md lists"
+        for path in files:
+            try:
+                values = owners_values(path)
+            except (source.Refused, OSError, IndexError) as error:
+                not_run.append(f"{path}, listed in sources.md, cannot be read here ({error}): it is scanned where it can be, on the owner's own machine")
+                continue
+            for commit, added in lines.items():
+                said = set()
+                for file, at, line in added:
+                    for column, value in values:
+                        if (file, at, column) not in said and holds_value(line, value):
+                            said.add((file, at, column))
+                            findings.append(found(check, f"commit {commit[:7]} adds, at {file}:{at}, a value of the column \"{column}\" of {pathlib.PurePath(path).name}, "
+                                                         "a file of the owner's (sources.md): the place is rewritten with a made-up value, and the history before anything is pushed",
+                                                  "the owner's own data is in what is pushed", file=file, line=at, commit=commit, command=ours(read, check), run=True, grave=True))
+    install = start.command_of(read, "install")
+    if not inside:
+        not_run.append("the lockfile was not tried: the install is run in the VM's copy only")
+        looked_lock = "the lockfile not tried"
+    elif not install:
+        not_run.append("the stack names no install command: the lockfile could not be tried")
+        looked_lock = "the lockfile not tried"
+    else:
+        with clean_copy(machine) as copy:
+            code, said = machine.vm(install, timeout=1800, at=copy)
+            moved = machine.here(["git", "-C", str(copy), "status", "--porcelain", "--untracked-files=no"])[1].splitlines()
+        if code != 0:
+            findings.append(found(check, f"`{install}` fails on a clean copy: {last(said)}", "the project cannot be installed as it is pinned",
+                                  command=install, run=True))
+        for line in moved:
+            findings.append(found(check, f"`{install}` changed {line[3:]} on a clean copy: the lockfile does not hold what is installed", "a build that installs other versions than those pinned",
+                                  file=line[3:], command=install, run=True))
+        looked_lock = f"`{install}` on a clean copy"
+    saved = pathlib.Path(advisories) if advisories else read["made"] / ADVISORIES
+    pinned = pins(read)
+    if not saved.is_file():
+        not_run.append(f"no saved advisory list ({start.relative(read, saved) if saved.resolve().is_relative_to(read['project'].resolve()) else saved}): "
+                       f"the {len(pinned)} pinned versions were held against none")
+    else:
+        try:
+            known = json.loads(saved.read_text(encoding="utf-8"))["advisories"]
+            known = [(str(each["package"]).lower(), {str(version) for version in each["versions"]}, str(each.get("id", "")), str(each.get("says", ""))) for each in known]
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            raise Refused(f"the saved advisory list {saved} is not as this script reads it ({error}): " + '{"advisories": [{"id": "...", "package": "NAME", "versions": ["1.2.3"], "says": "..."}]}') from None
+        for file, at, package, version in pinned:
+            for name, versions, number, says_ in known:
+                if name == package.lower() and version in versions:
+                    findings.append(found(check, f"{package} {version} is pinned, and the saved advisories list it ({number}: {says_}). Accepting it is the owner's",
+                                          file=file, line=at, command=ours(read, check), run=True))
+    return result(check, findings, f"{len(listed)} commits of the branch for a secret; {looked_owner}; {looked_lock}; {len(pinned)} pinned versions", not_run)
+
+
+# --- the built screens: measured, captured, compared ------------------------------------------------------------------------
+
+def capture(page, png):
+    """The seam: one saved page drawn in a real browser, 360 across, and its picture written to `png`. (whether it was, the browser's last words).
+    The browser is the VM's; the unit tests put a stand-in here."""
+    command = start.screens.browser()
+    if not command:
+        return False, "no browser on this machine"
+    try:
+        done_ = subprocess.run([command, "--headless", "--disable-gpu", "--no-sandbox", "--hide-scrollbars", "--window-size=360,800",
+                                f"--screenshot={png}", pathlib.Path(page).resolve().as_uri()], capture_output=True, timeout=90)
+    except (OSError, subprocess.SubprocessError) as error:
+        return False, f"{type(error).__name__}: {error}"[:200]
+    return pathlib.Path(png).is_file(), last(done_.stderr.decode("utf-8", "replace"))
+
+
+def measure(page):
+    """The seam: what a page shows once drawn 360 across, as planning's screens measure it ([(kind, what, detail)]), or the browser's last words."""
+    command = start.screens.browser()
+    return start.screens.opened(pathlib.Path(page), command) if command else "no browser on this machine"
+
+
+def states_named(kept):
+    """{a state: the rows that name it} of the register."""
+    held = {}
+    for row in kept["rows"]:
+        for state in row["shown"]:
+            held.setdefault(state["state"], []).append(row["name"])
+    return held
+
+
+def screens(read, machine, kept):
+    check, findings, not_run = "screens", [], []
+    pages, captures = read["made"] / PAGES, read["made"] / CAPTURES
+    saved = sorted(pages.glob("*.html")) if pages.is_dir() else []
+    if not saved:
+        not_run.append(f"no page was saved by the build's tests in {start.made_in(read)}/{PAGES}/: the helper that drives pages is to save each page a test "
+                       "compares with a plan's page, under that state's name (`design/end-evals.md`, section 10)")
+    system = start.screens.system(read["planning"])
+    colours = {value.lower()[:7] for name, value in (system["tokens"] if system else {}).items() if start.screens.kind_of(name) == "colour"}
+    named_ = states_named(kept)
+    for state in sorted(set(named_) - {page.stem for page in saved}):
+        findings.append(found(check, f"{state}, which {', '.join(named_[state])} names, was reached by no test: no page of it was saved", f"{state} as a person meets it is checked by nothing",
+                              address=f"state {state}", row=named_[state][0], command=ours(read, check)))
+    drawn = 0
+    for page in saved:
+        where = start.relative(read, page)
+        for each in start.screens.page_problems(start.screens.Page(page.read_text(encoding="utf-8", errors="replace")), colours):
+            findings.append(found(check, f"{page.stem}: {each}", file=where, address=f"state {page.stem}", command=ours(read, check), run=True))
+        measured = measure(page)
+        if isinstance(measured, str):
+            not_run.append(f"{page.stem} was not measured as drawn: {measured}")
+        else:
+            for kind, what, detail in measured:
+                words = start.screens.MEASURED.get(kind, "{what}: {detail}").format(what=what, detail=detail)
+                findings.append(found(check, f"{page.stem}: {words}", file=where, address=f"state {page.stem}", command=ours(read, check), run=True))
+        captures.mkdir(parents=True, exist_ok=True)
+        ok, said = capture(page, captures / f"{page.stem}.png")
+        if ok:
+            drawn += 1
+        else:
+            findings.append(found(check, f"{page.stem} failed to capture: {said}", "a state nobody can be shown", address=f"state {page.stem}", command=ours(read, check), run=True))
+    return result(check, findings, f"{len(saved)} saved pages measured, {drawn} captured; {len(named_)} states the register's rows name", not_run)
+
+
+def pixels(path):
+    """(width, height, the pixels as bytes, four a pixel) of a PNG of eight bits a channel, not interlaced, as a browser writes one."""
+    data = pathlib.Path(path).read_bytes()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("not a PNG")
+    at, head, packed = 8, None, b""
+    while at < len(data):
+        length, kind = struct.unpack(">I4s", data[at:at + 8])
+        body = data[at + 8:at + 8 + length]
+        if kind == b"IHDR":
+            head = struct.unpack(">IIBBBBB", body)
+        elif kind == b"IDAT":
+            packed += body
+        elif kind == b"IEND":
+            break
+        at += 12 + length
+    if head is None:
+        raise ValueError("no header")
+    width, height, depth, colour, _compression, _filter, interlace = head
+    channels = {0: 1, 2: 3, 4: 2, 6: 4}.get(colour)
+    if depth != 8 or channels is None or interlace:
+        raise ValueError(f"a PNG of {depth} bits, colour type {colour}, interlaced {interlace}: not read here")
+    raw, step, out, before = zlib.decompress(packed), width * channels, bytearray(), bytearray(width * channels)
+    for row in range(height):
+        kind, line = raw[row * (step + 1)], bytearray(raw[row * (step + 1) + 1:(row + 1) * (step + 1)])
+        for at_ in range(step):
+            left = line[at_ - channels] if at_ >= channels else 0
+            up, corner = before[at_], (before[at_ - channels] if at_ >= channels else 0)
+            if kind == 1:
+                line[at_] = (line[at_] + left) & 255
+            elif kind == 2:
+                line[at_] = (line[at_] + up) & 255
+            elif kind == 3:
+                line[at_] = (line[at_] + (left + up) // 2) & 255
+            elif kind == 4:
+                guess = left + up - corner
+                near = min((abs(guess - left), 0, left), (abs(guess - up), 1, up), (abs(guess - corner), 2, corner))[2]
+                line[at_] = (line[at_] + near) & 255
+        before = line
+        for at_ in range(0, step, channels):
+            one = line[at_:at_ + channels]
+            out += {1: bytes((one[0],) * 3 + (255,)), 2: bytes((one[0],) * 3 + (one[1],)), 3: bytes(one) + b"\xff", 4: bytes(one)}[channels]
+    return width, height, bytes(out)
+
+
+def no_difference(one, other):
+    """The rule of what passes as no difference between two captures of a state: the same size, and at most SHARE of the pixels with a channel
+    moved by more than CHANNEL. Its figures are CHANNEL and SHARE above, and nowhere else."""
+    (width, height, first), (width_, height_, second) = one, other
+    if (width, height) != (width_, height_):
+        return False
+    moved = sum(1 for at in range(0, len(first), 4) if any(abs(first[at + each] - second[at + each]) > CHANNEL for each in range(4)))
+    return moved <= SHARE * width * height
+
+
+def compare(read, machine, kept, kept_folder, now_folder=None):
+    check, findings = "compare", []
+    before, after = pathlib.Path(kept_folder), pathlib.Path(now_folder) if now_folder else read["made"] / CAPTURES
+    if not before.is_dir():
+        raise Refused(f"{before} is no folder of captures kept at a merge: it is named as the folder that holds STATE.png for each state")
+    touched, shown, new = states_named(kept), [], []
+    was = {path.stem: path for path in sorted(before.glob("*.png"))}
+    now = {path.stem: path for path in sorted(after.glob("*.png"))} if after.is_dir() else {}
+    for state, path in was.items():
+        if state not in now:
+            findings.append(found(check, f"{state} was captured at the last merge and failed to capture now", "a state nobody can be shown",
+                                  address=f"state {state}", command=ours(read, check)))
+            continue
+        try:
+            same = no_difference(pixels(path), pixels(now[state]))
+        except (OSError, ValueError, zlib.error) as error:
+            findings.append(found(check, f"{state}'s captures cannot be read ({error})", address=f"state {state}", command=ours(read, check)))
+            continue
+        if same:
+            continue
+        if state in touched:
+            shown.append({"state": state, "before": str(path), "after": str(now[state]), "named by": ", ".join(touched[state])})
+        else:
+            findings.append(found(check, f"{state} is drawn otherwise than when it was kept at the last merge, and no row of this slice names it: a screen this slice does not touch changed",
+                                  "a screen that was right, changed by a slice that had no business with it", address=f"state {state}", command=ours(read, check), run=True))
+    new = [{"state": state, "after": str(path)} for state, path in now.items() if state not in was]
+    return result(check, findings, f"{len(was)} states kept, {len(now)} captured now; the rule of no difference: a channel moved by more than {CHANNEL}, "
+                                   f"on at most {SHARE:.2%} of the pixels", [], **{"shown to the owner": shown, "new": new})
+
+
+# --- the mutation tool's adapter ---------------------------------------------------------------------------------------------
+
+def mutate(machine, copy):
+    """The seam: mutmut run in the clean copy with our settings, and read. (how its run ended, what `mutmut results` printed,
+    {a survivor: what `mutmut show` printed of it}). The unit tests put a stand-in here; it is never run outside the VM."""
+    code, said = machine.vm("mutmut run", timeout=3600, at=copy)
+    results = machine.vm("mutmut results", timeout=600, at=copy)[1]
+    shows = {}
+    for line in results.splitlines():
+        hit = RESULT.match(line)
+        if hit and hit.group(2) == "survived":
+            shows[hit.group(1)] = machine.vm(f"mutmut show {hit.group(1)}", timeout=120, at=copy)[1]
+    return code, said, results, shows
+
+
+def unit_tests(read, machine, kept):
+    """The tests that import the product's code and start nothing: no process, no socket, no request, in them or in a helper of the tests they import."""
+    marked, _helpers = builder.tests(read, machine, kept)
+    code = modules([path for path in code_files(read, machine) if path.endswith(".py")])
+    helpers = modules([path for path in code_files(read, machine, tests=True) if path.endswith(".py")])
+    found_ = []
+    for path, mark in sorted(marked.items()):
+        if not isinstance(mark, dict) or not path.endswith(".py"):
+            continue
+        text = start.text_of(read, path) or ""
+        try:
+            names = [name for _at, name in imported(path, text)]
+        except SyntaxError:
+            continue
+        reaches = [helpers[each] for each in filter(None, (resolve(name, helpers) for name in names)) if helpers[each] != path]
+        if any(resolve(name, code) for name in names) and not STARTS.search(text) and not any(STARTS.search(start.text_of(read, each) or "") for each in reaches):
+            found_.append(path)
+    return found_
+
+
+def settings_text(paths, tests, copies):
+    """mutmut's own settings, as `[tool.mutmut]` of pyproject.toml: the code the slice changed, the tests that import it, and what those tests read beside."""
+    listing = lambda items: "[" + ", ".join(json.dumps(each) for each in items) + "]"   # noqa: E731
+    return ("\n[tool.mutmut]\n" f"paths_to_mutate = {listing(paths)}\n" f"pytest_add_cli_args_test_selection = {listing(tests)}\n"
+            f"also_copy = {listing(copies)}\n")
+
+
+def survivors(results, shows):
+    """([{key, file, line, function, status}] survived, [{key, function, status}] reached by no test) of what mutmut printed."""
+    alive, unreached = [], []
+    for line in results.splitlines():
+        hit = RESULT.match(line)
+        if not hit:
+            continue
+        key, status = hit.groups()
+        module, _, rest = key.rpartition(".")
+        function = re.sub(r"__mutmut_\d+$", "", rest)
+        function = function[2:] if function.startswith("x_") else function.replace("xǁ", "", 1).replace("ǁ", ".")
+        if status == "survived":
+            file, at = module.replace(".", "/") + ".py", 0
+            diff = shows.get(key, "")
+            named_file = re.search(r"^\+\+\+ (?:b/)?(\S+)", diff, re.M)
+            file = named_file.group(1) if named_file else file
+            hunk = re.search(r"^@@ -(\d+)", diff, re.M)
+            if hunk:
+                at = int(hunk.group(1))
+                for each in diff[hunk.end():].split("\n")[1:]:
+                    if each.startswith("-"):
+                        break
+                    if not each.startswith("+"):
+                        at += 1
+            alive.append({"key": key, "file": file, "line": at, "function": function, "status": status})
+        elif status in ("no tests", "not checked"):
+            unreached.append({"key": key, "function": f"{module}.{function}", "status": status})
+    return alive, unreached
+
+
+def nearest_row(read, machine, kept, function, module):
+    """The row of the test nearest a function: a test of a branch that names it first, then a row's own test that names it, then any that imports its module."""
+    marked, _helpers = builder.tests(read, machine, kept)
+    bare = function.rsplit(".", 1)[-1]
+    order = []
+    for path, mark in sorted(marked.items()):
+        if isinstance(mark, dict) and mark["kind"] in ("holds", "branch"):
+            text = start.text_of(read, path) or ""
+            order.append((0 if re.search(rf"\b{re.escape(bare)}\b", text) and mark["kind"] == "branch" else 1 if re.search(rf"\b{re.escape(bare)}\b", text)
+                          else 2 if module and module in text else 3, path, mark["row"]))
+    order = [each for each in sorted(order) if each[0] < 3]
+    return order[0][2] if order else ""
+
+
+def mutation(read, machine, kept):
+    check = "mutation"
+    if not any((read["project"] / name).is_file() for name in ("pyproject.toml", "setup.py", "setup.cfg")):
+        return result(check, [], "nothing", ["not run: no tool for this stack (the mutation tool is mutmut, for Python, and this project is not one)"])
+    tests_ = unit_tests(read, machine, kept)
+    if not tests_:
+        return result(check, [], "nothing", ["not run: no test imports the code and starts nothing, so the tool has nothing to run"])
+    base = kept.get("from", "")
+    moved = start.changed(machine, base, "HEAD") if base else {path: "A" for path in builder.files(machine)}
+    paths = sorted(path for path, how in moved.items() if how != "D" and path.endswith(".py") and path in code_files(read, machine)
+                   and (start.text_of(read, path) or "").strip())
+    if not paths:
+        return result(check, [], "nothing", ["not run: the slice's commits changed no Python code"])
+    copies = sorted({path.split("/")[0] for path in tests_ if "/" in path} | ({start.ENTRIES.split("/")[0]} if (read["project"] / start.ENTRIES).is_file() else set()))
+    began = time.monotonic()
+    with clean_copy(machine) as copy:
+        manifest = copy / "pyproject.toml"
+        held = manifest.read_text(encoding="utf-8") if manifest.is_file() else ""
+        if "[tool.mutmut]" in held:
+            return result(check, [], "nothing", ["not run: the project has mutmut settings of its own, and ours would be a second"])
+        manifest.write_text(held + settings_text(paths, tests_, copies), encoding="utf-8", newline="\n")
+        code, said, results, shows = mutate(machine, copy)
+    minutes = round((time.monotonic() - began) / 60, 1)
+    alive, unreached = survivors(results, shows)
+    lines = {path: set(start.added(machine, base, "HEAD", path)) if base else None for path in paths}
+    findings, outside = [], 0
+    for each in alive:
+        if lines.get(each["file"]) is not None and each["line"] not in lines[each["file"]]:
+            outside += 1
+            continue
+        row = nearest_row(read, machine, kept, each["function"], each["file"][:-3].replace("/", "."))
+        findings.append(found(check, f"a change to {each['function']} ({each['key']}) is noticed by no test that imports the code" + ("" if row else "; no test names it"),
+                              file=each["file"], line=each["line"], row=row, command=f"mutmut show {each['key']}", run=True))
+    not_run = [] if code == 0 else [f"`mutmut run` ended with {code}: {last(said)}"]
+    return result(check, findings, f"{len(paths)} files of code the slice changed, {len(tests_)} tests that import the code; {len(alive)} survived ({outside} on lines "
+                                   f"the slice did not add), {len(unreached)} reached by no test that imports the code; {minutes} minutes", not_run,
+                  **{"not reached": [{"function": each["function"], "status": each["status"]} for each in unreached], "minutes": minutes})
+
+
+# --- all of them -------------------------------------------------------------------------------------------------------------
+
+def all_(read, machine, kept, kept_folder=None, advisories=None, out=sys.stdout):
+    record = {"end": 1, "at": start.now(), "commit": machine.git("rev-parse", "HEAD")[1].strip(), "checks": []}
+    for check in ORDER:
+        if check == "compare" and not kept_folder:
+            record["checks"].append(result(check, [], "nothing", ["not run: no captures kept at an earlier merge were named (--kept): a first slice has none"]))
+            continue
+        try:
+            done_ = {"done": done, "brought": brought, "imports": imports, "screens": screens, "mutation": mutation}.get(check)
+            each = (done_(read, machine, kept) if done_ else scans(read, machine, kept, advisories) if check == "scans"
+                    else compare(read, machine, kept, kept_folder))
+        except (Refused, start.Refused) as error:
+            each = result(check, [], "nothing", [f"refused: {error}"], refused=str(error))
+        record["checks"].append(each)
+        say(each, out)
+    start.write(read["made"] / RECORD, json.dumps(record, indent=2, ensure_ascii=False) + "\n")
+    count = sum(len(each["findings"]) for each in record["checks"])
+    stopped = [each["check"] for each in record["checks"] if each.get("refused")]
+    print(f"\n{count} findings by {len(ORDER)} checks" + (f"; refused: {', '.join(stopped)}" if stopped else "") + f". Kept in {start.made_in(read)}/{RECORD}.", file=out)
+    return 1 if count or stopped else 0
+
+
+COMMANDS = {"done": 2, "brought": 2, "imports": 2, "scans": 2, "screens": 2, "compare": 3, "mutation": 2, "all": 2}
+OPTIONS = {"scans": ("--advisories",), "compare": ("--captures",), "all": ("--kept", "--advisories")}
+
+
+def main(arguments, out=sys.stdout, machine=None):
+    if not arguments or arguments[0] not in COMMANDS or len(arguments) < COMMANDS[arguments[0]]:
+        print(__doc__, file=out)
+        return 2
+    command, folder, rest = arguments[0], arguments[1], list(arguments[2:])
+    given, plain_ = {}, rest[:COMMANDS[command] - 2]
+    rest = rest[COMMANDS[command] - 2:]
+    while rest:
+        if rest[0] not in OPTIONS.get(command, ()) or len(rest) < 2:
+            print(__doc__, file=out)
+            return 2
+        given[rest[0]] = rest[1]
+        rest = rest[2:]
+    if start.questions.absent(folder):
+        print(start.questions.absent(folder), file=out)
+        return 1
+    read = start.load(folder)
+    machine = machine or start.Machine(read["project"])
+    try:
+        inside = machine.where() == "inside"
+        if not inside and command != "scans":
+            raise Refused(start.INSIDE_ONLY)
+        try:
+            kept = start.kept_register(read, machine)
+        except (register.Unreadable, start.Unasked) as error:
+            raise Refused(f"the register could not be read: {error}") from None
+        if kept is None:
+            raise Refused(f"the build of {read['folder'].name} has not started: there is no register yet. The start's `start` command makes it")
+        if start.state(read, kept).startswith("stale"):
+            raise Refused("the plan changed after the register was made: the register is made again first, with the start's `register` command")
+        machine.environ = {**machine.environ, builder.REGISTER_AT: str(read["register"])}
+        if command == "all":
+            return all_(read, machine, kept, given.get("--kept"), given.get("--advisories"), out)
+        if command == "scans":
+            each = scans(read, machine, kept, given.get("--advisories"), inside)
+        elif command == "compare":
+            each = compare(read, machine, kept, plain_[0], given.get("--captures"))
+        else:
+            each = {"done": done, "brought": brought, "imports": imports, "screens": screens, "mutation": mutation}[command](read, machine, kept)
+        say(each, out)
+        return 1 if each["findings"] else 0
+    except (Refused, start.Refused) as error:
+        print(f"- REFUSED: {error}", file=out)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

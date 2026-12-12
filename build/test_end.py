@@ -1,0 +1,471 @@
+"""The scripts when a slice stands, each check both ways: it says nothing on a right thing, and names the wrong one. The project and the machine
+are the builder's tests' own (`test_builder.py`): real git, the playhouse's plan as the project's plan, real runs of Python's own test runner on
+small made-up products these tests write. The browser and the mutation tool are stood in for at their seams; a capture is a PNG these tests
+write. No model, no cost.
+
+    python3 -I -m unittest -q
+"""
+import importlib.util
+import io
+import json
+import pathlib
+import re
+import shutil
+import struct
+import sys
+import tempfile
+import unittest
+import zlib
+
+HERE = pathlib.Path(__file__).resolve().parent
+
+
+def _load(name):
+    spec = importlib.util.spec_from_file_location(name, HERE / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+tb = _load("test_builder")
+end = _load("end")
+end.builder, end.start, end.register, end.Refused = tb.builder, tb.start, tb.start.register, tb.builder.Refused      # one copy of each script
+ROW1, ROW2, PY = tb.ROW1, tb.ROW2, tb.PY
+MOCKUPS = tb.ts.PLAN / "planning" / "slice-001" / "011_screens"
+LOGS = '''# kd-holds: renew-and-pay / 1
+import json
+import subprocess
+import unittest
+
+
+class Logs(unittest.TestCase):
+    def test_the_product_starts_and_says_what_it_did(self):
+        begun = json.load(open(".kd/entries.json", encoding="utf-8"))["entries"]["start"]["value"]
+        self.assertEqual(subprocess.run(begun, shell=True, capture_output=True, timeout=60).returncode, 0)
+'''
+BRANCH = '''# kd-branch: renew-and-pay / 1: the price she is shown
+import unittest
+
+from playhouse import renewal
+
+
+class Price(unittest.TestCase):
+    def test_the_price_is_written_with_its_pence(self):
+        self.assertEqual(renewal.price(180), "180.00")
+'''
+
+
+def setUpModule():
+    tb.setUpModule()
+
+
+def tearDownModule():
+    tb.tearDownModule()
+
+
+def png(path, width, height, colour=(255, 255, 255, 255), dots=(), filters=(0,)):
+    """A PNG of eight bits a channel, RGBA, each row filtered by the next of `filters` in turn; `dots` are (x, y, colour) put over the colour."""
+    rows = [[list(colour) for _x in range(width)] for _y in range(height)]
+    for x, y, each in dots:
+        rows[y][x] = list(each)
+    raw, before = b"", [0] * (width * 4)
+    for at, row in enumerate(rows):
+        line = [value for pixel in row for value in pixel]
+        kind, out = filters[at % len(filters)], []
+        for i, value in enumerate(line):
+            left, up, corner = (line[i - 4] if i >= 4 else 0), before[i], (before[i - 4] if i >= 4 else 0)
+            guess = left + up - corner
+            near = min((abs(guess - left), 0, left), (abs(guess - up), 1, up), (abs(guess - corner), 2, corner))[2]
+            out.append((value - (0, left, up, (left + up) // 2, near)[kind]) & 255)
+        raw += bytes([kind] + out)
+        before = line
+
+    def chunk(kind, body):
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+    pathlib.Path(path).write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
+                                   + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
+
+class Ending(tb.Building):
+    """Inside the VM, step 0 committed, the register cut to the two rows of the first criterion where a test asks for it."""
+
+    def setUp(self):
+        super().setUp()
+        for name in ("capture", "measure", "mutate"):
+            self.addCleanup(setattr, end, name, getattr(end, name))
+        end.capture = lambda page, path: (png(path, 4, 4) or True, "")
+        end.measure = lambda page: []
+
+    def ending(self, *arguments):
+        said = io.StringIO()
+        code = end.main([arguments[0], str(self.folder), *arguments[1:]], said, self.machine)
+        return code, said.getvalue()
+
+    def two_rows(self):
+        kept = self.register()
+        kept["rows"] = [row for row in kept["rows"] if row["name"] in (ROW1, ROW2)]
+        self.keep(kept)
+
+    def entries(self, **values):
+        kept = self.register()
+        for name, value in values.items():
+            kept["entries"].setdefault(name, {"holds": "", "by": "the builder", "value": "", "proven": None})["value"] = value
+        self.keep(kept)
+
+    def check(self, name, *more):
+        read = tb.start.load(self.folder)
+        kept = self.register()
+        self.machine.environ = {**self.machine.environ, "KD_REGISTER": str(read["register"])}
+        return getattr(end, name)(read, self.machine, kept, *more)
+
+    def says(self, each):
+        return [one["says"] for one in each["findings"]]
+
+    def committed(self, files, message="More of the build"):
+        self.lay(files)
+        self.commit(message, *files)
+
+
+class TheFindingForm(unittest.TestCase):
+    def test_a_finding_names_its_place_what_is_wrong_what_a_person_meets_the_command_and_whether_it_was_run(self):
+        one = end.found("done", "it is wrong", "she meets this", file="a.py", line=3, command="x y", run=True, row="R")
+        self.assertEqual({key: one[key] for key in ("place", "says", "meets", "command", "run", "row", "grave")},
+                         {"place": "a.py:3", "says": "it is wrong", "meets": "she meets this", "command": "x y", "run": True, "row": "R", "grave": False})
+        self.assertEqual(end.found("x", "y", address="state S2")["place"], "state S2")
+        self.assertEqual(end.found("x", "y", row="R")["place"], "the register's row R")
+
+
+class TheDoneCheck(Ending):
+    def test_a_row_whose_test_passes_alone_says_nothing_and_a_row_with_no_test_is_named(self):
+        self.two_rows()
+        self.committed({tb.RENEW: tb.A_TEST, "box.py": tb.BOX, "till.py": tb.TILL})
+        said = self.says(self.check("done"))
+        self.assertTrue(any(f"{ROW2} is held by no test" in each for each in said), said)
+        self.assertFalse(any(ROW1 in each for each in said), said)
+
+    def test_a_rows_test_that_does_not_pass_is_named_with_the_command_that_ran_it(self):
+        self.two_rows()
+        self.committed({tb.RENEW: tb.A_TEST, "box.py": tb.BOX, "till.py": tb.TILL.replace("Your renewal is recorded.", "Thanks.")})
+        failed = [one for one in self.check("done")["findings"] if one["row"] == ROW1]
+        self.assertEqual(len(failed), 1, failed)
+        self.assertIn(f"{tb.RENEW}, the test of {ROW1}, does not pass", failed[0]["says"])
+        self.assertEqual((failed[0]["run"], failed[0]["command"]), (True, f"uv run python -m unittest {tb.RENEW}"))
+
+    def test_the_readme_is_followed_on_a_clean_clone_and_its_first_failing_command_is_named(self):
+        self.committed({"README.md": f"# The playhouse\n\n```sh\nuv run python -c pass\n{tb.ts.START}\n```\n\nThen:\n\n```console\n$ uv run python -c \"import sys; sys.exit(3)\"\nsome output\n```\n"})
+        found = [one for one in self.check("done")["findings"] if one["file"] == "README.md"]
+        self.assertEqual([(one["line"], one["run"]) for one in found], [(11, True)], found)
+        self.assertIn('`uv run python -c "import sys; sys.exit(3)"` fails on a clean clone', found[0]["says"])
+        self.committed({"README.md": f"```sh\nuv run python -c pass\n{tb.ts.START}\n```\n"})
+        each = self.check("done")
+        self.assertFalse([one for one in each["findings"] if one["file"] == "README.md"])
+        self.assertIn("README.md: its 2 commands followed in order on a clean clone", each["looked at"])
+
+    def test_a_readme_whose_start_answers_nothing_or_no_readme_is_named(self):
+        self.assertTrue(any("the project has no README" in each for each in self.says(self.check("done"))))
+        self.committed({"README.md": f"```sh\n{tb.ts.START}\n```\n"})
+        self.machine.pages = {}
+        said = self.says(self.check("done"))
+        self.assertTrue(any("the README's command that starts the product, gives no answer" in each for each in said), said)
+
+    def test_a_comment_citing_a_planning_file_is_named_and_a_path_in_a_string_is_not(self):
+        self.lay({"till.py": "# As planning/slice-001/010_design.md says, the price is kept.\nPRICE = 180\n",
+                  "box.py": 'PAGES = "planning/slice-001/011_screens"  # the pages\nWORDS = 1  # see 008_answers.md\n'})
+        found = sorted((one["file"], one["line"]) for one in self.check("done")["findings"] if "cites a planning file" in one["says"])
+        self.assertEqual(found, [("box.py", 2), ("till.py", 1)])
+
+    def test_a_test_reading_todays_date_is_named_and_a_comment_saying_so_is_not(self):
+        self.lay({"tests/test_days.py": "# date.today() is never read here\nimport datetime\nTODAY = datetime.date.today()\n"})
+        found = [(one["file"], one["line"]) for one in self.check("done")["findings"] if "reads today's date" in one["says"]]
+        self.assertEqual(found, [("tests/test_days.py", 3)])
+
+    def test_what_the_design_keeps_for_later_is_found_in_the_code_by_its_names_and_read_by_hand_where_it_names_none(self):
+        read, kept = tb.start.load(self.folder), self.register()
+        findings, not_run, _looked = end.kept_for_later(read, self.machine, "done")
+        self.assertEqual(findings, [])
+        self.assertIn("names nothing in backticks", not_run[0])
+        read["readiness"]["designed"]["sections"]["kept for later slices"] = ["The `provider_id` of each payment: slice 2 reads it."]
+        findings, not_run, _looked = end.kept_for_later(read, self.machine, "done")
+        self.assertEqual(([one["says"][:40] for one in findings], not_run), (["the design keeps `provider_id` for later"], []))
+        self.lay({"till.py": "provider_id = None\n"})
+        self.assertEqual(end.kept_for_later(read, self.machine, "done")[0], [])
+        self.assertIsNotNone(kept)
+
+
+class WhatTheCodeBrought(Ending):
+    def test_a_package_the_plan_does_not_name_is_named_and_one_the_stack_picks_is_not(self):
+        self.lay({"pyproject.toml": '[project]\nname = "playhouse"\ndependencies = ["zebrafish>=2"]\n\n[dependency-groups]\ndev = ["ruff==0.14.1"]\n'})
+        found = [(one["file"], one["line"], one["says"][:22]) for one in self.check("brought")["findings"] if "package" in one["says"]]
+        self.assertEqual(found, [("pyproject.toml", 3, "zebrafish is a package")])
+
+    def test_a_setting_the_code_reads_is_named_until_the_register_names_it(self):
+        self.lay({"till.py": 'import os\n\nKEY = os.environ.get("PAYRIGHT_KEY")\nWHERE = os.getenv("PAYRIGHT_WHERE", "")\n'})
+        found = sorted(re.search(r"setting (\w+)", one["says"]).group(1) for one in self.check("brought")["findings"] if "reads the setting" in one["says"])
+        self.assertEqual(found, ["PAYRIGHT_KEY", "PAYRIGHT_WHERE"])
+        self.entries(settings="PAYRIGHT_KEY, PAYRIGHT_WHERE")
+        self.assertFalse([one for one in self.check("brought")["findings"] if "reads the setting" in one["says"]])
+
+    def test_the_python_reader_of_routes_reads_a_frameworks_decorators_and_a_handlers_ifs(self):
+        text = ('import http.server\n\n\n@app.get("/ticket/{code}")\ndef ticket(code):\n    pass\n\n\nclass Pages(http.server.BaseHTTPRequestHandler):\n'
+                '    def do_GET(self):\n        kind, _, rest = self.path.strip("/").partition("/")\n        if kind == "ticket" and rest and rest.endswith("x"):\n            pass\n'
+                '        elif kind == "seat":\n            pass\n        if self.path.startswith("/office/"):\n            pass\n\n    def other(self):\n        if self.x == "no":\n            pass\n')
+        self.assertEqual(end.python_routes(text), [(4, "/ticket/{code}"), (12, "/ticket"), (14, "/seat"), (16, "/office")])
+
+    def test_a_route_under_no_address_of_the_plan_or_the_register_is_named(self):
+        handler = ('from http.server import BaseHTTPRequestHandler\n\n\nclass Pages(BaseHTTPRequestHandler):\n    def do_GET(self):\n'
+                   '        kind, _, rest = self.path.strip("/").partition("/")\n        code, _, what = rest.partition("/")\n'
+                   '        if kind == "ticket" and what == "paid":\n            pass\n        elif kind == "%s":\n            pass\n')
+        self.entries(**{"subscriber-link": "/ticket/{code}"})
+        self.lay({"pages.py": handler % "ticket"})
+        self.assertFalse([one for one in self.check("brought")["findings"] if "answers at" in one["says"]])
+        self.lay({"pages.py": handler % "seat"})
+        found = [(one["file"], one["line"], one["says"][:28]) for one in self.check("brought")["findings"] if "answers at" in one["says"]]
+        self.assertEqual(found, [("pages.py", 10, "the code answers at /seat, w")])
+
+    def test_routes_of_a_kind_of_code_with_no_reader_are_said_as_not_read(self):
+        self.lay({"server.js": "app.get('/seat', show)\n"})
+        self.assertTrue(any(each.startswith("routes not read: no reader for this kind of code (server.js)") for each in self.check("brought")["not run"]))
+
+    def log(self, printed):
+        self.entries(log="output")
+        self.committed({".kd/entries.json": json.dumps({"entries": {"start": {"value": f"{PY} box.py"}}}),
+                        "box.py": f"print({printed!r}, flush=True)\n", "tests/test_logs.py": LOGS})
+
+    def test_a_log_field_the_plan_keeps_out_of_the_log_is_named_grave_at_the_line_of_code_that_writes_it(self):
+        self.log("renewal recorded code=ada0001")
+        found = [one for one in self.check("brought")["findings"] if "the log holds" in one["says"]]
+        self.assertEqual([(one["file"], one["line"], one["grave"], one["run"]) for one in found], [("box.py", 1, True, True)], found)
+        self.assertIn("the plan keeps the code out of what the product logs", found[0]["says"])
+
+    def test_a_log_field_the_plan_does_not_name_is_named_and_a_log_with_none_says_nothing(self):
+        self.log("zebra=striped")
+        found = [one["says"] for one in self.check("brought")["findings"] if "the log holds" in one["says"]]
+        self.assertEqual(found, ["the log holds a field zebra, which the plan does not name"])
+        self.log("the product started")
+        each = self.check("brought")
+        self.assertFalse([one for one in each["findings"] if "the log holds" in one["says"]])
+        self.assertIn("1 lines of the log written while the tests ran", each["looked at"])
+
+    def test_no_log_entry_is_said_as_not_read(self):
+        self.assertIn("the register names no log (its `log` entry): no log field could be read", self.check("brought")["not run"])
+
+
+class TheImportRule(Ending):
+    def test_a_module_belongs_to_the_part_whose_title_holds_its_name(self):
+        parts = end.parts_of(tb.start.load(self.folder))
+        self.assertEqual({name: end.part_of(f"playhouse/{name}.py", parts) for name in ("renewal", "records", "cards", "pages", "__main__", "load")},
+                         {"renewal": "C1", "records": "C5", "cards": "C4", "pages": "C7", "__main__": "C6", "load": None})
+        self.assertEqual(sorted(parts["C1"][2]), ["C1", "C4", "C5"], "C1 uses B1 and B2, which C4 and C5 implement")
+
+    def test_an_import_the_design_does_not_allow_is_named_and_one_it_allows_is_not(self):
+        self.lay({"playhouse/__init__.py": "", "playhouse/renewal.py": "from . import records\n", "playhouse/records.py": "", "playhouse/cards.py": "",
+                  "playhouse/load.py": "from playhouse import records\n", "playhouse/pages.py": "from playhouse import renewal\n"})
+        each = self.check("imports")
+        self.assertEqual(each["findings"], [])
+        self.assertTrue(any(line.startswith("playhouse/load.py is no part of the design by its name") for line in each["not run"]), each["not run"])
+        self.lay({"playhouse/pages.py": "from playhouse import renewal\nfrom playhouse.cards import PayRight\n"})
+        found = self.check("imports")["findings"]
+        self.assertEqual([(one["file"], one["line"]) for one in found], [("playhouse/pages.py", 2)])
+        self.assertIn("imports playhouse/cards.py (C4, Card payments), and the design does not let C7 use C4", found[0]["says"])
+
+
+class TheScans(Ending):
+    def test_a_secret_in_an_earlier_commit_is_named_with_its_commit_though_a_later_one_took_it_out(self):
+        self.committed({"settings.py": "KEY = 'AKIA" + "ABCDEFGHIJKLMNOP'\n"}, "A key")
+        first = self.git("rev-parse", "HEAD")
+        self.committed({"settings.py": "KEY = None\n"}, "The key taken out")
+        found = [one for one in self.check("scans")["findings"] if "a cloud access key" in one["says"]]
+        self.assertEqual([(one["commit"], one["place"], one["grave"]) for one in found], [(first, "settings.py:1", True)])
+
+    def test_no_secret_in_the_branch_says_nothing(self):
+        self.committed({"settings.py": "KEY = None\n"})
+        self.assertFalse([one for one in self.check("scans")["findings"] if "reads as" in one["says"]])
+
+    def test_a_value_of_a_file_of_the_owners_is_named_by_its_column_and_never_said(self):
+        owners = self.top / "theirs" / "members.csv"
+        owners.parent.mkdir()
+        owners.write_text("name,paid\nAda Lovelace,1234.50\nAlan Turing,99\n", encoding="utf-8")
+        (self.folder.parent / "sources.md").write_text(f"- members' list: `{owners.as_posix()}`, 2026-12-01\n", encoding="utf-8")
+        self.committed({"tests/data.py": "WHO = 'ada lovelace'\nPAID = '1234.50'\nNOT = 'ada lovelaces'\n"})
+        found = [one for one in self.check("scans")["findings"] if "of the owner's" in one["says"]]
+        self.assertEqual(sorted((one["place"], one["says"].split('"')[1]) for one in found), [("tests/data.py:1", "name"), ("tests/data.py:2", "paid")])
+        self.assertFalse(any("ada" in one["says"].lower() or "1234" in one["says"] for one in found))
+        owners.unlink()
+        self.assertTrue(any("members.csv, listed in sources.md, cannot be read here" in line for line in self.check("scans")["not run"]))
+
+    def test_a_lockfile_the_install_changes_is_named_and_one_it_leaves_says_nothing(self):
+        self.assertFalse([one for one in self.check("scans")["findings"] if "lockfile" in one["says"]])
+        original = self.machine.vm
+
+        def install(command, timeout=1800, at=None):
+            if command == tb.ts.INSTALL and at:
+                (pathlib.Path(at) / "uv.lock").write_text("version = 2\n", encoding="utf-8")
+            return original(command, timeout, at)
+        self.machine.vm = install
+        found = [one for one in self.check("scans")["findings"] if "lockfile" in one["says"]]
+        self.assertEqual([(one["file"], one["command"], one["run"]) for one in found], [("uv.lock", tb.ts.INSTALL, True)])
+
+    def test_a_pinned_version_with_a_saved_advisory_is_named_and_another_version_is_not(self):
+        self.lay({"uv.lock": 'version = 1\n\n[[package]]\nname = "ruff"\nversion = "0.14.1"\n'})
+        listed = self.top / "advisories.json"
+        for versions, count in ((["0.14.0"], 0), (["0.14.1"], 1)):
+            listed.write_text(json.dumps({"advisories": [{"id": "GHSA-0000", "package": "ruff", "versions": versions, "says": "made up"}]}), encoding="utf-8")
+            found = [one for one in self.check("scans", str(listed))["findings"] if "advisories" in one["says"]]
+            self.assertEqual(len(found), count)
+        self.assertEqual(found[0]["place"], "uv.lock:4")
+        self.assertTrue(any(line.startswith("no saved advisory list") for line in self.check("scans")["not run"]))
+
+    def test_outside_the_vm_only_the_scans_run_and_the_lockfile_is_said_not_tried(self):
+        self.machine.leave()
+        code, said = self.ending("scans")
+        self.assertIn("- NOT RUN: the lockfile was not tried: the install is run in the VM's copy only", said)
+        for command in ("done", "brought", "imports", "screens", "mutation"):
+            self.assertEqual(self.ending(command), (1, f"- REFUSED: {end.start.INSIDE_ONLY}\n"))
+
+
+class TheScreens(Ending):
+    def saved(self, pages):
+        folder = self.made / "pages"
+        folder.mkdir(parents=True, exist_ok=True)
+        for name, text in pages.items():
+            (folder / f"{name}.html").write_text(text, encoding="utf-8")
+
+    def test_a_planned_page_saved_for_its_state_is_measured_and_captured_and_a_state_no_test_reached_is_named(self):
+        self.two_rows()
+        self.saved({"S2": (MOCKUPS / "recorded.html").read_text(encoding="utf-8")})
+        each = self.check("screens")
+        self.assertEqual([(one["address"], one["says"][:20]) for one in each["findings"]], [("state S3", "S3, which renew-and-")])
+        self.assertTrue((self.made / "captures" / "S2.png").is_file())
+
+    def test_a_control_with_no_name_a_heading_passed_over_and_what_the_browser_measures_are_named(self):
+        self.two_rows()
+        page = (MOCKUPS / "refused.html").read_text(encoding="utf-8")
+        self.saved({"S3": page.replace("</form>", '</form><a class="button" href="#"></a><h3>Later</h3>'), "S2": (MOCKUPS / "recorded.html").read_text(encoding="utf-8")})
+        end.measure = lambda page: [("small", "button 'Pay'", "20x20")] if page.stem == "S3" else []
+        said = self.says(self.check("screens"))
+        self.assertEqual(said, ["S3: a heading of level 3 follows one of level 1: no level is passed over",
+                                "S3: a link has no words: a picture alone says nothing to someone who cannot see it (`aria-label`, or words)",
+                                "S3: button 'Pay' is 20x20 as drawn: under 24 by 24, too small to press"])
+
+    def test_a_page_the_browser_could_not_measure_or_capture_is_said(self):
+        self.saved({"S2": (MOCKUPS / "recorded.html").read_text(encoding="utf-8")})
+        end.measure = lambda page: "no browser on this machine"
+        end.capture = lambda page, path: (False, "it would not start")
+        each = self.check("screens")
+        self.assertIn("S2 was not measured as drawn: no browser on this machine", each["not run"])
+        self.assertIn("S2 failed to capture: it would not start", self.says(each))
+
+
+class TheCaptures(Ending):
+    def test_a_png_is_read_whatever_filter_each_row_was_written_with(self):
+        dots = [(1, 1, (200, 10, 30, 255)), (3, 2, (0, 0, 0, 128))]
+        with tempfile.TemporaryDirectory() as here:
+            png(pathlib.Path(here) / "a.png", 5, 4, dots=dots, filters=(0, 1, 2, 3, 4))
+            png(pathlib.Path(here) / "b.png", 5, 4, dots=dots)
+            self.assertEqual(end.pixels(pathlib.Path(here) / "a.png"), end.pixels(pathlib.Path(here) / "b.png"))
+            width, height, held = end.pixels(pathlib.Path(here) / "a.png")
+        self.assertEqual((width, height, held[(1 * 5 + 1) * 4:(1 * 5 + 1) * 4 + 4]), (5, 4, bytes((200, 10, 30, 255))))
+
+    def test_the_rule_of_no_difference_lets_a_pixel_in_ten_thousand_by_and_no_more(self):
+        with tempfile.TemporaryDirectory() as here:
+            here = pathlib.Path(here)
+            png(here / "a.png", 100, 100)
+            png(here / "b.png", 100, 100, dots=[(5, 5, (0, 0, 0, 255))])
+            png(here / "c.png", 100, 100, dots=[(x, 5, (0, 0, 0, 255)) for x in range(6)])
+            png(here / "d.png", 100, 101)
+            png(here / "e.png", 100, 100, colour=(254, 254, 254, 255))
+            one = end.pixels(here / "a.png")
+            self.assertEqual([end.no_difference(one, end.pixels(here / f"{name}.png")) for name in "abcde"], [True, True, False, False, True])
+
+    def test_a_change_to_a_state_no_row_names_fails_and_to_one_a_row_names_is_shown_before_and_after(self):
+        kept, now = self.top / "kept", self.made / "captures"
+        kept.mkdir()
+        now.mkdir(parents=True)
+        for name in ("S1", "S2", "S6"):
+            png(kept / f"{name}.png", 20, 20)
+        png(now / "S1.png", 20, 20, dots=[(x, 0, (0, 0, 0, 255)) for x in range(20)])
+        png(now / "S2.png", 20, 20, dots=[(x, 0, (0, 0, 0, 255)) for x in range(20)])
+        png(now / "S3.png", 20, 20)
+        each = self.check("compare", str(kept))
+        self.assertEqual([(one["address"], one["says"][:30]) for one in each["findings"]],
+                         [("state S1", "S1 is drawn otherwise than whe"), ("state S6", "S6 was captured at the last me")])
+        self.assertEqual([(one["state"], one["named by"]) for one in each["shown to the owner"]], [("S2", f"{ROW1}, A931")])
+        self.assertEqual([one["state"] for one in each["new"]], ["S3"])
+        png(now / "S1.png", 20, 20)
+        png(now / "S6.png", 20, 20)
+        self.assertEqual(self.check("compare", str(kept))["findings"], [])
+
+
+RESULTS = """Mutants:
+    playhouse.renewal.x_price__mutmut_1: survived
+    playhouse.renewal.x_price__mutmut_2: killed
+    playhouse.renewal.xǁTillǁtotal__mutmut_3: no tests
+"""
+SHOW = """# playhouse.renewal.x_price__mutmut_1: survived
+--- playhouse/renewal.py
++++ playhouse/renewal.py
+@@ -2,5 +2,5 @@
+
+
+ def price(pounds):
+-    return f"{pounds}.00"
++    return f"XX{pounds}.00XX"
+"""
+
+
+class TheMutationTool(Ending):
+    def test_the_settings_name_the_code_the_tests_and_what_they_read_beside(self):
+        self.assertEqual(end.settings_text(["playhouse/renewal.py"], ["tests/test_price.py"], [".kd", "tests"]),
+                         '\n[tool.mutmut]\npaths_to_mutate = ["playhouse/renewal.py"]\npytest_add_cli_args_test_selection = ["tests/test_price.py"]\n'
+                         'also_copy = [".kd", "tests"]\n')
+
+    def test_a_made_up_result_is_read_survivors_with_their_line_and_code_no_test_reaches_apart(self):
+        alive, unreached = end.survivors(RESULTS, {"playhouse.renewal.x_price__mutmut_1": SHOW})
+        self.assertEqual(alive, [{"key": "playhouse.renewal.x_price__mutmut_1", "file": "playhouse/renewal.py", "line": 5, "function": "price", "status": "survived"}])
+        self.assertEqual(unreached, [{"key": "playhouse.renewal.xǁTillǁtotal__mutmut_3", "function": "playhouse.renewal.Till.total", "status": "no tests"}])
+
+    def test_the_tool_is_run_once_on_the_tests_that_import_the_code_and_its_survivors_are_findings_with_the_nearest_row(self):
+        self.committed({"playhouse/__init__.py": "", "playhouse/renewal.py": '"""Renewal."""\n\n\ndef price(pounds):\n    return f"{pounds}.00"\n',
+                        "tests/test_price.py": BRANCH, tb.RENEW: tb.A_TEST})
+        seen = {}
+
+        def mutate(machine, copy):
+            seen["settings"] = (copy / "pyproject.toml").read_text(encoding="utf-8")
+            seen["conftest"] = sorted(path.name for path in copy.rglob("conftest.py"))
+            return 0, "", RESULTS, {"playhouse.renewal.x_price__mutmut_1": SHOW}
+        end.mutate = mutate
+        each = self.check("mutation")
+        self.assertIn('paths_to_mutate = ["playhouse/renewal.py"]\npytest_add_cli_args_test_selection = ["tests/test_price.py"]', seen["settings"],
+                      "the test that starts the product by a process is not among them")
+        self.assertEqual(seen["conftest"], [], "no conftest of ours")
+        self.assertEqual([(one["file"], one["line"], one["row"], one["command"]) for one in each["findings"]],
+                         [("playhouse/renewal.py", 5, ROW1, "mutmut show playhouse.renewal.x_price__mutmut_1")])
+        self.assertEqual(each["not reached"], [{"function": "playhouse.renewal.Till.total", "status": "no tests"}])
+        self.assertFalse((self.project / "mutants").exists())
+        self.assertNotIn("mutmut", (self.project / "pyproject.toml").read_text(encoding="utf-8"), "the project is not touched")
+
+    def test_a_stack_with_no_tool_or_no_test_that_imports_the_code_is_said_as_not_run(self):
+        self.assertEqual(self.check("mutation")["not run"], ["not run: no test imports the code and starts nothing, so the tool has nothing to run"])
+        (self.project / "pyproject.toml").unlink()
+        self.assertEqual(self.check("mutation")["not run"], ["not run: no tool for this stack (the mutation tool is mutmut, for Python, and this project is not one)"])
+
+
+class AllOfThem(Ending):
+    def test_every_check_is_run_in_order_and_kept_in_one_record(self):
+        self.two_rows()
+        code, said = self.ending("all")
+        self.assertEqual(code, 1, said)
+        record = json.loads((self.made / "end.json").read_text(encoding="utf-8"))
+        self.assertEqual([each["check"] for each in record["checks"]], list(end.ORDER))
+        self.assertEqual(record["commit"], self.git("rev-parse", "HEAD"))
+        self.assertIn("not run: no captures kept at an earlier merge were named (--kept)", record["checks"][5]["not run"][0])
+        self.assertIn(f"findings by {len(end.ORDER)} checks", said)
+
+    def test_a_command_not_written_as_the_usage_says_is_answered_with_it(self):
+        self.assertEqual(self.ending("compare")[0], 2)
+        self.assertEqual(self.ending("done", "--other", "x")[0], 2)
+        self.assertEqual(self.ending("nothing")[0], 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
