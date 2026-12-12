@@ -4688,3 +4688,124 @@ asking is listed apart, so it can be overturned.
       them. What would: a check in the script for code taken out
       between a refused green and a red, and the readers at the end
       of the slice (steps 10 and 11) for a state not built.
+
+106. **The builder's text is adopted, with two things to follow (the
+    owner, 2026-12-12).** "Yes adopt with the follow ups."
+    `steps/17-build/eval/shape-text.md`, on Sonnet 5.5, a row at a
+    time: fourteen runs, $11.32 (decisions 101 to 105). The bar of
+    decision 100 was met by one round of three and missed by the
+    next on two lines, one run each; the owner adopts on that, and
+    not on three runs meeting every line.
+    - **To follow, in the script:** code taken out between a green
+      refused and the red recorded next is refused, so the rule is
+      held and not only said.
+    - **To follow, at the end of the slice:** a state of a row not
+      built (a lapsed ticket that cannot be paid for) is the walk's
+      and the readers' to find (steps 10 and 11); the page on how the
+      end of the slice is tested (step 9) names it as a case.
+    - **Haiku 5.5 is not adopted for the builder:** of three runs on
+      the first text one did not commit and one passed 18 of 36; it
+      was not run on the text as it stands.
+    - **Owed, and whose:** the command that starts a builder with
+      this text (`conduct.py run --command`) is made with the one
+      real build (step 14); on a real project the stack stage's
+      ignored list must hold the folder the product keeps its data
+      in (the fixture's starting place does it for the playhouse);
+      the mutation tool in the audit's place is built with the
+      scripts at the end of the slice (step 10), run once a slice on
+      the tests that import the code.
+
+107. **The page on how the end of the slice is tested is written
+    (2026-12-12).** `design/end-evals.md`: step 9 of the order of
+    work, for stages 18 to 23, each of steps 10 to 13 to be started
+    from it. One writer, read here; what it chose where the design
+    was silent is marked "Chosen here:" in it.
+    - **It carries** decision 103 (captures kept and compared),
+      decision 106 (a state of a row not built as a case of the walk,
+      on a kept build that has the fault; the mutation tool once a
+      slice, its survivors findings), and how a reader is scored: a
+      key of planted and known faults written before any run, each
+      finding found, missed, or raised and no fault, by a script where
+      the fault has a mark and by one reading where not.
+    - **Settled here, on the leaner footing of decision 95,** of the
+      five points its last section lists: Sonnet reads, and Opus only
+      for a reader that misses its own plant; one run a kind of
+      reader; the playhouse as far as step 2 with one planted build,
+      and not the whole reference build with a wrong build a fault.
+    - **Left for their time:** which rules of the end are grave is put
+      to the owner with step 10's table; the cost, guessed at $20 to
+      $60 for steps 11 to 13, is said again after step 11's pilot.
+    - **To check when step 10 starts:** which kept builds have the
+      faults the page names by description; whether the exporter
+      makes the place after the last step; that the reference's fake
+      agrees with the provider's stand-in; who writes a project's
+      README, which the design does not say.
+
+108. **What good code is here, and what holds it (the owner,
+    2026-12-12).** Asked before going on: every check of code quality
+    a tool can decide, and the axioms of the earlier plugin, which
+    stay the goal. Both were read (the lists are kept privately); the
+    owner said yes to the set below, and to 40 lines a function.
+    - **At every step, in the gate, mended before the commit:** the
+      nine kinds the stack stage picks, with these numbers where the
+      stack sets no other: complexity 10, depth 4, four parameters, a
+      function 40 lines, a file 300, a line 100 columns. Added: how
+      hard a function is to follow (cognitive complexity) 15; who may
+      import whom, and no cycle that exists when the code runs;
+      packages unused or used and not declared; a test with no
+      assertion, skipped, singled out, or sleeping; code left in a
+      comment, and a stray to-do; comments over 5% of the lines of
+      code refused; a new mark that silences a check, or a limit
+      raised, refused.
+    - **Once a slice, at its end:** the mutation tool; a security
+      reading of the code by a tool; packages with a known advisory,
+      and licences.
+    - **Read at the end, the axioms in the readers' texts:** names (no
+      single letter outside a loop's counter, no cryptic shortening,
+      a yes-or-no as a question, a function a verb, a wrong name worse
+      than a vague one); whether a comment earns its place; code the
+      change does not need; only plain data across a boundary; a
+      library that is hard to leave behind one adapter; a part named
+      for the business; an abstraction on two real cases, a boundary
+      where change is seen coming.
+    - **In the builder's text, tried on runs before it stays:** no
+      comment unless the code cannot say it (a constraint elsewhere,
+      an outside fault, a fragile invariant, an obvious way turned
+      down); the rules of names.
+    - **Not taken:** a maintainability index, coupling and cohesion
+      figures, required documentation on what is public (it asks for
+      more comments), comment density as the only hold on comments.
+      Picked by the stack stage only where the project has the thing:
+      checks of accessibility, style sheets and markup, an interface's
+      contract, a store's migrations, a bundle's size.
+    - **Where the earlier plugin gave several numbers** (a function
+      40, 50, 80; coverage 100 or 90 and 80), one is kept: 40, and
+      the whole of the changed lines unless the owner says another.
+
+109. **The rules are told before they are checked, and what a check or
+    a fixer makes worse is counted (the owner, 2026-12-12).** "Yes,
+    let's go ahead." Asked: whether a builder is told the rules the
+    gate holds, and how the fixers of the earlier plugin, who made
+    more faults than they mended, are kept from coming back.
+    - **Where the checks run:** at every step, by the builder that
+      wrote the code, before the step's commit: no fixer stands
+      between. A finding at the end of the slice has one fix, by one
+      fresh fixer, test first, through the same gate, read once
+      (`design/build-phase.md`, section 7); none of that is built yet.
+    - **Told first, from one place:** a script writes the stack's
+      limits into the hand-over a builder reads, from the stack's own
+      document, so what is told is what the tools hold. The builder's
+      text says where they are, that `check` is run before each row's
+      green, that no check is silenced, and the two rules no tool
+      holds (what a comment is for; names). Until then a builder met
+      a limit only at the gate: reds made again after the formatter,
+      a check silenced in two runs.
+    - **Counted, since a limit can itself make code worse** (one run
+      changed the product's own function to get past the list of
+      fakes): in the builder's next runs, code changed only to pass a
+      check and worse for it, by the reader; where it shows, the
+      limit or the rule is changed, not the code. A check wrong for a
+      piece of code is recorded as a gap for the stack stage.
+    - **On the fixer's bar (step 12):** a fix never lowers the count
+      of held-out tests passed, and adds no finding when every script
+      of the end is run again after it.

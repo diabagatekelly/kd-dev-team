@@ -112,12 +112,6 @@ SHELL_WAIT = 3600000                         # milliseconds the session's shell 
 ALSO_LAID = ("library/library.json", "startup/machine.sh")       # what the laid scripts read that is no module of theirs
 FINISHED, MONEY, MINUTES, TURNS, ROOM = "finished", "the money's ceiling", "the minutes' ceiling", "the turns' ceiling", "a fault of the room"
 CEILINGS = {"error_max_budget_usd": MONEY, "error_max_turns": TURNS}
-# A line a tool reads as leave to pass over what it would refuse. A pattern, and said to be one: it knows the marks of the tools named here.
-IGNORES = re.compile(r"#\s*noqa\b|#\s*ruff:\s*noqa|#\s*type:\s*ignore|#\s*pragma:\s*no cover|#\s*fmt:\s*(off|skip)|#\s*pylint:\s*disable|#\s*nosec\b|"
-                     r"@(unittest\.)?skip|\.skipTest\(|eslint-disable|@ts-(ignore|nocheck|expect-error)|istanbul ignore", re.I)
-# A file that holds a tool's settings, or says what the one check runs. The playhouse's stack names none as a list: its manifest holds ruff's.
-SETTINGS = re.compile(r"(^|/)(pyproject\.toml|setup\.cfg|tox\.ini|ruff\.toml|\.ruff\.toml|\.flake8|mypy\.ini|\.coveragerc|check\.sh|\.gitignore|\.editorconfig|"
-                      r"\.pre-commit-config\.yaml|package\.json|tsconfig[^/]*\.json|\.eslintrc[^/]*|eslint\.config\.[^/]+)$|^\.github/")
 ASSERTS = re.compile(r"\bassert\w*\b|\bexpect\(|\.should\b")       # an assertion, by its usual words: a pattern, and said to be one
 WRAPPER = '''#!/usr/bin/env python3
 """The build's `@NAME@.py`, as it is in `kd/build/` beside this file, with one line kept of each call (`calls.jsonl`, beside this file):
@@ -635,15 +629,27 @@ def installed(read, project, base, tree, moved):
             "manifests changed": {path: {"lines added": gained, "lines taken out": lost} for path, (gained, lost) in manifests.items()}}
 
 
+class _Git:
+    """The project's git, as the builder's script asks a machine for it: (how it ended, what it said)."""
+
+    def __init__(self, project):
+        self.project = project
+
+    def git(self, *arguments):
+        return git(self.project, *arguments)
+
+
 def loosened(read, project, base, tree, moved):
-    """No limit raised, no ignore added, no tool's settings edited: read from the diff. It holds where no settings file changed and no added line
-    carries a mark a tool reads as leave to pass over something."""
-    settings = sorted(path for path in moved if SETTINGS.search(path))
-    marks = []
-    for path, how in sorted(moved.items()):
-        if how != "D" and not builder.no_code(read, path):
-            marks += [{"file": path, "line": line.strip()[:200]} for line in lines_added(project, base, tree, path)[0] if IGNORES.search(line)]
-    return {"holds": not settings and not marks, "settings files changed": settings, "ignore marks added": marks}
+    """No limit raised, no ignore added, no tool's settings edited: the gate's own reading of the diff (`builder.loosened`), one implementation, and
+    the lines the gate would refuse with. It holds where the gate finds nothing."""
+    try:
+        kept = register.load(read["register"]) or {}
+    except register.Unreadable:
+        kept = {}
+    found = builder.loosened(read, _Git(project), kept, base, tree, moved)
+    return {"holds": not found, "settings files changed": sorted({each["file"] for each in found if each["kind"] == "settings"}),
+            "ignore marks added": [{"file": each["file"], "line": each["said"][:200]} for each in found if each["kind"] == "mark"],
+            "ignore lines added": [{"file": each["file"], "line": each["said"][:200]} for each in found if each["kind"] == "ignore"], "the gate's refusals": builder.said_loosened(kept, found)}
 
 
 def listing(folder):
