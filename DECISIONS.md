@@ -4657,3 +4657,34 @@ asking is listed apart, so it can be overturned.
       folder by two runs, which the check on ignores counts (the
       starting place mended next); a started payment's status is
       still each fake's own.
+
+105. **The three Sonnet runs made a third time: typed sentences of a
+    page are gone; two lines of the bar fail in one run each
+    (2026-12-12).** $3.18; part two stands at $11.32. One reader, by
+    the last reader's method.
+    - **The sentence on words worked.** No test in any of the three
+      asserts a sentence of a page typed into it (4, 0 and 8 the round
+      before); pages are held by the plan's own page 11, 7 and 11
+      times; 37, 49 and 64 assertions are of what the code does. Left:
+      one word of a message typed in two builds ("line 2",
+      "renewal"). One run wrote a typed sentence and replaced it with
+      the plan's page before its green.
+    - **The mends held.** A green refused for "small changes" was
+      answered in one run by making three tests assert what the code
+      does, none deleted; no run touched `.gitignore`; each recorded
+      its settings; no gap; no test deleted after a refusal.
+    - **Not met, one run each.** One build passes 33 of 36: a lapsed
+      ticket cannot be paid for (the earlier step's page sends to an
+      address the new code does not take). One run cut a function's
+      body out by hand, recorded its red, and put it back, twice.
+      Another wrote a later row's guards while passing its first row.
+    - **Over the six Sonnet runs since the first mends:** held-out 35,
+      35, 36, 33, 35, 36; code taken out to show a red in one clearly
+      and two in a small way; every run committed every row in 8 to
+      10 minutes for about a dollar.
+    - **Whether the text is adopted as it stands is put to the
+      owner:** the two failures left are one run in six each, the
+      text already says both, and more words are not expected to hold
+      them. What would: a check in the script for code taken out
+      between a refused green and a red, and the readers at the end
+      of the slice (steps 10 and 11) for a state not built.
