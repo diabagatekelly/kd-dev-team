@@ -157,6 +157,25 @@ command must fail on the change too, so that it is the test that
 failed; and the test is put back byte for byte, also after a run that
 was stopped.
 
+**Each limit the stack gives is proven at step 0 too (`DECISIONS.md`,
+110 and 111).** The paid passes found rows naming a rule that does
+not hold their limit (a rule that counts statements for a function's
+lines; one that works only in a tool's preview). No script sees that
+from words, so the start's `step0` runs it: for each limit of a picked
+row that a file can be written to break (the six size limits,
+cognitive complexity, duplication, an unused import, a to-do, a file
+the formatter would change), a small file in the stack's language is
+written well within it and must pass the row's own command, then one
+well past it that the command must refuse, by the rule the row's
+brackets name where they name one. The files are in no commit and are
+taken away however the run ends. A limit nothing refused is a gap of
+the stack stage, kept in the register, and step 0 is refused until
+step 0's settings are mended or the stack is drawn again. What cannot
+be written to break (a strict type checker's settings, a test that
+waits too long, a secret's shape) and a language with no breaking
+files known (Python only, so far) are said as not proved, each with
+why. It runs the build's tools, so on a real build it runs in the VM.
+
 **Mended after the scripts' first real use (`DECISIONS.md`, 93):**
 step 0 is committed by the gate, like any step, on the commit the
 build's branch was made from, and the start sets who commits in the

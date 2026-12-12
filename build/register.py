@@ -29,6 +29,8 @@ Nobody writes either file by hand. Its form:
      "step 0": null | {"at": "...", "base": "<the commit its own was made on: the plan's>", "commit": "<its own, made by the gate, or '' until then>", ...},
      "from": "<the commit the build's branch was made from>", "kept by the owner": ["<a file of their folder they said stays>"],
      "step 0 commit": {"base": "...", "commit": "..."},     only while "step 0" is null after it was committed: its commit stands, and is put back when it is proven again
+     "limits": {"at": "...", "plan": "...", "proved": ["<a limit (its kind)>"], "gaps": [{"what": "gap", "stage": "stack", "kind": "...", "limit": "...", "missing": "...", "plan": "..."}],
+                "not proved": ["<a limit or a kind: why>"]},     step 0's proof of the stack's limits, the last made (`start.py`)
      "steps": {"1": {"rows": ["renew-and-pay / 1"], "way": "one" | "batch", "base": "<the commit it started from>", "commit": "" | "<its own>", ...}}, "stamped": 12}
 
 `steps` and `stamped` are the builder's script's (`builder.py`): there once a step is opened, and kept when the register is made again, as are
@@ -224,6 +226,11 @@ def drawing(data):
                      f"{'`' + entry['value'].replace('|', '/') + '`' if entry['value'] else 'empty'} | {cell(proven)} |")
     done = data.get("step 0")
     lines += ["", "## Step 0", "", (f"Proven {done['at']}: {done['how']}" + (f" Committed by the gate: {done['commit']}." if done.get("commit") else " Not committed yet: its commit is the gate's.")) if done else "Not proven yet."]
+    limits = data.get("limits")
+    if limits:
+        lines += ["", "## The stack's limits, proven at step 0", "", f"Proven {limits['at']}: each shown to refuse a file written to break it, and to pass one within it.", "",
+                  *[f"- refused: {each}" for each in limits["proved"]], *[f"- a gap of the {gap['stage']} stage: {gap['limit']} ({gap['kind']}): {gap['missing']}" for gap in limits["gaps"]],
+                  *[f"- not proved: {each}" for each in limits["not proved"]]]
     if data.get("kept by the owner"):
         lines += ["", f"Kept in the owner's own folder at their word, asked before the start, and never opened: {', '.join(data['kept by the owner'])}."]
     for number, step in data.get("steps", {}).items():

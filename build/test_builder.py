@@ -90,6 +90,8 @@ class Room(ts.Fake):
             if words in command:
                 return answer(command) if callable(answer) else answer
         where = at or self.project
+        if command in ts.TOOLS:
+            return ts.TOOLS[command](where)
         real = STANDS.get(command) or (RUN + command[len("uv run python"):] if command.startswith("uv run python ") else None)
         if real is None:
             return 0, ""
@@ -1511,6 +1513,13 @@ class StepZeroCommitted(Building):
         self.machine.environ = {**self.machine.environ, **no_settings_of_gits(self.top)}
         self.no("- NO: the VM's copy has no name and address to commit as: the start sets them from the user's own folder", 'git config user.name "..." && git config user.email "..."')
         self.assertEqual(len(self.runs()), before)
+
+    def test_a_file_a_proof_of_the_limits_left_when_it_was_stopped_dead_is_taken_away_before_the_gate_reads_the_project(self):
+        (self.project / f"{ts.PROOF}over.py").write_text("x = 1\n", encoding="utf-8")
+        start.write(self.made / start.LIMIT_FILES, f"{ts.PROOF}over.py\n")
+        said = self.ok("gate", "Step 0")
+        self.assertIn(f"- {ts.PROOF}over.py had been left by a proof of the stack's limits that was stopped: it is taken away", said)
+        self.assertNotIn(ts.PROOF, self.git("show", "--name-only", "--format=", "HEAD"))
 
     def test_an_import_cycle_refuses_step_0_as_it_refuses_a_step(self):
         self.lay({"one.py": "import two\n", "two.py": "from one import *\n"})

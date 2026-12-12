@@ -51,6 +51,51 @@ Quick(("127.0.0.1", int(sys.argv[1])), Quiet).serve_forever()
 """, encoding="utf-8", newline="\n")
 atexit.register(shutil.rmtree, str(_SERVER.parent), True)
 SERVER = f'"{_SERVER}"' if " " in str(_SERVER) else str(_SERVER)
+# A made-up lint for the proof of the stack's limits: each NAME=NUMBER it is given it holds, as a tool would, over the Python files of the folder it
+# is run in, and it prints a rule's code for each file it refuses. It counts what its name says (`statements` are statements, `lines` a function's lines).
+_LINT = _SERVER.parent / "made_up_lint.py"
+_LINT.write_text('''import ast, pathlib, sys
+held = dict(each.split("=") for each in sys.argv[1:])
+def deepest(node, at=0):
+    inner = [deepest(each, at + isinstance(node, (ast.For, ast.While, ast.If, ast.With, ast.Try))) for each in ast.iter_child_nodes(node)]
+    return max(inner + [at + isinstance(node, (ast.For, ast.While, ast.If, ast.With, ast.Try))])
+def cognitive(node, at=0):
+    nests = isinstance(node, (ast.For, ast.While, ast.If))
+    here = (1 + at) * nests + isinstance(node, ast.BoolOp)
+    return here + sum(cognitive(each, at + nests) for each in ast.iter_child_nodes(node))
+def said(path, text):
+    lines, tree, found = text.splitlines(), ast.parse(text), []
+    if len(lines) > int(held.get("file", 10**6)): found.append("FL001")
+    if any(len(line) > int(held.get("line", 10**6)) for line in lines): found.append("E501")
+    if "todo" in held and "TODO" in text: found.append("FIX002")
+    names = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
+    if "unused" in held and any(alias.name not in names for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names): found.append("F401")
+    for node in (each for each in ast.walk(tree) if isinstance(each, ast.FunctionDef)):
+        if len(node.args.args) > int(held.get("params", 10**6)): found.append("PLR0913")
+        if sum(isinstance(each, ast.stmt) for each in ast.walk(node)) - 1 > int(held.get("statements", 10**6)): found.append("PLR0915")
+        if node.end_lineno - node.lineno + 1 > int(held.get("lines", 10**6)): found.append("FN001")
+        if 1 + sum(isinstance(each, (ast.If, ast.For, ast.While)) for each in ast.walk(node)) > int(held.get("complexity", 10**6)): found.append("C901")
+        if deepest(node) > int(held.get("depth", 10**6)): found.append("PLR1702")
+        if cognitive(node) > int(held.get("cognitive", 10**6)): found.append("CC001")
+    return [f"{path}: {code}" for code in found]
+paths = [path for path in sorted(pathlib.Path(".").rglob("*.py")) if not {".git", "building", "planning"} & set(path.parts)]
+found = [line for path in paths for line in said(path, path.read_text(encoding="utf-8"))]
+texts = [path.read_text(encoding="utf-8") for path in paths]
+if "twins" in held and len(set(texts)) < len(texts): found.append("DUP001: two files are the same")
+print("\\n".join(found) or "All checks passed!")
+sys.exit(1 if found else 0)
+''', encoding="utf-8", newline="\n")
+LINT = f'"{_LINT}"' if " " in str(_LINT) else str(_LINT)
+PROOF = "kd_limit_"          # how the proof of the stack's limits names the files it writes to break them, and takes away again
+
+
+def by_name(project):
+    """A tool that refuses a file the proof of the limits wrote to break one, by its name alone: for the tests that are about something else."""
+    over = sorted(path.name for path in pathlib.Path(project).rglob(PROOF + "over*") if ".git" not in path.parts)
+    return (1, f"{over[0]}: refused") if over else (0, "All checks passed!")
+
+
+TOOLS = {"uv run ruff check": by_name, "uv run ruff format --check": by_name}      # the playhouse's stack's tools, for the tests that are about something else
 INSPECT = f"""- system: macOS 15.1 on Apple silicon (supported by the VM tool)
 - VM tool (Docker Sandboxes, `sbx`): installed (v0.54.0)
 - signed in to the VM tool: yes
@@ -148,6 +193,8 @@ class Fake(start.Machine):
             return done.returncode, start.quiet((done.stdout + done.stderr).decode("utf-8", "replace"))
         if "--screenshot" in command:
             return 0, "KD-CAPTURED 4312"
+        if command in TOOLS:
+            return TOOLS[command](self.project)
         return 0, ""
 
     def put(self, path, text):
@@ -1355,18 +1402,26 @@ class StepZero(Inside):
         self.assertEqual(code, 0, said)
         head = self.git("rev-parse", "HEAD")
         self.assertEqual(head, self.git("rev-parse", "main"), "nothing is committed: step 0's commit is the gate's")
+        lines = said.splitlines(keepends=True)
+        proof = [line for line in lines if line.startswith(("- yes: complexity", "- yes: depth", "- yes: parameters", "- yes: a ", "- yes: an ", "- not proved: "))]
+        self.assertEqual(len(proof), 9 + 5, "nine limits proved, and the five kinds or parts of kinds the stack picks that are not, each said")
+        said = "".join(line for line in lines if line not in proof)
         self.assertEqual(said, "- yes: the stack's install (`uv sync --frozen`) works, and changes no file the repository holds: it is held to the lockfile\n"
                                "- yes: `sh check.sh` passes\n"
                                "- yes: `sh check.sh` fails when tests/test_trivial.py is broken (FAILED (failures=1)), and the test is put back as it was\n"
                                f"- yes: started by `{START}`, the product answers at {ADDRESS}; it is stopped again\n"
                                "Step 0 is proven, and the register says so. Its commit is the gate's to make, after checking it alone in a new folder and looking through it "
                                "for a secret: builder.py gate SLICE \"what step 0 holds, in a line\".\n")
-        self.assertEqual([each for each in self.machine.asked if not each.startswith("git ")], ["uv sync --frozen", "sh check.sh", "sh check.sh", "uv run python -m unittest", f"begin {START}", "end"])
-        self.assertEqual(["assertEqual(1, 2)" in text for text in self.seen], [False, True, True])
+        asked = [each for each in self.machine.asked if not each.startswith("git ")]
+        self.assertEqual(asked[:4] + asked[-2:], ["uv sync --frozen", "sh check.sh", "sh check.sh", "uv run python -m unittest", f"begin {START}", "end"])
+        self.assertEqual(set(asked[4:-2]), {"uv run ruff check", "sh check.sh", "uv run ruff format --check"}, "between them, the rows' commands on the limits' files")
+        self.assertEqual(["assertEqual(1, 2)" in text for text in self.seen][:3], [False, True, True])
+        self.assertNotIn(True, ["assertEqual(1, 2)" in text for text in self.seen][3:])
         self.assertEqual(self.test.read_text(encoding="utf-8"), TRIVIAL)
         self.assertFalse((self.project / "building" / "slice-001" / "test-as-it-was").exists())
         kept = self.register()
         self.assertEqual(kept["step 0"], {"at": AT, "how": f"`uv sync --frozen` is held to the lockfile; `sh check.sh` passes, and fails when `tests/test_trivial.py` is broken; "
+                                                           "9 of the stack's limits each refused a file written to break it, and passed one within it (5 not proved, each said); "
                                                            f"the product starts by `{START}` and answers at {ADDRESS}.",
                                           "check": "sh check.sh", "test": "tests/test_trivial.py", "head": head, "base": "", "commit": ""})
         self.assertEqual(kept["entries"]["start"]["proven"], {"at": AT, "how": f"started by it, the product answered at {ADDRESS}"})
@@ -1651,7 +1706,8 @@ class RunForReal(Project):
         self.assertEqual(code, 0, said)
         self.assertIn("- yes: `sh check.sh` fails when tests/test_trivial.py is broken (FAILED (failures=1)), and the test is put back as it was", said)
         self.assertIn(f"- yes: started by `{self.serve}`, the product answers at {self.address}; it is stopped again", said)
-        self.assertEqual(self.machine.asked, [INSTALL, CHECK, CHECK, TEST])
+        self.assertEqual(self.machine.asked[:4], [INSTALL, CHECK, CHECK, TEST])
+        self.assertEqual(set(self.machine.asked[4:]), {"uv run ruff check", CHECK, "uv run ruff format --check"}, "then the rows' commands, on the files of the limits' proof")
         self.assertEqual(self.test.read_text(encoding="utf-8"), TRIVIAL)
         self.assertIsNone(self.machine.ask(self.address), "the product is stopped once it has answered")
         self.assertEqual(self.go("state"), (0, "step 0 proven\n"))
@@ -1688,7 +1744,8 @@ class RunForReal(Project):
         code, said = self.step0()
         self.assertEqual(code, 1, said)
         self.assertIn(f"something answers at {self.address} before the product is started", said)
-        self.assertEqual(self.machine.asked, [INSTALL, CHECK, CHECK, TEST], "the product is not started over another, and nothing is committed or checked after")
+        self.assertEqual(self.machine.asked[:4], [INSTALL, CHECK, CHECK, TEST])
+        self.assertFalse([each for each in self.machine.asked if each.startswith("begin")], "the product is not started over another, and nothing is committed or checked after")
 
     @unittest.skipIf(os.name == "nt", "the load's line is written for the VM's shell, which is a Linux one")
     def test_a_real_load_is_proven_by_finding_in_a_real_product_the_value_put_in_the_made_up_file(self):
@@ -1703,6 +1760,120 @@ class RunForReal(Project):
         self.assertRegex(said, r'- yes: a made-up file was loaded with "[A-Z][a-z]{2} [A-Z][a-z]{4}" in place of "Ada Reyes", and the page at /ticket/abcdefgh12345678 showed it')
         self.assertIsNone(self.machine.ask(self.address), "the product is stopped again")
         self.assertIsNotNone(self.register()["entries"]["load"]["proven"])
+
+
+class TheStacksLimits(Project):
+    """Step 0's proof that each limit the stack gives refuses a small file written to break it (`DECISIONS.md`, 110 and 111): the playhouse's stack,
+    its tools a made-up lint that holds what it is given, run for real."""
+    at = "step 0"
+    machine_ = Real
+    HELD = "complexity=10 depth=4 params=4 statements=40 file=300 line=100 unused=1 todo=1"
+
+    def setUp(self):
+        super().setUp()
+        self.machine.stands = {INSTALL: f"{PY} -I -c pass", CHECK: f"{PY} -I -m unittest discover -s tests -q", TEST: f"{PY} -I -m unittest discover -s tests -q",
+                               "uv run ruff check": f"{PY} -I {LINT} {self.HELD}"}
+        self.port = free_port()
+        self.assertEqual(self.go("set", "start", f"{PY} -I {SERVER} {self.port}")[0], 0)
+        self.assertEqual(self.go("set", "address", f"http://127.0.0.1:{self.port}")[0], 0)
+
+    def step0(self):
+        return self.go("step0", "tests/test_trivial.py", "assertEqual(1, 1)", "assertEqual(1, 2)")
+
+    def stack_says(self, old, new):
+        self.changed("012_stack.md", old, new)
+        kept = self.register()
+        kept["plan"] = self.read()["plan mark"]
+        self.keep(kept)
+
+    def left_behind(self):
+        return sorted(path.name for path in self.project.rglob(PROOF + "*") if ".git" not in path.parts)
+
+    def test_each_limit_the_stack_gives_refuses_a_file_written_to_break_it_and_the_files_are_taken_away(self):
+        code, said = self.step0()
+        self.assertEqual(code, 0, said)
+        for each in ("- yes: complexity 10 (size limits): ", "- yes: depth 4 (size limits): ", "- yes: parameters 4 (size limits): ", "- yes: a function 40 statements (size limits): ",
+                     "- yes: a file 300 (size limits): ", "- yes: a line 100 (size limits): ", "- yes: an unused import (unused code): ", "- yes: a to-do (code in comments and to-dos): ",
+                     "- yes: a file the formatter would change (format): ", "refused a file written to break it",
+                     "- not proved: type-aware lint: ", "- not proved: test timeouts and order: ", "- not proved: code left in a comment (code in comments and to-dos): ",
+                     "- not proved: marks that silence a check: ", "- not proved: security reading: "):
+            self.assertIn(each, said)
+        self.assertNotIn("- NO: ", said)
+        limits = self.register()["limits"]
+        self.assertEqual((len(limits["proved"]), limits["gaps"]), (9, []))
+        self.assertIn("9 of the stack's limits each refused a file written to break it", self.register()["step 0"]["how"])
+        self.assertEqual(self.left_behind(), [], "no file written to break a limit is left")
+        self.assertFalse((self.project / "building" / "slice-001" / start.LIMIT_FILES).exists())
+        self.assertEqual(self.git("status", "--porcelain", "--untracked-files=all").count(PROOF), 0)
+
+    def test_cognitive_complexity_and_duplication_are_proved_where_the_stack_picks_a_tool_for_them(self):
+        self.stack_says("| cognitive complexity | not picked: ruff 0.14.1 has no rule for it, and a tool for it alone is a package this slice takes for nothing else; "
+                        "complexity 10 and depth 4 hold the branches | | |", "| cognitive complexity | complexipy | uv run complexipy . | 15 |")
+        self.stack_says("| duplication | not picked: one module a part | | |", "| duplication | jscpd | uv run jscpd | no copy of ten lines |")
+        self.machine.stands.update({"uv run complexipy .": f"{PY} -I {LINT} cognitive=15", "uv run jscpd": f"{PY} -I {LINT} twins=1"})
+        code, said = self.step0()
+        self.assertEqual(code, 0, said)
+        self.assertIn("- yes: cognitive complexity 15 (cognitive complexity): `uv run complexipy .` refused a file written to break it", said)
+        self.assertIn("- yes: duplication (duplication): `uv run jscpd` refused a file written to break it", said)
+        self.machine.stands.update({"uv run complexipy .": f"{PY} -I {LINT} complexity=10", "uv run jscpd": f"{PY} -I {LINT} lines=40"})
+        code, said = self.step0()
+        self.assertEqual(code, 1, said)
+        self.assertIn("- NO: cognitive complexity 15 (cognitive complexity): nothing refused a file written to break it", said)
+        self.assertIn("- NO: duplication (duplication): nothing refused a file written to break it", said)
+
+    def test_a_rule_that_counts_statements_set_down_for_a_functions_lines_refuses_nothing_and_goes_back_to_the_stack_as_a_gap(self):
+        # The paid pass of 2026-12-13: a rule that counts statements was named for "a function 40 lines". The made-up lint counts statements.
+        self.stack_says("a function 40 statements", "a function 40 lines")
+        code, said = self.step0()
+        self.assertEqual(code, 1, said)
+        self.assertIn("- NO: a function 40 lines (size limits): nothing refused a file written to break it", said)
+        self.assertIn("a gap of the stack stage", said)
+        self.assertIn("Step 0 is refused", said)
+        gaps = self.register()["limits"]["gaps"]
+        self.assertEqual([(gap["kind"], gap["limit"], gap["stage"]) for gap in gaps], [("size limits", "a function 40 lines", "stack")])
+        self.assertIsNone(self.register()["step 0"])
+        self.assertFalse([each for each in self.machine.asked if each.startswith("begin")], "the product is not started on a step 0 that is refused")
+        self.assertEqual(self.left_behind(), [])
+        self.assertIn("a function 40 lines", self.go("next")[1])
+
+    def test_a_limit_whose_named_rule_does_not_refuse_the_file_is_a_gap_though_another_rule_did(self):
+        self.stack_says("complexity 10, depth 4", "complexity 10 (C901), depth 4")
+        self.machine.stands["uv run ruff check"] = f"{PY} -I {LINT} statements=20"
+        code, said = self.step0()
+        self.assertEqual(code, 1, said)
+        self.assertIn("- NO: complexity 10 (size limits): ", said)
+        self.assertIn("not by C901", said)
+
+    def test_a_tool_that_refuses_a_file_within_the_limit_too_proves_nothing_and_says_so(self):
+        self.machine.stands["uv run ruff check"] = f"{PY} -I {LINT} complexity=0"
+        code, said = self.step0()
+        self.assertEqual(code, 0, said)
+        self.assertIn("- not proved: complexity 10 (size limits): `uv run ruff check` refused the file within the limit too", said)
+
+    def test_a_language_no_breaking_file_is_known_for_is_said_as_not_proved_and_nothing_is_written(self):
+        self.stack_says("Pick: Python", "Pick: Gleam")
+        code, said = self.step0()
+        self.assertEqual(code, 0, said)
+        self.assertIn("- not proved: no breaking file known for Gleam", said)
+        self.assertNotIn("- yes: complexity", said)
+        self.assertEqual(self.left_behind(), [])
+
+    def test_the_files_are_taken_away_when_the_run_is_broken_off_and_one_a_run_stopped_dead_left_is_taken_away_by_the_next_command(self):
+        def broken_off(_command):
+            if self.left_behind():
+                raise KeyboardInterrupt
+            return 0, ""
+        self.machine.told = [("uv run ruff check", broken_off)]
+        with self.assertRaises(KeyboardInterrupt):
+            self.step0()
+        self.assertEqual(self.left_behind(), [])
+        self.assertFalse((self.project / "building" / "slice-001" / start.LIMIT_FILES).exists())
+        (self.project / f"{PROOF}over.py").write_text("x = 1\n", encoding="utf-8")         # as a run stopped dead leaves it
+        start.write(self.project / "building" / "slice-001" / start.LIMIT_FILES, f"{PROOF}over.py\n")
+        code, said = self.go("set", "log", "data/playhouse.log")
+        self.assertEqual(code, 0, said)
+        self.assertIn(f"- {PROOF}over.py had been left by a proof of the stack's limits that was stopped: it is taken away", said)
+        self.assertEqual(self.left_behind(), [])
 
 
 class AFileChangedAndPutBack(unittest.TestCase):

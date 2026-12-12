@@ -2174,6 +2174,7 @@ def main(arguments, out=sys.stdout, machine=None):
         back = start.put_back(read)
         if back:
             print(f"- {back} had been left changed or taken away by a run that was stopped: it is put back as it was", file=out)
+        start.say_taken_away(read, out)
         try:
             kept = register.load(read["register"])
         except register.Unreadable as error:

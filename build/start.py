@@ -27,7 +27,8 @@ Where each command is run:
     python3 -I start.py step0 SLICE TEST OLD NEW       the proofs of step 0. TEST is the trivial test's file, OLD the words
                                                        in it to change and NEW what they become, so that it fails. It commits
                                                        nothing: step 0's commit is the builder's script's to make, at its gate
-                                                       (`builder.py gate SLICE MESSAGE`, before any step is opened)
+                                                       (`builder.py gate SLICE MESSAGE`, before any step is opened). Among its
+                                                       proofs, each limit the stack gives (below)
     python3 -I start.py load SLICE FIND AT NAME=FILE   the proof of the load command: a FILE that is made up, for each `{NAME}`
                                                        of the command, FIND a value written in one (free words, a number, an
                                                        amount or a code: a made-up value of the same form is put in its place),
@@ -56,11 +57,25 @@ copy and in the project's own workflow, where there is no register. It is never 
 Not settled here: how this plugin's `build` folder comes to be inside the VM, for the commands that run there. That
 belongs with how a builder is launched, and is decided with it. The start does not need it.
 
+Each limit the stack gives is proven at step 0 as the check is, by running it (`DECISIONS.md`, 110 and 111): no script can tell from a row's words
+that its rule counts what the row says. For each limit of a picked row that a file can be written to break (`PROVABLE`: the six size limits, a
+function's counted in lines unless the row says statements; cognitive complexity; duplication; an unused import; a to-do; a file the formatter would
+change), a small file in the stack's language is written within the limit and the row's own command must pass it, then one past it by a clear margin
+(`over`) and the command must refuse it, naming the rule the row's brackets give it where they give one. Both go where the project's code of that
+language most is, are named `kd_limit_...`, are in no commit, and are taken away however the run ends (a run stopped dead leaves their list in
+the build's folder, and the next command of this script or the builder's takes them away). A limit nothing refused is a gap of the stack stage,
+kept in the register (`limits`), and step 0 is refused: either step 0's settings of the tool are put right and step 0 proven again, or the stack
+is drawn again. A command that refuses the file within the limit too proves nothing, and is said as not proved. A language is one more entry of
+`BREAKING`; for one it has none, and for each kind no file can be written to break (`NOT_PROVED`), it says so, a line each. Not held: that a
+tool's number is no looser than the row's (the files are written well within and well past it); that a stack drawn again after step 0 was proven
+is proven again before a step is built.
+
 What it asks of the machine goes through one class, `Machine`, which the unit tests stand in for.
 
 No model, no cost.
 """
 import base64
+import contextlib
 import datetime
 import fnmatch
 import html
@@ -1074,6 +1089,8 @@ def left(read, kept, out):
             print(f"- {name}: written (`{entry['value']}`), held as written: no script proves it", file=out)
     print("- step 0: " + (kept["step 0"]["how"] if kept.get("step 0") else "not proven yet: a builder makes it inside the VM, writes `start` and `address` with the `set` command, "
                                                                       "and the `step0` command proves it there"), file=out)
+    for gap in (kept.get("limits") or {}).get("gaps", []) if (kept.get("limits") or {}).get("plan") == kept.get("plan") else []:
+        print(f"- a gap of the stack stage, found by step 0's proof of the limits: {gap['limit']} ({gap['kind']}) refused nothing written to break it", file=out)
     if kept.get("step 0") and not kept["step 0"].get("commit"):
         print("- step 0's commit: not made yet: the builder's `gate` command makes it, after checking it alone in a new folder and looking through it for a secret: "
               "builder.py gate SLICE \"what step 0 holds, in a line\"", file=out)
@@ -1248,31 +1265,270 @@ def not_there(read, kept, test, old, new):
     return lacking
 
 
-def step0(read, machine, kept, test, old, new, out):
-    """The proofs of step 0, each said as it is made. The first that fails refuses step 0. Nothing is committed here: step 0's commit is the gate's
-    (`builder.py gate`), which checks it as it checks a step. Proven again, step 0 keeps the commit it has."""
-    refuse = lambda text: (print(f"- NO: {text}\nStep 0 is refused: no step is built on it until every proof holds.", file=out), 1)[1]   # noqa: E731
-    lacking = not_there(read, kept, test, old, new)
-    if lacking:
-        print("\n".join(f"- NO: {each}" for each in lacking) + "\nStep 0 is refused: no step is built on it until every proof holds. Nothing was run.", file=out)
-        return 1
-    path = (read["project"].resolve() / test).resolve()
-    whole = path.read_bytes()
-    install, check, tests = command_of(read, "install"), command_of(read, "check"), command_of(read, "test")
+# --- each limit the stack gives, shown to refuse a small file written to break it (`DECISIONS.md`, 110 and 111) ------------------------
+
+LIMIT_FILES = "limit-files"     # in the build's folder, while the proof's files are in the project: their paths, a line each, for the next command to take away
+PROOF = "kd_limit_"             # how the proof names the files it writes: within, over, and the over file's twin
+HEAD = '"""Made to prove a limit."""\n'
+# The limits a file can be written to break, by kind of check and as the stack's script names each number; the others are said, with why.
+PROVABLE = {"size limits": ("complexity", "depth", "parameters", "a function", "a file", "a line"), "cognitive complexity": ("cognitive complexity",),
+            "duplication": ("duplication",), "unused code": ("an unused import",), "code in comments and to-dos": ("a to-do",),
+            "format": ("a file the formatter would change",)}
+NOT_PROVED = {"type-aware lint": "its rules are many and the tool's own; those of the size limits, unused code and to-dos are proved under their own rows",
+              "strict types": "what a checker refuses depends on its own settings, and a file one refuses another passes",
+              "coverage of changed lines": "it is a share of a step's own changed lines, measured with the step's tests: met at the gate, on the step's code",
+              "test timeouts and order": "breaking it is a test that waits past its limit, written in the runner's own form among the tests",
+              "secrets and workflows": "a secret's shape is each scanner's own, and one written to break it would be refused by the gate as real",
+              "imports and cycles": "who may import whom is the design's: the build's import rule holds it at every step, with tests of its own",
+              "unused and undeclared packages": "a package used and not declared needs a package installed that the project does not hold",
+              "tests that cannot fail": "a test with no assertion is written in the runner's own form among the tests, and only that runner's tool finds it",
+              "marks that silence a check": "which mark a tool takes for unused is the tool's own word; a new mark is refused by the gate",
+              "code left in a comment": "what looks like code in a comment is each tool's own call, and the row says in words whether one holds it"}
+RULE = re.compile(r"\b[A-Z]{1,4}\d{3,4}\b")
+
+
+def over(number):
+    """The number a file is written to, to break a limit by a clear margin."""
+    return number + max(2, number // 2)
+
+
+def within(number):
+    return max(1, number // 2)
+
+
+def python_function(signature, body, returns="int"):
+    """A Python function as a formatter writes it, after the file's head: `body` its lines, each indented by four."""
+    return f"{HEAD}\n\ndef kd_proof({signature}) -> {returns}:\n    \"\"\"Work it out.\"\"\"\n" + "".join(f"    {line}\n" for line in body)
+
+
+def python_complexity(count, _unit, _breaking):
+    body = ["total = 0", *[line for at in range(1, count) for line in (f"if value > {at}:", f"    total += {at}")], "return total"]
+    return {"": python_function("value: int", body)}, f"a function of {count - 1} branches"
+
+
+def python_depth(count, _unit, _breaking):
+    loops = [" " * 4 * at + f"for _level_{at + 1} in items:" for at in range(count)]
+    return {"": python_function("items: list[int]", ["total = 0", *loops, " " * 4 * count + "total += 2", "return total"])}, f"loops {count} deep"
+
+
+def python_parameters(count, _unit, _breaking):
+    names = [f"value_{at}" for at in range(1, count + 1)]
+    text = python_function("", ["total = 0", *[f"total += {name}" for name in names], "return total"])
+    return {"": text.replace("kd_proof()", "kd_proof(\n" + "".join(f"    {name}: int,\n" for name in names) + ")")}, f"a function of {count} parameters"
+
+
+def python_function_size(count, unit, _breaking):
+    if unit == "statements":
+        return {"": python_function("", ["total = 0", *["total += 2"] * max(1, count - 3), "return total"])}, f"a function of {count} statements"
+    items = [f"    {at}," for at in range(max(1, count - 4))]
+    return {"": python_function("", ["return [", *items, "]"], "list[int]")}, f"a function of {count} lines and two statements"
+
+
+def python_file(count, _unit, _breaking):
+    return {"": HEAD + "\n" + "".join(f"VALUE_{at} = {at}\n" for at in range(1, max(2, count - 1)))}, f"a file of {count} lines"
+
+
+def python_line(count, _unit, _breaking):
+    words = ("word " * (count // 5 + 2))[: max(1, count - 10)].rstrip() or "word"
+    return {"": f'{HEAD}\nWORDS = "{words.ljust(max(1, count - 10), "s")}"\n'}, f"a line of {count} columns"
+
+
+def python_cognitive(count, _unit, _breaking):
+    branches = [line for at in range(1, max(1, -(-(count - 3) // 4)) + 1) for line in (f"        if first > {at} and second > {at}:", "            total += 2")]
+    body = ["total = 0", "for first in items:", "    for second in items:", *branches, "return total"]
+    return {"": python_function("items: list[int]", body)}, f"a function of cognitive complexity {count} or more"
+
+
+def python_duplication(_count, _unit, breaking):
+    steps = [f"total {('+=', '*=', '-=', '//=', '%=')[at % 5]} {at + 2}" for at in range(20)]
+    text = python_function("value: int", ["total = value", *steps, "return total"])
+    return ({"": text, "_twin": text} if breaking else {"": text}), f"two files the same, a function of {len(steps) + 4} lines in each"
+
+
+def python_unused(_count, _unit, breaking):
+    body = ["return 2"] if breaking else ["return len(json.dumps(2))"]
+    return {"": python_function("", body).replace(HEAD + "\n", HEAD + "\nimport json\n\n", 1)}, "a module imported and not used"
+
+
+def python_to_do(_count, _unit, breaking):
+    return {"": python_function("", ["# TODO: take this away.", "return 2"] if breaking else ["return 2"])}, "a to-do in a comment"
+
+
+def python_format(_count, _unit, breaking):
+    return {"": f"{HEAD}\nVALUE{'=' if breaking else ' = '}1\n"}, "an assignment written without its spaces"
+
+
+# A language is one more entry: the ending of its files, and a maker for each limit of PROVABLE, given the number to write to (None for a limit
+# with no number), the unit a function's size is counted in, and whether the file breaks the limit; it gives {a name's ending: the text}, and what it is.
+BREAKING = {"python": (".py", {"complexity": python_complexity, "depth": python_depth, "parameters": python_parameters, "a function": python_function_size,
+                               "a file": python_file, "a line": python_line, "cognitive complexity": python_cognitive, "duplication": python_duplication,
+                               "an unused import": python_unused, "a to-do": python_to_do, "a file the formatter would change": python_format})}
+
+
+def language_of(read):
+    """The language the stack picks, as its pick names it, or ''."""
+    for block in read["stacked_"]["blocks"]:
+        if block["letter"] == "P" and "language" in stack.FORCES.findall(one(block, "For")):
+            return one(block, "Pick")
+    return ""
+
+
+def limits_of(read):
+    """([(the kind, the limit's name, its number or None, the unit a function is counted in, the row's command, the rule its brackets name)] for each limit a
+    file can be written to break; [what is not proved and why, a line each]), from the stack's table as its own script reads it. A row not picked says so itself."""
+    rows = stack.checks(read["stacked_"]) if read["stacked_"]["document"] else {}
+    found, not_proved = [], []
+    for kind, (with_, command, limit) in rows.items():
+        if re.match(r"not picked\b", with_, re.I):
+            continue
+        if kind == "code in comments and to-dos":
+            not_proved.append(f"code left in a comment ({kind}): {NOT_PROVED['code left in a comment']}")
+        if kind in stack.ONCE_A_SLICE or kind not in PROVABLE:
+            not_proved.append(f"{kind}: " + ("it runs once a slice, at its end, and not at step 0" if kind in stack.ONCE_A_SLICE else NOT_PROVED.get(kind, "no file is written to break it")))
+            continue
+        numbers, holders = stack.numbers(kind, limit), stack.holders(kind, limit)
+        unit = "statements" if re.search(r"\bfunction\b[^,;|]*?\d+\s*statements?\b", stack.masked(limit), re.I) else "lines"
+        for name in PROVABLE[kind]:
+            number = numbers.get(name)
+            said = f"{name} {number}" + (f" {unit}" if name == "a function" else "") if number is not None else name
+            if name in numbers and number is None:
+                not_proved.append(f"{name} ({kind}): the row gives it no number")
+            elif stack.NOT_HELD.match(holders.get(name, "")):
+                not_proved.append(f"{said} ({kind}): the stack says no rule holds it")
+            else:
+                found.append((kind, name, number, unit, command, said, holders.get(name, "")))
+    return found, not_proved
+
+
+def proof_place(read, machine, ending):
+    """The folder the project's code of this kind is most in (not among the tests, the plan's or the build's), as a path from the project's folder; '' for its own."""
+    counted, apart = {}, (relative(read, read["planning"]) + "/", BUILDING + "/")
+    for name in filter(None, machine.git("ls-files", "-z", "--cached", "--others", "--exclude-standard")[1].split("\0")):
+        if name.endswith(ending) and not name.startswith(apart) and not TESTS.search(name):
+            counted[name.rpartition("/")[0]] = counted.get(name.rpartition("/")[0], 0) + 1
+    return max(sorted(counted), key=counted.get) if counted else ""
+
+
+def take_away(read):
+    """The files a proof of the limits wrote, taken away, and its record of them: the paths that were still there."""
+    record = read["made"] / LIMIT_FILES
+    if not record.is_file():
+        return []
+    there = [name for name in record.read_text(encoding="utf-8").splitlines() if name and (read["project"] / name).is_file()]
+    for name in there:
+        (read["project"] / name).unlink()
+    record.unlink()
+    return there
+
+
+def say_taken_away(read, out):
+    for path in take_away(read):
+        print(f"- {path} had been left by a proof of the stack's limits that was stopped: it is taken away", file=out)
+
+
+@contextlib.contextmanager
+def thrown_away(read, place, ending, files, breaking):
+    """The proof's files written into the project for as long as a command runs on them, and taken away however that ends."""
+    paths = {f"{place}/" * bool(place) + f"{PROOF}{'over' if breaking else 'within'}{name}{ending}": text for name, text in files.items()}
+    write(read["made"] / LIMIT_FILES, "".join(f"{path}\n" for path in paths))
+    try:
+        for path, text in paths.items():
+            write(read["project"] / path, text)
+            moved_on(read["project"] / path)
+        yield
+    finally:
+        take_away(read)
+
+
+def run_row(machine, command):
+    """A row's command, each of its parts in turn: (the part that refused, what it said), or (None, what the last said) where none did."""
+    said = ""
+    for part in (each.strip() for each in re.split(r";|&&", command) if each.strip()):
+        code, said = machine.vm(part)
+        if code != 0:
+            return part, said
+    return None, said
+
+
+def prove_limit(read, machine, make, place, ending, limit):
+    """One limit shown to refuse a file written to break it: (yes | NO | not proved, what was seen and what to do)."""
+    _kind, _name, number, unit, command, _said, holder = limit
+    files, _what = make(within(number) if number is not None else None, unit, False)
+    with thrown_away(read, place, ending, files, False):
+        refused, said = run_row(machine, command)
+    if refused:
+        return "not proved", (f"`{refused}` refused the file within the limit too ({last(said)}): it breaks another rule of the stack there, so whether this one "
+                              "holds cannot be told by this file")
+    files, what = make(over(number) if number is not None else None, unit, True)
+    with thrown_away(read, place, ending, files, True):
+        refused, said = run_row(machine, command)
+    rules = RULE.findall(holder)
+    if refused and (not rules or any(rule in said for rule in rules)):
+        return "yes", f"`{refused}` refused a file written to break it ({what}), and passed one within it"
+    seen = (f"`{refused}` refused a file written to break it ({what}), but not by {', '.join(rules)}, the rule the row names for it ({last(said)})" if refused
+            else f"nothing refused a file written to break it ({what}): `{command}` passed")
+    return "NO", (f"{seen}. Where step 0's settings of the tool do not turn on the rule that holds it at that number, they are put right and step 0 proven "
+                  "again; where they do, the rule counts another thing than the row says: a gap of the stack stage, recorded in the register")
+
+
+def prove_limits(read, machine, kept, out):
+    """Each limit the stack gives, shown to refuse a small file written to break it in the stack's language, and to pass one within it, by the row's own
+    command. Said a line each and kept in the register (`limits`); the gaps, for the stack stage, returned."""
+    limits, not_proved = limits_of(read)
+    language = language_of(read)
+    ending, makers = BREAKING.get((language.lower().split() or [""])[0], (None, None))
+    if limits and makers is None:
+        not_proved.insert(0, f"no breaking file known for {language or 'the language, which the stack does not name'}: {len(limits)} limits "
+                             f"({', '.join(each[5] for each in limits)}) are not proved, and are held by their tools unproven")
+        limits = []
+    place = proof_place(read, machine, ending) if limits else ""
+    record = {"at": now(), "plan": kept.get("plan", ""), "proved": [], "gaps": [], "not proved": not_proved}
+    for limit in limits:
+        how, words = prove_limit(read, machine, makers[limit[1]], place, ending, limit)
+        print(f"- {how}: {limit[5]} ({limit[0]}): {words}", file=out)
+        if how == "yes":
+            record["proved"].append(f"{limit[5]} ({limit[0]})")
+        elif how == "NO":
+            record["gaps"].append({"what": "gap", "stage": "stack", "kind": limit[0], "limit": limit[5], "missing": words, "plan": kept.get("plan", "")})
+        else:
+            record["not proved"].append(f"{limit[5]} ({limit[0]}): {words}")
+    for line in not_proved:
+        print(f"- not proved: {line}", file=out)
+    kept["limits"] = record
+    return record["gaps"]
+
+
+def limits_said(kept):
+    record = kept.get("limits") or {}
+    return (f"{len(record.get('proved', []))} of the stack's limits each refused a file written to break it, and passed one within it"
+            + (f" ({len(record['not proved'])} not proved, each said)" if record.get("not proved") else ""))
+
+
+def install_held(read, machine, out):
+    """Step 0's install run and held to the lockfile, and its check passing with nothing broken: None, each said, or why not."""
+    install, check = command_of(read, "install"), command_of(read, "check")
     before = held_files(read, machine)
     code, said = machine.vm(install)
     if code != 0:
-        return refuse(f"the stack's install (`{install}`) fails: {last(said)}. A host that was refused is allowed by the owner: no way round it is found here")
+        return f"the stack's install (`{install}`) fails: {last(said)}. A host that was refused is allowed by the owner: no way round it is found here"
     after = held_files(read, machine)
     moved = sorted(name for name in {*before, *after} if before.get(name, "gone") != after.get(name, "gone"))
     if moved:
-        return refuse(f"the stack's install (`{install}`) changed {len(moved)} files the repository holds ({moved[0]}): an install held to the lockfile changes none. "
-                      "The lockfile is made whole and committed first")
+        return (f"the stack's install (`{install}`) changed {len(moved)} files the repository holds ({moved[0]}): an install held to the lockfile changes none. "
+                "The lockfile is made whole and committed first")
     print(f"- yes: the stack's install (`{install}`) works, and changes no file the repository holds: it is held to the lockfile", file=out)
     code, said = machine.vm(check)
     if code != 0:
-        return refuse(f"`{check}` fails with nothing broken: {last(said)}. It is put right by a builder, and proven again")
+        return f"`{check}` fails with nothing broken: {last(said)}. It is put right by a builder, and proven again"
     print(f"- yes: `{check}` passes", file=out)
+    return None
+
+
+def check_refuses(read, machine, test, old, new, out):
+    """The check shown to fail with the trivial test broken, and the test put back byte for byte: None, said, or why not."""
+    check, tests = command_of(read, "check"), command_of(read, "test")
+    path = (read["project"].resolve() / test).resolve()
+    whole = path.read_bytes()
     # The test as it was is kept in the build's folder while it is broken: a run stopped here leaves it for the next command to put back.
     write(kept_test(read), relative(read, path) + "\n" + base64.b64encode(whole).decode("ascii"))
     try:
@@ -1283,14 +1539,33 @@ def step0(read, machine, kept, test, old, new, out):
     finally:
         put_back(read)
     if path.read_bytes() != whole:
-        return refuse(f"{test} could not be put back as it was: put it back from the repository before anything else")
+        return f"{test} could not be put back as it was: put it back from the repository before anything else"
     if broken == 0:
-        return refuse(f"`{check}` still passes with {test} broken: it does not run the tests, or not that one. The gate cannot refuse yet. The test is put back; "
-                      "the check command is made to run the tests, and proven again")
+        return (f"`{check}` still passes with {test} broken: it does not run the tests, or not that one. The gate cannot refuse yet. The test is put back; "
+                "the check command is made to run the tests, and proven again")
     if alone == 0:
-        return refuse(f"with {test} changed, `{check}` fails and the stack's own test command (`{tests}`) still passes: the change broke something else than what the test asserts. "
-                      "The test is put back; words are given that turn round what it asserts")
+        return (f"with {test} changed, `{check}` fails and the stack's own test command (`{tests}`) still passes: the change broke something else than what the test "
+                "asserts. The test is put back; words are given that turn round what it asserts")
     print(f"- yes: `{check}` fails when {test} is broken ({last(said, 120)}), and the test is put back as it was", file=out)
+    return None
+
+
+def step0(read, machine, kept, test, old, new, out):
+    """The proofs of step 0, each said as it is made. The first that fails refuses step 0. Nothing is committed here: step 0's commit is the gate's
+    (`builder.py gate`), which checks it as it checks a step. Proven again, step 0 keeps the commit it has."""
+    refuse = lambda text: (print(f"- NO: {text}\nStep 0 is refused: no step is built on it until every proof holds.", file=out), 1)[1]   # noqa: E731
+    lacking = not_there(read, kept, test, old, new)
+    if lacking:
+        print("\n".join(f"- NO: {each}" for each in lacking) + "\nStep 0 is refused: no step is built on it until every proof holds. Nothing was run.", file=out)
+        return 1
+    wrong = install_held(read, machine, out) or check_refuses(read, machine, test, old, new, out)
+    if wrong:
+        return refuse(wrong)
+    gaps = prove_limits(read, machine, kept, out)
+    if gaps:
+        register.save(read["register"], kept)
+        return refuse(f"{len(gaps)} of the stack's limits refused nothing written to break them, and are recorded in the register as gaps of the stack stage: "
+                      "where step 0's settings of a tool are wrong, they are put right and step 0 proven again; else no step is built until the stack is drawn again")
     process, wrong = started(read, machine, kept)
     if process is None:
         return refuse(wrong)
@@ -1301,8 +1576,9 @@ def step0(read, machine, kept, test, old, new, out):
     made = kept.pop(ZERO_COMMIT, None) or {name: (kept.get("step 0") or {}).get(name, "") for name in ("base", "commit")}
     register.proved(kept, "start", at, f"started by it, the product answered at {address}")
     register.proved(kept, "address", at, "the product answered there once started by `start`")
-    kept["step 0"] = {"at": at, "how": f"`{install}` is held to the lockfile; `{check}` passes, and fails when `{test}` is broken; the product starts by `{command}` and answers at {address}.",
-                      "check": check, "test": relative(read, path), "head": head[1] if head[0] == 0 else "", **made}
+    install, check, test = command_of(read, "install"), command_of(read, "check"), relative(read, read["project"].resolve() / test)
+    kept["step 0"] = {"at": at, "how": f"`{install}` is held to the lockfile; `{check}` passes, and fails when `{test}` is broken; {limits_said(kept)}; "
+                      f"the product starts by `{command}` and answers at {address}.", "check": check, "test": test, "head": head[1] if head[0] == 0 else "", **made}
     register.save(read["register"], kept)
     keep_entries(read, kept)
     print("Step 0 is proven, and the register says so." + ("" if made["commit"] else " Its commit is the gate's to make, after checking it alone in a new folder and looking "
@@ -1438,6 +1714,7 @@ def main(arguments, out=sys.stdout, machine=None):
         back = put_back(read)
         if back:
             print(f"- {back} had been left broken by a proof that was stopped: it is put back as it was", file=out)
+        say_taken_away(read, out)
     kept, unreadable, unasked = None, None, None
     try:
         kept = kept_register(read, machine)
