@@ -25,11 +25,13 @@ Nobody writes either file by hand. Its form:
                "shown": [{"state": "S2", "title": "..."}], "not shown": "" | "<the plan's why>",
                "harm": "" | "high" | "medium" | "low",
                "mark": "<of everything above>", "stamps": [{"what": "red", "at": "...", ...}]}],
-     "entries": {"start": {"holds": "...", "by": "step 0", "value": "", "proven": null | {"at": "...", "how": "..."}}},
-     "step 0": null | {"at": "...", ...},
-     "steps": {"1": {"rows": ["renew-and-pay / 1"], "base": "<the commit it started from>", "commit": "" | "<its own>", ...}}, "stamped": 12}
+     "entries": {"start": {"holds": "...", "by": "step 0", "value": "", "proven": null | {"at": "...", "how": "..."}, "step": "<the step it was written in>"}},
+     "step 0": null | {"at": "...", "base": "<the plan's commit>", "commit": "<its own, made by the script>", ...},
+     "from": "<the commit the build's branch was made from>", "kept by the owner": ["<a file of their folder they said stays>"],
+     "steps": {"1": {"rows": ["renew-and-pay / 1"], "way": "one" | "batch", "base": "<the commit it started from>", "commit": "" | "<its own>", ...}}, "stamped": 12}
 
-`steps` and `stamped` are the builder's script's (`builder.py`): there once a step is opened, and kept when the register is made again.
+`steps` and `stamped` are the builder's script's (`builder.py`): there once a step is opened, and kept when the register is made again, as are
+`from` and `kept by the owner`, which the start alone writes.
 
 No model, no cost.
 """
@@ -87,7 +89,7 @@ def new(slice_, title, plan, rows, old=None, parts=None):
     entries = {name: {"holds": holds, "by": by, "value": "", "proven": None} for name, holds, by in OWN}
     for name, entry in (old or {}).get("entries", {}).items():
         entries[name] = {**entries.get(name, {}), **entry}
-    steps = {name: (old or {})[name] for name in ("steps", "stamped") if name in (old or {})}     # the builder's script's: each step, and how many stamps were given
+    steps = {name: (old or {})[name] for name in ("from", "kept by the owner", "steps", "stamped") if name in (old or {})}     # the start's own, and the builder's script's: each step, and how many stamps were given
     return {"register": FORM, "slice": slice_, "title": title, "plan": plan, "parts": dict(parts or {}), "rows": drawn, "entries": entries,
             "step 0": (old or {}).get("step 0"), **steps}, said
 
@@ -163,9 +165,11 @@ def stamps(held, what):
     return [each for each in held["stamps"] if each.get("what") == what]
 
 
-def fill(data, name, value):
-    """A builder's word for an entry. What was proven of the older word is proven no longer. Returns what to say of that, or ''."""
+def fill(data, name, value, step=None):
+    """A builder's word for an entry, and the step it was written in. What was proven of the older word is proven no longer. Returns what to say of that, or ''."""
     entry = data["entries"].setdefault(name, {"holds": "said by the builder; this script proves nothing of it", "by": "the builder", "value": "", "proven": None})
+    if step is not None and entry["value"] != value:
+        entry["step"] = step
     said = ""
     if entry.get("proven") and entry["value"] != value:
         said = f"`{name}` was proven as it stood, and is not as it stands now: it is proven again"
@@ -176,6 +180,16 @@ def fill(data, name, value):
         if name in ("start", "address"):
             data["step 0"] = None        # step 0 was proven of another command or address
     entry["value"] = value
+    return said
+
+
+def drop(data, name):
+    """An entry taken out: one every build has is emptied, any other is gone. Returns what to say of what was proven of it, or ''."""
+    said = fill(data, name, "")
+    if name in [each[0] for each in OWN]:
+        data["entries"][name].pop("step", None)
+    else:
+        del data["entries"][name]
     return said
 
 
@@ -199,14 +213,17 @@ def drawing(data):
         shown = ", ".join(f"{state['state']} ({state['title']})" for state in each["shown"]) or "not shown: " + each["not shown"]
         seen = ", ".join(f"{one['what']} {one['at']}" for one in each["stamps"]) or "none yet"
         lines.append(f"| {cell(each['name'])} | {cell(each['criterion'])} | {cell(each['from'])} | {cell(home)} | {cell(shown)} | {cell(each['harm'])} | {cell(seen)} |")
-    lines += ["", "## What the build says of itself", "", "| Entry | Holds | Filled by | As it stands | Proven |", "|---|---|---|---|---|"]
+    lines += ["", "## What the build says of itself", "", "| Entry | Holds | Filled by | Written in | As it stands | Proven |", "|---|---|---|---|---|---|"]
     for name, entry in data["entries"].items():
         proven = f"{entry['proven']['at']}: {entry['proven']['how']}" if entry.get("proven") else "no"
-        lines.append(f"| `{name}` | {cell(entry.get('holds', ''))} | {cell(entry.get('by', ''))} | {'`' + cell(entry['value']) + '`' if entry['value'] else 'empty'} | {cell(proven)} |")
+        lines.append(f"| `{name}` | {cell(entry.get('holds', ''))} | {cell(entry.get('by', ''))} | {'step ' + entry['step'] if entry.get('step') else '-'} | "
+                     f"{'`' + entry['value'].replace('|', '/') + '`' if entry['value'] else 'empty'} | {cell(proven)} |")
     done = data.get("step 0")
-    lines += ["", "## Step 0", "", f"Proven {done['at']}: {done['how']}" if done else "Not proven yet."]
+    lines += ["", "## Step 0", "", (f"Proven {done['at']}: {done['how']}" + (f" Committed by the script: {done['commit']}." if done.get("commit") else "")) if done else "Not proven yet."]
+    if data.get("kept by the owner"):
+        lines += ["", f"Kept in the owner's own folder at their word, asked before the start, and never opened: {', '.join(data['kept by the owner'])}."]
     for number, step in data.get("steps", {}).items():
-        lines += ["", f"## Step {number}", "", f"Holds: {', '.join(step['rows'])}.", ""]
+        lines += ["", f"## Step {number}", "", f"Holds: {', '.join(step['rows'])}." + (" Built the batch way: every test red first, then the code in one pass." if step.get("way") == "batch" else ""), ""]
         lines += ([f"Committed {step.get('at', '')}: {step['commit']}.", *([f"Waiting on a gap: {', '.join(step['waits'])}."] if step.get("waits") else []), step.get("said", "")]
                   if step.get("commit") else [f"Open since {step.get('opened', '')}, from {step.get('base', '')}: not committed yet."])
     return "\n".join(lines) + "\n"

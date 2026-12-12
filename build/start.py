@@ -12,18 +12,29 @@ Where each command is run:
 
     on the user's own machine, in the project's folder, and nowhere else (the code host is signed in to there, and
     the VM's locks and the hosts it may reach are set and read there):
-    python3 -I start.py next SLICE      each check before the start: yes, no or later; once started, what step 0 still lacks
+    python3 -I start.py next SLICE      each check before the start: yes, no or later
     python3 -I start.py start SLICE     refuse on any no; else the branch, the register, what exists and the hand-over,
-                                        made in the VM's copy of the project and committed nowhere
+                                        made in the VM's copy of the project and committed nowhere; and the name and address
+                                        this folder's git commits as, set in the VM's copy
+    python3 -I start.py start SLICE --kept NAME...     the same, where the owner was asked of each file this folder holds that
+                                        the repository does not, and said to keep it there: each is named as the check named it
 
     inside the project's VM, in its copy of the project, and nowhere else (what a builder wrote is run nowhere else):
     python3 -I start.py set SLICE ENTRY VALUE          the builder writes an entry of the register: start, address, load,
-                                                       or another the project's tests from outside need
-    python3 -I start.py step0 SLICE TEST OLD NEW       the proofs of step 0. TEST is the trivial test's file, OLD the
-                                                       words in it to change and NEW what they become, so that it fails
+                                                       or another the project's tests from outside need. The value is kept
+                                                       as written, its ends too
+    python3 -I start.py unset SLICE ENTRY              the builder takes an entry out again
+    python3 -I start.py step0 SLICE TEST OLD NEW [MESSAGE]   the proofs of step 0, then its commit, made by this script: what
+                                                       is in no commit yet is committed, the commit is checked alone in a new
+                                                       folder and looked through for a secret, and the branch moved to it.
+                                                       TEST is the trivial test's file, OLD the words in it to change and NEW
+                                                       what they become, so that it fails
     python3 -I start.py load SLICE FIND AT NAME=FILE   the proof of the load command: a FILE that is made up, for each `{NAME}`
-                                                       of the command, FIND a value written in one, AT the path of the
-                                                       page that shows it
+                                                       of the command, FIND a value written in one (free words, a number, an
+                                                       amount or a code: a made-up value of the same form is put in its place),
+                                                       AT the path of the page that shows it (where FIND is in the path, the
+                                                       made-up value is put there too)
+    python3 -I start.py next SLICE      once started: what step 0 still lacks, and which entries are written and not proven
     python3 -I start.py register SLICE  the register, what exists and the hand-over made again from the plan as it stands
                                         (after a gap went back to planning), keeping what the build wrote
 
@@ -39,6 +50,11 @@ line of that copy's own `.git/info/exclude` (never the project's `.gitignore`): 
 only by this script; see `register.py`), register.md (drawn from it, for reading), exists.md and handover.md. Nothing
 is written, switched or committed in the user's own folder.
 
+One file of the build's is in the commits: `.kd/entries.json`, the register's entries as they stand (each entry's value,
+and nothing else of the register), drawn by this script at every `set` and before every commit it or the builder's script
+makes. A test that reaches the product from outside reads `start` and `address` there, so that it finds them in a clean
+copy and in the project's own workflow, where there is no register. It is never written by hand: it is drawn over.
+
 Not settled here: how this plugin's `build` folder comes to be inside the VM, for the commands that run there. That
 belongs with how a builder is launched, and is decided with it. The start does not need it.
 
@@ -48,6 +64,7 @@ No model, no cost.
 """
 import base64
 import datetime
+import fnmatch
 import html
 import importlib.util
 import json
@@ -107,7 +124,28 @@ OUTSIDE_ONLY = ("this session is inside a VM, and the VM's locks and the hosts i
                 "the start is run on the user's own machine, in the project's folder")
 INSIDE_ONLY = ("this command reads and writes the build's own records and runs what a builder wrote, and that is done inside the project's VM and nowhere else: "
                "run it inside the VM, in its copy of the project")
-OUTSIDE, INSIDE = ("next", "start"), ("set", "step0", "load", "register")
+OUTSIDE, INSIDE = ("start",), ("set", "unset", "step0", "load", "register")
+ENTRIES = ".kd/entries.json"        # the register's entries as the commits hold them, drawn by this script and never written by hand
+REGISTER_AT = "KD_REGISTER"         # handed to every run this script and the builder's make: where the register is
+MADE_UP = "made-up-settings"        # an entry of the builder's: NAME=VALUE for each setting the product needs to start, every value made up
+ZERO = "Step 0: the manifest and its lockfile, the checks behind one command, the workflow, one trivial test, and a product that starts"
+PROVEN_BY = {"start": "the `step0` command proves it", "address": "the `step0` command proves it", "load": "the `load` command proves it",
+             "test-one": "the builder's `prove` command proves it", "asserted": "the builder's `prove` command proves it",
+             "errored": "the builder's `prove` command proves it"}
+SECRET_NAME = re.compile(r"(SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE_?KEY)", re.I)     # a variable of this machine whose value is never written in a file
+SECRET_FILE = re.compile(r"^\.env(\.(?!example$|sample$|template$)[\w.-]+)?$|\.pem$|\.key$", re.I)
+SECRETS = (("a private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
+           ("a cloud access key", re.compile(r"\b(AKIA|ASIA)[0-9A-Z]{16}\b")),
+           ("a code host's token", re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{40,})")),
+           ("a live payment key", re.compile(r"\b[sr]k_live_[A-Za-z0-9]{16,}")),
+           ("a chat service's token", re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}")),
+           ("a model service's key", re.compile(r"\bsk-(ant-)?[A-Za-z0-9_-]{32,}")),
+           ("a signed token", re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}")),
+           ("a value written beside a secret's name", re.compile(r"(?i)\b\w*(passwd|password|secret|token|api[_-]?key|private[_-]?key)\w*[\"']?\s*[:=]\s*[\"'](?=[^\"'\s]*[0-9])(?=[^\"'\s]*[A-Za-z])[^\"'\s]{12,}[\"']")))
+
+
+class Refused(Exception):
+    """A command refuses: the words say what is wrong and what to do next."""
 
 
 def quiet(said):
@@ -327,6 +365,154 @@ def last(said, most=200):
     return (lines[-1] if lines else "it said nothing")[:most]
 
 
+# --- what the project holds, a commit checked alone, a secret looked for: step 0's commit and every step's -------
+
+def text_of(read, path):
+    """A file's words, or None where it is not there or is no text."""
+    try:
+        held = (read["project"] / path).read_bytes()
+        return None if b"\0" in held else held.decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def lines_in(text):
+    """A file's lines with their ends, cut where git cuts them: at a line feed and nowhere else."""
+    return re.findall(r"[^\n]*\n|[^\n]+", text)
+
+
+def tree(read, machine):
+    """The project as it stands, as a tree of git's: every file that is not ignored, with no index and no commit touched."""
+    index, environ = read["made"] / "index.kept", machine.environ
+    machine.environ = {**environ, "GIT_INDEX_FILE": str(index)}
+    try:
+        index.unlink(missing_ok=True)
+        for arguments in (("read-tree", "HEAD"), ("add", "-A", "--", "."), ("write-tree",)):
+            code, said = machine.git(*arguments)
+            if code != 0:
+                raise Refused(f"git could not say what the project holds (`git {' '.join(arguments)}`: {last(said)}): it is put right in the VM's copy, and the command run again")
+        return said.split()[-1]
+    finally:
+        machine.environ = environ
+        index.unlink(missing_ok=True)
+
+
+def changed(machine, old, new):
+    """{a file: A, M or D} between two trees or commits."""
+    code, said = machine.git("diff", "--name-status", "--no-renames", "-z", old, new)
+    if code != 0:
+        raise Refused(f"git could not say what changed ({last(said)}): it is put right in the VM's copy, and the command run again")
+    parts = said.split("\0")
+    return {parts[at + 1]: parts[at].strip()[:1] for at in range(0, len(parts) - 1, 2)}
+
+
+def added(machine, old, new, path):
+    """The numbers of the lines a file gained between two trees, from 1."""
+    code, said = machine.git("diff", "-U0", "--no-color", "--no-renames", "--no-ext-diff", old, new, "--", path)
+    if code != 0:
+        raise Refused(f"git could not say which lines of {path} were added ({last(said)}): it is put right in the VM's copy, and the command run again")
+    found = []
+    for first, count in re.findall(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", said, re.M):
+        found += range(int(first), int(first) + (1 if count == "" else int(count)))
+    return found
+
+
+def never_committed(path, pattern):
+    """Whether a path is one the stack's `Ignored:` line names: a folder (`.venv/`), a path, or a name with a star, at any depth."""
+    parts = path.split("/")
+    if pattern.endswith("/"):
+        return pattern.strip("/") in parts[:-1]
+    return fnmatch.fnmatch(path, pattern.lstrip("/")) if "/" in pattern else any(fnmatch.fnmatch(part, pattern) for part in parts)
+
+
+def secrets(read, machine, kept, base, now, moved):
+    """(what would be committed that never is, a line each; what was looked at) for the tree `now`, and the lines it gained since `base`."""
+    wrong = []
+    patterns = [each.strip().strip("`") for each in re.split(r"[,;]", repository(read, "Ignored")) if each.strip().strip("`")]
+    code, listed = machine.git("ls-tree", "-r", "--name-only", "-z", now)
+    if code != 0 or not patterns:
+        return [("git could not list what the commit would hold" if code != 0 else "the stack's `Ignored:` line names nothing, so what is never committed cannot be told")
+                + ": cannot be answered, and a gate does not pass on a guess. " + ("It is put right in the VM's copy" if code != 0 else "That goes back to the stack stage")], ""
+    ignored = {line.strip() for line in (text_of(read, ".gitignore") or "").splitlines()}
+    for each in patterns:
+        if not {each, each.rstrip("/"), "/" + each} & ignored:
+            wrong.append(f"`.gitignore` no longer holds `{each}`, which the stack says is never committed: the line is put back as the stack wrote it")
+    data = kept["entries"].get("data", {}).get("value", "").strip().strip("/")
+    for path in filter(None, listed.split("\0")):
+        hit = next((each for each in patterns if never_committed(path, each)), None)
+        if hit:
+            wrong.append(f"{path} would be committed, and the stack says `{hit}` is never committed: it is taken out of the tree, and the line is put back in .gitignore")
+        elif data and (path == data or path.startswith(data + "/")):
+            wrong.append(f"{path} would be committed, and `{data}/` is where the product keeps what it is given (the register's `data`): what a product stored is never committed. "
+                         "It is taken out of the tree; a made-up file for the tests is kept with the tests")
+        elif SECRET_FILE.search(path.rsplit("/", 1)[-1]):
+            wrong.append(f"{path} would be committed, and a file of that name holds settings or a key: it is taken out of the tree; whether its name goes in .gitignore is the stack stage's to say")
+    named = {each.strip(" `") for each in kept["entries"].get("settings", {}).get("value", "").split(",")}
+    values = {name: value for name, value in machine.environ.items() if len(value) >= 8 and (name in named or SECRET_NAME.search(name))}
+    for path, how in moved.items():
+        text = text_of(read, path) if how in ("A", "M") else None
+        lines = lines_in(text or "")
+        for at in (added(machine, base, now, path) if text else []):
+            line = lines[at - 1] if at <= len(lines) else ""
+            kind = next((name for name, shape in SECRETS if shape.search(line)), None)
+            if kind:
+                wrong.append(f"{path}:{at} holds what reads as {kind}: no secret is in the tree. A real one is taken out and made new by its owner; a made-up one is made at run time or read from the environment, "
+                             "since no script can tell it from a real one")
+            for name in (name for name, value in values.items() if value in line):
+                wrong.append(f"{path}:{at} holds the value this machine has for {name}: a secret is read from the settings where it is used and written in no file. It is taken out")
+    return wrong, ("no file the stack says is never committed is in the tree (" + ", ".join(patterns) + "), and each of those lines is still in .gitignore; nothing under the register's `data`, "
+                   "and no file named as settings or a key; no added line reads as a secret or holds the value this machine has for a setting. "
+                   "Not looked at, since no script can: whether a made-up file is made up")
+
+
+def clean_check(read, machine, commit):
+    """The stack's check run on the commit itself, in a new folder that holds what the commit holds and nothing else: (how it ended, what it said)."""
+    install, check = command_of(read, "install"), command_of(read, "check")
+    if not install or not check:
+        return 1, "the stack names no install or no check command under `## Commands`: that goes back to the stack stage"
+    with tempfile.TemporaryDirectory(prefix="kd-clean-") as folder:
+        copy = pathlib.Path(folder).resolve() / "copy"
+        code, said = machine.git("worktree", "add", "--detach", str(copy), commit)
+        if code != 0:
+            return code, f"a clean copy of the commit could not be made ({last(said)})"
+        try:
+            for command in (install, check):
+                code, said = machine.vm(command, at=copy)
+                if code != 0:
+                    return code, f"`{command}` fails there: {last(said)}"
+        finally:
+            machine.git("worktree", "remove", "--force", str(copy))
+            machine.git("worktree", "prune")
+    return 0, f"`{check}` passes on the commit itself, in a new folder that held what the commit holds and nothing else, after `{install}`"
+
+
+def named(machine):
+    """Whether this copy's git is set a name and an address to commit as. One git would guess from the machine is none: a commit is made as the owner said."""
+    return all(machine.git("config", name)[1].strip() for name in ("user.name", "user.email"))
+
+
+NO_NAME = ("the VM's copy has no name and address to commit as: the start sets them from the user's own folder; in a copy started before it did, they are set there with: "
+           "git config user.name \"...\" && git config user.email \"...\", as the stack's `Commits as:` says")
+
+
+def entries_text(kept):
+    """The register's entries as the commits hold them: each one's value, and nothing else of the register."""
+    held = {name: {"value": entry["value"]} for name, entry in kept["entries"].items() if entry.get("value")}
+    return json.dumps({"drawn": "from the build's register, by its script, at every `set` and before every commit: never written by hand",
+                       "entries": held}, indent=2, ensure_ascii=False) + "\n"
+
+
+def keep_entries(read, kept):
+    """`.kd/entries.json` drawn again in the project, where the register has an entry written; whether the file changed."""
+    path, text = read["project"] / ENTRIES, entries_text(kept)
+    if not any(entry.get("value") for entry in kept["entries"].values()) and not path.is_file():
+        return False
+    if path.is_file() and path.read_text(encoding="utf-8") == text:
+        return False
+    write(path, text)
+    return True
+
+
 # --- the checks before a start: each (yes | no | later, the sentence) ------------------------------------------
 
 def check_ready(read, machine):
@@ -367,6 +553,30 @@ def check_merged(read, machine):
     if machine.git("diff", "--quiet", f"origin/{default}", "--", inside)[0] == 0:
         return NO, f"the plan of {name} is merged at the code host and {default} here does not hold it yet: bring it here with: git checkout {default} && git pull"
     return NO, f"the plan of {name} is not merged: {default} does not hold its documents as they stand here. Merging its pull request is the owner's, and nothing is built before"
+
+
+def check_folder(read, machine):
+    """Before a start, and never once a build is started: the user's own folder, which the VM can read, holds nothing the repository does not.
+    A file is named as git names it and never opened."""
+    if machine.where() == "inside":
+        return NO, "cannot be answered from here: " + OUTSIDE_ONLY
+    code, said = machine.git("status", "--porcelain", "--ignored")
+    if code != 0:
+        return NO, f"cannot be answered: git could not say what this folder holds that the repository does not ({last(said)}). It is asked again once git answers here"
+    plan = relative(read, read["planning"]) + "/"           # the plan's own documents are the checks' before this one: a change to one is never made under a build
+    names = [line[3:].strip() for line in said.splitlines() if len(line) > 3 and not line[3:].strip().strip('"').startswith(plan)]
+    kept = [name for name in names if name in read.get("kept by the owner", [])]
+    unknown = [name for name in read.get("kept by the owner", []) if name not in names]
+    stray = [name for name in names if name not in kept]
+    if unknown:
+        return NO, (f"{', '.join(unknown)} is named as kept by the owner, and is no file this folder holds that the repository does not: each name after `--kept` is one this check "
+                    f"named, written as it named it ({', '.join(names) or 'it names none now'})")
+    if stray:
+        return NO, (f"{len(stray)} things are in this folder that the repository does not hold, or holds otherwise (the first: {stray[0]}; all: {', '.join(stray)}). None was opened. "
+                    "The VM can read this folder, so the owner is asked what each is before going on: it is committed, or moved out of the folder, or, where the owner says "
+                    "it stays, the start is run again with each named after `--kept`")
+    return YES, ("this folder holds nothing the repository does not hold" + (f", but for what the owner was asked of and said stays ({', '.join(kept)}), none of it opened" if kept else "")
+                 + ". Not held by this script: that the owner was in fact asked")
 
 
 def number(name):
@@ -549,7 +759,7 @@ def check_browser(read, machine):
     return NO, f"the slice has screens and the browser in the VM opened no page: {last(said)}. It is put right in the VM first: no browser, no start"
 
 
-CHECKS = (("the plan", check_ready), ("merged", check_merged), ("the tracker", check_tracker), ("the VM", check_vm),
+CHECKS = (("the plan", check_ready), ("merged", check_merged), ("the user's own folder", check_folder), ("the tracker", check_tracker), ("the VM", check_vm),
           ("made-up data", check_copy), ("install and check", check_install), ("a browser", check_browser))
 IN_THE_VM = ("made-up data", "install and check", "a browser")
 
@@ -714,7 +924,7 @@ def handover(read, rules=None):
     return "\n".join(lines) + "\n"
 
 
-def drawn(read, machine, branch, kept=None):
+def drawn(read, machine, branch, kept=None, said_at_start=None):
     """Everything the start makes, as text, from the plan as it stands here: ({file: its text}, what is said of each, a line each), or (None, what stops it).
 
     The register comes last of the files: a build is started once it is there."""
@@ -722,6 +932,7 @@ def drawn(read, machine, branch, kept=None):
     if wrong:
         return None, wrong
     made, dropped = register.new(read["folder"].name, plan_.title(read), read["plan mark"], found, kept, parts(read))
+    made.update(said_at_start or {})        # at the start alone: the commit the branch was made from, and what the owner said stays in their folder
     listed, about = exists(read, built(read, machine, branch))
     own = sum(1 for row in found if row["from"] == "the slice")
     bare = {answer["name"] for answer in read["readiness"]["facts"]["answers"] if not answer["fields"].get("Criterion")}
@@ -778,10 +989,17 @@ def start(read, machine, kept, unasked, out):
                        else f"git could not say whether {default} holds the plan's documents as they stand here")
                       + ", and the VM's copy is that branch's commit: a builder would be handed what is not there. The change is merged first, or taken back "
                       f"(a plan with no pull request of its own is committed on {default} by its owner), and the start is run again")
-    texts, said = drawn(read, machine, default)
+    commit = machine.git("rev-parse", default)[1]
+    who = [machine.git("config", name)[1].strip() for name in ("user.name", "user.email")]
+    if not all(who):
+        return refuse("this folder's git has no " + " and no ".join(name for name, value in zip(("name", "address"), who) if not value) + " to commit as, and step 0's commit and every "
+                      f"step's is made in the VM's copy under them (the stack says: {repository(read, 'Commits as') or 'nothing of it'}): the owner sets them here "
+                      "(git config user.name, git config user.email), and the start is run again")
+    kept_here = [name for name in read.get("kept by the owner", [])]
+    texts, said = drawn(read, machine, default, None, {"from": commit, **({"kept by the owner": kept_here} if kept_here else {})})
     if texts is None:        # before anything is made: a branch is not left behind for a register that cannot be
         return refuse("the register cannot be made from the plan as it stands:\n" + "\n".join(f"  - {line}" for line in said))
-    branch, commit, folder = shlex.quote(read["branch"]), machine.git("rev-parse", default)[1], made_in(read)
+    branch, folder = shlex.quote(read["branch"]), made_in(read)
     code, answer = machine.vm(f"if git rev-parse -q --verify refs/heads/{branch} >/dev/null; then git checkout -q {branch} && echo KD-THERE; "
                               f"else git checkout -q -b {branch} {shlex.quote(commit)} && echo KD-MADE; fi", timeout=120)
     if code != 0:
@@ -790,6 +1008,10 @@ def start(read, machine, kept, unasked, out):
     code, answer = machine.vm(EXCLUDE, timeout=120)
     if code != 0:
         return refuse(f"the VM's copy could not be told to keep {BUILDING}/ out of its commits ({last(answer)}): the start is run again once it can")
+    code, answer = machine.vm(f"git config user.name {shlex.quote(who[0])} && git config user.email {shlex.quote(who[1])}", timeout=120)
+    if code != 0:
+        return refuse(f"the VM's copy could not be given the name and address to commit as ({last(answer)}): the start is run again once it can")
+    print("- commits as: the name and address this folder's git commits as, set in the VM's copy for step 0's commit and every step's", file=out)
     for name, text in texts.items():
         code, answer = machine.put(f"{folder}/{name}", text)
         if code == 0 and name == register.NAME:     # read back out of the VM: what a builder is given there is what was made here
@@ -805,47 +1027,73 @@ def start(read, machine, kept, unasked, out):
     print("\n".join(f"- {line}" for line in said), file=out)
     print("- all of it is in the VM's copy of the project and in no commit; nothing was written, switched or committed in this folder", file=out)
     print(f"\nNext is step 0, inside the VM, by a builder handed {folder}/handover.md and nothing else: the manifest and the lockfile from the stack as drawn, "
-          "the checks behind the one check command, the workflow, one trivial test, and the register's `start` and `address`. Then the `step0` command proves it.", file=out)
+          "the checks behind the one check command, the workflow, one trivial test, and the register's `start` and `address`. Then the `step0` command proves it, "
+          "and makes its commit.", file=out)
     return 0
 
 
 def left(read, kept, out):
     """Once started: what step 0 still lacks."""
     print(f"The build of {plan_.title(read)} has started: {state(read, kept)}.", file=out)
-    for name, holds, _by in register.OWN:
+    own = {name: holds for name, holds, _by in register.OWN}
+    for name in [*own, *(name for name in kept["entries"] if name not in own)]:
         entry = kept["entries"].get(name, {})
         if not entry.get("value"):
-            print(f"- {name}: not written yet ({holds})" + ("" if name != "load" else ". Left empty where every test makes what it needs through a page"), file=out)
-        elif not entry.get("proven"):
-            print(f"- {name}: written (`{entry['value']}`), and not proven as it stands: " + ("the `load` command proves it" if name == "load" else "the `step0` command proves it"), file=out)
-        else:
+            print(f"- {name}: not written yet ({own.get(name, 'taken out')})" + ("" if name != "load" else ". Left empty where every test makes what it needs through a page"), file=out)
+        elif name in PROVEN_BY and not entry.get("proven"):
+            print(f"- {name}: written (`{entry['value']}`), and not proven as it stands: {PROVEN_BY[name]}" + ("; a step's gate refuses while it is so" if name == "load" else ""), file=out)
+        elif entry.get("proven"):
             print(f"- {name}: proven: {entry['proven']['how']}", file=out)
+        else:
+            print(f"- {name}: written (`{entry['value']}`), held as written: no script proves it", file=out)
     print("- step 0: " + (kept["step 0"]["how"] if kept.get("step 0") else "not proven yet: a builder makes it inside the VM, writes `start` and `address` with the `set` command, "
-                                                                      "and the `step0` command proves it there"), file=out)
+                                                                      "and the `step0` command proves it there and makes its commit"), file=out)
 
 
 # --- what the builder writes, and the proofs ----------------------------------------------------------------------
 
+def step_now(kept):
+    """The step whose commit will hold an entry written now: the open one, else the next to be opened; 0 until step 0 is committed."""
+    steps = kept.get("steps", {})
+    if not steps:           # what is written after step 0's commit is held by step 1's
+        return "1" if (kept.get("step 0") or {}).get("commit") else "0"
+    return next((number for number, step in steps.items() if not step.get("commit")), str(max(int(number) for number in steps) + 1))
+
+
+def unset_entry(read, kept, name, out):
+    """An entry taken out again: one of the builder's own is gone; one every build has (`start`, `address`, `load`) is empty, and proven no longer."""
+    if not kept["entries"].get(name, {}).get("value"):
+        print(f"the register has no entry `{name}` written: the entries written are {', '.join(each for each, entry in kept['entries'].items() if entry['value']) or 'none'}", file=out)
+        return 1
+    was = kept["entries"][name]["value"]
+    said = register.drop(kept, name)
+    register.save(read["register"], kept)
+    keep_entries(read, kept)
+    print(f"taken out: {name} (it was `{was}`)" + (f"\n{said}" if said else ""), file=out)
+    return 0
+
+
 def set_entry(read, kept, name, value, out):
-    value = value.strip()
     if not register.ENTRY.match(name):
         print(f"'{name}' is not the name of an entry: small letters, figures and hyphens, as `start`, `address`, `load` or `office-link`", file=out)
         return 1
-    if not value or "\n" in value:
-        print(f"the entry {name} is one line, and not empty: what is not needed is left out of the register, not written as nothing", file=out)
+    if not value.strip() or "\n" in value:
+        print(f"the entry {name} is one line, and not empty: what is not needed is taken out of the register with the `unset` command, not written as nothing", file=out)
         return 1
+    if name in ("start", "address", "load", "test-one"):
+        value = value.strip()            # a command or an address: a space at its end says nothing. Any other entry is kept as written, its ends too
     if name == "address":
         wrong = address_wrong(value)
         if wrong:
             print(wrong, file=out)
             return 1
     was = kept["entries"].get(name, {}).get("value", "")
-    said = register.fill(kept, name, value)
+    said = register.fill(kept, name, value, step_now(kept))
     register.save(read["register"], kept)
-    own = [each[0] for each in register.OWN]
+    keep_entries(read, kept)
     print(f"written: {name}: `{value}`" + (f" (it was `{was}`)" if was and was != value else "")
-          + (": not proven as it stands; " + ("the `load` command proves it" if name == "load" else "the `step0` command proves it") if name in own
-             else ": held as written; this script proves `start`, `address` and `load` only") + (f"\n{said}" if said else ""), file=out)
+          + (f": not proven as it stands; {PROVEN_BY[name]}" if name in PROVEN_BY else ": held as written; no script proves it")
+          + f". It is in {ENTRIES} too, which the next commit holds" + (f"\n{said}" if said else ""), file=out)
     return 0
 
 
@@ -876,12 +1124,32 @@ def started(read, machine, kept):
     command, address = kept["entries"]["start"]["value"], page_at(kept)
     if machine.ask(address) is not None:
         return None, f"something answers at {address} before the product is started: it is stopped first, or its answer would be taken for the product's"
-    process = machine.begin(command)
+    environ, given = machine.environ, made_up_settings(kept)
+    if given is None:
+        return None, (f"the register's `{MADE_UP}` is not NAME=VALUE for each setting, a space between (`{kept['entries'][MADE_UP]['value']}`): it is put right with the `set` command")
+    machine.environ = {**environ, **given}
+    try:
+        process = machine.begin(command)
+    finally:
+        machine.environ = environ
     if machine.answers(process, address):
         return process, None
     said = machine.end(process)
     return None, (f"started by `{command}`, the product did not answer at {address} within {machine.wait} seconds. Its last words: {said}. "
-                  "The register's `start` and `address` say how it is started and where it answers: one of them is put right, with the `set` command")
+                  "The register's `start` and `address` say how it is started and where it answers: one of them is put right, with the `set` command; "
+                  f"where the product now needs a setting to start, a made-up value for it is written in the entry `{MADE_UP}`, as NAME=VALUE")
+
+
+def made_up_settings(kept):
+    """{a setting: its made-up value} from the builder's entry, {} where there is none, None where it cannot be read."""
+    value = kept["entries"].get(MADE_UP, {}).get("value", "")
+    try:
+        parts_ = shlex.split(value)
+    except ValueError:
+        return None
+    if not all(re.match(r"[A-Za-z_][A-Za-z0-9_]*=", each) for each in parts_):
+        return None
+    return dict(each.split("=", 1) for each in parts_)
 
 
 def kept_test(read):
@@ -951,8 +1219,52 @@ def not_there(read, kept, test, old, new):
     return lacking
 
 
-def step0(read, machine, kept, test, old, new, out):
-    """The proofs of step 0, each said as it is made. The first that fails refuses step 0."""
+def commit_step0(read, machine, kept, message):
+    """Step 0's commit, made by this script as the gate makes a step's: what is in no commit yet is committed on the branch's head, everything since the
+    plan's commit is looked through for a secret, and the commit is checked alone in a new folder before the branch is moved to it.
+    ({what is recorded of it}, [what is said]); a refusal is `Refused`. Where a step was opened since, nothing is committed: what changed is that step's."""
+    if kept.get("steps"):
+        return {}, ["step 0's commit is left as it is: a step was opened since, and what changed belongs to that step's commit"]
+    keep_entries(read, kept)
+    code, head = machine.git("rev-parse", "HEAD")
+    base = kept.get("from", "")
+    if code == 0 and not base:          # a build started before the start recorded where its branch began
+        default = default_branch(read, machine)
+        found, said = machine.git("merge-base", "HEAD", default) if default else (1, "")
+        base = said.strip() if found == 0 else ""
+    if code != 0 or not base:
+        raise Refused("cannot be answered: the commit the build's branch was made from is not known here, so what step 0 added cannot be told. The VM's copy is on the branch "
+                      "the start made, with the default branch beside it: it is put right there, and the `step0` command run again")
+    head, now = head.strip(), tree(read, machine)
+    moved = changed(machine, base, now)
+    wrong, looked = secrets(read, machine, kept, base, now, moved)
+    if wrong:
+        raise Refused(wrong[0] + (f" (and {len(wrong) - 1} more of the kind)" if len(wrong) > 1 else ""))
+    commit, said = head, []
+    if machine.git("rev-parse", "HEAD^{tree}")[1].strip() != now:
+        if not named(machine):
+            raise Refused(NO_NAME)
+        code, made = machine.git("commit-tree", now, "-p", head, "-m", message.strip() or ZERO)
+        if code != 0:
+            raise Refused(f"step 0's commit could not be made ({last(made)}): it is put right in the VM's copy, and the `step0` command run again")
+        commit = made.split()[-1]
+    code, checked = clean_check(read, machine, commit)
+    if code != 0:
+        raise Refused(f"the stack's check is not green from a clean state: {checked}. It is put right in the project, and the `step0` command run again; "
+                      "what passes only beside a file the commit does not hold does not pass")
+    if tree(read, machine) != now:
+        raise Refused("the project changed while step 0 was checked: the `step0` command is run again, on the project as it stands now")
+    if commit != head:
+        code, made = machine.git("reset", "-q", commit)
+        if code != 0:
+            raise Refused(f"the commit {commit[:7]} was made and the branch could not be moved to it ({last(made)}): git reset {commit[:7]}")
+    said += [looked, checked, f"step 0 is committed, by this script: {commit[:7]} {message.strip() or ZERO}" if commit != head
+             else f"everything step 0 holds was in a commit already ({commit[:7]}): that commit is the one checked, and none was made"]
+    return {"base": base, "commit": commit}, said
+
+
+def step0(read, machine, kept, test, old, new, out, message=""):
+    """The proofs of step 0, each said as it is made, then its commit. The first that fails refuses step 0."""
     refuse = lambda text: (print(f"- NO: {text}\nStep 0 is refused: no step is built on it until every proof holds.", file=out), 1)[1]   # noqa: E731
     lacking = not_there(read, kept, test, old, new)
     if lacking:
@@ -999,14 +1311,36 @@ def step0(read, machine, kept, test, old, new, out):
     machine.end(process)
     command, address = kept["entries"]["start"]["value"], page_at(kept)
     print(f"- yes: started by `{command}`, the product answers at {address}; it is stopped again", file=out)
+    try:
+        made, said = commit_step0(read, machine, kept, message)
+    except Refused as error:
+        return refuse(str(error))
+    print("\n".join(f"- yes: {each}" for each in said), file=out)
     at, head = now(), machine.git("rev-parse", "HEAD")
     register.proved(kept, "start", at, f"started by it, the product answered at {address}")
     register.proved(kept, "address", at, "the product answered there once started by `start`")
     kept["step 0"] = {"at": at, "how": f"`{install}` is held to the lockfile; `{check}` passes, and fails when `{test}` is broken; the product starts by `{command}` and answers at {address}.",
-                      "check": check, "test": relative(read, path), "head": head[1] if head[0] == 0 else ""}
+                      "check": check, "test": relative(read, path), "head": head[1] if head[0] == 0 else "", **made}
     register.save(read["register"], kept)
+    if not kept.get("steps"):           # what a builder of step 1 is handed lists what step 0 made
+        write(read["made"] / "exists.md", exists(read, built(read, machine, "HEAD"))[0])
     print("Step 0 is proven, and the register says so.", file=out)
     return 0
+
+
+def made_up(find, turn=0):
+    """A value no code could know, of the same form as the one it takes the place of: each letter another letter of the same case, each figure another
+    figure, everything else as it was. So a code stays a code and an amount an amount, which a load that checks its columns does not refuse."""
+    found = []
+    for at, each in enumerate(find):
+        by = zlib.crc32(f"{find}\x1f{at}\x1f{turn}".encode("utf-8"))
+        if each.isascii() and each.isdigit():
+            each = str((int(each) + 1 + by % 9) % 10)
+        elif each.isascii() and each.isalpha():
+            first = ord("a") if each.islower() else ord("A")
+            each = chr(first + (ord(each) - first + 1 + by % 25) % 26)
+        found.append(each)
+    return "".join(found)
 
 
 def load_proof(read, machine, kept, find, at, given, out):
@@ -1029,7 +1363,11 @@ def load_proof(read, machine, kept, find, at, given, out):
     texts = {name: (project / files[name]).read_bytes() for name in wanted}
     if not find.strip() or not any(find.encode("utf-8") in text for text in texts.values()):
         return refuse(f"\"{find}\" is in none of the files given: the value to find is one written in a made-up file, a name or a title, as written there")
-    token = f"Made Up {questions.cksum(find.encode('utf-8')) % 100000:05d}"
+    token = next((each for each in (made_up(find, turn) for turn in range(8)) if not any(each.encode("utf-8") in text for text in texts.values())), None)
+    if token is None or token == find:
+        return refuse(f"no made-up value could be put in place of \"{find}\": it holds no letter and no figure, or every one tried is in the files already. "
+                      "A value with letters or figures in it is given to find: free words, a number, an amount or a code")
+    at = at.replace(find, token)          # a value that is in the page's path (a link's code) is made up there too
     data = kept["entries"].get("data", {}).get("value", "")
     data = (project / data).resolve() if data else None
     aside = data.with_name(data.name + ".set-aside-for-the-proof") if data and project in data.parents and data.exists() else None
@@ -1044,8 +1382,9 @@ def load_proof(read, machine, kept, find, at, given, out):
                 shutil.move(str(data), str(aside))
             code, said = machine.vm(re.sub(r"\{([A-Za-z0-9_-]+)\}", lambda name: shlex.quote(made[name.group(1)].as_posix()), command))
             if code != 0:
-                return refuse(f"the load command (`{command}`) refused the made-up files: {last(said)}. Where the value put in place of \"{find}\" ({token}) is what it refused, "
-                              "a value of free words is given to find instead")
+                return refuse(f"the load command (`{command}`) refused the made-up files: {last(said)}. Where the value put in place of \"{find}\" ({token}: each letter "
+                              "another letter, each figure another figure) is what it refused, as a day that is no day any more, another value is given to find: "
+                              "free words, a number, an amount or a code")
             process, wrong = started(read, machine, kept)
             if process is None:
                 return refuse(wrong)
@@ -1059,8 +1398,8 @@ def load_proof(read, machine, kept, find, at, given, out):
     shown = html.unescape(re.sub(r"<[^>]+>", " ", answer[1])) if answer else ""
     if token not in " ".join(shown.split()):
         return refuse(f"the files were loaded with \"{token}\" where they said \"{find}\", and the page at {at} does not show it"
-                      + (f" (it answered {answer[0]})" if answer else " (nothing answered there)") + ": what the command loads is not what the product shows. "
-                      "The command or the page is put right by a builder, and proven again")
+                      + (f" (it answered {answer[0]})" if answer else " (nothing answered there)") + ": what the command loads is not what the product shows there. "
+                      "The command or the page is put right by a builder, or a value that page does show is given to find (an amount, a seat, a name), and it is proven again")
     how = f"a made-up file was loaded with \"{token}\" in place of \"{find}\", and the page at {at} showed it"
     register.proved(kept, "load", now(), how)
     register.save(read["register"], kept)
@@ -1087,7 +1426,7 @@ def make_again(read, machine, kept, out):
     return 0
 
 
-COMMANDS = {"next": 2, "start": 2, "state": 2, "register": 2, "set": 4, "step0": 5, "load": 5}
+COMMANDS = {"next": 2, "start": 2, "state": 2, "register": 2, "set": 4, "unset": 3, "step0": 5, "load": 5}
 
 
 def main(arguments, out=sys.stdout, machine=None):
@@ -1099,8 +1438,13 @@ def main(arguments, out=sys.stdout, machine=None):
         print(questions.absent(folder), file=out)
         return 1
     read = load(folder)
+    if command in ("start", "next") and "--kept" in arguments:         # what the owner was asked of and said stays in their folder, each as the check named it
+        read["kept by the owner"] = arguments[arguments.index("--kept") + 1:]
     machine = machine or Machine(read["project"])
     place = machine.where()
+    if command == "next" and place == "inside" and not read["register"].is_file():
+        print(f"- REFUSED: {OUTSIDE_ONLY}", file=out)
+        return 1
     if command in OUTSIDE and place == "inside":
         print(f"- REFUSED: {OUTSIDE_ONLY}", file=out)
         return 1
@@ -1108,6 +1452,7 @@ def main(arguments, out=sys.stdout, machine=None):
         print(f"- REFUSED: {INSIDE_ONLY}", file=out)
         return 1
     if command in INSIDE:
+        machine.environ = {**machine.environ, REGISTER_AT: str(read["register"])}
         back = put_back(read)
         if back:
             print(f"- {back} had been left broken by a proof that was stopped: it is put back as it was", file=out)
@@ -1158,8 +1503,10 @@ def main(arguments, out=sys.stdout, machine=None):
         return 1
     if command == "set":
         return set_entry(read, kept, arguments[2], " ".join(arguments[3:]), out)
+    if command == "unset":
+        return unset_entry(read, kept, arguments[2], out)
     if command == "step0":
-        return step0(read, machine, kept, arguments[2], arguments[3], arguments[4], out)
+        return step0(read, machine, kept, arguments[2], arguments[3], arguments[4], out, " ".join(arguments[5:]))
     return load_proof(read, machine, kept, arguments[2], arguments[3], arguments[4:], out)
 
 
