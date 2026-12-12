@@ -536,7 +536,10 @@ Haiku:
 | three a model | the least text, the batch way: every test of the step seen red first, then the code in one pass (the owner, 2026-12-11; `DECISIONS.md`, 93) | whether a step built so does as well on the same measures, in fewer turns; what the coarser tie of code to criterion loses |
 | three on Sonnet | the least text, on a variant with a gap the plan left | whether a gap is decided in the code or sent back with `gap`, read by hand from what changed: the first of the three failures the owner is asked to put first |
 
-Twenty-five runs. A guess at its cost: $30 to $85, most of it Sonnet's.
+Twenty-five runs. A guess at its cost: $60 to $105, most of it Sonnet's
+(guessed again from the reference build's own minutes: `DECISIONS.md`,
+94, which also names the texts, the variant's gap, the runner and the
+ceilings said beforehand).
 It is reported before anything is built on it. What it cannot tell: a
 fix made from a guess and tests unable to fail need variants and wrong
 builds that do not exist yet; and whether starting from a build that

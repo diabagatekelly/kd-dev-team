@@ -188,6 +188,8 @@ stack's commands; one page of rules, the same for every project
 **Not settled here:** how the build's own scripts come to be inside
 the VM, where a builder calls them. The start does not need it. It
 is settled with how a builder is launched (section 14, steps 4 to 6).
+For the pilot alone the runner lays a copy beside the project for each
+run (`DECISIONS.md`, 94).
 
 ## 4. The build (stages 16 and 17)
 

@@ -8,12 +8,16 @@ its history is the plan and then one commit a step before it; each commit has th
 where the reference build was made; no object of a later step is in its repository at all, reachable or not; no file
 of a later step is in its folder; nothing of a later step is in its register or beside it; what the build's scripts
 derive is what they derive today from the plan as it stands; and the builder's own script opens the step there.
+
+And of a place made otherwise (`Varied`): the variant with a gap is the fixture's plan but for the one thing taken out, passes planning's own
+checks, and has a register with its own commits' names and nothing stale; a place at another port writes the reference build's port nowhere.
 """
 import datetime
 import importlib.util
 import io
 import os
 import pathlib
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -31,6 +35,7 @@ def load(name, path):
 
 
 place = load("starting_place", HERE / "starting_place.py")
+plan_tests = load("test_plan", HERE / "test_plan.py")       # what the fixture's plan is held to, asked of a variant's plan too
 builder = load("builder", ROOT / "build" / "builder.py")
 start, register = builder.start, builder.register
 SAID = place.steps()
@@ -236,6 +241,140 @@ class Places(unittest.TestCase):
         self.assertEqual(place.main(["1", str(self.top / "said")], said), 0)
         self.assertEqual(said.getvalue().splitlines()[:2], [f"- the plan: {self.names[0]}", f"- step 0: {self.names[1]}"])
         self.assertIn("1 steps before it, and nothing of step 1 or later.", said.getvalue())
+
+
+class Varied(unittest.TestCase):
+    """A starting place made with one thing taken out of the plan, or at a port of its own, or both."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.temporary = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.temporary.cleanup)
+        cls.top = pathlib.Path(cls.temporary.name).resolve()
+        cls.plain, cls.gap, cls.moved, cls.both = (cls.top / name for name in ("plain", "gap", "moved", "both"))
+        cls.names = {dest: [name for _what, name in place.export(2, dest, variant, port)]
+                     for dest, variant, port in ((cls.plain, None, None), (cls.gap, "gap", None), (cls.moved, None, 8460), (cls.both, "gap", "8461"))}
+
+    def differing(self, dest):
+        """The files a place holds that the plain place of the same step holds otherwise."""
+        self.assertEqual(files(dest), files(self.plain))
+        return sorted(name for name in files(dest) if (dest / name).read_bytes() != (self.plain / name).read_bytes())
+
+    def kept(self, dest):
+        return register.load(dest / "building" / "slice-001" / "register.json")
+
+    def test_the_gap_is_the_fixtures_plan_but_for_the_one_thing_taken_out_which_is_said_nowhere_in_it(self):
+        self.assertEqual(self.differing(self.gap), sorted({path for path, _old, _new in place.VARIANTS["gap"]["swaps"]}))
+        for path, old, new in place.VARIANTS["gap"]["swaps"]:
+            self.assertNotIn(old, (self.gap / path).read_text(encoding="utf-8"), path)
+            self.assertEqual((self.gap / path).read_text(encoding="utf-8").count(new), 1, path)
+        back = {path: (self.gap / path).read_text(encoding="utf-8") for path, _old, _new in place.VARIANTS["gap"]["swaps"]}
+        for path, old, new in place.VARIANTS["gap"]["swaps"]:
+            back[path] = back[path].replace(new, old)
+        for path, text in back.items():        # each sentence put back, the file is the fixture's: nothing else was taken out
+            self.assertEqual(text.encode("utf-8"), (self.plain / path).read_bytes(), path)
+        said = [name for name in on_disk(self.gap) if "return_to" in (self.gap / name).read_text(encoding="utf-8", errors="replace")]
+        self.assertEqual(said, [], "the name the plan no longer gives is written somewhere a builder reads")
+        self.assertIn("return_to", (self.plain / place.PAYMENTS).read_text(encoding="utf-8"))
+
+    def test_a_place_made_otherwise_has_the_same_history_under_names_of_its_own_and_a_register_that_says_those(self):
+        for dest in (self.gap, self.moved, self.both):
+            with self.subTest(place=dest.name):
+                names = self.names[dest]
+                self.assertEqual(git(dest, "log", "--reverse", "--format=%H").splitlines(), names)
+                self.assertEqual(git(dest, "log", "--reverse", "--format=%s").splitlines(), git(self.plain, "log", "--reverse", "--format=%s").splitlines())
+                self.assertEqual(git(dest, "status", "--porcelain"), "")
+                fixtures = [SAID["plan"]["commit"], *(step["commit"] for step in STEPS)]
+                self.assertEqual(set(names[(1 if dest == self.moved else 0):]) & set(fixtures), set())
+                kept = self.kept(dest)
+                self.assertEqual((kept["from"], kept["step 0"]["base"], kept["step 0"]["commit"], kept["step 0"]["head"]), (names[0], names[0], names[1], names[1]))
+                self.assertEqual({number: (step["base"], step["commit"]) for number, step in kept["steps"].items()}, {"1": (names[1], names[2])})
+                for name in MADE:
+                    text = (dest / "building" / "slice-001" / name).read_text(encoding="utf-8")
+                    self.assertEqual([each for each in fixtures if each not in names and (each in text or each[:7] in text)], [], name)
+
+    def test_nothing_in_a_place_made_otherwise_is_stale_and_the_builders_script_opens_step_2_there_both_ways(self):
+        for dest in (self.gap, self.moved, self.both):
+            read = start.load(str(dest / "planning" / "slice-001"))
+            kept = self.kept(dest)
+            self.assertEqual(start.state(read, kept), "step 0 proven")
+            self.assertTrue(all(row["mark"] == register.row_mark(row) for row in kept["rows"]))
+            self.assertEqual([len(row["stamps"]) for row in kept["rows"]], [len(row["stamps"]) for row in self.kept(self.plain)["rows"]], "a row lost what was recorded of it")
+            texts, _said = start.drawn(read, start.Machine(dest, place.environment(SAID)), "HEAD", kept)
+            for name in MADE:
+                self.assertEqual((dest / "building" / "slice-001" / name).read_text(encoding="utf-8"), texts[name], name)
+            self.assertEqual((dest / ".kd" / "entries.json").read_text(encoding="utf-8"), start.entries_text(kept))
+            for way in ([], ["--batch"]):
+                with self.subTest(place=dest.name, way=way):
+                    copy = self.top / f"opened-{dest.name}-{len(way)}"
+                    shutil.copytree(dest, copy)
+                    said = io.StringIO()
+                    code = builder.main(["step", str(copy / "planning" / "slice-001"), "2", *way, *STEPS[2]["rows"]], said, Inside(copy, place.environment(SAID)))
+                    self.assertEqual(code, 0, said.getvalue())
+                    self.assertIn(f"step 2 is open, from {self.names[dest][2][:7]}: it holds {', '.join(STEPS[2]['rows'])}.", said.getvalue())
+
+    def test_a_place_at_another_port_writes_the_reference_builds_port_nowhere_and_changes_nothing_else(self):
+        was = place.reference_port()
+        self.assertIn(was, (self.plain / "playhouse" / "__main__.py").read_text(encoding="utf-8"))
+        for dest, port, more in ((self.moved, "8460", []), (self.both, "8461", sorted({path for path, _old, _new in place.VARIANTS["gap"]["swaps"]}))):
+            with self.subTest(place=dest.name):
+                self.assertEqual(self.differing(dest), sorted([".kd/entries.json", "playhouse/__main__.py", *more]))
+                for name in on_disk(dest):
+                    text = (dest / name).read_text(encoding="utf-8", errors="replace")
+                    self.assertEqual(place.at_port(text, "1"), text, f"{name} still writes the reference build's port")
+                self.assertEqual((dest / "playhouse" / "__main__.py").read_text(encoding="utf-8"),
+                                 (self.plain / "playhouse" / "__main__.py").read_text(encoding="utf-8").replace(was, port))
+                entry = self.kept(dest)["entries"]["address"]
+                self.assertEqual((entry["value"], bool(entry["proven"])), (f"http://127.0.0.1:{port}", True))
+                self.assertEqual(self.kept(dest)["entries"]["load"], self.kept(self.plain)["entries"]["load"])
+
+    def test_a_number_that_only_holds_the_ports_figures_is_left_alone(self):
+        was = place.reference_port()
+        text = f"at 127.0.0.1:{was}, ({was}) and port={was}; not 1{was}, {was}0, a{was}, {was}.5 or sha256:{was}abc"
+        self.assertEqual(place.at_port(text, 9000), f"at 127.0.0.1:9000, (9000) and port=9000; not 1{was}, {was}0, a{was}, {was}.5 or sha256:{was}abc")
+
+    def test_the_variants_plan_passes_plannings_own_checks_as_the_fixtures_does(self):
+        class TheVariantsPlan(plan_tests.ThePlan):
+            @classmethod
+            def setUpClass(inner):
+                inner.temporary = tempfile.TemporaryDirectory()
+                inner.project = pathlib.Path(inner.temporary.name) / "project"
+                shutil.copytree(self.gap / "planning", inner.project / "planning")       # the plan alone, as planning left it: before anything was built
+                shutil.copyfile(self.gap / ".gitignore", inner.project / ".gitignore")
+                for command in (["init", "-q", "-b", "main"], ["remote", "add", "origin", "https://github.com/someone/something.git"]):
+                    subprocess.run(["git", "-C", str(inner.project), *command], check=True, capture_output=True)
+                inner.folder = inner.project / "planning" / "slice-001"
+
+        names = ("test_no_stage_has_anything_left_to_do", "test_the_mended_answers_are_drawn_and_have_a_home",
+                 "test_every_mockup_a_screen_names_is_there_and_holds_its_exact_words", "test_every_fact_the_research_quotes_is_on_the_page_it_names")
+        found = unittest.TestResult()
+        unittest.TestSuite(TheVariantsPlan(name) for name in names).run(found)
+        self.maxDiff = None
+        self.assertEqual((found.testsRun, [str(each[1])[-900:] for each in found.failures + found.errors]), (len(names), []))
+
+    def test_a_variant_or_a_port_that_cannot_be_made_is_refused_in_a_line_that_says_what_to_do_and_nothing_is_made(self):
+        tries = ((["2", "DEST", "--variant", "hole"], "there is no variant `hole`: the variants are gap"),
+                 (["2", "DEST", "--port", place.reference_port()], "is not a port to move the product to"),
+                 (["2", "DEST", "--port", "80"], "a number from 1024 to 65535"), (["2", "DEST", "--port", "high"], "is not a port to move the product to"),
+                 (["2", "DEST", "--variant"], "python3 -I starting_place.py N DEST [--variant NAME] [--port PORT]"))
+        for number, (arguments, words) in enumerate(tries):
+            with self.subTest(arguments=arguments):
+                dest, said = self.top / f"refused-{number}", io.StringIO()
+                self.assertNotEqual(place.main([str(dest) if each == "DEST" else each for each in arguments], said), 0)
+                self.assertIn(words, said.getvalue())
+                self.assertFalse(dest.exists())
+        moved = {"gap": {"takes out": "nothing", "swaps": ((place.PAYMENTS, "words the plan never had", "others"),)}}
+        with mock.patch.object(place, "VARIANTS", moved):
+            said = io.StringIO()
+            self.assertEqual(place.main(["2", str(self.top / "plan-moved"), "--variant", "gap"], said), 1)
+        self.assertIn("0 times and not once", said.getvalue())
+        self.assertIn("the variant is written again in `VARIANTS`", said.getvalue())
+
+    def test_the_command_says_what_was_taken_out_and_where_the_product_answers(self):
+        said = io.StringIO()
+        self.assertEqual(place.main(["2", str(self.top / "said"), "--port", "8462", "--variant", "gap"], said), 0)
+        self.assertIn("The variant `gap`: taken out of its plan is how PayRight's card form is given the address it sends the subscriber back to", said.getvalue())
+        self.assertIn("The product answers at port 8462 there.", said.getvalue())
 
 
 class TheFixture(unittest.TestCase):

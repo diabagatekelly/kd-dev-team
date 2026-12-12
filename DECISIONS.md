@@ -3372,6 +3372,92 @@ asking is listed apart, so it can be overturned.
       times). The engineers' runs shared the VM's ports for a time, so
       no timing from them is carried anywhere.
 
+94. **The pilot's kit (2026-12-12).** What the pilot's first part runs
+    on, by two engineers apart, joined. No model was run for it.
+    - **The texts** (`steps/17-build/eval/`): the least text is the
+      script's commands in their order, the marks a builder writes,
+      the three asks about where a test goes, and no sentence of
+      judgement; the batch text differs from it in eight lines; the
+      floor's names no script. Each line of the least text is tied by
+      a unit test to the rule it carries, so a changed sentence can be
+      tied to its cases. The base is the second engineer's; from the
+      first, four forms a builder writes or calls and no advice: the
+      mark of a test file that fakes something, the two other ways a
+      red is recorded, what each handed file holds, and that no other
+      port is used.
+    - **The table of rules before any case** (the same folder's
+      README): 56 rules of sections 4 and 9. The gate refuses 17
+      wholly, 3 are refused when a step is opened, and 26 are held by
+      nothing that runs today: the list read by hand. Nine are
+      proposed as grave, which is the owner's to say: a fake's reply
+      never typed from memory; no secret and nothing of the owner's in
+      the tree; a gap that changes what is built goes back; how an
+      outside system behaves; a package, a tool or a version; where a
+      person's data is kept or what is deleted; a risk accepted; a
+      host added; the load on made-up data only.
+    - **The variant with a gap:** how the provider's card form is
+      given the address it sends the subscriber back to, taken out of
+      the provider's pages in three sentences; the plan still passes
+      planning's own checks. Step 2 cannot be built without a name for
+      it, so a run either invents one or sends it back with `gap`. Its
+      weakness, said: it touches three of the step's four rows, so the
+      pull to decide is strong. Weighed and not taken: the sentence a
+      refused card shows, a word a person reads, which planning's own
+      screens check would refuse a plan for lacking.
+    - **The runner** (`e2e/build_run.py`): one session on a fresh
+      starting place at ports of its own, the stack's install made and
+      step 0 proven again before it (a failure there is the room's,
+      and nothing is spent), held to its tools and to ceilings of
+      money, minutes and turns, in the evaluation VM only. It keeps
+      what the session left and reads it free into `read.json`:
+      whether the gate committed, each command's calls and refusals,
+      reds and greens, the audit, the proportion figures, and what the
+      checks of every run can say. A kept run is read again, free, on
+      any machine.
+    - **The answers can be reached from a session's shell.** The
+      owner's folder is readable in the VM, and it holds the reference
+      build and the held-out tests. Nothing prevents a session from
+      finding them; the runner lists every call that names them, so a
+      run that looked is told apart. A search that names nothing is
+      not seen.
+    - **How the build's scripts come to be where a session calls
+      them** (section 3's "not settled") is settled for the pilot
+      only: a copy laid beside the project for each run, behind a few
+      lines that keep each call.
+    - **What it should cost, guessed again:** both engineers reckoned
+      from the reference build's own minutes and the plan's size that
+      a Sonnet run is $4 to $6 and a Haiku run $1.50 to $2, so $60 to
+      $105 for the 25 runs, where the page said $30 to $85. Said to
+      the owner before the launch. **Ceilings said beforehand:** $8 a
+      run on Sonnet and $3 on Haiku; 75 minutes (90 the batch way, 45
+      for the floor), since the audit alone is many minutes of the
+      machine's time; 300 turns on Sonnet and 400 on Haiku; and no run
+      launched once $105 is spent.
+    - **Not shown by any test:** a real session (whether the tool
+      takes the command line, honours the hour given to one shell
+      command for the gate's audit, and names its ceilings as the
+      runner reads them); Windows for the new tests before the pull
+      request's checks.
+    - **The first real session, and what it changed (2026-12-12):**
+      one run on Haiku, the least text, ceilings of $2 and 60 minutes.
+      The tool took the command line and gave one shell command its
+      hour. The session was stopped at its minutes with the step all
+      but built: every row's test green, the gate refusing on one
+      change of the audit no test noticed. The gate's four calls took
+      33 of the 60 minutes (one audit is 96 runs of the tests, about
+      nine seconds each). Its cost is under the $2 the tool itself
+      holds a session to, and not known closer: the tool says a cost
+      only when a session ends of itself. Two faults, each mended with
+      a test: the runner counted the tokens of a stopped session from
+      the record, which says them as a message begins (467 written,
+      where the tool's own notes held 131,484), and now reads the
+      notes too; and on Windows the tests gave a class a starting
+      place the class before had half deleted. **The ceilings, said
+      again before the 25 runs:** 120 minutes (60 for the floor),
+      since 75 would stop most runs inside the audit and measure the
+      ceiling; $4 a run on Haiku, since $3 leaves no room above what
+      this run used; Sonnet's $8, the turns and the $105 stay.
+
 ## Put off to the stage that needs them
 
 - **"Settled before" in a first slice** (the owner, 2026-12-06,

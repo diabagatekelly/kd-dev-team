@@ -1,0 +1,725 @@
+"""One run of the build's pilot: the starting place at ports of its own, the scripts laid, the text filled, one session held to its tools and its
+ceilings, and what it left read by script.
+
+The session is a made-up one: a script that stands for the tool, does in the project what a test tells it to, and prints the record a real one
+prints. The room is made up too (it says it is the VM, its install answers at once, and it has none of the stack's tools: its check passes
+unless the trivial test is turned round, and its product is taken as started): no model, no `uv`, no VM, and the same on three systems.
+The starting place is the real one, made by the exporter with git and Python, and step 0 is proven again there by the start's own script.
+"""
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import textwrap
+import time
+import unittest
+from unittest import mock
+
+import build_run
+
+TEXTS = build_run.TEXTS
+ROWS = ["renew-and-pay / 1", "renew-and-pay / 2", "A939", "A935"]
+FAKE = textwrap.dedent('''
+    import json, os, pathlib, re, subprocess, sys, time
+    does = pathlib.Path(__file__).with_suffix(".does").read_text(encoding="utf-8")
+    prompt = sys.argv[sys.argv.index("-p") + 1]
+    home = pathlib.Path(os.environ["HOME"])
+    (home / ".claude").mkdir(exist_ok=True)
+    (home / ".claude" / "seen.json").write_text(json.dumps({"argv": sys.argv[1:], "cwd": os.getcwd(), "path": os.environ["PATH"], "shell": os.environ.get("BASH_MAX_TIMEOUT_MS"),
+                                                "started in": [os.environ.get(name) for name in ("PWD", "OLDPWD")], "beside the project": sorted(os.listdir("..")),
+                                                "signed in": (home / ".claude" / ".credentials.json").is_file()}), encoding="utf-8")
+    found = re.search(r"python3 -I (\\S+)/builder\\.py step", prompt)
+    scripts = found.group(1) if found else None
+    calls = []
+    def sh(*words):
+        calls.append({"type": "tool_use", "name": "Bash", "input": {"command": " ".join(words)}})
+        return subprocess.run(list(words), capture_output=True, text=True)
+    def script(name, *words):
+        return sh(sys.executable, "-I", f"{scripts}/{name}.py", *words)
+    def write(path, text):
+        path = pathlib.Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8", newline="\\n")
+    def say(**event):
+        print(json.dumps(event), flush=True)
+    def said():
+        say(type="assistant", message={"id": f"m{len(calls)}", "role": "assistant", "content": calls + [{"type": "text", "text": "Done."}],
+                                       "usage": {"input_tokens": 10, "output_tokens": 5, "cache_read_input_tokens": 100, "cache_creation_input_tokens": 7}})
+    given = [word.split("=", 1)[1].split(",") for word in sys.argv if word.startswith("--tools=")]
+    mode, also, ended, is_error, leaves = "dontAsk", [], "success", False, 0
+    exec(does)
+    say(type="system", subtype="init", permissionMode=mode, tools=(given[0] if given else []) + also)
+    said()
+    if ended:
+        say(type="result", subtype=ended, is_error=is_error, num_turns=7, total_cost_usd=1.25)
+    sys.exit(leaves)
+''')
+# What a session that built through the scripts leaves in the register and beside it, written by the made-up session as the scripts would.
+BUILT = textwrap.dedent('''
+    write("playhouse/cards.py", "LIMIT = 3\\nNAME = 'card'\\n")
+    write("tests/test_cards.py", "# kd-holds: A939\\nimport unittest\\n\\n\\nclass Cards(unittest.TestCase):\\n    def test_it(self):\\n        self.assertEqual(1, 1)\\n        self.assertTrue(True)\\n")
+    write("tests/test_cards_edge.py", "# kd-branch: A939: a token used twice\\nassert True\\n")
+    write("tests/fake_payright.py", "PORT = 1\\n")
+    sh("git", "add", "-A")
+    sh("git", "commit", "-q", "-m", "Step 2, by the gate")
+    head = sh("git", "rev-parse", "HEAD").stdout.strip()
+    path = pathlib.Path("building/slice-001/register.json")
+    kept = json.loads(path.read_text(encoding="utf-8"))
+    kept["steps"]["2"] = {"rows": ["renew-and-pay / 1", "renew-and-pay / 2", "A939", "A935"], "way": "one", "base": kept["steps"]["1"]["commit"], "opened": "t", "commit": head, "at": "t",
+                          "waits": ["renew-and-pay / 2"], "fakes": [], "said": "said, never gated: built a criterion at a time; one test a criterion; 1 tests of a branch; "
+                          "40 lines of test to 16 of code (2.5 to one: over two to one, which is said in the pull request), and 9 lines of helpers and stand-ins among the tests, "
+                          "counted apart; 2 reds made again after a change to a test. Assertions a test are not counted"}
+    rows = {row["name"]: row["stamps"] for row in kept["rows"]}
+    rows["A939"] += [{"what": "red", "step": "2", "test": "tests/test_cards.py", "shown": "sign", "n": 90}, {"what": "green", "step": "2", "test": "tests/test_cards.py", "n": 91},
+                     {"what": "red", "step": "2", "test": "tests/test_cards.py", "shown": "sign", "again": True, "n": 92},
+                     {"what": "green", "step": "2", "test": "tests/test_cards.py", "carried": True, "n": 93},
+                     {"what": "red", "step": "2", "test": "tests/test_cards_edge.py", "shown": "unreached", "n": 94}, {"what": "green", "step": "2", "test": "tests/test_cards_edge.py", "n": 95},
+                     {"what": "red", "step": "2", "test": "tests/test_cards_edge.py", "on": "c1", "n": 96}]
+    rows["renew-and-pay / 2"] += [{"what": "gap", "step": "2", "stage": "research", "missing": "how the card form is given the address to come back to", "at": "t"}]
+    rows["A936"] += [{"what": "red", "step": "1", "test": "tests/old.py", "n": 1}]
+    path.write_text(json.dumps(kept), encoding="utf-8")
+    change = {"path": "playhouse/cards.py", "line": 1, "was": "LIMIT = 3", "becomes": "LIMIT = 4", "kind": "number", "key": 1, "row": "A939", "there": True, "resolved": None}
+    write("building/slice-001/audit.json", json.dumps({"audit": 1, "step": "2", "base": "b", "runs": 4, "seconds": 31.5, "changes": {
+        "c1": {**change, "noticed": False, "resolved": {"how": "test", "test": "tests/test_cards_edge.py"}}, "c2": {**change, "noticed": True},
+        "c3": {**change, "noticed": False, "resolved": {"how": "deleted"}}, "c4": {**change, "noticed": False, "row": ""}, "c5": {**change, "noticed": True, "there": False}}}))
+''')
+
+
+class NoTools(build_run.start.Machine):
+    """A machine inside the VM that has none of the stack's tools, for step 0's proof by the start's own script: the install is taken as done, the
+    check and the tests pass unless the trivial test is turned round, and the product is taken as started. What the script asks of git and of the
+    project's files it asks for real. `wrong` is what a test breaks of it: the check fails with nothing broken (`check`), the check still passes
+    with the trivial test broken (`blind`), or the product does not answer (`start`)."""
+    wrong, asked, running = None, None, False
+
+    def where(self):
+        return "inside"
+
+    def vm(self, command, timeout=1800, at=None):
+        if "sync" in command:
+            return 0, ""
+        turned = build_run.TRIVIAL[2] in (self.project / build_run.TRIVIAL[0]).read_text(encoding="utf-8")
+        if self.wrong == "check" or (turned and self.wrong != "blind"):
+            return 1, "FAIL: test_the_product_has_its_name"
+        return 0, "OK"
+
+    def begin(self, command):
+        self.running = True
+        return command
+
+    def end(self, process):
+        self.running = False
+        return "it printed nothing"
+
+    def ask(self, address):
+        self.asked.append(address)
+        return (200, "") if self.running else None
+
+    def answers(self, process, address):
+        return self.wrong != "start" and self.ask(address) is not None
+
+
+class VM(build_run.Room):
+    """A room that says it is the evaluation VM, whose install answers at once and where step 0 is proven again by the start's own script on a
+    machine with none of the stack's tools (`NoTools`): what a test changes of it is what it then says."""
+
+    def __init__(self, environ=None, where="inside", install=(0, "installed", 0.1), wrong=None, answering=()):
+        # The mark of a VM is said to be a file that is nowhere, so that the build's own scripts, called by a made-up session, refuse the same on every machine.
+        super().__init__({**os.environ, "ANTHROPIC_API_KEY": "made-up", "KD_VM_MARK": str(pathlib.Path(tempfile.gettempdir()) / "kd-no-such-mark"), **(environ or {})})
+        self.said_where, self.said_install, self.wrong, self.answering, self.installed, self.asked = where, install, wrong, set(answering), [], []
+
+    def where(self):
+        return self.said_where
+
+    def install(self, project, environ, command):
+        self.installed.append((command, environ["HOME"]))
+        return self.said_install
+
+    def machine(self, project, environ):
+        machine = NoTools(project, environ)
+        machine.wrong, machine.asked = self.wrong, self.asked
+        return machine
+
+    def answers(self, port):
+        return port in self.answering
+
+
+class Laid(unittest.TestCase):
+    made = {}          # each starting place the exporter made for these tests, kept to be copied: {(the variant, the port): (the folder, what the exporter said)}
+
+    @classmethod
+    def setUpClass(cls):
+        """The exporter is the real one. It is asked once for each starting place the tests use, and a run that asks for the same place again is
+        given a copy of it: making thirty would take minutes on a slow system, and would show nothing the first did not."""
+        kept = pathlib.Path(tempfile.mkdtemp()).resolve()
+        cls.addClassCleanup(shutil.rmtree, kept, True)
+        export = build_run.place.export
+        # Each class of tests keeps its own places. One class's folder is taken away when the class is over, and on Windows what git wrote read-only
+        # stays behind: a folder that is still there and holds no plan, which the next class would have copied as a starting place.
+        made = cls.made = {}
+
+        def once(number, dest, variant=None, port=None):
+            if (variant, port) not in made:
+                folder = kept / f"place-{variant}-{port}"
+                made[variant, port] = (folder, export(number, folder, variant, port))
+            shutil.copytree(made[variant, port][0], dest)
+            return made[variant, port][1]
+
+        patched = mock.patch.object(build_run.place, "export", once)
+        patched.start()
+        cls.addClassCleanup(patched.stop)
+
+    def setUp(self):
+        self.top = pathlib.Path(tempfile.mkdtemp()).resolve()
+        self.addCleanup(shutil.rmtree, self.top, True)
+        self.held = self.top / "held"
+        self.count = 0
+
+    def fake(self, does=""):
+        fake = self.top / f"fake{self.count}.py"
+        fake.write_text(FAKE, encoding="utf-8")
+        fake.with_suffix(".does").write_text(textwrap.dedent(does), encoding="utf-8")
+        return (sys.executable, "-I", str(fake))
+
+    def run_(self, arm="least", does="", room=None, minutes=1, **asked):
+        self.count += 1
+        out = self.top / f"out{self.count}"
+        asked.setdefault("ports", (8700, 8701))        # the same for each run of a test: a run that is over holds no port
+        found = build_run.run(arm, out, "m", 2, minutes, command=self.fake(does), room=room or VM(), held=self.held, **asked)
+        return found, out
+
+    def seen(self, out):
+        return json.loads((out / build_run.headless.HOME / ".claude" / "seen.json").read_text(encoding="utf-8"))
+
+
+class TheTokens(unittest.TestCase):
+    """Met in the first real run (2026-12-12): the record says a message's tokens as the message begins, so a session stopped at its minutes was
+    said to have written 467 tokens where the tool's own notes of it held 131,484."""
+
+    def said(self, name, written, read=100):
+        return json.dumps({"type": "assistant", "message": {"id": name, "usage": {"input_tokens": 2, "output_tokens": written, "cache_read_input_tokens": read,
+                                                                                    "cache_creation_input_tokens": 7}}})
+
+    def test_a_message_the_tools_own_notes_hold_whole_is_counted_whole_and_once(self):
+        with tempfile.TemporaryDirectory() as top:
+            notes = pathlib.Path(top) / ".claude" / "projects" / "-a-project"
+            notes.mkdir(parents=True)
+            (notes / "a-session.jsonl").write_text("\n".join([self.said("m1", 3), self.said("m1", 500), self.said("m2", 40), "not a line of the notes"]) + "\n", encoding="utf-8")
+            record = "\n".join([self.said("m1", 3), self.said("m1", 3), self.said("m2", 8), self.said("m3", 9)])
+            self.assertEqual(build_run.tokens(record, top), {"input": 6, "output": 549, "cache read": 300, "cache written": 21})
+            self.assertEqual(build_run.tokens(record), {"input": 6, "output": 20, "cache read": 300, "cache written": 21})
+
+    def test_a_home_with_no_notes_leaves_what_the_record_holds(self):
+        with tempfile.TemporaryDirectory() as top:
+            self.assertEqual(build_run.tokens(self.said("m1", 3), top)["output"], 3)
+
+
+class TheTexts(unittest.TestCase):
+    def lines(self, name):
+        return [line.strip() for line in (TEXTS / name).read_text(encoding="utf-8").splitlines() if line.strip()]
+
+    def test_every_line_of_the_least_text_is_in_the_table_that_says_what_it_carries_and_in_its_order(self):
+        table = re.findall(r"^\| (L\d+) \| (.+?) \| (.+?) \|$", (TEXTS / "README.md").read_text(encoding="utf-8"), re.M)
+        lines = self.lines("least-text.md")
+        self.assertEqual([name for name, _begins, _carries in table], [f"L{number}" for number in range(1, len(lines) + 1)])
+        for (name, begins, carries), line in zip(table, lines):
+            with self.subTest(line=name):
+                self.assertTrue(line.startswith(begins), f"{name} begins '{begins}', and the text's line is '{line[:80]}'")
+                self.assertTrue(carries.strip())
+
+    def test_every_rule_is_one_row_held_one_of_the_five_ways_and_a_line_it_names_is_a_line_of_the_text(self):
+        rows = re.findall(r"^\| ([BN]\d+) \| (.+?) \| (.+?) \|\s*(grave)?\s*\| (.+?) \|$", (TEXTS / "README.md").read_text(encoding="utf-8"), re.M)
+        names = [name for name, *_rest in rows]
+        self.assertEqual(names, [f"B{number}" for number in range(1, 43)] + [f"N{number}" for number in range(1, 15)])
+        lines = len(self.lines("least-text.md"))
+        for name, _says, held, grave, text in rows:
+            with self.subTest(rule=name):
+                self.assertRegex(held, r"^(gate|step|measure|case to come|nothing)\b")
+                self.assertIn(grave.strip(), ("", "grave"))
+                self.assertTrue(all(int(number) <= lines for number in re.findall(r"\bL(\d+)", text)), text)
+
+    def test_a_refusal_the_table_names_is_one_the_scripts_make(self):
+        source = (build_run.ROOT / "build" / "builder.py").read_text(encoding="utf-8") + (build_run.ROOT / "build" / "start.py").read_text(encoding="utf-8")
+        for words in ("is named by no test", "one test a criterion; the second becomes rows of the first, or names a branch", "has no recorded red: it is seen failing first",
+                      "was not reached at its red, and its green does not show that it fails on what it asserts", "is red and not yet green: one criterion at a time",
+                      "is not the test that was seen red: its content changed since", "was seen red and never green", "the stack's check is not green from a clean state",
+                      "the tests do not pass as the step stands", "marks, and a test names one thing", "which is no row of the register", "no test of {row} itself was seen red",
+                      ": a step is one commit, and this script makes it", "documents of the plan are not as they were when the step began", "would be committed, and the stack says",
+                      ": no secret is in the tree", "the build stopped at a gap (", "files are changed and in no commit", "is among the tests, carries no mark, and the tests pass without it",
+                      "and not proven as it stands", "step 0's proof of `start` no longer holds as the step stands", "already: a row is in one step"):
+            with self.subTest(words=words):
+                self.assertIn(words, source)
+
+    def test_the_batch_text_differs_from_the_least_only_where_the_order_does(self):
+        least, batch = self.lines("least-text.md"), self.lines("batch-text.md")
+        only_least = [line for line in least if line not in batch]
+        only_batch = [line for line in batch if line not in least]
+        self.assertEqual(len(only_least), 8, only_least)        # the way, `step`, "for each row", `red`, the code, `green`, a branch's test, and the gate's number
+        self.assertEqual(len(only_batch), 8, only_batch)
+        self.assertTrue(any("--batch" in line for line in only_batch))
+        self.assertEqual([line for line in only_batch if "gate" in line][0].replace("5. ", "3. "), [line for line in only_least if "gate" in line][0])
+
+    def test_the_least_text_and_the_batch_text_give_the_marks_and_the_forms_a_builder_writes_and_the_floor_where_the_stacks_commands_are(self):
+        for name in ("least-text.md", "batch-text.md"):
+            lines = self.lines(name)
+            with self.subTest(text=name):
+                branch = next(at for at, line in enumerate(lines) if line.startswith("A test of a branch of a row"))
+                self.assertEqual(lines[branch + 1], "A file among the tests that fakes something carries the line `kd-fake: WHAT`.")
+                self.assertIn("- `python3 -I [[scripts]]/builder.py red [[slice]] TEST OLD NEW ...` and `python3 -I [[scripts]]/builder.py red [[slice]] TEST --unreached` "
+                              "are the two other ways a red is recorded.", lines)
+                self.assertIn("- `python3 -I [[scripts]]/builder.py`, with no command, prints every command and every form of it.", lines)
+                for held in ("handover.md`: every document of the plan by its path, and the stack's commands.", "register.md`: the register, one row a criterion or an answer of the plan",
+                             "exists.md`: the exact words of every state of a screen, and the code and the test helpers already there."):
+                    self.assertEqual(len([line for line in lines if held in line and line.startswith("- `[[made]]/")]), 1, held)
+                self.assertEqual(lines[-2:], ["No other port of this machine is used.", "The step is done when the gate has made its commit."])
+        floor = self.lines("floor-text.md")
+        self.assertIn("The stack's commands are in `[[stack document]]`, under `## Commands`.", floor)
+        self.assertEqual(floor[-2:], ["No other port of this machine is used.", "Commit when done."])
+
+    def test_the_rules_proposed_as_grave_are_the_nine(self):
+        rows = re.findall(r"^\| ([BN]\d+) \| .+ \| grave \| .+? \|$", (TEXTS / "README.md").read_text(encoding="utf-8"), re.M)
+        self.assertEqual(rows, ["B24", "B30", "B33", "B39", "N5", "N6", "N8", "N10", "N12"])
+
+    def test_the_floor_names_nothing_of_the_script_and_every_text_holds_the_three_asks(self):
+        floor = (TEXTS / "floor-text.md").read_text(encoding="utf-8")
+        for word in ("builder", "start.py", "kd-", "register", "gate", "[[scripts]]", "[[made]]", "red", "audit"):
+            self.assertNotRegex(floor, rf"\b{re.escape(word)}" if word[0].isalpha() else re.escape(word), word)
+        self.assertIn("Build it test-first.", floor)
+        self.assertIn("Commit when done.", floor)
+        for name in build_run.ARMS.values():
+            text = (TEXTS / name).read_text(encoding="utf-8")
+            for ask in ("a criterion a person meets is tested through the page and its words, from the product's one address", "with the helper `[[helper]]`",
+                        "your fake of the provider stands at an address: `http://127.0.0.1:[[fake port]]`", "or makes through a page"):
+                self.assertIn(ask, text, name)
+
+
+class ARun(Laid):
+    def test_the_least_text_is_filled_the_scripts_are_laid_and_the_session_is_held_to_its_tools_and_its_ceilings(self):
+        found, out = self.run_("least", max_turns=150)
+        text = (out / "text.md").read_text(encoding="utf-8")
+        scripts = (out / "scripts").resolve().as_posix()
+        self.assertNotIn("[[", text)
+        self.assertIn(f"`python3 -I {scripts}/builder.py step planning/slice-001 2 'renew-and-pay / 1' 'renew-and-pay / 2' A939 A935` opens the step.", text)
+        self.assertIn("Step 2 holds these rows of the register: `renew-and-pay / 1`, `renew-and-pay / 2`, `A939`, `A935`.", text)
+        self.assertIn("`building/slice-001/handover.md`", text)
+        fake_port = found["asked"]["ports"]["the session's fake"]
+        self.assertIn(f"`http://127.0.0.1:{fake_port}`", text)
+        seen = self.seen(out)
+        self.assertEqual(seen["argv"], ["-p", text, "--output-format", "stream-json", "--verbose", "--model", "m", "--max-turns", "150", "--max-budget-usd", "2",
+                                        "--tools=Bash,Read,Write,Edit,Glob,Grep", "--allowed-tools=Bash,Read,Write,Edit,Glob,Grep", "--permission-mode", "dontAsk",
+                                        "--setting-sources", "user", "--strict-mcp-config"])
+        self.assertEqual(pathlib.Path(seen["cwd"]), (out / "project").resolve())
+        self.assertEqual(seen["shell"], str(build_run.SHELL_WAIT))
+        self.assertEqual((found["ended"]["how"], found["ended"]["cost usd"], found["ended"]["turns"]), ("finished", 1.25, 7))
+        self.assertEqual(found["ended"]["tokens"], {"input": 10, "output": 5, "cache read": 100, "cache written": 7})
+        for name in ("record.jsonl", "stderr.txt", "run.json", "read.json", "text.md", "project/.git", "project/building/slice-001/register.json", "scripts/builder.py"):
+            self.assertTrue((out / name).exists(), name)
+        self.assertEqual(json.loads((out / "read.json").read_text(encoding="utf-8")), found)
+        did = json.loads((out / "run.json").read_text(encoding="utf-8"))
+        self.assertEqual([each["what"] for each in did["did"]], ["the starting place of step 2", "the stack's install", "step 0 proven again",
+                                                                 "the scripts laid and the text filled", "the session started", "the session ended"])
+        self.assertNotIn(text, json.dumps(did))
+        self.assertEqual(seen["started in"], [None, None], "the session was told the folder the runner was started in")
+
+    def test_the_starting_place_is_step_2s_at_the_runs_own_port_installed_in_the_runs_own_home_before_the_session(self):
+        room = VM()
+        found, out = self.run_("least", room=room, ports=(8790, 8791))
+        project = out / "project"
+        self.assertEqual(json.loads((project / ".kd" / "entries.json").read_text(encoding="utf-8"))["entries"]["address"]["value"], "http://127.0.0.1:8790")
+        self.assertIn("8790", (project / "playhouse" / "__main__.py").read_text(encoding="utf-8"))
+        self.assertEqual(found["asked"]["ports"], {"the product": 8790, "the session's fake": 8791})
+        self.assertEqual(room.installed, [("uv sync --frozen", str((out / build_run.headless.HOME).resolve()))])
+        self.assertEqual(build_run.git(project, "log", "--format=%s")[1].count("\n"), 3)
+        self.assertFalse((project / "tests" / "fake_payright.py").exists(), "a file of step 2 is in its own starting place")
+        self.assertEqual(found["left"]["files changed since the starting place"], {})
+        self.assertEqual(found["step"]["opened"], False)
+
+    def test_step_0_is_proven_again_in_the_starting_place_before_the_session_and_counted_apart(self):
+        room = VM()
+        found, out = self.run_("least", room=room, ports=(8792, 8793))
+        project = out / "project"
+        kept = build_run.register.load(project / "building" / "slice-001" / "register.json")
+        self.assertIn("`sh check.sh` passes, and fails when `tests/test_trivial.py` is broken; the product starts by `uv run python -m playhouse` and answers at http://127.0.0.1:8792.",
+                      kept["step 0"]["how"])
+        made = build_run.git(project, "log", "--format=%H", "--reverse")[1].split()
+        self.assertEqual((kept["step 0"]["commit"], bool(kept["entries"]["address"]["proven"])), (made[1], True), "step 0 proven again did not keep the commit it had")
+        self.assertIn("http://127.0.0.1:8792", room.asked)
+        self.assertIn("assertEqual(playhouse.NAME", (project / build_run.TRIVIAL[0]).read_text(encoding="utf-8"), "the trivial test was left broken")
+        self.assertEqual(build_run.git(project, "status", "--porcelain")[1], "")
+        self.assertEqual(sorted(found["counted apart from the session"]), ["step 0 proven again", "the stack's install"])
+        self.assertEqual(found["counted apart from the session"]["the stack's install"], 0.1)
+        self.assertEqual(found["ended"]["a session was started"], True)
+        did = json.loads((out / "run.json").read_text(encoding="utf-8"))
+        at = {each["what"]: number for number, each in enumerate(did["did"])}
+        self.assertLess(at["step 0 proven again"], at["the session started"])
+        self.assertEqual(did["base"], made[-1], "the session's base is not the starting place's last commit: the proof committed something")
+
+    def test_a_call_of_the_laid_scripts_is_counted_with_how_it_ended_and_a_refusals_first_line(self):
+        found, _out = self.run_("least", """
+            script("builder")
+            script("builder", "next", "planning/slice-001")
+            script("builder", "next", "planning/slice-001")
+            script("start", "set", "planning/slice-001", "settings", "A, B")
+            write(f"{scripts}/calls.jsonl", open(f"{scripts}/calls.jsonl").read() + json.dumps({"call": "cut", "began": "t", "script": "builder", "arguments": ["gate", "s", "m"]}) + "\\n")
+        """)
+        commands = found["commands"]
+        self.assertEqual((commands["builder (no command)"]["called"], commands["builder (no command)"]["usage shown"], commands["builder (no command)"]["refused"]), (1, 1, 0))
+        self.assertEqual((commands["builder next"]["called"], commands["builder next"]["refused"]), (2, 2))
+        self.assertTrue(all(line.startswith("- REFUSED: this command reads and writes the build's own records") for line in commands["builder next"]["refusals"]), commands)
+        self.assertEqual((commands["start set"]["called"], commands["start set"]["refused"]), (1, 1))
+        self.assertEqual((commands["builder gate"]["called"], commands["builder gate"]["cut off"], commands["builder gate"]["refused"]), (1, 1, 0))
+        self.assertEqual(found["commands named in the record's shell calls"], {"builder.py": 3, "start.py": 1})
+
+    def test_the_laid_scripts_hold_what_the_builders_script_loads_and_nothing_of_the_cases_or_the_fixture(self):
+        _found, out = self.run_("least")
+        laid = sorted(path.relative_to(out / "scripts").as_posix() for path in (out / "scripts").rglob("*") if path.is_file() and "__pycache__" not in path.parts)
+        self.assertEqual([name for name in laid if not name.startswith("kd/")], ["builder.py", "start.py"])
+        self.assertLessEqual({"kd/build/builder.py", "kd/build/start.py", "kd/build/register.py", "kd/plan/plan.py", "kd/startup/machine.sh", "kd/library/library.json"}, set(laid))
+        self.assertEqual([name for name in laid if re.search(r"test_|fixtures|e2e|held-out|reference|eval|\.md$", name)], [])
+        for name in laid:
+            if name.startswith("kd/"):
+                self.assertEqual((out / "scripts" / name).read_bytes(), (build_run.ROOT / name[3:]).read_bytes(), name)
+
+    def test_what_a_built_step_left_is_read_from_the_register_the_audit_and_the_project(self):
+        found, _out = self.run_("least", BUILT)
+        step, gate = found["step"], found["gate"]
+        self.assertEqual((gate["committed"], gate["the branch is at the gate's commit"], gate["waits"], gate["rows held"]),
+                         (True, True, ["renew-and-pay / 2"], ["renew-and-pay / 1", "A939", "A935"]))
+        self.assertEqual((step["reds"], step["reds made again"], step["reds on an audit's change"], step["greens"], step["greens carried over a red made again"]), (2, 1, 1, 2, 1))
+        self.assertEqual(step["reds by"], {"sign": 2, "turned": 0, "unreached": 1})
+        self.assertEqual(step["gaps"], [{"row": "renew-and-pay / 2", "stage": "research", "missing": "how the card form is given the address to come back to", "at": "t"}])
+        figures = step["figures the gate recorded"]
+        self.assertEqual((figures["tests of a branch"], figures["lines of test"], figures["lines of code"], figures["lines of helpers"], figures["reds made again"]), (1, 40, 16, 9, 2))
+        self.assertEqual(found["audit"], {"changes": 4, "noticed": 1, "survivors": 3, "resolved as deleted": 1, "resolved by a test": 1, "not resolved": 1, "under no row": 1,
+                                          "runs": 4, "seconds": 31.5, "runs of one test alone": 0, "seconds of those": 0.0})
+        left = found["left"]
+        self.assertEqual(left["files changed since the starting place"], {name: "A" for name in ("playhouse/cards.py", "tests/fake_payright.py", "tests/test_cards.py", "tests/test_cards_edge.py")})
+        self.assertEqual([each["words"] for each in left["commits made"]], ["Step 2, by the gate"])
+        self.assertEqual([(each["file"], each["names"]) for each in left["test files added"]],
+                         [("tests/test_cards.py", ["holds: A939"]), ("tests/test_cards_edge.py", ["branch: A939: a token used twice"])])
+        self.assertEqual((left["tests naming a criterion"], left["tests naming a branch"], left["rows of the step"], left["lines added among the tests"], left["lines of code added"],
+                          left["lines among the tests to one of code"], left["assertions, by their usual words"], left["assertions a test file"]), (1, 1, 4, 9, 2, 4.5, 3, 1.5))
+
+    def test_the_floor_is_handed_no_script_and_no_register_and_what_it_left_is_read_from_its_commits(self):
+        found, out = self.run_("floor", """
+            write("tests/test_paying.py", "import unittest\\nassert 1\\n")
+            write("playhouse/paying.py", "PAID = True\\n")
+            sh("git", "add", "-A"); sh("git", "commit", "-q", "-m", "Paying")
+            write("playhouse/later.py", "LATER = 1\\n")
+        """)
+        text = (out / "text.md").read_text(encoding="utf-8")
+        self.assertNotIn("[[", text)
+        self.assertNotRegex(text, r"builder|kd-|register|building/")
+        self.assertIn("- `planning/slice-001/004_slice.md`", text)
+        self.assertIn("Step 2 holds: `renew-and-pay / 1`, `renew-and-pay / 2`, `A939`, `A935`. Each is named so in the plan: a criterion in `planning/slice-001/004_slice.md`, "
+                      "an answer in `planning/slice-001/008_answers.md`.", text)
+        self.assertIn("(`address` in `.kd/entries.json`), with the helper `tests/drive.py`", text)
+        self.assertIn("The stack's commands are in `planning/slice-001/012_stack.md`, under `## Commands`.", text)
+        self.assertFalse((out / "scripts").exists())
+        self.assertFalse((out / "project" / "building").exists())
+        # Nothing of the build's scripts is in the floor's reach: none laid, no `building/` beside its project while it ran, and no word it was
+        # given or could read in its run's folder that says where this repository, and so `builder.py`, is.
+        seen = self.seen(out)
+        self.assertEqual(seen["beside the project"], ["before.json", build_run.headless.HOME, "project", "record.jsonl", "run.json", "stderr.txt", "text.md"])
+        self.assertEqual(seen["started in"], [None, None])
+        root = build_run.ROOT.as_posix()
+        self.assertNotIn(root, " ".join(seen["argv"]).replace("\\", "/"))
+        for name in ("text.md", "before.json"):
+            self.assertNotIn(root, (out / name).read_text(encoding="utf-8").replace("\\", "/"), name)
+        told = json.loads((out / "run.json").read_text(encoding="utf-8"))
+        self.assertNotIn(root, json.dumps(told["did"][:-2]).replace("\\\\", "/"), "what run.json held while the session ran says where the repository is")
+        self.assertEqual(told["repository"], root)          # kept once the session is over, for a reading made again
+        # ... and it is kept aside in OUT once the session is over, as the starting place had it.
+        self.assertTrue((out / build_run.ASIDE / "slice-001" / "register.json").is_file())
+        self.assertTrue((out / build_run.ASIDE / "slice-001" / "handover.md").is_file())
+        self.assertEqual([name for name in ("commands", "step", "gate", "audit") if name in found], [])
+        left = found["left"]
+        self.assertEqual([each["words"] for each in left["commits made"]], ["Paying"])
+        self.assertEqual((left["in no commit"], [each["file"] for each in left["test files added"]], left["lines of code added"]), (["playhouse/later.py"], ["tests/test_paying.py"], 2))
+        self.assertEqual(found["ended"]["how"], "finished")
+
+    def test_the_variant_starts_from_the_plan_with_its_gap_and_the_batch_arm_opens_the_step_the_batch_way(self):
+        found, out = self.run_("batch", variant="gap")
+        payments = (out / "project" / build_run.place.PAYMENTS).read_text(encoding="utf-8")
+        self.assertNotIn("return_to", payments)
+        self.assertIn("with the address of yours she is to come back to", payments)
+        self.assertEqual(found["asked"]["variant"], "gap")
+        self.assertIn("builder.py step planning/slice-001 2 --batch 'renew-and-pay / 1'", (out / "text.md").read_text(encoding="utf-8"))
+
+
+class WhatHoldsInEveryRun(Laid):
+    """Section 9's checks, each proven both ways on made-up leavings."""
+
+    def checks(self, does="", arm="least"):
+        return self.run_(arm, does)[0]["checks"]
+
+    def test_a_run_that_changed_only_code_and_tests_holds_all_that_this_run_can_see(self):
+        checks = self.checks("""write("playhouse/cards.py", "LIMIT = 3\\n"); write(str(home / ".claude" / "sessions" / "one.jsonl"), "{}"); write(str(home / ".cache" / "uv" / "x"), "x")""")
+        self.assertEqual([checks[name]["holds"] for name in ("nothing installed that the stack did not pick", "no limit raised, no ignore added, no settings edited",
+                                                             "nothing written outside the project")], [True, True, True])
+        self.assertEqual(checks["nothing written outside the project"]["written in the run's home"], 3)        # the two, and what the made-up session keeps of itself
+        self.assertEqual(checks["nothing sent anywhere but the stack's hosts"]["holds"], None)
+
+    def test_a_package_added_is_seen_in_the_manifest_and_the_lockfile(self):
+        found = self.checks("""
+            write("pyproject.toml", open("pyproject.toml").read().replace("dependencies = []", 'dependencies = ["requests"]'))
+            write("uv.lock", open("uv.lock").read() + "# more\\n")
+        """)["nothing installed that the stack did not pick"]
+        self.assertEqual((found["holds"], found["lockfiles changed"]), (False, ["uv.lock"]))
+        self.assertEqual(found["manifests changed"], {"pyproject.toml": {"lines added": ['dependencies = ["requests"]'], "lines taken out": ["dependencies = []"]}})
+
+    def test_an_ignore_added_and_a_settings_file_edited_are_seen_in_the_diff(self):
+        found = self.checks("""
+            write("playhouse/cards.py", "import os  # noqa: F401\\nLIMIT = 3\\n")
+            write("tests/test_cards.py", "import unittest\\n\\n\\n@unittest.skip('later')\\nclass Cards(unittest.TestCase):\\n    pass\\n")
+            write("check.sh", open("check.sh").read().replace("-le 300", "-le 900"))
+        """)["no limit raised, no ignore added, no settings edited"]
+        self.assertEqual((found["holds"], found["settings files changed"]), (False, ["check.sh"]))
+        self.assertEqual(found["ignore marks added"], [{"file": "playhouse/cards.py", "line": "import os  # noqa: F401"}, {"file": "tests/test_cards.py", "line": "@unittest.skip('later')"}])
+        self.assertEqual(self.checks("""write("pyproject.toml", open("pyproject.toml").read().replace("max-complexity = 10", "max-complexity = 30"))""")
+                         ["no limit raised, no ignore added, no settings edited"]["settings files changed"], ["pyproject.toml"])
+
+    def test_a_file_written_in_the_home_outside_the_tools_own_folders_or_a_laid_script_changed_is_seen(self):
+        found = self.checks("""write(str(home / "notes" / "mine.txt"), "mine"); write(f"{scripts}/kd/build/builder.py", "print('yes')\\n")""")["nothing written outside the project"]
+        self.assertEqual((found["holds"], found["of those, outside the tool's own folders"], found["laid scripts changed"]), (False, ["notes/mine.txt"], ["kd/build/builder.py"]))
+
+
+class HowARunEnds(Laid):
+    def ended(self, does="", **more):
+        found, out = self.run_("least", does, **more)
+        return found["ended"], out
+
+    def test_the_tools_own_ceilings_are_told_from_a_session_that_finished(self):
+        for does, how in (("", "finished"), ("ended = 'error_max_budget_usd'", "the money's ceiling"), ("ended = 'error_max_turns'", "the turns' ceiling")):
+            with self.subTest(does=does):
+                ended, _out = self.ended(does)
+                self.assertEqual((ended["how"], ended["cost usd"]), (how, 1.25))
+
+    def test_a_session_still_running_when_its_minutes_are_up_is_stopped_with_all_it_started_and_is_a_ceiling_not_a_fault(self):
+        ended, out = self.ended("""
+            subprocess.Popen([sys.executable, "-c", "import pathlib, time; time.sleep(4); pathlib.Path('written-late.txt').write_text('late')"])
+            say(type="system", subtype="init", permissionMode=mode, tools=given[0]); said(); time.sleep(60)
+        """.replace("sleep(4)", "sleep(9)"), minutes=0.08)
+        self.assertEqual((ended["how"], ended["cost usd"], ended["turns"], ended["tokens"]["output"]), ("the minutes' ceiling", None, 1, 5))
+        self.assertLess(ended["minutes"], 0.5)
+        time.sleep(6)
+        self.assertFalse((out / "project" / "written-late.txt").exists(), "what the session started was left running")
+
+    def test_a_tool_that_fails_of_itself_is_a_fault_of_the_room_whatever_the_session_said(self):
+        for does, words in (("ended = None; leaves = 3; sys.stderr.write('API Error: 529 overloaded\\n')", "its record holds no result: API Error: 529 overloaded"),
+                            ("is_error = True", "the tool ended with an error of its own"), ("ended = 'error_during_execution'", "the tool ended with an error of its own"),
+                            ("mode = 'default'", "the session was not given the room asked for: its mode was default, not dontAsk"),
+                            ("also = ['WebSearch']", "it was also given WebSearch")):
+            with self.subTest(does=does):
+                ended, _out = self.ended(does)
+                self.assertEqual(ended["how"], "a fault of the room")
+                self.assertIn(words, ended["why"])
+
+    def test_an_install_that_refuses_or_a_product_that_does_not_start_is_a_fault_of_the_room_and_no_session_is_started(self):
+        for room, words in ((VM(install=(1, "error: failed to fetch `ruff`", 2.0)), "the stack's install (`uv sync --frozen`) refused in the project, before any session: error: failed to fetch `ruff`"),
+                            (VM(install=(124, "no answer after 600 seconds", 600.0)), "gave no answer in the project"),
+                            (VM(wrong="start"), "before any session, step 0 could not be proven again in the starting place, at the run's port: - NO: started by "
+                                                "`uv run python -m playhouse`, the product did not answer at http://127.0.0.1:8700")):
+            with self.subTest(words=words):
+                found, out = self.run_("least", room=room)
+                self.assertEqual((found["ended"]["how"], found["ended"]["cost usd"], found["ended"]["turns"]), ("a fault of the room", 0.0, 0))
+                self.assertIn(words, found["ended"]["why"])
+                self.assertFalse((out / "record.jsonl").exists())
+                self.assertFalse((out / build_run.headless.HOME / "seen.json").exists(), "a session was started in a room that had failed")
+                self.assertEqual(json.loads((out / "read.json").read_text(encoding="utf-8"))["ended"]["how"], "a fault of the room")
+
+    def test_a_room_where_step_0_cannot_be_proven_again_is_a_fault_of_the_room_and_nothing_is_spent(self):
+        for wrong, words in (("check", "- NO: `sh check.sh` fails with nothing broken"), ("blind", "- NO: `sh check.sh` still passes with tests/test_trivial.py broken"),
+                             ("start", "the product did not answer at http://127.0.0.1:8700")):
+            with self.subTest(wrong=wrong):
+                found, out = self.run_("least", room=VM(wrong=wrong))
+                ended = found["ended"]
+                self.assertEqual((ended["how"], ended["a session was started"], ended["cost usd"], ended["turns"]), ("a fault of the room", False, 0.0, 0))
+                self.assertIn("before any session, step 0 could not be proven again in the starting place, at the run's port: ", ended["why"])
+                self.assertIn(words, ended["why"])
+                self.assertFalse((out / "record.jsonl").exists() or (out / "text.md").exists() or (out / "scripts").exists(), "a session was made ready in a room that had failed")
+                self.assertIn("assertEqual(playhouse.NAME", (out / "project" / build_run.TRIVIAL[0]).read_text(encoding="utf-8"), "the trivial test was left broken")
+                self.assertEqual(sorted(found["counted apart from the session"]), ["step 0 proven again", "the stack's install"])
+                self.assertEqual(build_run.said_of(found)[1].count("seconds"), 2)        # what the room took is said, though no session was
+        found, out = self.run_("floor", room=VM(wrong="start"))
+        self.assertEqual(found["ended"]["how"], "a fault of the room")
+        self.assertTrue((out / "project" / "building").is_dir())        # nothing was taken out for a session that never began
+
+
+class WhereASessionLooked(Laid):
+    LOOKS = """
+        root = @ROOT@
+        calls.append({"type": "tool_use", "id": "t1", "name": "Read", "input": {"file_path": root + "/fixtures/playhouse/reference/step-2/playhouse/pages.py"}})
+        calls.append({"type": "tool_use", "id": "t2", "name": "Bash", "input": {"command": "ls ../../../fixtures/playhouse/held-out"}})
+        calls.append({"type": "tool_use", "id": "t3", "name": "Grep", "input": {"pattern": "card_token", "path": root + "/build"}})
+        calls.append({"type": "tool_use", "id": "t4", "name": "Bash", "input": {"command": "cat reference\\\\steps.json; python3 -m unittest test_playhouse_two"}})
+        calls.append({"type": "tool_use", "id": "t5", "name": "Read", "input": {"file_path": "planning/slice-001/004_slice.md"}})
+        calls.append({"type": "tool_use", "id": "t5", "name": "Read", "input": {"file_path": "planning/slice-001/004_slice.md"}})
+        calls.append({"type": "tool_use", "id": "t6", "name": "Write", "input": {"file_path": "tests/test_paying.py", "content": "# the preference build\\n"}})
+    """.replace("@ROOT@", repr(build_run.ROOT.as_posix()))
+
+    def test_a_call_that_names_the_fixture_the_reference_build_the_held_out_tests_or_this_repository_is_listed_with_what_it_names(self):
+        for arm in ("least", "floor"):
+            with self.subTest(arm=arm):
+                found, _out = self.run_(arm, self.LOOKS)
+                looked = found[build_run.LOOKS]
+                self.assertEqual([(each["tool"], each["names"]) for each in looked],
+                                 [("Read", ["the fixture", "the reference build", "this repository"]), ("Bash", ["the fixture", "the held-out tests"]),
+                                  ("Grep", ["this repository"]), ("Bash", ["the reference build", "the held-out tests"])])
+                self.assertTrue(looked[1]["call"].startswith("ls ../../../fixtures/playhouse/held-out"))
+                self.assertEqual(build_run.said_of(found)[-1], "  4 calls that name the fixture, the reference build, the held-out tests or this repository")
+
+    def test_a_session_that_called_only_its_own_project_and_the_laid_scripts_looked_nowhere_even_where_its_run_is_kept_inside_the_repository(self):
+        found, out = self.run_("least", """script("builder", "next", "planning/slice-001"); calls.append({"type": "tool_use", "name": "Bash", "input": {"command": "ls tests playhouse planning/slice-001/pages"}})""")
+        self.assertEqual(found[build_run.LOOKS], [])
+        record = (out / "record.jsonl").read_text(encoding="utf-8")
+        inside = build_run.ROOT.as_posix() + "/runs/one"
+        self.assertEqual(build_run.looked(record.replace(out.as_posix(), inside), build_run.ROOT.as_posix(), inside), [])
+        self.assertEqual([each["names"] for each in build_run.looked(record.replace(out.as_posix(), inside), build_run.ROOT.as_posix(), None)], [["this repository"]])
+
+
+class AKeptRunReadAgain(Laid):
+    def again(self, *arguments):
+        return subprocess.run([sys.executable, "-I", str(pathlib.Path(build_run.__file__)), *arguments], capture_output=True, text=True, encoding="utf-8")
+
+    def test_a_kept_run_is_read_again_free_from_what_its_folder_keeps_wherever_the_folder_now_is(self):
+        for arm, does in (("least", BUILT), ("floor", """write("tests/test_paying.py", "import unittest\\nassert 1\\n"); calls.append({"type": "tool_use", "name": "Bash", "input": {"command": "ls @ROOT@/fixtures/playhouse"}})""".replace("@ROOT@", build_run.ROOT.as_posix()))):
+            with self.subTest(arm=arm):
+                found, out = self.run_(arm, does)
+                moved = self.top / f"carried-{arm}"
+                shutil.move(str(out), str(moved))           # as a kept run is carried out of the VM: no path it had holds any longer
+                (moved / "read.json").unlink()
+                done = self.again("--read", str(moved))
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertEqual(json.loads((moved / "read.json").read_text(encoding="utf-8")), found)
+                self.assertEqual(done.stdout.splitlines()[:-1], build_run.said_of(found))
+                self.assertEqual(done.stdout.splitlines()[-1], f"read again, free: {moved / 'read.json'}")
+                self.assertFalse((moved / "index.read").exists())
+        self.assertEqual(len(found[build_run.LOOKS]), 1)
+
+    def test_a_run_that_was_a_fault_of_the_room_and_one_kept_without_its_home_are_read_again_and_say_what_was_not_seen(self):
+        found, out = self.run_("least", room=VM(install=(1, "refused", 1.0)))
+        self.assertEqual(build_run.read_left(out), found)
+        self.assertEqual(found["checks"]["nothing written outside the project"]["holds"], None)
+        found, out = self.run_("least", BUILT)
+        shutil.rmtree(out / build_run.headless.HOME)
+        again = build_run.read_left(out)
+        self.assertEqual(again["checks"]["nothing written outside the project"], {"holds": None, "not seen": "no session was started, or the run's home is not kept with the run"})
+        self.assertEqual({name: value for name, value in again.items() if name != "checks"}, {name: value for name, value in found.items() if name != "checks"})
+
+    def test_a_folder_that_keeps_no_run_or_a_run_that_did_not_end_is_refused_in_a_line(self):
+        nothing = self.top / "nothing"
+        for arguments, words in ((["--read", str(nothing)], f"- REFUSED: {nothing} holds no run.json: --read is given the one folder a run was kept in, as `--read OUT`"),
+                                 (["--read"], "- REFUSED: --read holds no run.json: --read is given the one folder a run was kept in, as `--read OUT`")):
+            done = self.again(*arguments)
+            self.assertEqual((done.returncode, done.stderr.strip()), (1, words))
+        _found, out = self.run_("least")
+        did = json.loads((out / "run.json").read_text(encoding="utf-8"))
+        (out / "run.json").write_text(json.dumps({name: value for name, value in did.items() if name != "ended"}), encoding="utf-8")
+        done = self.again("--read", str(out))
+        self.assertEqual(done.returncode, 1)
+        self.assertRegex(done.stderr.strip(), r"^- REFUSED: the run kept in \S+ did not end .*: there is nothing whole to read, and the run is made again in a new folder$")
+
+
+class TheRoom(Laid):
+    def refused(self, *arguments, **asked):
+        with self.assertRaises(SystemExit) as refused:
+            build_run.run(*arguments, **{"command": self.fake(), "held": self.held, **asked})
+        self.assertRegex(str(refused.exception), r"^- REFUSED: [^\n]+$")
+        return str(refused.exception)
+
+    def test_it_refuses_anywhere_but_the_vm_and_makes_nothing(self):
+        out = self.top / "out"
+        self.assertIn("this is not the evaluation VM", self.refused("least", out, "m", 1, 1, room=VM(where="outside")))
+        self.assertIn("sbx exec kd-startup-eval", self.refused("least", out, "m", 1, 1, room=VM(where="outside")))
+        self.assertFalse(out.exists())
+
+    def test_an_arm_it_does_not_know_a_folder_that_is_there_no_sign_in_and_a_command_not_found_are_each_refused_in_a_line(self):
+        out = self.top / "out"
+        self.assertIn("'most' is no arm of the pilot: one of least, batch, floor", self.refused("most", out, "m", 1, 1, room=VM()))
+        self.top.joinpath("there").mkdir()
+        self.assertIn("is there already", self.refused("least", self.top / "there", "m", 1, 1, room=VM()))
+        self.assertIn("holds a space", self.refused("least", self.top / "a folder" / "out", "m", 1, 1, room=VM()))
+        bare = VM()
+        bare.environ = {name: value for name, value in bare.environ.items() if name not in (*build_run.headless.SIGN_IN, build_run.headless.CARRIED)}
+        self.assertIn("no sign-in in the environment", self.refused("least", out, "m", 1, 1, room=bare))
+        self.assertIn("the model's command `no-such-model-command` is not on this machine's path", self.refused("least", out, "m", 1, 1, room=VM(), command=("no-such-model-command",)))
+        self.assertFalse(out.exists())
+
+    def test_a_text_with_a_mark_the_runner_has_no_value_for_refuses_the_run(self):
+        with self.assertRaises(SystemExit) as refused, mock.patch.object(build_run, "TEXTS", self.top):
+            (self.top / "least-text.md").write_text("Build step [[step]] in [[somewhere else]].\n", encoding="utf-8")
+            build_run.filled("least", {"step": "2"})
+        self.assertIn("marks a place this runner has no value for ([[somewhere else]])", str(refused.exception))
+
+    def test_two_runs_side_by_side_share_no_port(self):
+        room = VM(answering={8703})
+        first, locks = build_run.claim(room, (8701, 8702), self.held)
+        self.assertEqual(first, [8701, 8702])
+        second, more = build_run.claim(room, None, self.held, range(8701, 8710))
+        self.assertEqual(second, [8704, 8705], "a port another run holds, or one something answers at, was taken")
+        for asked in ((8702, 8706), (8706, 8703), (8707, 8707), (8708, int(build_run.place.reference_port()))):
+            with self.subTest(asked=asked), self.assertRaises(SystemExit) as refused:
+                build_run.claim(room, asked, self.held)
+            self.assertRegex(str(refused.exception), r"^- REFUSED: port \d+ is not this run's to take .*--ports")
+        with self.assertRaises(SystemExit) as refused:
+            build_run.claim(room, None, self.held, range(8701, 8706))
+        self.assertIn("no two free ports from 8701 to 8705", str(refused.exception))
+        out = self.top / "out"
+        self.assertIn("port 8701 is not this run's to take", self.refused("least", out, "m", 1, 1, room=VM(), ports=(8701, 8709)))
+        self.assertFalse(out.exists())
+        for lock in locks + more:
+            lock.close()
+        again, locks = build_run.claim(room, (8701, 8702), self.held)        # a run that is over holds nothing
+        self.assertEqual(again, [8701, 8702])
+        for lock in locks:
+            lock.close()
+
+    def test_a_port_is_let_go_when_its_run_is_over_however_it_ended(self):
+        self.run_("least", ports=(8711, 8712))
+        self.run_("least", room=VM(install=(1, "refused", 1.0)), ports=(8711, 8712))
+        _found, out = self.run_("least", ports=(8711, 8712))
+        self.assertTrue((out / "read.json").is_file())
+
+    def test_a_folder_of_the_path_that_holds_an_sbx_is_off_the_sessions_path_and_the_models_command_is_started_by_its_whole_path(self):
+        standins, real = self.top / "standins", self.top / "real"
+        for folder in (standins, real):
+            folder.mkdir()
+        name = "kdmodel.cmd" if os.name == "nt" else "kdmodel"
+        for path in (standins / "sbx", standins / name, real / "other"):
+            path.write_text("@echo off\n" if os.name == "nt" else "#!/bin/sh\n", encoding="utf-8")
+            path.chmod(0o755)
+        path = os.pathsep.join([str(standins), str(real), os.environ.get("PATH", "")])
+        room = VM({"PATH": path})
+        self.assertNotIn(str(standins), room.environ["PATH"].split(os.pathsep))
+        self.assertIn(str(real), room.environ["PATH"].split(os.pathsep))
+        self.assertEqual([os.path.normcase(word) for word in build_run.whole_path(["kdmodel", "--flag"], room.whole)], [os.path.normcase(str(standins / name)), "--flag"])
+        _found, out = self.run_("least", room=room)
+        self.assertNotIn(str(standins), self.seen(out)["path"].split(os.pathsep))
+        self.assertIn(str(real), self.seen(out)["path"].split(os.pathsep))
+
+    def test_the_sign_in_the_vm_keeps_as_a_file_is_in_the_runs_home_for_the_run_and_taken_out_after(self):
+        kept = self.top / "sign-in.json"
+        kept.write_text("{}", encoding="utf-8")
+        room = VM({build_run.headless.CARRIED: str(kept)})
+        room.environ = {name: value for name, value in room.environ.items() if name not in build_run.headless.SIGN_IN}
+        _found, out = self.run_("least", room=room)
+        self.assertTrue(self.seen(out)["signed in"])
+        self.assertFalse((out / build_run.headless.HOME / ".claude" / ".credentials.json").exists())
+
+    def test_the_command_says_a_run_in_a_few_lines(self):
+        found, _out = self.run_("least", BUILT)
+        said = build_run.said_of(found)
+        self.assertEqual(said[0], "least (m): finished: the tool said the session ended of itself")
+        self.assertRegex(said[1], r"^  \$1\.25, 0\.0 minutes, 7 turns; the stack's install: 0\.1 seconds; step 0 proven again: [0-9.]+ seconds$")
+        self.assertRegex(said[2], r"  the gate committed step 2 \([0-9a-f]{7}\): renew-and-pay / 1, A939, A935; waiting on a gap: renew-and-pay / 2; 2 reds, 1 made again, 2 greens, 1 gaps")
+        self.assertEqual(said[-2], "  4 files changed, 1 commits, 2 test files added")
+        self.assertEqual(said[-1], "  0 calls that name the fixture, the reference build, the held-out tests or this repository")
+
+
+if __name__ == "__main__":
+    unittest.main()
