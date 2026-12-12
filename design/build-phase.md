@@ -231,6 +231,11 @@ cut is made again by hand); the builder's text, which is step 8's.
    green. The builder never raises a limit, adds an ignore or edits a
    tool's settings.
 
+**Changed (2026-12-12, `DECISIONS.md`, 99).** One test through the
+product for each row a person meets, written first and seen red once;
+beneath it, tests that import the code, test first, for the logic and
+the edges. The audit is run only where asked for.
+
 **As built (corrected 2026-12-07, `DECISIONS.md`, 91).** What the
 commands needed that this section did not say:
 

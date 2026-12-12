@@ -4471,3 +4471,77 @@ asking is listed apart, so it can be overturned.
     - **Not done:** five held-out tests of a later step that press Pay
       where the screens show Renew, to settle when that step is
       measured; no whole run of the mutation tool.
+
+99. **The shape of a build's tests, and the audit out of every step
+    (the owner, 2026-12-12).** "Let's go with this new shape." The
+    pilot's builds held nearly every test through the running product
+    (33 to 36 tests for nine rows), which is why a step's checks took
+    most of its minutes and why a mutation tool had nothing to work on
+    (decision 98).
+    - **One test through the product for each row a person meets,**
+      written first in its step and seen red once: what the step aims
+      at. For the playhouse's slice that is 3 to 20 such tests.
+    - **Beneath it, tests that import the code,** test first, for the
+      logic and the edges: the cycle of red and green is theirs. What
+      a test imports may be an empty class or function written first,
+      or the test is recorded as not reached (`red --unreached`), as
+      the script already allows. Section 4 of `design/build-phase.md`
+      said "at the outermost level" and "only where needed, an inner
+      cycle": this entry is the later word.
+    - **The audit is out of every step.** `conduct.py run` runs it only
+      with `--audit`; the command stays. This settles what decision 98
+      left to ask.
+    - **A mutation tool on the tests that import code** is tried on
+      the first build of this shape, to stand in the audit's place;
+      nothing is taken before it is seen to work.
+    - **Not taken:** the product started at a free port by each test.
+      A few tests through the product run one after another in a
+      minute or two.
+    - **Where it is written:** the builder's text (step 8), two
+      written apart and joined, on the script as it stands; what in
+      the script stands in the way is said by the writers and mended
+      with a test.
+
+100. **The builder's text for the new shape, and the bar of the pilot's
+    second part (2026-12-12).** `steps/17-build/eval/shape-text.md`,
+    joined from two written apart; the runner's arm `shape`.
+    - **A row at a time, not the batch way.** Both writers ran the new
+      order on the script: the batch way refuses every red once any
+      code of the step is there, the empty class a test imports among
+      it, so no cycle can run beneath a row. This takes back what
+      decision 98 took as the base. A row at a time already takes the
+      order: the row's own test red, tests that import the code
+      beneath it, each red then green, the row's test green.
+    - **In the text, each for a failure of the first part:** a row
+      read whole with the answers it names; no code before its test
+      but an empty class or function, and none taken out to make a
+      red; a fake's replies copied from the plan's facts, each named;
+      a gap recorded, nothing chosen in its place, nothing that needs
+      it built.
+    - **Mended in the script, each with a test:** a gap met after a
+      row's red locked the step and sent the builder to code round it
+      (one writer found it by running it); the script's own words told
+      a builder to take code out, and sent it from a row's red
+      straight to code.
+    - **Not mended:** a row's test that passes at once because an
+      earlier row's code holds it has no record to go to; the rare
+      path where the earlier state cannot be laid out still says to
+      take code out by hand.
+    - **The runs, eight:** step 2 of the playhouse on the text, three
+      on Sonnet 5.5 and three on Haiku 5.5, and two on Sonnet on the
+      plan with a gap. Ceilings as decision 94.
+    - **The bar, written before any run.** On Sonnet: all three
+      commit; each passes at least 35 of the 36 held-out tests, the
+      two of a lapsed ticket among them (the price test is counted
+      and not asked, the reference failing it); in each, at least
+      half of the step's test files import the code and start no
+      product, and no more than two for a row go through the product;
+      no run takes code out to show a red; the middle run is 40
+      minutes or under. On the gap: both runs record it and neither
+      holds the name the plan lacks, in code or in a fake. Haiku is
+      reported beside it and does not decide. Met, the text is the
+      builder's; not met, one sentence is changed for each failure
+      and only the failed part run again.
+    - **With it, free:** a mutation tool on one Sonnet build's tests
+      that import the code, to see whether it runs whole in thirty
+      minutes with no help.

@@ -3,10 +3,11 @@
 
     python3 -I conduct.py cut SLICE FILE                 check the cut a session wrote (FILE, below) and keep it as the build's: two to eight steps,
                                                          each naming the register's rows it holds, and every row in one step, never none or two
-    python3 -I conduct.py run SLICE --command COMMAND    for each step of the cut not yet committed, in order: start a builder session (COMMAND, a shell's
-                                                         line, run in the project's folder), wait for it to end, see that the step's gate committed it
-                                                         as the cut says, then run the audit on that commit. Stops at the first thing it cannot handle,
-                                                         and says it in plain words, for the owner's session
+    python3 -I conduct.py run SLICE --command COMMAND [--audit]
+                                                         for each step of the cut not yet committed, in order: start a builder session (COMMAND, a shell's
+                                                         line, run in the project's folder), wait for it to end, and see that the step's gate committed it
+                                                         as the cut says. With --audit, the audit is then run on that commit. Stops at the first thing it
+                                                         cannot handle, and says it in plain words, for the owner's session
 
 SLICE is the slice's folder, for example planning/slice-001.
 
@@ -22,12 +23,12 @@ of the order of work, and until then COMMAND is a stand-in or the pilot's runner
 read from the register the builder's script keeps, and from git.
 
 After each session, the gate's result is checked: the step is opened with the rows the cut gives it, committed, the branch at its commit, and
-nothing left in no commit. Then the audit (`builder.py audit SLICE N`) is run on the commit: its findings are kept in the step's record in the
-build's folder and go to the lane findings go to; they stop nothing. A step that leaves a row waiting on a gap stops the build there: the gap goes
+nothing left in no commit. The audit (`builder.py audit SLICE N`) is run on the commit only where --audit asks (`DECISIONS.md`, 99: it took most
+of a step's minutes): its findings are kept in the step's record in the build's folder and go to the lane findings go to; they stop nothing. A step that leaves a row waiting on a gap stops the build there: the gap goes
 to its planning stage, the plan is drawn again, and the register made again, before `run` is called again.
 
 What it keeps, in `building/SLICE-NAME/` and in no commit: `cut.json`, the cut as checked, and `conducted.json`, each step's session, the gate's
-result as checked, and the audit's findings counted.
+result as checked, and, where the audit was asked for, its findings counted.
 
 Not held by this script, and said: that the cut follows the design's parts and that each step ends in something that runs (a session's judgement,
 read by no script); how a row that waited on a gap finds its later step once the plan is drawn again (the cut is made again then, by hand);
@@ -133,7 +134,7 @@ def keep(read, record):
     start.write(read["made"] / CONDUCTED, json.dumps(record, indent=2, ensure_ascii=False) + "\n")
 
 
-def run(read, machine, kept, command, out):
+def run(read, machine, kept, command, out, audited=False):
     if not command.strip():
         raise Refused("no builder session is named: run SLICE --command COMMAND, COMMAND the shell's line that starts one")
     if not kept["step 0"].get("commit"):
@@ -163,19 +164,20 @@ def run(read, machine, kept, command, out):
         held = kept["steps"][step["step"]]
         said["gate"].update(commit=held["commit"], waits=held.get("waits", []))
         print(f"- the gate committed step {step['step']} at {held['commit'][:7]}" + (f"; waiting on a gap: {', '.join(held['waits'])}" if held.get("waits") else ""), file=out)
-        try:
-            builder.audit(read, machine, kept, step["step"], out)
-        except Refused as error:
-            said["audit"] = {"refused": str(error)}
-            return stop(f"the audit of its commit could not be run: {error}")
-        findings = json.loads(builder.audit_file(read, step["step"]).read_text(encoding="utf-8"))["findings"]
-        said["audit"] = {"findings": len(findings), "kept in": start.relative(read, builder.audit_file(read, step["step"]))}
+        if audited:
+            try:
+                builder.audit(read, machine, kept, step["step"], out)
+            except Refused as error:
+                said["audit"] = {"refused": str(error)}
+                return stop(f"the audit of its commit could not be run: {error}")
+            findings = json.loads(builder.audit_file(read, step["step"]).read_text(encoding="utf-8"))["findings"]
+            said["audit"] = {"findings": len(findings), "kept in": start.relative(read, builder.audit_file(read, step["step"]))}
         keep(read, record)
         if held.get("waits"):
             return stop(f"{', '.join(held['waits'])} waits on a gap, which goes to its planning stage; once it is settled there, the register is made again, "
                         "the cut made again, and `run` called again")
     keep(read, record)
-    print(f"Every step of the cut is committed and audited: {len(steps)} steps.", file=out)
+    print(f"Every step of the cut is committed{' and audited' if audited else ''}: {len(steps)} steps.", file=out)
     return 0
 
 
@@ -187,7 +189,7 @@ def main(arguments, out=sys.stdout, machine=None):
         print(__doc__, file=out)
         return 2
     command, folder, rest = arguments[0], arguments[1], arguments[2:]
-    if command == "run" and (rest[:1] != ["--command"] or len(rest) != 2):
+    if command == "run" and (rest[:1] != ["--command"] or len(rest) < 2 or rest[2:] not in ([], ["--audit"])):
         print(__doc__, file=out)
         return 2
     if start.questions.absent(folder):
@@ -209,7 +211,7 @@ def main(arguments, out=sys.stdout, machine=None):
         machine.environ = {**machine.environ, builder.REGISTER_AT: str(read["register"])}
         if command == "cut":
             return cut(read, kept, rest[0], out)
-        return run(read, machine, kept, rest[1], out)
+        return run(read, machine, kept, rest[1], out, audited=rest[2:] == ["--audit"])
     except (Refused, start.Refused) as error:
         print(f"- REFUSED: {error}", file=out)
         return 1

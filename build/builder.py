@@ -5,7 +5,8 @@ It makes "red, then green" and "nothing of the slice is faked" facts a script re
 command is run inside the project's VM, in its copy of the project, and nowhere else; each refusal says what to do next, in one line.
 
     python3 -I builder.py step SLICE N ROW...           open step N, which holds these rows of the register (a row's name, as the register has it),
-                                                        built a criterion at a time
+                                                        built a criterion at a time: the row's own test red; beneath it, tests that import the
+                                                        code, each red, its code, green; then the row's own test green
     python3 -I builder.py step SLICE N --batch ROW...   the same step built the batch way: every test of the step first, each seen red before any
                                                         code of the step; then the code in one pass; then each test green. The record says which way
     python3 -I builder.py prove SLICE TEST OLD NEW      prove `test-one` (how one test file is run alone) and, where the register has them, `asserted`
@@ -20,7 +21,9 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
                                                         off, or its setup needs what is not built): recorded as not reached. Its `green` then shows that
                                                         it fails on what it asserts, by breaking the code written since, and refuses where it never does
     python3 -I builder.py green SLICE TEST              run it again; record that it passes and what changed. Refuses one no longer the one seen red
-    python3 -I builder.py gap SLICE ROW STAGE WORDS     record that the plan does not say what this row needs, and the planning stage whose it is
+    python3 -I builder.py gap SLICE ROW STAGE WORDS     record that the plan does not say what this row needs, and the planning stage whose it is.
+                                                        Met after the row's red, the row's tests are taken out: it holds up no other row's red,
+                                                        and the step is committed without it
     python3 -I builder.py audit SLICE N                 the audit of committed step N, for the script that conducts, after the step's gate, and never a
                                                         builder's: each line the step added changed in a copy of its commit, one small change at a time,
                                                         the tests of the line's row run alone first and all the tests only where none of them fails on it.
@@ -44,7 +47,8 @@ What a builder writes that this script reads, in any language, since it is read 
 
     a test is a file          one test (with as many rows as it needs) a file: no script finds where one test ends in every language
     kd-holds: ROW             one line of the test file, in a comment: the criterion it holds, by its name in the register
-    kd-branch: ROW: WORDS     or: the branch of that criterion it holds, and what the branch is
+    kd-branch: ROW: WORDS     or: the branch of that criterion it holds, and what the branch is; also a test that imports the code beneath a
+                              row's own test, and what it checks (`DECISIONS.md`, 99)
     kd-fake: WHAT             in the file among the tests that fakes something: which thing of the design's `Faked:` line it is. A test file
                               that only loads that file needs no line of its own
     test-one, asserted,       entries of the register, written with `start.py set` and proven by `prove`:
@@ -305,9 +309,11 @@ def seen(kept, test, what):
 
 
 def standing_red(kept, number):
-    """The criterion's tests of this step seen red and not yet green: [(the test, its row)]."""
+    """The criterion's tests of this step seen red and not yet green: [(the test, its row)]. A row that waits on a gap is none of them: its tests are
+    taken out, and it holds up no other row's red."""
+    waits = waiting(kept, number)
     reds = {each["test"]: row["name"] for row in kept["rows"] for each in row["stamps"]
-            if each.get("what") == "red" and each.get("kind") == "holds" and each.get("step") == number}
+            if each.get("what") == "red" and each.get("kind") == "holds" and each.get("step") == number and row["name"] not in waits}
     return [(test, row) for test, row in reds.items() if (seen(kept, test, "green") or {}).get("n", 0) < seen(kept, test, "red")["n"]]
 
 
@@ -537,7 +543,8 @@ def step(read, machine, kept, number, rows, out):
     print(f"step {number} is open, from {head.strip()[:7]}: it holds {', '.join(steps[number]['rows'])}. " + (
           "It is built the batch way: every test of the step first, one file a row marked `kd-holds: ROW`, each seen `red` before any code of the step is written; "
           "then the code for the whole step in one pass; then `green` for each test." if way == "batch" else
-          "Each is built a criterion at a time: one test file marked `kd-holds: ROW`, `red`, the least code, `green`."), file=out)
+          "Each is built a criterion at a time: its own test, one file marked `kd-holds: ROW`, and its `red`; beneath it, a test that imports the code for each "
+          "piece of logic and each edge (`kd-branch: ROW: what it checks`), each `red`, its code, `green`; then `green` for the row's own test."), file=out)
     return 0
 
 
@@ -585,8 +592,7 @@ def seen_failing(read, machine, kept, test, command, pairs, unreached, at=None, 
                       f"start.py set SLICE {ERRORED} \"...\" and proven with the `prove` command; or the red is shown by words: {BY_WORDS}")
     code, said = machine.vm(command, timeout=WAIT) if at is None else machine.vm(command, timeout=WAIT, at=at)
     if code == 0:
-        raise Refused(f"{test} passes{where} (`{command}`): nothing is recorded. A test is seen failing before the code that passes it: it asserts what is not built yet, "
-                      "or what passes it is taken out until its red is recorded")
+        raise Refused(f"{test} passes{where} (`{command}`): nothing is recorded. A test is seen failing before the code that passes it: it is made to assert what is not built yet")
     if code in (124, 127):
         raise Refused(f"{test} failed{where}, and not on what it asserts ({last(said)}): it could not be run, or gave no answer. A missing file or a mistake in its setup is put right "
                       "until the test reaches its assertion and fails there")
@@ -686,7 +692,8 @@ def red(read, machine, kept, test, words, out):
     print((f"red: {test} did not pass, and did not reach what it asserts ({last(said, 120)}): recorded as not reached. Its green shows that it fails on what it asserts"
            if shown["shown"] == "unreached" else f"red: {test} failed on what it asserts ({last(said, 120)}){how}")
           + ". It holds " + (f"the criterion {row}" if mark["kind"] == "holds" else f"a branch of {row}: {mark['words']}")
-          + (". Next: the least code that passes it, then `green`." if not batch else f". Next: the test of each row with no red yet ({', '.join(lacking)}), and no code before."
+          + ((f". Next, beneath it: a test that imports the code for each piece of logic and each edge (`kd-branch: {row}: what it checks`), each `red`, its code, then `green`; "
+              f"then `green {test}`." if mark["kind"] == "holds" else ". Next: the least code that passes it, then `green`.") if not batch else f". Next: the test of each row with no red yet ({', '.join(lacking)}), and no code before."
              if lacking else ". Every row of the step has its red. Next: the code for the whole step, in one pass, then `green` for each test."), file=out)
     return 0
 
@@ -786,8 +793,10 @@ def green(read, machine, kept, test, out):
     lines = sorted({key(path, line) for path, held_ in code_lines(read, machine, was["tree"], now)[0].items() for _number, line in held_})
     stamp(kept, was["row"], "green", test=test, hash=was["hash"], step=number, changed=moved, lines=lines, **shown)
     register.save(read["register"], kept)
+    above = next((path for path, row in standing_red(kept, number) if row == was["row"]), None) if mark["kind"] == "branch" else None
     print(f"green: {test} passes, and is the test seen red.{how} Changed since its red: {', '.join(moved)}. Next: " + (
           "`green` for each other test of the step; then tidy, and the `gate`." if way_of(held) == "batch" else
+          f"the next test beneath {above}, or `green {above}` for the row's own test." if above else
           "tidy, with the stack's own checks; then the next criterion, or the `gate` when the step's rows are all held."), file=out)
     return 0
 
@@ -1230,12 +1239,16 @@ def gate_tests(read, machine, kept, number, held, moved, now):
     wrong = [f"{path} was removed, and it is a test an earlier step left: it is put back" for path, how in moved.items() if how == "D" and among_tests(path) and named_test(path)]
     again = lambda path, was: f"resolve {was['on']} test {path}" if was.get("on") else f"red {path}"   # noqa: E731
     mine = [path for path in found if path in moved]
+    waits = waiting(kept, number) if way_of(held) != "batch" else []
     for path in mine:
         mark, was, passed = found[path], seen(kept, path, "red"), seen(kept, path, "green")
         if isinstance(mark, str):
             wrong.append(f"{path}: {mark}")
+        elif mark["row"] in waits and standing(read, kept, path) != "green":
+            wrong.append(f"{path} is a test of {mark['row']}, which waits on a gap, and it is not green: it is taken out, with what was written for it, "
+                         "since a test that fails cannot be committed")
         elif was is None:
-            wrong.append(f"{path} has no recorded red: it is seen failing first (`red {path}`), with what passes it taken out")
+            wrong.append(f"{path} has no recorded red: it is seen failing first (`red {path}`)")
         elif was["hash"] != content(read, path):
             wrong.append(f"{path} is not the test that was seen red: its content changed since. It is put back, or seen red again as it stands (`{again(path, was)}`): "
                          "this script shows it red itself, and no code is taken out")

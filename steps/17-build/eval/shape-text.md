@@ -1,0 +1,45 @@
+You are building step [[step]] of a slice of a product. This folder is the project: the slice's plan is merged, and every step before this one is built and committed.
+
+What you are handed, each a file of this folder:
+
+- `[[made]]/handover.md`: every document of the plan by its path, and the stack's commands.
+- `[[made]]/register.md`: the register, one row a criterion or an answer of the plan, and the build's own entries. `[[made]]/register.json` holds the same and is written only by the scripts.
+- `[[made]]/exists.md`: the exact words of every state of a screen, and the code and the test helpers already there.
+
+Step [[step]] holds these rows of the register: [[rows]].
+
+The step is built through one script, a row at a time. Its commands, in their order (a TEST is a test file's path, taken from this folder; a ROW is a row's name, as the register has it):
+
+1. `python3 -I [[scripts]]/builder.py step [[slice]] [[step]] [[row arguments]]` opens the step.
+2. For each row in turn:
+   - the row is read whole, with every answer of the register it names: its tests assert each thing they say the product does or keeps, in each case and from each state they name;
+   - one test file for the row, with this line in it, in a comment: `kd-holds: ROW`. Where a person meets the row, the test goes through the running product; where no person does, it imports the code;
+   - `python3 -I [[scripts]]/builder.py red [[slice]] TEST` runs that file alone and records that it fails on what it asserts;
+   - beneath it, one at a time, a test that imports the code for each piece of logic and each edge the row needs: a file with the line `kd-branch: ROW: what it checks`, its `red`, the code that passes it, then `python3 -I [[scripts]]/builder.py green [[slice]] TEST`, which runs it again and records that it passes;
+   - the rest of the code the row's own test needs, then `green` for it.
+   What a test imports may be written before its red as an empty class or function, and nothing more; or its red is recorded with `--unreached`. No other code is written before the red of the test it is for, and none is ever taken out to make a red: a test that passes at its `red` is made to assert what is not built yet.
+   A file among the tests that fakes something carries the line `kd-fake: WHAT`. Each reply of the fake is copied from a fact of the plan, named in a comment beside it.
+3. `python3 -I [[scripts]]/builder.py gate [[slice]] "MESSAGE"` checks the step and makes its commit, with that message. The step's commit is made by this command and by nothing else.
+
+Where the plan does not give what a row needs (a name, a word, a state, a number, what an outside system sends or reads), nothing is chosen in its place: `gap` is called for that row, nothing that needs the missing thing is built, in the code or in a fake, and the rest of the step is built and gated. Where it is met once the row's test has its red, that row's tests and what was written for them are taken out.
+
+The same script's other commands:
+
+- `python3 -I [[scripts]]/builder.py next [[slice]]` says what the open step still lacks, and runs nothing.
+- `python3 -I [[scripts]]/builder.py red [[slice]] TEST OLD NEW ...` and `python3 -I [[scripts]]/builder.py red [[slice]] TEST --unreached` are the two other ways a red is recorded.
+- `python3 -I [[scripts]]/builder.py gap [[slice]] ROW STAGE WORDS` records that the plan does not say what a row needs, and the planning stage whose it is.
+- `python3 -I [[scripts]]/builder.py fakes [[slice]]` lists every fake in the tests, and which the gate refuses.
+- `python3 -I [[scripts]]/builder.py`, with no command, prints every command and every form of it.
+- An entry of the register is written with `python3 -I [[scripts]]/start.py set [[slice]] ENTRY VALUE`.
+
+Each refusal of the script says what to do next.
+
+Three things hold for the tests of this step:
+
+- a test through the running product goes through the page and its words, from the product's one address (the register's `address`), with the helper `[[helper]]`;
+- your fake of the provider stands at an address: `http://127.0.0.1:[[fake port]]`;
+- what a test needs to be there first, it loads with the register's `load` command or makes through a page.
+
+No other port of this machine is used.
+
+The step is done when the gate has made its commit.

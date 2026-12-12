@@ -112,7 +112,7 @@ class TheConductor(Conducted):
 
     def test_each_step_is_handed_to_a_session_then_its_commit_is_checked_and_audited_and_the_next_is_handed_on(self):
         self.does["1"] = self.renew_and_thank
-        code, said = self.conduct("run", "--command", "the builder")
+        code, said = self.conduct("run", "--command", "the builder", "--audit")
         self.assertEqual(code, 1, said)
         self.assertEqual([(command, step, rows) for command, step, rows, _at, _project in self.started], [("the builder", "1", [ROW1, ROW2]), ("the builder", "2", self.rest)])
         self.assertEqual({(at, project.resolve()) for *_rest, at, project in self.started}, {(str(self.made / "register.json"), self.project.resolve())})
@@ -136,6 +136,15 @@ class TheConductor(Conducted):
         self.conduct("run", "--command", "the builder")
         self.assertEqual([step for _command, step, *_rest in self.started], ["2"])
 
+    def test_without_audit_asked_for_a_step_is_committed_and_checked_and_no_audit_is_run(self):
+        self.does["1"] = self.renew_and_thank
+        code, said = self.conduct("run", "--command", "the builder")
+        self.assertIn("- the gate committed step 1 at", said)
+        self.assertNotIn("The audit of step 1", said)
+        self.assertFalse((self.made / "audit-1.json").exists())
+        self.assertNotIn("audit", json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"])
+        self.assertEqual(self.conduct("run", "--command", "the builder", "--other")[0], 2)
+
     def test_a_step_left_waiting_on_a_gap_is_audited_and_stops_the_build(self):
         def renew():
             self.ok("step", "1", ROW1, ROW2)
@@ -143,7 +152,7 @@ class TheConductor(Conducted):
             self.ok("gap", ROW2, "answers", "the plan does not say what she is thanked with")
             self.ok("gate", "Renewing")
         self.does["1"] = renew
-        code, said = self.conduct("run", "--command", "the builder")
+        code, said = self.conduct("run", "--command", "the builder", "--audit")
         self.assertEqual(code, 1, said)
         self.assertIn(f"The build stops at step 1: {ROW2} waits on a gap, which goes to its planning stage", said)
         self.assertEqual([step for _command, step, *_rest in self.started], ["1"])
