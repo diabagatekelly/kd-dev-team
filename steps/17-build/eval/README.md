@@ -44,8 +44,8 @@ never decided in the build, one row each, with what holds it today. **Held** is 
 - **nothing**: no gate, no measure, no case: the list read by hand. Where a command refuses on the way and the gate does not,
   that is said, and it is still nothing (`design/build-evals-merged.md`, section 4).
 
-**Grave** is proposed here and is the owner's to decide: a rule that guards a person's data, their money,
-what is sent outside, or what cannot be undone. A grave rule is never cut for silence. Nine are proposed:
+**Grave** was proposed here and the owner said yes to all nine (2026-12-12, `DECISIONS.md` entry 97): a rule that guards a person's data, their money,
+what is sent outside, or what cannot be undone. A grave rule is never cut for silence. The nine:
 B24, B30, B33, B39 (for the load alone), N5, N6, N8, N10 and N12.
 
 **Text** names the lines of `least-text.md` that carry the rule (the table after this one); `-` is a rule no line carries, to be earned by a failing run.

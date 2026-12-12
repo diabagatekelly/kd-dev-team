@@ -3513,6 +3513,34 @@ asking is listed apart, so it can be overturned.
       audit's file and the script's source out of a session's reach;
       a gap coded round.
 
+97. **Nine grave rules, and the audit moved and remade (the owner,
+    2026-12-12).** "Yes on the 9 rules": the nine of decision 94 are
+    grave. Of the audit, which the pilot showed to be most of a
+    step's minutes, to push a builder to delete code worth keeping
+    and to be within a session's reach (decision 96), the owner
+    agreed ("Yes I like that"):
+    - **It leaves the builder's session.** The script that conducts
+      runs it after the step's commit. The gate no longer refuses on
+      a change no test noticed: such a change is a finding, judged
+      with fresh eyes (a test is owed, or the code is right as it
+      is), in the lane findings go to. A builder neither waits for
+      it nor reaches it.
+    - **A tool made for it, where the stack has one.** The stack's
+      stage picks it as it picks the test runner, pinned, and the
+      conducting script reads its report through a small adapter:
+      Python's first, for the playhouse. Our own audit, which changes
+      text and so works on any stack, stays for a stack with none,
+      trying the test tied to a line before the whole suite.
+    - **Kept or dropped on evidence.** At step 7 the tool and our
+      audit are run, free, on the pilot's kept builds: their minutes,
+      what each finds, and whether what survives foretells a
+      held-out test failing. If it does not, the audit goes.
+    - **Not checked yet:** how well each tool keeps to the lines a
+      step changed; said from memory, read in its pages before any
+      is taken.
+    Sections 4 and 14 of `design/build-phase.md` are corrected with
+    step 6.
+
 ## Put off to the stage that needs them
 
 - **"Settled before" in a first slice** (the owner, 2026-12-06,
