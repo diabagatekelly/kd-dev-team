@@ -3197,6 +3197,90 @@ asking is listed apart, so it can be overturned.
     - **Not run:** Linux and Windows before the pull request's checks;
       any runner but Python's own; a real VM.
 
+92. **The reference build's first steps, the helper and the exporter
+    (2026-12-11).** Step 4 of `design/build-phase.md` section 14, each
+    part by two apart. It is the first time `build/start.py` and
+    `build/builder.py` built anything, in a real VM: steps 0, 1 and 2
+    of the playhouse went through the gate twice over, once by each
+    engineer.
+    - **The helper `drive`** (`fixtures/playhouse/drive.py`): the two
+      built nearly the same thing. The base is the first's (what a
+      page marks `hidden` is not read or pressed; cookies kept as a
+      browser keeps them); from the second, a sent form says which
+      site its page came from. The two held-out suites differ on one
+      point, found by both: a button's row is found by its first cell
+      in one and by any cell in the other. `outside.md` says the first
+      cell and is followed; no test of either suite changes, and both
+      stay whole until the free proofs.
+    - **The fixture's project starts with the helper in it**
+      (`tests/drive.py`, in the first commit with the plan): a
+      builder's tests must be able to load it. Chosen without asking.
+    - **The register holds a row for every answer the design gives a
+      home, with or without a criterion.** Both engineers met the same
+      wall: the playhouse's register had six rows, and what the
+      design's parts C5 and C7 are home of (the load, the links, what
+      a link shows) was no row, so a step of it could not be opened or
+      gated. One bent the cut and marked those tests as branches of a
+      criterion they are no branch of. The other made such an answer a
+      row under its own name, with what it says as its words (18 rows
+      here): taken. An answer is "built as written" (section 9), and
+      what is built is named by a test.
+    - **The reference build kept is the second's,** which follows the
+      cut as drawn: step 1 what needs no provider (A936, A937, A938,
+      A940, A944), step 2 renewing and paying where the provider
+      answers at once (renew-and-pay / 1 and 2, A939, A935). Kept as
+      one folder a step, the register as it stood when each step
+      began, and `steps.json`. The first's build is kept privately.
+    - **A starting place** is made from nothing by
+      `fixtures/playhouse/starting_place.py`: the plan, a commit a
+      step before N, with the same commit names on every machine, and
+      what the scripts derive. Its test makes every one on every push
+      and fails where any object, file or line of the register is of
+      step N or later.
+    - **What the cycle cost, a test at a time** (one engineer each,
+      one run): a step took 16 to 27 minutes, about half of it the
+      audit (105 to 205 changes); 1 to 9 changes a step went
+      unnoticed, most of them code nothing asked for; and the tests
+      ran to 2.1 and 2.7 lines for one of code, over the mark of two
+      that section 4 says to call out.
+    - **What went wrong with the scripts, met by both unless said,
+      each to be mended with a test before the pilot**
+      (`e2e/README.md` lists them):
+      - any change to a test beyond its white space voids its red, and
+        lint does not run at `red`: a long line or a rename found at
+        the tidy meant the code taken out, the test seen red again and
+        the code put back, eight times in two steps for one engineer;
+        and after it the audit ties every line to that one test's row;
+      - a test through a page often cannot be seen red honestly: a
+        product that breaks off, or a failure in a test's shared
+        setup, is an error and `red` refuses it; one engineer wrote
+        two lines of the product before the red to get past;
+      - `red` took a run with one failed assertion and errors beside
+        it;
+      - nothing commits step 0, checks it from a clean state, or gives
+        the VM's copy a name to commit as;
+      - the load cannot be proven on the playhouse: no page shows a
+        loaded value until something is done there;
+      - the register is in no commit, so in the project's own workflow
+        every test that reaches the product from outside is skipped;
+      - the fake list reads "standing" as a stand-in, and a module
+        named like a common word as a part of the slice;
+      - the helper fails the playhouse's own checks, and both
+        engineers shut it out of them, which is a settings choice a
+        builder is told not to make;
+      - `next` refuses inside the VM though a started build is asked
+        there; `set` trims a value's ends; the list of what exists is
+        not made again between steps; after step 1 the product needs
+        its two settings to start, and step 0's proof of `start` is
+        not made again.
+    - **Launching:** an engineer launched in an isolated worktree is
+      refused any git command aimed at the VM. Such work is launched
+      in a plain copy of the repository in the engineer's own scratch
+      folder.
+    - **Not run:** the exporter and its test on Linux and Windows
+      before the pull request's checks; a starting place's own check
+      (it needs `uv`; done once by hand in the VM).
+
 ## Put off to the stage that needs them
 
 - **"Settled before" in a first slice** (the owner, 2026-12-06,

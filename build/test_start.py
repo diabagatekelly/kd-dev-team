@@ -64,6 +64,7 @@ WORKFLOW = "on: [pull_request]\njobs:\n  check:\n    strategy:\n      matrix:\n 
 INSTALL, CHECK, TEST = "uv sync --frozen", "sh check.sh", "uv run python -m unittest"          # as the playhouse's stack names them
 START, ADDRESS = "uv run python -m playhouse", "http://127.0.0.1:8000"
 NAMES = ["renew-and-pay / 1", "renew-and-pay / 2", "refund-a-renewal / 1", "A931", "A932", "A913"]
+BUILT = ["A933", "A934", "A935", "A936", "A937", "A938", "A939", "A940", "A941", "A942", "A943", "A944"]      # answers with a home in the design and no criterion
 MADE = ["exists.md", "handover.md", "register.json", "register.md"]
 AT = "2026-01-01T00:00:00Z"
 NOTICE = "\n╭──────────────────────────────────╮\n│ Docker Sandboxes Update Available │\n├──────────────────────────────────┤\n│ v0.54.0  →  v0.54.1               │\n╰──────────────────────────────────╯\n"
@@ -688,7 +689,8 @@ class Start(Project):
         code, said = self.go("start")
         self.assertEqual(code, 0, said)
         self.assertIn("6 of 7 hold, and install and check is proven later, at step 0.\n- the branch: build/slice-001, in the VM's copy, made from main\n", said)
-        self.assertIn("- the register: building/slice-001/register.json: 6 criteria (3 the slice's, 3 from the answers), each with its home and where it is shown; "
+        self.assertIn("- the register: building/slice-001/register.json: 6 criteria (3 the slice's, 3 from the answers), each with its home and where it is shown, "
+                      "and 12 answers the design gives a home, each a row under its own name with the answer's words; "
                       "the build's own entries: start (empty), address (empty), load (empty)", said)
         self.assertIn("- what exists: building/slice-001/exists.md: 12 states of a screen with their exact words; no code yet", said)
         self.assertIn("- what a builder is handed: building/slice-001/handover.md", said)
@@ -941,7 +943,8 @@ class TheRegister(Project):
 
     def test_it_has_a_row_for_each_of_the_six_criteria_under_the_name_planning_gave_it(self):
         rows = self.rows()
-        self.assertEqual(list(rows), NAMES)
+        self.assertEqual(list(rows), NAMES + BUILT)
+        rows = {name: rows[name] for name in NAMES}
         self.assertEqual({name: row["homes"] for name, row in rows.items()},
                          {"renew-and-pay / 1": ["C1"], "renew-and-pay / 2": ["C1"], "refund-a-renewal / 1": ["C2"], "A931": ["C1"], "A932": ["C4"], "A913": ["C2"]})
         self.assertEqual({name: [each["state"] for each in row["shown"]] for name, row in rows.items()},
@@ -950,6 +953,20 @@ class TheRegister(Project):
         self.assertEqual(rows["renew-and-pay / 1"]["not shown"], "")
         self.assertEqual(rows["A932"]["not shown"], "the secret key is what never appears; no state shows it. The record the office reads is the product's log, not a screen of this slice.")
         self.assertTrue(all(row["stamps"] == [] and row["no home"] == "" and row["mark"] == register.row_mark(row) for row in rows.values()))
+
+    def test_an_answer_the_design_gives_a_home_and_no_criterion_is_a_row_too_after_the_criteria_with_the_answers_own_words(self):
+        rows = self.rows()
+        self.assertEqual(list(rows)[6:], BUILT)
+        written = (self.folder / "008_answers.md").read_text(encoding="utf-8")
+        for name in BUILT:
+            self.assertIn(f"\nSays: {rows[name]['criterion']}\n", written, name)
+            self.assertTrue(rows[name]["from"].startswith(f"answer {name}: "), name)
+            self.assertTrue(rows[name]["homes"] and rows[name]["stamps"] == [], name)
+        self.assertEqual((rows["A938"]["homes"], rows["A940"]["homes"], rows["A944"]["homes"]), (["C5"], ["C7"], ["C1"]))
+        self.assertEqual(rows["A943"]["shown"], [{"state": "S11", "title": "Refund not confirmed"}])       # a state that shows one is kept
+        self.assertEqual(rows["A938"]["not shown"], "an answer with no criterion of its own: the screens stage was not asked which state shows it")
+        self.assertNotIn("A901", rows)      # an answer with no home in the design is no row: nothing of it is built
+        self.assertNotIn("A204", rows)
 
     def test_each_row_has_the_criterions_own_words(self):
         rows = self.rows()
@@ -980,7 +997,7 @@ class TheRegister(Project):
 
     def test_its_drawing_is_a_table_a_person_reads_with_each_parts_title_beside_its_name(self):
         drawn = self.made("register.md")
-        self.assertIn("## Each criterion (6)", drawn)
+        self.assertIn("## Each criterion (18)", drawn)
         self.assertIn("| refund-a-renewal / 1 | Given a renewal that was paid for, when the office refunds it, then the subscriber is shown as refunded. | the slice | C2 (Refund) | "
                       "S7 (The office's renewals), S8 (No renewals yet), S9 (Refunded), S12 (Her renewal was refunded) | - | none yet |", drawn)
         self.assertIn("| C4 (Card payments) | not shown: the secret key is what never appears; no state shows it.", drawn)
@@ -1119,7 +1136,7 @@ class TheRegister(Project):
         self.assertEqual(code, 0, said)
         self.assertIn("- the register that was there could not be read, and is set aside as building/slice-001/register.json.unreadable: ", said)
         self.assertEqual(self.made("register.json.unreadable"), "{ half a register")
-        self.assertEqual(list(self.rows()), NAMES)
+        self.assertEqual(list(self.rows()), NAMES + BUILT)
         self.assertEqual(self.go("state"), (0, "started, step 0 not proven\n"))
 
     def test_before_the_start_there_is_no_register_to_make_again(self):
@@ -1167,7 +1184,7 @@ class OddPlans(Project):
     def test_a_criterion_with_no_words_is_not_made_a_row_of(self):
         self.changed("004_slice.md", "- **renew-and-pay / 2**: Given her card is refused, when she pays, then she is told the card was refused and can pay with another.", "- **renew-and-pay / 2**:")
         found, wrong = start.rows(self.read())
-        self.assertEqual(len(found), 6)
+        self.assertEqual(len(found), 18)
         self.assertEqual(wrong, ["renew-and-pay / 2 has no words: a criterion is written at its own stage, as Given, when, then"])
 
     def test_a_plan_that_names_no_criterion_has_no_row_to_make_and_none_is_guessed(self):

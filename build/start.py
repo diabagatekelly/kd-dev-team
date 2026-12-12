@@ -97,6 +97,7 @@ BROWSERS = "chromium chromium-browser google-chrome google-chrome-stable chrome 
 EDGES = "╭│├╰"
 WOKEN = re.compile(r"\s*✓ sandbox \S+ — started\s*")
 NO_REGISTER = "KD-NO-REGISTER"
+ANSWER_ONLY = "an answer with no criterion of its own: the screens stage was not asked which state shows it"
 # Run in the VM by `sh -c`, with the file's path as its one argument and the file's text on its standard input.
 PUT = 'mkdir -p "$(dirname "$1")" && cat > "$1"'
 # The build's own folder kept out of every commit of the VM's copy, by that copy's own list and never the project's.
@@ -589,18 +590,29 @@ def rows(read):
     with_screens = has_screens(read)
     words = dict(re.findall(r"^\s*[-*] \*\*([a-z0-9-]+ / \d+)\*\*:?[ \t]*(.*)$", rd["slice"]["slice"], re.M))
     given = [(name, words.get(name, ""), "the slice", name.split(" / ")[0], "") for name in questions.criteria(rd["slice"]["slice"])]
+    built = []          # the answers that are rows by their home alone: (name, words, from, under, harm)
     for answer in rd["facts"]["answers"]:
+        harm = one(answer, "Harm").lower().split()
+        row = (answer["name"], " ".join(answer["fields"].get("Criterion") or answer["fields"].get("Says", [])), f"answer {answer['name']}: {answer['title']}",
+               one(answer, "Under"), harm[0].strip(".,:;") if harm else "")
         if answer["fields"].get("Criterion"):
-            harm = one(answer, "Harm").lower().split()
-            given.append((answer["name"], " ".join(answer["fields"]["Criterion"]), f"answer {answer['name']}: {answer['title']}", one(answer, "Under"),
-                          harm[0].strip(".,:;") if harm else ""))
+            given.append(row)
+        elif answer["name"] in homes and row[1]:
+            # An answer the design gives a home is built as written, and carries no criterion of its own: without a row no step could name it,
+            # no test could hold it, and a step that builds only such answers (what is loaded, who is known by a link) could not be opened.
+            built.append(row)
     if not given:
         wrong.append(f"the plan of {read['folder'].name} names no criterion, so there is no row to make and nothing to build: it goes back to the slice stage, "
                      "and the slice's own document is brought back as it was merged where it is missing")
+        built = []
+    unasked = {row[0] for row in built}         # the screens were never asked which state shows them
+    given += built                              # after the criteria, in the answers' own order
     for name, criterion, source, under, harm in given:
         row = {"name": name, "criterion": criterion.strip(), "from": source, "under": under, "homes": list(homes.get(name, [])), "no home": no_home.get(name, ""),
                "shown": [{"state": state, "title": titles.get(state, "")} for state in shows.get(name, [])],
                "not shown": hidden.get(name, "") or ("" if with_screens or shows.get(name) else "the slice has no screen"), "harm": harm}
+        if name in unasked and not row["shown"] and not row["not shown"]:
+            row["not shown"] = ANSWER_ONLY
         if not row["criterion"]:
             wrong.append(f"{name} has no words: a criterion is written at its own stage, as Given, when, then")
         if not row["homes"] and not row["no home"]:
@@ -712,9 +724,12 @@ def drawn(read, machine, branch, kept=None):
     made, dropped = register.new(read["folder"].name, plan_.title(read), read["plan mark"], found, kept, parts(read))
     listed, about = exists(read, built(read, machine, branch))
     own = sum(1 for row in found if row["from"] == "the slice")
+    bare = {answer["name"] for answer in read["readiness"]["facts"]["answers"] if not answer["fields"].get("Criterion")}
+    criteria = sum(1 for row in found if row["from"] == "the slice" or row["name"] not in bare)
     folder = made_in(read)
-    said = [f"the register: {folder}/{register.NAME}: {len(found)} criteria ({own} the slice's, {len(found) - own} from the answers), each with its home and where it is shown; "
-            f"the build's own entries: {', '.join(name + (' (written)' if entry['value'] else ' (empty)') for name, entry in made['entries'].items())}",
+    said = [f"the register: {folder}/{register.NAME}: {criteria} criteria ({own} the slice's, {criteria - own} from the answers), each with its home and where it is shown"
+            + (f", and {len(found) - criteria} answers the design gives a home, each a row under its own name with the answer's words; " if len(found) > criteria else "; ")
+            + f"the build's own entries: {', '.join(name + (' (written)' if entry['value'] else ' (empty)') for name, entry in made['entries'].items())}",
             *[f"not kept: {line}" for line in dropped],
             f"what exists: {folder}/exists.md: {about}",
             f"what a builder is handed: {folder}/handover.md"]

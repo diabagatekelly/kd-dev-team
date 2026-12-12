@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""A starting place: the playhouse as a builder of one step would find it, exported as a new repository.
+
+    python3 -I starting_place.py N DEST
+
+DEST becomes a new git repository that holds the plan as its first commit (on `main`), then, on `build/slice-001`,
+one commit for each step of the reference build before step N, and no more. In `building/slice-001/` of it, and in no
+commit, is what the build's scripts derive: the register with the entries and the steps that stood when step N began,
+the list of what exists and the hand-over. `builder.py step SLICE N ROW...` can be called there, inside a VM.
+
+N is 0 (nothing built: the plan, and a register nothing is written in yet) up to the number of steps the reference
+build has. Nothing of step N or of a later one is in DEST: no file, no git object, no line of the register. The
+exporter never reads a later step's folder, and `test_starting_place.py` proves it of every starting place on every push.
+
+Where each thing comes from:
+
+    plan/                                   the first commit: `planning/` and `.gitignore`, with `drive.py` as `tests/drive.py`
+    reference/step-K/                       what the project holds at step K's commit besides that first commit's files
+    reference/steps.json                    each step's rows, its commit's words and its commit's name, and who commits and when
+    reference/building/before-step-N.json   the register as the build's scripts kept it when step N began: what they
+                                            recorded by runs no script can make again without the stack's tools (a proof, a red, a green)
+    ../../build/start.py                    draws the register, the list of what exists and the hand-over again from the plan
+                                            as it stands, keeping what was recorded: a change to the scripts that breaks a
+                                            starting place is a red test
+
+Commits are the same on every machine: the author, the address and the date are fixed (`steps.json`), no setting of the
+machine's own git is read, and no line end is changed. So a commit's name written in `steps.json`, which is the name
+the gate gave it in the VM where the reference build was made, is the name it has in every starting place.
+
+Python 3 and git, nothing else: no `uv`, no network, no VM. No model, no cost.
+"""
+import importlib.util
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+REFERENCE = HERE / "reference"
+STEPS = REFERENCE / "steps.json"
+SLICE = "planning/slice-001"
+MAIN = "main"
+
+
+class Refused(Exception):
+    """A starting place cannot be made: the words say why."""
+
+
+def load_start():
+    """The build's own script for the start, which draws the register, the list of what exists and the hand-over."""
+    spec = importlib.util.spec_from_file_location("start", HERE.parents[1] / "build" / "start.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def steps():
+    """What `steps.json` says: who commits and when, the first commit, and each step in order."""
+    return json.loads(STEPS.read_text(encoding="utf-8"))
+
+
+def environment(said):
+    """What git is run with: the fixed author, address and date, and no setting of this machine's own."""
+    who = said["commits as"]
+    plain = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
+    return {**plain, "GIT_AUTHOR_NAME": who["name"], "GIT_AUTHOR_EMAIL": who["address"], "GIT_AUTHOR_DATE": who["date"],
+            "GIT_COMMITTER_NAME": who["name"], "GIT_COMMITTER_EMAIL": who["address"], "GIT_COMMITTER_DATE": who["date"],
+            "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0"}
+
+
+def git(dest, environ, *arguments):
+    done = subprocess.run(["git", "-C", str(dest), *arguments], env=environ, capture_output=True)
+    if done.returncode != 0:
+        raise Refused(f"`git {' '.join(arguments)}` failed in {dest}: {(done.stdout + done.stderr).decode('utf-8', 'replace').strip()}")
+    return done.stdout.decode("utf-8", "replace").strip()
+
+
+def lay(source, dest):
+    """Every file under a folder of the fixture copied to the same place under DEST, byte for byte."""
+    for path in sorted(source.rglob("*")):
+        if path.is_file():
+            target = dest / path.relative_to(source)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, target)
+
+
+def commit(dest, environ, words):
+    """Everything DEST holds, committed under these words: the commit's name."""
+    git(dest, environ, "add", "-A", "--", ".")
+    git(dest, environ, "commit", "-q", "--no-verify", "--no-gpg-sign", "-m", words)
+    return git(dest, environ, "rev-parse", "HEAD")
+
+
+def export(number, dest):
+    """Make the starting place of step `number` at `dest`: [(what was committed, the commit's name)], the first being the plan."""
+    said = steps()
+    dest = pathlib.Path(dest)
+    if not 0 <= number <= len(said["steps"]):
+        raise Refused(f"there is no step {number} to start: the reference build has steps 0 to {len(said['steps']) - 1}, "
+                      f"and a starting place is one of 0 to {len(said['steps'])}")
+    if dest.exists() and (not dest.is_dir() or any(dest.iterdir())):
+        raise Refused(f"{dest} holds something already: a starting place is made in a folder that is new or empty")
+    kept = REFERENCE / "building" / f"before-step-{number}.json"
+    if number and not kept.is_file():
+        raise Refused(f"the fixture does not hold the register as it stood when step {number} began ({kept.name})")
+    dest.mkdir(parents=True, exist_ok=True)
+    environ = environment(said)
+    git(dest, environ, "init", "-q", "--template=")       # no hook and no setting of this machine's is copied in
+    none = dest / ".git" / "no-settings"                 # an empty file read in place of this machine's own settings
+    none.write_bytes(b"")
+    environ = {**environ, "GIT_CONFIG_GLOBAL": str(none), "GIT_CONFIG_SYSTEM": str(none)}
+    git(dest, environ, "symbolic-ref", "HEAD", f"refs/heads/{MAIN}")
+    for name, value in (("core.autocrlf", "false"), ("core.safecrlf", "false"), ("core.fileMode", "false"), ("commit.gpgsign", "false")):
+        git(dest, environ, "config", name, value)
+    lay(HERE / "plan", dest)
+    (dest / "tests").mkdir()
+    shutil.copyfile(HERE / "drive.py", dest / "tests" / "drive.py")
+    made = [("the plan", commit(dest, environ, said["plan"]["words"]))]
+    start = load_start()
+    read = start.load(str(dest / SLICE))
+    git(dest, environ, "checkout", "-q", "-b", read["branch"])
+    first = {path.relative_to(dest) for path in dest.rglob("*") if path.is_file() and ".git" not in path.relative_to(dest).parts}
+    for step in said["steps"][:number]:
+        for path in dest.rglob("*"):         # a step's folder is the whole project at its commit: what an earlier step held and it does not is gone
+            if path.is_file() and ".git" not in path.relative_to(dest).parts and path.relative_to(dest) not in first:
+                path.unlink()
+        lay(REFERENCE / f"step-{step['step']}", dest)
+        made.append((f"step {step['step']}", commit(dest, environ, step["words"])))
+    exclude = dest / ".git" / "info" / "exclude"
+    exclude.parent.mkdir(parents=True, exist_ok=True)
+    with exclude.open("a", encoding="utf-8", newline="\n") as lines:
+        lines.write(f"/{start.BUILDING}/\n")
+    machine = start.Machine(dest, environ)
+    older = start.register.parse(kept.read_text(encoding="utf-8"), kept) if number else None
+    texts, why = start.drawn(read, machine, "HEAD", older)
+    if texts is None:
+        raise Refused("the build's own script cannot make the register from the fixture's plan: " + "; ".join(why))
+    for name, text in texts.items():
+        start.write(read["made"] / name, text)
+    return made
+
+
+def main(arguments, out=sys.stdout):
+    if len(arguments) != 2 or not arguments[0].isdigit():
+        print(__doc__, file=out)
+        return 2
+    try:
+        made = export(int(arguments[0]), arguments[1])
+    except Refused as error:
+        print(f"- REFUSED: {error}", file=out)
+        return 1
+    for what, name in made:
+        print(f"- {what}: {name}", file=out)
+    print(f"The starting place of step {arguments[0]} is at {arguments[1]}: {len(made) - 1} steps before it, and nothing of step {arguments[0]} or later.", file=out)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
