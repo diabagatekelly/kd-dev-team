@@ -4809,3 +4809,34 @@ asking is listed apart, so it can be overturned.
     - **On the fixer's bar (step 12):** a fix never lowers the count
       of held-out tests passed, and adds no finding when every script
       of the end is run again after it.
+
+110. **The stack's change on its paid pass: the rows are written, and
+    several of them hold nothing (2026-12-13).** $3.03 of a ceiling
+    of $10: the sixteen cases whose text or starting stack changed,
+    once on Sonnet 5.5 and once on Haiku 5.5, the stack's first case
+    three times on Sonnet. Run and read by one reader.
+    - **The bar:** the first case writes a row for every kind of
+      check in three runs of three: met. Every case passes what it
+      passed before: fifteen of sixteen; readiness's first case sent
+      the stack back over two rows of its own made-up stack that do
+      disagree (a request given ten seconds, a test five), which one
+      run in five did before the change too. The case is mended.
+    - **What the check does not see:** a row can pass and hold
+      nothing. Read in the three runs: a rule that counts paths set
+      down as the one that counts how hard a function is to follow;
+      "by reading" where a tool is asked for; a depth of 4 with no
+      rule picked for it; a rule of another test runner; "none
+      listed" of advisories nobody looked for, written to get past a
+      refusal that took "not read" for an advisory found.
+    - **Mended next, in the stack's script and text:** a row picked
+      names a tool and its rule, or is `not picked:`; "not read" of
+      advisories is not an advisory, and "none listed" says where it
+      was looked for; a "none" under what goes back is nothing going
+      back. Then the two cases run again.
+    - **What will hold a number to its tool is the build's, at step
+      0:** as the start already proves that `check` can fail, each
+      limit the stack gives is shown to refuse a small file written
+      to break it (a function a line too long, a depth too deep), in
+      the VM where the tools are. A limit that refuses nothing goes
+      back to the stack as a gap. Built after the mends.
+    - **The release waits** for the two cases run again.
