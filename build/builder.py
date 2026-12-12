@@ -666,6 +666,7 @@ def red(read, machine, kept, test, words, out):
         raise Refused(f"{test} names a branch of {row}, and no test of {row} itself was seen red: the criterion's own test comes first, and a branch beneath it")
     if batch:
         ahead = sorted(path for path, lines in code_lines(read, machine, held["base"], now)[0].items() if lines)
+        ahead = [path for path in ahead if path not in kept_data(read, machine, kept, ahead)]
         if ahead:
             raise Refused(f"step {number} is built the batch way, and code of the step is written already ({ahead[0]}" + (f" and {len(ahead) - 1} more" if len(ahead) > 1 else "")
                           + f"): every test of the step has its red before any of its code. The code is taken out until {test} has its red; a test found missing "
@@ -682,6 +683,18 @@ def red(read, machine, kept, test, words, out):
           + (". Next: the least code that passes it, then `green`." if not batch else f". Next: the test of each row with no red yet ({', '.join(lacking)}), and no code before."
              if lacking else ". Every row of the step has its red. Next: the code for the whole step, in one pass, then `green` for each test."), file=out)
     return 0
+
+
+def kept_data(read, machine, kept, paths):
+    """Those of these files that are in no commit and not added, under the folder where the product keeps what it is given (the register's `data`):
+    what a run of the product or its tests left, and no code a builder wrote. Met in the pilot: the batch way refused a red for a data file of the
+    playhouse that a run of the tests had left, and five runs edited `.gitignore` to hide it."""
+    data = kept["entries"].get("data", {}).get("value", "").strip().strip("/")
+    if not data:
+        return []
+    code, said = machine.git("ls-files", "-z", "--others", "--exclude-standard")
+    loose = set(filter(None, said.split("\0"))) if code == 0 else set()
+    return [path for path in paths if path in loose and (path == data or path.startswith(data + "/"))]
 
 
 def red_in(kept, row, number):

@@ -1090,6 +1090,13 @@ class TheBatchWay(Building):
         self.ok("green", THANKS)
         self.assertEqual(builder.standing_red(self.register(), "1"), [])
 
+    def test_a_file_in_no_commit_under_the_registers_data_is_no_code_written_ahead(self):
+        self.assertEqual(self.go("set", "data", "data/")[0], 0)
+        self.lay({RENEW: A_TEST, THANKS: A_SECOND, "data/tickets.dat": "a renewal a run of the tests left\n"})
+        self.assertIn(f"Next: the test of each row with no red yet ({ROW2})", self.ok("red", RENEW))
+        self.lay({"notes/kept.dat": "written by hand, and not where the product keeps what it is given\n"})
+        self.refused(("red", THANKS), "code of the step is written already (notes/kept.dat)")
+
     def test_a_row_that_waits_on_a_gap_needs_no_red_and_a_test_tidied_after_the_code_is_seen_red_again(self):
         self.lay({RENEW: A_TEST})
         self.ok("red", RENEW)

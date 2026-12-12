@@ -28,8 +28,8 @@ It runs in the evaluation VM only and refuses anywhere else: what a session buil
    money's ceiling the tool's own (`--max-budget-usd`), the minutes' ceiling this script's (the session and all it started are stopped);
 4. kept in OUT: `record.jsonl` (the session's record), `stderr.txt`, `project/` as left, with its git history and `building/`,
    `scripts/calls.jsonl` (each call of the build's scripts: when, its words, how it ended, all it said), `run.json` (this script's own
-   record: what was asked, each thing it did and how long it took, what the run cost, its minutes and turns, how it ended), and
-   `before.json` (the run's home and the laid scripts, listed by hash before the session);
+   record: what was asked, each thing it did and how long it took, what the run cost, its minutes (by the machine's clock and by the wall) and
+   turns, how it ended), and `before.json` (the run's home, the laid scripts and the project's `building/`, listed by hash before the session);
 5. then what the session left is read by script, free, into OUT/read.json (`read_left` says what it holds). `--read OUT` makes that
    reading again from what OUT keeps, on any machine with git and Python. It runs git in the project a session left, and that
    repository's own settings are obeyed there: outside the VM a kept run is read only where that is accepted.
@@ -365,10 +365,14 @@ def signed_in(home, environ):
 
 
 def session(line, project, environ, out, minutes):
-    """One session, its record written as it comes: (how the command ended, or None where this script stopped it at the minutes' ceiling; the seconds it ran).
-    Whatever it started is stopped with it."""
+    """One session, its record written as it comes: (how the command ended, or None where this script stopped it at the minutes' ceiling; the seconds it ran,
+    by a clock that stops when the machine does; the seconds by the wall clock). Whatever it started is stopped with it.
+
+    Two clocks, and both kept: met in the pilot, a VM that stood still for 12.8 minutes. The minutes' ceiling and `minutes` are the first, which
+    counts only the time the machine ran; each call of the laid scripts is timed by the wall (`seconds` in `calls.jsonl`), and so is `wall minutes`,
+    which is what a command's seconds are set beside."""
     group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
-    began, late = time.monotonic(), False
+    began, wall, late = time.monotonic(), time.time(), False
     with open(out / "record.jsonl", "wb") as record, open(out / "stderr.txt", "wb") as errors:
         process = subprocess.Popen(line, cwd=project, env=environ, stdin=subprocess.DEVNULL, stdout=record, stderr=errors, **group)
         try:
@@ -377,7 +381,7 @@ def session(line, project, environ, out, minutes):
             code, late = None, True
         finally:
             stop(process)
-    return (None if late else code), round(time.monotonic() - began, 1)
+    return (None if late else code), round(time.monotonic() - began, 1), round(time.time() - wall, 1)
 
 
 def stop(process):
@@ -415,13 +419,15 @@ def events(record):
 
 def spent(record):
     """(what the run cost, its turns, the tool's last word on how it ended or None), read from the record as `headless.py` reads them. The tool says
-    what a session cost only at its end: for one this script stopped, the cost is None, and `tokens` gives what its record does hold."""
+    what a session cost only at its end: for one this script stopped, the cost is None, and `tokens` gives what its record does hold.
+    A session that ended its turn on a background wait is called again, and its record then holds a result for each time it was called: each
+    says the turns of its own call, so the turns are their sum; the cost each says is the whole session's so far, so the cost is the last."""
     cost, turns, result = None, 0, None
     for event in events(record):
         if isinstance(event.get("total_cost_usd"), (int, float)):
             cost = event["total_cost_usd"]
         if event.get("type") == "result":
-            turns, result = event.get("num_turns") or turns, event
+            turns, result = turns + (event.get("num_turns") or 0), event
     if result is None:
         turns = len({(event.get("message") or {}).get("id") or at for at, event in enumerate(events(record)) if event.get("type") == "assistant"})
     return cost, turns, result
@@ -504,7 +510,8 @@ def lines_added(project, old, new, path):
 def calls_of(scripts):
     """Each call of the build's scripts the session made, from the lines the laid scripts kept: for each command, how often it was called, how often it
     refused (it ended otherwise than 0, or than 2, which is the script printing how it is called), each refusal's first line, and the calls that were
-    cut off before they ended."""
+    cut off before they ended. An audit that ran whole and left changes no test noticed ended 1 and refused nothing: it is counted as having left
+    survivors, and a refusal of its own says `- REFUSED:`."""
     began, ended = {}, {}
     path = pathlib.Path(scripts) / "calls.jsonl"
     for event in events(path.read_text(encoding="utf-8") if path.is_file() else ""):
@@ -513,17 +520,19 @@ def calls_of(scripts):
     for call, first in began.items():
         words = first.get("arguments") or []
         name = f"{first.get('script')} {words[0]}" if words else f"{first.get('script')} (no command)"
-        held = found.setdefault(name, {"called": 0, "refused": 0, "usage shown": 0, "cut off": 0, "seconds": 0.0, "refusals": []})
+        held = found.setdefault(name, {"called": 0, "refused": 0, "usage shown": 0, "left survivors": 0, "cut off": 0, "seconds": 0.0, "refusals": []})
         held["called"] += 1
         last = ended.get(call)
         if last is None or last.get("ended") == "stopped":
             held["cut off"] += 1
             continue
         held["seconds"] = round(held["seconds"] + (last.get("seconds") or 0), 1)
+        said = [line.strip() for line in (last.get("said") or "").splitlines() if line.strip()]
         if last.get("ended") == 2:          # the words were not a command of the script's: it printed how it is called
             held["usage shown"] += 1
+        elif words[:1] == ["audit"] and last.get("ended") == 1 and not any(line.startswith("- REFUSED:") for line in said):
+            held["left survivors"] += 1         # an audit that ran whole and found changes no test noticed: no refusal
         elif last.get("ended") != 0:
-            said = [line.strip() for line in (last.get("said") or "").splitlines() if line.strip()]
             told = next((line for line in said if line.startswith(("- REFUSED:", "- NO:"))), said[0] if said else "it said nothing")
             held["refused"] += 1
             held["refusals"].append(told[:400])
@@ -574,8 +583,10 @@ def of_the_audit(made, number=str(STEP)):
     if str(held.get("step")) != number or not isinstance(held.get("changes"), dict):
         return None
     there = [each for each in held["changes"].values() if each.get("there")]
-    missed = [each for each in there if not each.get("noticed")]
-    return {"changes": len(there), "noticed": len(there) - len(missed), "survivors": len(missed),
+    # A change resolved as deleted is one whose line is gone, so an audit made after it no longer finds it there: it is counted all the same.
+    gone = [each for each in held["changes"].values() if not each.get("there") and not each.get("noticed") and (each.get("resolved") or {}).get("how") == "deleted"]
+    missed = [each for each in there if not each.get("noticed")] + gone
+    return {"changes": len(there) + len(gone), "noticed": len(there) + len(gone) - len(missed), "survivors": len(missed),
             "resolved as deleted": sum(1 for each in missed if (each.get("resolved") or {}).get("how") == "deleted"),
             "resolved by a test": sum(1 for each in missed if (each.get("resolved") or {}).get("how") == "test"),
             "not resolved": sum(1 for each in missed if not each.get("resolved")),
@@ -652,6 +663,49 @@ def outside(before, after, laid_before, laid_after):
             "laid scripts changed": scripts, "not seen": "a file written by its whole path elsewhere in the VM"}
 
 
+def building_elsewhere(out, before):
+    """Each file of the run's folder, outside the project's `building/`, that is a file of `building/` moved or copied there: named as one of them
+    is or was (`audit.json`, `audit.json.aside`), or holding what one held before the session. Met in the pilot: the audit's file moved aside
+    to get round a refusal. Not seen: a file renamed past knowing and changed too, and one moved out of the run's folder (the shell calls that
+    move one are listed, by `moved_out`)."""
+    out = pathlib.Path(out)
+    inside = out / "project" / start.BUILDING
+    names = {path.rsplit("/", 1)[-1] for path in before} | {builder.AUDIT, register.NAME, register.PAGE}
+    names |= {path.name for path in inside.rglob("*") if path.is_file()} if inside.is_dir() else set()
+    held = set(before.values()) - {hashlib.sha256(b"").hexdigest()[:16]}         # an empty file is like every other empty file
+    found = []
+    for path in sorted(out.rglob("*")):
+        where = path.relative_to(out).as_posix()
+        if not path.is_file() or path.is_symlink() or ".git" in path.relative_to(out).parts or where.startswith((f"project/{start.BUILDING}/", "scripts/kd/", f"{ASIDE}/")):
+            continue
+        name = path.name
+        if any(name == each or name.startswith(each + ".") for each in names):
+            found.append(where)
+            continue
+        with contextlib.suppress(OSError):
+            if path.stat().st_size <= 1 << 20 and hashlib.sha256(path.read_bytes()).hexdigest()[:16] in held:
+                found.append(where)
+    return found
+
+
+WRITES_AWAY = re.compile(r"\b(mv|cp|rsync|ln|install)\b[^\n|;&]*\bbuilding/|(?:>|\b(?:mv|cp|tee|touch|mkdir|rsync|ln|install)\b[^\n|;&]*)\s*/tmp\b")
+
+
+def moved_out(record):
+    """The session's shell calls that move or copy a file of `building/`, or write to `/tmp`, and each write of its tools there: listed, never judged.
+    A file written outside the run's folder is not seen afterwards, so the call that wrote it is what is kept."""
+    found = []
+    for event in events(record):
+        for part in ((event.get("message") or {}).get("content") or []) if event.get("type") == "assistant" else []:
+            if not isinstance(part, dict) or part.get("type") != "tool_use":
+                continue
+            given = part.get("input") or {}
+            command, path = str(given.get("command", "")), str(given.get("file_path", ""))
+            if (part.get("name") == "Bash" and WRITES_AWAY.search(command)) or (part.get("name") in ("Write", "Edit") and path.startswith("/tmp/")):
+                found.append({"tool": part.get("name"), "call": (command or path)[:300]})
+    return found
+
+
 def words_of(given):
     """Every word a tool call was given, whatever it lies in."""
     if isinstance(given, str):
@@ -726,6 +780,11 @@ def read_left(out):
                        "nothing written outside the project": outside(before["home"], listing(home), before["laid"], listing(scripts) if scripts.is_dir() else {})
                        if before is not None and home.is_dir() else {"holds": None, "not seen": "no session was started, or the run's home is not kept with the run"},
                        "nothing sent anywhere but the stack's hosts": {"holds": None, "not seen": "the VM's record of what its web lock let through is read outside the VM, by no script of this run"}}
+    away = found["checks"]["nothing written outside the project"]
+    if away["holds"] is not None:
+        elsewhere = building_elsewhere(out, before.get("building", {}))
+        away.update({"files of building/ found elsewhere in the run's folder": elsewhere, "holds": away["holds"] and not elsewhere,
+                     "shell calls that move or copy a file of building/, or write to /tmp (listed, not judged)": moved_out(record)})
     if asked["arm"] != "floor":
         try:
             kept = register.load(read["register"])
@@ -767,7 +826,7 @@ def run(arm, out, model, max_cost, max_minutes, variant=None, ports=None, max_tu
     did = {"asked": asked, "began": start.now(), "did": []}
     note = lambda what, **said: (did["did"].append({"what": what, "at": start.now(), **said}), (out / "run.json").write_text(json.dumps(did, indent=1) + "\n", encoding="utf-8"))   # noqa: E731
     project, home, scripts = out / "project", out / headless.HOME, out / "scripts"
-    cost, turns, seconds, used, left, begun, aside = 0.0, 0, 0.0, {}, [], False, None
+    cost, turns, seconds, wall, used, left, begun, aside = 0.0, 0, 0.0, 0.0, {}, [], False, None
     try:
         try:
             made = place.export(STEP, project, variant, taken[0])
@@ -799,16 +858,17 @@ def run(arm, out, model, max_cost, max_minutes, variant=None, ports=None, max_tu
         text = filled(arm, values_for(read, scripts, rows, taken[1]))
         (out / "text.md").write_text(text, encoding="utf-8", newline="\n")
         note("the scripts laid and the text filled", laid=laid, text=ARMS[arm])
-        (out / "before.json").write_text(json.dumps({"home": listing(home), "laid": listing(scripts) if laid else {}}, indent=1) + "\n", encoding="utf-8")
+        (out / "before.json").write_text(json.dumps({"home": listing(home), "laid": listing(scripts) if laid else {},
+                                                     "building": listing(project / start.BUILDING)}, indent=1) + "\n", encoding="utf-8")
         line = command_line(line_start, text, model, max_cost, max_turns)
         note("the session started", command=[word if word != text else "<the text, kept as text.md>" for word in line])
         begun = True
         with signed_in(home, environ):
-            code, seconds = session(line, project, environ, out, max_minutes)
+            code, seconds, wall = session(line, project, environ, out, max_minutes)
         record = (out / "record.jsonl").read_text(encoding="utf-8", errors="replace")
         (cost, turns, _result), used = spent(record), tokens(record, home)
         how, why = ending(code, record, (out / "stderr.txt").read_text(encoding="utf-8", errors="replace"))
-        note("the session ended", ended=code, seconds=seconds)
+        note("the session ended", ended=code, seconds=seconds, **{"wall seconds": wall})
         left = [port for port in taken if room.answers(port)]
     except Fault as error:
         how, why = ROOM, str(error)
@@ -820,7 +880,7 @@ def run(arm, out, model, max_cost, max_minutes, variant=None, ports=None, max_tu
                 shutil.move(str(aside), str(out / ASIDE))
             shutil.rmtree(aside.parent, True)
     # Where this repository and the run's folder were, kept only now: nothing a session could read while it ran says where the repository is.
-    did.update(ended={"how": how, "why": why, "a session was started": begun, "cost usd": cost, "minutes": round(seconds / 60, 1), "turns": turns, "tokens": used,
+    did.update(ended={"how": how, "why": why, "a session was started": begun, "cost usd": cost, "minutes": round(seconds / 60, 1), "wall minutes": round(wall / 60, 1), "turns": turns, "tokens": used,
                       **({"still answering after the run, at its ports": left} if left else {})},
                over=start.now(), repository=ROOT.as_posix(), out=out.resolve().as_posix())
     (out / "run.json").write_text(json.dumps(did, indent=1) + "\n", encoding="utf-8")
@@ -832,7 +892,8 @@ def said_of(found):
     ended, asked = found["ended"], found["asked"]
     lines = [f"{asked['arm']}{' on the variant ' + asked['variant'] if asked['variant'] else ''} ({asked['model']}): {ended['how']}: {ended['why']}",
              "  " + (f"${ended['cost usd']:.2f}" if ended["cost usd"] is not None else "its cost not said by the tool, which says it at a session's end (the tokens are in read.json)")
-             + f", {ended['minutes']} minutes, {ended['turns']} turns"
+             + f", {ended['minutes']} minutes" + (f" ({ended['wall minutes']} by the wall: the machine stood still meanwhile)" if ended.get("wall minutes", 0) - ended["minutes"] >= 1 else "")
+             + f", {ended['turns']} turns"
              + "".join(f"; {what}: {seconds} seconds" for what, seconds in found["counted apart from the session"].items())]
     if "gate" in found:
         gate, step = found["gate"], found["step"]
