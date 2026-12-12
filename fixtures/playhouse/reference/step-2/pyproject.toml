@@ -1,0 +1,27 @@
+[project]
+name = "playhouse"
+version = "0.1.0"
+description = "Season tickets at the playhouse: a subscriber renews and pays by card."
+requires-python = ">=3.14"
+dependencies = []
+
+[dependency-groups]
+dev = ["ruff==0.14.1"]
+
+[tool.ruff]
+line-length = 100
+# The helper that drives pages was handed over as it is, and is not this build's code: the stack's
+# limits are for new code. It is left as it was handed, so that every build drives pages alike.
+extend-exclude = ["tests/drive.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "C90", "UP", "SIM", "RUF", "PLR0915", "PLR1702"]
+preview = true
+explicit-preview-rules = true
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-statements = 40
+max-nested-blocks = 4

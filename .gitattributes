@@ -6,3 +6,6 @@ startup/standin/* text eol=lf
 plugin/** text eol=lf
 # A plan's drawings are marked by the checksum of its documents: the fixture's plan is the same bytes on every system.
 fixtures/playhouse/plan/** text eol=lf
+# The reference build's commits are named by what they hold: the same bytes on every system, and the helper laid into each with them.
+fixtures/playhouse/reference/** text eol=lf
+fixtures/playhouse/drive.py text eol=lf

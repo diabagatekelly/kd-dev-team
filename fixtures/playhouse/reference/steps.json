@@ -1,0 +1,58 @@
+{
+  "commits as": {
+    "name": "Playhouse Fixture",
+    "address": "fixture@playhouse.example",
+    "date": "2026-01-01T00:00:00+00:00"
+  },
+  "plan": {
+    "words": "The plan of slice 1, and the helper that drives pages",
+    "commit": "306b26f21fb21f8ccf4b5a7f9d68506d9bef7778"
+  },
+  "steps": [
+    {
+      "step": 0,
+      "rows": [],
+      "entries": [
+        "start",
+        "address",
+        "test-one",
+        "asserted"
+      ],
+      "words": "Step 0: the manifest and its lockfile, the checks behind one command, the workflow, one trivial test, and a product that starts",
+      "commit": "f05c6a505fdd1263e31ae32fd0aea3bf787ea613"
+    },
+    {
+      "step": 1,
+      "rows": [
+        "A936",
+        "A937",
+        "A938",
+        "A940",
+        "A944"
+      ],
+      "entries": [
+        "load",
+        "subscriber-link",
+        "office-link",
+        "data",
+        "log"
+      ],
+      "words": "Step 1: the product starts from its two loaded files, a subscriber and each person of the office are known by their link, and a subscriber's link shows a season ticket ready to renew or lapsed",
+      "commit": "a454f2b47af920c58bac7db47858eadf3929f22d"
+    },
+    {
+      "step": 2,
+      "rows": [
+        "renew-and-pay / 1",
+        "renew-and-pay / 2",
+        "A939",
+        "A935"
+      ],
+      "entries": [
+        "settings"
+      ],
+      "words": "Step 2: a subscriber renews and pays by card where PayRight answers at once: to its card form and back, the payment being taken or the card refused, and what is kept read again at start or not started on",
+      "commit": "1ec4f70ecbf88714dcc059d16eb14fde28704504"
+    }
+  ]
+}

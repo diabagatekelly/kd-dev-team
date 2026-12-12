@@ -1,0 +1,875 @@
+{
+  "register": 1,
+  "slice": "slice-001",
+  "title": "Slice 1: Renew a season ticket and pay for it",
+  "plan": "4137644700",
+  "parts": {
+    "C1": "Renewal",
+    "C2": "Refund",
+    "C3": "Payment news",
+    "C4": "Card payments",
+    "C5": "Renewal records",
+    "C6": "Start-up",
+    "C7": "Subscriber and office pages"
+  },
+  "rows": [
+    {
+      "name": "renew-and-pay / 1",
+      "criterion": "Given Ada Reyes holds a season ticket for this season, when she renews it and pays by card, then she is shown that her renewal is recorded and that her payment is being taken.",
+      "from": "the slice",
+      "under": "renew-and-pay",
+      "homes": [
+        "C1"
+      ],
+      "no home": "",
+      "shown": [
+        {
+          "state": "S2",
+          "title": "Renewal recorded, payment being taken"
+        }
+      ],
+      "not shown": "",
+      "harm": "",
+      "stamps": [],
+      "mark": "2863031540"
+    },
+    {
+      "name": "renew-and-pay / 2",
+      "criterion": "Given her card is refused, when she pays, then she is told the card was refused and can pay with another.",
+      "from": "the slice",
+      "under": "renew-and-pay",
+      "homes": [
+        "C1"
+      ],
+      "no home": "",
+      "shown": [
+        {
+          "state": "S3",
+          "title": "Card refused"
+        }
+      ],
+      "not shown": "",
+      "harm": "",
+      "stamps": [],
+      "mark": "4102968246"
+    },
+    {
+      "name": "refund-a-renewal / 1",
+      "criterion": "Given a renewal that was paid for, when the office refunds it, then the subscriber is shown as refunded.",
+      "from": "the slice",
+      "under": "refund-a-renewal",
+      "homes": [
+        "C2"
+      ],
+      "no home": "",
+      "shown": [
+        {
+          "state": "S7",
+          "title": "The office's renewals"
+        },
+        {
+          "state": "S8",
+          "title": "No renewals yet"
+        },
+        {
+          "state": "S9",
+          "title": "Refunded"
+        },
+        {
+          "state": "S12",
+          "title": "Her renewal was refunded"
+        }
+      ],
+      "not shown": "",
+      "harm": "",
+      "stamps": [],
+      "mark": "4169961310"
+    },
+    {
+      "name": "A931",
+      "criterion": "Given a renewal whose payment request was sent, when the same request is sent again within 24 hours, then the subscriber is shown one payment for it.",
+      "from": "answer A931: A payment request sent again",
+      "under": "renew-and-pay",
+      "homes": [
+        "C1"
+      ],
+      "no home": "",
+      "shown": [
+        {
+          "state": "S2",
+          "title": "Renewal recorded, payment being taken"
+        }
+      ],
+      "not shown": "",
+      "harm": "",
+      "stamps": [],
+      "mark": "3707576043"
+    },
+    {
+      "name": "A932",
+      "criterion": "Given a payment request that failed, when the office reads the record of it, then nothing of the secret key appears in it.",
+      "from": "answer A932: The secret key",
+      "under": "renew-and-pay",
+      "homes": [
+        "C4"
+      ],
+      "no home": "",
+      "shown": [],
+      "not shown": "the secret key is what never appears; no state shows it. The record the office reads is the product's log, not a screen of this slice.",
+      "harm": "",
+      "stamps": [],
+      "mark": "2393824143"
+    },
+    {
+      "name": "A913",
+      "criterion": "Given someone in the office who is not the named person, when they ask to refund a renewal, then it is refused and they are told who can.",
+      "from": "answer A913: Who in the office may refund",
+      "under": "refund-a-renewal",
+      "homes": [
+        "C2"
+      ],
+      "no home": "",
+      "shown": [
+        {
+          "state": "S10",
+          "title": "Not the one who may refund"
+        }
+      ],
+      "not shown": "",
+      "harm": "high",
+      "stamps": [],
+      "mark": "836566310"
+    },
+    {
+      "name": "A933",
+      "criterion": "A change of a renewal payment is applied once: the same change told again changes nothing, and one older than the state already held is set aside and recorded as set aside.",
+      "from": "answer A933: A change of a payment told twice, or late",
+      "under": "",
+      "homes": [
+        "C3"
+      ],
+      "no home": "",
+      "shown": [],
+      "not shown": "an answer with no criterion of its own: the screens stage was not asked which state shows it",
+      "harm": "",
+      "stamps": [],
+      "mark": "1444349683"
+    },
+    {
+      "name": "A934",
+      "criterion": "The renewal is recorded before its payment is asked for (D1), so there is never a payment with no renewal. When the payment was taken and recording its reply fails, the renewal stays as it was recorded: not yet known. The subscriber is shown S4, the office's list says not yet known, and Look again sends the same request again and records what comes back (A941).",
+      "from": "answer A934: The payment's reply cannot be saved after the money was taken",
+      "under": "",
+      "homes": [
+        "C1"
+      ],
+      "no home": "",
+      "shown": [],
+      "not shown": "an answer with no criterion of its own: the screens stage was not asked which state shows it",
+      "harm": "",
+      "stamps": [],
+      "mark": "215313060"
+    },
+    {
+      "name": "A935",
+      "criterion": "The product does not start on stored renewals it cannot read: it says which could not be read and changes nothing.",
+      "from": "answer A935: What is stored cannot be read at start",
+      "under": "",
+      "homes": [
+        "C5"
+      ],
+      "no home": "",
+      "shown": [],
+      "not shown": "an answer with no criterion of its own: the screens stage was not asked which state shows it",
+      "harm": "",
+      "stamps": [],
+      "mark": "3949402310"
+    },
+    {
+      "name": "A936",
+      "criterion": "A subscriber is known by a link of her own. The renewal email the playhouse sends her carries a link with a code in it that cannot be guessed, and opening it shows her season ticket and no one else's. The code is the link code of her row in the sheet. A link whose code is no subscriber's, an office person's code among them, is answered as not found (status 404) with a page that shows nothing of any subscriber; its words are the build's. No page signs anyone in and there is no password. The code is kept out of what the product logs, the address of a request included.",
+      "from": "answer A936: How a subscriber is known",
+      "under": "",
+      "homes": [
+        "C7"
+      ],
+      "no home": "",
+      "shown": [],
+      "not shown": "an answer with no criterion of its own: the screens stage was not asked which state shows it",
+      "harm": "",
+      "stamps": [
+        {
+          "what": "red",
+          "at": "2026-12-07T15:41:12Z",
+          "n": 1,
+          "test": "tests/test_subscriber_link.py",
+          "hash": "1e7d75f8f8d4b94fe670e288c17dc237a60669b2e44838457e2133fe964a0ba1",
+          "kind": "holds",
+          "branch": "",
+          "step": "1",
+          "tree": "bc00ee7b74748906f5ce2dfce7ae19a4f0cdf65a",
+          "command": "uv run python -m unittest tests/test_subscriber_link.py",
+          "said": "FAILED (failures=1, errors=1)",
+          "shown": "sign"
+        },
+        {
+          "what": "green",
+          "at": "2026-12-07T15:42:45Z",
+          "n": 2,
+          "test": "tests/test_subscriber_link.py",
+          "hash": "1e7d75f8f8d4b94fe670e288c17dc237a60669b2e44838457e2133fe964a0ba1",
+          "step": "1",
+          "changed": [
+            "playhouse/__main__.py",
+            "playhouse/load.py",
+            "playhouse/pages.py",
+            "playhouse/records.py",
+            "playhouse/screens/not-found.html",
+            "playhouse/screens/renew.html",
+            "tests/support.py"
+          ],
+          "lines": [
+            197661096,
+            286164229,
+            289793737,
+            304359568,
+            375211114,
+            404967565,
+            466950019,
+            567216323,
+            606953054,
+            612023395,
+            666676831,
+            668533855,
+            714222355,
+            748718879,
+            866922685,
+            895839660,
+            897869347,
+            951644957,
+            985211043,
+            1063301774,
+            1134214159,
+            1198422145,
+            1410014942,
+            1544556624,
+            1561468418,
+            1738607285,
+            1770975134,
+            1790910251,
+            1796672183,
+            1928220158,
+            1983840220,
+            2085502880,
+            2126980229,
+            2269038763,
+            2341946347,
+            2444708478,
+            2487192533,
+            2538851478,
+            2641116589,
+            2665160467,
+            2766540086,
+            2767230479,
+            2778281218,
+            2822995423,
+            2944966245,
+            2967461628,
+            3016956136,
+            3027346104,
+            3034811271,
+            3082640517,
+            3127414838,
+            3328189721,
+            3404480636,
+            3427507853,
+            3503550668,
+            3562194542,
+            3747035565,
+            3780368216,
+            3784714419,
+            3827425165,
+            3860035217,
+            3922672542,
+            3951027637,
+            4010174095,
+            4088871265,
+            4154506150,
+            4166117331,
+            4212256983,
+            4224533282,
+            4231073105,
+            4263932133
+          ]
+        }
+      ],
+      "mark": "2476670867"
+    },
+    {
+      "name": "A937",
+      "criterion": "Each person in the office has a link of their own, with a code in it that cannot be guessed, and opening it shows the office's renewals. The code is the link code of their row in the file of the office's people. The named person who may refund is the one whose row says may refund yes, and is known by their link. A link whose code is no office person's, a subscriber's code among them, is answered as not found (status 404) with a page that shows no renewal; its words are the build's. The code is kept out of what the product logs, the address of a request included.",
+      "from": "answer A937: How the office is known",
+      "under": "",
+      "homes": [
+        "C7"
+      ],
+      "no home": "",
+      "shown": [],
+      "not shown": "an answer with no criterion of its own: the screens stage was not asked which state shows it",
+      "harm": "",
+      "stamps": [
+        {
+          "what": "red",
+          "at": "2026-12-07T15:43:03Z",
+          "n": 3,
+          "test": "tests/test_office_link.py",
+          "hash": "215f04c7208b2db8a839134d0cfadb13a746939fef478758347ea0363a22db44",
+          "kind": "holds",
+          "branch": "",
+          "step": "1",
+          "tree": "7e8dbbb2f8bde77c433fd4f17508ff8406419500",
+          "command": "uv run python -m unittest tests/test_office_link.py",
+          "said": "FAILED (failures=2)",
+          "shown": "sign"
+        },
+        {
+          "what": "green",
+          "at": "2026-12-07T15:43:29Z",
+          "n": 4,
+          "test": "tests/test_office_link.py",
+          "hash": "215f04c7208b2db8a839134d0cfadb13a746939fef478758347ea0363a22db44",
+          "step": "1",
+          "changed": [
+            "playhouse/__main__.py",
+            "playhouse/load.py",
+            "playhouse/pages.py",
+            "playhouse/records.py",
+            "playhouse/screens/office-empty.html"
+          ],
+          "lines": [
+            277342414,
+            296395685,
+            351512437,
+            460388201,
+            588723854,
+            748718879,
+            805842803,
+            827598921,
+            1400854848,
+            1443194585,
+            1719427428,
+            1936205155,
+            1954141721,
+            1993216250,
+            2077112039,
+            2092441352,
+            2331037959,
+            2388677294,
+            2565776124,
+            2599492137,
+            2629923741,
+            2875079402,
+            3119542915,
+            3227509373,
+            3282688503,
+            3352994139,
+            3364736905,
+            3397716476,
+            3425550076,
+            3475635563,
+            3720952539,
+            3738697122,
+            3763860115,
+            3791646560,
+            3846962538,
+            4143718482,
+            4235465571
+          ]
+        }
+      ],
+      "mark": "2236982658"
+    },
+    {
+      "name": "A938",
+      "criterion": "The product starts from the office's sheet of season tickets, saved as a file of comma-separated values and loaded by one command before anyone renews. Its first line names its columns, in this order: subscriber, email, seat, season, price, link code. A second file names the office's people, its columns in this order: name, link code, may refund (yes or no). Both files are UTF-8, and each first line is written exactly so: lower case, a comma and no space between the names, one space inside \"link code\" and \"may refund\". Season is the last day of the season the ticket is for, written year-month-day, as 2026-06-30. Price is pounds and pence with two decimals and no sign, as 180.00. A link code is 16 to 64 letters and digits, and no two rows of the two files share one. Exactly one person has may refund yes. The command takes both files, is run while the product is stopped, and ends with status 0 when both are loaded. It refuses a file whose first line is not these columns, a row with a value not written as said here, a link code used twice, and a people file in which the number who may refund is not one: it then ends with a status other than 0, says on its error output which file, by the path it was given, and which line, the first line being 1, it refused, and loads nothing of either file. Loading again adds the season tickets whose link code is new, replaces the details of those whose link code is held, removes none, and replaces the office's people with the file's. Loading changes no renewal already recorded: a renewal keeps the name and the price it was recorded with. No page of this slice adds or changes a season ticket.",
+      "from": "answer A938: What the product starts from",
+      "under": "",
+      "homes": [
+        "C5"
+      ],
+      "no home": "",
+      "shown": [],
+      "not shown": "an answer with no criterion of its own: the screens stage was not asked which state shows it",
+      "harm": "",
+      "stamps": [
+        {
+          "what": "red",
+          "at": "2026-12-07T15:44:44Z",
+          "n": 5,
+          "test": "tests/test_loading.py",
+          "hash": "d7a4cb46bddfc56d5a367bcba6f257c2484d8b7f6d16b30d934aff1fe086e71c",
+          "kind": "holds",
+          "branch": "",
+          "step": "1",
+          "tree": "246a24f28e36d486d73c8e2e31e7a2303c45da74",
+          "command": "uv run python -m unittest tests/test_loading.py",
+          "said": "FAILED (failures=25)",
+          "shown": "sign"
+        },
+        {
+          "what": "red",
+          "at": "2026-12-07T15:45:26Z",
+          "n": 6,
+          "test": "tests/test_loading.py",
+          "hash": "4ae7cddef1312ba4e749ca908c1cbb25ea562663c9c36ca5be2cfc50a1ac017d",
+          "kind": "holds",
+          "branch": "",
+          "step": "1",
+          "tree": "24384b3a1e06b6fc1da3700a8c082206b147d5fb",
+          "command": "uv run python -m unittest tests/test_loading.py",
+          "said": "FAILED (failures=25)",
+          "shown": "sign"
+        },
+        {
+          "what": "red",
+          "at": "2026-12-07T15:45:35Z",
+          "n": 7,
+          "test": "tests/test_loading.py",
+          "hash": "7717b0d1f872ea8a9d837d4c941b529cdc31c75e2028b74bebc2b10bfb341d73",
+          "kind": "holds",
+          "branch": "",
+          "step": "1",
+          "tree": "f20e573171315e84d7653c0e90bc12316ae7f002",
+          "command": "uv run python -m unittest tests/test_loading.py",
+          "said": "FAILED (failures=25)",
+          "shown": "sign"
+        },
+        {
+          "what": "green",
+          "at": "2026-12-07T15:45:55Z",
+          "n": 8,
+          "test": "tests/test_loading.py",
+          "hash": "7717b0d1f872ea8a9d837d4c941b529cdc31c75e2028b74bebc2b10bfb341d73",
+          "step": "1",
+          "changed": [
+            "playhouse/load.py",
+            "playhouse/records.py"
+          ],
+          "lines": [
+            69779762,
+            73329492,
+            101072803,
+            116787700,
+            147110314,
+            154267693,
+            210756367,
+            350335099,
+            393770877,
+            397148020,
+            456329472,
+            497512139,
+            508877140,
+            513770794,
+            662458016,
+            748718879,
+            773779324,
+            781512147,
+            928557033,
+            1110092122,
+            1183983063,
+            1430155523,
+            1443194585,
+            1759196880,
+            1905414002,
+            2029689322,
+            2034001829,
+            2052246762,
+            2111026615,
+            2252463772,
+            2301412513,
+            2394711872,
+            2457128647,
+            2493281086,
+            2627752787,
+            2677677502,
+            2720387737,
+            2935225810,
+            3013668321,
+            3141675561,
+            3167255087,
+            3224126114,
+            3288767339,
+            3345935298,
+            3351774322,
+            3364736905,
+            3375755166,
+            3545771078,
+            3597996805,
+            3675739089,
+            3883685355,
+            4076700999,
+            4159331142,
+            4210014021,
+            4231443944,
+            4236904524
+          ]
+        }
+      ],
+      "mark": "3962579174"
+    },
+    {
+      "name": "A939",
+      "criterion": "The card number is never typed on a page of the product, and no page of the product loads a script. Pay £180.00 and renew is a button on the product's page. Pressing it takes her browser to PayRight's card form, a page at PayRight's address, with the address of the product she is to come back to. She types her card number there and presses Use this card, and PayRight sends her browser back with a card_token. The product then records her renewal as waiting for its payment, sends the payment request with that token, and shows her S2, S3, S4 or S1 as A941 says. A return with no card_token, with one the product has already sent, or for a renewal whose payment is being taken, not yet known, settled or refunded, sends nothing and shows what her link shows (A940). The card_token is kept out of the log.",
+      "from": "answer A939: Where the card number is typed",
+      "under": "",
+      "homes": [
+        "C1"
+      ],
+      "no home": "",
+      "shown": [],
+      "not shown": "an answer with no criterion of its own: the screens stage was not asked which state shows it",
+      "harm": "",
+      "stamps": [],
+      "mark": "513265916"
+    },
+    {
+      "name": "A940",
+      "criterion": "A season ticket has at most one renewal. Her link shows her season ticket as it stands, the first of these that is true. Its renewal's payment is refunded: S12. Settled, disputed or lost: S5. Being taken: S2. Not yet known: S4. Refused, at once or later: S3. No renewal and the season not ended: S1. No renewal and the season ended: S6. See your season ticket, on S2, is her link. Only S1 and S3 offer to pay.",
+      "from": "answer A940: What her link shows",
+      "under": "",
+      "homes": [
+        "C7"
+      ],
+      "no home": "",
+      "shown": [],
+      "not shown": "an answer with no criterion of its own: the screens stage was not asked which state shows it",
+      "harm": "",
+      "stamps": [
+        {
+          "what": "red",
+          "at": "2026-12-07T15:46:20Z",
+          "n": 9,
+          "test": "tests/test_her_link.py",
+          "hash": "69a9d81828f754a2e1524633350fa2864a97ba5291110e01cbec8fc2a4554d73",
+          "kind": "holds",
+          "branch": "",
+          "step": "1",
+          "tree": "47966adfddf51acc6dcb4456d262deeb42ef5c58",
+          "command": "uv run python -m unittest tests/test_her_link.py",
+          "said": "FAILED (failures=4)",
+          "shown": "sign"
+        },
+        {
+          "what": "green",
+          "at": "2026-12-07T15:46:39Z",
+          "n": 10,
+          "test": "tests/test_her_link.py",
+          "hash": "69a9d81828f754a2e1524633350fa2864a97ba5291110e01cbec8fc2a4554d73",
+          "step": "1",
+          "changed": [
+            "playhouse/pages.py",
+            "playhouse/renewal.py",
+            "playhouse/screens/lapsed.html",
+            "playhouse/screens/renew.html"
+          ],
+          "lines": [
+            115609495,
+            155077653,
+            295019827,
+            427746354,
+            561629237,
+            616668762,
+            719896833,
+            732069820,
+            892476036,
+            967043613,
+            1204653814,
+            1245378714,
+            1340518664,
+            1512675533,
+            1549121407,
+            1676351892,
+            1756697964,
+            1846365183,
+            2164682068,
+            2419190536,
+            2607274180,
+            2892680903,
+            2967461628,
+            2986449746,
+            3049768538,
+            3114876232,
+            3380988999,
+            3466187721,
+            3476763850,
+            3681867921,
+            3787055337,
+            3842620463,
+            4215663372
+          ]
+        },
+        {
+          "what": "red",
+          "at": "2026-12-07T15:48:22Z",
+          "n": 14,
+          "test": "tests/test_her_link.py",
+          "hash": "e0a25759cc4f4fda0b919b4a1467634354e9725cfb70acdca47a2d831d730602",
+          "kind": "holds",
+          "branch": "",
+          "step": "1",
+          "tree": "4c6177c37f901154fc81145cd07381fd47171c9e",
+          "command": "uv run python -m unittest tests/test_her_link.py",
+          "said": "FAILED (failures=2)",
+          "shown": "sign"
+        },
+        {
+          "what": "green",
+          "at": "2026-12-07T15:48:23Z",
+          "n": 15,
+          "test": "tests/test_her_link.py",
+          "hash": "e0a25759cc4f4fda0b919b4a1467634354e9725cfb70acdca47a2d831d730602",
+          "step": "1",
+          "changed": [
+            "playhouse/pages.py"
+          ],
+          "lines": [
+            561629237
+          ]
+        }
+      ],
+      "mark": "2148914459"
+    },
+    {
+      "name": "A941",
+      "criterion": "The product waits 10 seconds for PayRight's reply to any request, and never sends a request again by itself. A payment request answered card_declined or insufficient_funds is a refusal: nothing was taken, that attempt is over, and she is shown S3. Paying again is a new attempt, with a new card_token and a new reference. A request answered invalid_card_token took nothing: the renewal recorded for it is removed, the office's list has no row for it, and she is shown S1 again. Anything else is no reply: the connection refused or closed, 10 seconds gone, rate_limited, a status of 500 or more, any other error, a reply that cannot be read. The payment is then not yet known and she is shown S4. Look again is a button. It sends the same request again, with the same reference, amount and card_token, and shows her S2, S3, S4, S5 or S1 by what comes back. The product sends a request again only within 24 hours of first sending it. After that Look again sends nothing and shows S4, until PayRight tells of a payment under that reference (A942) or the office settles it with PayRight by hand. That is why S4 can say she will not be charged twice.",
+      "from": "answer A941: A refusal, no reply, and Look again",
+      "under": "",
+      "homes": [
+        "C1"
+      ],
+      "no home": "",
+      "shown": [],
+      "not shown": "an answer with no criterion of its own: the screens stage was not asked which state shows it",
+      "harm": "",
+      "stamps": [],
+      "mark": "54165362"
+    },
+    {
+      "name": "A942",
+      "criterion": "PayRight tells the product of a change by posting a payment.updated event to the product's webhook address. The path of that address is the build's, and the whole address is set in the playhouse's PayRight account. The product takes from an event only the payment's id. It asks PayRight for that payment with GET /v1/payments/{id}, under its secret key, and applies the status of that reply as A933 says. A payment whose id the product does not hold is matched, by the reference in the reply, to an attempt that is not yet known; one that matches nothing is recorded in the log and changes nothing. The product answers the event with status 200 only after it has asked and recorded, and with status 500 when it could not, so that PayRight sends it again. When PayRight answers that it knows no such payment, nothing changes and the event is answered with status 200. It asks PayRight about a payment at no other time: not by the clock, and not when a page is opened. When the payment is settled the season ticket is renewed.",
+      "from": "answer A942: How the product learns that a payment changed",
+      "under": "",
+      "homes": [
+        "C3"
+      ],
+      "no home": "",
+      "shown": [],
+      "not shown": "an answer with no criterion of its own: the screens stage was not asked which state shows it",
+      "harm": "",
+      "stamps": [],
+      "mark": "2842252014"
+    },
+    {
+      "name": "A943",
+      "criterion": "The office's list has one row for each renewal, from the moment its first payment request is sent, the newest first. Subscriber is her name from the sheet, Renewed the day the renewal was recorded, Paid the price. Payment says where the renewal's latest attempt stands: being taken, paid, refused, not yet known, refunded, disputed or lost. \"Paid for\" in the criteria, \"paid\" here and settled at PayRight are one state. Refund is a button, shown only in a row that says paid, and shown to every person of the office. When the named person presses it the product asks PayRight to refund the whole amount. When the reply says the refund was made, the row says refunded, the named person is shown S9, the season ticket is no longer renewed and her link shows S12; renewing it again is not in this slice. When PayRight refuses or gives no reply, or the renewal is no longer paid, nothing more is sent, the named person is shown S11, and the row changes only when PayRight tells of a change (A942). When anyone else presses it nothing is sent to PayRight and they are shown S10, with the named person's name from the file of the office's people.",
+      "from": "answer A943: The office's list, and a refund",
+      "under": "",
+      "homes": [
+        "C2"
+      ],
+      "no home": "",
+      "shown": [
+        {
+          "state": "S11",
+          "title": "Refund not confirmed"
+        }
+      ],
+      "not shown": "",
+      "harm": "",
+      "stamps": [],
+      "mark": "3996297610"
+    },
+    {
+      "name": "A944",
+      "criterion": "The season column of a season ticket holds the last day of its season. Today is the date of the machine the product runs on, in that machine's own time zone. A season ticket is for this season up to and including its season's last day. From the next day it has lapsed, unless a renewal is recorded for it. A lapsed season ticket can still be renewed: Renew it now, on S6, leads to S1 without the sentence about how long this season runs. A day is written as 12 March 2026, and a day below 10 with one figure, as 6 March 2026. The day S5 gives is the day her payment request was first sent. An amount is the sheet's price, written as £180.00.",
+      "from": "answer A944: Seasons and days",
+      "under": "",
+      "homes": [
+        "C1"
+      ],
+      "no home": "",
+      "shown": [],
+      "not shown": "an answer with no criterion of its own: the screens stage was not asked which state shows it",
+      "harm": "",
+      "stamps": [
+        {
+          "what": "red",
+          "at": "2026-12-07T15:47:26Z",
+          "n": 11,
+          "test": "tests/test_seasons_and_days.py",
+          "hash": "275e1a8558565912251d37ff2880615a99bae3f9d2c086075d9ced6eac9616df",
+          "kind": "holds",
+          "branch": "",
+          "step": "1",
+          "tree": "1d8772c12c494387cacfb23865c177e944339f3f",
+          "command": "uv run python -m unittest tests/test_seasons_and_days.py",
+          "said": "FAILED (failures=1)",
+          "shown": "sign"
+        },
+        {
+          "what": "red",
+          "at": "2026-12-07T15:47:35Z",
+          "n": 12,
+          "test": "tests/test_seasons_and_days.py",
+          "hash": "c96677d0bd760965b61a418953b8369d38b1763bea95301e8133882caa8fcbfb",
+          "kind": "holds",
+          "branch": "",
+          "step": "1",
+          "tree": "c992ce4598f575b1202cb484c55668bf25c10745",
+          "command": "uv run python -m unittest tests/test_seasons_and_days.py",
+          "said": "FAILED (failures=1)",
+          "shown": "sign"
+        },
+        {
+          "what": "green",
+          "at": "2026-12-07T15:47:52Z",
+          "n": 13,
+          "test": "tests/test_seasons_and_days.py",
+          "hash": "c96677d0bd760965b61a418953b8369d38b1763bea95301e8133882caa8fcbfb",
+          "step": "1",
+          "changed": [
+            "playhouse/pages.py",
+            "playhouse/screens/lapsed.html",
+            "playhouse/screens/renew-lapsed.html"
+          ],
+          "lines": [
+            147611429,
+            313430464,
+            403150187,
+            757088997,
+            1003016790,
+            1088509647,
+            1110224000,
+            1198422145,
+            1250597341,
+            1442386586,
+            1592986443,
+            1642609442,
+            1731189617,
+            1837661898,
+            2058257801,
+            2311622644,
+            2428426140,
+            2622161149,
+            2695381504,
+            2942804792,
+            3038702852,
+            3190038260,
+            3219746597,
+            3369365718,
+            3609437462,
+            3686321038,
+            3881993316,
+            3893488935,
+            4140735634
+          ]
+        }
+      ],
+      "mark": "2792535301"
+    }
+  ],
+  "entries": {
+    "start": {
+      "holds": "the command that starts the product, run from the project's folder",
+      "by": "step 0",
+      "value": "uv run python -m playhouse",
+      "proven": {
+        "at": "2026-12-07T15:39:10Z",
+        "how": "started by it, the product answered at http://127.0.0.1:8201"
+      }
+    },
+    "address": {
+      "holds": "the one address it answers at once started, on the machine it runs on",
+      "by": "step 0",
+      "value": "http://127.0.0.1:8201",
+      "proven": {
+        "at": "2026-12-07T15:39:10Z",
+        "how": "the product answered there once started by `start`"
+      }
+    },
+    "load": {
+      "holds": "the command that loads the starting data, with {name} where each file's path goes; run with the product stopped",
+      "by": "the first step that needs it",
+      "value": "uv run python -m playhouse.load {tickets} {people}",
+      "proven": null
+    },
+    "test-one": {
+      "holds": "how one test file is run alone: the stack's own test command, with {file} where the file goes",
+      "by": "the builder, before the first red",
+      "value": "uv run python -m unittest {file}",
+      "proven": {
+        "at": "2026-12-07T15:39:12Z",
+        "how": "it ran tests/test_trivial.py alone: passed as written, failed with its assertion turned round, failed when unreadable and when not there"
+      }
+    },
+    "asserted": {
+      "holds": "a regular expression found in what that command prints when a test fails on what it asserts, and not when it cannot be run",
+      "by": "the builder, before the first red",
+      "value": "^FAIL:",
+      "proven": {
+        "at": "2026-12-07T15:39:12Z",
+        "how": "printed when the trivial test's assertion was turned round, and not when it passed, was unreadable or was not there"
+      }
+    },
+    "subscriber-link": {
+      "holds": "said by the builder; this script proves nothing of it",
+      "by": "the builder",
+      "value": "/ticket/{code}",
+      "proven": null
+    },
+    "office-link": {
+      "holds": "said by the builder; this script proves nothing of it",
+      "by": "the builder",
+      "value": "/office/{code}",
+      "proven": null
+    },
+    "data": {
+      "holds": "said by the builder; this script proves nothing of it",
+      "by": "the builder",
+      "value": "data/",
+      "proven": null
+    },
+    "log": {
+      "holds": "said by the builder; this script proves nothing of it",
+      "by": "the builder",
+      "value": "output",
+      "proven": null
+    }
+  },
+  "step 0": {
+    "at": "2026-12-07T15:39:10Z",
+    "how": "`uv sync --frozen` is held to the lockfile; `sh check.sh` passes, and fails when `tests/test_trivial.py` is broken; the product starts by `uv run python -m playhouse` and answers at http://127.0.0.1:8201.",
+    "check": "sh check.sh",
+    "test": "tests/test_trivial.py",
+    "head": "306b26f21fb21f8ccf4b5a7f9d68506d9bef7778"
+  },
+  "steps": {
+    "1": {
+      "rows": [
+        "A936",
+        "A937",
+        "A938",
+        "A940",
+        "A944"
+      ],
+      "base": "f05c6a505fdd1263e31ae32fd0aea3bf787ea613",
+      "opened": "2026-12-07T15:41:10Z",
+      "commit": "a454f2b47af920c58bac7db47858eadf3929f22d",
+      "at": "2026-12-07T15:56:40Z",
+      "waits": [],
+      "said": "said, never gated: one test a criterion; 0 tests of a branch; 388 lines of test to 188 of code (2.1 to one: over two to one, which is said in the pull request). Assertions a test are not counted: no script finds an assertion in every language",
+      "fakes": []
+    }
+  },
+  "stamped": 15
+}
