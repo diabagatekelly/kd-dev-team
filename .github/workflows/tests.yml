@@ -1,8 +1,11 @@
 name: tests
+# A change to the pages no test reads (the decisions, the design pages) runs nothing.
 on:
   push:
     branches: [main]
+    paths-ignore: ['DECISIONS.md', 'design/**']
   pull_request:
+    paths-ignore: ['DECISIONS.md', 'design/**']
 permissions:
   contents: read
 jobs:
