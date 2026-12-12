@@ -3438,6 +3438,25 @@ asking is listed apart, so it can be overturned.
       command for the gate's audit, and names its ceilings as the
       runner reads them); Windows for the new tests before the pull
       request's checks.
+    - **The first real session, and what it changed (2026-12-12):**
+      one run on Haiku, the least text, ceilings of $2 and 60 minutes.
+      The tool took the command line and gave one shell command its
+      hour. The session was stopped at its minutes with the step all
+      but built: every row's test green, the gate refusing on one
+      change of the audit no test noticed. The gate's four calls took
+      33 of the 60 minutes (one audit is 96 runs of the tests, about
+      nine seconds each). Its cost is under the $2 the tool itself
+      holds a session to, and not known closer: the tool says a cost
+      only when a session ends of itself. Two faults, each mended with
+      a test: the runner counted the tokens of a stopped session from
+      the record, which says them as a message begins (467 written,
+      where the tool's own notes held 131,484), and now reads the
+      notes too; and on Windows the tests gave a class a starting
+      place the class before had half deleted. **The ceilings, said
+      again before the 25 runs:** 120 minutes (60 for the floor),
+      since 75 would stop most runs inside the audit and measure the
+      ceiling; $4 a run on Haiku, since $3 leaves no room above what
+      this run used; Sonnet's $8, the turns and the $105 stay.
 
 ## Put off to the stage that needs them
 

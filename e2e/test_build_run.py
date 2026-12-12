@@ -158,14 +158,16 @@ class Laid(unittest.TestCase):
         kept = pathlib.Path(tempfile.mkdtemp()).resolve()
         cls.addClassCleanup(shutil.rmtree, kept, True)
         export = build_run.place.export
+        # Each class of tests keeps its own places. One class's folder is taken away when the class is over, and on Windows what git wrote read-only
+        # stays behind: a folder that is still there and holds no plan, which the next class would have copied as a starting place.
+        made = cls.made = {}
 
         def once(number, dest, variant=None, port=None):
-            if (variant, port) not in Laid.made or not Laid.made[variant, port][0].is_dir():
+            if (variant, port) not in made:
                 folder = kept / f"place-{variant}-{port}"
-                shutil.rmtree(folder, True)
-                Laid.made[variant, port] = (folder, export(number, folder, variant, port))
-            shutil.copytree(Laid.made[variant, port][0], dest)
-            return Laid.made[variant, port][1]
+                made[variant, port] = (folder, export(number, folder, variant, port))
+            shutil.copytree(made[variant, port][0], dest)
+            return made[variant, port][1]
 
         patched = mock.patch.object(build_run.place, "export", once)
         patched.start()
@@ -192,6 +194,28 @@ class Laid(unittest.TestCase):
 
     def seen(self, out):
         return json.loads((out / build_run.headless.HOME / ".claude" / "seen.json").read_text(encoding="utf-8"))
+
+
+class TheTokens(unittest.TestCase):
+    """Met in the first real run (2026-12-12): the record says a message's tokens as the message begins, so a session stopped at its minutes was
+    said to have written 467 tokens where the tool's own notes of it held 131,484."""
+
+    def said(self, name, written, read=100):
+        return json.dumps({"type": "assistant", "message": {"id": name, "usage": {"input_tokens": 2, "output_tokens": written, "cache_read_input_tokens": read,
+                                                                                    "cache_creation_input_tokens": 7}}})
+
+    def test_a_message_the_tools_own_notes_hold_whole_is_counted_whole_and_once(self):
+        with tempfile.TemporaryDirectory() as top:
+            notes = pathlib.Path(top) / ".claude" / "projects" / "-a-project"
+            notes.mkdir(parents=True)
+            (notes / "a-session.jsonl").write_text("\n".join([self.said("m1", 3), self.said("m1", 500), self.said("m2", 40), "not a line of the notes"]) + "\n", encoding="utf-8")
+            record = "\n".join([self.said("m1", 3), self.said("m1", 3), self.said("m2", 8), self.said("m3", 9)])
+            self.assertEqual(build_run.tokens(record, top), {"input": 6, "output": 549, "cache read": 300, "cache written": 21})
+            self.assertEqual(build_run.tokens(record), {"input": 6, "output": 20, "cache read": 300, "cache written": 21})
+
+    def test_a_home_with_no_notes_leaves_what_the_record_holds(self):
+        with tempfile.TemporaryDirectory() as top:
+            self.assertEqual(build_run.tokens(self.said("m1", 3), top)["output"], 3)
 
 
 class TheTexts(unittest.TestCase):

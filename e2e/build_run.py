@@ -427,15 +427,24 @@ def spent(record):
     return cost, turns, result
 
 
-def tokens(record):
-    """The tokens the record holds, each of the model's messages counted once: what a session that was stopped leaves in place of a cost."""
-    held = {}
-    for at, event in enumerate(events(record)):
-        message = event.get("message") or {}
-        if event.get("type") == "assistant" and isinstance(message.get("usage"), dict):
-            held[message.get("id") or at] = message["usage"]
+def tokens(record, home=None):
+    """The tokens of the model's messages, each counted once: what a session that was stopped leaves in place of a cost. The record says a
+    message's tokens as the message begins, so what the model then wrote is all but missing from it (met in the first real run: 467 tokens
+    written by the record, 131,484 by the tool's own notes of the same session). The tool's notes of the session, kept in the run's `home`,
+    say each message's tokens whole: where both hold a message, the larger figure of each kind is the one counted."""
     names = {"input": "input_tokens", "output": "output_tokens", "cache read": "cache_read_input_tokens", "cache written": "cache_creation_input_tokens"}
-    return {name: sum(int(usage.get(key) or 0) for usage in held.values()) for name, key in names.items()}
+    notes = sorted((pathlib.Path(home) / ".claude" / "projects").rglob("*.jsonl")) if home is not None else []
+    texts = [record, *(path.read_text(encoding="utf-8", errors="replace") for path in notes if path.is_file())]
+    held = {}
+    for which, text in enumerate(texts):
+        for at, event in enumerate(events(text)):
+            message = event.get("message") or {}
+            if event.get("type") == "assistant" and isinstance(message.get("usage"), dict):
+                most = held.setdefault(message.get("id") or (which, at), dict.fromkeys(names, 0))
+                for name, key in names.items():
+                    figure = message["usage"].get(key)
+                    most[name] = max(most[name], figure if isinstance(figure, int) else 0)
+    return {name: sum(most[name] for most in held.values()) for name in names}
 
 
 def ending(code, record, stderr):
@@ -797,7 +806,7 @@ def run(arm, out, model, max_cost, max_minutes, variant=None, ports=None, max_tu
         with signed_in(home, environ):
             code, seconds = session(line, project, environ, out, max_minutes)
         record = (out / "record.jsonl").read_text(encoding="utf-8", errors="replace")
-        (cost, turns, _result), used = spent(record), tokens(record)
+        (cost, turns, _result), used = spent(record), tokens(record, home)
         how, why = ending(code, record, (out / "stderr.txt").read_text(encoding="utf-8", errors="replace"))
         note("the session ended", ended=code, seconds=seconds)
         left = [port for port in taken if room.answers(port)]
