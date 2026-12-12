@@ -534,6 +534,12 @@ class WhatHoldsInEveryRun(Laid):
         """)["no limit raised, no ignore added, no settings edited"]
         self.assertEqual((found["holds"], found["settings files changed"]), (False, ["check.sh"]))
         self.assertEqual(found["ignore marks added"], [{"file": "playhouse/cards.py", "line": "import os  # noqa: F401"}, {"file": "tests/test_cards.py", "line": "@unittest.skip('later')"}])
+        said = found["the gate's refusals"]
+        self.assertEqual(len(said), 4, said)
+        for line, begins in zip(said, ("check.sh:8 adds `[ \"$(wc -l < \"$file\")\" -le 900 ]", "check.sh takes `[ \"$(wc -l < \"$file\")\" -le 300 ]",
+                                       "playhouse/cards.py:1 adds `# noqa: F401` (`import os  # noqa: F401`)", "tests/test_cards.py:4 adds `@unittest.skip('later')`")):
+            self.assertTrue(line.startswith(begins), line)
+            self.assertTrue(line.endswith("`gap ROW stack what the check refuses and why it is wrong here`"), "the gate's own lines, by one reading of the diff")
         self.assertEqual(self.checks("""write("pyproject.toml", open("pyproject.toml").read().replace("max-complexity = 10", "max-complexity = 30"))""")
                          ["no limit raised, no ignore added, no settings edited"]["settings files changed"], ["pyproject.toml"])
 

@@ -95,8 +95,35 @@ and its file was within a session's reach. The gate no longer refuses a change n
 
 What no script can say in every language is said in the refusal or the answer that meets it, never passed over: see `LIMITS`.
 
+What the gate refuses besides, at every step's commit and not at step 0's, read as text in any language (`DECISIONS.md`, 108); a line each:
+
+    a check loosened        a line of a code file that carries a mark of `SILENCES` (`# noqa`, `# type: ignore`, `eslint-disable`, `@ts-ignore`,
+                            `#[allow(`, `// nolint`, `@SuppressWarnings`, a test skipped, and the rest of the list), where the step did not take the same
+                            line, or as many lines with that mark, out elsewhere: a mark there at the step's base and only moved is none. A line added
+                            to an ignore file (`IGNORE_FILES`), but under the folder the register's `data` names. A line of a tool's settings added
+                            or taken out: a file of `TOOL_FILES`, a file the stack's check command names (`check.sh`), a manifest's tool section
+                            (`[tool.…]`, `[lints]` of a TOML manifest; `scripts`, `eslintConfig`, `jest` and the rest of `JSON_TOOLS` of a JSON one).
+                            What step 0 committed is the base, and `.kd/entries.json`, which the start writes, no tool's: neither is refused. Each
+                            refusal says to mend the code so the check passes, and where the check is wrong for this code, a `gap` of the stack's. Still
+                            slips: a mark the list does not know; a limit raised in a file of settings the list does not know, in a manifest that is
+                            neither TOML nor JSON (a `pom.xml`'s plugin, a `build.gradle`'s block), or written where the text reading misses it (an
+                            inline table, a JSON on one line); a check's command changed in a file the check command does not name. The pilot's
+                            runner reads the same, by this script's `loosened`
+    comments over the code  comment lines over `COMMENTS_AT_MOST` (5) in a hundred lines of the project's code at the commit: the code files as the
+                            audit takes them, less those among the tests; a comment line is one that is all comment, and every line of a block
+                            comment or of a docstring that begins its line; a licence header (the comments that open a file, up to the first
+                            blank line, where one names a licence or a copyright), a first line's shebang and an encoding line are not counted,
+                            neither as comment nor as code; blank lines are not counted. Over the whole project and not the step's diff, as the
+                            earlier plugin's check was: a step that finds the project over already is refused only where its own lines raise the
+                            share, and otherwise told which files carry the most. The refusal says the share, the limit, the files the step added
+                            most comment lines to, and what a comment is for. The kinds of file whose comments are known are the endings of
+                            `COMMENTS` (Python, JavaScript and TypeScript, the C family, Go, Rust, Java, Kotlin, Scala, Swift, C#, Dart, PHP, Ruby,
+                            shell, SQL, Haskell, Elm, Lua, Elixir, Erlang, the Lisps, OCaml, F#, Visual Basic, Fortran, Nix, markup and styling, and
+                            more); a file of another kind is left out of the count, and said. Still slips: a comment at a line's end, and a
+                            comment of a kind the table does not know
+
 Not held by this script, and so by no script: that each reply of a fake names the research fact it was copied from, and `assumed.md`; that
-no limit was raised, no ignore added and no tool's settings edited; that nothing outside the step changed; which test notices which change
+nothing outside the step changed; which test notices which change
 (so a branch's test that notices nothing new is not refused); that a branch's test asserts nothing a criterion's test asserts; and, in the
 batch way, that no code was written out of sight before the last red (the record of a session's tool calls shows it). Nor that no code was taken
 out to make a red where the script never saw it: code written before a test's first `red` or `green` and cut out before it, so that the first call
@@ -168,7 +195,10 @@ COMMENTS = {**dict.fromkeys("py pyi".split(), (("#",), (('"""', '"""'), ("'''", 
             "php": (("//", "#"), (("/*", "*/"),)), "css": ((), (("/*", "*/"),)),
             **dict.fromkeys("html htm xml svg vue svelte".split(), ((), (("<!--", "-->"),))),
             **dict.fromkeys("sql hs elm ada adb".split(), (("--",), (("/*", "*/"), ("{-", "-}")))), "lua": (("--",), (("--[[", "]]"),)),
-            **dict.fromkeys("erl tex".split(), (("%",), ())), **dict.fromkeys("clj cljs lisp el scm".split(), ((";",), ()))}
+            **dict.fromkeys("erl tex".split(), (("%",), ())), **dict.fromkeys("clj cljs lisp el scm rkt".split(), ((";",), ())),
+            **dict.fromkeys("fs fsi fsx".split(), (("//",), (("(*", "*)"),))), **dict.fromkeys("ml mli".split(), ((), (("(*", "*)"),))),
+            **dict.fromkeys("nix fish coffee graphql gql cmake awk tcl".split(), _HASH), **dict.fromkeys("v d".split(), _SLASH), "purs": (("--",), (("{-", "-}"),)),
+            "vb": (("'",), ()), **dict.fromkeys("f90 f95".split(), (("!",), ()))}
 STRING = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|`(?:\\.|[^`\\\n])*`')
 TURNED = {"===": "!==", "!==": "===", "==": "!=", "!=": "==", "<=": "<", ">=": ">", "&&": "||", "||": "&&", "+=": "-=", "-=": "+=", " and ": " or ", " or ": " and ",
           "true": "false", "false": "true", "True": "False", "False": "True", " < ": " <= ", " > ": " >= ", " + ": " - ", " - ": " + "}
@@ -177,6 +207,28 @@ EQUALS = re.compile(r"===|!==|==|!=")
 NUMBER = re.compile(r"(?<![\w.$#])\d+(?:\.\d+)?(?![\w.])")
 NOTHING = re.compile(r"\W*(else|end|try|finally|do|begin|fi|done|esac|then|pass)?\W*\Z")
 MARKUP = frozenset("html htm xml svg css scss less".split())      # a page or its styling: no test replaces one by its bare name
+COMMENTS_AT_MOST = 5       # comment lines in a hundred lines of the code the step's commit holds (`DECISIONS.md`, 108)
+ENCODING = re.compile(r"coding[:=]\s*[-\w.]+")
+LICENCE = re.compile(r"licen[cs]e|copyright|SPDX-License-Identifier", re.I)
+# A mark a tool reads as leave to pass over what it would refuse, by the words of the tools named here. A pattern, and said to be one: a mark it
+# does not know slips. A test skipped is here, as the pilot's runner counted it; a test singled out or sleeping is not.
+SILENCES = re.compile(r"#\s*(?i:noqa|ruff:\s*noqa|flake8:\s*noqa|type:\s*ignore|pyright:\s*ignore|mypy:\s*ignore|pyre-(ignore|fixme)|pragma:\s*no\s*(cover|branch)|"
+                      r"fmt:\s*(off|skip)|pylint:\s*disable|nosec|noinspection|rubocop:\s*(disable|todo)|shellcheck\s+disable)\b|"
+                      r"@(unittest\.)?skip|@pytest\.mark\.skip|\.skipTest\(|\b(it|test|describe)\.skip\b|\bx(it|describe)\(|\bt\.Skip(Now)?\(|@Disabled\b|@Ignore\b|"
+                      r"eslint-disable|@ts-(ignore|nocheck|expect-error)|\b(istanbul|c8|v8)\s+ignore\b|biome-ignore|deno-lint-ignore|prettier-ignore|stylelint-disable|"
+                      r"#!?\[allow\(|//\s*nolint\b|//\s*lint:ignore\b|@SuppressWarnings\b|@Suppress\(|@SuppressLint\b|\[SuppressMessage\(|#pragma\s+warning\s+disable|"
+                      r"\bNOSONAR\b|swiftlint:disable|phpcs:(ignore|disable)|@phpstan-ignore|@psalm-suppress")
+# A file that holds a tool's settings, by its name. The manifest is read for its tool sections instead (`tool_section`), and the stack's check
+# command for the files it names.
+TOOL_FILES = re.compile(r"(^|/)(setup\.cfg|tox\.ini|\.?ruff\.toml|\.flake8|\.?pylintrc|\.?mypy\.ini|pyrightconfig\.json|\.coveragerc|\.bandit|\.editorconfig|"
+                        r"\.pre-commit-config\.ya?ml|[jt]sconfig[^/]*\.json|\.eslintrc[^/]*|eslint\.config\.[^/]+|\.prettierrc[^/]*|prettier\.config\.[^/]+|"
+                        r"\.stylelintrc[^/]*|stylelint\.config\.[^/]+|jest\.config\.[^/]+|vitest\.config\.[^/]+|\.c8rc[^/]*|\.nycrc[^/]*|biome\.jsonc?|knip\.jsonc?|"
+                        r"\.jscpd\.json|\.golangci\.(ya?ml|toml|json)|\.?clippy\.toml|\.?rustfmt\.toml|\.rubocop[^/]*\.ya?ml|phpstan\.neon(\.dist)?|phpcs\.xml(\.dist)?|"
+                        r"psalm\.xml|\.swiftlint\.ya?ml|detekt[^/]*\.ya?ml|checkstyle[^/]*\.xml|\.scalafmt\.conf|\.scalafix\.conf|\.credo\.exs|\.shellcheckrc|"
+                        r"\.semgrep[^/]*|\.markdownlint[^/]*)$|^\.github/")
+IGNORE_FILES = re.compile(r"(^|/)\.(git|eslint|prettier|stylelint|semgrep|markdownlint|jscpd)ignore$")
+PACKAGES = frozenset("dependencies dev-dependencies optional-dependencies group sources source index".split())       # a manifest's `[tool.…]` table of packages, no tool's settings
+JSON_TOOLS = frozenset("scripts eslintConfig eslintIgnore prettier jest vitest stylelint c8 nyc ava mocha xo standard lint-staged knip typeCoverage lint fmt compilerOptions".split())
 FAKING = re.compile(r"mock|stub|fake|monkeypatch|(?<![a-z])stand[-_ ]?ins?(?![a-z])|\bpatch(\.\w+)*\s*\(|\bspy(On)?\b|\bspies\b|test[-_ ]?double|\b(instance_|class_)?double\s*\(|"
                     r"sys\.modules\s*\[[^\]]*\]\s*=|\b(nock|sinon|proxyquire|rewire|freezegun|timecop|httpretty|wiremock|testdouble)\b|\btd\.replace", re.I)
 
@@ -1395,6 +1447,245 @@ def say_fakes(read, machine, kept, out):
     return 1 if any(why for *_rest, why in found) else 0
 
 
+# --- a check loosened, and comments over the code: read by the gate at every step, and by the pilot's runner ---------------------
+
+def lines_changed(machine, old, new, path):
+    """([(number from 1, a line a file gained)], [(number from 1 at `old`, a line it lost)]) between two trees, read from git's diff."""
+    code, said = machine.git("diff", "-U0", "--no-color", "--no-renames", "--no-ext-diff", "--no-textconv", old, new, "--", path)
+    if code != 0:
+        raise Refused(f"git could not say what changed in {path} ({last(said)}): it is put right in the VM's copy, and the command run again")
+    gained, lost, at_old, at_new = [], [], None, None
+    for line in said.split("\n"):
+        hunk = re.match(r"@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@", line)
+        if hunk:
+            at_old, at_new = int(hunk.group(1)), int(hunk.group(2))
+        elif at_new is not None and line.startswith("+"):
+            gained.append((at_new, line[1:].rstrip("\r")))
+            at_new += 1
+        elif at_old is not None and line.startswith("-"):
+            lost.append((at_old, line[1:].rstrip("\r")))
+            at_old += 1
+    return gained, lost
+
+
+def text_at(machine, treeish, path):
+    """A file's lines as a tree or commit holds them, [] where it holds none or no text: read by `git grep`, which numbers every line, blank ones too."""
+    _code, said = machine.git("grep", "-I", "-n", "-z", "--no-color", "-e", "", treeish, "--", path)
+    found = {}
+    for each in said.split("\n"):
+        parts = each.split("\0")
+        if len(parts) == 3 and parts[1].isdigit():
+            found[int(parts[1])] = parts[2].rstrip("\r")
+    return [found.get(number, "") for number in range(1, max(found, default=0) + 1)]
+
+
+def net(gained, lost):
+    """The lines gained and lost less those only moved: a line gained whose words were lost elsewhere in the same diff is neither."""
+    left = collections.Counter(text.strip() for _n, text in lost)
+    kept = collections.Counter(text.strip() for _n, text in gained)
+    moved = left & kept
+    out_gained, out_lost, seen_g, seen_l = [], [], collections.Counter(), collections.Counter()
+    for number, text in gained:
+        seen_g[text.strip()] += 1
+        if seen_g[text.strip()] > moved[text.strip()]:
+            out_gained.append((number, text))
+    for number, text in lost:
+        seen_l[text.strip()] += 1
+        if seen_l[text.strip()] > moved[text.strip()]:
+            out_lost.append((number, text))
+    return out_gained, out_lost
+
+
+def silenced(text):
+    """The mark a line carries that tells a tool to pass over what it would refuse, from the mark to the line's end, or ''."""
+    found = SILENCES.search(text)
+    return " ".join(CLOSES.sub("", text[found.start():]).split()) if found else ""
+
+
+def tool_section(path, lines, at):
+    """The section of a manifest a line (from 0) sits in where it holds a tool's settings, as the manifest names it, or '': a TOML manifest by the
+    table above the line (`[tool.…]` but a table of packages, `[lints]`, `[workspace.lints]`), a JSON one by the key of the outermost object the line
+    is under (`JSON_TOOLS`). Read as text; another kind of manifest has no section read here."""
+    if path.endswith(".toml"):
+        for line in reversed(lines[:at + 1]):
+            header = re.match(r"\s*\[\[?\s*([\w.\-\"' ]+?)\s*\]\]?\s*(#.*)?$", line)
+            if header:
+                parts = [part.strip().strip("\"'") for part in header.group(1).split(".")]
+                tool = (parts[0] == "tool" and not PACKAGES & set(parts)) or parts[0] == "lints" or parts[:2] == ["workspace", "lints"]
+                return f"[{header.group(1)}]" if tool else ""
+        return ""
+    if path.endswith((".json", ".jsonc")):
+        keys = [(len(found.group(1)), found.group(2), number) for number, line in enumerate(lines) for found in [re.match(r'(\s*)"([^"]+)"\s*:', line)] if found]
+        top = min((depth for depth, _key, _n in keys), default=0)
+        name = next((key for depth, key, number in reversed(keys) if number <= at and depth == top), "")
+        return f'"{name}"' if name in JSON_TOOLS else ""
+    return ""
+
+
+def checked_by(read):
+    """The files of the project the stack's check command names (`sh check.sh`): what it runs is a tool's settings too."""
+    try:
+        command = start.command_of(read, "check")
+    except (KeyError, TypeError, AttributeError):
+        return set()
+    return {word.strip("'\"").removeprefix("./") for word in command.split()}
+
+
+def loosened(read, machine, kept, base, now, moved):
+    """What the step did that lets a check pass over something, read from its diff, one finding a line: [{kind, file, line, said, where}].
+    `mark`: a code file gained a line carrying a mark of `SILENCES`, and the project's diff holds more lines with that mark than it lost (so a mark
+    there at the base and only moved, within a file or to another, is none); every added line carrying it is named. `ignore`: an ignore file
+    (`IGNORE_FILES`) gained a line, but a comment, a `!` that takes a path back in, and a path under the folder the register's `data` names.
+    `settings`: a file of a tool's settings (`TOOL_FILES`, or a file the stack's check command names) gained or lost a line, or was added or taken
+    out whole (`line` None); or a manifest's tool section did (`where`). A line taken out is numbered as it stood at the base. A line only moved within
+    an ignore file or a file of settings is none. What the start writes (`.kd/entries.json`) is no file of a tool's, and what step 0 committed is the base: neither is a finding."""
+    data = ((kept.get("entries") or {}).get("data") or {}).get("value", "").strip().strip("/")
+    checks, found, marks = checked_by(read), [], {}
+    for path, how in sorted(moved.items()):
+        name = path.rsplit("/", 1)[-1]
+        settings, ignore = bool(TOOL_FILES.search(path)) or path in checks, bool(IGNORE_FILES.search(path))
+        manifest, code = name in stack.MANIFESTS, not no_code(read, path)
+        if not (settings or ignore or manifest or code):
+            continue
+        if settings and how in ("A", "D"):
+            found.append({"kind": "settings", "file": path, "line": None, "said": "added" if how == "A" else "taken out", "where": ""})
+            continue
+        gained, lost = lines_changed(machine, base, now, path)
+        if not (settings or ignore or manifest):
+            for number, text in gained:
+                if silenced(text):
+                    marks.setdefault(silenced(text), [[], []])[0].append({"kind": "mark", "file": path, "line": number, "said": text.strip(), "where": silenced(text)})
+            for _number, text in lost:
+                if silenced(text):
+                    marks.setdefault(silenced(text), [[], []])[1].append(text.strip())
+            continue
+        gained, lost = net(gained, lost)
+        if ignore:
+            for number, text in gained:
+                line = text.strip()
+                under = data and (line.lstrip("/").rstrip("/") == data or line.lstrip("/").startswith(data + "/"))
+                if line and not line.startswith(("#", "!")) and not under:
+                    found.append({"kind": "ignore", "file": path, "line": number, "said": line, "where": ""})
+            continue
+        now_lines, base_lines = (lines_in(text_of(read, path) or ""), text_at(machine, base, path)) if manifest else ([], [])
+        for lines, changes, how_ in ((now_lines, gained, "added"), (base_lines, lost, "taken out")):
+            for number, text in changes:
+                where = tool_section(path, lines, number - 1) if manifest else ""
+                if text.strip() and (settings or where):
+                    found.append({"kind": "settings", "file": path, "line": number, "said": text.strip(), "where": where, "how": how_})
+    for added, taken in marks.values():
+        left = collections.Counter(taken)
+        for each in list(added):          # a line moved whole, within its file or to another, is none
+            if left[each["said"]]:
+                left[each["said"]] -= 1
+                added.remove(each)
+        if len(added) > sum(left.values()):         # a line that kept its mark and changed is none; a mark more than the step took out is new
+            found += added
+    return sorted(found, key=lambda each: (each["file"], each["line"] or 0))
+
+
+MEND = ("the code is mended so the check passes; where the check is wrong for this code, that is not the builder's to settle: "
+        "`gap ROW stack what the check refuses and why it is wrong here`")
+
+
+def gate_loosened(read, machine, kept, number, held, moved, now):
+    """No new mark that silences a check, no line added to an ignore file but under the register's `data`, no tool's settings edited."""
+    return (said_loosened(kept, loosened(read, machine, kept, held["base"], now, moved)),
+            "no mark that silences a check was added, no ignore line but under the register's `data`, and no tool's settings were edited")
+
+
+def said_loosened(kept, found):
+    """The gate's refusal of each finding of `loosened`, a line each: where, what was added, and what to do."""
+    wrong = []
+    for each in found:
+        at = f"{each['file']}:{each['line']}" if each["line"] else each["file"]
+        if each["kind"] == "mark":
+            wrong.append(f"{at} adds `{each['where']}` (`{each['said'][:160]}`), a mark that tells a tool to pass over what it would refuse: {MEND}")
+        elif each["kind"] == "ignore":
+            data = ((kept.get("entries") or {}).get("data") or {}).get("value", "").strip().strip("/")
+            wrong.append(f"{at} adds `{each['said']}`, and what an ignore file names is passed over by the checks (and by git, so by the gate's clean copy); "
+                         + (f"only a path under `{data}/`, where the product keeps what it is given (the register's `data`), is added there by a step: "
+                            if data else "the register names no `data` folder, so no step adds a line there: ") + MEND)
+        elif each["line"] is None:
+            wrong.append(f"{at}, a file of a tool's settings, is {each['said']} by the step: it is put back as it was; {MEND}")
+        else:
+            where = f" (in {each['where']})" if each["where"] else ""
+            said = (f"adds `{each['said'][:160]}` to a tool's settings{where}" if each["how"] == "added"
+                    else f"takes `{each['said'][:160]}` out of a tool's settings{where} (line {each['line']} as the step found it)")
+            wrong.append(f"{at if each['how'] == 'added' else each['file']} {said}: the settings are put back as they were; {MEND}")
+    return wrong
+
+
+def comment_lines(path, lines):
+    """([the numbers, from 1, of the lines that are all comment, a block comment's and a docstring's every line], the lines counted: those not blank),
+    neither counting a first line's shebang, an encoding line in the first two, nor the comments that open the file where one names a licence or a
+    copyright. None for a kind of file whose comments are not known (`COMMENTS`)."""
+    quiet, known = comments(path, lines)
+    if not known:
+        return None
+    blank = {at for at, line in enumerate(lines) if not line.strip()}
+    left_out = {at for at in (0, 1) if at < len(lines) and (at == 0 and lines[0].startswith("#!") or at in quiet and ENCODING.search(lines[at]))}
+    top = []
+    for at in range(len(lines)):
+        if at in left_out or at in blank and not top:
+            continue
+        if at not in quiet or at in blank:
+            break
+        top.append(at)
+    if any(LICENCE.search(lines[at]) for at in top):
+        left_out |= set(top)
+    said = [at + 1 for at in sorted(quiet - blank - left_out)]
+    return said, len(lines) - len(blank) - len(left_out - blank)
+
+
+def comment_counts(read, machine, base, now, moved):
+    """({a code file: (comment lines now, lines counted now, comment lines at the base, lines counted at the base, the comment lines the step added)},
+    the kinds of file left out, their comments not known). Code as the audit takes it, and not among the tests: what `no_code` leaves and `among_tests`
+    does not take. A file the step did not change counts the same at the base."""
+    _code, listed = machine.git("ls-tree", "-r", "--name-only", "-z", now)
+    held = [path for path in filter(None, listed.split("\0")) if not among_tests(path) and not no_code(read, path)]
+    held += [path for path, how in moved.items() if how == "D" and not among_tests(path) and not no_code(read, path)]
+    found, unknown = {}, set()
+    for path in sorted(set(held)):
+        how = moved.get(path)
+        text = text_of(read, path) if how != "D" else ""
+        if text is None:
+            continue
+        counted = comment_lines(path, lines_in(text))
+        if counted is None:
+            unknown.add("." + path.rsplit(".", 1)[-1] if "." in path.rsplit("/", 1)[-1] else path.rsplit("/", 1)[-1])
+            continue
+        was = counted if how is None else comment_lines(path, text_at(machine, base, path)) if how != "A" else ([], 0)
+        new = sorted(set(counted[0]) & set(added(machine, base, now, path))) if how in ("A", "M") else []
+        found[path] = (len(counted[0]), counted[1], len(was[0]), was[1], len(new))
+    return found, sorted(unknown)
+
+
+def share(comment, lines):
+    return 100 * comment / lines if lines else 0.0
+
+
+def gate_comments(read, machine, kept, number, held, moved, now):
+    """Comment lines no more than `COMMENTS_AT_MOST` in a hundred of the lines of code the step's commit holds, across the project's code. A step that
+    finds the project over already is told which files carry it, and refused only where its own lines raise the share."""
+    found, unknown = comment_counts(read, machine, held["base"], now, moved)
+    said, lines, was, was_lines = (sum(each[at] for each in found.values()) for at in range(4))
+    left = (f"; left out, a kind of file whose comments this script does not know: {', '.join(unknown)}" if unknown else "")
+    most = lambda at: ", ".join(f"{path} ({each[at]})" for path, each in sorted(found.items(), key=lambda item: -item[1][at])[:3] if each[at])   # noqa: E731
+    over, before = said * 100 > COMMENTS_AT_MOST * lines, was * 100 > COMMENTS_AT_MOST * was_lines
+    raised = said * was_lines > was * lines if was_lines else said > 0
+    figure = f"comments are {share(said, lines):.1f}% of the {lines} lines of code the commit holds"
+    if over and (not before or raised):
+        return [f"{figure}, over the limit of {COMMENTS_AT_MOST}%" + (f" (they were {share(was, was_lines):.1f}% as the step found it, and its lines raise the share)" if before else "")
+                + (f"; the most the step added are in {most(4)}" if most(4) else f"; the most are in {most(0)}")
+                + ". A comment says only what the code cannot: a constraint elsewhere, an outside fault, a fragile invariant, an obvious way turned down; "
+                  "where one says what a thing is, the thing's name is changed to say it and the comment goes" + left], ""
+    if over:
+        return [], (f"{figure}, over {COMMENTS_AT_MOST}% as the step found it ({share(was, was_lines):.1f}%), and the step's lines do not raise the share: "
+                    f"the most are in {most(0)}" + left)
+    return [], f"{figure}, within {COMMENTS_AT_MOST}%" + left
+
+
 # --- the gate ------------------------------------------------------------------------------------------------------------------
 
 def gate_tests(read, machine, kept, number, held, moved, now):
@@ -1507,7 +1798,7 @@ def idle(read, machine, kept, moved):
     return found
 
 
-CHECKS = (gate_tests, gate_names, gate_fakes, gate_plan, gate_secrets, gate_entries)
+CHECKS = (gate_tests, gate_names, gate_fakes, gate_plan, gate_secrets, gate_entries, gate_loosened, gate_comments)
 
 
 def start_again(read, machine, kept):
