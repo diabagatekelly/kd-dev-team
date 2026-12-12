@@ -1134,6 +1134,96 @@ class NotReached(Building):
         builder.BREAKING = 0
         self.refused(("green", RENEW), "1 small changes of the 69 to the code written since were tried, in box.py (1);")
 
+TILL_FULL = '''PRICE = 180
+
+
+def answer(what):
+    if what == "renew":
+        paid = PRICE
+        words = "Your renewal is recorded."
+        return f"{words} You paid {paid}."
+    return "Nothing is recorded."
+'''
+TILL_STUB = "PRICE = 180\n\n\ndef answer(what):\n    pass\n"
+THANKED = A_TEST.replace('"Your renewal is recorded."', '"Thank you."')
+
+
+class TakenOut(Building):
+    """No code is taken out to make a red: where the script saw a test not red, a red on code cut since is refused. Met in the pilot's second part,
+    the third three runs: a session wrote a function's body, had its green refused as never seen red, copied the file aside, cut the body out,
+    recorded the red, put the file back and called green."""
+
+    def setUp(self):
+        super().setUp()
+        self.ok("step", "1", ROW1, ROW2)
+
+    def test_a_red_on_code_cut_after_a_green_refused_as_never_seen_red_is_refused_and_says_what_was_seen_and_what_to_do(self):
+        self.lay({RENEW: A_TEST, "box.py": BOX, "till.py": TILL_FULL})
+        self.refused(("green", RENEW), f"{RENEW} was never seen red in this step")
+        self.lay({"till.py": TILL_STUB})                     # the body cut out, the file kept aside
+        before = len(self.runs())
+        said = self.refused(("red", RENEW), f"till.py: 5 lines of code that were there when {RENEW} was last seen not red (its green was refused, as it was never seen red, ",
+                            "are gone now: no code is taken out to make a red, and nothing is recorded", "The code is put back as it was",
+                            "the test is made to assert what is not built yet", "it is not this test's to see red", "seen red there")
+        self.assertNotIn(" more in ", said)
+        self.assertEqual((self.stamps(), self.runs()[before:]), ([], []), "nothing recorded, and the test not run")
+        self.refused(("green", RENEW), "never seen red")              # a second refused call on the code cut does not move where it is measured from
+        self.refused(("red", RENEW), "till.py: 5 lines of code that were there")
+        self.lay({"till.py": TILL_FULL})
+        self.refused(("red", RENEW), f"{RENEW} passes", "it is made to assert what is not built yet")
+        self.lay({RENEW: THANKED})
+        self.ok("red", RENEW)
+        self.assertEqual(self.register()["steps"]["1"][builder.SEEN], {}, "once its red is recorded, nothing of where it was seen not red is kept")
+
+    def test_a_red_on_code_cut_after_a_red_refused_as_passing_is_refused(self):
+        self.lay({RENEW: A_TEST, "box.py": BOX, "till.py": TILL_FULL})
+        self.refused(("red", RENEW), f"{RENEW} passes")
+        self.lay({"till.py": TILL_STUB, "box.py": BOX.replace("print(till.answer(sys.argv[1]))\n", "")})
+        self.refused(("red", RENEW), f"till.py: 5 lines of code that were there when {RENEW} was last seen not red (its red was refused, as it passed, ",
+                     "and 1 more in 1 other files")
+        self.assertEqual(self.stamps(), [])
+
+    def test_a_name_changed_and_a_line_reworded_between_two_reds_are_no_code_taken_out(self):
+        self.lay({RENEW: A_TEST, "box.py": BOX, "till.py": TILL_FULL})
+        self.refused(("red", RENEW), f"{RENEW} passes")
+        self.lay({"till.py": TILL_FULL.replace("answer", "reply").replace('"Nothing is recorded."', '"Nothing was asked."'), "box.py": BOX.replace("answer", "reply"),
+                  RENEW: THANKED})
+        self.ok("red", RENEW)
+
+    def test_what_is_counted_as_taken_out_is_code_net_of_what_was_written_and_an_empty_function_filled_is_none(self):
+        read = start.load(self.folder)
+        trees = {}
+        for name, files in (("stub", {"till.py": TILL_STUB, "notes.md": "one\ntwo\nthree\nfour\nfive\n", RENEW: A_TEST}),
+                            ("full", {"till.py": TILL_FULL}),
+                            ("renamed", {"till.py": TILL_FULL.replace("answer", "reply").replace("Your renewal", "Her renewal")}),
+                            ("cut", {"till.py": TILL_STUB, "notes.md": "one\n", RENEW: "# kd-holds: renew-and-pay / 1\n"})):
+            self.lay(files)
+            trees[name] = builder.tree(read, self.machine)
+        taken = lambda was, now: builder.taken_out(read, self.machine, self.register(), trees[was], trees[now])   # noqa: E731
+        self.assertEqual((taken("stub", "full"), taken("full", "renamed"), taken("full", "cut")), ({}, {}, {"till.py": 5}),
+                         "the lines a filled function gained, a name changed and a line reworded count nothing; a test and prose are not code")
+        self.assertGreater(5, builder.ALLOWED, "a body cut out is more than the allowance")
+
+    def test_code_changed_by_a_later_cycle_and_a_red_made_again_for_a_changed_test_are_not_refused(self):
+        self.lay({RENEW: A_TEST, "box.py": BOX, "till.py": TILL_FULL})
+        self.refused(("red", RENEW), f"{RENEW} passes")
+        self.lay({RENEW: THANKED})
+        self.ok("red", RENEW)
+        self.lay({"till.py": TILL_FULL.replace("You paid {paid}.", "You paid {paid}. Thank you.")})
+        self.ok("green", RENEW)
+        self.lay({"till.py": "def answer(what):\n    return 'Thank you.'\n"})            # a later cycle rewrites the code
+        self.lay({RENEW: THANKED.replace("said = ", "printed = ").replace(", said)", ", printed)")})
+        self.assertIn("red again:", self.ok("red", RENEW))
+
+
+class TakenOutTheBatchWay(Building):
+    def test_the_batch_way_keeps_no_place_a_test_was_seen_not_red(self):
+        self.ok("step", "1", "--batch", ROW1)
+        self.lay({RENEW: A_TEST})
+        self.refused(("green", RENEW), "never seen red")
+        self.assertNotIn(builder.SEEN, self.register()["steps"]["1"])
+
+
 HELD_BY_NOTHING = A_TEST.replace("/ 1", "/ 2").replace("class Renew", "class Thanks").replace(
     'said = subprocess.run([sys.executable, "box.py", "renew"], capture_output=True, text=True).stdout', "import os").replace(
     'self.assertIn("Your renewal is recorded.", said)', 'self.assertTrue(os.path.exists("till.py"))')

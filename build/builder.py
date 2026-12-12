@@ -14,7 +14,8 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
                                                         otherwise). TEST is step 0's trivial test, OLD the words in it to change and NEW what they
                                                         become, so that it fails
     python3 -I builder.py red SLICE TEST                run the one test file; record that it failed on what it asserts, told by the proven signs.
-                                                        Refuses one that passes, and one with a failure beside its failed assertion that is none
+                                                        Refuses one that passes, and one with a failure beside its failed assertion that is none;
+                                                        and, before it runs, one whose code was taken out since the script last saw it not red
     python3 -I builder.py red SLICE TEST OLD NEW ...    the same, shown by words and not by the signs: the test fails as written, and passes once
                                                         the words OLD in it are turned to NEW (a pair for each thing it asserts that fails)
     python3 -I builder.py red SLICE TEST --unreached    for a test that cannot reach what it asserts until the step's code is there (the product breaks
@@ -43,6 +44,16 @@ SLICE is the slice's folder, for example planning/slice-001. TEST is a file's pa
 A test changed after code was written under its red (a long line or a name found at the tidy) is seen red again with the same command, `red SLICE TEST`,
 and no code is taken out by hand: this script lays the project out as it stood at the test's first red, in a folder of its own, with the tests as they
 are now, and the test must fail there on what it asserts; it must pass on the project as it stands; and it keeps the lines its first green was given.
+
+No code is taken out to make a red, and this script holds it where it saw the code. Where a test's `red` was refused because it passed, or its `green`
+because it was never seen red, the project as it stood then is kept in the open step's record (`seen not red`, by the test), until the test's red is
+recorded. A `red` of that test is then refused, before it is run, where the code files of the step (not the tests, not the plan's, settings, data or
+prose, and not the lines the audit leaves alone: blank, all comment, or a bare `pass`, `else`, `end` or bracket) hold more than three lines fewer
+than they did there: in each file, the lines there then and gone now, less the lines written since. So a name changed, a line reworded or split while
+the test's setup is put right, and an empty class or function filled, are no lines taken out; a body cut out, the file copied aside meanwhile, is.
+A later refused call does not move what is kept while code is missing from it. The batch way is left alone: no code comes before its reds. Met in the
+pilot's second part: a session wrote a function's body before its test's red, had its `green` refused as never seen red, cut the body out, recorded
+the red, and put the body back.
 
 What a builder writes that this script reads, in any language, since it is read as text:
 
@@ -87,10 +98,14 @@ What no script can say in every language is said in the refusal or the answer th
 Not held by this script, and so by no script: that each reply of a fake names the research fact it was copied from, and `assumed.md`; that
 no limit was raised, no ignore added and no tool's settings edited; that nothing outside the step changed; which test notices which change
 (so a branch's test that notices nothing new is not refused); that a branch's test asserts nothing a criterion's test asserts; and, in the
-batch way, that no code was written out of sight before the last red (the record of a session's tool calls shows it).
+batch way, that no code was written out of sight before the last red (the record of a session's tool calls shows it). Nor that no code was taken
+out to make a red where the script never saw it: code written before a test's first `red` or `green` and cut out before it, so that the first call
+the script sees is the red on the code cut, leaves nothing in its record of calls to measure from (the record of a session's tool calls shows it);
+nor a cut of three lines or fewer (`ALLOWED`).
 
 No model, no cost.
 """
+import collections
 import contextlib
 import hashlib
 import importlib.util
@@ -116,6 +131,9 @@ REGISTER_AT = start.REGISTER_AT    # handed to every run this script makes: wher
 BATCH, UNREACHED = "--batch", "--unreached"
 BREAKS = 40                        # the most small changes tried to show that a test not reached at its red fails on what it asserts, those in the files it loads first
 BREAKING = 600                     # and the most seconds of runs: no change is begun after them (one run is still given its WAIT)
+ALLOWED = 3                        # the most lines of code that may go, net, between a test seen not red and its red: lines merged, a guard or a print dropped while its
+                                   # setup is put right. A name changed or a line reworded is gone and written again, and counts nothing; a body cut out is more
+SEEN = "seen not red"              # the open step's record of where the script last saw each test not red: {test: {tree, at, why}}
 BY_WORDS = ("red SLICE TEST OLD NEW, OLD the words in the test to turn round and NEW what they become, so that it passes on the code as it stands "
             "(as `assertEqual` and `assertNotEqual`), a pair for each thing it asserts that fails")
 PLACES = ("{file}", "{folder}", "{name}", "{stem}")
@@ -166,6 +184,10 @@ FAKING = re.compile(r"mock|stub|fake|monkeypatch|(?<![a-z])stand[-_ ]?ins?(?![a-
 class Refused(Exception):
     """A command refuses: the words say what is wrong and what to do next. What the start's script shares with this one (a tree, what changed, a commit
     checked alone, a secret looked for) refuses with its own `start.Refused`, and `main` says both the same way."""
+
+
+class Passed(Refused):
+    """A red refused because the test passes: a place where the script saw it not red."""
 
 
 # What step 0's commit needs too is the start's (`start.py`), found there when it is called: one copy of each.
@@ -604,7 +626,7 @@ def seen_failing(read, machine, kept, test, command, pairs, unreached, at=None, 
                       f"start.py set SLICE {ERRORED} \"...\" and proven with the `prove` command; or the red is shown by words: {BY_WORDS}")
     code, said = machine.vm(command, timeout=WAIT) if at is None else machine.vm(command, timeout=WAIT, at=at)
     if code == 0:
-        raise Refused(f"{test} passes{where} (`{command}`): nothing is recorded. A test is seen failing before the code that passes it: it is made to assert what is not built yet")
+        raise Passed(f"{test} passes{where} (`{command}`): nothing is recorded. A test is seen failing before the code that passes it: it is made to assert what is not built yet")
     if code in (124, 127):
         raise Refused(f"{test} failed{where}, and not on what it asserts ({last(said)}): it could not be run, or gave no answer. A missing file or a mistake in its setup is put right "
                       "until the test reaches its assertion and fails there")
@@ -695,9 +717,17 @@ def red(read, machine, kept, test, words, out):
         if ahead:
             raise Refused(f"step {number} is built the batch way, and code of the step is written already ({ahead[0]}" + (f" and {len(ahead) - 1} more" if len(ahead) > 1 else "")
                           + f"): every test of the step has its red before any of its code. The code is taken out until {test} has its red")
+    else:
+        not_cut(read, machine, kept, held, test, now)
     command = one_test(read, kept, test)
-    said, shown = seen_failing(read, machine, kept, test, command, pairs, unreached)
+    try:
+        said, shown = seen_failing(read, machine, kept, test, command, pairs, unreached)
+    except Passed:
+        if not batch:
+            sighted(read, machine, kept, held, test, now, "its red was refused, as it passed")
+        raise
     how = shown.pop("how", "")
+    held.get(SEEN, {}).pop(test, None)
     stamp(kept, row, "red", test=test, hash=content(read, kept, test), kind=mark["kind"], branch=mark["words"], step=number, tree=now, command=command, said=last(said), **shown)
     register.save(read["register"], kept)
     lacking = [name for name in held["rows"] if name not in waiting(kept, number) and not red_in(kept, name, number)] if batch else []
@@ -708,6 +738,54 @@ def red(read, machine, kept, test, words, out):
               f"then `green {test}`." if mark["kind"] == "holds" else ". Next: the least code that passes it, then `green`.") if not batch else f". Next: the test of each row with no red yet ({', '.join(lacking)}), and no code before."
              if lacking else ". Every row of the step has its red. Next: the code for the whole step, in one pass, then `green` for each test."), file=out)
     return 0
+
+
+def code_kept(path, text):
+    """The lines of a code file that count as code, stripped: none blank or all comment, and none the audit leaves alone (a bare `pass`, `else` or bracket)."""
+    lines = lines_in(text)
+    quiet, _known = comments(path, lines)
+    return [line.strip() for at, line in enumerate(lines) if at not in quiet and small_changes(path, line)]
+
+
+def taken_out(read, machine, kept, was, now):
+    """{a code file: how many lines it held at the tree `was` that are gone now, less those it gained since}, where that is more than none. Not the tests,
+    not what is no code (the plan's, a tool's, the stack's, prose, settings or data), nor the folder the product keeps its data in (the register's `data`)."""
+    data, gone = kept["entries"].get("data", {}).get("value", "").strip().strip("/"), {}
+    for path, how in changed(machine, was, now).items():
+        if how == "A" or among_tests(path) or no_code(read, path) or (data and (path == data or path.startswith(data + "/"))):
+            continue
+        (code, before), (still, after) = machine.git("show", f"{was}:{path}"), ((0, "") if how == "D" else machine.git("show", f"{now}:{path}"))
+        if code != 0 or still != 0:
+            continue
+        then, there = (collections.Counter(code_kept(path, text)) for text in (before, after))
+        lost = sum((then - there).values()) - sum((there - then).values())
+        if lost > 0:
+            gone[path] = lost
+    return gone
+
+
+def not_cut(read, machine, kept, held, test, now):
+    """Refuses a red where code was taken out since the script last saw this test not red: more than ALLOWED lines, net, over the code files."""
+    sight = held.get(SEEN, {}).get(test)
+    gone = taken_out(read, machine, kept, sight["tree"], now) if sight else {}
+    if sum(gone.values()) <= ALLOWED:
+        return
+    first = max(sorted(gone), key=gone.get)
+    more = sum(gone.values()) - gone[first]
+    raise Refused(f"{first}: {gone[first]} lines of code that were there when {test} was last seen not red ({sight['why']}, {sight['at']}) are gone now"
+                  + (f", and {more} more in {len(gone) - 1} other files" if more else "") + ": no code is taken out to make a red, and nothing is recorded. "
+                  "The code is put back as it was; then the test is made to assert what is not built yet, and `red` again. Where everything it asserts is built "
+                  "already, it is not this test's to see red: what it asserts goes in the test of what is not built yet (the next edge of its row, or the row's "
+                  "own test), and is seen red there")
+
+
+def sighted(read, machine, kept, held, test, now, why):
+    """Keeps where the script saw a test not red, in the open step's record. Where code was taken out since the sight kept, that one stands: a second
+    refused call on the code cut does not make the cut the place it is measured from."""
+    sights = held.setdefault(SEEN, {})
+    if test not in sights or sum(taken_out(read, machine, kept, sights[test]["tree"], now).values()) <= ALLOWED:
+        sights[test] = {"tree": now, "at": start.now(), "why": why}
+    register.save(read["register"], kept)
 
 
 def kept_data(read, machine, kept, paths):
@@ -735,6 +813,7 @@ def red_again(read, machine, kept, number, test, mark, was, pairs, unreached, ou
     with as_it_was(read, machine, was["tree"]) as copy:
         said, shown = seen_failing(read, machine, kept, test, command, pairs, unreached, at=copy, where=" on the project as it stood at its first red")
     shown.pop("how", "")
+    kept["steps"][number].get(SEEN, {}).pop(test, None)
     passed = seen(kept, test, "green")
     before = passed if passed and passed["n"] > was["n"] and passed.get("step") == number else None
     stamp(kept, mark["row"], "red", test=test, hash=content(read, kept, test), kind=mark["kind"], branch=mark["words"], step=number, tree=was["tree"], command=command,
@@ -813,6 +892,8 @@ def green(read, machine, kept, test, out):
     test, mark = the_mark(read, machine, kept, test)
     was = seen(kept, test, "red")
     if was is None or was.get("step") != number:
+        if way_of(held) != "batch":
+            sighted(read, machine, kept, held, test, tree(read, machine), "its green was refused, as it was never seen red")
         raise Refused(f"{test} was never seen red in this step: `red {test}` comes first, before the code that passes it")
     if was.get("on") and was["hash"] == content(read, kept, test):
         raise Refused(f"{test} was seen red on the change {was['on']} and green without it, by `resolve`: there is nothing more to record")
