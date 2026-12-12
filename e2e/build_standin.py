@@ -9,7 +9,7 @@ the laid scripts answering inside the VM, a red and a green recorded by real run
 
 With a script (the least text or the batch text): it prints how the script is called, opens the step as the text says, writes one test for A935
 and sees it red, asks for its green too early (refused), records a gap for each other row, writes one line of code, sees the test green, asks
-what is lacking, and calls the gate, which audits, checks the commit alone in a new folder and commits the step without the rows that wait.
+what is lacking, and calls the gate, which checks the commit alone in a new folder and commits the step without the rows that wait.
 With no script (the floor): one test, one line of code, one commit by hand.
 
 What it builds is no step 2: one constant, so that every command has something true to record.
