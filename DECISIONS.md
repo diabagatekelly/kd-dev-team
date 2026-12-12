@@ -4688,3 +4688,29 @@ asking is listed apart, so it can be overturned.
       them. What would: a check in the script for code taken out
       between a refused green and a red, and the readers at the end
       of the slice (steps 10 and 11) for a state not built.
+
+106. **The builder's text is adopted, with two things to follow (the
+    owner, 2026-12-12).** "Yes adopt with the follow ups."
+    `steps/17-build/eval/shape-text.md`, on Sonnet 5.5, a row at a
+    time: fourteen runs, $11.32 (decisions 101 to 105). The bar of
+    decision 100 was met by one round of three and missed by the
+    next on two lines, one run each; the owner adopts on that, and
+    not on three runs meeting every line.
+    - **To follow, in the script:** code taken out between a green
+      refused and the red recorded next is refused, so the rule is
+      held and not only said.
+    - **To follow, at the end of the slice:** a state of a row not
+      built (a lapsed ticket that cannot be paid for) is the walk's
+      and the readers' to find (steps 10 and 11); the page on how the
+      end of the slice is tested (step 9) names it as a case.
+    - **Haiku 5.5 is not adopted for the builder:** of three runs on
+      the first text one did not commit and one passed 18 of 36; it
+      was not run on the text as it stands.
+    - **Owed, and whose:** the command that starts a builder with
+      this text (`conduct.py run --command`) is made with the one
+      real build (step 14); on a real project the stack stage's
+      ignored list must hold the folder the product keeps its data
+      in (the fixture's starting place does it for the playhouse);
+      the mutation tool in the audit's place is built with the
+      scripts at the end of the slice (step 10), run once a slice on
+      the tests that import the code.

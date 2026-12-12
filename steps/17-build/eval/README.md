@@ -1,6 +1,6 @@
 # The build (stage 17): the rules, and the pilot's texts
 
-Nothing here is adopted. This folder holds what the pilot's first part needs
+`shape-text.md` is adopted as the builder's text, on Sonnet 5.5 (`DECISIONS.md`, 106); the other texts are the pilot's and are kept as its record. This folder holds what the pilot's first part needs
 (`design/build-evals-merged.md`, section 11): the table of rules for the builder,
 written before any case, and the three texts a pilot session is given. The runner
 is `e2e/build_run.py`; the starting places are `fixtures/playhouse/starting_place.py`.
@@ -11,7 +11,7 @@ is `e2e/build_run.py`; the starting places are `fixtures/playhouse/starting_plac
 |---|---|---|
 | `least-text.md` | five runs a model | the script's commands and their order, where the hand-over and the register are, the step and its rows, the three asks, and no sentence of judgement |
 | `batch-text.md` | three runs a model | the same, for `step --batch`: it differs in the line that says the way, the `step` command, and the order (every red, then the code, then each green) |
-| `shape-text.md` | not yet set | the new shape (decision 99): a row's own test through the product, tests that import the code beneath, a gap left unbuilt |
+| `shape-text.md` | **adopted** (fourteen runs, decisions 101 to 106) | the new shape (decision 99): a row's own test through the product, tests that import the code beneath, a gap left unbuilt |
 | `floor-text.md` | three runs a model | no script: the plan's documents by path, where the stack's commands are, the step and its rows, "Build it test-first.", the three asks, "Commit when done." Its project has no `building/` folder, nothing of the scripts is laid, and nothing it is told or can read from its run's folder says where they are |
 
 The variant with a gap is run on `least-text.md` as it is: the text does not change, the starting place does.
