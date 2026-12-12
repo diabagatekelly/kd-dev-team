@@ -12,7 +12,7 @@ dev = ["ruff==0.14.1"]
 line-length = 100
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "C90", "UP", "SIM", "RUF", "PLR0915", "PLR1702"]
+select = ["E", "F", "W", "I", "B", "C90", "UP", "SIM", "RUF", "PLR0913", "PLR0915", "PLR1702", "FIX"]
 preview = true
 explicit-preview-rules = true
 
@@ -20,5 +20,9 @@ explicit-preview-rules = true
 max-complexity = 10
 
 [tool.ruff.lint.pylint]
+max-args = 4
 max-statements = 40
 max-nested-blocks = 4
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["PLR0913"]

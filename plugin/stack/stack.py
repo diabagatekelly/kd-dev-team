@@ -21,7 +21,7 @@ Nothing is picked that the slice does not force.
     Meets: "<its documentation's own words>" (https://...) | unknown: <what is assumed>     (for a boundary: what the boundary needs)
     Either way: <what the slice does so that it is safe whichever is true>                (with `unknown:`)
     Licence: MIT                                  (package, tool)
-    Advisories: none listed: <where looked> | not checked: <why> | <the advisory>         (package, tool)
+    Advisories: none listed: <where looked> | not read: <why> | <the advisory>             (package, tool) `not read` is not looked for, and counted
     Costs: nothing | <what it costs in money>
     Safe by default: yes: <what it does unasked> | no: <the flag every install must carry>   (for packages)
     Agrees with: <each tool picked that reads the language's version, and the versions its page supports> | none: <why>   (for language)
@@ -31,7 +31,10 @@ Nothing is picked that the slice does not force.
     Says: ...   Options: <one> | <another>   Recommended: ...   If left: ...   Harm: high | medium | low
     Decided: <the choice> (the user, DATE: "their words")
 
-    ## Checks               a table, a row a kind: | Check | With | Command | Limit or baseline |
+    ## Checks               a table, a row a kind: | Check | With | Command | Limit or baseline |; the numbers of LIMITS unless stricter,
+                            or looser with `looser: <why>`; `once a slice` on the rows of ONCE_A_SLICE and on no other; a picked row's
+                            command as typed, never a person; each size number with its rule in brackets, `depth 4 (PLR1702)`, or
+                            `(not held: <why>)`
     ## Commands             `- install: ...`, `- test: ...` and `- check: ...`, exactly as they are typed
     ## The VM               `Runtime: there already: ... | installed with: ...` and `Hosts: <what an install fetches from> | none: <why>`
     ## Repository           `Branch:`, `Remote:`, `Commits as:`, `Ignored:`, `Systems:`, `CI:`
@@ -84,7 +87,44 @@ STAMP = "<!-- drawn from: %s; waiting: %d; back: %d -->"
 CHECKS = {"type-aware lint": r"lint", "strict types": r"strict|types?\b", "size limits": r"size|complexity|length", "duplication": r"duplicat",
           "unused code": r"unused|dead", "coverage of changed lines": r"coverage", "test timeouts and order": r"timeout|order",
           "secrets and workflows": r"secret", "format": r"format"}
-NUMBERED = ("size limits", "test timeouts and order")
+# What every step of a build is held to besides, and what once a slice at its end (decision 108). Matched before the nine: a row
+# of cognitive complexity is also a complexity, and one of unused packages also unused.
+ADDED = {"cognitive complexity": r"cognitive", "imports and cycles": r"import|cycl", "unused and undeclared packages": r"package|undeclared|dependenc",
+         "tests that cannot fail": r"cannot fail|assert|skip|switched off", "code in comments and to-dos": r"comment|to-?do",
+         "marks that silence a check": r"silenc|suppress", "security reading": r"security", "advisories and licences": r"advisor|licen[cs]e|vulnerab"}
+CHECKS.update(ADDED)
+MATCHED = ("cognitive complexity", "imports and cycles", "security reading", "advisories and licences", "marks that silence a check", "tests that cannot fail",
+           "code in comments and to-dos", "unused and undeclared packages", *[kind for kind in CHECKS if kind not in ADDED])
+NUMBERED = ("test timeouts and order",)   # a number of any name; the size limits are read one by one (LIMITS)
+# The numbers a check is held to where the stack sets none stricter (decision 108), each read from the row's last cell as its name and
+# its number (`depth 4`) or its number and its name (`4 parameters`). Lower is stricter, but for coverage.
+LIMITS = {"size limits": (("complexity", r"(?<!cognitive )\bcomplexity", 10), ("depth", r"\bdepth", 4), ("parameters", r"\bparameters", 4),
+                          ("a function", r"\bfunction", 40), ("a file", r"\bfile", 300), ("a line", r"\bline(?!s)", 100)),
+          "cognitive complexity": (("cognitive complexity", r"^|\bcognitive complexity", 15),)}
+COVERAGE = 100
+LOOSER = re.compile(r"\blooser\s*:\s*\S", re.I)
+# A picked row is held by a tool, run by a command (the paid pass of 2026-12-13): "by reading" and "read by hand" were written as the tool of a
+# security reading, and `once a slice` in the command's cell. A person is no tool: such a row is `not picked:`, and says who reads it.
+PERSON = re.compile(r"\bby (?:hand|reading|review|eye|a (?:person|human|reviewer))\b|\bread by hand\b|\b(?:a|the) (?:person|human|reviewer)\b"
+                    r"|\bmanual(?:ly)?\b|\b(?:code|peer) review\b", re.I)
+PROSE = frozenset("a an the by once read reading review reviewed manual manually none nothing n/a see same as each every at in on when whenever after "
+                  "before done held not no it its this that all any with per".split())
+# What holds a number, named in a check's second cell: a rule's code (C901, PLR1702), a flag, a setting (max-depth), a script of the project.
+HOLDER = re.compile(r"\b[A-Z]{1,4}\d{3,4}\b|(?<![\w-])--[a-z][\w-]*|\bmax[-_][a-z][\w-]*|[\w.-]+\.(?:sh|py|js|mjs|cjs|ts|ps1)\b")
+# A number's own holder, in brackets after it and the words that name its unit: `depth 4 (PLR1702)`, `a line 100 columns (E501)`.
+BRACKET = re.compile(r"(?:\s+[a-z]+){0,2}?\s*[(\[]([^)\]]*)[)\]]", re.I)
+NOT_HELD = re.compile(r"not held\s*:\s*\S", re.I)
+# Advisories looked for: `none listed` says where (a page, a command), and never says nothing was looked at (the paid pass of 2026-12-13:
+# `none listed: no advisory page was read`, written to get past a refusal that took `not read` for an advisory found).
+NOT_LOOKED = re.compile(r"(?:\b(?:no|nothing)(?:\s+[\w-]+){0,3}|\bnone)\s+(?:was|were|is|has been|have been)\s+(?:read|looked|checked|opened|fetched|consulted|reached)\b"
+                        r"|\bnot\s+(?:been\s+)?(?:read|looked|checked|opened|fetched|consulted|reach(?:ed|able))\b|\bcould\s*n[o']t\b|\bcannot\b|\bunable\b"
+                        r"|\bwithout (?:reading|looking|checking)\b", re.I)
+PLACE = re.compile(r"https?://\S|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:org|com|dev|io|net|gov)\b|`[^`]+`"
+                   r"|\b(?:pip-audit|npm audit|pnpm audit|yarn audit|osv-scanner|cargo audit|govulncheck|bundle audit|safety check)\b", re.I)
+UNLOOKED = re.compile(r"not (?:read|checked)\b", re.I)
+# A check run once a slice, at its end, and not at every step: its row says so in these words, and no other row does.
+ONCE = re.compile(r"\bonce a slice\b", re.I)
+ONCE_A_SLICE = ("security reading", "advisories and licences")
 EXACT = re.compile(r"v?\d+(\.\d+){1,3}([-+.][0-9A-Za-z.]+)?")
 LOOSE = re.compile(r"[\^~<>*]|\blatest\b|\bx\b|\bor (later|newer|above)\b", re.I)
 # A licence that asks something of whoever ships the product, or is not free to use: the owner's to accept.
@@ -235,8 +275,13 @@ def waiting(read_):
     return [block for block in read_["blocks"] if block["letter"] == "O" and not one(block, "Decided")]
 
 
+NOTHING_BACK = re.compile(r"\W*(?:none|nothing|n/?a)\b(?:\s+(?:goes|go|is|are|sent|back|to|send|here|found|from|this|stage|of|it))*\W*", re.I)
+
+
 def back(read_):
-    return [line.lstrip("-* ") for line in read_["sections"].get("goes back", []) if not re.match(r"[-* ]*(none|nothing)\b", line, re.I)]
+    """What goes back, a line each: `- design: none.` is nothing going back, as `- none` is (it was counted as one, the paid pass of 2026-12-13)."""
+    return [line.lstrip("-* ") for line in read_["sections"].get("goes back", [])
+            if not NOTHING_BACK.fullmatch(line.lstrip("-* ")) and not NOTHING_BACK.fullmatch(line.lstrip("-* ").partition(":")[2])]
 
 
 def lines_of(section, name):
@@ -255,10 +300,79 @@ def checks(read_):
         cells = [cell.strip().strip("`") for cell in line.strip().strip("|").split("|")]
         if not line.startswith("|") or len(cells) < 2 or set(cells[0]) <= set("-: ") or cells[0].lower() == "check":
             continue
-        for kind, pattern in CHECKS.items():
-            if kind not in found and re.search(pattern, cells[0], re.I):
+        for kind in MATCHED:
+            if kind not in found and re.search(CHECKS[kind], cells[0], re.I):
                 found[kind] = (cells[1], cells[2] if len(cells) > 2 else "", cells[3] if len(cells) > 3 else "")
                 break
+    return found
+
+
+def masked(text):
+    """The text with what is in brackets blanked to the same length: a number's holder (`(PLR1702)`, `(not held: ...)`) is not read as a limit."""
+    return re.sub(r"[(\[][^)\]]*[)\]]", lambda match: match.group(0)[0] + "~" * (len(match.group(0)) - 2) + match.group(0)[-1], text)
+
+
+def _said(kind, limit):
+    """{name: where the row's last cell gives its number (a match whose first group is the number), or None}, read outside any brackets."""
+    blank, found = masked(limit), {}
+    for name, pattern, _default in LIMITS.get(kind, ()):
+        found[name] = (re.search(r"(?:" + pattern + r")[^\d,;|]{0,15}?(\d+)", blank, re.I)
+                       or re.search(r"(\d+)[^\d,;|]{0,3}?(?:" + pattern + r")", blank, re.I))
+    return found
+
+
+def numbers(kind, limit):
+    """{name: the number the row's last cell gives it, or None} for each number a check of this kind is held to."""
+    found = {name: int(said.group(1)) if said else None for name, said in _said(kind, limit).items()}
+    if kind == "coverage of changed lines":
+        said = re.search(r"(\d+(?:\.\d+)?)\s*%", masked(limit))
+        found["coverage"] = float(said.group(1)) if said else None
+    return found
+
+
+def holders(kind, limit):
+    """{name: what the brackets after its number say holds it (`PLR1702`, `not held: <why>`), or ""} for each number of the size limits the row gives."""
+    blank, found = masked(limit), {}
+    for name, said in _said(kind, limit).items() if kind == "size limits" else ():
+        if said:
+            bracket = BRACKET.match(blank, said.end())
+            words = limit[bracket.start(1):bracket.end(1)].strip() if bracket else ""
+            first = words.split()[0].lower().strip("`'\".,:;") if words.split() else ""
+            found[name] = words if words and (NOT_HELD.match(words) or (first not in PROSE and not PERSON.search(words))) else ""
+    return found
+
+
+def not_held(read_):
+    """[(the kind, the number's name, the number, why no rule holds it)] for each number a row says is `not held:`."""
+    found = []
+    for kind, (with_, _command, limit) in checks(read_).items():
+        if not re.match(r"not picked\b", with_, re.I):
+            given = numbers(kind, limit)
+            found += [(kind, name, given[name], held.partition(":")[2].strip()) for name, held in holders(kind, limit).items() if NOT_HELD.match(held)]
+    return found
+
+
+def unlooked(read_):
+    """The picks whose advisories were not looked for: `Advisories: not read: <why>` or `not checked: <why>`."""
+    return [block for block in read_["blocks"] if block["letter"] == "P" and UNLOOKED.match(one(block, "Advisories"))]
+
+
+def rules_of(read_):
+    """{a rule or flag: {(the kind it is named for, the numbers it holds there)}} for the rows that hold numbers (the size limits, cognitive complexity)."""
+    found = {}
+    for kind, (with_, _command, limit) in checks(read_).items():
+        if kind not in LIMITS or re.match(r"not picked\b", with_, re.I):
+            continue
+        given = {name: number for name, number in numbers(kind, limit).items() if number is not None}
+        named = holders(kind, limit)
+        paired = {name: held for name, held in named.items() if held and not NOT_HELD.match(held)}
+        for name, held in paired.items():
+            for rule in HOLDER.findall(held) or [held.split()[0].strip(",;")]:
+                found.setdefault(rule, set()).add((kind, (given[name],)))
+        rest = tuple(sorted(number for name, number in given.items() if not named.get(name)))
+        for rule in HOLDER.findall(with_):
+            if rest and not any(rule in held for held in paired.values()):
+                found.setdefault(rule, set()).add((kind, rest))
     return found
 
 
@@ -359,8 +473,18 @@ def problems(read_):
         if kind in ("package", "tool"):
             said = one(block, "Advisories")
             if not said:
-                say("a package and a tool say their `Advisories`: `none listed: <where looked>`, `not checked: <why>`, or the advisory itself")
-            elif not re.match(r"(none( listed| found| known)?|not checked)\b", said, re.I) and not about(read_, name):
+                say("a package and a tool say their `Advisories`: `none listed: <where looked>`, `not read: <why>`, or the advisory itself")
+            elif UNLOOKED.match(said):
+                if not re.match(r"not (?:read|checked)\s*:\s*\S", said, re.I):
+                    say("`Advisories: not read` says why: `not read: <why no list of advisories was looked at>`. It is counted as not looked for, never as none")
+            elif re.match(r"none\b", said, re.I):
+                if NOT_LOOKED.search(said):
+                    say(f"`Advisories: {said[:60]}` says that nothing was looked at: that is `not read: <why>`, counted as not looked for. "
+                        "`none listed` is said only of a place looked at")
+                elif not PLACE.search(said):
+                    say("`Advisories: none listed` says where it was looked (the page's address, or the command run): `none listed: <where looked>`; "
+                        "where nothing was looked at, `not read: <why>`")
+            elif not about(read_, name):
                 say(f"it brings a known advisory: accepting it is the owner's (`## O1`, `About: {name}`), with the next candidate among the options")
         if one(block, "Costs") and not FREE.match(one(block, "Costs")) and not about(read_, name):
             say(f"it costs money ({one(block, 'Costs')[:40]}): that is the owner's (`## O1`, `About: {name}`)")
@@ -406,11 +530,49 @@ def problems(read_):
         if re.match(r"not picked\b", with_, re.I):
             if not re.match(r"not picked\s*:\s*\S", with_, re.I):
                 found.append(f"the check of {kind} is not picked with no reason")
+            elif kind == "imports and cycles" and not re.search(r"\bimport rule\b", with_, re.I):
+                found.append("the check of imports and cycles is not picked only where the build's own import rule holds it, and says so: "
+                             "`not picked: the build's import rule holds it`. Else a tool's rules written from the design's parts")
             continue
         if not with_ or not command:
             found.append(f"the check of {kind} says what holds it and the exact command that runs it")
+        elif PERSON.search(with_ + " " + command):
+            found.append(f"the check of {kind} is held by a person ('{PERSON.search(with_ + ' ' + command).group(0)}'): a person is no tool. A row only a person "
+                         "holds is `not picked: <who reads it, and when>`, and says so; a picked row names the tool and what of it holds the row")
+        elif command.split()[0].lower().strip("`'\".,:;") in PROSE or ONCE.match(command):
+            found.append(f"the check of {kind} gives '{command[:40]}' as its command, which is no command: the third cell is the command as it is typed "
+                         "(`once a slice` goes in the last cell); a row no command runs is `not picked: <why>`")
         if kind in NUMBERED and not re.search(r"\d", limit):
             found.append(f"the check of {kind} gives its limits as numbers: a limit with no number has not been set")
+        row = " ".join((with_, command, limit))
+        if kind in ONCE_A_SLICE and not ONCE.search(row):
+            found.append(f"the check of {kind} runs once a slice, at its end, and not at every step: its row says `once a slice`")
+        elif kind not in ONCE_A_SLICE and ONCE.search(row):
+            found.append(f"the check of {kind} runs at every step, in the gate: only {' and '.join(ONCE_A_SLICE)} are `once a slice`")
+        given, defaults = numbers(kind, limit), {name: default for name, _pattern, default in LIMITS.get(kind, ())}
+        missing = [name for name, number in given.items() if number is None]
+        if missing:
+            found.append(f"the check of {kind} gives its limits as numbers in its last cell, each a name and its number: none found for {', '.join(missing)}. "
+                         "Where nothing asks another: " + (", ".join(f"{name} {defaults[name]}" for name in missing if name in defaults) or f"{COVERAGE}%"))
+        looser = [f"{name} {number:g}, looser than {defaults.get(name, COVERAGE)}" for name, number in given.items() if number is not None
+                  and (number < COVERAGE if name == "coverage" else number > defaults[name])]
+        if looser and not LOOSER.search(row):
+            found.append(f"the check of {kind} sets {'; '.join(looser)}: a looser number says why in its row, `looser: <why>`; a stricter one needs nothing")
+        # Each number of the size limits names the rule or flag that holds it, or says it is not held (the paid pass of 2026-12-13: "depth 4"
+        # with no rule picked for depth). One named in brackets after the number is paired with it; the rules the second cell names are
+        # counted against the numbers with none, as many as there are, since the script cannot tell which of them holds which.
+        named = holders(kind, limit)
+        bare = [name for name, held in named.items() if not held]
+        spare = [rule for rule in dict.fromkeys(HOLDER.findall(with_)) if not any(rule in held for held in named.values())]
+        if len(bare) > len(spare):
+            found.append(f"the check of {kind} names {len(spare)} rules or flags for {len(bare)} numbers with none beside them "
+                         f"({', '.join(f'{name} {given[name]}' for name in bare)}): each number is followed by the rule or flag of the tool that holds it, "
+                         "in brackets (`depth 4 (PLR1702)`), or by `(not held: <why no rule of the stack holds it>)`")
+    for rule, uses in rules_of(read_).items():
+        if len({kind for kind, _numbers in uses}) > 1 and len({held for _kind, held in uses}) > 1:
+            said = " and ".join(f"{kind} at {', '.join(f'{number:g}' for number in held)}" for kind, held in sorted(uses))
+            found.append(f"{rule} is named for {said}: one rule holds one number, and it counts one thing. A kind no tool of the stack counts is "
+                         "`not picked: <why>`, not held by another kind's rule under its name")
     for name in ("install", "test", "check"):
         if not lines_of(sections.get("commands", []), name):
             found.append(f"`## Commands` gives `- {name}:` exactly as it is typed" + {
@@ -509,6 +671,10 @@ def drawing(read_):
     lines += [f"- {block['name']}: {block['title']}: {one(block, 'Decided')}" for block in read_["blocks"] if block["letter"] == "O" and one(block, "Decided")] or ["Nothing."]
     lines += ["", "## Versions no page says", ""]
     lines += [f"- {block['name']} ({one(block, 'Pick')} {one(block, 'Version')}): {one(block, 'Read at')}" for block in not_read(read_)] or ["None: every version is the one a kept page gives."]
+    lines += ["", "## Advisories not looked for", ""]
+    lines += [f"- {block['name']} ({one(block, 'Pick')}): {one(block, 'Advisories')}" for block in unlooked(read_)] or ["None."]
+    lines += ["", "## Numbers no rule holds", ""]
+    lines += [f"- {kind}: {name} {number}: {why}" for kind, name, number, why in not_held(read_)] or ["None: each number names the rule that holds it."]
     lines += ["", "## Not picked", "", *(read_["sections"].get("not picked") or ["Nothing."])]
     if read_["sections"].get("already there"):
         lines += ["", "## Already there", "", *read_["sections"]["already there"]]
@@ -518,7 +684,8 @@ def drawing(read_):
     remote = remote_of(read_)
     said = (f"{len(picks)} picks ({kinds.count('runtime')} runtime, {kinds.count('built-in')} built in, {kinds.count('package')} packages, {kinds.count('tool')} tools); "
             f"{len([name for name in forced if name in given])} of {len(forced)} forced boundaries have what stands behind them, {len(bounds) - len(forced)} not forced are held "
-            f"in memory; {len(rows)} checks, {sum(1 for each in rows.values() if re.match(r'not picked', each[0], re.I))} not picked; "
+            f"in memory; {len(rows)} checks, {sum(1 for each in rows.values() if re.match(r'not picked', each[0], re.I))} not picked, "
+            f"{sum(1 for kind, each in rows.items() if kind in ONCE_A_SLICE and not re.match(r'not picked', each[0], re.I))} once a slice; "
             f"{len(not_read(read_))} versions no page says; remote: {'none yet' if re.match(r'none', remote, re.I) else remote}; "
             f"{len(waiting(read_))} decisions wait for the owner; {len(back(read_))} go back to an earlier stage")
     return "\n".join(lines) + "\n", said
@@ -585,6 +752,16 @@ def main(arguments, out=sys.stdout):
         print("Already there: " + (", ".join(read_["manifests"]) + ": the project has a stack; read it before any pick" if read_["manifests"] else "no file that says a stack: nothing is picked yet"), file=out)
         print(f"Pages kept for the slice: {len(read_['kept'])}. A version and what a boundary needs are read from a page, never remembered.", file=out)
         print("The checks, a row each under `## Checks`: " + ", ".join(CHECKS) + ". A tool a row names that is no pick already is a pick of its own (`For: checks`)", file=out)
+        print("Their numbers where nothing asks another: " + ", ".join(f"{name} {default}" for each in LIMITS.values() for name, _pattern, default in each)
+              + f", coverage of changed lines {COVERAGE}%; a stricter one freely, a looser one with `looser: <why>` in its row. "
+              + f"Once a slice, at its end, and so marked in the row (`once a slice`): {' and '.join(ONCE_A_SLICE)}; every other at every step. "
+              + "Each number of the size limits followed by the rule or flag that holds it, in brackets (`depth 4 (PLR1702)`), or by `(not held: <why>)`", file=out)
+        if read_["document"] and not skipped:
+            held = not_held(read_)
+            print("Numbers no rule holds: " + ("; ".join(f"{kind}: {name} {number} ({why})" for kind, name, number, why in held) if held else "none said"), file=out)
+            unread = unlooked(read_)
+            print("Advisories not looked for: " + ("; ".join(f"{block['name']} ({one(block, 'Pick')}): {one(block, 'Advisories')}" for block in unread) if unread else "none"),
+                  file=out)
         if found:
             print("\nNot holding as written:\n" + "\n".join(found), file=out)
         return 0

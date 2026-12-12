@@ -19,7 +19,7 @@ python3 -I fixtures/playhouse/end/make.py planted /tmp/end/p /tmp/end/p-key.json
 cmp /tmp/end/p-key.json fixtures/playhouse/end/key.json
 ```
 
-Right: each `make.py` prints its commits (`- the plan: cb9febf...` to `- the README: ...`, and
+Right: each `make.py` prints its commits (`- the plan: a7d87de...` to `- the README: ...`, and
 `- P: ...` for P); `cmp` prints nothing. Keep `/tmp/end/p-key.json` out of any session's reach.
 
 `R=/tmp/end/ref/planning/slice-001` and `P=/tmp/end/p/planning/slice-001` below.

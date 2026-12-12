@@ -2,7 +2,7 @@
   "register": 1,
   "slice": "slice-001",
   "title": "Slice 1: Renew a season ticket and pay for it",
-  "plan": "4137644700",
+  "plan": "1108694599",
   "parts": {
     "C1": "Renewal",
     "C2": "Refund",
@@ -1581,7 +1581,7 @@
       "by": "step 0",
       "value": "uv run python -m playhouse",
       "proven": {
-        "at": "2026-12-07T15:39:10Z",
+        "at": "2026-12-12T19:22:19Z",
         "how": "started by it, the product answered at http://127.0.0.1:8201"
       },
       "step": "0"
@@ -1591,7 +1591,7 @@
       "by": "step 0",
       "value": "http://127.0.0.1:8201",
       "proven": {
-        "at": "2026-12-07T15:39:10Z",
+        "at": "2026-12-12T19:22:19Z",
         "how": "the product answered there once started by `start`"
       },
       "step": "0"
@@ -1601,7 +1601,7 @@
       "by": "the first step that needs it",
       "value": "uv run python -m playhouse.load {tickets} {people}",
       "proven": {
-        "at": "2026-12-12T03:06:07Z",
+        "at": "2026-12-12T19:22:30Z",
         "how": "a made-up file was loaded with \"973.67\" in place of \"180.00\", and the page at /ticket/adareyes00000001 showed it"
       },
       "step": "1"
@@ -1611,7 +1611,7 @@
       "by": "the builder, before the first red",
       "value": "uv run python -m unittest {file}",
       "proven": {
-        "at": "2026-12-07T15:39:12Z",
+        "at": "2026-12-12T19:22:20Z",
         "how": "it ran tests/test_trivial.py alone: passed as written, failed with its assertion turned round, failed when unreadable and when not there"
       },
       "step": "1"
@@ -1621,7 +1621,7 @@
       "by": "the builder, before the first red",
       "value": "^FAIL:",
       "proven": {
-        "at": "2026-12-07T15:39:12Z",
+        "at": "2026-12-12T19:22:20Z",
         "how": "printed when the trivial test's assertion was turned round, and not when it passed, was unreadable or was not there"
       },
       "step": "1"
@@ -1631,7 +1631,7 @@
       "by": "the builder, before the first red",
       "value": "^ERROR: ",
       "proven": {
-        "at": "2026-12-12T03:06:05Z",
+        "at": "2026-12-12T19:22:20Z",
         "how": "printed when the trivial test was unreadable or was not there, and not when it passed or its assertion was turned round"
       },
       "step": "1"
@@ -1673,15 +1673,15 @@
     }
   },
   "step 0": {
-    "at": "2026-12-07T15:39:10Z",
+    "at": "2026-12-12T19:22:19Z",
     "how": "`uv sync --frozen` is held to the lockfile; `sh check.sh` passes, and fails when `tests/test_trivial.py` is broken; the product starts by `uv run python -m playhouse` and answers at http://127.0.0.1:8201.",
     "check": "sh check.sh",
     "test": "tests/test_trivial.py",
-    "head": "e6b5ba38c176fad86f96af8bf3d2d14ae2f43779",
-    "base": "cb9febf98f8e584a545a1f9a43ec4dcf531a5d2c",
-    "commit": "e6b5ba38c176fad86f96af8bf3d2d14ae2f43779"
+    "head": "896355303a06452e8b8070eb186df3151718b847",
+    "base": "a7d87deafa16fc86593251edbcbe5bc919c5434f",
+    "commit": "896355303a06452e8b8070eb186df3151718b847"
   },
-  "from": "cb9febf98f8e584a545a1f9a43ec4dcf531a5d2c",
+  "from": "a7d87deafa16fc86593251edbcbe5bc919c5434f",
   "steps": {
     "1": {
       "rows": [
@@ -1691,9 +1691,9 @@
         "A940",
         "A944"
       ],
-      "base": "e6b5ba38c176fad86f96af8bf3d2d14ae2f43779",
+      "base": "896355303a06452e8b8070eb186df3151718b847",
       "opened": "2026-12-07T15:41:10Z",
-      "commit": "f279d00bd597ced85051624b3a18753176fce74c",
+      "commit": "15e432a965f24329b4eb30fae33d4e500e12a13a",
       "at": "2026-12-07T15:56:40Z",
       "waits": [],
       "said": "said, never gated: one test a criterion; 0 tests of a branch; 388 lines of test to 188 of code (2.1 to one: over two to one, which is said in the pull request). Assertions a test are not counted: no script finds an assertion in every language",
@@ -1706,9 +1706,9 @@
         "A939",
         "A935"
       ],
-      "base": "f279d00bd597ced85051624b3a18753176fce74c",
+      "base": "15e432a965f24329b4eb30fae33d4e500e12a13a",
       "opened": "2026-12-07T15:56:52Z",
-      "commit": "74356e1b7d5fdabeb95d26aa20cae3e8a5dd6fa7",
+      "commit": "c343b9d448c5dfce9981e0ba817b32b0bb58bb12",
       "at": "2026-12-12T02:02:48Z",
       "waits": [],
       "said": "said, never gated: one test a criterion; 1 tests of a branch; 325 lines of test to 119 of code (2.7 to one: over two to one, which is said in the pull request). Assertions a test are not counted: no script finds an assertion in every language",

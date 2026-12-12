@@ -13,6 +13,7 @@ import io
 import json
 import os
 import pathlib
+import re
 import shutil
 import socket
 import subprocess
@@ -30,6 +31,7 @@ _spec = importlib.util.spec_from_file_location("start", HERE / "start.py")
 start = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(start)
 register = start.register
+stack = start.stack
 
 PLAN = ROOT / "fixtures" / "playhouse" / "plan"
 SH = standin_machine.SH
@@ -1038,6 +1040,36 @@ class TheRegister(Project):
         # Nothing of the plan's own words is said again: the hand-over is paths, and the stack's three commands as written.
         self.assertNotIn("Ada Reyes", handed)
         self.assertNotIn("Given ", handed)
+
+    def test_a_builder_is_told_the_checks_a_step_is_held_to_with_their_numbers_as_the_stack_script_reads_them(self):
+        handed = self.made("handover.md")
+        self.assertIn("## The checks a step is held to\n\nAs `planning/slice-001/012_stack.md` sets them, read by the stack stage's own script. "
+                      "One command runs every check of a step: `sh check.sh`, before each row's `green` and at the gate.\n\nAt every step:\n", handed)
+        self.assertIn("\n- size limits: complexity 10, depth 4, parameters 4, a function 40, a file 300, a line 100 (looser: ruff counts a function's statements", handed)
+        self.assertIn("\n- unused code: 0; with ruff F401, F841: `uv run ruff check`\n", handed)
+        self.assertIn("\nOnce a slice, at its end:\n- security reading: once a slice; each finding mended, or answered in the slice's pull request; "
+                      "with ruff's S rules (flake8-bandit's), run apart from the selection: `uv run ruff check --select S`\n- advisories and licences: not picked: ", handed)
+        at_every_step = handed.split("At every step:")[1].split("Once a slice")[0]
+        self.assertEqual(len(re.findall(r"^- ", at_every_step, re.M)), len(stack.CHECKS) - len(stack.ONCE_A_SLICE))
+
+    def test_a_looser_number_is_told_as_the_stack_sets_it_with_its_reason_and_a_check_not_picked_is_told_as_not_picked(self):
+        self.changed("012_stack.md", "| complexity 10, depth 4, parameters 4,", "| complexity 12, depth 3, parameters 4,")
+        self.changed("012_stack.md", "| type-aware lint | ruff 0.14.1, a development dependency held in the lockfile; a wide selection | uv run ruff check | new code: 0 |",
+                     "| type-aware lint | not picked: the language's own reading is enough here | | |")
+        handed = start.handover(self.read())
+        self.assertIn("\n- size limits: complexity 12, depth 3, parameters 4, a function 40, a file 300, a line 100 (looser: ruff counts", handed)
+        self.assertIn("\n- type-aware lint: not picked: the language's own reading is enough here\n", handed)
+
+    def test_a_number_the_stack_says_no_rule_holds_is_told_as_not_held(self):
+        self.changed("012_stack.md", "depth 4,", "depth 4 (not held: no rule of this tool counts depth),")
+        handed = start.handover(self.read())
+        self.assertIn("depth 4 (not held: no rule of this tool counts depth), parameters 4", handed)
+
+    def test_a_stack_with_no_table_of_checks_tells_the_check_command_alone(self):
+        stacked = self.folder / "012_stack.md"
+        text = stacked.read_text(encoding="utf-8")
+        stacked.write_text(text.split("## Checks")[0] + "## Commands" + text.split("## Commands")[1], encoding="utf-8", newline="\n")
+        self.assertIn("## The checks a step is held to\n\nThe stack has no table of checks: a step is held to its `check` command alone.\n", start.handover(self.read()))
 
     def test_the_page_of_rules_is_handed_by_its_path_once_it_is_written_and_never_made_up(self):
         self.assertFalse(start.RULES.is_file())

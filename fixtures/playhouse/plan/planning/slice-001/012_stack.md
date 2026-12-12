@@ -56,13 +56,21 @@ Gives up: a router written by hand.
 |---|---|---|---|
 | type-aware lint | ruff 0.14.1, a development dependency held in the lockfile; a wide selection | uv run ruff check | new code: 0 |
 | strict types | not picked: nine functions; with the second slice | | |
-| size limits | ruff's own rules | uv run ruff check | complexity 10, depth 4, a function 40 lines, a file 300, a line 100 |
+| size limits | ruff's C901, PLR1702, PLR0913 (the tests left out), PLR0915 and E501; a file's lines counted by check.sh, as ruff has no rule for them | uv run ruff check; sh check.sh | complexity 10, depth 4, parameters 4, a function 40 statements, a file 300 lines, a line 100 columns; looser: ruff counts a function's statements and has no rule for its lines, and a table test names each part of a row by keyword, so the tests' functions are not held to the parameters |
 | duplication | not picked: one module a part | | |
 | unused code | ruff F401, F841 | uv run ruff check | 0 |
-| coverage of changed lines | not picked: no earlier code to change | | |
+| coverage of changed lines | not picked: the tests reach the product from outside, in a process of its own they start, and the runtime has no tool that measures lines run there; a package for it, and its hook in every process, with the second slice | | |
 | test timeouts and order | the runner's own | uv run python -m unittest | a test 5 seconds |
 | secrets and workflows | not picked: no workflow yet; with the first build | | |
 | format | ruff format | uv run ruff format --check | a line 100 |
+| cognitive complexity | not picked: ruff 0.14.1 has no rule for it, and a tool for it alone is a package this slice takes for nothing else; complexity 10 and depth 4 hold the branches | | |
+| imports and cycles | not picked: the build's import rule holds it, from the design's parts | | |
+| unused and undeclared packages | not picked: the product declares no package (`dependencies = []`), and the lockfile's one other, ruff, is what check.sh runs; a package imported and not declared is not installed by uv sync --frozen | | |
+| tests that cannot fail or are switched off | not picked: ruff 0.14.1 has no rule for a unittest test with no assertion, skipped or sleeping; each row's test is seen failing on its assertion before its green, by the build's own red | | |
+| code in comments and to-dos | ruff FIX001 to FIX004, for a to-do; code left in a comment is held by no tool, since ruff's ERA001 takes a provider's words quoted in a comment for code | uv run ruff check | a to-do: 0 |
+| marks that silence a check | ruff RUF100, for a mark no longer needed; a new one is refused by the build's gate | uv run ruff check | an unused one: 0; a new one: 0 |
+| security reading | ruff's S rules (flake8-bandit's), run apart from the selection | uv run ruff check --select S | once a slice; each finding mended, or answered in the slice's pull request |
+| advisories and licences | not picked: the product declares no package, and the lockfile's one other, ruff, is a development tool and is never shipped; uv's own licence and advisories are on its pick | | |
 
 ## Commands
 - install: uv sync --frozen

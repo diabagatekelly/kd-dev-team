@@ -21,6 +21,9 @@ PAGES = {
     "slice-001/pages/payright.txt": "URL: https://docs.payright.example/payments\nSending the same reference again within 24 hours returns the first payment.\n",
     "slice-001/pages/pdf.txt": "URL: https://pypi.example/project/paperwork\npaperwork 2.1.0\nWrites a receipt as a PDF, kept whole through a restart of the process.\n",
 }
+# The size limits, each number with the rule that holds it, or not held with why (the paid pass of 2026-12-13).
+SIZE = ("complexity 10 (C901), depth 4 (PLR1702), parameters 4 (PLR0913), a function 40 lines (not held: ruff counts a function's statements, not its lines), "
+        "a file 300 lines (check.sh), a line 100 columns (E501)")
 STACK = """# Stack: slice 1
 
 Situation: one person builds and keeps it, with this plugin; it runs on the office's own machine and is opened in a browser there.
@@ -87,13 +90,21 @@ Harm: medium
 |---|---|---|---|
 | type-aware lint | ruff 0.8.0, a wide selection | uv run ruff check | none yet: new code |
 | strict types | not picked: the slice has nine functions; with the second slice | | |
-| size limits | ruff's own rules | uv run ruff check | complexity 10, a function 40 lines, a file 300, a line 100 |
+| size limits | ruff's own rules; a file's lines counted by check.sh | uv run ruff check; sh check.sh | @SIZE@ |
 | duplication | not picked: one file | | |
 | unused code | ruff F401, F841 | uv run ruff check | 0 |
 | coverage of changed lines | not picked: no earlier code to change | | |
 | test timeouts and order | the runner's own | uv run python -m unittest | a test 5 seconds |
 | secrets and workflows | gitleaks 8.21.2 | gitleaks detect | 0 |
 | format | ruff format | uv run ruff format --check | a line 100 |
+| cognitive complexity | complexipy, a development dependency | uv run complexipy . | 15 |
+| imports and cycles | not picked: the build's import rule holds it, from the design's parts | | |
+| unused and undeclared packages | not picked: no package yet; with the first one | | |
+| tests that cannot fail or are switched off | ruff PT, and the test files read for a skip, an only and a sleep | uv run ruff check tests | 0 |
+| code in comments and to-dos | ruff ERA001, FIX002 | uv run ruff check | 0 |
+| marks that silence a check | ruff RUF100 | uv run ruff check | an unused one reported; a new one: 0 |
+| security reading | bandit, a development dependency | uv run bandit -r . | once a slice; 0 findings |
+| advisories and licences | pip-audit, a development dependency | uv run pip-audit | once a slice; a known advisory, or a licence that asks something: the owner's |
 
 ## Commands
 - install: uv sync --frozen
@@ -114,7 +125,7 @@ CI: on pull requests and on main: install, the checks, the tests; written with t
 
 ## Not picked
 - where it runs for good, and how it gets there: nothing of this slice is deployed; the build's, with the first slice that ships to a machine.
-"""
+""".replace("@SIZE@", SIZE)
 IGNORE = ".venv/\n__pycache__/\n.env\n*.db\n"
 LEFT = 'Harm: medium\nDecided: left: none yet, so the plan cannot be opened as a pull request (the user, 2026-11-29: "not yet")\n'
 PACKAGE = """## P6: Receipts are written with paperwork
@@ -254,7 +265,7 @@ class Draw(Slice):
         code, said = self.go()
         self.assertEqual(code, 0, said)
         self.assertIn("5 picks (1 runtime, 3 built in, 0 packages, 1 tools); 1 of 1 forced boundaries have what stands behind them, 0 not forced are held in memory; "
-                      "9 checks, 3 not picked; 0 versions no page says; remote: none yet; 1 decisions wait for the owner; 0 go back to an earlier stage", said)
+                      "17 checks, 5 not picked, 2 once a slice; 0 versions no page says; remote: none yet; 1 decisions wait for the owner; 0 go back to an earlier stage", said)
         drawn = (self.folder / "012_stacked.md").read_text(encoding="utf-8")
         for each in ("| language | Python | runtime | 3.12 | https://docs.python.org/3/whatsnew/3.12.html |", "- B1 needs: ",
                      '  - P4 (urllib.request): "Sending the same reference again within 24 hours returns the first payment"',
@@ -299,6 +310,17 @@ class Draw(Slice):
         self.assertIn("1 go back to an earlier stage", said)
         self.assertEqual(stack.state(self.folder), "drawn, 1 waiting, 1 back")
         self.refused(STACK + "\n## Goes back\n- the build: pick a queue.\n", "`## Goes back` names the stage whose it is")
+
+    def test_a_none_under_goes_back_is_nothing_going_back(self):
+        # The paid pass of 2026-12-13: `- design: none.` was counted as one thing going back.
+        for nothing in ("- design: none.", "- none", "- design: nothing goes back", "- approach: none\n- design: None."):
+            with self.subTest(nothing=nothing):
+                code, said = self.go("draw", STACK + f"\n## Goes back\n{nothing}\n")
+                self.assertEqual(code, 0, said)
+                self.assertIn("0 go back to an earlier stage", said)
+                self.assertEqual(stack.state(self.folder), "drawn, 1 waiting, 0 back")
+        code, said = self.go("draw", STACK + "\n## Goes back\n- design: none of its decisions says how long a request may wait.\n")
+        self.assertIn("1 go back to an earlier stage", said)
 
 
 class Picks(Slice):
@@ -392,6 +414,29 @@ class Picks(Slice):
         self.assertEqual(self.go("draw", with_package.replace("Advisories: none listed: https://pypi.example/project/paperwork", "Advisories: not checked: the audit sends, and this VM sends nothing"))[0], 0)
         self.assertEqual(self.go("draw", with_package.replace("Licence: MIT\nAdvisories", "License: MIT\nAdvisories"))[0], 0)
 
+    def test_advisories_not_looked_for_are_said_so_and_none_listed_says_where_it_was_looked(self):
+        # The paid pass of 2026-12-13: `not read: WHY` was taken for an advisory found, and a session then wrote `none listed: no advisory page
+        # was read` to get past, which claims a look never taken.
+        with_package = self.changed("## O1", PACKAGE + "## O1")
+        listed = "Advisories: none listed: https://pypi.example/project/paperwork"
+        for said in ("Advisories: not read: no list of advisories opens from this VM", "Advisories: not checked: the audit sends, and this VM sends nothing"):
+            with self.subTest(said=said):
+                code, out = self.go("draw", with_package.replace(listed, said))
+                self.assertEqual(code, 0, out)
+                self.assertIn(f"- P6 (paperwork): {said[len('Advisories: '):]}", (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
+        self.assertIn("Advisories not looked for: P3 (uv): not checked: the audit sends", self.go("next", with_package)[1])
+        self.assertIn("- P3 (uv): not checked: the audit sends", (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
+        for said, words in (("Advisories: none listed: no advisory page was read", "says that nothing was looked at: that is `not read: <why>`"),
+                            ("Advisories: none listed: nothing was looked at from this VM", "says that nothing was looked at"),
+                            ("Advisories: none listed", "`Advisories: none listed` says where it was looked (the page's address, or the command run)"),
+                            ("Advisories: none known: the package is small", "says where it was looked"),
+                            ("Advisories: not read", "`Advisories: not read` says why")):
+            with self.subTest(said=said):
+                self.refused(with_package.replace(listed, said), "P6 (line", words)
+        for said in ("Advisories: none listed: `uv run pip-audit`, which read the lockfile", "Advisories: none listed: osv.dev, 3 of 3 pages read"):
+            with self.subTest(said=said):
+                self.assertEqual(self.go("draw", with_package.replace(listed, said))[0], 0)
+
     def test_a_licence_that_obliges_an_advisory_and_a_cost_are_the_owners(self):
         with_package = self.changed("## O1", PACKAGE + "## O1")
         gpl = with_package.replace("Licence: MIT\nAdvisories", "Licence: AGPL-3.0\nAdvisories")
@@ -472,8 +517,125 @@ class Rest(Slice):
         self.refused(self.changed("| duplication | not picked: one file | | |\n", ""), "`## Checks` has no row for duplication")
         self.refused(self.changed("| duplication | not picked: one file | | |", "| duplication | not picked | | |"), "the check of duplication is not picked with no reason")
         self.refused(self.changed("| unused code | ruff F401, F841 | uv run ruff check | 0 |", "| unused code | ruff | | |"), "the check of unused code says what holds it and the exact command")
-        self.refused(self.changed("complexity 10, a function 40 lines, a file 300, a line 100", "kept reasonable"), "the check of size limits gives its limits as numbers")
+        self.refused(self.changed(SIZE, "kept reasonable"),
+                     "the check of size limits gives its limits as numbers")
         self.refused(self.changed("a test 5 seconds", "short"), "the check of test timeouts and order gives its limits as numbers")
+
+    def test_the_kinds_every_step_is_held_to_and_those_once_a_slice_have_their_rows(self):
+        # Decision 108: six kinds more at every step, two once a slice, each a row or `not picked:` with why.
+        for row, kind in (("| cognitive complexity | complexipy, a development dependency | uv run complexipy . | 15 |\n", "cognitive complexity"),
+                          ("| imports and cycles | not picked: the build's import rule holds it, from the design's parts | | |\n", "imports and cycles"),
+                          ("| unused and undeclared packages | not picked: no package yet; with the first one | | |\n", "unused and undeclared packages"),
+                          ("| tests that cannot fail or are switched off | ruff PT, and the test files read for a skip, an only and a sleep | uv run ruff check tests | 0 |\n", "tests that cannot fail"),
+                          ("| code in comments and to-dos | ruff ERA001, FIX002 | uv run ruff check | 0 |\n", "code in comments and to-dos"),
+                          ("| marks that silence a check | ruff RUF100 | uv run ruff check | an unused one reported; a new one: 0 |\n", "marks that silence a check"),
+                          ("| security reading | bandit, a development dependency | uv run bandit -r . | once a slice; 0 findings |\n", "security reading"),
+                          ("| advisories and licences | pip-audit, a development dependency | uv run pip-audit | once a slice; a known advisory, or a licence that asks something: the owner's |\n",
+                           "advisories and licences")):
+            with self.subTest(kind=kind):
+                self.refused(self.changed(row, ""), f"`## Checks` has no row for {kind}:")
+        # A row of cognitive complexity is no row of the size limits, nor one of unused packages a row of unused code.
+        self.refused(self.changed(f"| size limits | ruff's own rules; a file's lines counted by check.sh | uv run ruff check; sh check.sh | {SIZE} |\n", ""),
+                     "`## Checks` has no row for size limits")
+        self.refused(self.changed("| unused code | ruff F401, F841 | uv run ruff check | 0 |\n", ""), "`## Checks` has no row for unused code")
+        said = self.go("next", None)[1]
+        for each in ("format, cognitive complexity, imports and cycles", "advisories and licences",
+                     "Their numbers where nothing asks another: complexity 10, depth 4, parameters 4, a function 40, a file 300, a line 100, cognitive complexity 15, "
+                     "coverage of changed lines 100%; a stricter one freely, a looser one with `looser: <why>` in its row",
+                     "(`once a slice`): security reading and advisories and licences; every other at every step"):
+            self.assertIn(each, said)
+
+    def test_who_may_import_whom_is_not_picked_only_where_the_builds_import_rule_holds_it(self):
+        self.refused(self.changed("not picked: the build's import rule holds it, from the design's parts", "not picked: one module a part"),
+                     "the check of imports and cycles is not picked only where the build's own import rule holds it")
+        code, said = self.go("draw", self.changed("| imports and cycles | not picked: the build's import rule holds it, from the design's parts | | |",
+                                                  "| imports and cycles | import-linter, its contracts from the design's parts | uv run lint-imports | no import the design does not draw; no cycle |"))
+        self.assertEqual(code, 0, said)
+
+    def test_a_check_once_a_slice_says_so_and_one_at_every_step_does_not(self):
+        self.refused(self.changed("once a slice; 0 findings", "0 findings"), "the check of security reading runs once a slice, at its end, and not at every step: its row says `once a slice`")
+        self.refused(self.changed("| uv run pip-audit | once a slice; ", "| uv run pip-audit | "), "the check of advisories and licences runs once a slice")
+        self.refused(self.changed("| ruff ERA001, FIX002 | uv run ruff check | 0 |", "| ruff ERA001, FIX002 | uv run ruff check | once a slice |"),
+                     "the check of code in comments and to-dos runs at every step, in the gate: only security reading and advisories and licences are `once a slice`")
+        # Not picked, with why, it needs no mark.
+        code, said = self.go("draw", self.changed("| bandit, a development dependency | uv run bandit -r . | once a slice; 0 findings |", "| not picked: nine functions, none reads a request | | |"))
+        self.assertEqual(code, 0, said)
+        self.assertIn("17 checks, 6 not picked, 1 once a slice;", said)
+
+    def test_the_numbers_a_check_is_held_to_where_the_stack_sets_none_stricter(self):
+        size = SIZE
+        # Stricter freely, and in either order of name and number.
+        for stricter in ("complexity 8 (C901), depth 3 (PLR1702), 3 parameters (PLR0913), a function 30 lines (PLR0915), a file 250 lines (check.sh), a line 88 columns (E501)",
+                         "cyclomatic complexity of 10 (C901), nesting depth 4 (PLR1702), parameters 4 (PLR0913), a function of 40 lines (PLR0915), "
+                         "a file of 300 lines (check.sh), a line 100 (E501)"):
+            with self.subTest(stricter=stricter):
+                code, said = self.go("draw", self.changed(size, stricter))
+                self.assertEqual(code, 0, said)
+        self.assertEqual(self.go("draw", self.changed("| uv run complexipy . | 15 |", "| uv run complexipy . | cognitive complexity 12 |"))[0], 0)
+        # A number it cannot find: refused, saying which it looked for and the number where nothing asks another.
+        self.refused(self.changed(size, "complexity 10, a function 40 lines, a file 300, a line 100"),
+                     "the check of size limits gives its limits as numbers in its last cell, each a name and its number: none found for depth, parameters. Where nothing asks another: depth 4, parameters 4")
+        self.refused(self.changed("| uv run complexipy . | 15 |", "| uv run complexipy . | the tool's own |"), "none found for cognitive complexity", "cognitive complexity 15")
+        # Looser: refused unless its row says why.
+        self.refused(self.changed(size, size.replace("a function 40 lines", "a function 60 lines")),
+                     "the check of size limits sets a function 60, looser than 40: a looser number says why in its row, `looser: <why>`")
+        self.refused(self.changed("| uv run complexipy . | 15 |", "| uv run complexipy . | 25 |"), "sets cognitive complexity 25, looser than 15")
+        code, said = self.go("draw", self.changed(size, size.replace("a line 100 columns (E501)", "a line 120 columns (E501); looser: the tables of prices are kept one to a line")))
+        self.assertEqual(code, 0, said)
+        # Coverage of changed lines is the whole: a figure short of it is the user's, said as looser.
+        coverage = "| coverage of changed lines | not picked: no earlier code to change | | |"
+        self.assertEqual(self.go("draw", self.changed(coverage, "| coverage of changed lines | coverage.py | uv run coverage report | 100% of the changed lines |"))[0], 0)
+        self.refused(self.changed(coverage, "| coverage of changed lines | coverage.py | uv run coverage report | 90% of the changed lines |"), "sets coverage 90, looser than 100")
+        self.refused(self.changed(coverage, "| coverage of changed lines | coverage.py | uv run coverage report | all of them |"), "none found for coverage. Where nothing asks another: 100%")
+        self.assertEqual(self.go("draw", self.changed(coverage, "| coverage of changed lines | coverage.py | uv run coverage report | 90%; looser: the user's word, 2026-12-12: \"90 is enough\" |"))[0], 0)
+
+    def test_a_picked_row_is_held_by_a_tool_and_a_command_and_a_person_is_not_picked(self):
+        # The paid pass of 2026-12-13: "by reading" and "read by hand" as the tool of a security reading; `once a slice` in the command's cell.
+        security = "| security reading | bandit, a development dependency | uv run bandit -r . | once a slice; 0 findings |"
+        for row, words in (("| security reading | by reading | the slice's code, at its end | once a slice |", "the check of security reading is held by a person ('by reading')"),
+                           ("| security reading | read by hand | once a slice | once a slice |", "the check of security reading is held by a person ('read by hand')"),
+                           ("| security reading | bandit, a development dependency | once a slice | once a slice; 0 findings |",
+                            "the check of security reading gives 'once a slice' as its command, which is no command: the third cell is the command as it is typed"),
+                           ("| security reading | bandit, a development dependency | the runner's own | once a slice; 0 findings |", "gives 'the runner's own' as its command")):
+            with self.subTest(row=row):
+                self.refused(self.changed(security, row), words)
+        # A person's reading said as not picked, with who reads it and when: drawn.
+        code, said = self.go("draw", self.changed(security, "| security reading | not picked: no tool of this stack reads the code for it; the slice's review reads it, at its end | | |"))
+        self.assertEqual(code, 0, said)
+
+    def test_each_number_of_the_size_limits_names_the_rule_that_holds_it_or_is_not_held(self):
+        # The paid pass of 2026-12-13: a size row gave "depth 4" with no rule picked for depth, and its second cell named ruff's C901 alone.
+        self.refused(self.changed(SIZE, SIZE.replace("depth 4 (PLR1702)", "depth 4")), "the check of size limits names 0 rules or flags for 1 numbers with none beside them (depth 4)",
+                     "each number is followed by the rule or flag of the tool that holds it, in brackets (`depth 4 (PLR1702)`), or by `(not held: <why no rule of the stack holds it>)`")
+        self.refused(self.changed(SIZE, SIZE.replace("a function 40 lines (not held: ruff counts a function's statements, not its lines)", "a function 40 lines (the tests left out)")),
+                     "for 1 numbers with none beside them (a function 40)")
+        # The rules the second cell names are counted against the numbers with none beside them, as the playhouse's own stack writes its row.
+        listed = "| size limits | ruff's C901, PLR1702, PLR0913, PLR0915 and E501; a file's lines counted by check.sh | uv run ruff check; sh check.sh | complexity 10, depth 4, parameters 4, a function 40 lines, a file 300 lines, a line 100 columns |"
+        row = f"| size limits | ruff's own rules; a file's lines counted by check.sh | uv run ruff check; sh check.sh | {SIZE} |"
+        code, said = self.go("draw", self.changed(row, listed))
+        self.assertEqual(code, 0, said)
+        self.refused(self.changed(row, listed.replace("ruff's C901, PLR1702, PLR0913, PLR0915 and E501", "ruff's C901 and E501")),
+                     "names 3 rules or flags for 6 numbers with none beside them (complexity 10, depth 4, parameters 4, a function 40, a file 300, a line 100)")
+        # A number not held is said so, and listed by `next` and by the drawing.
+        code, said = self.go()
+        self.assertEqual(code, 0, said)
+        self.assertIn("## Numbers no rule holds\n\n- size limits: a function 40: ruff counts a function's statements, not its lines\n", (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
+        self.assertIn("Numbers no rule holds: size limits: a function 40 (ruff counts a function's statements, not its lines)", self.go("next", None)[1])
+        code, said = self.go("draw", self.changed(row, listed))
+        self.assertIn("## Numbers no rule holds\n\nNone: each number names the rule that holds it.", (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
+
+    def test_one_rule_named_for_two_kinds_at_two_numbers_is_refused(self):
+        # The paid pass of 2026-12-13: ruff's C901, which counts paths, held "cognitive complexity" at 15 and the size limits' complexity at 10.
+        cognitive = "| cognitive complexity | complexipy, a development dependency | uv run complexipy . | 15 |"
+        self.refused(self.changed(cognitive, "| cognitive complexity | ruff C901 | uv run ruff check | 15 |"),
+                     "C901 is named for cognitive complexity at 15 and size limits at 10: one rule holds one number, and it counts one thing",
+                     "`not picked: <why>`, not held by another kind's rule under its name")
+        listed = "| size limits | ruff's C901, PLR1702, PLR0913, PLR0915 and E501; a file's lines counted by check.sh | uv run ruff check; sh check.sh | complexity 10, depth 4, parameters 4, a function 40 lines, a file 300 lines, a line 100 columns |"
+        row = f"| size limits | ruff's own rules; a file's lines counted by check.sh | uv run ruff check; sh check.sh | {SIZE} |"
+        self.refused(self.changed(cognitive, "| cognitive complexity | ruff C901 | uv run ruff check | 15 |", self.changed(row, listed)), "C901 is named for cognitive complexity at 15 and size limits at ")
+        # Not picked, with why, it is drawn; and a rule named in one kind only is no fault.
+        code, said = self.go("draw", self.changed(cognitive, "| cognitive complexity | not picked: ruff has no rule for it, and C901 counts paths | | |"))
+        self.assertEqual(code, 0, said)
 
     def test_the_commands_and_the_vm(self):
         self.refused(self.changed("- install: uv sync --frozen\n", ""), "`## Commands` gives `- install:` exactly as it is typed, the lockfile held to")
