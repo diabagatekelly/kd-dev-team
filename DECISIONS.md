@@ -4471,3 +4471,33 @@ asking is listed apart, so it can be overturned.
     - **Not done:** five held-out tests of a later step that press Pay
       where the screens show Renew, to settle when that step is
       measured; no whole run of the mutation tool.
+
+99. **The shape of a build's tests, and the audit out of every step
+    (the owner, 2026-12-12).** "Let's go with this new shape." The
+    pilot's builds held nearly every test through the running product
+    (33 to 36 tests for nine rows), which is why a step's checks took
+    most of its minutes and why a mutation tool had nothing to work on
+    (decision 98).
+    - **One test through the product for each row a person meets,**
+      written first in its step and seen red once: what the step aims
+      at. For the playhouse's slice that is 3 to 20 such tests.
+    - **Beneath it, tests that import the code,** test first, for the
+      logic and the edges: the cycle of red and green is theirs. What
+      a test imports may be an empty class or function written first,
+      or the test is recorded as not reached (`red --unreached`), as
+      the script already allows. Section 4 of `design/build-phase.md`
+      said "at the outermost level" and "only where needed, an inner
+      cycle": this entry is the later word.
+    - **The audit is out of every step.** `conduct.py run` runs it only
+      with `--audit`; the command stays. This settles what decision 98
+      left to ask.
+    - **A mutation tool on the tests that import code** is tried on
+      the first build of this shape, to stand in the audit's place;
+      nothing is taken before it is seen to work.
+    - **Not taken:** the product started at a free port by each test.
+      A few tests through the product run one after another in a
+      minute or two.
+    - **Where it is written:** the builder's text (step 8), two
+      written apart and joined, on the script as it stands; what in
+      the script stands in the way is said by the writers and mended
+      with a test.
