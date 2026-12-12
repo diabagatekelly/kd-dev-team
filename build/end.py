@@ -80,7 +80,7 @@ def _load(name, path):
 
 builder = _load("builder", _HERE / "builder.py")
 start, register, last = builder.start, builder.register, builder.last
-source = _load("source", _HERE.parent / "plugin" / "startup" / "source.py")       # reads a file of the owner's where it is, never a cell shown
+source = _load("source", _HERE.parent / "startup" / "source.py")       # reads a file of the owner's where it is, never a cell shown
 Refused = builder.Refused
 
 RECORD, PAGES, CAPTURES, ADVISORIES = "end.json", "pages", "captures", "advisories.json"
