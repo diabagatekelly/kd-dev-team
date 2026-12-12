@@ -155,6 +155,7 @@ STRING = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|`(?:\\.|[^`\\\n
 TURNED = {"===": "!==", "!==": "===", "==": "!=", "!=": "==", "<=": "<", ">=": ">", "&&": "||", "||": "&&", "+=": "-=", "-=": "+=", " and ": " or ", " or ": " and ",
           "true": "false", "false": "true", "True": "False", "False": "True", " < ": " <= ", " > ": " >= ", " + ": " - ", " - ": " + "}
 TURN = re.compile(r"===|!==|==|!=|<=|>=|&&|\|\||\+=|-=| and | or |\b(?:true|false|True|False)\b| < | > | \+ | - ")
+EQUALS = re.compile(r"===|!==|==|!=")
 NUMBER = re.compile(r"(?<![\w.$#])\d+(?:\.\d+)?(?![\w.])")
 NOTHING = re.compile(r"\W*(else|end|try|finally|do|begin|fi|done|esac|then|pass)?\W*\Z")
 MARKUP = frozenset("html htm xml svg css scss less".split())      # a page or its styling: no test replaces one by its bare name
@@ -895,7 +896,8 @@ def comments(path, lines):
 
 def small_changes(path, line):
     """The small changes one line of code takes: [(the kind, the line changed, or None for the line removed)]. One of each kind at most:
-    a comparison or a joining word turned round, a number moved by one, a string emptied; and where the line has none of these, the line removed."""
+    a comparison or a joining word turned round, a number moved by one, a string emptied; and where the line has none of these, the line removed.
+    An equality beside a quoted text is turned as well where the first turned is another (`if paid and kind != "refused":`)."""
     body = line.rstrip("\r\n")
     end, spans = line[len(body):], [found.span() for found in STRING.finditer(body)]
     inside = lambda at: any(first <= at < after for first, after in spans)   # noqa: E731
@@ -908,6 +910,12 @@ def small_changes(path, line):
     turn = next((each for each in TURN.finditer(body) if each.end() <= cut and not inside(each.start())), None)
     if turn:
         found.append(("turned", body[:turn.start()] + TURNED[turn.group(0)] + body[turn.end():] + end))
+    # A test of a text's value notices its comparison turned: one beside a quoted text is turned too, where the line's first turn is another.
+    beside = lambda each: any(after == len(body[:each.start()].rstrip()) or first == len(body) - len(body[each.end():].lstrip())   # noqa: E731
+                              for first, after in spans)
+    text = next((each for each in EQUALS.finditer(body) if each.end() <= cut and not inside(each.start()) and beside(each)), None)
+    if text and text.start() != turn.start():
+        found.append(("compared", body[:text.start()] + TURNED[text.group(0)] + body[text.end():] + end))
     count = next((each for each in NUMBER.finditer(body) if each.end() <= cut and not inside(each.start())), None)
     if count:
         whole, _dot, rest = count.group(0).partition(".")

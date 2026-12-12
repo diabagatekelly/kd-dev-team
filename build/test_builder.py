@@ -1602,7 +1602,9 @@ class Words(unittest.TestCase):
 
     def test_each_line_takes_one_small_change_of_each_kind_it_has_and_is_removed_where_it_has_none(self):
         for path, line, wanted in (
-                ("a.py", "    if days <= 10 and paid == \"yes\":  # at most 10\n", [("turned", "    if days < 10 and paid == \"yes\":  # at most 10\n"), ("number", "    if days <= 11 and paid == \"yes\":  # at most 10\n"),
+                ("a.py", "    if days <= 10 and paid == \"yes\":  # at most 10\n", [("turned", "    if days < 10 and paid == \"yes\":  # at most 10\n"),
+                                                                                    ("compared", "    if days <= 10 and paid != \"yes\":  # at most 10\n"),
+                                                                                    ("number", "    if days <= 11 and paid == \"yes\":  # at most 10\n"),
                                                                                     ("string", "    if days <= 10 and paid == \"\":  # at most 10\n")]),
                 ("a.js", "  if (left === 0 || !paid) {\r\n", [("turned", "  if (left !== 0 || !paid) {\r\n"), ("number", "  if (left === 1 || !paid) {\r\n")]),
                 ("a.go", "\treturn total > limit, nil // over the limit by 1\n", [("turned", "\treturn total >= limit, nil // over the limit by 1\n")]),
@@ -1615,6 +1617,22 @@ class Words(unittest.TestCase):
                 ("a.py", "x = d[\"a - b\"]\n", [("string", "x = d[\"\"]\n")]),
                 ("a.js", "  } else {\n", []), ("a.py", "    pass\n", []), ("a.rb", "end\n", []), ("a.c", "}\n", [])):
             self.assertEqual(builder.small_changes(path, line), wanted, line)
+
+    def test_a_comparison_beside_a_quoted_text_is_turned_where_the_line_turns_another_first(self):
+        written = ('"""Renewal."""\n\nimport datetime\n\nfrom playhouse import records\n\n\ndef renew(kept, code):\n'
+                   '    renewal = kept["renewals"].get(code)\n'
+                   '    if renewal and renewal["payment"] != "refused":\n'
+                   '        return records.keep(kept)\n'
+                   '    if not code or kept.get("stands") == "pending":\n'
+                   '        return None\n'
+                   '    if renewal["payment"] != "refused":\n'
+                   '        return datetime.date.today()\n')
+        changed = [becomes for line in written.splitlines(keepends=True) for _kind, becomes in builder.small_changes("playhouse/renewal.py", line)]
+        for wanted in ('    if renewal and renewal["payment"] == "refused":\n', '    if not code or kept.get("stands") != "pending":\n', '    if renewal["payment"] == "refused":\n'):
+            self.assertIn(wanted, changed)
+        self.assertEqual([kind for kind, _becomes in builder.small_changes("a.py", '    if renewal["payment"] != "refused":\n')], ["turned", "string"],
+                         "the comparison that is the first turn is not turned twice")
+        self.assertEqual([kind for kind, _becomes in builder.small_changes("a.py", '    if kind == plan and paid:\n')], ["turned"], "no quoted text beside it: nothing more")
 
     def test_a_line_that_is_all_comment_is_not_changed_in_a_kind_of_file_whose_comments_are_known(self):
         for path, text, quiet in (("a.py", "# one\nx = 1\n\n\"\"\"Two\nlines.\"\"\"\ny = 2  # three\n'''One line.'''\n", {0, 2, 3, 4, 6}),
