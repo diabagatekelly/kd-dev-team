@@ -56,6 +56,10 @@ draws the result.
 | the screens | every heading and exact word as a `Says`; the card field gone; two states added (a refund not confirmed, her renewal refunded); names in the mockups are the criteria's |
 | the provider's pages | the card form, the event's form, the reply to a refund, a refusal at once beside one that comes later, and a test mode with card numbers; ten facts quoted from them in the research |
 
+## A mutation tool beside the audit (2026-12-12, nothing kept)
+
+mutmut 3.10.0 was tried on three builds of step 2, kept to the lines the step changed by `do_not_mutate_patterns` (one pattern for each unchanged line's text; it has no setting by line number), with one test process at a time since a build's tests hold fixed ports. It needed a `conftest.py` saying every test reaches every function, since the product runs in a process the tests start and mutmut's record of which test reaches what is lost there, and `tests_dir` written as `pytest_add_cli_args_test_selection`, since its warning in the product's own output broke the tests. It made 242 to 342 mutants where the audit made 136 to 179 changes, at about 2.5 a minute: none of the three ran whole in 30 to 47 minutes.
+
 ## What the plan does not fix, and who does
 
 `outside.md` is the whole of it: the register entries each build
