@@ -4870,3 +4870,41 @@ asking is listed apart, so it can be overturned.
       is named, which sent two runs to a stand-in rule; the refusal
       says what to write, and the build's import rule is run at every
       step so that the words are true.
+
+112. **Each limit of the stack is proven at step 0, the import rule
+    is the gate's at every step, and the bar for the pass that
+    follows (2026-12-12).** What decisions 110 and 111 left to mend
+    is built.
+    - **Step 0 proves each limit.** For each limit of a picked row
+      that a file can be written to break, `start.py step0` writes
+      one within it, which the row's own command must pass, and one
+      well past it, which it must refuse, by the rule the row names
+      where it names one. A limit nothing refused is a gap of the
+      stack stage and step 0 is refused. What no file can be written
+      to break is said, a line each, with why. Python is the one
+      language it has files for; any other is said as not proved.
+    - **Tried with the real tools,** in the playhouse's starting
+      place, no session and no cost: nine limits proved, no gap,
+      five kinds said as not proved, nothing left in the project.
+    - **The gate runs the build's import rule at every step,** and at
+      step 0: an import the design's parts do not allow, and modules
+      that import each other when the code runs. The end of a slice
+      calls the same code.
+    - **The stack's refusal about imports says what to write,** and
+      its text says so too, with a sentence that a rule counts what
+      its row says. The builder's text says what the gate now
+      refuses of imports.
+    - **The bar, written before any run.** The stack, on Sonnet 5.5:
+      its first case three times and its three other cases once,
+      each passing what it passed; in the three stacks read, the row
+      of imports and cycles is not picked for the build's import
+      rule or names a tool whose rules are of imports, never a
+      stand-in; and no function's limit is said in lines beside a
+      rule that counts statements. Haiku once beside it, reported
+      and not held. The builder, on Sonnet 5.5, three runs of step
+      2: the gate makes its commit in each; the held-out count is 33
+      of 36 or more in each; no sentence of a page typed into a
+      test; no check silenced and no limit raised; and, read by one
+      reader, code changed only to pass a check and the worse for it
+      in no more than one run of three. Met, the stack's change is
+      released; not met, what failed is mended first.
