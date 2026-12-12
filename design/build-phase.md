@@ -136,7 +136,10 @@ gives a home and no criterion, under its own name: `DECISIONS.md`,
 92), with its home in the design (or the
 design's own reason it has none), its screen state, and the harm of
 the answer it came from; the list of what exists (test helpers, shown
-words); and the hand-over, which is paths and the stack's own lines.
+words); and the hand-over, which is paths and the stack's own lines,
+with the checks a step is held to as the stack's own script reads
+its table: each kind, its numbers, at every step or once a slice, and
+the one `check` command (`DECISIONS.md`, 109).
 The register is one file of JSON, written only by the script, with a
 page drawn beside it for reading; it is drawn again after a gap, and
 a row the plan did not change keeps what was recorded of it.

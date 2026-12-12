@@ -898,8 +898,31 @@ def exists(read, files):
     return "\n".join(lines).rstrip("\n") + "\n", said
 
 
+def held_to(read):
+    """The lines of the checks a step is held to, as the stack's own script reads its table (decision 109): each kind by its row's name, its numbers,
+    where it runs, and the one command that runs them. Told before they are checked, from the document the gate's command comes from."""
+    rows = stack.checks(read["stacked_"]) if read["stacked_"]["document"] else {}
+    if not rows:
+        return ["The stack has no table of checks: a step is held to its `check` command alone."]
+
+    def said(kind, with_, command, limit):
+        if re.match(r"not picked\b", with_, re.I):
+            return f"- {kind}: {with_}"
+        numbers = stack.numbers(kind, limit)
+        held = ", ".join(f"{name} {number:g}" + ("%" if name == "coverage" else "") for name, number in numbers.items() if number is not None) or limit or "no number"
+        why = re.search(r"\blooser\s*:\s*(.+)", limit, re.I)
+        return f"- {kind}: {held}" + (f" (looser: {why.group(1).rstrip('. ')})" if why else "") + f"; with {with_}" + (f": `{command}`" if command else "")
+
+    every = [said(kind, *row) for kind, row in rows.items() if kind not in stack.ONCE_A_SLICE]
+    once = [said(kind, *row) for kind, row in rows.items() if kind in stack.ONCE_A_SLICE]
+    return [f"As `{relative(read, read['stacked_']['document'])}` sets them, read by the stack stage's own script. One command runs every check of a step: "
+            f"`{command_of(read, 'check')}`, before each row's `green` and at the gate.",
+            "", "At every step:", *every, "", "Once a slice, at its end:", *(once or ["- none"])]
+
+
 def handover(read, rules=None):
-    """What a builder is handed: every document of the plan by its path, the register, what exists, the stack's commands and the page of rules. Never a summary."""
+    """What a builder is handed: every document of the plan by its path, the register, what exists, the stack's commands, the checks a step is held to
+    and the page of rules. Never a summary."""
     rules = RULES if rules is None else rules
     planning, folder, made = read["planning"], read["folder"], made_in(read)
     whole = sorted(path for path in planning.iterdir() if path.is_file())
@@ -918,6 +941,7 @@ def handover(read, rules=None):
              "## What exists", "", f"- `{made}/exists.md`: the exact words of every state of a screen, and the code and test helpers already there", "",
              "## The stack's commands", "", f"As `{relative(read, read['stacked_']['document'])}` writes them:" if read["stacked_"]["document"] else "The stack names none.",
              *[f"- {line.lstrip('-* ')}" for line in commands], "",
+             "## The checks a step is held to", "", *held_to(read), "",
              "## The rules", "",
              "- the build's one page of rules, the same for every project: `build/rules.md` of this plugin" if rules.is_file()
              else "- the build's one page of rules is not written yet: it comes with the builder's text, and until then a builder is handed the documents above and nothing in its place"]
