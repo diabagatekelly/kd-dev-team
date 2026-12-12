@@ -4545,3 +4545,43 @@ asking is listed apart, so it can be overturned.
     - **With it, free:** a mutation tool on one Sonnet build's tests
       that import the code, to see whether it runs whole in thirty
       minutes with no help.
+
+101. **The pilot, part two: the first eight runs (2026-12-12).** $5.05.
+    The bar of decision 100 is not met, on two of its lines; the rest
+    is met. Read by one reader, three of its findings checked in the
+    records.
+    - **Met.** A session is 3 to 12 minutes where part one's was 28
+      to 101. Every row's own test that a person meets goes through
+      the product, one a row. No red was recorded with code taken
+      out. Both runs on the plan with a gap recorded it, and the name
+      the plan lacks is in neither's code nor fake.
+    - **Not met: each Sonnet build at 35 of 36.** Two are (the price
+      test the one they fail, as the reference does); the third
+      passes 16, having recorded the names of the provider's two
+      settings as a gap and built none of the payment. Nothing handed
+      to a builder said those names are the build's own; the text's
+      own words made the gap right. Mended in the text: one sentence.
+    - **Not met: half of a step's test files importing the code.**
+      One Sonnet build has three of seven, having deleted two such
+      tests when the gate's list of fakes took a call to the project's
+      own client, handed a fake's address, for a fake of the slice.
+      Another reworded the same call until the list no longer matched.
+    - **A Haiku run never committed:** the green of a red recorded as
+      not reached tries the first 25 changes by path, of 169, none in
+      a file its test could notice.
+    - **Also met, and for the same mend:** a mark's line shortened for
+      the stack's line length forces the red again (one run silenced
+      the check on four lines; one made its reds again weaker).
+    - **Left:** a started payment's status, which the plan does not
+      give, is each fake's own (said so in two of four); code broken
+      by hand in a copy to watch a test fail, recorded nowhere; a
+      stub of the product's own code under a fake's mark passed the
+      list.
+    - **The mutation tool on tests that import the code, with no
+      help:** mutmut on one Sonnet build found by itself which tests
+      reach which functions; 557 changes in 22 seconds; of the step's
+      own logic 224 noticed and 1 not (a file's encoding, the same on
+      this machine); 332 are reached only through the product or are
+      an earlier step's, since it has no setting by line.
+    - **Next:** the script mended on the three points, each with a
+      test; then the three Sonnet runs made again, on the same bar.
