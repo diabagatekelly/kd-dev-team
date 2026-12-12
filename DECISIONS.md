@@ -4714,3 +4714,29 @@ asking is listed apart, so it can be overturned.
       the mutation tool in the audit's place is built with the
       scripts at the end of the slice (step 10), run once a slice on
       the tests that import the code.
+
+107. **The page on how the end of the slice is tested is written
+    (2026-12-12).** `design/end-evals.md`: step 9 of the order of
+    work, for stages 18 to 23, each of steps 10 to 13 to be started
+    from it. One writer, read here; what it chose where the design
+    was silent is marked "Chosen here:" in it.
+    - **It carries** decision 103 (captures kept and compared),
+      decision 106 (a state of a row not built as a case of the walk,
+      on a kept build that has the fault; the mutation tool once a
+      slice, its survivors findings), and how a reader is scored: a
+      key of planted and known faults written before any run, each
+      finding found, missed, or raised and no fault, by a script where
+      the fault has a mark and by one reading where not.
+    - **Settled here, on the leaner footing of decision 95,** of the
+      five points its last section lists: Sonnet reads, and Opus only
+      for a reader that misses its own plant; one run a kind of
+      reader; the playhouse as far as step 2 with one planted build,
+      and not the whole reference build with a wrong build a fault.
+    - **Left for their time:** which rules of the end are grave is put
+      to the owner with step 10's table; the cost, guessed at $20 to
+      $60 for steps 11 to 13, is said again after step 11's pilot.
+    - **To check when step 10 starts:** which kept builds have the
+      faults the page names by description; whether the exporter
+      makes the place after the last step; that the reference's fake
+      agrees with the provider's stand-in; who writes a project's
+      README, which the design does not say.
