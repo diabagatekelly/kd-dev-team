@@ -404,7 +404,10 @@ All by script, side by side with the readers of section 6:
 - **the built screens:** every state of the plan reached and captured
   in a real browser, measured as planning measured its pages
   (contrast, names, target sizes, order of headings), and set beside
-  its planned page;
+  its planned page. From the second slice, each is also compared
+  with the capture kept at the merge of the slice that built it: a
+  difference on a screen this slice's plan does not touch is a failure
+  (`DECISIONS.md`, 103);
 - **the outside world again:** where an outside system has a test
   side, planning's tests of open facts are run again and their replies
   compared with what the fakes pretend;

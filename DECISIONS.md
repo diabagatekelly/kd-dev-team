@@ -4606,3 +4606,26 @@ asking is listed apart, so it can be overturned.
       in the runs made again by reading every assertion: what the
       code does, the plan's own page, or words typed.
     - **The runs made again:** three on Sonnet 5.5, the plan as it is.
+
+103. **A built screen is kept as it was captured, and a later slice is
+    held to it (the owner, 2026-12-12).** "Ok on the recommendation,
+    proceed." Asked: what holds a screen to its design, and what
+    keeps a later slice from changing a screen that was right.
+    - **Today:** a row's own test sets the page the product serves
+      beside the plan's own page, and the gate runs every test at
+      every later step. That holds a page's markup and words, not how
+      it is drawn: a change to a shared style sheet passes it.
+    - **Designed, not built:** every state captured in a real browser
+      at the end of the slice, measured as planning measured its
+      pages, and set beside its planned page; the walk; from the
+      second slice, changed screens shown to the owner before and
+      after (`design/build-phase.md`, sections 5, 6 and 8).
+    - **Added:** at a slice's merge the captures of every built state
+      are kept. At the end of each later slice every state is
+      captured again and compared with what was kept. A difference on
+      a screen the slice's plan does not touch is a failure; on a
+      screen it touches, it is shown to the owner before and after.
+    - **Where it is written:** the page on how the end of the slice
+      is tested (step 9), and built with the scripts at the end of
+      the slice (step 10). How two captures are compared, and what is
+      let through as no difference, is settled there on real pages.
