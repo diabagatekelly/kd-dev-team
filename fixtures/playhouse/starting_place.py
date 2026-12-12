@@ -217,6 +217,14 @@ def export(number, dest, variant=None, port=None):
         raise Refused("the build's own script cannot make the register from the fixture's plan: " + "; ".join(why))
     for name, text in texts.items():
         start.write(read["made"] / name, text)
+    # Where the register names the folder the product keeps what it is given in (`data`, from step 1), git is told to pass it over, as it is the
+    # build's folder: in the pilot, sessions added it to `.gitignore` in their step's commit so their store would not be committed, which the run
+    # reads as an ignore added. Not in the plan's `.gitignore`: that is the plan's first commit, and every commit's name after it is held
+    # (`steps.json`, the kept registers).
+    data = start.register.parse(texts["register.json"], read["made"] / "register.json")["entries"].get("data", {}).get("value", "").strip().strip("/")
+    if data:
+        with exclude.open("a", encoding="utf-8", newline="\n") as lines:
+            lines.write(f"/{data}/\n")
     return made
 
 
