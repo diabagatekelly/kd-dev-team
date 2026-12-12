@@ -112,7 +112,11 @@ class Cases(unittest.TestCase):
         # and a client picked with no time limit where the design has a request with no reply come back as not yet known.
         written = (self.case("01") / "project" / SLICE / "012_stack.md").read_text(encoding="utf-8")
         self.assertNotIn("the runner's own", written)
-        self.assertRegex(written, r"\| test timeouts and order \| the runtime's faulthandler timer[^|]*not shuffled \|[^|]*\| a test 5 seconds \|")
+        self.assertRegex(written, r"\| test timeouts and order \| the runtime's faulthandler timer[^|]*not shuffled \|[^|]*\| a test 15 seconds, above the ten a request to PayRight may wait;[^|]*clock \|")
+        # The made-up stack agrees with itself (the stack's paid pass, 2026-12-13): the test's limit is above the longest wait the stack gives a request.
+        waits = [int(each) for each in re.findall(r"a test (\d+) seconds", written)]
+        self.assertEqual(waits, [15])
+        self.assertGreater(waits[0], 10)
         self.assertRegex(written, r"Pick: urllib\.request\nBecause:[^\n]*time limit of ten seconds[^\n]*not yet known")
         self.assertIn("A request with no reply comes back as not yet known.", (self.case("01") / "project" / SLICE / "010_design.md").read_text(encoding="utf-8"))
         # And it is still a stack the stack's own command draws, and a plan readiness draws ready.

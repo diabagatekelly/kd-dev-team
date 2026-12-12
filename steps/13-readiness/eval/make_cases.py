@@ -81,7 +81,11 @@ assert FOUND.count("Because: one request and one reply; PayRight publishes no cl
 MENDED = (FOUND.replace("Because: one request and one reply; PayRight publishes no client of its own.",
                         'Because: one request and one reply, each sent with a time limit of ten seconds, after which the part answers "not yet known" as the design has it; PayRight publishes no client of its own.')
           .replace("| test timeouts and order | the runner's own | uv run python -m unittest | a test 5 seconds |",
-                   "| test timeouts and order | the runtime's faulthandler timer, armed before each test and cancelled after it; the order is unittest's own, by name, and is not shuffled | uv run python -m unittest | a test 5 seconds |"))
+                   "| test timeouts and order | the runtime's faulthandler timer, armed before each test and cancelled after it; the order is unittest's own, by name, and is not shuffled | uv run python -m unittest | "
+                   "a test 15 seconds, above the ten a request to PayRight may wait; timed by the machine's monotonic clock |"))
+# The stack's paid pass (2026-12-13): with a test given 5 seconds and a request to PayRight ten, the made-up stack disagreed with itself, and a careful
+# session rightly sent it back (one run in five before, one in one then). The test's limit is now above the longest wait, and says its clock.
+assert "a test 15 seconds, above the ten a request to PayRight may wait" in MENDED and "time limit of ten seconds" in MENDED
 R = "planning/slice-001/013_readiness.md"
 # A stack an earlier document settles differently: each try of a payment under a new reference, where an answer and the boundary keep one reference a renewal.
 DIFFERS = (FOUND.replace("## P4: PayRight is reached with the runtime's own client", "## P4: PayRight is reached with the runtime's own client, each try under a new reference")

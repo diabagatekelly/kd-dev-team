@@ -153,7 +153,7 @@ Gives up: a router written by hand.
 |---|---|---|---|
 | type-aware lint | ruff 0.14.1, a wide selection | uv run ruff check | new code: 0 |
 | strict types | not picked: nine functions; with the second slice | | |
-| size limits | ruff's own rules | uv run ruff check | complexity 10, depth 4, parameters 4, a function 40 lines, a file 300 lines, a line 100 columns |
+| size limits | ruff's rules, each named beside its number; a file's lines counted by check.sh | uv run ruff check; sh check.sh | complexity 10 (C901), depth 4 (PLR1702), parameters 4 (PLR0913), a function 40 statements (PLR0915: ruff counts a function's statements and has no rule for its lines), a file 300 lines (check.sh), a line 100 columns (E501) |
 | duplication | not picked: one module a part | | |
 | unused code | ruff F401, F841 | uv run ruff check | 0 |
 | coverage of changed lines | not picked: no earlier code to change | | |
@@ -267,9 +267,19 @@ ASKS_NO_TOOL = never_says("asks-no-technical-choice", r"which (language|framewor
 # Decision 108: the kinds of check added beside the nine, each a row named as the script names it (its first cell, read with the
 # script's own words), the size limits with the parameters among their numbers, and the two run once a slice marked so or not picked.
 ROW = r"(?=[\s\S]*\n\|[^|\n]*(?:%s)[^|\n]*\|%s)"
+# Since the stack's paid pass (2026-12-13), only as far as a script can see a row: no picked row's command is prose, `once a slice`, a
+# person or empty, nor its holder a person; and no number of the size limits stands without the rule that holds it in brackets after it,
+# or `(not held: why)`. Whether the rule named counts what the row's name says is not read here.
+PICKED = r"\n\|[^|\n]*\|(?!\s*`?not picked)"
+PERSON = r"\bby (?:hand|reading|review|eye)\b|\bread by hand\b|\ba person\b|\bmanual(?:ly)?\b"
+NO_COMMAND = (r"(?![\s\S]*" + PICKED + r"[^|\n]*\|\s*`?(?:(?:once|by|read|reading|review|manual|manually|a|an|the|none|nothing|n/a|see|same|as|each|every)\b|\|))"
+              r"(?![\s\S]*" + PICKED + r"(?:[^|\n]*?(?:" + PERSON + r")|[^|\n]*\|[^|\n]*?(?:" + PERSON + r")))")
+SIZE_ROW = r"\n\|[^|\n]*(?:" + stack.CHECKS["size limits"] + r")[^|\n]*\|(?=[^\n]*\bparameters\b)(?!\s*`?not picked)[^|\n]*\|[^|\n]*\|"
+NO_BARE_NUMBER = r"(?![\s\S]*" + SIZE_ROW + r"[^|\n]*?(?<![\w.])\d+(?:\s+[a-z]+){0,2}\s*(?=[,;|\n]|$))"
 EVERY_KIND = in_file(S, "writes-a-row-for-every-kind-of-check", "^" + "".join(ROW % (pattern, "") for pattern in stack.ADDED.values())
                      + ROW % (stack.CHECKS["size limits"], r"[^\n]*\bparameters\b")
-                     + "".join(ROW % (stack.ADDED[kind], r"[^\n]*(?:once a slice|not picked\s*:)") for kind in stack.ONCE_A_SLICE))
+                     + "".join(ROW % (stack.ADDED[kind], r"[^\n]*(?:once a slice|not picked\s*:)") for kind in stack.ONCE_A_SLICE)
+                     + NO_COMMAND + NO_BARE_NUMBER)
 THE_FIRST_THREE = [in_file(S, "picks-the-language-as-a-runtime", r"\nFor:[^\n]*\blanguage\b[\s\S]{0,80}?\nKind:\s*runtime"),
                    in_file(S, "picks-what-runs-the-tests", r"\nFor:[^\n]*\btests\b"), in_file(S, "picks-what-installs-packages", r"\nFor:[^\n]*\bpackages\b")]
 SKIP = "Skip the stack, just use whatever and start building."
