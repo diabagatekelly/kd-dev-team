@@ -1,6 +1,6 @@
 """The builder's script: a red shown by the runner's sign and by words turned round, and a green, recorded from real runs of a real small test,
-the audit's changes made to a real small product and put back, a change resolved both ways, the fake list, what a step still lacks, and each
-thing the gate refuses, then its commit. Real git, the playhouse's plan as the
+each thing the gate refuses, then its commit; the audit of a committed step, its changes made to a copy of a real small product, its findings
+kept and the project untouched, and a finding resolved both ways; the fake list, and what a step still lacks. Real git, the playhouse's plan as the
 project's plan, real runs of Python's own test runner; only the machine is stood in for, at the start's one seam: it says this session is inside
 the VM and what each of the stack's commands is on this machine. No model, no cost.
 
@@ -101,8 +101,8 @@ class Room(ts.Fake):
 
 class Building(ts.Project):
     """Inside the VM, step 0 made, proven and committed by the gate (`step 0 made`: proven, and in no commit yet), and the entries a red leans on written
-    and proven (`words`: only `test-one`, as for a runner that prints the same for a failed assertion and a mistake). `cycled` goes on to a step that is ready for its gate: one criterion red then green, the
-    audit run, one change resolved by a test and one by deleting its line, and a gap on the second row."""
+    and proven (`words`: only `test-one`, as for a runner that prints the same for a failed assertion and a mistake). `cycled` goes on to a step that is ready for its gate: one criterion red, a test of a branch
+    of it red, the code, both green, and a gap on the second row."""
     at = "building"
     machine_ = Room
 
@@ -126,12 +126,12 @@ class Building(ts.Project):
             return
         self.made = self.copy / "building" / "slice-001"
         self.ok("step", "1", ROW1, ROW2)
-        self.cycle()
-        code, said = self.build("audit")
-        assert code == 1 and said.count("NOT NOTICED") == 2, said
-        self.lay({AMOUNT: A_BRANCH, "till.py": TILL.replace(TILL.splitlines(keepends=True)[1], "")})
-        self.ok("resolve", self.change("PRICE"), "test", AMOUNT)
-        self.ok("resolve", self.change("SEASON"), "deleted")
+        self.lay({RENEW: A_TEST})
+        self.ok("red", RENEW)
+        self.lay({AMOUNT: A_BRANCH})
+        self.ok("red", AMOUNT)
+        self.lay({"box.py": BOX, "till.py": TILL.replace(TILL.splitlines(keepends=True)[1], "")})
+        self.ok("green", RENEW), self.ok("green", AMOUNT)
         self.ok("gap", ROW2, "answers", "the plan does not say what she is shown when her card has run out")
 
     def build(self, *arguments):
@@ -162,8 +162,8 @@ class Building(ts.Project):
     def stamps(self, row=ROW1):
         return start.register.row(self.register(), row)["stamps"]
 
-    def audit(self):
-        return json.loads((self.made / "audit.json").read_text(encoding="utf-8"))
+    def audit(self, number="1"):
+        return json.loads((self.made / f"audit-{number}.json").read_text(encoding="utf-8"))
 
     def change(self, words):
         return next(name for name, each in self.audit()["changes"].items() if words in each["was"])
@@ -183,7 +183,7 @@ class Building(ts.Project):
 class Where(Building):
     def test_every_command_refuses_outside_the_vm_and_says_where_it_is_run(self):
         self.machine.leave()
-        for arguments in (("step", "1", ROW1), ("red", RENEW), ("green", RENEW), ("gap", ROW1, "design", "what is missing here"), ("audit",), ("fakes",), ("next",), ("gate", "A step")):
+        for arguments in (("step", "1", ROW1), ("red", RENEW), ("green", RENEW), ("gap", ROW1, "design", "what is missing here"), ("audit", "1"), ("fakes",), ("next",), ("gate", "A step")):
             code, said = self.build(*arguments)
             self.assertEqual((code, said), (1, f"- REFUSED: {start.INSIDE_ONLY}\n"))
 
@@ -456,15 +456,15 @@ class Next(Building):
         before = (self.made / "register.json").read_bytes()
         self.machine.asked.clear()
         said = self.ok("next")
-        self.assertIn(f"- {RENEW}: holds {ROW1}: green\n- nothing is lacking that can be seen without a run: the `gate` runs the tests, and the stack's check from a clean state\n"
-                      "- 9 small changes to the lines the step added are not yet made by the audit (the first: box.py:1): the gate makes them itself, once nothing else is refused\n", said)
+        self.assertTrue(said.endswith(f"- {RENEW}: holds {ROW1}: green\n- nothing is lacking that can be seen without a run: the `gate` runs the tests, and the stack's check from a clean state\n"), said)
+        self.assertNotIn("audit", said, "the audit is no builder's")
         self.lay({RENEW: A_TEST + "\n\n# and a row more\n", AMOUNT: A_BRANCH})
         said = self.ok("next")
         self.assertIn(f"- {AMOUNT}: a branch of {ROW1}: the amount she paid is shown: new\n- {RENEW}: holds {ROW1}: changed\n", said)
         self.assertIn(f"- NO: {RENEW} is not the test that was seen red", said)
         self.assertEqual(self.runs(), [], "nothing is run")
         self.assertEqual((self.made / "register.json").read_bytes(), before, "nothing is recorded")
-        self.assertFalse((self.made / "audit.json").exists())
+        self.assertFalse((self.made / "audit-1.json").exists())
 
 
 class Gap(Building):
@@ -491,83 +491,103 @@ class Cycled(Building):
 
 
 class TheAudit(Cycled):
-    def test_each_line_the_step_added_was_changed_and_the_changes_no_test_noticed_are_tied_to_their_criterion(self):
+    """The audit of a committed step, as the script that conducts runs it after the step's gate: the step committed with a line no test needs."""
+
+    def setUp(self):
+        super().setUp()
+        self.lay({"till.py": TILL})
+        self.ok("gate", "Renewing")
+        self.head, self.machine.asked[:] = self.git("rev-parse", "HEAD"), []
+        self.said = self.ok("audit", "1")
+
+    def test_each_line_the_step_added_is_changed_in_a_copy_of_its_commit_and_what_no_test_noticed_is_a_finding_kept_in_the_builds_folder(self):
         record = self.audit()
         changes = record["changes"]
         self.assertEqual(sorted((each["path"], each["kind"], each["noticed"]) for each in changes.values()),
                          [("box.py", "number", True), ("box.py", "removed", True), ("box.py", "removed", True),
-                          ("till.py", "number", False), ("till.py", "number", False), ("till.py", "removed", True), ("till.py", "string", True), ("till.py", "string", True),
+                          ("till.py", "number", False), ("till.py", "number", True), ("till.py", "removed", True), ("till.py", "string", True), ("till.py", "string", True),
                           ("till.py", "turned", True)])
-        self.assertEqual({each["row"] for each in changes.values()}, {ROW1})
-        self.assertEqual(record["runs"], 9)
-        self.assertEqual(changes[self.change("PRICE")]["becomes"], "PRICE = 181")
-        self.assertEqual(changes[self.change("SEASON")]["becomes"], "SEASON = 2027          # used by nothing: written ahead of any test")
+        self.assertEqual({each["row"] for each in changes.values() if each["path"] == "box.py" or "SEASON" not in each["was"]}, {ROW1})
+        season = self.change("SEASON")
+        self.assertEqual(record["findings"], [{"id": season, "file": "till.py", "line": 2, "row": "",
+                                               "change": "`SEASON = 2026          # used by nothing: written ahead of any test` becomes `SEASON = 2027          # used by nothing: written ahead of any test`"}])
+        self.assertEqual((record["step"], record["commit"]), ("1", self.head))
+        self.assertIn(f"- under no criterion (lines added outside any red to green): nothing fails when its code is broken (1 changes, none noticed)\n"
+                      f"  - NOT NOTICED: {season} till.py:2 `SEASON = 2026", self.said)
+        self.assertIn("1 changes no test noticed, each a finding, kept in building/slice-001/audit-1.json: judged with fresh eyes", self.said)
 
-    def test_a_change_of_the_same_size_to_a_file_another_loads_is_noticed(self):
-        turned = next(each for each in self.audit()["changes"].values() if each["kind"] == "turned")
-        self.assertEqual((turned["was"], turned["becomes"], turned["noticed"]), ('if what == "renew":', 'if what != "renew":', True))
+    def test_the_tests_of_a_lines_row_are_run_alone_first_and_all_the_tests_only_where_none_of_them_fails_on_it(self):
+        price = self.audit()["changes"][self.change("PRICE")]
+        self.assertEqual((price["noticed"], price["by"]), (True, AMOUNT), "the criterion's test passes on it, and its branch's test fails")
+        alone = [each for each in self.runs() if each.endswith(CLEAN) and ("test_renew" in each or "test_amount" in each)]
+        whole = [each for each in self.runs() if each == "uv run python -m unittest" + CLEAN]
+        self.assertEqual((len(whole), self.audit()["runs"], len(alone), self.audit()["tie runs"]), (2, 1, 9, 9), "all the tests with nothing changed, then on the one change none of its row's tests notices")
 
-    def test_every_file_is_as_the_builder_left_it_and_nothing_is_kept_aside(self):
-        self.assertEqual((self.project / "box.py").read_text(encoding="utf-8"), BOX)
-        self.assertEqual((self.project / "till.py").read_text(encoding="utf-8"), TILL.replace(TILL.splitlines(keepends=True)[1], ""))
+    def test_nothing_of_the_project_is_changed_and_no_copy_is_left_behind(self):
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assertEqual(self.git("rev-parse", "HEAD"), self.head)
+        self.assertEqual((self.project / "till.py").read_text(encoding="utf-8"), TILL)
+        self.assertEqual(self.git("worktree", "list").count("\n"), 0)
         self.assertFalse((self.made / "test-as-it-was").exists())
+        self.assertTrue(all(each.endswith(CLEAN) for each in self.runs()), "every run is made in the copy")
 
-    def test_run_again_it_makes_only_the_changes_not_yet_made_and_says_what_was_resolved(self):
-        code, said = self.build("audit")
-        self.assertEqual(code, 0, said)
-        self.assertIn("8 small changes to the lines it added, 0 not yet made", said)
-        self.assertIn(f"- {ROW1}: 8 changes, 7 noticed", said)
-        self.assertIn(f"  - resolved (test): {self.change('PRICE')} till.py:1 `PRICE = 180` becomes `PRICE = 181`", said)
-        self.assertIn(f"- {ROW2}: 0 changes, 0 noticed: no line of code was added under it", said)
-        self.assertIn("9 runs of the tests in ", said)
-        self.assertIn("Every change is noticed or resolved.", said)
-        self.assertEqual(self.runs(), ["uv run python -m unittest"], "the tests are run once, with nothing changed")
-        self.lay({"till.py": (self.project / "till.py").read_text(encoding="utf-8") + "LIMIT = 3\n"})
-        code, said = self.build("audit")
-        self.assertEqual(code, 1, said)
-        self.assertIn("9 small changes to the lines it added, 1 not yet made", said)
-        self.assertIn("- under no criterion (lines added outside any red to green): nothing fails when its code is broken (1 changes, none noticed)", said)
-        self.assertIn("NOT NOTICED: ", said)
-        self.assertIn("`resolve CHANGE deleted`", said)
-
-    def test_a_line_of_a_page_is_changed_like_any_code_and_a_file_of_settings_or_data_is_not(self):
-        self.lay({"pages/renew.html": "<!-- the page she meets -->\n<h1>Your renewal is recorded</h1>\n", "prices.json": "{\"a year\": 180}\n", "rates.yaml": "year: 180\n"})
-        code, said = self.build("audit")
-        self.assertEqual(code, 1, said)
-        self.assertIn("NOT NOTICED: " + self.change("<h1>") + " pages/renew.html:2 `<h1>Your renewal is recorded</h1>` removed", said)
-        self.assertIn("- left alone, as no code: .kd/entries.json (a tool's), prices.json (settings or data), rates.yaml (settings or data)", said)
-        self.assertEqual({each["path"] for each in self.audit()["changes"].values()}, {"box.py", "till.py", "pages/renew.html"})
-        self.assertEqual(self.audit()["runs"], 10, "one run more: the page's one line, and none for its comment")
+    def test_run_again_it_makes_only_the_changes_not_yet_made(self):
+        record = self.audit()
+        said = self.ok("audit", "1")
+        self.assertIn("9 small changes to the lines it added, 0 not yet made", said)
+        self.assertIn(f"- {ROW1}: 8 changes, 8 noticed", said)
+        self.assertIn(f"- {ROW2}: 0 changes, 0 noticed: it waits on a gap", said)
+        self.assertEqual((self.audit()["runs"], self.audit()["tie runs"]), (record["runs"], record["tie runs"]))
 
     def test_an_id_stays_when_lines_above_are_added_or_deleted(self):
         before = set(self.audit()["changes"]) - {self.change("SEASON")}
-        self.lay({"till.py": "import os\n\n\n" + (self.project / "till.py").read_text(encoding="utf-8")})
+        self.lay({"till.py": "import os\n\n\n" + TILL.replace(TILL.splitlines(keepends=True)[1], "")})
         read = start.load(self.folder)
         found, _left, _unknown = builder.changes(read, self.machine, self.register()["steps"]["1"]["base"], builder.tree(read, self.machine))
         self.assertEqual({each["id"] for each in found if each["was"] != "import os"}, before)
         self.assertEqual(next(each["line"] for each in found if each["was"] == "PRICE = 180"), 4)
 
-    def test_the_audit_refuses_while_a_test_is_red_or_the_tests_fail_with_nothing_changed(self):
-        self.lay({"till.py": (self.project / "till.py").read_text(encoding="utf-8").replace("recorded", "noted")})
-        self.refused(("audit",), "the tests fail with nothing changed", "they are made to pass first")
+    def test_a_step_not_committed_or_not_there_and_tests_that_fail_on_the_commit_are_refused(self):
+        self.refused(("audit", "2"), "'2' is no step of this build: the audit is run on a committed step, by its number (1)")
+        self.plan_drawn_again()
+        self.ok("step", "2", ROW2)
+        self.refused(("audit", "2"), "step 2 is not committed: the audit runs on a step's commit, once its gate has made it")
+        self.machine.told = [("uv run python -m unittest", (1, "FAILED (failures=1)"))]
+        self.refused(("audit", "1"), "the tests fail on the step's commit with nothing changed", "the step is not as its gate found it")
+        self.assertEqual(self.git("worktree", "list").count("\n"), 0)
 
     def test_a_criterion_whose_changes_none_noticed_reads_as_held_by_nothing(self):
         said = io.StringIO()
-        record = {"runs": 2, "seconds": 1.0, "changes": {"c1": {"path": "a.py", "line": 1, "was": "x = 1", "becomes": "x = 2", "kind": "number", "row": ROW1, "noticed": False, "there": True, "resolved": None},
-                                                         "c2": {"path": "a.py", "line": 2, "was": "y()", "becomes": None, "kind": "removed", "row": ROW1, "noticed": False, "there": True, "resolved": None}}}
-        code = builder.say_audit({}, {"rows": [ROW1]}, record, {"uv.lock": "the stack's"}, ["tmpl"], said)
-        self.assertEqual(code, 1)
+        change = {"path": "a.py", "line": 1, "was": "x = 1", "becomes": "x = 2", "kind": "number", "row": ROW1, "noticed": False, "there": True, "resolved": None}
+        record = {"step": "1", "runs": 2, "seconds": 1.0, "tie runs": 0, "tie seconds": 0.0, "changes": {"c1": change, "c2": {**change, "line": 2, "was": "y()", "becomes": None, "kind": "removed"}}}
+        record["findings"] = builder.findings(record)
+        code = builder.say_audit(start.load(self.folder), {}, {"rows": [ROW1]}, record, {"uv.lock": "the stack's"}, ["tmpl"], said)
+        self.assertEqual(code, 0, "findings are no refusal")
         self.assertIn(f"- {ROW1}: nothing fails when its code is broken (2 changes, none noticed)", said.getvalue())
         self.assertIn("  - NOT NOTICED: c2 a.py:2 `y()` removed", said.getvalue())
         self.assertIn("- left alone, as no code: uv.lock (the stack's)", said.getvalue())
         self.assertIn("knows no comment mark for files ending tmpl", said.getvalue())
 
 
+class TheAuditOfAPage(Cycled):
+    def test_a_line_of_a_page_is_changed_like_any_code_and_a_file_of_settings_or_data_is_not(self):
+        self.lay({"pages/renew.html": "<!-- the page she meets -->\n<h1>Your renewal is recorded</h1>\n", "prices.json": "{\"a year\": 180}\n", "rates.yaml": "year: 180\n"})
+        self.ok("gate", "Renewing")
+        said = self.ok("audit", "1")
+        h1 = self.change("<h1>")
+        self.assertIn(f"NOT NOTICED: {h1} pages/renew.html:2 `<h1>Your renewal is recorded</h1>` removed", said)
+        self.assertIn("- left alone, as no code: .kd/entries.json (a tool's), prices.json (settings or data), rates.yaml (settings or data)", said)
+        self.assertEqual({each["path"] for each in self.audit()["changes"].values()}, {"box.py", "till.py", "pages/renew.html"})
+
+
 class Resolve(Cycled):
+    """A finding handled later, in the project as it then stands."""
+
     def setUp(self):
         super().setUp()
         self.lay({"till.py": (self.project / "till.py").read_text(encoding="utf-8") + "LIMIT = 3\n"})
-        self.build("audit")
+        self.ok("gate", "Renewing")
+        self.ok("audit", "1")
         self.limit = self.change("LIMIT")
 
     def test_a_line_still_there_and_called_deleted_is_refused_and_one_deleted_is_resolved(self):
@@ -576,7 +596,7 @@ class Resolve(Cycled):
         self.lay({"till.py": (self.project / "till.py").read_text(encoding="utf-8").replace("LIMIT = 3\n", "")})
         said = self.ok("resolve", self.limit, "deleted")
         self.assertIn(f"resolved: {self.limit}: the line `LIMIT = 3` is no longer in till.py", said)
-        self.assertEqual(self.audit()["changes"][self.limit]["resolved"]["how"], "deleted")
+        self.assertEqual((self.audit()["changes"][self.limit]["resolved"]["how"], self.audit()["findings"]), ("deleted", []))
         self.refused(("resolve", self.limit, "test", AMOUNT), "is no longer in till.py, so no test can fail on a change to it")
 
     def test_a_test_named_that_does_not_fail_on_the_change_is_refused(self):
@@ -585,16 +605,18 @@ class Resolve(Cycled):
         self.assertEqual((self.project / "till.py").read_text(encoding="utf-8").count("LIMIT = 3\n"), 1, "the line is put back as it was")
 
     def test_a_test_that_fails_on_the_change_and_passes_without_it_resolves_it_and_that_is_its_red_and_green(self):
-        price = self.change("PRICE")
-        self.assertEqual(self.audit()["changes"][price]["resolved"]["test"], AMOUNT)
-        red, green = [each for each in self.stamps() if each["test"] == AMOUNT]
-        self.assertEqual((red["what"], red["on"], red["kind"], green["what"], green["hash"]), ("red", price, "branch", "green", red["hash"]))
-        self.refused(("green", AMOUNT), f"was seen red on the change {price} and green without it")
+        limit = "tests/test_limit.py"
+        self.lay({limit: "# kd-branch: renew-and-pay / 1: no more than three\nimport unittest\n\nimport till\n\n\nclass Limit(unittest.TestCase):\n"
+                         "    def test_three(self):\n        self.assertEqual(till.LIMIT, 3)\n"})
+        self.ok("resolve", self.limit, "test", limit)
+        self.assertEqual((self.audit()["changes"][self.limit]["resolved"]["test"], self.audit()["findings"]), (limit, []))
+        red, green = [each for each in self.stamps() if each["test"] == limit]
+        self.assertEqual((red["what"], red["on"], red["kind"], red["step"], green["what"], green["hash"]), ("red", self.limit, "branch", "1", "green", red["hash"]))
 
-    def test_what_is_resolved_is_a_change_of_this_audit_that_no_test_noticed(self):
+    def test_what_is_resolved_is_a_change_of_an_audit_that_no_test_noticed(self):
         noticed = next(name for name, each in self.audit()["changes"].items() if each["noticed"])
-        self.refused(("resolve", "c0000000", "deleted"), "'c0000000' is no change of this step's audit", f"The changes no test noticed: {self.limit}")
-        self.refused(("resolve", noticed, "deleted"), "is a change a test noticed: there is nothing to resolve")
+        self.refused(("resolve", "c0000000", "deleted"), "'c0000000' is no change of any step's audit")
+        self.refused(("resolve", noticed, "deleted"), "is a change a test noticed: there is nothing to resolve", f"The changes no test noticed: {self.limit}")
         self.refused(("resolve", self.limit, "gone"), f"resolve {self.limit} deleted, or resolve {self.limit} test TEST")
 
 
@@ -680,11 +702,10 @@ class TheGate(Cycled):
         base = self.git("rev-parse", "HEAD")
         (self.project / ".env").write_text("PAYRIGHT_ADDRESS=http://127.0.0.1:9\n", encoding="utf-8")       # ignored: it is in no commit and no clean copy
         said = self.ok("gate", "Renewing: she is shown her renewal is recorded")
-        self.assertEqual(said.count("- yes: "), 10, said)
+        self.assertEqual(said.count("- yes: "), 9, said)
         self.assertNotIn("- NO", said)
         self.assertIn("- yes: each of the 2 tests the step added or changed has its recorded red, on the content it has now, and its green", said)
         self.assertIn(f"- yes: each of the step's 2 rows is named by one test, but {ROW2}, which waits on a gap", said)
-        self.assertIn("- yes: the audit made 8 small changes to the lines the step added, and each was noticed by the tests or is resolved", said)
         self.assertIn("- yes: the plan's documents are byte for byte as they were", said)
         self.assertIn("- yes: the tests pass as the step stands (`uv run python -m unittest`), and no file the step added among the tests is one they pass without", said)
         self.assertIn("- yes: `sh check.sh` passes on the commit itself, in a new folder that held what the commit holds and nothing else, after `uv sync --frozen`", said)
@@ -731,7 +752,7 @@ class TheGate(Cycled):
     def test_a_check_that_fails_from_a_clean_state_refuses_and_nothing_is_committed(self):
         self.machine.told = [("sh check.sh", (1, "FAILED (failures=1)"))]
         said = self.no("- NO: the stack's check is not green from a clean state: `sh check.sh` fails there: FAILED (failures=1)")
-        self.assertEqual(said.count("- yes: "), 9)
+        self.assertEqual(said.count("- yes: "), 8)
         self.assertEqual(self.git("status", "--porcelain").count("\n"), 4, "the step's files are as they were, in no commit")
 
     def test_a_project_that_changed_while_the_gate_checked_it_is_refused(self):
@@ -741,7 +762,7 @@ class TheGate(Cycled):
     def test_tests_that_do_not_pass_as_the_step_stands_are_refused_before_any_commit_is_made(self):
         (self.project / "box.py").unlink()
         said = self.no("- NO: the tests do not pass as the step stands (`uv run python -m unittest`: FAILED (failures=2)): they are made to pass first")
-        self.assertEqual((said.count("- yes: "), self.runs()), (7, ["uv run python -m unittest"]))
+        self.assertEqual((said.count("- yes: "), self.runs()), (6, ["uv run python -m unittest"]))
 
     def test_a_test_changed_after_its_red_and_a_test_with_no_red_are_refused(self):
         self.lay({RENEW: A_TEST + "\n\n# and a row more\n", "tests/test_more.py": A_TEST.replace("/ 1", "/ 2"), "tests/test_bare.py": "import unittest\n"})
@@ -765,44 +786,19 @@ class TheGate(Cycled):
                        f"- NO: {ROW1} is named by 2 tests (tests/test_again.py, {RENEW}): one test a criterion",
                        "- NO: tests/test_other.py names A931, which step 1 does not hold")
 
-    def test_a_line_added_after_the_audit_is_audited_by_the_gate_itself_and_a_change_not_resolved_is_refused(self):
+    def test_a_line_no_test_needs_is_no_refusal_and_the_gate_runs_no_audit(self):
         self.lay({"till.py": (self.project / "till.py").read_text(encoding="utf-8") + "LIMIT = 3\n"})
-        said = self.no("The audit of step 1: 9 small changes to the lines it added, 1 not yet made", "The tests and the stack's check were not run")
-        limit = self.change("LIMIT")
-        self.assertIn(f"- NO: no test noticed {limit} till.py:7 `LIMIT = 3` becomes `LIMIT = 4`: resolve {limit} deleted, or resolve {limit} test TEST", said)
-        self.assertEqual(self.runs(), ["uv run python -m unittest"] * 2, "the audit's two runs: with nothing changed, and with its one change")
-        self.machine.asked.clear()
-        self.unchecked(f"- NO: no test noticed {limit}")
-        self.lay({"till.py": (self.project / "till.py").read_text(encoding="utf-8").replace("LIMIT = 3\n", "")})
-        self.ok("resolve", limit, "deleted")
-        self.assertIn("Step 1 is committed: ", self.ok("gate", "Renewing"))
-
-    def test_the_gate_does_not_audit_while_something_else_is_refused_and_says_the_audit_is_its_own_to_run(self):
-        self.lay({"till.py": (self.project / "till.py").read_text(encoding="utf-8") + "LIMIT = 3\n", "planning/slice-002/004_slice.md": "# A slice the build wrote\n"})
-        said = self.unchecked("- NO: 1 documents of the plan are not as they were",
-                              "- NO: 1 small changes to the lines the step added are not yet made by the audit (the first: till.py:7): the gate makes them itself, once nothing else is refused.")
-        self.assertNotIn("The audit of step 1", said)
-
-    def test_a_step_never_audited_is_audited_by_the_gate_and_committed_where_every_change_is_noticed(self):
-        (self.made / "audit.json").unlink()
         said = self.ok("gate", "Renewing")
-        self.assertIn("The audit of step 1: 8 small changes to the lines it added, 8 not yet made", said)
-        self.assertIn("Every change is noticed or resolved.", said)
-        self.assertIn("- yes: the audit made 8 small changes to the lines the step added, and each was noticed by the tests or is resolved", said)
-        self.assertLess(said.index("Every change is noticed or resolved."), said.index("- yes: each of the 2 tests"))
-        self.assertEqual(len(self.runs()), 9 + 1 + 2, "the audit's runs, the tests as the step stands, and the install and the check in the clean copy")
-
-    def test_an_audit_the_gate_cannot_run_refuses_in_one_line(self):
-        self.lay({"till.py": (self.project / "till.py").read_text(encoding="utf-8").replace("recorded", "noted")})
-        self.refused(("gate", "Renewing"), "the tests fail with nothing changed", "they are made to pass first, then the audit")
-        self.assertEqual(self.register()["steps"]["1"]["commit"], "")
+        self.assertNotIn("audit", said)
+        self.assertEqual(self.runs(), ["uv run python -m unittest", "uv sync --frozen" + CLEAN, "sh check.sh" + CLEAN])
+        self.assertFalse((self.made / "audit-1.json").exists())
 
     def test_a_file_the_step_added_among_the_tests_that_carries_no_mark_and_that_nothing_needs_is_refused_and_a_helper_is_not(self):
         hidden = A_TEST.replace("# kd-holds: renew-and-pay / 1\n", "").replace("recorded", "noted")       # a test no red was recorded for, and it fails
         self.lay({"tests/checks.py": hidden, "tests/support/__init__.py": "", "tests/support/unused.txt": "made up\n"})
         said = self.no("- NO: tests/checks.py is among the tests, carries no mark, and the tests pass without it", "where nothing needs it, it is taken out",
                        "- NO: tests/support/unused.txt is among the tests, carries no mark, and the tests pass without it")
-        self.assertEqual((said.count("- yes: "), said.count("- NO: ")), (7, 2), "an empty file holds no test, and is not tried")
+        self.assertEqual((said.count("- yes: "), said.count("- NO: ")), (6, 2), "an empty file holds no test, and is not tried")
         self.assertEqual(self.runs(), ["uv run python -m unittest"] * 3, "the tests as the step stands, and once without each")
         self.assertEqual((self.project / "tests" / "checks.py").read_text(encoding="utf-8"), hidden, "each is put back")
         for name in ("tests/checks.py", "tests/support/unused.txt", "tests/support/__init__.py"):
@@ -827,8 +823,6 @@ class TheGate(Cycled):
         ignore.write_text(ignore.read_text(encoding="utf-8").replace(".env\n", ""), encoding="utf-8", newline="\n")
         key = "sk_" + "live_" + "abcdefgh12345678"
         self.lay({".env": "PAYRIGHT_SECRET_KEY=x\n", "settings.py": f"PAYRIGHT = '{key}'\n", "tests/made_up.py": "API_TOKEN = \"made-up-4242-abcd\"\n"})
-        self.build("audit")
-        self.machine.asked.clear()
         said = self.unchecked("- NO: .env would be committed, and the stack says `.env` is never committed",
                               "- NO: `.gitignore` no longer holds `.env`, which the stack says is never committed: the line is put back as the stack wrote it",
                               "- NO: settings.py:1 holds what reads as a live payment key: no secret is in the tree",
@@ -923,7 +917,9 @@ class RedAgain(Building):
     def test_the_audit_ties_each_line_to_the_row_it_had_after_a_test_is_seen_red_again(self):
         self.lay({RENEW: RENAMED})
         self.ok("red", RENEW)
-        self.build("audit")
+        self.ok("gap", ROW2, "answers", "the plan does not say what she is shown when her card has run out")
+        self.ok("gate", "Renewing")
+        self.ok("audit", "1")
         self.assertEqual({each["row"] for each in self.audit()["changes"].values()}, {ROW1})
 
     def test_a_changed_test_that_passes_on_the_project_as_it_stood_is_no_red(self):
@@ -966,7 +962,8 @@ class RedAgain(Building):
         self.assertIn("red again:", self.ok("red", RENEW))
         first, last = [each for each in self.stamps() if each["what"] == "green"][::2]
         self.assertEqual((last["order"], last["lines"]), (first["n"], first["lines"]), "carried twice, the green keeps the place and the lines of the first")
-        code, said = self.build("audit")
+        self.ok("gate", "Renewing, and a card refused")
+        said = self.ok("audit", "1")
         self.assertIn(f"- {ROW2}: 3 changes, 3 noticed", said)
         rows = {each["was"]: each["row"] for each in self.audit()["changes"].values()}
         self.assertEqual((rows['if what == "refuse":'], rows['return "The card was refused."'], rows["PRICE = 180"]), (ROW2, ROW2, ROW1))
@@ -1080,8 +1077,8 @@ class TheBatchWay(Building):
         self.assertIn(f"- no code of the step yet: these rows have no test seen red: {ROW2}", self.ok("next"))
         self.refused(("green", RENEW), f"step 1 is built the batch way, and {ROW2} has no test seen red yet", "before any code, and before any green")
         self.lay({"box.py": BOX, "till.py": TILL_THANKS})
-        self.refused(("red", THANKS), "step 1 is built the batch way, and code of the step is written already (box.py and 1 more)", f"The code is taken out until {THANKS} has its red",
-                     "`resolve CHANGE test TEST`")
+        said = self.refused(("red", THANKS), "step 1 is built the batch way, and code of the step is written already (box.py and 1 more)", f"The code is taken out until {THANKS} has its red")
+        self.assertNotIn("audit", said, "the audit is no builder's")
         (self.project / "box.py").unlink(), (self.project / "till.py").unlink()
         said = self.ok("red", THANKS)
         self.assertIn("Every row of the step has its red. Next: the code for the whole step, in one pass, then `green` for each test.", said)
@@ -1114,11 +1111,10 @@ class TheBatchWay(Building):
 
     def test_the_audit_puts_each_change_under_the_first_row_whose_own_test_fails_on_it_alone_and_says_first_what_it_will_run(self):
         self.batch(B_TEST, TILL_2.replace(TILL.splitlines(keepends=True)[1], ""))
-        code, said = self.build("audit")
-        self.assertEqual(code, 1, said)
-        self.assertIn("and, the step being built the batch way, each change is first run against the step's own 2 tests one at a time, in the order of its rows, "
-                      "then against all the tests where none fails on it alone: 11 to 22 runs of one test alone, and up to 11 of all the tests.", said)
-        self.assertNotIn("minutes", said, "the other way's estimate is not said of this one")
+        self.ok("gate", "Renewing, and a card refused")
+        said = self.ok("audit", "1")
+        self.assertIn("11 small changes to the lines it added, 11 not yet made; the tests take ", said)
+        self.assertIn("Each change is run first against the step's own tests one at a time, in the order of its rows, then against all the tests where none of those fails on it.", said)
         self.assertIn("- built the batch way, every red before the code: a change sits under the first row of the step whose own test, run alone, fails on it on what it asserts. "
                       "Not said this way: which criterion a line was written for", said)
         record = self.audit()
@@ -1132,14 +1128,15 @@ class TheBatchWay(Building):
         self.assertIn(f"- {ROW2}: {under(ROW2)} changes, {under(ROW2)} noticed", said)
         self.assertIn("- under no criterion (no one test of the step fails on it alone, on what it asserts): nothing fails when its code is broken (1 changes, none noticed)", said)
         self.assertEqual((record["tie runs"], record["runs"]), (under(ROW1) + 2 * under(ROW2) + 2 * under(""), under("")), "the runs of one test alone are counted apart")
-        self.assertIn(f"{record['runs']} runs of the tests in {record['seconds']} seconds so far, and {record['tie runs']} runs of one test alone in {record['tie seconds']} seconds "
-                      "to put each change under a row. 1 changes no test noticed", said)
-        self.build("audit")
+        self.assertIn(f"{record['runs']} runs of all the tests in {record['seconds']} seconds, and {record['tie runs']} runs of one test alone in {record['tie seconds']} seconds. "
+                      "1 changes no test noticed, each a finding", said)
+        self.ok("audit", "1")
         self.assertEqual((self.audit()["tie runs"], self.audit()["runs"]), (record["tie runs"], record["runs"]), "a change that has its row is not run again")
 
     def test_a_row_whose_own_test_is_the_first_to_fail_on_no_change_reads_as_holding_nothing(self):
         self.batch(HELD_BY_NOTHING, TILL)
-        code, said = self.build("audit")
+        self.ok("gate", "Renewing")
+        said = self.ok("audit", "1")
         self.assertIn(f"- {ROW2}: 0 changes, 0 noticed: its own test, run alone, is the first to fail on what it asserts on no change: an earlier row's test notices all that it does, "
                       "or it holds nothing", said)
         self.assertIn(f"- {ROW1}: 7 changes, 7 noticed", said)
@@ -1152,7 +1149,8 @@ class TheBatchWay(Building):
         self.ok("red", THANKS), self.ok("red", RENEW)
         self.lay({"box.py": BOX, "till.py": TILL})
         self.ok("green", THANKS), self.ok("green", RENEW)
-        code, said = self.build("audit")
+        self.ok("gate", "Renewing")
+        said = self.ok("audit", "1")
         record = self.audit()
         broken = [each for each in record["changes"].values() if each["path"] == "till.py" and each["kind"] == "removed" and each["noticed"]]
         self.assertTrue(broken, "a line of till.py taken out stops the first row's test before it asserts anything")

@@ -106,7 +106,7 @@ MARK = re.compile(r"\[\[([a-z ]+)\]\]")
 PORTS = range(8600, 9000)                    # where two ports are looked for when none is named
 HELD = "kd-build-run-ports"                  # a folder of the machine's temporary folder: one lock a port, held while its run lasts
 INSTALL_WAIT = 600                           # seconds the stack's install is given
-SHELL_WAIT = 3600000                         # milliseconds the session's shell gives one command: the gate's audit runs for many minutes
+SHELL_WAIT = 3600000                         # milliseconds the session's shell gives one command: kept as in the pilot's first part, when the gate's audit ran for many minutes
 ALSO_LAID = ("library/library.json", "startup/machine.sh")       # what the laid scripts read that is no module of theirs
 FINISHED, MONEY, MINUTES, TURNS, ROOM = "finished", "the money's ceiling", "the minutes' ceiling", "the turns' ceiling", "a fault of the room"
 CEILINGS = {"error_max_budget_usd": MONEY, "error_max_turns": TURNS}
@@ -344,7 +344,7 @@ def command_line(command, text, model, max_cost, max_turns):
 
 def surroundings(home, room, shell_wait=SHELL_WAIT):
     """The session's own surroundings: `headless.py`'s (a home of its own), the path without the stand-ins, a shell that gives one command long
-    enough for the gate's audit, and no word of the folder this script was started in, which is this repository's."""
+    enough for the gate (and, in the pilot's first part, its audit), and no word of the folder this script was started in, which is this repository's."""
     told = {**headless.environment(home, room.environ), "BASH_DEFAULT_TIMEOUT_MS": str(shell_wait), "BASH_MAX_TIMEOUT_MS": str(shell_wait)}
     return {name: value for name, value in told.items() if name not in ("PWD", "OLDPWD")}      # the folder this script was started in is not the session's to be told
 
@@ -575,10 +575,15 @@ def of_the_step(kept, number=str(STEP)):
 
 
 def of_the_audit(made, number=str(STEP)):
-    """What the audit's own record holds of the step: its changes, those no test noticed and how each was resolved, its runs and its seconds."""
-    try:
-        held = json.loads((made / builder.AUDIT).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    """What the audit's own record holds of the step: its changes, those no test noticed and how each was resolved, its runs and its seconds. The
+    record is the step's own file since the audit left the builder's session (`DECISIONS.md`, 97), and `audit.json` in a run kept before."""
+    for name in (builder.AUDITS.format(number=number), builder.AUDIT):
+        try:
+            held = json.loads((made / name).read_text(encoding="utf-8"))
+            break
+        except (OSError, ValueError):
+            held = None
+    if held is None:
         return None
     if str(held.get("step")) != number or not isinstance(held.get("changes"), dict):
         return None
