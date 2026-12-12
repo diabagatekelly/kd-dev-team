@@ -26,8 +26,9 @@ Nobody writes either file by hand. Its form:
                "harm": "" | "high" | "medium" | "low",
                "mark": "<of everything above>", "stamps": [{"what": "red", "at": "...", ...}]}],
      "entries": {"start": {"holds": "...", "by": "step 0", "value": "", "proven": null | {"at": "...", "how": "..."}, "step": "<the step it was written in>"}},
-     "step 0": null | {"at": "...", "base": "<the plan's commit>", "commit": "<its own, made by the script>", ...},
+     "step 0": null | {"at": "...", "base": "<the commit its own was made on: the plan's>", "commit": "<its own, made by the gate, or '' until then>", ...},
      "from": "<the commit the build's branch was made from>", "kept by the owner": ["<a file of their folder they said stays>"],
+     "step 0 commit": {"base": "...", "commit": "..."},     only while "step 0" is null after it was committed: its commit stands, and is put back when it is proven again
      "steps": {"1": {"rows": ["renew-and-pay / 1"], "way": "one" | "batch", "base": "<the commit it started from>", "commit": "" | "<its own>", ...}}, "stamped": 12}
 
 `steps` and `stamped` are the builder's script's (`builder.py`): there once a step is opened, and kept when the register is made again, as are
@@ -45,6 +46,7 @@ FORM = 1
 NAME = "register.json"
 PAGE = "register.md"
 ASIDE = NAME + ".unreadable"
+ZERO_COMMIT = "step 0 commit"       # step 0's commit, kept here while step 0 waits to be proven again: {"base": "...", "commit": "..."}
 # What every build says of itself, empty until a builder fills it and the script proves it by a run.
 OWN = (("start", "the command that starts the product, run from the project's folder", "step 0"),
        ("address", "the one address it answers at once started, on the machine it runs on", "step 0"),
@@ -89,7 +91,7 @@ def new(slice_, title, plan, rows, old=None, parts=None):
     entries = {name: {"holds": holds, "by": by, "value": "", "proven": None} for name, holds, by in OWN}
     for name, entry in (old or {}).get("entries", {}).items():
         entries[name] = {**entries.get(name, {}), **entry}
-    steps = {name: (old or {})[name] for name in ("from", "kept by the owner", "steps", "stamped") if name in (old or {})}     # the start's own, and the builder's script's: each step, and how many stamps were given
+    steps = {name: (old or {})[name] for name in ("from", "kept by the owner", "steps", "stamped", ZERO_COMMIT) if name in (old or {})}     # the start's own, and the builder's script's: each step, and how many stamps were given
     return {"register": FORM, "slice": slice_, "title": title, "plan": plan, "parts": dict(parts or {}), "rows": drawn, "entries": entries,
             "step 0": (old or {}).get("step 0"), **steps}, said
 
@@ -178,6 +180,8 @@ def fill(data, name, value, step=None):
     if entry["value"] != value:
         entry["proven"] = None
         if name in ("start", "address"):
+            if (data.get("step 0") or {}).get("commit"):         # its commit stands, whatever is proven again of how the product starts
+                data[ZERO_COMMIT] = {"base": data["step 0"].get("base", ""), "commit": data["step 0"]["commit"]}
             data["step 0"] = None        # step 0 was proven of another command or address
     entry["value"] = value
     return said
@@ -219,7 +223,7 @@ def drawing(data):
         lines.append(f"| `{name}` | {cell(entry.get('holds', ''))} | {cell(entry.get('by', ''))} | {'step ' + entry['step'] if entry.get('step') else '-'} | "
                      f"{'`' + entry['value'].replace('|', '/') + '`' if entry['value'] else 'empty'} | {cell(proven)} |")
     done = data.get("step 0")
-    lines += ["", "## Step 0", "", (f"Proven {done['at']}: {done['how']}" + (f" Committed by the script: {done['commit']}." if done.get("commit") else "")) if done else "Not proven yet."]
+    lines += ["", "## Step 0", "", (f"Proven {done['at']}: {done['how']}" + (f" Committed by the gate: {done['commit']}." if done.get("commit") else " Not committed yet: its commit is the gate's.")) if done else "Not proven yet."]
     if data.get("kept by the owner"):
         lines += ["", f"Kept in the owner's own folder at their word, asked before the start, and never opened: {', '.join(data['kept by the owner'])}."]
     for number, step in data.get("steps", {}).items():

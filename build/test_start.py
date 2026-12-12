@@ -244,7 +244,7 @@ class Project(unittest.TestCase):
         if self.at == "step 0":
             self.lay({"pyproject.toml": "[project]\nname = \"playhouse\"\n", "uv.lock": "version = 1\n", ".github/workflows/check.yml": WORKFLOW,
                       "tests/test_trivial.py": TRIVIAL, "check.sh": "uv run ruff check && uv run python -m unittest\n"})
-            self.commit("Step 0")
+            self.git("add", "--", ".")            # in no commit: step 0's commit is the gate's to make
             for name, value in (("start", START), ("address", ADDRESS)):
                 assert self.go("set", name, value)[0] == 0
 
@@ -1322,25 +1322,21 @@ class StepZero(Inside):
         code, said = self.step0()
         self.assertEqual(code, 0, said)
         head = self.git("rev-parse", "HEAD")
+        self.assertEqual(head, self.git("rev-parse", "main"), "nothing is committed: step 0's commit is the gate's")
         self.assertEqual(said, "- yes: the stack's install (`uv sync --frozen`) works, and changes no file the repository holds: it is held to the lockfile\n"
                                "- yes: `sh check.sh` passes\n"
                                "- yes: `sh check.sh` fails when tests/test_trivial.py is broken (FAILED (failures=1)), and the test is put back as it was\n"
                                f"- yes: started by `{START}`, the product answers at {ADDRESS}; it is stopped again\n"
-                               "- yes: no file the stack says is never committed is in the tree (.venv/, __pycache__/, .env, *.db, *.log), and each of those lines is still in .gitignore; "
-                               "nothing under the register's `data`, and no file named as settings or a key; no added line reads as a secret or holds the value this machine has for a "
-                               "setting. Not looked at, since no script can: whether a made-up file is made up\n"
-                               "- yes: `sh check.sh` passes on the commit itself, in a new folder that held what the commit holds and nothing else, after `uv sync --frozen`\n"
-                               f"- yes: step 0 is committed, by this script: {head[:7]} {start.ZERO}\n"
-                               "Step 0 is proven, and the register says so.\n")
-        self.assertEqual(self.machine.asked[:6], ["uv sync --frozen", "sh check.sh", "sh check.sh", "uv run python -m unittest", f"begin {START}", "end"])
-        self.assertEqual([each for each in self.machine.asked[6:] if not each.startswith("git ")], ["uv sync --frozen (in the clean copy)", "sh check.sh (in the clean copy)"])
-        self.assertEqual(["assertEqual(1, 2)" in text for text in self.seen], [False, True, True, False], "the fourth run is of the commit itself, in its own folder")
+                               "Step 0 is proven, and the register says so. Its commit is the gate's to make, after checking it alone in a new folder and looking through it "
+                               "for a secret: builder.py gate SLICE \"what step 0 holds, in a line\".\n")
+        self.assertEqual([each for each in self.machine.asked if not each.startswith("git ")], ["uv sync --frozen", "sh check.sh", "sh check.sh", "uv run python -m unittest", f"begin {START}", "end"])
+        self.assertEqual(["assertEqual(1, 2)" in text for text in self.seen], [False, True, True])
         self.assertEqual(self.test.read_text(encoding="utf-8"), TRIVIAL)
         self.assertFalse((self.project / "building" / "slice-001" / "test-as-it-was").exists())
         kept = self.register()
         self.assertEqual(kept["step 0"], {"at": AT, "how": f"`uv sync --frozen` is held to the lockfile; `sh check.sh` passes, and fails when `tests/test_trivial.py` is broken; "
                                                            f"the product starts by `{START}` and answers at {ADDRESS}.",
-                                          "check": "sh check.sh", "test": "tests/test_trivial.py", "head": head, "base": self.git("rev-parse", "main"), "commit": head})
+                                          "check": "sh check.sh", "test": "tests/test_trivial.py", "head": head, "base": "", "commit": ""})
         self.assertEqual(kept["entries"]["start"]["proven"], {"at": AT, "how": f"started by it, the product answered at {ADDRESS}"})
         self.assertEqual(kept["entries"]["address"]["proven"], {"at": AT, "how": "the product answered there once started by `start`"})
         self.assertIsNone(kept["entries"]["load"]["proven"])
@@ -1348,6 +1344,8 @@ class StepZero(Inside):
         self.assertIn(f"| `address` | the one address it answers at once started, on the machine it runs on | step 0 | step 0 | `http://127.0.0.1:8000` | {AT}: the product answered there once started by `start` |",
                       self.made("register.md"))
         self.assertIn(f"## Step 0\n\nProven {AT}: `uv sync --frozen` is held to the lockfile", self.made("register.md"))
+        self.assertIn(" Not committed yet: its commit is the gate's.", self.made("register.md"))
+        self.assertIn("- step 0's commit: not made yet: the builder's `gate` command makes it", self.go("next")[1])
         self.machine.leave()
         code, said = self.go("next")
         self.assertEqual(code, 0, said)
@@ -1621,7 +1619,7 @@ class RunForReal(Project):
         self.assertEqual(code, 0, said)
         self.assertIn("- yes: `sh check.sh` fails when tests/test_trivial.py is broken (FAILED (failures=1)), and the test is put back as it was", said)
         self.assertIn(f"- yes: started by `{self.serve}`, the product answers at {self.address}; it is stopped again", said)
-        self.assertEqual(self.machine.asked, [INSTALL, CHECK, CHECK, TEST, INSTALL + " (in the clean copy)", CHECK + " (in the clean copy)"])
+        self.assertEqual(self.machine.asked, [INSTALL, CHECK, CHECK, TEST])
         self.assertEqual(self.test.read_text(encoding="utf-8"), TRIVIAL)
         self.assertIsNone(self.machine.ask(self.address), "the product is stopped once it has answered")
         self.assertEqual(self.go("state"), (0, "step 0 proven\n"))
@@ -1931,7 +1929,7 @@ class TheUsersOwnFolder(Project):
 
     def test_a_file_the_repository_does_not_hold_is_named_never_opened_and_stops_the_start(self):
         self.stray()
-        os.chmod(self.owner / ".env", 0)                # a file that cannot be opened: it is named all the same
+        os.chmod(self.owner / ".env", 0)                # a file that cannot be opened: it is named all the same. (On Windows this only makes it read-only: the test holds there, and shows less)
         self.addCleanup(os.chmod, self.owner / ".env", 0o600)
         said = self.no("the user's own folder", "2 things are in this folder that the repository does not hold, or holds otherwise (the first: notes/; all: notes/, .env). None was opened.",
                        "the owner is asked what each is before going on", "the start is run again with each named after `--kept`")
@@ -1988,7 +1986,8 @@ class WhoCommits(Project):
 
     def test_a_folder_whose_git_has_no_address_to_commit_as_refuses_the_start_before_anything_is_made(self):
         self.git("config", "--unset", "user.email")
-        self.machine.environ = {**self.machine.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+        (self.top / "no-settings-of-gits").write_text("", encoding="utf-8")         # an empty file in the place of the user's own settings: the same on every system
+        self.machine.environ = {**self.machine.environ, "GIT_CONFIG_GLOBAL": str(self.top / "no-settings-of-gits"), "GIT_CONFIG_NOSYSTEM": "1"}
         code, said = self.go("start")
         self.assertEqual(code, 1, said)
         self.assertIn("- REFUSED: this folder's git has no address to commit as", said)
@@ -1996,90 +1995,35 @@ class WhoCommits(Project):
         self.nothing_made()
 
 
-class StepZerosCommit(Inside):
-    """Step 0's commit is the script's own: made, checked alone in a new folder, and looked through for a secret."""
+class StepZerosRuns(Inside):
+    """What step 0's proofs are handed, and what a builder is told of the entries. Step 0's commit is the gate's: see the builder's tests."""
 
     def setUp(self):
         super().setUp()
         self.machine.told = [("sh check.sh", self.checked), ("uv run python -m unittest", self.checked)]
-        self.base = self.git("rev-parse", "HEAD")
 
     def checked(self, _command):
         return (0, "OK") if "assertEqual(1, 1)" in self.test.read_text(encoding="utf-8") else (1, "FAILED (failures=1)")
 
-    def step0(self, *message):
-        return self.go("step0", "tests/test_trivial.py", "assertEqual(1, 1)", "assertEqual(1, 2)", *message)
-
-    def refused(self, *words):
-        code, said = self.step0()
-        self.assertEqual(code, 1, said)
-        for each in ("Step 0 is refused", *words):
-            self.assertIn(each, said)
-        self.assertEqual(self.git("rev-parse", "HEAD"), self.base, "nothing is committed")
-        self.assertIsNone(self.register()["step 0"])
-        self.assertEqual(self.git("worktree", "list").count("\n"), 0)
-        return said
-
-    def test_what_is_in_no_commit_yet_is_committed_by_the_script_with_the_entries_and_the_branch_moved_to_it(self):
+    def test_step_0_proven_again_commits_nothing_and_keeps_the_word_of_the_commit_it_has(self):
         self.lay({"playhouse/__init__.py": "NAME = 'Playhouse'\n"})
-        code, said = self.step0("Step", "0:", "a", "product", "that", "starts")
-        self.assertEqual(code, 0, said)
         head = self.git("rev-parse", "HEAD")
-        self.assertIn(f"- yes: step 0 is committed, by this script: {head[:7]} Step 0: a product that starts", said)
-        self.assertEqual((self.git("rev-parse", "HEAD^"), self.git("status", "--porcelain"), self.git("rev-parse", "--abbrev-ref", "HEAD")), (self.base, "", "build/slice-001"))
-        self.assertEqual(self.git("show", "--name-only", "--format=%s", "HEAD").splitlines(), ["Step 0: a product that starts", "", ".kd/entries.json", "playhouse/__init__.py"])
-        self.assertEqual(json.loads(self.git("show", "HEAD:.kd/entries.json"))["entries"], {"start": {"value": START}, "address": {"value": ADDRESS}})
-        done = self.register()["step 0"]
-        self.assertEqual((done["commit"], done["base"], done["head"]), (head, self.git("rev-parse", "main"), head))
-        self.assertIn(f" Committed by the script: {head}.", self.made("register.md"))
-        self.assertIn("`playhouse/__init__.py`", self.made("exists.md"), "the list of what exists is made again from the commit")
-
-    def test_a_check_that_fails_on_the_commit_alone_refuses_step_0_and_nothing_is_committed(self):
-        self.machine.in_clean = {CHECK: (1, "ModuleNotFoundError: No module named 'playhouse'")}
-        self.refused("- NO: the stack's check is not green from a clean state: `sh check.sh` fails there: ModuleNotFoundError: No module named 'playhouse'",
-                     "what passes only beside a file the commit does not hold does not pass")
-
-    def test_a_secret_or_a_file_the_stack_never_commits_refuses_step_0(self):
-        self.lay({"settings.py": 'API_KEY = "abcd1234efgh5678"\n'})
-        self.refused("- NO: settings.py:1 holds what reads as a value written beside a secret's name: no secret is in the tree")
-        (self.project / "settings.py").unlink()
-        gitignore = self.project / ".gitignore"
-        gitignore.write_text(gitignore.read_text(encoding="utf-8").replace(".env\n", ""), encoding="utf-8", newline="\n")
-        self.lay({".env": "PAYRIGHT_ADDRESS=http://127.0.0.1:9\n"})
-        self.refused("- NO: `.gitignore` no longer holds `.env`, which the stack says is never committed", "(and 1 more of the kind)")
-
-    def test_with_no_name_to_commit_as_it_says_how_one_is_set(self):
-        for name in ("user.name", "user.email"):
-            self.git("config", "--unset", name)
-        self.machine.environ = {**self.machine.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
-        self.refused("- NO: the VM's copy has no name and address to commit as: the start sets them from the user's own folder",
-                     'git config user.name "..." && git config user.email "..."')
-
-    def test_where_everything_is_in_a_commit_already_that_commit_is_checked_and_none_is_made(self):
         self.assertEqual(self.step0()[0], 0)
-        head = self.git("rev-parse", "HEAD")
-        code, said = self.step0()
-        self.assertEqual(code, 0, said)
-        self.assertIn(f"- yes: everything step 0 holds was in a commit already ({head[:7]}): that commit is the one checked, and none was made", said)
-        self.assertEqual(self.git("rev-parse", "HEAD"), head)
-
-    def test_once_a_step_is_opened_step_0_proven_again_commits_nothing(self):
-        self.assertEqual(self.step0()[0], 0)
-        head, kept = self.git("rev-parse", "HEAD"), self.register()
-        kept["steps"] = {"1": {"rows": ["A931"], "base": head, "opened": AT, "commit": ""}}
-        self.keep(kept)
-        self.lay({"playhouse/__init__.py": "NAME = 'Playhouse'\n"})
-        code, said = self.step0()
-        self.assertEqual(code, 0, said)
-        self.assertIn("- yes: step 0's commit is left as it is: a step was opened since, and what changed belongs to that step's commit", said)
-        self.assertEqual((self.git("rev-parse", "HEAD"), self.git("status", "--porcelain")), (head, "?? playhouse/"))
-
-    def test_a_build_started_before_the_start_recorded_its_branchs_first_commit_finds_it_from_the_default_branch(self):
+        self.assertEqual((self.git("rev-parse", "HEAD"), self.git("status", "--porcelain").splitlines()[-1]), (head, "?? playhouse/"), "nothing is committed, and nothing staged")
         kept = self.register()
-        del kept["from"]
+        kept["step 0"].update(base="a" * 40, commit="b" * 40)          # as the gate records its commit
         self.keep(kept)
+        code, said = self.step0()
+        self.assertEqual((code, said.splitlines()[-1]), (0, "Step 0 is proven, and the register says so."))
+        self.assertEqual((self.register()["step 0"]["base"], self.register()["step 0"]["commit"]), ("a" * 40, "b" * 40))
+        self.assertEqual(self.go("set", "start", START + " --port 8000")[0], 0)         # the product comes to start another way: step 0 is to be proven again
+        kept = self.register()
+        self.assertEqual((kept["step 0"], kept["step 0 commit"]), (None, {"base": "a" * 40, "commit": "b" * 40}))
+        self.assertEqual(self.go("register")[0], 0)
+        self.assertEqual(self.register()["step 0 commit"]["commit"], "b" * 40, "kept when the register is made again")
         self.assertEqual(self.step0()[0], 0)
-        self.assertEqual(self.register()["step 0"]["base"], self.git("rev-parse", "main"))
+        kept = self.register()
+        self.assertEqual((kept["step 0"]["commit"], "step 0 commit" in kept), ("b" * 40, False), "its commit stands")
 
     def test_a_builder_is_told_where_a_test_from_outside_reads_how_the_product_is_started(self):
         self.assertIn("- `.kd/entries.json`: the entries alone, as each commit holds them, drawn by the script at every `set`: a test that reaches the product from outside reads "

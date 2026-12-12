@@ -24,11 +24,10 @@ Where each command is run:
                                                        or another the project's tests from outside need. The value is kept
                                                        as written, its ends too
     python3 -I start.py unset SLICE ENTRY              the builder takes an entry out again
-    python3 -I start.py step0 SLICE TEST OLD NEW [MESSAGE]   the proofs of step 0, then its commit, made by this script: what
-                                                       is in no commit yet is committed, the commit is checked alone in a new
-                                                       folder and looked through for a secret, and the branch moved to it.
-                                                       TEST is the trivial test's file, OLD the words in it to change and NEW
-                                                       what they become, so that it fails
+    python3 -I start.py step0 SLICE TEST OLD NEW       the proofs of step 0. TEST is the trivial test's file, OLD the words
+                                                       in it to change and NEW what they become, so that it fails. It commits
+                                                       nothing: step 0's commit is the builder's script's to make, at its gate
+                                                       (`builder.py gate SLICE MESSAGE`, before any step is opened)
     python3 -I start.py load SLICE FIND AT NAME=FILE   the proof of the load command: a FILE that is made up, for each `{NAME}`
                                                        of the command, FIND a value written in one (free words, a number, an
                                                        amount or a code: a made-up value of the same form is put in its place),
@@ -51,8 +50,7 @@ only by this script; see `register.py`), register.md (drawn from it, for reading
 is written, switched or committed in the user's own folder.
 
 One file of the build's is in the commits: `.kd/entries.json`, the register's entries as they stand (each entry's value,
-and nothing else of the register), drawn by this script at every `set` and before every commit it or the builder's script
-makes. A test that reaches the product from outside reads `start` and `address` there, so that it finds them in a clean
+and nothing else of the register), drawn by this script at every `set` and before every commit the builder's script makes. A test that reaches the product from outside reads `start` and `address` there, so that it finds them in a clean
 copy and in the project's own workflow, where there is no register. It is never written by hand: it is drawn over.
 
 Not settled here: how this plugin's `build` folder comes to be inside the VM, for the commands that run there. That
@@ -127,8 +125,8 @@ INSIDE_ONLY = ("this command reads and writes the build's own records and runs w
 OUTSIDE, INSIDE = ("start",), ("set", "unset", "step0", "load", "register")
 ENTRIES = ".kd/entries.json"        # the register's entries as the commits hold them, drawn by this script and never written by hand
 REGISTER_AT = "KD_REGISTER"         # handed to every run this script and the builder's make: where the register is
+ZERO_COMMIT = register.ZERO_COMMIT  # where step 0's commit is kept while step 0 waits to be proven again
 MADE_UP = "made-up-settings"        # an entry of the builder's: NAME=VALUE for each setting the product needs to start, every value made up
-ZERO = "Step 0: the manifest and its lockfile, the checks behind one command, the workflow, one trivial test, and a product that starts"
 PROVEN_BY = {"start": "the `step0` command proves it", "address": "the `step0` command proves it", "load": "the `load` command proves it",
              "test-one": "the builder's `prove` command proves it", "asserted": "the builder's `prove` command proves it",
              "errored": "the builder's `prove` command proves it"}
@@ -1030,7 +1028,7 @@ def start(read, machine, kept, unasked, out):
     print("- all of it is in the VM's copy of the project and in no commit; nothing was written, switched or committed in this folder", file=out)
     print(f"\nNext is step 0, inside the VM, by a builder handed {folder}/handover.md and nothing else: the manifest and the lockfile from the stack as drawn, "
           "the checks behind the one check command, the workflow, one trivial test, and the register's `start` and `address`. Then the `step0` command proves it, "
-          "and makes its commit.", file=out)
+          "and the builder's `gate` command makes its commit.", file=out)
     return 0
 
 
@@ -1049,7 +1047,10 @@ def left(read, kept, out):
         else:
             print(f"- {name}: written (`{entry['value']}`), held as written: no script proves it", file=out)
     print("- step 0: " + (kept["step 0"]["how"] if kept.get("step 0") else "not proven yet: a builder makes it inside the VM, writes `start` and `address` with the `set` command, "
-                                                                      "and the `step0` command proves it there and makes its commit"), file=out)
+                                                                      "and the `step0` command proves it there"), file=out)
+    if kept.get("step 0") and not kept["step 0"].get("commit"):
+        print("- step 0's commit: not made yet: the builder's `gate` command makes it, after checking it alone in a new folder and looking through it for a secret: "
+              "builder.py gate SLICE \"what step 0 holds, in a line\"", file=out)
 
 
 # --- what the builder writes, and the proofs ----------------------------------------------------------------------
@@ -1221,52 +1222,9 @@ def not_there(read, kept, test, old, new):
     return lacking
 
 
-def commit_step0(read, machine, kept, message):
-    """Step 0's commit, made by this script as the gate makes a step's: what is in no commit yet is committed on the branch's head, everything since the
-    plan's commit is looked through for a secret, and the commit is checked alone in a new folder before the branch is moved to it.
-    ({what is recorded of it}, [what is said]); a refusal is `Refused`. Where a step was opened since, nothing is committed: what changed is that step's."""
-    if kept.get("steps"):
-        return {}, ["step 0's commit is left as it is: a step was opened since, and what changed belongs to that step's commit"]
-    keep_entries(read, kept)
-    code, head = machine.git("rev-parse", "HEAD")
-    base = kept.get("from", "")
-    if code == 0 and not base:          # a build started before the start recorded where its branch began
-        default = default_branch(read, machine)
-        found, said = machine.git("merge-base", "HEAD", default) if default else (1, "")
-        base = said.strip() if found == 0 else ""
-    if code != 0 or not base:
-        raise Refused("cannot be answered: the commit the build's branch was made from is not known here, so what step 0 added cannot be told. The VM's copy is on the branch "
-                      "the start made, with the default branch beside it: it is put right there, and the `step0` command run again")
-    head, now = head.strip(), tree(read, machine)
-    moved = changed(machine, base, now)
-    wrong, looked = secrets(read, machine, kept, base, now, moved)
-    if wrong:
-        raise Refused(wrong[0] + (f" (and {len(wrong) - 1} more of the kind)" if len(wrong) > 1 else ""))
-    commit, said = head, []
-    if machine.git("rev-parse", "HEAD^{tree}")[1].strip() != now:
-        if not named(machine):
-            raise Refused(NO_NAME)
-        code, made = machine.git("commit-tree", now, "-p", head, "-m", message.strip() or ZERO)
-        if code != 0:
-            raise Refused(f"step 0's commit could not be made ({last(made)}): it is put right in the VM's copy, and the `step0` command run again")
-        commit = made.split()[-1]
-    code, checked = clean_check(read, machine, commit)
-    if code != 0:
-        raise Refused(f"the stack's check is not green from a clean state: {checked}. It is put right in the project, and the `step0` command run again; "
-                      "what passes only beside a file the commit does not hold does not pass")
-    if tree(read, machine) != now:
-        raise Refused("the project changed while step 0 was checked: the `step0` command is run again, on the project as it stands now")
-    if commit != head:
-        code, made = machine.git("reset", "-q", commit)
-        if code != 0:
-            raise Refused(f"the commit {commit[:7]} was made and the branch could not be moved to it ({last(made)}): git reset {commit[:7]}")
-    said += [looked, checked, f"step 0 is committed, by this script: {commit[:7]} {message.strip() or ZERO}" if commit != head
-             else f"everything step 0 holds was in a commit already ({commit[:7]}): that commit is the one checked, and none was made"]
-    return {"base": base, "commit": commit}, said
-
-
-def step0(read, machine, kept, test, old, new, out, message=""):
-    """The proofs of step 0, each said as it is made, then its commit. The first that fails refuses step 0."""
+def step0(read, machine, kept, test, old, new, out):
+    """The proofs of step 0, each said as it is made. The first that fails refuses step 0. Nothing is committed here: step 0's commit is the gate's
+    (`builder.py gate`), which checks it as it checks a step. Proven again, step 0 keeps the commit it has."""
     refuse = lambda text: (print(f"- NO: {text}\nStep 0 is refused: no step is built on it until every proof holds.", file=out), 1)[1]   # noqa: E731
     lacking = not_there(read, kept, test, old, new)
     if lacking:
@@ -1313,20 +1271,16 @@ def step0(read, machine, kept, test, old, new, out, message=""):
     machine.end(process)
     command, address = kept["entries"]["start"]["value"], page_at(kept)
     print(f"- yes: started by `{command}`, the product answers at {address}; it is stopped again", file=out)
-    try:
-        made, said = commit_step0(read, machine, kept, message)
-    except Refused as error:
-        return refuse(str(error))
-    print("\n".join(f"- yes: {each}" for each in said), file=out)
     at, head = now(), machine.git("rev-parse", "HEAD")
+    made = kept.pop(ZERO_COMMIT, None) or {name: (kept.get("step 0") or {}).get(name, "") for name in ("base", "commit")}
     register.proved(kept, "start", at, f"started by it, the product answered at {address}")
     register.proved(kept, "address", at, "the product answered there once started by `start`")
     kept["step 0"] = {"at": at, "how": f"`{install}` is held to the lockfile; `{check}` passes, and fails when `{test}` is broken; the product starts by `{command}` and answers at {address}.",
                       "check": check, "test": relative(read, path), "head": head[1] if head[0] == 0 else "", **made}
     register.save(read["register"], kept)
-    if not kept.get("steps"):           # what a builder of step 1 is handed lists what step 0 made
-        write(read["made"] / "exists.md", exists(read, built(read, machine, "HEAD"))[0])
-    print("Step 0 is proven, and the register says so.", file=out)
+    keep_entries(read, kept)
+    print("Step 0 is proven, and the register says so." + ("" if made["commit"] else " Its commit is the gate's to make, after checking it alone in a new folder and looking "
+          "through it for a secret: builder.py gate SLICE \"what step 0 holds, in a line\"."), file=out)
     return 0
 
 
@@ -1508,7 +1462,7 @@ def main(arguments, out=sys.stdout, machine=None):
     if command == "unset":
         return unset_entry(read, kept, arguments[2], out)
     if command == "step0":
-        return step0(read, machine, kept, arguments[2], arguments[3], arguments[4], out, " ".join(arguments[5:]))
+        return step0(read, machine, kept, arguments[2], arguments[3], arguments[4], out)
     return load_proof(read, machine, kept, arguments[2], arguments[3], arguments[4:], out)
 
 

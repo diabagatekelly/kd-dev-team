@@ -27,7 +27,9 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
     python3 -I builder.py resolve SLICE CHANGE test TEST    or TEST fails on that change
     python3 -I builder.py fakes SLICE                   every fake, stub and replaced module in the tests, and which the gate refuses
     python3 -I builder.py next SLICE                    what the open step still lacks that can be seen without a run. Nothing is recorded
-    python3 -I builder.py gate SLICE MESSAGE            every refusal of the gate; where none refuses, the step's commit, made by this script
+    python3 -I builder.py gate SLICE MESSAGE            every refusal of the gate; where none refuses, the step's commit, made by this script.
+                                                        Before any step is opened it is step 0's gate: the plan unchanged, no secret, the fake list,
+                                                        the tests, the product started, and step 0's commit, made and checked alone in a new folder
 
 SLICE is the slice's folder, for example planning/slice-001. TEST is a file's path, taken from the project's folder.
 
@@ -49,8 +51,6 @@ What a builder writes that this script reads, in any language, since it is read 
                               errored     one found when a test fails otherwise (it cannot be run, or stops on a mistake), and not when it
                                           passes or fails on an assertion. A red is told by the two together: the first printed, the second not.
                               Both left out where the runner prints the same for a failed assertion and a mistake: each red is then shown by words
-    tidy                      an entry a builder may write, and no script proves: the stack's own lint and format on one file, with {file}.
-                              Where it is there, a test is held to it before its red is recorded
     made-up-settings          an entry a builder writes once the product needs a setting to start: NAME=VALUE for each, a space between, every
                               value made up. The gate starts the product with them when it makes step 0's proof of `start` again
 
@@ -63,9 +63,10 @@ product from outside reads `start` and `address` there. It also hands every run 
 register's path, as before: a name of this script's own choice, which no page of the plan gives.
 
 How the audit ties a line to a row. A criterion at a time: a line sits under the row of the first test that went from red to green as the line was
-added. The batch way: every red came before the code, so no line is tied by its green; for each row the audit finds one change its own test,
-run alone, fails on, on what it asserts, and a row whose test fails so on none of the changes the tests noticed reads as held by nothing. A change
-no test noticed is then under no row.
+added (a green carried over a red made again keeps the place of the first). The batch way: every red came before the code, so no line is tied by
+its green; each change is run against the step's own tests one at a time, in the order of its rows, and sits under the first row whose test fails
+on it alone, on what it asserts (a change that only stops the product starting ties nothing); where none does, all the tests are run on it, and it
+sits under no row. Lost that way: which criterion a line was written for; a line that many tests notice goes to the first row.
 
 What no script can say in every language is said in the refusal or the answer that meets it, never passed over: see `LIMITS`.
 
@@ -96,7 +97,7 @@ _spec.loader.exec_module(start)
 register, stack, last = start.register, start.stack, start.last
 
 AUDIT, FORM = "audit.json", 1
-ONE, ASSERTED, ERRORED, TIDY = "test-one", "asserted", "errored", "tidy"
+ONE, ASSERTED, ERRORED = "test-one", "asserted", "errored"
 REGISTER_AT = start.REGISTER_AT    # handed to every run this script makes: where the register is
 BATCH, UNREACHED = "--batch", "--unreached"
 BREAKS = 25                        # the most small changes tried to show that a test not reached at its red fails on what it asserts
@@ -481,6 +482,12 @@ def prove(read, machine, kept, test, old, new, out):
 
 # --- step, red, green, gap ---------------------------------------------------------------------------------------------
 
+def not_committed(read, machine, kept):
+    """The files changed and in no commit, as git's status lists them, but the entries' own file, which this script draws and which goes with the next commit."""
+    start.keep_entries(read, kept)
+    return [line for line in machine.git("status", "--porcelain", "--untracked-files=all")[1].splitlines() if line[3:].strip() != start.ENTRIES]
+
+
 def way_of(held):
     """one | batch: how a step is built. A step opened before there was a choice was built a criterion at a time."""
     return held.get("way", "one")
@@ -494,6 +501,11 @@ def step(read, machine, kept, number, rows, out):
     for other, held in steps.items():
         if not held.get("commit"):
             raise Refused(f"step {other} is open and not committed: its gate comes first (the `gate` command), then the next step is opened")
+    if not kept["step 0"].get("commit"):
+        raise Refused("this build was begun before step 0's commit was this script's to make, and its register does not say which commit is step 0's: it is started again "
+                      "from its plan, with the start's `start` command in a new copy" if steps else
+                      "step 0 is proven and not committed: its commit is this script's to make, after checking it alone in a new folder and looking through it for a secret: "
+                      "gate SLICE \"what step 0 holds, in a line\"")
     for row, each in standing_gaps(kept)[:1]:
         raise Refused(f"the build stopped at a gap ({row}: {each['missing']}), which went to the {each['stage']} stage: no step is opened until it is settled and drawn again there, "
                       "and the register made again with the start's `register` command")
@@ -505,14 +517,14 @@ def step(read, machine, kept, number, rows, out):
         for other, held in steps.items():
             if name in held["rows"] and name not in held.get("waits", []):
                 raise Refused(f"{name} is held by step {other} already: a row is in one step, and in a second only where it waited on a gap in the first")
-    start.keep_entries(read, kept)
-    dirty = [line for line in machine.git("status", "--porcelain", "--untracked-files=all")[1].splitlines() if line[3:].strip() != start.ENTRIES]     # the entries' own file goes with the step's commit
+    dirty = not_committed(read, machine, kept)
     if dirty:
         raise Refused(f"{len(dirty)} files are changed and in no commit (the first: {dirty[0][3:]}): a step starts from a commit, so that what it added can be told. "
-                      "They are committed with the step they belong to, or removed")
+                      "They are committed with the step they belong to" + ("" if steps else " (before any step, what changed of step 0 is committed by `gate SLICE MESSAGE`)")
+                      + ", or removed")
     code, head = machine.git("rev-parse", "HEAD")
     if code != 0:
-        raise Refused(f"the VM's copy has no commit to start a step from ({last(head)}): step 0 is committed first, by the start's `step0` command")
+        raise Refused(f"the VM's copy has no commit to start a step from ({last(head)}): step 0 is committed first, by the `gate` command")
     steps[number] = {"rows": list(dict.fromkeys(rows)), "way": way, "base": head.strip(), "opened": start.now(), "commit": ""}
     register.save(read["register"], kept)
     print(f"step {number} is open, from {head.strip()[:7]}: it holds {', '.join(steps[number]['rows'])}. " + (
@@ -627,22 +639,6 @@ def as_it_was(read, machine, was):
         yield copy
 
 
-def tidy(read, machine, kept, test):
-    """Where the register has a `tidy` (the stack's own lint and format on one file, with {file}), a test is held to it before its red: found afterwards,
-    a long line or a name to change would make it another test than the one seen red."""
-    value = kept["entries"].get(TIDY, {}).get("value", "")
-    if not value:
-        return
-    if "{file}" not in value:
-        raise Refused(f"the register's `{TIDY}` has no {{file}} where the test's file goes ('{value}'): it is the stack's own lint and format on one file, "
-                      f"written with start.py set SLICE {TIDY} \"...\", or taken out with `unset`")
-    command = value.replace("{file}", shlex.quote(test))
-    code, said = machine.vm(command, timeout=WAIT)
-    if code != 0:
-        raise Refused(f"{test} does not pass the stack's own lint and format (`{command}`: {last(said)}): it is put right before its red, since a change to a test after its red "
-                      "makes it another test")
-
-
 def red(read, machine, kept, test, words, out):
     unreached, pairs = UNREACHED in words, [each for each in words if each != UNREACHED]
     number, held = open_step(kept)
@@ -674,7 +670,6 @@ def red(read, machine, kept, test, words, out):
             raise Refused(f"step {number} is built the batch way, and code of the step is written already ({ahead[0]}" + (f" and {len(ahead) - 1} more" if len(ahead) > 1 else "")
                           + f"): every test of the step has its red before any of its code. The code is taken out until {test} has its red; a test found missing "
                           "after the code is written comes by the audit (`resolve CHANGE test TEST`)")
-    tidy(read, machine, kept, test)
     command = one_test(read, kept, test)
     said, shown = seen_failing(read, machine, kept, test, command, pairs, unreached)
     how = shown.pop("how", "")
@@ -697,8 +692,7 @@ def red_in(kept, row, number):
 def red_again(read, machine, kept, number, test, mark, was, pairs, unreached, out):
     """A test changed after code was written under its red: the script takes the code out itself. The test as it stands is run on the project as it stood
     at its first red, and must fail there on what it asserts; where it had its green, it must pass on the project as it stands, and keeps the lines its
-    green was given. No code is taken out by hand, and the audit ties each line to the row it was tied to."""
-    tidy(read, machine, kept, test)
+    green was given and its place in the order of the greens, so that a line written under a later criterion stays under it. No code is taken out by hand."""
     command = one_test(read, kept, test)
     with as_it_was(read, machine, was["tree"]) as copy:
         said, shown = seen_failing(read, machine, kept, test, command, pairs, unreached, at=copy, where=" on the project as it stood at its first red")
@@ -712,9 +706,10 @@ def red_again(read, machine, kept, number, test, mark, was, pairs, unreached, ou
     if before and shown["shown"] != "unreached":
         code, now_said = machine.vm(command, timeout=WAIT)
         if code == 0:
-            stamp(kept, mark["row"], "green", test=test, hash=content(read, test), step=number, changed=before.get("changed", []), lines=before.get("lines", []), again=True)
+            stamp(kept, mark["row"], "green", test=test, hash=content(read, test), step=number, changed=before.get("changed", []), lines=before.get("lines", []), again=True,
+                  order=before.get("order", before["n"]), carried=True)
             register.save(read["register"], kept)
-            print(text + ". It passes on the project as it stands: that is its green again, with the lines its first green was given.", file=out)
+            print(text + ". It passes on the project as it stands: that is its green again, with the lines its first green was given and its place among the greens.", file=out)
             return 0
         text += f". It does not pass on the project as it stands (`{command}`: {last(now_said)})"
     register.save(read["register"], kept)
@@ -733,7 +728,7 @@ def shows_it_asserts(read, machine, kept, test, command, was, now):
         tried += 1
         with Altered(read, each["path"], each["text"]):
             code, said = machine.vm(command, timeout=WAIT)
-        if code not in (0, 124, 127) and (asserted(kept, said) or not proven):
+        if code not in (0, 124, 127) and (not proven or asserted(kept, said)):
             return ({"shown": "broken at its green", "change": arrow(each), "runs": tried, "by": "the sign" if proven else "a failure, the runner having no sign"},
                     f"it fails{' on what it asserts' if proven else ''} when the code is broken ({arrow(each)})")
     raise Refused(f"{test} passes, and was never seen to fail on what it asserts: at its red it did not reach it, and with each of {tried} small changes to the code written "
@@ -876,14 +871,16 @@ def changes(read, machine, base, now):
 
 def rows_of(kept, number):
     """{a line's key: the row it sits under}: the row of the first test that went from red to green as the line was added. The first, and not the last:
-    a test seen red a second time (its code taken out by hand and put back) is then given every line of the step, and takes none from the row that had it."""
+    a test seen red a second time (its code taken out by hand and put back) is then given every line of the step, and takes none from the row that had it.
+    A green carried over a red this script made again keeps the place of the first, by its `order`."""
     found = {}
     for row in kept["rows"]:
         for each in row["stamps"]:
             if each.get("what") == "green" and each.get("step") == number:
+                place = each.get("order", each["n"])
                 for line in each.get("lines", []):
-                    if line not in found or each["n"] < found[line][0]:
-                        found[line] = (each["n"], row["name"])
+                    if line not in found or place < found[line][0]:
+                        found[line] = (place, row["name"])
     return {line: name for line, (_n, name) in found.items()}
 
 
@@ -925,6 +922,11 @@ def audit(read, machine, kept, out):
     found, left, unknown = changes(read, machine, held["base"], tree(read, machine))
     batch = way_of(held) == "batch"
     record, tied = audited(read, number, held["base"]), ({} if batch else rows_of(kept, number))      # the batch way: every red came before the code, so no line is tied by its green
+    order = one_by_one(read, machine, kept, held) if batch else []
+    sign, _other = signs(kept)
+    proven = bool(sign.get("value") and sign.get("proven"))
+    if batch:
+        record.setdefault("tie runs", 0), record.setdefault("tie seconds", 0.0)
     began = time.monotonic()
     code, said = machine.vm(command, timeout=WAIT)
     clean = time.monotonic() - began
@@ -932,78 +934,62 @@ def audit(read, machine, kept, out):
         raise Refused(f"the tests fail with nothing changed (`{command}`: {last(said)}): they are made to pass first, then the audit")
     todo = [each for each in found if each["id"] not in record["changes"]]
     print(f"The audit of step {number}: {len(found)} small changes to the lines it added, {len(todo)} not yet made; the tests take {clean:.1f} seconds a run, "
-          f"so about {len(todo) * clean / 60:.1f} minutes.", file=out)
+          + (f"so about {len(todo) * clean / 60:.1f} minutes." if not batch else
+             f"and, the step being built the batch way, each change is first run against the step's own {len(order)} tests one at a time, in the order of its rows, "
+             f"then against all the tests where none fails on it alone: {len(todo)} to {len(todo) * len(order)} runs of one test alone, and up to {len(todo)} of all the tests."), file=out)
     for name in record["changes"]:
         record["changes"][name]["there"] = False
     for each in found:
         if each["id"] in record["changes"]:
-            record["changes"][each["id"]].update(there=True, line=each["line"], row=tied.get(each["key"], ""))
+            record["changes"][each["id"]].update(there=True, line=each["line"], **({} if batch else {"row": tied.get(each["key"], "")}))
             continue
-        began = time.monotonic()
+        began, row, by = time.monotonic(), tied.get(each["key"], ""), ""
         with Altered(read, each["path"], each["text"]):
-            code, said = machine.vm(command, timeout=max(30, int(clean * 4) + 10))
-        record["runs"], record["seconds"] = record["runs"] + 1, round(record["seconds"] + time.monotonic() - began, 1)
-        record["changes"][each["id"]] = {**{name: each[name] for name in ("path", "line", "was", "becomes", "kind", "key")}, "row": tied.get(each["key"], ""),
-                                         "noticed": code != 0, "there": True, "resolved": None}
+            # The batch way: a change sits under the first row of the step whose own test, run alone, fails on it on what it asserts (with the sign of a
+            # failed assertion where one is proven, and at all where the runner has none): a change that only stops the product starting ties nothing.
+            for name, test, alone in order:
+                code, said = machine.vm(alone, timeout=WAIT)
+                record["tie runs"] += 1
+                if code not in (0, 124, 127) and (not proven or asserted(kept, said)):
+                    row, by = name, test
+                    break
+            if order:
+                record["tie seconds"], began = round(record["tie seconds"] + time.monotonic() - began, 1), time.monotonic()
+            if not by:          # and under no row where only all the tests together notice it, or none does
+                code, said = machine.vm(command, timeout=max(30, int(clean * 4) + 10))
+                record["runs"], record["seconds"] = record["runs"] + 1, round(record["seconds"] + time.monotonic() - began, 1)
+        record["changes"][each["id"]] = {**{name: each[name] for name in ("path", "line", "was", "becomes", "kind", "key")}, "row": row,
+                                         "noticed": code != 0, "there": True, "resolved": None, **({"by": by} if batch else {})}
         keep_audit(read, record)
-    if batch:
-        witnesses(read, machine, kept, held, record, found)
     keep_audit(read, record)
     return say_audit(kept, held, record, left, unknown, out)
 
 
-def witnesses(read, machine, kept, held, record, found):
-    """The batch way's tie of a row to the code: for each row of the step, one change its own test, run alone, fails on, and on what it asserts: with
-    the sign of a failed assertion where one is proven (a change that only stops the product starting fails every test, and ties nothing), and at all
-    where the runner has none. The row's test is run on each change the tests noticed, a line taken out last, until it fails so on one; a row whose
-    test fails so on none is held by nothing. Runs counted apart from the audit's own."""
-    sign, _other = signs(kept)
-    proven = bool(sign.get("value") and sign.get("proven"))
-    holds = {mark["row"]: path for path, mark in tests(read, machine, kept)[0].items() if isinstance(mark, dict) and mark["kind"] == "holds"}
-    seen_, there = record.setdefault("witness", {}), {each["id"] for each in found}
-    record.setdefault("tie runs", 0), record.setdefault("tie seconds", 0.0)
-    for row in held["rows"]:
-        if seen_.get(row) in there or row not in holds:
-            continue
-        seen_.pop(row, None)
-        command, mark_ = one_test(read, kept, holds[row]), content(read, holds[row])
-        for each in sorted(found, key=lambda each: each["kind"] == "removed"):
-            saved = record["changes"][each["id"]]
-            if not saved["noticed"] or saved.setdefault("tried", {}).get(row) == mark_:
-                continue
-            began = time.monotonic()
-            with Altered(read, each["path"], each["text"]):
-                code, said = machine.vm(command, timeout=WAIT)
-            record["tie runs"], record["tie seconds"] = record["tie runs"] + 1, round(record["tie seconds"] + time.monotonic() - began, 1)
-            saved["tried"][row] = mark_
-            if code not in (0, 124, 127) and (asserted(kept, said) or not proven):
-                seen_[row] = each["id"]
-                break
-        keep_audit(read, record)
+def one_by_one(read, machine, kept, held):
+    """The step's own tests that were seen red, in the order of its rows, a criterion's before its branches: [(the row, the test, the command that runs it alone)]."""
+    found = {path: mark for path, mark in tests(read, machine, kept)[0].items() if isinstance(mark, dict) and mark["row"] in held["rows"] and seen(kept, path, "red")}
+    return [(mark["row"], path, one_test(read, kept, path)) for path, mark in sorted(found.items(), key=lambda each: (held["rows"].index(each[1]["row"]), each[1]["kind"] != "holds", each[0]))]
 
 
 def say_audit(kept, held, record, left, unknown, out):
     there = {name: each for name, each in record["changes"].items() if each["there"]}
     batch = way_of(held) == "batch"
+    waits = [row for row, _each in standing_gaps(kept)] if batch else []
     if batch:
-        noticed = sum(1 for each in there.values() if each["noticed"])
-        waits = [row for row, _each in standing_gaps(kept)]
-        for row in held["rows"]:
-            name = record.get("witness", {}).get(row)
-            if name in there:
-                print(f"- {row}: its test, run alone, fails on what it asserts on {arrow({**there[name], 'id': name})}", file=out)
-            elif row not in waits:
-                print(f"- {row}: nothing fails when its code is broken (its test, run alone, fails on what it asserts on none of the {noticed} changes the tests noticed)", file=out)
-    for row in ([""] if batch else [*held["rows"], ""]):
-        under = {name: each for name, each in there.items() if batch or (each["row"] if each["row"] in held["rows"] else "") == row}
+        print("- built the batch way, every red before the code: a change sits under the first row of the step whose own test, run alone, fails on it on what it asserts. "
+              "Not said this way: which criterion a line was written for", file=out)
+    for row in [*held["rows"], ""]:
+        under = {name: each for name, each in there.items() if (each["row"] if each["row"] in held["rows"] else "") == row}
         missed = {name: each for name, each in under.items() if not each["noticed"]}
         if not row and not under:
             continue
-        title = row or ("the step's lines, tied to no criterion (the batch way: every red came before the code)" if batch else "under no criterion (lines added outside any red to green)")
+        title = row or ("under no criterion (no one test of the step fails on it alone, on what it asserts)" if batch else "under no criterion (lines added outside any red to green)")
         if under and len(missed) == len(under):
             print(f"- {title}: nothing fails when its code is broken ({len(under)} changes, none noticed)", file=out)
         else:
-            print(f"- {title}: {len(under)} changes, {len(under) - len(missed)} noticed" + ("" if under else ": no line of code was added under it"), file=out)
+            print(f"- {title}: {len(under)} changes, {len(under) - len(missed)} noticed" + ("" if under else ": no line of code was added under it" if not batch else
+                  ": it waits on a gap" if row in waits else ": its own test, run alone, is the first to fail on what it asserts on no change: an earlier row's test notices all "
+                  "that it does, or it holds nothing"), file=out)
         for name, each in missed.items():
             done = each["resolved"]
             print(f"  - {'resolved (' + done['how'] + ')' if done else 'NOT NOTICED'}: {arrow({**each, 'id': name})}", file=out)
@@ -1013,7 +999,7 @@ def say_audit(kept, held, record, left, unknown, out):
         print(f"- this script knows no comment mark for files ending {', '.join(unknown)}: a comment there was changed like any other line", file=out)
     open_ = [name for name, each in there.items() if not each["noticed"] and not each["resolved"]]
     print(f"{record['runs']} runs of the tests in {record['seconds']} seconds so far" + (f", and {record.get('tie runs', 0)} runs of one test alone in {record.get('tie seconds', 0.0)} seconds "
-          "to find what each row's test fails on" if batch else "") + ". " + (f"{len(open_)} changes no test noticed: each is one of two things, said with "
+          "to put each change under a row" if batch else "") + ". " + (f"{len(open_)} changes no test noticed: each is one of two things, said with "
           "`resolve CHANGE deleted` (the line was written ahead of any test, and is deleted) or `resolve CHANGE test TEST` (a test was missing, and fails on that change)."
           if open_ else "Every change is noticed or resolved."), file=out)
     return 1 if open_ else 0
@@ -1272,10 +1258,12 @@ def counts(read, machine, kept, number, held, moved, now):
             whole = lines_in(text)
             lines["code" if not among_tests(path) else "test" if path in found else "helper"] += sum(1 for at in added(machine, held["base"], now, path) if at <= len(whole) and whole[at - 1].strip())
     ratio = lines["test"] / lines["code"] if lines["code"] else 0.0
+    again = sum(1 for row in kept["rows"] for each in row["stamps"] if each.get("what") == "red" and each.get("step") == number and each.get("again"))
     return (f"said, never gated: built {'the batch way (every test red first, then the code in one pass)' if way_of(held) == 'batch' else 'a criterion at a time'}; "
             f"one test a criterion; {branches} tests of a branch; {lines['test']} lines of test to {lines['code']} of code"
             + (f" ({ratio:.1f} to one" + (": over two to one, which is said in the pull request)" if ratio > 2 else ")") if lines["code"] else "")
             + f", and {lines['helper']} lines of helpers and stand-ins among the tests, counted apart"
+            + (f"; {again} reds made again after a change to a test" if again else "")
             + ". Assertions a test are not counted: no script finds an assertion in every language")
 
 
@@ -1310,7 +1298,83 @@ def start_again(read, machine, kept):
     return None
 
 
+def commit_of(read, machine, base, now, message, since):
+    """A tree made a commit on `base` by this script, checked alone in a new folder, and only then the branch moved to it: (the commit's name, what the check
+    said), or (None, why it is refused). `since` says what `base` is, for the refusal of a commit made by hand."""
+    code, commit = machine.git("commit-tree", now, "-p", base, "-m", message.strip())
+    if code != 0:
+        return None, f"the commit could not be made ({last(commit)}): it is put right in the VM's copy, and the `gate` run again"
+    if machine.git("rev-parse", "HEAD")[1].strip() != base:
+        return None, (f"something was committed since {since} at {base[:7]}: a step is one commit, and this script makes it. The commit is taken back, keeping the files: "
+                      f"git reset --soft {base[:7]}")
+    commit = commit.split()[-1]
+    code, said = clean_check(read, machine, commit)
+    if code != 0:
+        return None, (f"the stack's check is not green from a clean state: {said}. It is put right in the project, and the `gate` run again; "
+                      "what passes only beside a file the commit does not hold does not pass")
+    if tree(read, machine) != now:
+        return None, "the project changed while the gate checked it: the `gate` is run again, on the project as it stands now"
+    code, moved = machine.git("reset", "-q", commit)
+    if code != 0:
+        return None, f"the commit {commit[:7]} was made and the branch could not be moved to it ({last(moved)}): git reset {commit[:7]}"
+    return commit, said
+
+
+ZERO_CHECKS = (gate_fakes, gate_plan, gate_secrets, gate_entries)
+
+
+def gate_zero(read, machine, kept, message, out):
+    """Step 0's gate, before any step is opened: what a builder made of step 0 is checked as a step is (the plan as it was, no secret, the fake list, the
+    entries proven, the tests, the product started, the stack's check on the commit alone in a new folder) and committed by this script, on the commit the
+    build's branch was made from. A commit made by hand is refused, as at any step. Once step 0 has its commit, what changed of it before any step is
+    committed the same way, on top of that commit."""
+    done = kept["step 0"]
+    if not message.strip():
+        raise Refused("step 0's commit has a message: gate SLICE \"what step 0 holds, in a line\"")
+    base = done.get("commit") or kept.get("from") or done.get("head", "")
+    since = "step 0 was committed" if done.get("commit") else "the build's branch was made" if kept.get("from") else "step 0 was proven"
+    if not base:
+        raise Refused("cannot be answered: the commit step 0 was made on is not known here, so what it added cannot be told. Step 0 is proven again in the VM's copy, "
+                      "on the branch the start made (the start's `step0` command), then the `gate` again")
+    if machine.git("rev-parse", "HEAD")[1].strip() != base:
+        raise Refused(f"something was committed since {since} at {base[:7]}: step 0 is one commit, and this script makes it. The commit is taken back, keeping the files: "
+                      f"git reset --soft {base[:7]}")
+    start.keep_entries(read, kept)          # the entries as the commit holds them
+    now = tree(read, machine)
+    moved, held = changed(machine, base, now), {"rows": [], "base": base}
+    found = [check(read, machine, kept, "0", held, moved, now) for check in ZERO_CHECKS]
+    for wrong, said in found:
+        print("\n".join(f"- NO: {each}" for each in wrong) if wrong else f"- yes: {said}", file=out)
+    refuse = lambda text: (print(f"- NO: {text}\nThe gate refuses step 0: nothing is committed.", file=out), 1)[1]   # noqa: E731
+    if any(wrong for wrong, _said in found):
+        return refuse("The tests and the stack's check were not run: what is refused above is put right first, each as its line says, then the `gate` again")
+    if not moved:
+        return refuse("step 0 added nothing: there is nothing to commit")
+    command = start.command_of(read, "test")
+    if not command:
+        return refuse("the stack names no test command under `## Commands`: that goes back to the stack stage")
+    code, said = machine.vm(command, timeout=WAIT)
+    if code != 0:
+        return refuse(f"the tests do not pass as step 0 stands (`{command}`: {last(said)}): they are made to pass first, then the `gate` again")
+    print(f"- yes: the tests pass as step 0 stands (`{command}`)", file=out)
+    wrong = start_again(read, machine, kept)
+    if wrong:
+        return refuse(f"step 0's proof of `start` no longer holds as it stands: {wrong}")
+    print(f"- yes: started by `{kept['entries']['start']['value']}`, the product still answers at {start.page_at(kept)}; it is stopped again", file=out)
+    commit, said = commit_of(read, machine, base, now, message, since)
+    if commit is None:
+        return refuse(said)
+    print(f"- yes: {said}", file=out)
+    done.update(base=base, commit=commit)
+    register.save(read["register"], kept)
+    start.write(read["made"] / "exists.md", start.exists(read, start.built(read, machine, "HEAD"))[0])       # the first step's builder is handed what step 0 made
+    print(f"Step 0 is committed: {commit[:7]} {message.strip()}\nNext: the first step is opened with the `step` command, the rows it holds named.", file=out)
+    return 0
+
+
 def gate(read, machine, kept, message, out):
+    if not kept.get("steps") and (not kept["step 0"].get("commit") or not_committed(read, machine, kept)):
+        return gate_zero(read, machine, kept, message, out)       # before any step: step 0's commit, or what was changed of step 0 since it
     number, held = open_step(kept)
     if not message.strip():
         raise Refused("the step's commit has a message: gate SLICE \"what the step adds, in a line\"")
@@ -1346,22 +1410,10 @@ def gate(read, machine, kept, message, out):
     if wrong:
         return refuse(f"step 0's proof of `start` no longer holds as the step stands: {wrong}")
     print(f"- yes: started by `{kept['entries']['start']['value']}`, the product still answers at {start.page_at(kept)}; it is stopped again", file=out)
-    code, commit = machine.git("commit-tree", now, "-p", held["base"], "-m", message.strip())
-    if code != 0 or machine.git("rev-parse", "HEAD")[1].strip() != held["base"]:
-        return refuse((f"the commit could not be made ({last(commit)}): it is put right in the VM's copy, and the `gate` run again" if code != 0
-                       else f"something was committed since the step was opened at {held['base'][:7]}: a step is one commit, and this script makes it. The commit is taken back, keeping the files: "
-                            f"git reset --soft {held['base'][:7]}"))
-    commit = commit.split()[-1]
-    code, said = clean_check(read, machine, commit)
-    if code != 0:
-        return refuse(f"the stack's check is not green from a clean state: {said}. It is put right in the project, and the `gate` run again; "
-                      "what passes only beside a file the commit does not hold does not pass")
-    if tree(read, machine) != now:
-        return refuse("the project changed while the gate checked it: the `gate` is run again, on the project as it stands now")
+    commit, said = commit_of(read, machine, held["base"], now, message, "the step was opened")
+    if commit is None:
+        return refuse(said)
     print(f"- yes: {said}", file=out)
-    code, said = machine.git("reset", "-q", commit)
-    if code != 0:
-        return refuse(f"the commit {commit[:7]} was made and the branch could not be moved to it ({last(said)}): git reset {commit[:7]}")
     waits = waiting(kept, number)
     held.update(commit=commit, at=start.now(), waits=waits, said=counts(read, machine, kept, number, held, moved, now),       # the figures are recorded, and not said to a builder
                 fakes=[{"file": path, "line": line, "says": says, "stands for": stands} for path, line, says, stands, _why in fakes(read, machine, kept)[0]])
@@ -1378,7 +1430,8 @@ def next_(read, machine, kept, out):
     if number is None:
         gaps = standing_gaps(kept)
         print("No step is open. " + (f"The build stopped at a gap ({gaps[0][0]}), which went to the {gaps[0][1]['stage']} stage: no step is opened until it is settled there "
-                                     "and the register made again." if gaps else "The next is opened with the `step` command, the rows it holds named."), file=out)
+                                     "and the register made again." if gaps else "Step 0 is proven and not committed: its commit is made by `gate SLICE MESSAGE`, then the first step is opened."
+                                     if not kept["step 0"].get("commit") else "The next is opened with the `step` command, the rows it holds named."), file=out)
         return 0
     held = kept["steps"][number]
     now = tree(read, machine)

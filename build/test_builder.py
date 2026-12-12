@@ -100,8 +100,8 @@ class Room(ts.Fake):
 
 
 class Building(ts.Project):
-    """Inside the VM, step 0 made and proven, and the two entries a red leans on written and proven (`words`: only `test-one`, as for a runner that
-    prints the same for a failed assertion and a mistake). `cycled` goes on to a step that is ready for its gate: one criterion red then green, the
+    """Inside the VM, step 0 made, proven and committed by the gate (`step 0 made`: proven, and in no commit yet), and the entries a red leans on written
+    and proven (`words`: only `test-one`, as for a runner that prints the same for a failed assertion and a mistake). `cycled` goes on to a step that is ready for its gate: one criterion red then green, the
     audit run, one change resolved by a test and one by deleting its line, and a gap on the second row."""
     at = "building"
     machine_ = Room
@@ -117,9 +117,9 @@ class Building(ts.Project):
             super().lay_out()
         finally:
             self.at = at
-        self.lay({"tests/__init__.py": ""})
-        self.commit("The tests' folder")
-        for said in (self.go("step0", TRIVIAL, OLD, NEW), self.go("set", "test-one", ONE), *([] if at == "words" else [self.go("set", "asserted", SIGN), self.go("set", "errored", OTHER)]),
+        self.lay({"tests/__init__.py": ""})           # in no commit yet, like all of step 0: its commit is the gate's
+        for said in (self.go("step0", TRIVIAL, OLD, NEW), *([] if at == "step 0 made" else [self.build("gate", "Step 0: a product that starts")]),
+                     self.go("set", "test-one", ONE), *([] if at == "words" else [self.go("set", "asserted", SIGN), self.go("set", "errored", OTHER)]),
                      self.build("prove", TRIVIAL, OLD, NEW)):
             assert said[0] == 0, said[1]
         if at != "cycled":
@@ -206,7 +206,8 @@ class Where(Building):
     def test_a_step_names_rows_of_the_register_starts_from_a_commit_and_is_one_at_a_time(self):
         self.refused(("step", "1", "renew / 9"), "renew / 9 is no row of the register", ROW1)
         self.lay({"stray.py": "x = 1\n"})
-        self.refused(("step", "1", ROW1), "1 files are changed and in no commit (the first: stray.py)", "committed with the step they belong to, or removed")
+        self.refused(("step", "1", ROW1), "1 files are changed and in no commit (the first: stray.py)",
+                     "committed with the step they belong to (before any step, what changed of step 0 is committed by `gate SLICE MESSAGE`), or removed")
         (self.project / "stray.py").unlink()
         said = self.ok("step", "1", ROW1, ROW2)
         self.assertIn(f"step 1 is open, from {self.git('rev-parse', 'HEAD')[:7]}: it holds {ROW1}, {ROW2}", said)
@@ -882,7 +883,9 @@ class TheGate(Cycled):
         self.assertEqual((self.project / "box.py").read_text(encoding="utf-8"), BOX)
 
 
-THANKS = "tests/test_thanks.py"
+THANKS, REFUSE = "tests/test_thanks.py", "tests/test_refused.py"
+B_TEST = A_TEST.replace("/ 1", "/ 2").replace("class Renew", "class Refused").replace('"box.py", "renew"', '"box.py", "refuse"').replace('"Your renewal is recorded."', '"The card was refused."')
+TILL_2 = TILL + '    if what == "refuse":\n        return "The card was refused."\n'
 A_SECOND = A_TEST.replace("/ 1", "/ 2").replace("class Renew", "class Thanks").replace('"Your renewal is recorded."', '"Thank you."')
 TILL_THANKS = TILL.replace("You paid {PRICE}.", "You paid {PRICE}. Thank you.")
 RENAMED = A_TEST.replace("said = ", "printed = ").replace(", said)", ", printed)")
@@ -904,12 +907,14 @@ class RedAgain(Building):
         before = len(self.runs())
         said = self.ok("red", RENEW)
         self.assertIn(f"red again: {RENEW}, as it stands now, fails on what it asserts on the project as it stood at its first red (FAILED (failures=1)), laid out alone by this script "
-                      "with the tests as they are now: no code was taken out. It passes on the project as it stands: that is its green again, with the lines its first green was given.", said)
+                      "with the tests as they are now: no code was taken out. It passes on the project as it stands: that is its green again, with the lines its first green was given "
+                      "and its place among the greens.", said)
         self.assertEqual(self.runs()[before:], ["uv sync --frozen" + CLEAN, f"uv run python -m unittest {RENEW}" + CLEAN, f"uv run python -m unittest {RENEW}"])
         red, again = self.stamps()[-2:]
         self.assertEqual((red["what"], red["again"], red["tree"], red["hash"]), ("red", True, first["tree"], builder.content({"project": self.project}, RENEW)))
         self.assertNotEqual(red["hash"], first["hash"])
         self.assertEqual((again["what"], again["again"], again["lines"], again["changed"]), ("green", True, green["lines"], green["changed"]))
+        self.assertEqual((again["order"], again["carried"]), (green["n"], True), "the green is carried: its lines, and its place in the order")
         self.assertEqual(((self.project / "box.py").read_text(encoding="utf-8"), (self.project / "till.py").read_text(encoding="utf-8")), (BOX, TILL))
         self.assertEqual(builder.standing({"project": self.project}, self.register(), RENEW), "green")
         self.assertFalse((self.made / "index.red").exists())
@@ -950,16 +955,29 @@ class RedAgain(Building):
         self.assertEqual(tied[builder.key("till.py", "PRICE = 180\n")], ROW1, "the line stays with the first test that went green as it was added")
         self.assertEqual(tied[builder.key("till.py", '        return f"Your renewal is recorded. You paid {PRICE}. Thank you."\n')], ROW2)
 
-    def test_where_the_register_has_a_tidy_a_test_is_held_to_it_before_its_red(self):
-        self.assertEqual(self.go("set", "tidy", "uv run ruff check {file}")[0], 0)
-        self.lay({THANKS: A_SECOND})
-        self.machine.told = [("ruff check", (1, "E501 Line too long (104 > 100)"))]
-        self.refused(("red", THANKS), f"{THANKS} does not pass the stack's own lint and format (`uv run ruff check {THANKS}`: E501 Line too long (104 > 100))", "put right before its red")
-        self.machine.told = [("ruff check", (0, ""))]
-        self.ok("red", THANKS)
-        self.assertEqual(self.go("set", "tidy", "uv run ruff check")[0], 0)
-        self.lay({THANKS: A_SECOND + "\n"})
-        self.refused(("red", THANKS, *TURN), "the register's `tidy` has no {file}")
+    def test_the_lines_of_a_later_criterion_stay_under_it_when_an_earlier_test_is_seen_red_again(self):
+        self.lay({REFUSE: B_TEST})
+        self.ok("red", REFUSE)
+        self.lay({RENEW: RENAMED})
+        self.assertIn("red again:", self.ok("red", RENEW))                       # beneath another criterion's red: it opens nothing new
+        self.lay({"till.py": TILL_2})
+        self.ok("green", REFUSE)
+        self.lay({RENEW: RENAMED.replace("printed", "shown")})
+        self.assertIn("red again:", self.ok("red", RENEW))
+        first, last = [each for each in self.stamps() if each["what"] == "green"][::2]
+        self.assertEqual((last["order"], last["lines"]), (first["n"], first["lines"]), "carried twice, the green keeps the place and the lines of the first")
+        code, said = self.build("audit")
+        self.assertIn(f"- {ROW2}: 3 changes, 3 noticed", said)
+        rows = {each["was"]: each["row"] for each in self.audit()["changes"].values()}
+        self.assertEqual((rows['if what == "refuse":'], rows['return "The card was refused."'], rows["PRICE = 180"]), (ROW2, ROW2, ROW1))
+        self.assertIn("; 2 reds made again after a change to a test", builder.counts(start.load(self.folder), self.machine, self.register(), "1", self.register()["steps"]["1"], {}, "HEAD"))
+
+    def test_a_green_carried_over_a_red_made_again_keeps_its_place_whatever_lines_a_later_stamp_gives_it(self):
+        kept = {"rows": [{"name": ROW1, "stamps": [{"what": "green", "step": "1", "n": 2, "lines": [1, 2]}, {"what": "green", "step": "1", "n": 9, "order": 2, "carried": True, "lines": [1, 2, 3]}]},
+                         {"name": ROW2, "stamps": [{"what": "green", "step": "1", "n": 5, "lines": [3, 4]}]}]}
+        self.assertEqual(builder.rows_of(kept, "1"), {1: ROW1, 2: ROW1, 3: ROW1, 4: ROW2}, "by its place, the carried green is the first to have seen line 3")
+        del kept["rows"][0]["stamps"][1]["order"]
+        self.assertEqual(builder.rows_of(kept, "1")[3], ROW2, "and a green made by hand a second time takes no line from the row that had it")
 
 
 class NotReached(Building):
@@ -1087,36 +1105,53 @@ class TheBatchWay(Building):
         self.lay({"box.py": BOX, "till.py": till})
         self.ok("green", RENEW), self.ok("green", THANKS)
 
-    def test_the_audit_ties_no_line_by_its_green_and_says_for_each_row_one_change_its_own_test_fails_on(self):
-        self.batch()
+    def test_the_audit_puts_each_change_under_the_first_row_whose_own_test_fails_on_it_alone_and_says_first_what_it_will_run(self):
+        self.batch(B_TEST, TILL_2.replace(TILL.splitlines(keepends=True)[1], ""))
         code, said = self.build("audit")
+        self.assertEqual(code, 1, said)
+        self.assertIn("and, the step being built the batch way, each change is first run against the step's own 2 tests one at a time, in the order of its rows, "
+                      "then against all the tests where none fails on it alone: 11 to 22 runs of one test alone, and up to 11 of all the tests.", said)
+        self.assertNotIn("minutes", said, "the other way's estimate is not said of this one")
+        self.assertIn("- built the batch way, every red before the code: a change sits under the first row of the step whose own test, run alone, fails on it on what it asserts. "
+                      "Not said this way: which criterion a line was written for", said)
         record = self.audit()
-        self.assertEqual({each["row"] for each in record["changes"].values()}, {""})
-        self.assertEqual(set(record["witness"]), {ROW1, ROW2})
-        for row in (ROW1, ROW2):
-            self.assertIn(f"- {row}: its test, run alone, fails on what it asserts on {record['witness'][row]} ", said)
-        self.assertIn("- the step's lines, tied to no criterion (the batch way: every red came before the code): 9 changes, 7 noticed", said)
-        self.assertIn(f"and {record['tie runs']} runs of one test alone in {record['tie seconds']} seconds to find what each row's test fails on", said)
-        self.assertGreaterEqual(record["tie runs"], 2)
-        runs = record["tie runs"]
+        changes = {each["was"]: (each["row"], each["by"], each["noticed"]) for each in record["changes"].values() if each["kind"] != "turned"}
+        self.assertEqual(changes['return "The card was refused."'], (ROW2, THANKS, True))
+        self.assertEqual(changes["import till"], (ROW1, RENEW, True))
+        self.assertEqual(changes["PRICE = 180"], ("", "", False))
+        under = lambda row: sum(1 for each in record["changes"].values() if each["row"] == row)   # noqa: E731
+        self.assertEqual((under(ROW1) + under(ROW2) + under(""), under("")), (11, 1))
+        self.assertIn(f"- {ROW1}: {under(ROW1)} changes, {under(ROW1)} noticed", said, "a count of changes a row")
+        self.assertIn(f"- {ROW2}: {under(ROW2)} changes, {under(ROW2)} noticed", said)
+        self.assertIn("- under no criterion (no one test of the step fails on it alone, on what it asserts): nothing fails when its code is broken (1 changes, none noticed)", said)
+        self.assertEqual((record["tie runs"], record["runs"]), (under(ROW1) + 2 * under(ROW2) + 2 * under(""), under("")), "the runs of one test alone are counted apart")
+        self.assertIn(f"{record['runs']} runs of the tests in {record['seconds']} seconds so far, and {record['tie runs']} runs of one test alone in {record['tie seconds']} seconds "
+                      "to put each change under a row. 1 changes no test noticed", said)
         self.build("audit")
-        self.assertEqual(self.audit()["tie runs"], runs, "a row that has its change is not looked for again")
+        self.assertEqual((self.audit()["tie runs"], self.audit()["runs"]), (record["tie runs"], record["runs"]), "a change that has its row is not run again")
 
-    def test_a_row_whose_own_test_fails_on_no_change_reads_as_held_by_nothing(self):
+    def test_a_row_whose_own_test_is_the_first_to_fail_on_no_change_reads_as_holding_nothing(self):
         self.batch(HELD_BY_NOTHING, TILL)
         code, said = self.build("audit")
-        self.assertIn(f"- {ROW2}: nothing fails when its code is broken (its test, run alone, fails on what it asserts on none of the 7 changes the tests noticed)", said)
-        self.assertIn(f"- {ROW1}: its test, run alone, fails on what it asserts on ", said)
-        self.assertEqual(self.audit()["tie runs"], 8, "one for the first row, and every noticed change for the row held by nothing")
+        self.assertIn(f"- {ROW2}: 0 changes, 0 noticed: its own test, run alone, is the first to fail on what it asserts on no change: an earlier row's test notices all that it does, "
+                      "or it holds nothing", said)
+        self.assertIn(f"- {ROW1}: 7 changes, 7 noticed", said)
+        self.assertIn("- under no criterion (no one test of the step fails on it alone, on what it asserts): nothing fails when its code is broken (2 changes, none noticed)", said)
+        self.assertEqual((self.audit()["tie runs"], self.audit()["runs"]), (7 + 2 * 2, 2), "both tests alone, then all of them, on a change neither fails on")
 
-    def test_a_change_that_only_stops_a_test_running_ties_no_row_to_the_code(self):
-        stops = HELD_BY_NOTHING.replace('self.assertTrue(os.path.exists("till.py"))', 'self.assertTrue(os.path.exists("till.py"))\n        import till  # noqa: F401')
-        self.batch(stops, TILL)
+    def test_a_change_that_only_stops_a_test_running_does_not_sit_under_its_row(self):
+        stops = HELD_BY_NOTHING.replace("/ 2", "/ 1").replace('self.assertTrue(os.path.exists("till.py"))', 'self.assertTrue(os.path.exists("till.py"))\n        import till  # noqa: F401')
+        self.lay({THANKS: stops, RENEW: A_TEST.replace("/ 1", "/ 2")})          # the first row's test stops on a mistake where till.py cannot be read; the second asserts what it says
+        self.ok("red", THANKS), self.ok("red", RENEW)
+        self.lay({"box.py": BOX, "till.py": TILL})
+        self.ok("green", THANKS), self.ok("green", RENEW)
         code, said = self.build("audit")
-        tried = [name for name, each in self.audit()["changes"].items() if each["path"] == "till.py" and each["kind"] == "removed" and each["noticed"]]
-        self.assertTrue(tried, "a line of till.py taken out stops this test before it asserts anything")
-        self.assertIn(f"- {ROW2}: nothing fails when its code is broken", said, "stopped with an error, it failed on nothing it asserts")
-        self.assertNotIn(ROW2, self.audit()["witness"])
+        record = self.audit()
+        broken = [each for each in record["changes"].values() if each["path"] == "till.py" and each["kind"] == "removed" and each["noticed"]]
+        self.assertTrue(broken, "a line of till.py taken out stops the first row's test before it asserts anything")
+        self.assertEqual({(each["row"], each["by"]) for each in broken}, {(ROW2, RENEW)}, "stopped with an error, the first row's test failed on nothing it asserts")
+        self.assertEqual({each["row"] for each in record["changes"].values()}, {ROW2, ""})
+        self.assertIn(f"- {ROW1}: 0 changes, 0 noticed: its own test, run alone, is the first to fail on what it asserts on no change", said)
 
     def test_the_gate_is_the_same_and_the_record_says_which_way_the_step_was_built(self):
         self.batch(till=TILL_THANKS.replace(TILL.splitlines(keepends=True)[1], "").replace("PRICE = 180\n", "").replace("{PRICE}", "180"))
@@ -1169,6 +1204,132 @@ class TheFakeListMended(Building):
                       "design's `Faked:` line does not allow", said)
 
 
+class StepZeroCommitted(Building):
+    """Step 0 made and proven by a builder, and in no commit yet: its commit is the gate's, made before any step is opened."""
+    at = "step 0 made"
+
+    def no(self, *words):
+        head = self.git("rev-parse", "HEAD")
+        code, said = self.build("gate", "Step 0")
+        self.assertEqual(code, 1, said)
+        for each in ("The gate refuses step 0: nothing is committed.", *words):
+            self.assertIn(each, said)
+        self.assertEqual((self.git("rev-parse", "HEAD"), self.register()["step 0"]["commit"]), (head, ""))
+        self.assertEqual(self.git("worktree", "list").count("\n"), 0, "no clean copy is left behind")
+        return said
+
+    def test_no_step_is_opened_before_step_0_is_committed_by_the_gate(self):
+        self.refused(("step", "1", ROW1), "step 0 is proven and not committed", "its commit is this script's to make", "gate SLICE")
+        self.assertEqual(self.ok("next"), "No step is open. Step 0 is proven and not committed: its commit is made by `gate SLICE MESSAGE`, then the first step is opened.\n")
+        self.refused(("gate", " "), "step 0's commit has a message")
+
+    def test_the_gate_checks_step_0_alone_in_a_new_folder_looks_in_it_for_a_secret_and_makes_its_commit(self):
+        base = self.git("rev-parse", "HEAD")
+        self.assertEqual(base, self.register()["from"], "nothing of step 0 is in a commit: the branch is where the start made it")
+        before = len(self.runs())
+        said = self.ok("gate", "Step 0: what it holds")
+        self.assertEqual(said.count("- yes: "), 7, said)
+        self.assertNotIn("- NO", said)
+        self.assertIn("- yes: 0 lines of the tests fake something", said)
+        self.assertIn("- yes: the plan's documents are byte for byte as they were", said)
+        self.assertIn("- yes: no file the stack says is never committed is in the tree", said)
+        self.assertIn("- yes: every entry of the register that a script proves is proven as it stands", said)
+        self.assertIn("- yes: the tests pass as step 0 stands (`uv run python -m unittest`)", said)
+        self.assertIn(f"- yes: started by `{ts.START}`, the product still answers at {ts.ADDRESS}; it is stopped again", said)
+        self.assertIn("- yes: `sh check.sh` passes on the commit itself, in a new folder that held what the commit holds and nothing else, after `uv sync --frozen`", said)
+        head = self.git("rev-parse", "HEAD")
+        self.assertIn(f"Step 0 is committed: {head[:7]} Step 0: what it holds\nNext: the first step is opened with the `step` command", said)
+        done = self.register()["step 0"]
+        self.assertEqual((self.git("rev-parse", "HEAD^"), done["base"], done["commit"]), (base, base, head))
+        held = self.git("show", "--name-only", "--format=%s", "HEAD").splitlines()
+        self.assertEqual(held[0], "Step 0: what it holds")
+        for name in (".kd/entries.json", ".github/workflows/check.yml", "check.sh", "pyproject.toml", "uv.lock", "tests/__init__.py", TRIVIAL):
+            self.assertIn(name, held)
+        self.assertEqual({name: entry["value"] for name, entry in json.loads(self.git("show", "HEAD:.kd/entries.json"))["entries"].items()},
+                         {"start": ts.START, "address": ts.ADDRESS, "test-one": ONE, "asserted": SIGN, "errored": OTHER})
+        self.assertEqual((self.git("status", "--porcelain"), self.git("rev-parse", "--abbrev-ref", "HEAD")), ("", "build/slice-001"))
+        self.assertEqual(self.runs()[before:], ["uv run python -m unittest", "uv sync --frozen" + CLEAN, "sh check.sh" + CLEAN])
+        self.assertEqual(self.machine.asked[self.machine.asked.index("uv run python -m unittest", -40):][1:3], [f"begin {ts.START}", "end"], "started, and stopped, before the commit is made")
+        self.assertIn(f" Committed by the gate: {head}.", self.made.joinpath("register.md").read_text(encoding="utf-8"))
+        self.assertIn("`check.sh`", (self.made / "exists.md").read_text(encoding="utf-8"), "the list of what exists is made again from the commit")
+        self.ok("step", "1", ROW1)
+
+    def test_step_0_proven_again_keeps_its_commit_and_what_changed_of_it_before_any_step_is_committed_by_the_gate_too(self):
+        self.ok("gate", "Step 0")
+        first = self.register()["step 0"]["commit"]
+        self.assertEqual(self.go("set", "start", ts.START + " --quiet")[0], 0)           # the product comes to start another way
+        self.assertIsNone(self.register()["step 0"])
+        self.lay({TRIVIAL: ts.TRIVIAL + "\n# and a line more\n"})
+        code, said = self.go("step0", TRIVIAL, OLD, NEW)
+        self.assertEqual((code, said.splitlines()[-1]), (0, "Step 0 is proven, and the register says so."))
+        self.assertEqual(self.register()["step 0"]["commit"], first, "its commit stands")
+        self.refused(("step", "1", ROW1), f"1 files are changed and in no commit (the first: {TRIVIAL})", "(before any step, what changed of step 0 is committed by `gate SLICE MESSAGE`)")
+        self.assertIn("Step 0 is committed: ", self.ok("gate", "Step 0, again: the product starts another way"))
+        done = self.register()["step 0"]
+        self.assertEqual((self.git("rev-parse", "HEAD^"), done["base"], done["commit"]), (first, first, self.git("rev-parse", "HEAD")))
+        self.lay({"notes.py": "X = 1\n"})                                                 # changed again, and not proven again: the gate's to commit all the same
+        self.assertIn("Step 0 is committed: ", self.ok("gate", "Step 0: a note"))
+        self.ok("step", "1", ROW1)
+        self.assertEqual(self.go("set", "start", ts.START)[0], 0)                        # and once a step is open: proven again, its commit stands, and the step goes on
+        self.assertEqual(self.go("step0", TRIVIAL, OLD, NEW)[0], 0)
+        self.assertEqual(self.register()["step 0"]["commit"], self.git("rev-parse", "HEAD"))
+        self.assertEqual(self.ok("next").splitlines()[0][:7], "Step 1 ")
+
+    def test_a_secret_an_entry_not_proven_or_a_copy_that_names_no_one_refuses_step_0_before_anything_is_run(self):
+        before = len(self.runs())
+        self.lay({"settings.py": 'API_KEY = "abcd1234efgh5678"\n'})
+        self.no("- NO: settings.py:1 holds what reads as a value written beside a secret's name: no secret is in the tree", "The tests and the stack's check were not run")
+        (self.project / "settings.py").unlink()
+        self.assertEqual(self.go("set", "load", "uv run python -m playhouse.load {tickets}")[0], 0)
+        self.no("- NO: the register's `load` is written (`uv run python -m playhouse.load {tickets}`) and not proven as it stands")
+        self.assertEqual(self.go("unset", "load")[0], 0)
+        for name in ("user.name", "user.email"):
+            self.git("config", "--unset", name)
+        self.machine.environ = {**self.machine.environ, **no_settings_of_gits(self.top)}
+        self.no("- NO: the VM's copy has no name and address to commit as: the start sets them from the user's own folder", 'git config user.name "..." && git config user.email "..."')
+        self.assertEqual(len(self.runs()), before)
+
+    def test_a_commit_made_by_hand_before_or_after_step_0_is_proven_is_refused_as_at_any_step(self):
+        base = self.git("rev-parse", "HEAD")
+        self.commit("By hand")
+        self.refused(("gate", "Step 0"), f"something was committed since the build's branch was made at {base[:7]}", "step 0 is one commit, and this script makes it",
+                     f"git reset --soft {base[:7]}")
+        self.assertEqual(self.go("step0", TRIVIAL, OLD, NEW)[0], 0)                      # proven again on top of the commit by hand: it is refused all the same
+        self.refused(("gate", "Step 0"), f"something was committed since the build's branch was made at {base[:7]}")
+        self.git("reset", "-q", "--soft", base[:7])
+        self.ok("gate", "Step 0")
+        self.assertEqual(self.git("rev-parse", "HEAD^"), base)
+
+    def test_a_check_that_fails_on_the_commit_alone_or_tests_that_fail_refuse_step_0_and_nothing_is_committed(self):
+        self.machine.told = [("sh check.sh", (1, "ModuleNotFoundError: No module named 'playhouse'"))]
+        self.no("- NO: the stack's check is not green from a clean state: `sh check.sh` fails there: ModuleNotFoundError: No module named 'playhouse'",
+                "what passes only beside a file the commit does not hold does not pass")
+        self.machine.told = []
+        self.lay({"tests/test_more.py": ts.TRIVIAL.replace("assertEqual(1, 1)", "assertEqual(1, 2)")})
+        self.no("- NO: the tests do not pass as step 0 stands (`uv run python -m unittest`")
+        (self.project / "tests/test_more.py").unlink()
+        self.machine.pages = {}
+        self.no("- NO: step 0's proof of `start` no longer holds as it stands: started by")
+
+    def test_a_register_with_steps_and_no_word_of_step_0s_commit_is_told_what_to_do(self):
+        self.ok("gate", "Step 0")
+        kept = self.register()
+        kept["step 0"]["commit"], kept["steps"] = "", {"1": {"rows": [ROW1], "base": self.git("rev-parse", "HEAD"), "opened": ts.AT, "commit": "abc"}}
+        self.keep(kept)
+        self.refused(("step", "2", ROW2), "this build was begun before step 0's commit was this script's to make", "it is started again from its plan")
+
+
+def no_settings_of_gits(folder):
+    """What makes git read no settings but the copy's own, on every system: an empty file in the place of the user's, and the machine's left out."""
+    empty = pathlib.Path(folder) / "no-settings-of-gits"
+    empty.write_text("", encoding="utf-8")
+    return {"GIT_CONFIG_GLOBAL": str(empty), "GIT_CONFIG_NOSYSTEM": "1"}
+
+
+FAKE_ADDRESS = "http://127.0.0.1:8202"
+FAKE_STANDING = WIRE + f'ADDRESS = "{FAKE_ADDRESS}"\n'
+
+
 class TheGateMended(Cycled):
     def no(self, *words):
         head = self.git("rev-parse", "HEAD")
@@ -1188,7 +1349,7 @@ class TheGateMended(Cycled):
     def test_a_copy_with_no_name_to_commit_as_is_refused_before_anything_is_run_and_told_how_one_is_set(self):
         for name in ("user.name", "user.email"):
             self.git("config", "--unset", name)
-        self.machine.environ = {**self.machine.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+        self.machine.environ = {**self.machine.environ, **no_settings_of_gits(self.top)}
         before = len(self.runs())
         self.no("- NO: the VM's copy has no name and address to commit as: the start sets them from the user's own folder", 'git config user.name "..." && git config user.email "..."')
         self.assertEqual(len(self.runs()), before)
@@ -1210,6 +1371,23 @@ class TheGateMended(Cycled):
         self.assertIn("proven again at a step's commit", self.register()["entries"]["start"]["proven"]["how"])
         self.assertEqual(self.go("set", "made-up-settings", "no equals sign")[0], 0)
         self.assertIn("the register's `made-up-settings` is not NAME=VALUE for each setting", builder.start_again(start.load(self.folder), self.machine, self.register()))
+
+    def test_a_made_up_setting_that_is_the_address_the_tests_fake_stands_at_does_not_make_the_secret_look_refuse_the_fakes_file(self):
+        self.lay({"tests/fake_payright.py": FAKE_STANDING, "tests/__init__.py": "from tests import fake_payright  # noqa: F401\n"})
+        self.assertEqual(self.go("set", "settings", "PAYRIGHT_ADDRESS")[0], 0)
+        self.assertEqual(self.go("set", "made-up-settings", f"PAYRIGHT_ADDRESS={FAKE_ADDRESS}")[0], 0)
+        seen, begin = [], self.machine.begin
+        self.machine.begin = lambda command: (seen.append(self.machine.environ.get("PAYRIGHT_ADDRESS")), begin(command))[1]
+        said = self.ok("gate", "Renewing")
+        self.assertIn("no added line reads as a secret or holds the value this machine has for a setting", said)
+        self.assertEqual(seen, [FAKE_ADDRESS], "the gate gives the product the made-up value itself, for the proof of `start` alone")
+        self.assertNotIn("PAYRIGHT_ADDRESS", self.machine.environ, "and the shell is never asked to hold it, so the look for a setting's value finds none in the fake's file")
+
+    def test_the_same_address_held_by_the_shell_as_a_settings_value_is_still_refused_in_the_fakes_file(self):
+        self.lay({"tests/fake_payright.py": FAKE_STANDING, "tests/__init__.py": "from tests import fake_payright  # noqa: F401\n"})
+        self.assertEqual(self.go("set", "settings", "PAYRIGHT_ADDRESS")[0], 0)
+        self.machine.environ = {**self.machine.environ, "PAYRIGHT_ADDRESS": FAKE_ADDRESS}
+        self.no("tests/fake_payright.py:6 holds the value this machine has for PAYRIGHT_ADDRESS")
 
     def test_the_list_of_what_exists_is_made_again_at_the_commit_and_the_entries_are_in_it(self):
         self.assertNotIn("`till.py`", (self.made / "exists.md").read_text(encoding="utf-8"))
