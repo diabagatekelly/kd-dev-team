@@ -205,6 +205,31 @@ cannot handle goes to the owner's session in plain words.
    green. The builder never raises a limit, adds an ignore or edits a
    tool's settings.
 
+**As built (corrected 2026-12-07, `DECISIONS.md`, 91).** What the
+commands needed that this section did not say:
+
+- **A command opens a step:** its number, the register's rows it
+  holds, the commit it starts from. The cut that names the rows is
+  another script's (section 14, step 6). No step opens while a gap
+  stands.
+- **A test is one file,** named by one line of comment in it:
+  `kd-holds: ROW` for a criterion's one test, `kd-branch: ROW: what
+  the branch is` for a branch beneath it. No script finds where one
+  test ends in every language.
+- **One test is run alone** by a command the builder writes into the
+  register (`test-one`: the stack's own test command with the file's
+  place marked) and the script proves on step 0's trivial test.
+- **"Failed on what it asserts" is shown one of two ways.** By a
+  sign the test runner prints for a failed assertion and not for an
+  error (the register's `asserted`, proven on the trivial test broken
+  three ways). Or, always allowed and the only way where a runner
+  prints the same for both, by words: the builder names words of the
+  test to turn round, and the test fails as written and passes with
+  them turned.
+- **A test's content is marked without its white space,** so the tidy
+  step's formatter does not make it another test.
+- **`next`** says what the open step lacks, and runs nothing.
+
 **Only where needed, an inner cycle:** a branch the criterion's test
 cannot reach (an outside system failing part way, the edge of a sum,
 two requests at once) gets a small test named for the branch, red
@@ -226,6 +251,28 @@ which with `resolve`: the line was written ahead of any test and is
 deleted, or a test is missing and is written, red on that change.
 Each change is tied to the register's row it sits under, so the result
 reads "this criterion: nothing fails when its code is broken".
+
+**The audit as built.** One small change a line of code the step
+added (a comparison turned, a number raised, a text emptied, else the
+line taken out), each with an id that lasts when lines move. Tests,
+the plan, settings and data files are left alone; markup is not, since
+a line of a page is what a person meets. The gate runs it where the
+step has none or lines came after it. `resolve CHANGE test TEST`
+counts as that test's red (on the change) and green. A change that
+stops the code being read at all counts as noticed.
+
+**The gate as built** makes the commit itself: the step's tree as a
+commit, laid out alone in a folder of its own, the stack's `install`
+then `check` run there, and only then the branch moved to it. A
+commit made by hand is refused. After a gap the step is committed
+without that row, which a later step names once the plan is drawn
+again and the register made again.
+
+**Held by no script yet, and said so in the script:** a fake's reply
+naming the fact it was copied from, and `assumed.md`; "no limit
+raised, no ignore added, no tool's settings edited"; nothing outside
+the step changed; which test notices which change; a branch's test
+asserting nothing a criterion's test asserts.
 
 **The gate at the commit refuses** unless every test the step added
 has its recorded red; every surviving change is resolved; every row of

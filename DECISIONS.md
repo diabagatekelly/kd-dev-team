@@ -3136,6 +3136,67 @@ asking is listed apart, so it can be overturned.
       (`e2e/README.md`). The load proof's one real run is skipped
       on Windows.
 
+91. **The builder's script, joined from two built apart
+    (2026-12-07).** Step 3 of `design/build-phase.md` section 14:
+    `build/builder.py` (`step`, `prove`, `red`, `green`, `gap`,
+    `audit`, `resolve`, `fakes`, `next`, `gate`), 260 unit tests in
+    `build/` with step 2's. Two engineers built it apart; both suites
+    passed as handed in.
+    - **Agreed by both, apart:** a test is one file, named for its
+      criterion or branch by one line of comment, since no script
+      finds where one test ends in every language; a command opens a
+      step with its rows, which the design did not have and the gate
+      needs; the audit is one small change of text a line, with an id
+      that lasts when lines move; the gate makes the commit itself,
+      checks it alone in a folder of its own after the stack's
+      install, and only then moves the branch.
+    - **The base is the first's.** Its `red TEST` is the form
+      `design/build-evals-merged.md` gives, it runs one test file
+      alone by a command the builder writes and the script proves, and
+      its marks (`kd-holds:`, `kd-branch:`, `kd-fake:`) cannot be
+      taken for an ordinary comment, as the second's bare `branch:`
+      could.
+    - **"Failed on what it asserts", two ways.** The first's: a sign
+      the test runner prints for a failed assertion, written by the
+      builder and proven on step 0's trivial test broken three ways.
+      It cannot be had from a runner that prints the same for a
+      failure and an error, and the first sent that case to the owner.
+      The second's: the builder names words in the test to turn round,
+      and the test must fail as written and pass with them turned; it
+      needs no runner's words and costs a second run and something
+      asked at each red. Taken: the sign where it is proven, the words
+      whenever they are given and always where no sign is proven. Not
+      taken from the second: running one test by moving every other
+      unfinished test out of the folder.
+    - **From the second:** a test's content is marked without its
+      white space, so that the cycle's own tidy step does not make it
+      "no longer the test seen red"; no step opens while a gap stands;
+      `next`, which says what the open step lacks and runs nothing;
+      the gate runs the audit itself; a file added among the tests
+      that names nothing and that nothing needs is refused; more is
+      looked for as a secret; the register's path is handed to every
+      run (`KD_REGISTER`), since the clean copy has no register.
+    - **Mended at the join, each with a test:** a stand-in kept among
+      the tests under the name of what it stands for was refused as a
+      fake of the slice's own part; a turned pair could hit words an
+      earlier pair made; the clean check quoted a folder for one kind
+      of shell.
+    - **Held by no script here, and said so in the script:** each
+      reply of a fake naming the fact it was copied from, and
+      `assumed.md`; "no limit raised, no ignore added, no tool's
+      settings edited"; "nothing outside the step changed"; which test
+      notices which change; a branch's test asserting nothing a
+      criterion's does.
+    - **For the pilot to measure, said by both:** a test that goes
+      through a page often fails in the helper (a link that is not
+      there) and not on an assertion, and neither way counts that as a
+      red; one test a file forces many small files; the audit runs the
+      tests once a changed line (a guess: 150 lines at ten seconds is
+      25 minutes); the fake list goes by words and file names, so it
+      misses a quiet fake and can refuse a harmless line.
+    - **Not run:** Linux and Windows before the pull request's checks;
+      any runner but Python's own; a real VM.
+
 ## Put off to the stage that needs them
 
 - **"Settled before" in a first slice** (the owner, 2026-12-06,

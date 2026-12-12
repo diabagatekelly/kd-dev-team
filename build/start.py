@@ -129,13 +129,14 @@ class Machine:
         self.project = pathlib.Path(project)
         self.environ = {**(os.environ if environ is None else environ), "GIT_TERMINAL_PROMPT": "0"}
 
-    def here(self, command, timeout=120, shell=False, given=None):
+    def here(self, command, timeout=120, shell=False, given=None, at=None):
         """A command run on this machine, in the project's folder: (how it ended, what it said). `given` is bytes for its standard input.
+        `at` is another folder to run it in: the clean copy the gate at a step's commit makes (`builder.py`).
 
         A list of arguments, and no shell, for anything run on the user's own machine; a shell's line only inside the VM, which is Linux."""
         fed = {"stdin": subprocess.DEVNULL} if given is None else {"input": given}
         try:
-            done = subprocess.run(command, cwd=self.project, env=self.environ, capture_output=True, timeout=timeout, shell=shell, **fed)
+            done = subprocess.run(command, cwd=self.project if at is None else at, env=self.environ, capture_output=True, timeout=timeout, shell=shell, **fed)
         except OSError:
             return 127, f"`{command if shell else command[0]}` is not on this machine"
         except subprocess.TimeoutExpired:
@@ -167,15 +168,15 @@ class Machine:
         code, name = self.here(["sh", str(STARTUP / "machine.sh"), "name"])
         return code, name.strip()
 
-    def vm(self, command, timeout=1800):
-        """A shell command run in the project's VM, in its copy of the project. Inside the VM that is here; outside it, through the VM tool."""
+    def vm(self, command, timeout=1800, at=None):
+        """A shell command run in the project's VM, in its copy of the project (or in the folder `at`). Inside the VM that is here; outside it, through the VM tool."""
         if self.where() == "inside":
-            return self.here(command, timeout, shell=True)
+            return self.here(command, timeout, shell=True) if at is None else self.here(command, timeout, shell=True, at=at)
         code, name = self.named()
         if code != 0:
             return code, name
         # The copy sits in the VM at the path the project has on this machine; a login shell, so that what the VM installed is found.
-        return self.tool("exec", "-w", self.project.as_posix(), name, "bash", "-lc", command, timeout=timeout)
+        return self.tool("exec", "-w", pathlib.Path(at or self.project).as_posix(), name, "bash", "-lc", command, timeout=timeout)
 
     def put(self, path, text):
         """A file written into the VM's copy of the project, at a path taken from the project's folder, its folder made where it is not there.
