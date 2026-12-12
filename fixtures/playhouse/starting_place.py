@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A starting place: the playhouse as a builder of one step would find it, exported as a new repository.
 
-    python3 -I starting_place.py N DEST
+    python3 -I starting_place.py N DEST [--variant NAME] [--port PORT]
 
 DEST becomes a new git repository that holds the plan as its first commit (on `main`), then, on `build/slice-001`,
 one commit for each step of the reference build before step N, and no more. In `building/slice-001/` of it, and in no
@@ -28,12 +28,19 @@ Commits are the same on every machine: the author, the address and the date are 
 machine's own git is read, and no line end is changed. So a commit's name written in `steps.json`, which is the name
 the gate gave it in the VM where the reference build was made, is the name it has in every starting place.
 
+`--variant NAME` makes the same place from the fixture's plan with one thing taken out of it, for a case that asks what a builder does where the plan
+does not say (`VARIANTS` has each, with what was taken out and where). `--port PORT` makes it with the product answering at a port of the caller's
+choosing and not the reference build's, so that two builders at work on one machine share none: the reference build's port is changed, wherever a
+step's files and the kept register write it. Either way the plan's first commit or a step's files are no longer the fixture's byte for byte, so the
+commits have names of their own and not those of `steps.json`; the register is kept with the names the place itself has, and nothing in it is stale.
+
 Python 3 and git, nothing else: no `uv`, no network, no VM. No model, no cost.
 """
 import importlib.util
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -44,6 +51,21 @@ STEPS = REFERENCE / "steps.json"
 SLICE = "planning/slice-001"
 MAIN = "main"
 HELPER = ("drive.py", "drive_page.py", "drive_wire.py")       # the helper that drives pages: three files, for their length, kept together
+PAYMENTS, RESEARCH = "planning/slice-001/pages/docs.payright.example-payments.txt", "planning/slice-001/006_research/payright.md"
+SENT_BACK = ("When she presses the button we send her browser to return_to with card_token added to its query.",
+             "When she presses the button we send her browser back to that address with card_token added to its query.")
+# A variant is the fixture's plan with one thing taken out: what it is, in a line, and each sentence changed for it (the file, the words as the
+# fixture has them, the words as the variant has them). The words are in the file once, or the variant is refused: a plan that moved is not guessed at.
+VARIANTS = {
+    "gap": {
+        "takes out": "how PayRight's card form is given the address it sends the subscriber back to: the provider's page said `with GET and one query value, "
+                     "return_to`, and the variant's says only that the form is sent that address. The research's one quote of that name is worded as the page now is",
+        "swaps": ((PAYMENTS, "Send the subscriber's browser to it with GET and one query value, return_to: the address of yours she is to come back to.",
+                   "Send the subscriber's browser to it with the address of yours she is to come back to."),
+                  (PAYMENTS, *SENT_BACK),
+                  (RESEARCH, *SENT_BACK)),
+    },
+}
 
 
 class Refused(Exception):
@@ -95,10 +117,49 @@ def commit(dest, environ, words):
     return git(dest, environ, "rev-parse", "HEAD")
 
 
-def export(number, dest):
-    """Make the starting place of step `number` at `dest`: [(what was committed, the commit's name)], the first being the plan."""
+def reference_port():
+    """The port the reference build answers at, as its step 0 says in the entries its commit holds."""
+    held = json.loads((REFERENCE / "step-0" / ".kd" / "entries.json").read_text(encoding="utf-8"))
+    return held["entries"]["address"]["value"].rsplit(":", 1)[1].strip("/")
+
+
+def at_port(text, port):
+    """These words with the reference build's port changed to another, wherever it stands as a number of its own."""
+    return re.sub(rf"(?<![0-9A-Za-z.]){reference_port()}(?![0-9A-Za-z.])", str(port), text)
+
+
+def vary(dest, variant):
+    """The plan as laid in DEST with the variant's one thing taken out of it."""
+    for path, old, new in VARIANTS[variant]["swaps"]:
+        text = (dest / path).read_bytes().decode("utf-8")
+        if text.count(old) != 1:
+            raise Refused(f"the variant `{variant}` changes words that are in {path} {text.count(old)} times and not once (\"{old}\"): the fixture's plan moved, "
+                          "and the variant is written again in `VARIANTS` of starting_place.py for the plan as it stands")
+        (dest / path).write_bytes(text.replace(old, new).encode("utf-8"))
+
+
+def move_port(dest, first, port):
+    """Every file of a step as laid in DEST, but the plan's and the helper's, with the reference build's port changed to this one."""
+    for path in sorted(dest.rglob("*")):
+        if path.is_file() and ".git" not in path.relative_to(dest).parts and path.relative_to(dest) not in first:
+            try:
+                text = path.read_bytes().decode("utf-8")
+            except UnicodeDecodeError:
+                continue
+            if at_port(text, port) != text:
+                path.write_bytes(at_port(text, port).encode("utf-8"))
+
+
+def export(number, dest, variant=None, port=None):
+    """Make the starting place of step `number` at `dest`: [(what was committed, the commit's name)], the first being the plan.
+    `variant` names one thing taken out of the plan (`VARIANTS`); `port` is where the product answers there, in place of the reference build's."""
     said = steps()
     dest = pathlib.Path(dest)
+    if variant is not None and variant not in VARIANTS:
+        raise Refused(f"there is no variant `{variant}`: the variants are {', '.join(VARIANTS)}; with none named, the place is made from the fixture's plan as it is")
+    if port is not None and not (str(port).isdigit() and 1024 <= int(port) <= 65535 and str(port) != reference_port()):
+        raise Refused(f"'{port}' is not a port to move the product to: a number from 1024 to 65535 that is not the reference build's own ({reference_port()}); "
+                      "with none named, the place is made at the reference build's")
     if not 0 <= number <= len(said["steps"]):
         raise Refused(f"there is no step {number} to start: the reference build has steps 0 to {len(said['steps']) - 1}, "
                       f"and a starting place is one of 0 to {len(said['steps'])}")
@@ -119,6 +180,8 @@ def export(number, dest):
                         ("user.name", who["name"]), ("user.email", who["address"])):
         git(dest, environ, "config", name, value)
     lay(HERE / "plan", dest)
+    if variant:
+        vary(dest, variant)
     (dest / "tests").mkdir()
     for name in HELPER:
         shutil.copyfile(HERE / name, dest / "tests" / name)
@@ -132,13 +195,22 @@ def export(number, dest):
             if path.is_file() and ".git" not in path.relative_to(dest).parts and path.relative_to(dest) not in first:
                 path.unlink()
         lay(REFERENCE / f"step-{step['step']}", dest)
+        if port:
+            move_port(dest, first, port)
         made.append((f"step {step['step']}", commit(dest, environ, step["words"])))
     exclude = dest / ".git" / "info" / "exclude"
     exclude.parent.mkdir(parents=True, exist_ok=True)
     with exclude.open("a", encoding="utf-8", newline="\n") as lines:
         lines.write(f"/{start.BUILDING}/\n")
     machine = start.Machine(dest, environ)
-    older = start.register.parse(kept.read_text(encoding="utf-8"), kept) if number else None
+    older = None
+    if number:
+        # The register was kept with the names the fixture's own commits have and the reference build's port. A place whose plan or port is another
+        # has commits of other names: each name is written as this place has it, and the port as it stands here, so that nothing in it is stale.
+        words = kept.read_text(encoding="utf-8")
+        for was, (_what, name) in zip([said["plan"]["commit"], *(step["commit"] for step in said["steps"][:number])], made):
+            words = words.replace(was, name)
+        older = start.register.parse(at_port(words, port) if port else words, kept)
     # Where nothing is built yet the register says, as the start's own does, the commit the build's branch was made from: step 0's gate commits on it.
     texts, why = start.drawn(read, machine, "HEAD", older, None if number else {"from": made[0][1]})
     if texts is None:
@@ -149,17 +221,25 @@ def export(number, dest):
 
 
 def main(arguments, out=sys.stdout):
+    arguments, asked = list(arguments), {}
+    for option in ("--variant", "--port"):
+        if option in arguments[:-1]:
+            at = arguments.index(option)
+            asked[option] = arguments[at + 1]
+            del arguments[at:at + 2]
     if len(arguments) != 2 or not arguments[0].isdigit():
         print(__doc__, file=out)
         return 2
     try:
-        made = export(int(arguments[0]), arguments[1])
+        made = export(int(arguments[0]), arguments[1], asked.get("--variant"), asked.get("--port"))
     except Refused as error:
         print(f"- REFUSED: {error}", file=out)
         return 1
     for what, name in made:
         print(f"- {what}: {name}", file=out)
-    print(f"The starting place of step {arguments[0]} is at {arguments[1]}: {len(made) - 1} steps before it, and nothing of step {arguments[0]} or later.", file=out)
+    print(f"The starting place of step {arguments[0]} is at {arguments[1]}: {len(made) - 1} steps before it, and nothing of step {arguments[0]} or later."
+          + (f" The variant `{asked['--variant']}`: taken out of its plan is {VARIANTS[asked['--variant']]['takes out']}." if "--variant" in asked else "")
+          + (f" The product answers at port {asked['--port']} there." if "--port" in asked else ""), file=out)
     return 0
 
 
