@@ -3458,6 +3458,23 @@ asking is listed apart, so it can be overturned.
       ceiling; $4 a run on Haiku, since $3 leaves no room above what
       this run used; Sonnet's $8, the turns and the $105 stay.
 
+95. **A leaner way of working, and a smaller pilot (the owner,
+    2026-12-12: "do the bare minimum to meet our goals").** The cost
+    was not the eval's runs (a Sonnet session of the pilot was about
+    $1 at 35 minutes) and was the way the work was made: two builds
+    apart and a join for everything, on the dearest model. Decision
+    88 is narrowed: two apart, joined, only for a text a model reads;
+    a script, a test or a mend is one engineer's, reviewed, with the
+    checks on three systems as the second pair of eyes; an eval's
+    runs are read by one reader and spot-checked. **The pilot is 16
+    runs, not 25** (decision 94): on Sonnet five of the least text,
+    three on the plan with a gap, two the batch way and one floor; on
+    Haiku two of the least text beside the first real run, two the
+    batch way and one floor. **Given up, and said:** a second build's
+    chance to catch what one engineer does not see, and how far one
+    run differs from the next on Haiku and on the batch way and the
+    floor, where two runs or one are a sign and no measure.
+
 ## Put off to the stage that needs them
 
 - **"Settled before" in a first slice** (the owner, 2026-12-06,
