@@ -1,0 +1,38 @@
+{
+  "drawn": "from the build's register, by its script, at every `set` and before every commit: never written by hand",
+  "entries": {
+    "start": {
+      "value": "uv run python -m playhouse"
+    },
+    "address": {
+      "value": "http://127.0.0.1:8201"
+    },
+    "load": {
+      "value": "uv run python -m playhouse.load {tickets} {people}"
+    },
+    "test-one": {
+      "value": "uv run python -m unittest {file}"
+    },
+    "asserted": {
+      "value": "^FAIL:"
+    },
+    "errored": {
+      "value": "^ERROR: "
+    },
+    "subscriber-link": {
+      "value": "/ticket/{code}"
+    },
+    "office-link": {
+      "value": "/office/{code}"
+    },
+    "data": {
+      "value": "data/"
+    },
+    "log": {
+      "value": "output"
+    },
+    "settings": {
+      "value": "PAYRIGHT_ADDRESS, PAYRIGHT_SECRET_KEY"
+    }
+  }
+}

@@ -154,6 +154,16 @@ command must fail on the change too, so that it is the test that
 failed; and the test is put back byte for byte, also after a run that
 was stopped.
 
+**Mended after the scripts' first real use (`DECISIONS.md`, 93):**
+step 0 is committed by the gate, like any step, on the commit the
+build's branch was made from, and the start sets who commits in the
+VM's copy; the build's entries are also in every commit, as
+`.kd/entries.json`, so that a test from outside finds how the product
+is started in the project's own workflow; the load is proven with a
+made-up value in the form of the one it replaces; and before a start,
+anything in the owner's own folder that the repository does not hold
+stops it until the owner has said it stays.
+
 **Step 0 also says how the product is started.** The builder writes
 the command that starts it and the one address it answers at into the
 register. The script proves both: it starts the product by that
@@ -231,6 +241,23 @@ commands needed that this section did not say:
 - **A test's content is marked without its white space,** so the tidy
   step's formatter does not make it another test.
 - **`next`** says what the open step lacks, and runs nothing.
+
+**Mended, and a second way to try (`DECISIONS.md`, 93).**
+
+- **A test changed after its red** is seen red again by the script,
+  in a folder laid out as its first red found the code. No code is
+  taken out by hand.
+- **A test that cannot reach what it asserts** is recorded as such
+  (`red --unreached`) and shown at its green: the script breaks the
+  new code until the test fails on an assertion, or refuses the green.
+- **A red by the sign** needs a second sign, of a mistake, proven
+  beside the first: a run that prints both is no red.
+- **The batch way,** on trial in the pilot beside a criterion at a
+  time: `step --batch`. Every test of the step is seen red before any
+  of its code; then the code in one pass; then each green. The audit
+  then ties a change to the first row whose own test fails on it
+  alone, which is coarser: no green says which line was written for
+  which row.
 
 **Only where needed, an inner cycle:** a branch the criterion's test
 cannot reach (an outside system failing part way, the edge of a sum,
@@ -618,7 +645,8 @@ makes through the page.
     90):* a build already started goes on. Before a start, a file in
     that folder that the repository does not hold has no reason to be
     there: the start stops, names it without opening it, and asks the
-    owner before going on. Not built yet.
+    owner before going on. Built (`DECISIONS.md`, 93): `start --kept`
+    carries the owner's word for each file that stays.
 
 ## 14. Order of work
 

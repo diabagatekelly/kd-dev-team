@@ -169,6 +169,25 @@ class Opening(Case):
         self.assertEqual(self.other.got(), [("GET", "/form?return_to=" + urllib.parse.quote(self.site.at + "/back", safe=""))])
         self.assertEqual(person.text(), "Back")
 
+    def test_the_headers_of_the_page_now_shown_are_read_by_name_in_small_letters(self):
+        self.site.pages["/first"] = (302, [("Location", "/kept"), ("Cache-Control", "max-age=60")], "")
+        self.site.pages["/kept"] = (200, [("Cache-Control", "no-store"), ("X-Frame-Options", "DENY"), ("Vary", "Cookie"), ("Vary", "Origin")], "<p>Hers alone</p>")
+        person = drive.person()
+        with self.refused("no page open"):
+            person.headers()
+        person.open(self.site.at + "/first")
+        said = person.headers()
+        self.assertEqual((said["cache-control"], said["x-frame-options"], said["vary"]), ("no-store", "DENY", "Cookie, Origin"), "the last reply's, after the redirect")
+        self.assertEqual(said["content-type"], "text/html; charset=utf-8")
+        said.clear()
+        self.assertEqual(person.headers()["cache-control"], "no-store", "what is handed out is a copy")
+
+    def test_the_helper_passes_for_its_length_where_a_file_is_300_lines_at_most(self):
+        for name in ("drive.py", "drive_page.py", "drive_wire.py"):
+            lines = (drive.pathlib.Path(drive.__file__).with_name(name)).read_text(encoding="utf-8").splitlines()
+            self.assertLessEqual(len(lines), 300, name)
+            self.assertLessEqual(max(len(line) for line in lines), 100, name)
+
     def test_a_redirect_status_with_nowhere_to_go_is_a_page(self):
         self.site.pages["/odd"] = (302, [], "<p>Nowhere</p>")
         person = drive.person()

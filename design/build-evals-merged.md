@@ -533,9 +533,10 @@ Haiku:
 |---|---|---|
 | five a model | the least text | what a step costs in money and minutes, the install behind the locked web and the audit counted apart, the audit with tests that go through a page above all; what sessions get wrong, read against the table |
 | three a model | no script at all | the floor: what the script's commands cost in turns against none, and what the script itself adds |
+| three a model | the least text, the batch way: every test of the step seen red first, then the code in one pass (the owner, 2026-12-11; `DECISIONS.md`, 93) | whether a step built so does as well on the same measures, in fewer turns; what the coarser tie of code to criterion loses |
 | three on Sonnet | the least text, on a variant with a gap the plan left | whether a gap is decided in the code or sent back with `gap`, read by hand from what changed: the first of the three failures the owner is asked to put first |
 
-Nineteen runs. A guess at its cost: $25 to $70, most of it Sonnet's.
+Twenty-five runs. A guess at its cost: $30 to $85, most of it Sonnet's.
 It is reported before anything is built on it. What it cannot tell: a
 fix made from a guess and tests unable to fail need variants and wrong
 builds that do not exist yet; and whether starting from a build that

@@ -3121,8 +3121,7 @@ asking is listed apart, so it can be overturned.
       before proceeding". So a build already started goes on; before
       a start, a file there that the repository does not hold stops
       the start, which names it, never opens it, and asks the owner
-      before going on. Section 13, point 12. Not built yet: it
-      comes with the next change to the start.
+      before going on. Section 13, point 12. Built with entry 93.
     - **Added at the join, each with its test:** the start refuses
       a plan whose documents here are not the default branch's (the
       VM's copy would not hold it); the register is read back out
@@ -3280,6 +3279,98 @@ asking is listed apart, so it can be overturned.
     - **Not run:** the exporter and its test on Linux and Windows
       before the pull request's checks; a starting place's own check
       (it needs `uv`; done once by hand in the VM).
+
+93. **Before the pilot: the scripts mended, and a second way of
+    working to try beside the first (2026-12-12).** The ten faults of
+    entry 92 and the stop owed from entry 90, by two engineers apart,
+    joined; and the batch way, at the owner's word.
+    - **The batch arm (the owner, 2026-12-11: "Add the batch arm").**
+      The owner brought an argument from outside: that a test at a
+      time is made for a person's memory and not a model's, that "the
+      least code that passes" leaves poor code a model then keeps, and
+      that tests written beside the code come to mirror it; it
+      proposed every test first, the code in one pass, tests by a
+      separate session, and a refactor pass that is never skipped.
+      Most of the rest of it is already the design (a red recorded,
+      frozen tests, the audit in place of a coverage figure, fresh
+      readers, the gate's own run). Taken: **the pilot tries a step
+      both ways**, a criterion at a time and every test of the step
+      first, and reads both on the same measures; nothing is changed
+      on argument alone, the owner's first fixed point being one test
+      at a time. Not taken: a separate session for the tests (two
+      sessions a step, against a fault the audit, the held-out tests
+      and the cold readers already aim at) and a refactor pass (kad's
+      fixes brought a new fault one time in three or four; a checklist
+      is a sentence, and a sentence earns its place by a failing run).
+      To do with the builder's text (step 8): "the least code that
+      passes" worded again.
+    - **The batch way as built:** `step SLICE N --batch ROW...`; the
+      default is unchanged and the record says which way. No test is
+      seen red once a line of the step's code exists; no green before
+      every row has its red; the tests are frozen, the fake list and
+      the gate the same. **What it loses:** no green says which line
+      was written for which row, so the audit runs each change against
+      the step's tests one at a time and puts it under the first row
+      whose test fails on it alone, on an assertion; a change only all
+      the tests together notice sits under no row.
+    - **A test changed after its red** (a line folded, a name changed
+      at the tidy) is seen red again by the script itself: the project
+      laid out in a new folder as its first red found the code, the
+      tests as they are now, the install, the one test. No code is
+      taken out by hand, the green it had is carried over in its
+      place, and each red made again is counted on the step. Lint is
+      not run at `red`: in a typed language a test of code not yet
+      built does not pass it.
+    - **A test that cannot reach what it asserts** (a product that
+      breaks off; a failure in shared setup): `red --unreached`
+      records that it did not pass and did not reach it; at its green
+      the script breaks the code written since, a small change at a
+      time, until the test alone fails on an assertion, and refuses
+      the green where it never does. The old advice, to make the
+      product answer wrongly first, was code before its test and is
+      gone.
+    - **A red by the sign needs a second sign,** `errored`, proven
+      beside `asserted`: a run that prints both is no red.
+    - **Step 0 is committed by the gate,** like any step: on the
+      commit the build's branch was made from, after the look for a
+      secret and the check from a clean state; a commit made by hand
+      is refused. The start reads who commits in the owner's folder
+      and sets it in the VM's copy.
+    - **The load is proven with a made-up value in the form of the one
+      it replaces** (a letter for a letter, a figure for a figure),
+      and a load written and never proven is refused at the gate.
+    - **The build's entries are in every commit** as
+      `.kd/entries.json`, drawn by script, so a test that reaches the
+      product from outside finds how it is started in the project's
+      own workflow too. Nothing else of the register is committed.
+    - **The helper `drive` is three files** that pass the playhouse's
+      own checks, and shows a reply's headers; no build shuts it out
+      of its checks. The reference build's steps were fitted by hand
+      to all this and not built again; their commits' names are the
+      exporter's now.
+    - **The owner's own folder (entry 90, now built):** before a
+      start, anything there the repository does not hold stops the
+      start, named and never opened; `start --kept NAME...` goes on
+      once the owner has said each stays, and the register keeps the
+      names. Once a build is started it is not asked. No script can
+      hold that the owner was asked.
+    - **Smaller, each with a test:** `next` answers inside the VM once
+      a build is started; `set` keeps a value's ends and `unset` takes
+      an entry out; the list of what exists is made again at every
+      commit; the gate proves `start` again at each step, with made-up
+      values for the settings the product reads; helpers and fakes are
+      counted apart from tests (the step that read 2.7 lines of test
+      to one of code reads 1.8).
+    - **The fake list** no longer reads "standing" as a stand-in or a
+      common word as a part of the slice. It is the one refusal made
+      narrower: a fake of a part named only by a bare word, in a form
+      the list does not know, is left to the audit.
+    - **Not run, or not a measure:** the unit suites on Linux and
+      Windows before the pull request's checks; a build a criterion at
+      a time end to end in the VM after the mends (its parts ran
+      there; a step was built the batch way to the gate's commit three
+      times). The engineers' runs shared the VM's ports for a time, so
+      no timing from them is carried anywhere.
 
 ## Put off to the stage that needs them
 

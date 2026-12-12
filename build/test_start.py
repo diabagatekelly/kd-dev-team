@@ -102,7 +102,7 @@ class Fake(start.Machine):
         self.place, self.inspected, self.tracked = "outside", (0, INSPECT), (0, TRACKER)
         self.allowed, self.rules = {"pypi.org", "files.pythonhosted.org"}, list(RULES)
         self.asked, self.told = [], []       # told: (words of a command, its answer or what gives it); the first that fits answers
-        self.unwritable, self.garbled = [], []      # the files a put is refused, and those it writes otherwise than given
+        self.unwritable, self.garbled, self.in_clean = [], [], {}      # the files a put is refused, and those it writes otherwise than given
         self.up, self.pages, self.before, self.last_words = False, {ADDRESS: (200, "<h1>The playhouse</h1>")}, {}, "it printed nothing"
 
     def enter(self):
@@ -131,8 +131,10 @@ class Fake(start.Machine):
         host = arguments[-1].split("/")[2]
         return (0, f"  Allowed:     GET https://{host}:443/") if host in self.allowed else (1, f"  Denied:      GET https://{host}:443/\n  Reason:      no matching allow rule (default deny)")
 
-    def vm(self, command, timeout=1800):
-        self.asked.append(command)
+    def vm(self, command, timeout=1800, at=None):
+        self.asked.append(command + (" (in the clean copy)" if at else ""))
+        if at and self.in_clean.get(command):      # what a command answers in a clean copy of a commit, where a test says
+            return self.in_clean[command]
         for words, answer in self.told:
             if words in command:
                 return answer(command) if callable(answer) else answer
@@ -242,7 +244,7 @@ class Project(unittest.TestCase):
         if self.at == "step 0":
             self.lay({"pyproject.toml": "[project]\nname = \"playhouse\"\n", "uv.lock": "version = 1\n", ".github/workflows/check.yml": WORKFLOW,
                       "tests/test_trivial.py": TRIVIAL, "check.sh": "uv run ruff check && uv run python -m unittest\n"})
-            self.commit("Step 0")
+            self.git("add", "--", ".")            # in no commit: step 0's commit is the gate's to make
             for name, value in (("start", START), ("address", ADDRESS)):
                 assert self.go("set", name, value)[0] == 0
 
@@ -658,8 +660,9 @@ class Start(Project):
         self.assertEqual(code, 0, said)
         self.assertIn("The checks before the build of Slice 1: Renew a season ticket and pay for it:", said)
         self.assertEqual([line.split(":")[0] + ":" + line.split(":")[1] for line in said.splitlines() if line.startswith("- ")],
-                         ["- yes: the plan", "- yes: merged", "- yes: the tracker", "- yes: the VM", "- yes: made-up data", "- later: install and check", "- yes: a browser"])
-        self.assertIn("6 of 7 hold, and install and check is proven later, at step 0. The build can start", said)
+                         ["- yes: the plan", "- yes: merged", "- yes: the user's own folder", "- yes: the tracker", "- yes: the VM", "- yes: made-up data", "- later: install and check",
+                          "- yes: a browser"])
+        self.assertIn("7 of 8 hold, and install and check is proven later, at step 0. The build can start", said)
         self.nothing_made()
 
     def test_one_no_refuses_the_start_and_nothing_is_made(self):
@@ -667,7 +670,7 @@ class Start(Project):
         code, said = self.go("start")
         self.assertEqual(code, 1, said)
         self.assertIn('- NO: the tracker: 1 things are open that come before this slice: the issue #3 ("Money taken twice", labelled blocking)', said)
-        self.assertIn("5 of 7 hold, and install and check is proven later, at step 0. The build does not start: nothing is made, and no builder is launched, "
+        self.assertIn("6 of 8 hold, and install and check is proven later, at step 0. The build does not start: nothing is made, and no builder is launched, "
                       "until each of these says yes: the tracker.", said)
         self.nothing_made()
         code, said = self.go("next")
@@ -688,7 +691,8 @@ class Start(Project):
         before = self.git("rev-parse", "main")
         code, said = self.go("start")
         self.assertEqual(code, 0, said)
-        self.assertIn("6 of 7 hold, and install and check is proven later, at step 0.\n- the branch: build/slice-001, in the VM's copy, made from main\n", said)
+        self.assertIn("7 of 8 hold, and install and check is proven later, at step 0.\n- the branch: build/slice-001, in the VM's copy, made from main\n"
+                      "- commits as: the name and address this folder's git commits as, set in the VM's copy for step 0's commit and every step's\n", said)
         self.assertIn("- the register: building/slice-001/register.json: 6 criteria (3 the slice's, 3 from the answers), each with its home and where it is shown, "
                       "and 12 answers the design gives a home, each a row under its own name with the answer's words; "
                       "the build's own entries: start (empty), address (empty), load (empty)", said)
@@ -896,7 +900,7 @@ class Start(Project):
         self.lay({"planning/000_problem.md": "# The problem\n\nSaid another way, and in no commit.\n", "planning/notes.md": "A note.\n"})
         code, said = self.go("start")
         self.assertEqual(code, 1, said)
-        self.assertIn("6 of 7 hold", said)
+        self.assertIn("7 of 8 hold", said)
         self.assertIn("- REFUSED: main does not hold 2 of the plan's documents as they stand here (the first: planning/000_problem.md), and the VM's copy is that branch's commit: "
                       "a builder would be handed what is not there. The change is merged first, or taken back", said)
         self.nothing_made_but_the_change()
@@ -1002,7 +1006,7 @@ class TheRegister(Project):
                       "S7 (The office's renewals), S8 (No renewals yet), S9 (Refunded), S12 (Her renewal was refunded) | - | none yet |", drawn)
         self.assertIn("| C4 (Card payments) | not shown: the secret key is what never appears; no state shows it.", drawn)
         self.assertIn("| answer A913: Who in the office may refund | C2 (Refund) | S10 (Not the one who may refund) | high | none yet |", drawn)
-        self.assertIn("| `start` | the command that starts the product, run from the project's folder | step 0 | empty | no |", drawn)
+        self.assertIn("| `start` | the command that starts the product, run from the project's folder | step 0 | - | empty | no |", drawn)
         self.assertIn("## Step 0\n\nNot proven yet.", drawn)
 
     def test_what_exists_holds_the_exact_words_of_every_state_and_says_nothing_is_built(self):
@@ -1236,25 +1240,26 @@ class Entries(Project):
 
     def test_the_builder_writes_how_the_product_is_started_and_it_is_not_yet_proven(self):
         code, said = self.go("set", "start", "uv", "run", "python", "-m", "playhouse")
-        self.assertEqual((code, said), (0, "written: start: `uv run python -m playhouse`: not proven as it stands; the `step0` command proves it\n"))
+        self.assertEqual((code, said), (0, "written: start: `uv run python -m playhouse`: not proven as it stands; the `step0` command proves it. "
+                                           "It is in .kd/entries.json too, which the next commit holds\n"))
         code, said = self.go("set", "address", ADDRESS)
         self.assertEqual(code, 0, said)
         kept = self.register()
         self.assertEqual((kept["entries"]["start"]["value"], kept["entries"]["address"]["value"]), (START, ADDRESS))
         self.assertIsNone(kept["entries"]["start"]["proven"])
-        self.assertIn("| `start` | the command that starts the product, run from the project's folder | step 0 | `uv run python -m playhouse` | no |", self.made("register.md"))
-        self.assertEqual(self.git("status", "--porcelain"), "")            # the register is in no commit, whatever is written in it
+        self.assertIn("| `start` | the command that starts the product, run from the project's folder | step 0 | step 0 | `uv run python -m playhouse` | no |", self.made("register.md"))
+        self.assertEqual(self.git("status", "--porcelain", "--untracked-files=all"), "?? .kd/entries.json")            # the register is in no commit, whatever is written in it: its entries are in one file that will be
 
     def test_there_is_room_for_the_entries_a_projects_tests_from_outside_need(self):
         for name, value in (("load", "uv run python -m playhouse.load {tickets} {people}"), ("subscriber-link", "/ticket/{code}"), ("office-link", "/office/{code}"),
                             ("webhook", "/payright/events"), ("log", "data/playhouse.log"), ("data", "data/"), ("settings", "PAYRIGHT_ADDRESS, PAYRIGHT_SECRET_KEY")):
             code, said = self.go("set", name, value)
             self.assertEqual(code, 0, said)
-        self.assertIn("written: settings: `PAYRIGHT_ADDRESS, PAYRIGHT_SECRET_KEY`: held as written; this script proves `start`, `address` and `load` only", said)
+        self.assertIn("written: settings: `PAYRIGHT_ADDRESS, PAYRIGHT_SECRET_KEY`: held as written; no script proves it. It is in .kd/entries.json too", said)
         kept = self.register()["entries"]
         self.assertEqual(list(kept), ["start", "address", "load", "subscriber-link", "office-link", "webhook", "log", "data", "settings"])
         self.assertEqual((kept["webhook"]["value"], kept["webhook"]["by"]), ("/payright/events", "the builder"))
-        self.assertIn("| `webhook` | said by the builder; this script proves nothing of it | the builder | `/payright/events` | no |", self.made("register.md"))
+        self.assertIn("| `webhook` | said by the builder; this script proves nothing of it | the builder | step 0 | `/payright/events` | no |", self.made("register.md"))
 
     def test_an_entry_that_is_no_name_or_holds_nothing_is_refused(self):
         for name, value, words in (("Start Command", START, "is not the name of an entry"), ("start", " ", "the entry start is one line, and not empty")):
@@ -1316,26 +1321,31 @@ class StepZero(Inside):
     def test_the_install_is_held_the_check_passes_and_fails_when_the_test_is_broken_and_the_product_starts_and_answers(self):
         code, said = self.step0()
         self.assertEqual(code, 0, said)
+        head = self.git("rev-parse", "HEAD")
+        self.assertEqual(head, self.git("rev-parse", "main"), "nothing is committed: step 0's commit is the gate's")
         self.assertEqual(said, "- yes: the stack's install (`uv sync --frozen`) works, and changes no file the repository holds: it is held to the lockfile\n"
                                "- yes: `sh check.sh` passes\n"
                                "- yes: `sh check.sh` fails when tests/test_trivial.py is broken (FAILED (failures=1)), and the test is put back as it was\n"
                                f"- yes: started by `{START}`, the product answers at {ADDRESS}; it is stopped again\n"
-                               "Step 0 is proven, and the register says so.\n")
-        self.assertEqual(self.machine.asked, ["uv sync --frozen", "sh check.sh", "sh check.sh", "uv run python -m unittest", f"begin {START}", "end"])
+                               "Step 0 is proven, and the register says so. Its commit is the gate's to make, after checking it alone in a new folder and looking through it "
+                               "for a secret: builder.py gate SLICE \"what step 0 holds, in a line\".\n")
+        self.assertEqual([each for each in self.machine.asked if not each.startswith("git ")], ["uv sync --frozen", "sh check.sh", "sh check.sh", "uv run python -m unittest", f"begin {START}", "end"])
         self.assertEqual(["assertEqual(1, 2)" in text for text in self.seen], [False, True, True])
         self.assertEqual(self.test.read_text(encoding="utf-8"), TRIVIAL)
         self.assertFalse((self.project / "building" / "slice-001" / "test-as-it-was").exists())
         kept = self.register()
         self.assertEqual(kept["step 0"], {"at": AT, "how": f"`uv sync --frozen` is held to the lockfile; `sh check.sh` passes, and fails when `tests/test_trivial.py` is broken; "
                                                            f"the product starts by `{START}` and answers at {ADDRESS}.",
-                                          "check": "sh check.sh", "test": "tests/test_trivial.py", "head": self.git("rev-parse", "HEAD")})
+                                          "check": "sh check.sh", "test": "tests/test_trivial.py", "head": head, "base": "", "commit": ""})
         self.assertEqual(kept["entries"]["start"]["proven"], {"at": AT, "how": f"started by it, the product answered at {ADDRESS}"})
         self.assertEqual(kept["entries"]["address"]["proven"], {"at": AT, "how": "the product answered there once started by `start`"})
         self.assertIsNone(kept["entries"]["load"]["proven"])
         self.assertEqual(self.go("state"), (0, "step 0 proven\n"))
-        self.assertIn(f"| `address` | the one address it answers at once started, on the machine it runs on | step 0 | `http://127.0.0.1:8000` | {AT}: the product answered there once started by `start` |",
+        self.assertIn(f"| `address` | the one address it answers at once started, on the machine it runs on | step 0 | step 0 | `http://127.0.0.1:8000` | {AT}: the product answered there once started by `start` |",
                       self.made("register.md"))
         self.assertIn(f"## Step 0\n\nProven {AT}: `uv sync --frozen` is held to the lockfile", self.made("register.md"))
+        self.assertIn(" Not committed yet: its commit is the gate's.", self.made("register.md"))
+        self.assertIn("- step 0's commit: not made yet: the builder's `gate` command makes it", self.go("next")[1])
         self.machine.leave()
         code, said = self.go("next")
         self.assertEqual(code, 0, said)
@@ -1462,7 +1472,7 @@ class StepZero(Inside):
         self.assertNotIn("had been left broken", self.go("set", "log", "data/other.log")[1])
 
 
-class TheLoadCommand(Inside):
+class Loads(Inside):
     LOAD = "uv run python -m playhouse.load {tickets} {people}"
 
     def setUp(self):
@@ -1492,10 +1502,13 @@ class TheLoadCommand(Inside):
         self.assertIsNone(self.register()["entries"]["load"]["proven"])
         self.assertFalse(self.machine.up)
 
+
+class TheLoadCommand(Loads):
     def test_a_value_no_code_could_know_is_loaded_and_found_in_the_product(self):
         code, said = self.prove()
         self.assertEqual(code, 0, said)
-        token = start.re.search(r'with "(Made Up \d{5})" in place of "Ada Reyes"', said).group(1)
+        token = start.re.search(r'with "([A-Z][a-z]{2} [A-Z][a-z]{4})" in place of "Ada Reyes"', said).group(1)
+        self.assertNotEqual(token, "Ada Reyes")
         self.assertIn(f"{token},ada@example.org,B14", self.loaded["tickets"])
         self.assertIn("Jo Marsh", self.loaded["people"])
         self.assertIn("and the page at /ticket/abcdefgh12345678 showed it", said)
@@ -1643,7 +1656,7 @@ class RunForReal(Project):
         code, said = self.step0()
         self.assertEqual(code, 1, said)
         self.assertIn(f"something answers at {self.address} before the product is started", said)
-        self.assertEqual(self.machine.asked, [INSTALL, CHECK, CHECK, TEST], "the product is not started over another")
+        self.assertEqual(self.machine.asked, [INSTALL, CHECK, CHECK, TEST], "the product is not started over another, and nothing is committed or checked after")
 
     @unittest.skipIf(os.name == "nt", "the load's line is written for the VM's shell, which is a Linux one")
     def test_a_real_load_is_proven_by_finding_in_a_real_product_the_value_put_in_the_made_up_file(self):
@@ -1655,7 +1668,7 @@ class RunForReal(Project):
         self.assertIn("refused the made-up files: refused: ", said)
         code, said = self.go("load", "Ada Reyes", "/ticket/abcdefgh12345678", "tickets=tests/made-up/tickets.csv")
         self.assertEqual(code, 0, said)
-        self.assertRegex(said, r'- yes: a made-up file was loaded with "Made Up \d{5}" in place of "Ada Reyes", and the page at /ticket/abcdefgh12345678 showed it')
+        self.assertRegex(said, r'- yes: a made-up file was loaded with "[A-Z][a-z]{2} [A-Z][a-z]{4}" in place of "Ada Reyes", and the page at /ticket/abcdefgh12345678 showed it')
         self.assertIsNone(self.machine.ask(self.address), "the product is stopped again")
         self.assertIsNotNone(self.register()["entries"]["load"]["proven"])
 
@@ -1906,6 +1919,224 @@ class InTheirOwnWords(Project):
     def test_the_trackers_own_words_for_a_project_with_no_remote_are_read_as_nothing_open(self):
         self.git("remote", "remove", "origin")
         self.yes("the tracker", "this project has no code host")
+
+
+class TheUsersOwnFolder(Project):
+    """Before a start, and never once a build is started: a file in the user's own folder that the repository does not hold stops the start."""
+
+    def stray(self):
+        self.lay({"notes/bank-export.csv": "never read\n", ".env": "KEY=never-read\n", "planning/slice-001/scratch.md": "the plan's own check says this\n"}, self.owner)
+
+    def test_a_file_the_repository_does_not_hold_is_named_never_opened_and_stops_the_start(self):
+        self.stray()
+        os.chmod(self.owner / ".env", 0)                # a file that cannot be opened: it is named all the same. (On Windows this only makes it read-only: the test holds there, and shows less)
+        self.addCleanup(os.chmod, self.owner / ".env", 0o600)
+        said = self.no("the user's own folder", "2 things are in this folder that the repository does not hold, or holds otherwise (the first: notes/; all: notes/, .env). None was opened.",
+                       "the owner is asked what each is before going on", "the start is run again with each named after `--kept`")
+        self.assertNotIn("never", said)
+        self.assertNotIn("scratch.md", said, "a document of the plan is the plan's own check's")
+        code, said = self.go("start")
+        self.assertEqual(code, 1, said)
+        self.assertIn("until each of these says yes: merged, the user's own folder.", said)
+        self.assertFalse((self.copy / "building").exists())
+
+    def test_what_the_owner_said_stays_is_named_as_the_check_named_it_and_the_register_keeps_the_names(self):
+        self.lay({"notes/bank-export.csv": "never read\n", ".env": "KEY=never-read\n"}, self.owner)
+        code, said = self.go("start", "--kept", "notes/")
+        self.assertEqual(code, 1, said)
+        self.assertIn("1 things are in this folder that the repository does not hold, or holds otherwise (the first: .env; all: .env)", said)
+        code, said = self.go("start", "--kept", "notes/", ".env", "secrets.txt")
+        self.assertIn("secrets.txt is named as kept by the owner, and is no file this folder holds that the repository does not", said)
+        code, said = self.go("next", "--kept", "notes/", ".env")
+        self.assertIn("- yes: the user's own folder: this folder holds nothing the repository does not hold, but for what the owner was asked of and said stays (notes/, .env), none of it opened. "
+                      "Not held by this script: that the owner was in fact asked", said)
+        code, said = self.go("start", "--kept", "notes/", ".env")
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.register()["kept by the owner"], ["notes/", ".env"])
+        self.assertIn("Kept in the owner's own folder at their word, asked before the start, and never opened: notes/, .env.", self.made("register.md"))
+        self.machine.enter()
+        self.assertEqual(self.go("register")[0], 0)
+        self.assertEqual(self.register()["kept by the owner"], ["notes/", ".env"], "kept when the register is made again")
+
+    def test_once_a_build_is_started_it_goes_on_whatever_the_folder_holds(self):
+        self.assertEqual(self.go("start")[0], 0)
+        self.lay({"notes/bank-export.csv": "never read\n"}, self.owner)
+        for command in ("start", "next"):
+            code, said = self.go(command)
+            self.assertEqual(code, 0, said)
+            self.assertNotIn("the user's own folder", said)
+
+    def test_a_folder_git_cannot_read_cannot_be_answered_and_inside_a_vm_it_is_not_asked(self):
+        self.machine.project = self.top / "nowhere"
+        (self.top / "nowhere").mkdir()
+        given, said = start.check_folder({**start.load(self.owner / "planning" / self.name), "project": self.top / "nowhere"}, self.machine)
+        self.assertEqual(given, "no")
+        self.assertIn("cannot be answered: git could not say what this folder holds", said)
+
+
+class WhoCommits(Project):
+    def test_the_vms_copy_is_given_the_name_and_address_this_folders_git_commits_as(self):
+        for name in ("user.name", "user.email"):
+            self.git("config", "--unset", name, where=self.copy)
+        code, said = self.go("start")
+        self.assertEqual(code, 0, said)
+        self.assertEqual((self.git("config", "--local", "user.name", where=self.copy), self.git("config", "--local", "user.email", where=self.copy)), ("Someone", "someone@example.org"))
+        self.assertNotIn("someone@example.org", said, "the address is set, and not said")
+        self.assertEqual(self.register()["from"], self.git("rev-parse", "main", where=self.owner))
+
+    def test_a_folder_whose_git_has_no_address_to_commit_as_refuses_the_start_before_anything_is_made(self):
+        self.git("config", "--unset", "user.email")
+        (self.top / "no-settings-of-gits").write_text("", encoding="utf-8")         # an empty file in the place of the user's own settings: the same on every system
+        self.machine.environ = {**self.machine.environ, "GIT_CONFIG_GLOBAL": str(self.top / "no-settings-of-gits"), "GIT_CONFIG_NOSYSTEM": "1"}
+        code, said = self.go("start")
+        self.assertEqual(code, 1, said)
+        self.assertIn("- REFUSED: this folder's git has no address to commit as", said)
+        self.assertIn("the owner sets them here (git config user.name, git config user.email), and the start is run again", said)
+        self.nothing_made()
+
+
+class StepZerosRuns(Inside):
+    """What step 0's proofs are handed, and what a builder is told of the entries. Step 0's commit is the gate's: see the builder's tests."""
+
+    def setUp(self):
+        super().setUp()
+        self.machine.told = [("sh check.sh", self.checked), ("uv run python -m unittest", self.checked)]
+
+    def checked(self, _command):
+        return (0, "OK") if "assertEqual(1, 1)" in self.test.read_text(encoding="utf-8") else (1, "FAILED (failures=1)")
+
+    def test_step_0_proven_again_commits_nothing_and_keeps_the_word_of_the_commit_it_has(self):
+        self.lay({"playhouse/__init__.py": "NAME = 'Playhouse'\n"})
+        head = self.git("rev-parse", "HEAD")
+        self.assertEqual(self.step0()[0], 0)
+        self.assertEqual((self.git("rev-parse", "HEAD"), self.git("status", "--porcelain").splitlines()[-1]), (head, "?? playhouse/"), "nothing is committed, and nothing staged")
+        kept = self.register()
+        kept["step 0"].update(base="a" * 40, commit="b" * 40)          # as the gate records its commit
+        self.keep(kept)
+        code, said = self.step0()
+        self.assertEqual((code, said.splitlines()[-1]), (0, "Step 0 is proven, and the register says so."))
+        self.assertEqual((self.register()["step 0"]["base"], self.register()["step 0"]["commit"]), ("a" * 40, "b" * 40))
+        self.assertEqual(self.go("set", "start", START + " --port 8000")[0], 0)         # the product comes to start another way: step 0 is to be proven again
+        kept = self.register()
+        self.assertEqual((kept["step 0"], kept["step 0 commit"]), (None, {"base": "a" * 40, "commit": "b" * 40}))
+        self.assertEqual(self.go("register")[0], 0)
+        self.assertEqual(self.register()["step 0 commit"]["commit"], "b" * 40, "kept when the register is made again")
+        self.assertEqual(self.step0()[0], 0)
+        kept = self.register()
+        self.assertEqual((kept["step 0"]["commit"], "step 0 commit" in kept), ("b" * 40, False), "its commit stands")
+
+    def test_a_builder_is_told_where_a_test_from_outside_reads_how_the_product_is_started(self):
+        self.assertIn("- `.kd/entries.json`: the entries alone, as each commit holds them, drawn by the script at every `set`: a test that reaches the product from outside reads "
+                      "`start` and `address` there", self.made("handover.md"))
+
+    def test_every_run_of_step_0_is_handed_where_the_register_is(self):
+        seen = []
+        self.machine.told = [("sh check.sh", lambda command: (seen.append(self.machine.environ.get("KD_REGISTER")), self.checked(command))[1]), ("uv run python -m unittest", self.checked)]
+        self.assertEqual(self.step0()[0], 0)
+        self.assertEqual(set(seen), {str(self.copy / "building" / "slice-001" / "register.json")})
+
+
+class EntriesMended(Inside):
+    def test_a_value_is_kept_as_written_its_ends_too_and_a_command_is_not(self):
+        code, said = self.go("set", "asserted", "^FAIL: ")
+        self.assertEqual((code, said.splitlines()[0]), (0, "written: asserted: `^FAIL: `: not proven as it stands; the builder's `prove` command proves it. It is in .kd/entries.json too, "
+                                                           "which the next commit holds"))
+        self.assertEqual(self.register()["entries"]["asserted"]["value"], "^FAIL: ")
+        self.assertIn("| `^FAIL: ` |", self.made("register.md"))
+        self.assertEqual(json.loads((self.project / ".kd" / "entries.json").read_text(encoding="utf-8"))["entries"]["asserted"], {"value": "^FAIL: "})
+        self.assertEqual(self.go("set", "load", " uv run python -m playhouse.load {tickets} ")[0], 0)
+        self.assertEqual(self.register()["entries"]["load"]["value"], "uv run python -m playhouse.load {tickets}")
+
+    def test_an_entry_is_taken_out_again(self):
+        for name, value in (("webhook", "/payright/events"), ("load", "uv run python -m playhouse.load {tickets}")):
+            self.assertEqual(self.go("set", name, value)[0], 0)
+        self.assertEqual(self.go("unset", "webhook"), (0, "taken out: webhook (it was `/payright/events`)\n"))
+        self.assertNotIn("webhook", self.register()["entries"])
+        self.assertEqual(self.go("unset", "load")[0], 0)
+        self.assertEqual((self.register()["entries"]["load"]["value"], self.register()["entries"]["load"]["holds"][:11]), ("", "the command"))
+        self.assertEqual(set(json.loads((self.project / ".kd" / "entries.json").read_text(encoding="utf-8"))["entries"]), {"start", "address"})
+        code, said = self.go("unset", "webhook")
+        self.assertEqual((code, said), (1, "the register has no entry `webhook` written: the entries written are start, address\n"))
+
+    def test_taking_out_how_the_product_is_started_leaves_step_0_to_be_proven_again(self):
+        self.machine.told = [("sh check.sh", lambda command: (0, "OK") if "assertEqual(1, 1)" in self.test.read_text(encoding="utf-8") else (1, "FAILED (failures=1)")),
+                             ("uv run python -m unittest", (1, "FAILED (failures=1)"))]
+        self.assertEqual(self.go("step0", "tests/test_trivial.py", "assertEqual(1, 1)", "assertEqual(1, 2)")[0], 0)
+        code, said = self.go("unset", "address")
+        self.assertEqual(code, 0, said)
+        self.assertIn("`address` was proven as it stood, and is not as it stands now: it is proven again, and step 0 with it", said)
+        self.assertEqual(self.go("state"), (0, "started, step 0 not proven\n"))
+
+    def test_an_entry_is_tied_to_the_step_it_was_written_in(self):
+        self.assertEqual(self.register()["entries"]["start"]["step"], "0")
+        kept = self.register()
+        kept["steps"] = {"1": {"rows": ["A931"], "base": "", "opened": AT, "commit": "abc"}, "2": {"rows": ["A932"], "base": "", "opened": AT, "commit": ""}}
+        self.keep(kept)
+        self.assertEqual(self.go("set", "log", "output")[0], 0)
+        kept = self.register()
+        self.assertEqual(kept["entries"]["log"]["step"], "2", "the open step")
+        kept["steps"]["2"]["commit"] = "def"
+        self.keep(kept)
+        self.assertEqual(self.go("set", "data", "data/")[0], 0)
+        self.assertEqual(self.go("set", "log", "output")[0], 0)
+        kept = self.register()
+        self.assertEqual((kept["entries"]["data"]["step"], kept["entries"]["log"]["step"]), ("3", "2"), "the next step's commit will hold it; a value written again the same is not moved")
+        self.assertIn("| `data` | said by the builder; this script proves nothing of it | the builder | step 3 | `data/` | no |", self.made("register.md"))
+
+    def test_inside_the_vm_next_says_what_a_started_build_still_lacks_and_which_entries_are_not_proven(self):
+        for name, value in (("load", "uv run python -m playhouse.load {tickets}"), ("asserted", "^FAIL: "), ("webhook", "/payright/events")):
+            self.assertEqual(self.go("set", name, value)[0], 0)
+        code, said = self.go("next")
+        self.assertEqual(code, 0, said)
+        self.assertIn("has started: started, step 0 not proven.", said)
+        self.assertIn("- load: written (`uv run python -m playhouse.load {tickets}`), and not proven as it stands: the `load` command proves it; a step's gate refuses while it is so", said)
+        self.assertIn("- asserted: written (`^FAIL: `), and not proven as it stands: the builder's `prove` command proves it", said)
+        self.assertIn("- webhook: written (`/payright/events`), held as written: no script proves it", said)
+
+
+class TheLoadOfAProductThatChecksItsColumns(Loads):
+    """The playhouse's own case: no page shows a loaded value of free words, and the load refuses a price or a code that is not written as one."""
+
+    def load(self, command):
+        _uv, _run, _python, _m, _module, tickets, people = start.shlex.split(command)
+        _name, _email, _seat, _season, price, code = pathlib.Path(tickets).read_text(encoding="utf-8").splitlines()[1].split(",")
+        if not start.re.fullmatch(r"\d+\.\d\d", price) or not start.re.fullmatch(r"[a-z0-9]{16}", code):
+            return 1, f"refused: {tickets} line 2"
+        self.loaded = {"price": price, "code": code}
+        self.machine.pages[ADDRESS + f"/ticket/{code}"] = (200, f"<h1>Renew your season ticket</h1><button>Pay £{price} and renew</button><p>Your link ends {code}</p>")
+        return 0, ""
+
+    def test_an_amount_is_made_up_as_an_amount_and_found_on_the_page(self):
+        code, said = self.prove(find="180.00")
+        self.assertEqual(code, 0, said)
+        self.assertRegex(self.loaded["price"], r"^\d{3}\.\d\d$")
+        self.assertNotEqual(self.loaded["price"], "180.00")
+        self.assertIn(f'- yes: a made-up file was loaded with "{self.loaded["price"]}" in place of "180.00", and the page at /ticket/abcdefgh12345678 showed it', said)
+
+    def test_a_code_that_is_in_the_pages_path_is_made_up_there_too(self):
+        code, said = self.prove(find="abcdefgh12345678")
+        self.assertEqual(code, 0, said)
+        self.assertRegex(self.loaded["code"], r"^[a-z]{8}\d{8}$")
+        self.assertIn(f'in place of "abcdefgh12345678", and the page at /ticket/{self.loaded["code"]} showed it', said)
+
+    def test_a_day_is_no_day_once_made_up_and_the_refusal_says_what_to_give_instead(self):
+        self.machine.told = [("playhouse.load", (1, "refused: tickets.csv line 2"))]
+        self.refused("refused the made-up files: refused: tickets.csv line 2", "each letter another letter, each figure another figure", "as a day that is no day any more",
+                     "another value is given to find: free words, a number, an amount or a code", find="2026-06-30")
+
+    def test_a_value_the_page_does_not_show_is_not_proven_and_it_says_to_give_one_it_does(self):
+        self.refused("does not show it", "or a value that page does show is given to find (an amount, a seat, a name)", find="ada@example.org")
+
+    def test_a_made_up_value_keeps_its_form_differs_everywhere_and_is_the_same_each_time(self):
+        for find in ("Ada Reyes", "180.00", "abcdefgh12345678", "B14"):
+            made = start.made_up(find)
+            self.assertEqual(made, start.made_up(find))
+            self.assertNotEqual(made, start.made_up(find, 1))
+            self.assertEqual(len(made), len(find))
+            for was, now in zip(find, made):
+                self.assertEqual((was.isdigit(), was.isupper(), was.islower()), (now.isdigit(), now.isupper(), now.islower()))
+                self.assertEqual(was == now, not was.isalnum())
+        self.refused("it holds no letter and no figure", find=",")
 
 
 if __name__ == "__main__":
