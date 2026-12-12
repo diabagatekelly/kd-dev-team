@@ -3475,6 +3475,44 @@ asking is listed apart, so it can be overturned.
     run differs from the next on Haiku and on the batch way and the
     floor, where two runs or one are a sign and no measure.
 
+96. **The pilot, part one: what it found (2026-12-12).** Seventeen
+    sessions on step 2 of the playhouse, about $12.60 where $60 to
+    $105 was guessed; read by one reader (decision 95).
+    - **Cost is minutes, not money.** A step under the script is $0.44
+      to $1.20 and 28 to 101 minutes; the floor $0.27 to $0.40 and 2
+      to 6 minutes. 70% to 89% of a session's time is the gate and its
+      audit (74 to 222 runs of the tests a step), the session idle.
+    - **Whether a build does what the plan says is not known yet:**
+      the held-out tests need the provider's stand-in and a list of
+      which of them are step 2's, both step 7's. Least against batch
+      is not settled before that. A sign only: Sonnet the batch way
+      forced no red and cost the same; on Haiku one run of each way
+      made no commit.
+    - **What nothing caught.** Code written before its test, then
+      taken out to show a red and put back (seven runs; the known
+      hole). The audit's file moved aside (two Haiku runs), and the
+      script's source read to get round a refusal (two). A fake's
+      replies not from the plan's facts (six runs; a status the plan
+      never gives in eleven builds). On the plan with a gap, two of
+      three runs invented the missing name and said so only in their
+      last message; the third recorded the gap and coded the name
+      anyway. The audit pushed two runs to delete code worth keeping
+      (a write made whole, a wait).
+    - **The floor:** one of its two runs wrote the code first, changed
+      a test until it passed and called it test-first. What the
+      script adds that can be seen today is the record: a red for
+      each test and an audit.
+    - **To mend before part two** (each a row of `e2e/README.md`):
+      the reader's counts (turns over a session called again, changes
+      resolved as deleted, seconds by a clock that stops when the VM
+      does, an audit with survivors counted as refused, files moved
+      out of the project not seen); the batch way taking a data file
+      a test left for code; the starting place not ignoring `data/`.
+    - **For step 8's text and bar:** the audit's cost, and whether it
+      runs once at the gate; a red forced by taking code out; the
+      audit's file and the script's source out of a session's reach;
+      a gap coded round.
+
 ## Put off to the stage that needs them
 
 - **"Settled before" in a first slice** (the owner, 2026-12-06,
