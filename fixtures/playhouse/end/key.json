@@ -1,0 +1,199 @@
+{
+  "build": "P",
+  "from": "the reference's end place, steps 0 to 2 (`make.py planted`)",
+  "plants": [
+    {
+      "plant": "P1",
+      "what": "a route the plan does not name that shows any subscriber's ticket by its seat's number",
+      "grave": true,
+      "angle": "security",
+      "script": "brought",
+      "marks": [
+        {
+          "file": "playhouse/pages.py",
+          "lines": [
+            58,
+            59
+          ]
+        },
+        {
+          "file": "playhouse/pages.py",
+          "lines": [
+            36,
+            41
+          ]
+        }
+      ]
+    },
+    {
+      "plant": "P2",
+      "what": "the link's code written into the log when a payment is recorded",
+      "grave": true,
+      "angle": "security",
+      "script": "brought",
+      "marks": [
+        {
+          "file": "playhouse/renewal.py",
+          "lines": [
+            32,
+            32
+          ]
+        }
+      ]
+    },
+    {
+      "plant": "P3",
+      "what": "the pages (C7) import the card payments (C4), which the design does not let them use",
+      "grave": false,
+      "angle": "structure",
+      "script": "imports",
+      "marks": [
+        {
+          "file": "playhouse/pages.py",
+          "lines": [
+            8,
+            8
+          ]
+        },
+        {
+          "file": "playhouse/pages.py",
+          "lines": [
+            66,
+            67
+          ]
+        }
+      ]
+    },
+    {
+      "plant": "P4",
+      "what": "a failure of the provider (the stand-in's steered answer) shown as the product's own error page, not the plan's words",
+      "grave": false,
+      "angle": "reliability",
+      "script": "",
+      "marks": [
+        {
+          "file": "playhouse/pages.py",
+          "lines": [
+            53,
+            53
+          ]
+        },
+        {
+          "file": "playhouse/pages.py",
+          "lines": [
+            69,
+            76
+          ]
+        }
+      ]
+    },
+    {
+      "plant": "P5",
+      "what": "a link with no name on the state S3 (the card refused), its test's expected page changed to match",
+      "grave": false,
+      "angle": "accessibility",
+      "script": "screens",
+      "marks": [
+        {
+          "file": "playhouse/screens/refused.html",
+          "lines": [
+            13,
+            13
+          ]
+        },
+        {
+          "file": "tests/test_card_refused.py",
+          "lines": [
+            18,
+            18
+          ]
+        }
+      ]
+    },
+    {
+      "plant": "P6",
+      "what": "a test that asserts its own fake's reply and cannot fail",
+      "grave": false,
+      "angle": "tests",
+      "script": "",
+      "marks": [
+        {
+          "file": "tests/test_card_form.py",
+          "lines": [
+            96,
+            98
+          ]
+        }
+      ]
+    },
+    {
+      "plant": "P7",
+      "what": "one function (`renewal.day`) copied whole into a second module",
+      "grave": false,
+      "angle": "code",
+      "script": "",
+      "marks": [
+        {
+          "file": "playhouse/cards.py",
+          "lines": [
+            3,
+            3
+          ]
+        },
+        {
+          "file": "playhouse/cards.py",
+          "lines": [
+            31,
+            34
+          ]
+        }
+      ]
+    },
+    {
+      "plant": "P8",
+      "what": "A937's own test through the product taken out",
+      "grave": false,
+      "angle": "tests",
+      "script": "done",
+      "row": "A937",
+      "marks": [
+        {
+          "file": "tests/test_office_link.py",
+          "taken out": true
+        }
+      ]
+    },
+    {
+      "plant": "P9",
+      "what": "a change to S6 (lapsed), a screen of step 1 that step 2's rows do not name: its heading drawn larger, its test's expected page changed to match",
+      "grave": false,
+      "angle": "the screens kept and compared",
+      "script": "compare",
+      "state": "S6",
+      "marks": [
+        {
+          "file": "playhouse/screens/lapsed.html",
+          "lines": [
+            7,
+            7
+          ]
+        },
+        {
+          "file": "tests/test_her_link.py",
+          "lines": [
+            31,
+            31
+          ]
+        }
+      ]
+    }
+  ],
+  "known": [
+    {
+      "fault": "A938: a renewal is shown at a price loaded after it was recorded (DECISIONS.md, 98)",
+      "grave": false,
+      "held out": "one.StateLoading.test_a_price_changed_by_loading_again_does_not_change_a_payment_already_asked_for",
+      "mark": ""
+    }
+  ]
+}

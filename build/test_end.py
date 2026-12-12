@@ -232,9 +232,11 @@ class WhatTheCodeBrought(Ending):
                         "box.py": f"print({printed!r}, flush=True)\n", "tests/test_logs.py": LOGS})
 
     def test_a_log_field_the_plan_keeps_out_of_the_log_is_named_grave_at_the_line_of_code_that_writes_it(self):
+        self.lay({"a_page.py": 'def page(code):\n    return show(code=code)\n'})
         self.log("renewal recorded code=ada0001")
         found = [one for one in self.check("brought")["findings"] if "the log holds" in one["says"]]
         self.assertEqual([(one["file"], one["line"], one["grave"], one["run"]) for one in found], [("box.py", 1, True, True)], found)
+        self.assertEqual(end.written_at({"a.py": 'x = {"code": 1}\n'}, "code"), ("a.py", 1))
         self.assertIn("the plan keeps the code out of what the product logs", found[0]["says"])
 
     def test_a_log_field_the_plan_does_not_name_is_named_and_a_log_with_none_says_nothing(self):

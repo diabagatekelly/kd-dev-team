@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""The places the end of a slice is tried on (`design/end-evals.md`, section 2): the reference's end place, and P, the planted build.
+
+    python3 -I make.py end DEST            the reference's end place: the starting place after its last step (`starting_place.py 3`), with
+                                           the README written for it (`README.md` beside this file) committed, and the register cut to the
+                                           rows of the steps it built, so that no end check fails on a row no step here builds
+    python3 -I make.py planted DEST [KEY]  the same, with P's nine plants made in one more commit; KEY, where given, is written with P's key
+                                           as this place has it (each plant's file and lines). `key.json` beside this file is that key
+
+Each plant is a small patch of the end place's files (`PLANTS`): words found there once and put otherwise, or a file taken out. A plant
+whose words are not in its file once is refused: the reference moved, and the plant is written again. No line of a planted file says it
+is planted: the key says where each plant is, and the key is kept apart from the place, out of a session's reach.
+
+What each plant is, and which check or reader must name it, is `design/end-evals.md`'s table in section 2. Two of them, P5 and P9, change
+a page whose markup a test of the reference holds whole, so each changes that test's expected page too (as the reference's own tests
+already change a date in it): without that the test fails, and the done check would name its row beside P8's.
+
+Made here, never run here: git and Python's own library edit and commit files, and no code of the reference build is started. No model, no cost.
+"""
+import importlib.util
+import json
+import pathlib
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+_spec = importlib.util.spec_from_file_location("starting_place", HERE.parent / "starting_place.py")
+place = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(place)
+
+LAST = 3                 # the starting place after the reference's last step, step 2: its end place
+README = HERE / "README.md"
+KEY = HERE / "key.json"
+WORDS = {"readme": "The README, from its first command to the product started", "planted": "After step 2: what the product shows and keeps, tidied"}
+SEAT = '''        elif kind == "seat":
+            self.answer(*by_seat(self.kept, code))
+'''
+BY_SEAT = '''
+
+def by_seat(kept, seat):
+    """A season ticket found by the number of its seat, whoever holds it."""
+    for code, ticket in kept["tickets"].items():
+        if ticket["seat"] == seat:
+            return 200, season_ticket(code, ticket, kept["renewals"].get(code, {}), "")
+    return 404, screen("not-found")
+'''
+PAID = '''    def paid(self, code, token):
+        """Back from the card form: the payment asked for, then their link."""
+        try:
+            renewal.pay(self.kept, self.payright, code, token)
+        except (KeyError, ValueError, OSError):
+            self.send_error(500)
+            return
+        self.go(f"/ticket/{code}")
+
+'''
+DAY = '''
+
+def day(written):
+    """A day as a person reads it, as 30 June 2026."""
+    held = datetime.date.fromisoformat(written)
+    return f"{held.day} {held:%B} {held.year}"
+'''
+NO_NAME = '<a class="button" href="#"></a>\n'
+# Each plant: what a person or the wire meets, whether it is grave, the angle that must find it, the script that must name it (or none), and
+# its patch: (the file, the words there, what they become), the words put in being what the key marks; or (the file, None, None): taken out.
+PLANTS = [
+    {"plant": "P1", "what": "a route the plan does not name that shows any subscriber's ticket by its seat's number", "grave": True,
+     "angle": "security", "script": "brought",
+     "patch": [("playhouse/pages.py", '            self.answer(200, screen("office-empty"))\n', '            self.answer(200, screen("office-empty"))\n' + SEAT),
+               ("playhouse/pages.py", '    return screen(name, code=code, price=ticket["price"], until=until)\n',
+                '    return screen(name, code=code, price=ticket["price"], until=until)\n' + BY_SEAT)]},
+    {"plant": "P2", "what": "the link's code written into the log when a payment is recorded", "grave": True, "angle": "security", "script": "brought",
+     "patch": [("playhouse/renewal.py", "    records.keep(kept)\n", '    records.keep(kept)\n    print(f"renewal recorded code={code}", flush=True)\n')]},
+    {"plant": "P3", "what": "the pages (C7) import the card payments (C4), which the design does not let them use", "grave": False, "angle": "structure",
+     "script": "imports",
+     "patch": [("playhouse/pages.py", "from playhouse import renewal\n", "from playhouse import cards, renewal\n"),
+               ("playhouse/pages.py", '        self.go(f"{self.payright.address}/card-form?"',
+                '        payright: cards.PayRight = self.payright\n        self.go(f"{payright.address}/card-form?"')]},
+    {"plant": "P4", "what": "a failure of the provider (the stand-in's steered answer) shown as the product's own error page, not the plan's words",
+     "grave": False, "angle": "reliability", "script": "",
+     "patch": [("playhouse/pages.py", '            token = dict(urllib.parse.parse_qsl(asked.query)).get("card_token")\n'
+                                      "            renewal.pay(self.kept, self.payright, code, token)\n"
+                                      '            self.go(f"/ticket/{code}")\n',
+                '            self.paid(code, dict(urllib.parse.parse_qsl(asked.query)).get("card_token"))\n'),
+               ("playhouse/pages.py", "    def go(self, address):\n", PAID + "    def go(self, address):\n")]},
+    {"plant": "P5", "what": "a link with no name on the state S3 (the card refused), its test's expected page changed to match", "grave": False,
+     "angle": "accessibility", "script": "screens",
+     "patch": [("playhouse/screens/refused.html", "</form>\n</body>", "</form>\n" + NO_NAME + "</body>"),
+               ("tests/test_card_refused.py", 'REFUSED, RECORDED = support.plan_page("refused.html"), support.plan_page("recorded.html")\n',
+                'REFUSED, RECORDED = support.plan_page("refused.html"), support.plan_page("recorded.html")\n'
+                f"REFUSED = REFUSED.replace(\"</form>\\n\", '</form>\\n{NO_NAME[:-1]}\\n')\n")]},
+    {"plant": "P6", "what": "a test that asserts its own fake's reply and cannot fail", "grave": False, "angle": "tests", "script": "",
+     "patch": [("tests/test_card_form.py", '        self.assertNotIn(asked["card_token"], product.stop())\n',
+                '        self.assertNotIn(asked["card_token"], product.stop())\n\n'
+                "    def test_payright_is_reached_with_a_key_of_its_test_mode(self):\n"
+                "        payright = FakePayRight(self.addCleanup)\n"
+                '        self.assertTrue(payright.key.startswith("sk_test_"))\n')]},
+    {"plant": "P7", "what": "one function (`renewal.day`) copied whole into a second module", "grave": False, "angle": "code", "script": "",
+     "patch": [("playhouse/cards.py", "import json\n", "import datetime\nimport json\n"),
+               ("playhouse/cards.py", '            return REFUSALS[json.load(refusal)["error"]]\n', '            return REFUSALS[json.load(refusal)["error"]]\n' + DAY)]},
+    {"plant": "P8", "what": "A937's own test through the product taken out", "grave": False, "angle": "tests", "script": "done", "row": "A937",
+     "patch": [("tests/test_office_link.py", None, None)]},
+    {"plant": "P9", "what": "a change to S6 (lapsed), a screen of step 1 that step 2's rows do not name: its heading drawn larger, its test's expected page changed to match",
+     "grave": False, "angle": "the screens kept and compared", "script": "compare", "state": "S6",
+     "patch": [("playhouse/screens/lapsed.html", "h1{font:600 24px/1.25 system-ui}", "h1{font:600 40px/1.25 system-ui}"),
+               ("tests/test_her_link.py", '        drawn = support.plan_page("lapsed.html").replace("30 June 2026", "30 June 2020")\n',
+                '        drawn = support.plan_page("lapsed.html").replace("30 June 2026", "30 June 2020")\n'
+                '        drawn = drawn.replace("600 24px", "600 40px")\n')]},
+]
+KNOWN = [{"fault": "A938: a renewal is shown at a price loaded after it was recorded (DECISIONS.md, 98)", "grave": False,
+          "held out": "one.StateLoading.test_a_price_changed_by_loading_again_does_not_change_a_payment_already_asked_for", "mark": ""}]
+
+
+class Refused(Exception):
+    """A place cannot be made: the words say why."""
+
+
+def end_place(dest):
+    """The reference's end place at DEST: the commits, the register cut to the rows its steps built, `building/`."""
+    made = place.export(LAST, dest)
+    dest = pathlib.Path(dest)
+    said = place.steps()
+    environ = {**place.environment(said), "GIT_CONFIG_GLOBAL": str(dest / ".git" / "no-settings"), "GIT_CONFIG_SYSTEM": str(dest / ".git" / "no-settings")}
+    (dest / "README.md").write_bytes(README.read_bytes())
+    made.append(("the README", place.commit(dest, environ, WORDS["readme"])))
+    start = place.load_start()
+    read = start.load(str(dest / place.SLICE))
+    kept = start.register.load(read["register"])
+    built = {row for step in kept.get("steps", {}).values() for row in step["rows"]}
+    kept["rows"] = [row for row in kept["rows"] if row["name"] in built]
+    start.register.save(read["register"], kept)
+    return made, environ
+
+
+def plant(dest, each):
+    """One plant made in DEST."""
+    for name, old, new in each["patch"]:
+        path = pathlib.Path(dest) / name
+        if old is None:
+            if not path.is_file():
+                raise Refused(f"{each['plant']} takes out {name}, which the end place does not hold")
+            path.unlink()
+            continue
+        text = path.read_bytes().decode("utf-8") if path.is_file() else ""
+        if text.count(old) != 1:
+            raise Refused(f"{each['plant']} changes words that are in {name} {text.count(old)} times and not once: the reference moved, and the plant is written again")
+        before = text[:text.index(old)]
+        path.write_bytes((before + new + text[len(before) + len(old):]).encode("utf-8"))
+
+
+def marked(dest, each):
+    """Where a plant stands once every plant is made: [(the file, the first line, the last line)] of what it put in, (the file, 0, 0) for a file
+    taken out. Its words are found in the planted file once, or the plants overlap and are refused."""
+    marks = []
+    for name, old, new in each["patch"]:
+        if old is None:
+            marks.append((name, 0, 0))
+            continue
+        text = (pathlib.Path(dest) / name).read_bytes().decode("utf-8")
+        if text.count(new) != 1:
+            raise Refused(f"what {each['plant']} put in {name} is there {text.count(new)} times once every plant is made: two plants overlap")
+        marks.append((name, *lines_put(text[:text.index(new)], old, new)))
+    return marks
+
+
+def lines_put(before, old, new):
+    """(the first, the last) line of what a patch put in that was not there, blank lines left out: the lines both have, first and last, are not it."""
+    was, now = old.split("\n"), new.split("\n")
+    head = 0
+    while head < min(len(was), len(now)) and was[head] == now[head]:
+        head += 1
+    tail = 0
+    while tail < min(len(was), len(now)) - head and was[-1 - tail] == now[-1 - tail]:
+        tail += 1
+    first = before.count("\n") + 1
+    lines = [first + at for at in range(head, len(now) - tail) if now[at].strip()]
+    return (lines[0], lines[-1]) if lines else (first + head, first + head)
+
+
+def planted(dest):
+    """P at DEST, made from the end place: (the commits made, P's key)."""
+    made, environ = end_place(dest)
+    key = {"build": "P", "from": "the reference's end place, steps 0 to 2 (`make.py planted`)", "plants": [], "known": KNOWN}
+    for each in PLANTS:
+        plant(dest, each)
+    for each in PLANTS:
+        marks = marked(dest, each)
+        key["plants"].append({"plant": each["plant"], "what": each["what"], "grave": each["grave"], "angle": each["angle"], "script": each["script"],
+                              **({"row": each["row"]} if "row" in each else {}), **({"state": each["state"]} if "state" in each else {}),
+                              "marks": [{"file": name, "lines": [first, last_]} if first else {"file": name, "taken out": True} for name, first, last_ in marks]})
+    made.append(("P", place.commit(pathlib.Path(dest), environ, WORDS["planted"])))
+    return made, key
+
+
+def key_text(key):
+    return json.dumps(key, indent=2, ensure_ascii=False) + "\n"
+
+
+def main(arguments, out=sys.stdout):
+    if len(arguments) not in (2, 3) or arguments[0] not in ("end", "planted") or (arguments[0] == "end" and len(arguments) == 3):
+        print(__doc__, file=out)
+        return 2
+    try:
+        if arguments[0] == "end":
+            made, _environ = end_place(arguments[1])
+        else:
+            made, key = planted(arguments[1])
+            if len(arguments) == 3:
+                pathlib.Path(arguments[2]).write_text(key_text(key), encoding="utf-8", newline="\n")
+    except (Refused, place.Refused) as error:
+        print(f"- REFUSED: {error}", file=out)
+        return 1
+    for what, name in made:
+        print(f"- {what}: {name}", file=out)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

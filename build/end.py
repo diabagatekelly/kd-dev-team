@@ -528,6 +528,16 @@ def logged(read, machine, kept):
     return lines, "", f"`{test}` ended with {code}" + (f" ({last(said)})" if code else "")
 
 
+def written_at(code, field):
+    """(the file, its line) of the code that writes a field into a line of the log: `field=` inside a quoted text, or `"field":`; ('', 0) where none."""
+    shape = re.compile(rf"[\"'][^\"'\n]*(?<![\w.-]){re.escape(field)}=|[\"']{re.escape(field)}[\"']\s*:")
+    for path, text in code.items():
+        for at, line in enumerate(text.splitlines(), 1):
+            if shape.search(line):
+                return path, at
+    return "", 0
+
+
 def fields_of_log(read, machine, kept, raw, text, check):
     lines, why, ran = logged(read, machine, kept)
     if why:
@@ -539,8 +549,7 @@ def fields_of_log(read, machine, kept, raw, text, check):
     code = {path: start.text_of(read, path) or "" for path in code_files(read, machine)}
     for field, at in seen.items():
         words = plain(field).split()
-        place = next(((path, line_of(text_, f"{field}=") or line_of(text_, f'"{field}"')) for path, text_ in code.items()
-                      if line_of(text_, f"{field}=") or line_of(text_, f'"{field}"')), ("", 0))
+        place = written_at(code, field)
         where = {"file": place[0], "line": place[1]} if place[0] else {"address": f"the log, line {at}"}
         if words and words[-1] in out_:
             findings.append(found(check, f"the log holds a field {field}, and the plan keeps the {words[-1]} out of what the product logs",
