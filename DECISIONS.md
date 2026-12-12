@@ -4740,3 +4740,44 @@ asking is listed apart, so it can be overturned.
       makes the place after the last step; that the reference's fake
       agrees with the provider's stand-in; who writes a project's
       README, which the design does not say.
+
+108. **What good code is here, and what holds it (the owner,
+    2026-12-12).** Asked before going on: every check of code quality
+    a tool can decide, and the axioms of the earlier plugin, which
+    stay the goal. Both were read (the lists are kept privately); the
+    owner said yes to the set below, and to 40 lines a function.
+    - **At every step, in the gate, mended before the commit:** the
+      nine kinds the stack stage picks, with these numbers where the
+      stack sets no other: complexity 10, depth 4, four parameters, a
+      function 40 lines, a file 300, a line 100 columns. Added: how
+      hard a function is to follow (cognitive complexity) 15; who may
+      import whom, and no cycle that exists when the code runs;
+      packages unused or used and not declared; a test with no
+      assertion, skipped, singled out, or sleeping; code left in a
+      comment, and a stray to-do; comments over 5% of the lines of
+      code refused; a new mark that silences a check, or a limit
+      raised, refused.
+    - **Once a slice, at its end:** the mutation tool; a security
+      reading of the code by a tool; packages with a known advisory,
+      and licences.
+    - **Read at the end, the axioms in the readers' texts:** names (no
+      single letter outside a loop's counter, no cryptic shortening,
+      a yes-or-no as a question, a function a verb, a wrong name worse
+      than a vague one); whether a comment earns its place; code the
+      change does not need; only plain data across a boundary; a
+      library that is hard to leave behind one adapter; a part named
+      for the business; an abstraction on two real cases, a boundary
+      where change is seen coming.
+    - **In the builder's text, tried on runs before it stays:** no
+      comment unless the code cannot say it (a constraint elsewhere,
+      an outside fault, a fragile invariant, an obvious way turned
+      down); the rules of names.
+    - **Not taken:** a maintainability index, coupling and cohesion
+      figures, required documentation on what is public (it asks for
+      more comments), comment density as the only hold on comments.
+      Picked by the stack stage only where the project has the thing:
+      checks of accessibility, style sheets and markup, an interface's
+      contract, a store's migrations, a bundle's size.
+    - **Where the earlier plugin gave several numbers** (a function
+      40, 50, 80; coverage 100 or 90 and 80), one is kept: 40, and
+      the whole of the changed lines unless the owner says another.
