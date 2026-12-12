@@ -287,7 +287,7 @@ class Red(Building):
                          {"what": "red", "test": RENEW, "kind": "holds", "step": "1", "command": f"uv run python -m unittest {RENEW}", "said": "FAILED (failures=1)", "shown": "sign"})
         self.assertNotIn("pairs", seen)
         self.assertEqual(len(self.runs()), 1, "one run of the one file")
-        self.assertEqual(seen["hash"], builder.content({"project": self.project}, RENEW))
+        self.assertEqual(seen["hash"], builder.content({"project": self.project}, self.register(), RENEW))
         self.assertRegex(seen["tree"], r"^[0-9a-f]{40}$")
         self.assertIn("red ", self.made.joinpath("register.md").read_text(encoding="utf-8"))
         self.assertEqual(self.git("status", "--porcelain"), f"M .kd/entries.json\n?? {RENEW}", "the index and the commits are as they were: the entries written since step 0 go with the step")
@@ -350,7 +350,7 @@ class Red(Building):
         self.assertIn(f"red: {RENEW} failed on what it asserts (FAILED (failures=1)): it passes with \"assertIn\" turned to \"assertNotIn\", and is put back as written. "
                       f"It holds the criterion {ROW1}.", said)
         seen = self.stamps()[-1]
-        self.assertEqual((seen["what"], seen["shown"], seen["pairs"], seen["hash"]), ("red", "turned", [["assertIn", "assertNotIn"]], builder.content({"project": self.project}, RENEW)))
+        self.assertEqual((seen["what"], seen["shown"], seen["pairs"], seen["hash"]), ("red", "turned", [["assertIn", "assertNotIn"]], builder.content({"project": self.project}, self.register(), RENEW)))
         self.assertEqual((self.project / RENEW).read_text(encoding="utf-8"), A_TEST, "the test is as the builder wrote it")
         self.assertEqual(self.runs(), [f"uv run python -m unittest {RENEW}"] * 2, "the one file, as written and with its words turned round")
         self.assertFalse((self.made / "test-as-it-was").exists())
@@ -434,7 +434,7 @@ class Green(Building):
         self.ok("red", RENEW)
         self.lay({"box.py": BOX, "till.py": TILL, RENEW: FOLDED})
         self.ok("green", RENEW)
-        self.assertEqual(self.stamps()[-1]["hash"], builder.content({"project": self.project}, RENEW))
+        self.assertEqual(self.stamps()[-1]["hash"], builder.content({"project": self.project}, self.register(), RENEW))
 
     def test_a_test_never_seen_red_or_still_failing_or_passing_with_nothing_changed_is_refused(self):
         self.refused(("green", RENEW), f"{RENEW} was never seen red in this step", f"`red {RENEW}` comes first")
@@ -743,7 +743,7 @@ class TheGate(Cycled):
         kept = self.register()
         for each in start.register.row(kept, ROW1)["stamps"]:
             if each.get("test") == RENEW:
-                each["hash"] = builder.content({"project": self.project}, RENEW)
+                each["hash"] = builder.content({"project": self.project}, self.register(), RENEW)
         self.keep(kept)
 
     def test_a_step_that_holds_is_committed_by_the_script_after_its_check_passed_on_the_commit_in_a_folder_of_its_own(self):
@@ -823,6 +823,12 @@ class TheGate(Cycled):
         said = self.ok("gate", "Renewing")
         self.assertIn("- yes: each of the 2 tests the step added or changed has its recorded red, on the content it has now, and its green", said)
         self.assertEqual(self.git("show", f"HEAD:{RENEW}"), FOLDED.replace("\r\n", "\n").strip())
+
+    def test_a_branchs_words_shortened_after_its_green_pass_the_gate_and_next_and_the_test_needs_no_red_again(self):
+        self.lay({AMOUNT: A_BRANCH.replace(": the amount she paid is shown", ": amount shown")})
+        self.assertIn(f"- {AMOUNT}: a branch of {ROW1}: amount shown: green", self.ok("next"))
+        said = self.ok("gate", "Renewing")
+        self.assertIn("- yes: each of the 2 tests the step added or changed has its recorded red, on the content it has now, and its green", said)
 
     def test_a_row_named_by_no_test_or_by_two_and_a_test_naming_another_steps_row_are_refused(self):
         kept = self.register()
@@ -953,7 +959,7 @@ class RedAgain(Building):
                       "and its place among the greens.", said)
         self.assertEqual(self.runs()[before:], ["uv sync --frozen" + CLEAN, f"uv run python -m unittest {RENEW}" + CLEAN, f"uv run python -m unittest {RENEW}"])
         red, again = self.stamps()[-2:]
-        self.assertEqual((red["what"], red["again"], red["tree"], red["hash"]), ("red", True, first["tree"], builder.content({"project": self.project}, RENEW)))
+        self.assertEqual((red["what"], red["again"], red["tree"], red["hash"]), ("red", True, first["tree"], builder.content({"project": self.project}, self.register(), RENEW)))
         self.assertNotEqual(red["hash"], first["hash"])
         self.assertEqual((again["what"], again["again"], again["lines"], again["changed"]), ("green", True, green["lines"], green["changed"]))
         self.assertEqual((again["order"], again["carried"]), (green["n"], True), "the green is carried: its lines, and its place in the order")
@@ -1541,7 +1547,20 @@ class Words(unittest.TestCase):
             for name, text in (("a", A_TEST), ("b", FOLDED), ("c", A_TEST.replace("assertIn", "assertNotIn")), ("d", A_TEST.replace("recorded.", "recorded"))):
                 (read["project"] / name).write_bytes(text.encode("utf-8"))
             (read["project"] / "e").write_bytes(b"\xff\xfe not text")
-            marks = [builder.content(read, name) for name in "abcde"]
+            marks = [builder.content(read, {"rows": []}, name) for name in "abcde"]
+        self.assertEqual(marks[0], marks[1])
+        self.assertEqual(len(set(marks)), 4)
+
+    def test_what_a_branch_is_is_no_part_of_a_tests_content_and_its_kind_and_row_are(self):
+        """Met in the pilot's second part: a `kd-branch:` line shortened to a linter's line length made its test's red stand no more."""
+        kept = {"rows": [{"name": ROW1}, {"name": ROW2}]}
+        with tempfile.TemporaryDirectory() as folder:
+            read = {"project": pathlib.Path(folder)}
+            for name, text in (("a", A_BRANCH), ("b", A_BRANCH.replace(": the amount she paid is shown", ": amount shown")), ("c", A_BRANCH.replace("/ 1:", "/ 2:")),
+                               ("d", A_BRANCH.replace("kd-branch: renew-and-pay / 1: the amount she paid is shown", "kd-holds: renew-and-pay / 1")),
+                               ("e", A_BRANCH.replace("You paid 180.", "You paid 181."))):
+                (read["project"] / name).write_bytes(text.encode("utf-8"))
+            marks = [builder.content(read, kept, name) for name in "abcde"]
         self.assertEqual(marks[0], marks[1])
         self.assertEqual(len(set(marks)), 4)
 

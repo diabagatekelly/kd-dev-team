@@ -49,7 +49,8 @@ What a builder writes that this script reads, in any language, since it is read 
     a test is a file          one test (with as many rows as it needs) a file: no script finds where one test ends in every language
     kd-holds: ROW             one line of the test file, in a comment: the criterion it holds, by its name in the register
     kd-branch: ROW: WORDS     or: the branch of that criterion it holds, and what the branch is; also a test that imports the code beneath a
-                              row's own test, and what it checks (`DECISIONS.md`, 99)
+                              row's own test, and what it checks (`DECISIONS.md`, 99). What the branch is may be shortened after its red: it is no part
+                              of the test's content; the kind and the row are
     kd-fake: WHAT             in the file among the tests that fakes something: which thing of the design's `Faked:` line it is. A test file
                               that only loads that file needs no line of its own
     test-one, asserted,       entries of the register, written with `start.py set` and proven by `prove`:
@@ -217,15 +218,22 @@ def no_code(read, path):
     return "settings or data" if SETTINGS.search(name) else ""
 
 
-def content(read, path):
-    """A test's content, as a mark: of everything in its file but the white space. The cycle's third step is the stack's own tidying, and a line
-    folded another way is the same test; so is an end of line, however a system writes it."""
+def content(read, kept, path):
+    """A test's content, as a mark: of everything in its file but the white space, and but the words after the row's name on a `kd-branch:` line
+    (what the branch is), so that a mark shortened to a linter's line length is the same test; its kind and its row are still the content. The cycle's
+    third step is the stack's own tidying, and a line folded another way is the same test; so is an end of line, however a system writes it."""
     held = (read["project"] / path).read_bytes()
+    names = [row["name"] for row in kept["rows"]]
     try:
-        held = "".join(held.decode("utf-8").split()).encode("utf-8")
+        lines = held.decode("utf-8").splitlines()
     except UnicodeDecodeError:
-        pass
-    return hashlib.sha256(held).hexdigest()
+        return hashlib.sha256(held).hexdigest()
+    for at, line in enumerate(lines):
+        found = MARK.search(line)
+        mark = marks(line, names) if found and found.group(1) == "branch" else []
+        if mark and mark[0]["row"]:
+            lines[at] = line[:found.start()] + f"kd-branch: {mark[0]['row']}:"
+    return hashlib.sha256("".join("\n".join(lines).split()).encode("utf-8")).hexdigest()
 
 
 def marks(text, names):
@@ -334,7 +342,7 @@ def standing(read, kept, test):
     was, passed = seen(kept, test, "red"), seen(kept, test, "green")
     if was is None:
         return "new"
-    if was["hash"] != content(read, test):
+    if was["hash"] != content(read, kept, test):
         return "changed"
     return "green" if passed and passed["n"] > was["n"] else "red"
 
@@ -665,9 +673,9 @@ def red(read, machine, kept, test, words, out):
         raise Refused(f"a red is shown by words or recorded as not reached, and not both: red SLICE {test} {UNREACHED}, with no words after it")
     found, _helpers = tests(read, machine, kept)
     was, now = seen(kept, test, "red"), tree(read, machine)
-    if was and was.get("step") == number and was["hash"] != content(read, test) and was.get("on"):
+    if was and was.get("step") == number and was["hash"] != content(read, kept, test) and was.get("on"):
         raise Refused(f"{test} was seen red on the change {was['on']}, and its content changed since: it is shown to fail on that change again: resolve {was['on']} test {test}")
-    if was and was.get("step") == number and was["hash"] != content(read, test) and any(not among_tests(path) for path in changed(machine, was["tree"], now)):
+    if was and was.get("step") == number and was["hash"] != content(read, kept, test) and any(not among_tests(path) for path in changed(machine, was["tree"], now)):
         return red_again(read, machine, kept, number, test, mark, was, pairs, unreached, out)
     if mark["kind"] == "holds":
         twin = next((path for path, other in found.items() if path != test and isinstance(other, dict) and other["kind"] == "holds" and other["row"] == row), None)
@@ -688,7 +696,7 @@ def red(read, machine, kept, test, words, out):
     command = one_test(read, kept, test)
     said, shown = seen_failing(read, machine, kept, test, command, pairs, unreached)
     how = shown.pop("how", "")
-    stamp(kept, row, "red", test=test, hash=content(read, test), kind=mark["kind"], branch=mark["words"], step=number, tree=now, command=command, said=last(said), **shown)
+    stamp(kept, row, "red", test=test, hash=content(read, kept, test), kind=mark["kind"], branch=mark["words"], step=number, tree=now, command=command, said=last(said), **shown)
     register.save(read["register"], kept)
     lacking = [name for name in held["rows"] if name not in waiting(kept, number) and not red_in(kept, name, number)] if batch else []
     print((f"red: {test} did not pass, and did not reach what it asserts ({last(said, 120)}): recorded as not reached. Its green shows that it fails on what it asserts"
@@ -727,14 +735,14 @@ def red_again(read, machine, kept, number, test, mark, was, pairs, unreached, ou
     shown.pop("how", "")
     passed = seen(kept, test, "green")
     before = passed if passed and passed["n"] > was["n"] and passed.get("step") == number else None
-    stamp(kept, mark["row"], "red", test=test, hash=content(read, test), kind=mark["kind"], branch=mark["words"], step=number, tree=was["tree"], command=command,
+    stamp(kept, mark["row"], "red", test=test, hash=content(read, kept, test), kind=mark["kind"], branch=mark["words"], step=number, tree=was["tree"], command=command,
           said=last(said), again=True, **shown)
     text = (f"red again: {test}, as it stands now, " + ("did not pass" if shown["shown"] == "unreached" else "fails on what it asserts")
             + f" on the project as it stood at its first red ({last(said, 120)}), laid out alone by this script with the tests as they are now: no code was taken out")
     if before and shown["shown"] != "unreached":
         code, now_said = machine.vm(command, timeout=WAIT)
         if code == 0:
-            stamp(kept, mark["row"], "green", test=test, hash=content(read, test), step=number, changed=before.get("changed", []), lines=before.get("lines", []), again=True,
+            stamp(kept, mark["row"], "green", test=test, hash=content(read, kept, test), step=number, changed=before.get("changed", []), lines=before.get("lines", []), again=True,
                   order=before.get("order", before["n"]), carried=True)
             register.save(read["register"], kept)
             print(text + ". It passes on the project as it stands: that is its green again, with the lines its first green was given and its place among the greens.", file=out)
@@ -804,11 +812,11 @@ def green(read, machine, kept, test, out):
     was = seen(kept, test, "red")
     if was is None or was.get("step") != number:
         raise Refused(f"{test} was never seen red in this step: `red {test}` comes first, before the code that passes it")
-    if was.get("on") and was["hash"] == content(read, test):
+    if was.get("on") and was["hash"] == content(read, kept, test):
         raise Refused(f"{test} was seen red on the change {was['on']} and green without it, by `resolve`: there is nothing more to record")
     command = one_test(read, kept, test)
-    if was["hash"] != content(read, test) or was["command"] != command or was["row"] != mark["row"]:
-        raise Refused(f"{test} is no longer the test that was seen red: " + ("its content changed" if was["hash"] != content(read, test) else "the way it is run changed")
+    if was["hash"] != content(read, kept, test) or was["command"] != command or was["row"] != mark["row"]:
+        raise Refused(f"{test} is no longer the test that was seen red: " + ("its content changed" if was["hash"] != content(read, kept, test) else "the way it is run changed")
                       + f" since {was['at']}. It is seen red again as it stands (`red {test}`): this script runs it on the project as it stood at its first red, "
                       "and no code is taken out")
     if way_of(held) == "batch":
@@ -1149,7 +1157,7 @@ def resolve(read, machine, kept, name, how, test, out):
     if code == 0:
         raise Refused(f"{test} does not fail on that change ({arrow(now)}): it still passes. The test that was missing asserts what the line does; "
                       "where nothing a person or an outside system meets depends on the line, it is deleted")
-    hash_ = content(read, test)
+    hash_ = content(read, kept, test)
     stamp(kept, mark["row"], "red", test=test, hash=hash_, kind=mark["kind"], branch=mark["words"], step=number, tree="", command=command, said=last(said), on=name)
     stamp(kept, mark["row"], "green", test=test, hash=hash_, step=number, changed=[], lines=[])
     register.save(read["register"], kept)
@@ -1315,7 +1323,7 @@ def gate_tests(read, machine, kept, number, held, moved, now):
                          "since a test that fails cannot be committed")
         elif was is None:
             wrong.append(f"{path} has no recorded red: it is seen failing first (`red {path}`)")
-        elif was["hash"] != content(read, path):
+        elif was["hash"] != content(read, kept, path):
             wrong.append(f"{path} is not the test that was seen red: its content changed since. It is put back, or seen red again as it stands (`{again(path, was)}`): "
                          "this script shows it red itself, and no code is taken out")
         elif passed is None or passed["n"] < was["n"]:
