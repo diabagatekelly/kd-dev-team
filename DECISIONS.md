@@ -4781,3 +4781,31 @@ asking is listed apart, so it can be overturned.
     - **Where the earlier plugin gave several numbers** (a function
       40, 50, 80; coverage 100 or 90 and 80), one is kept: 40, and
       the whole of the changed lines unless the owner says another.
+
+109. **The rules are told before they are checked, and what a check or
+    a fixer makes worse is counted (the owner, 2026-12-12).** "Yes,
+    let's go ahead." Asked: whether a builder is told the rules the
+    gate holds, and how the fixers of the earlier plugin, who made
+    more faults than they mended, are kept from coming back.
+    - **Where the checks run:** at every step, by the builder that
+      wrote the code, before the step's commit: no fixer stands
+      between. A finding at the end of the slice has one fix, by one
+      fresh fixer, test first, through the same gate, read once
+      (`design/build-phase.md`, section 7); none of that is built yet.
+    - **Told first, from one place:** a script writes the stack's
+      limits into the hand-over a builder reads, from the stack's own
+      document, so what is told is what the tools hold. The builder's
+      text says where they are, that `check` is run before each row's
+      green, that no check is silenced, and the two rules no tool
+      holds (what a comment is for; names). Until then a builder met
+      a limit only at the gate: reds made again after the formatter,
+      a check silenced in two runs.
+    - **Counted, since a limit can itself make code worse** (one run
+      changed the product's own function to get past the list of
+      fakes): in the builder's next runs, code changed only to pass a
+      check and worse for it, by the reader; where it shows, the
+      limit or the rule is changed, not the code. A check wrong for a
+      piece of code is recorded as a gap for the stack stage.
+    - **On the fixer's bar (step 12):** a fix never lowers the count
+      of held-out tests passed, and adds no finding when every script
+      of the end is run again after it.
