@@ -175,6 +175,19 @@ def code_files(read, machine, tests=False):
     return found_
 
 
+def since(machine, kept):
+    """The files the branch changed since it was made, committed or not; None where the register does not say where it was made.
+    What was there before (an earlier slice's, the helper the plan's own commit holds) is not this slice's to answer for."""
+    base = kept.get("from", "")
+    if not base:
+        return None
+    code, said = machine.git("diff", "--name-only", "--no-renames", base)
+    others = machine.git("ls-files", "--others", "--exclude-standard")[1]
+    if code != 0:
+        raise Refused(f"git could not say what the branch changed since {base[:7]} ({last(said)}): it is put right in the VM's copy, and the command run again")
+    return set(said.splitlines()) | set(others.splitlines())
+
+
 def plan_text(read):
     """Every document of the slice's plan and of the planning folder above it, as one text."""
     texts = []
@@ -276,12 +289,14 @@ def follow_readme(read, machine, kept, check):
     return [], [], f"{name}: its {len(commands)} commands followed in order on a clean clone, each passing"
 
 
-def cites_planning(read, machine, check):
-    """A comment of the code or the tests that names a planning file: the cold copy holds none of them."""
+def cites_planning(read, machine, check, changed=None):
+    """A comment of the code or the tests the branch changed that names a planning file: the cold copy holds none of them."""
     folder = start.relative(read, read["planning"])
     cites = re.compile(rf"(?<![\w/]){re.escape(folder)}/|\b\d{{3}}_[a-z][\w-]*\.(md|html)\b")
     findings, looked = [], 0
     for path in code_files(read, machine) + code_files(read, machine, tests=True):
+        if changed is not None and path not in changed:
+            continue
         text = start.text_of(read, path)
         if text is None:
             continue
@@ -341,10 +356,11 @@ def done(read, machine, kept):
                 findings.append(found(check, f"{test}, the test of {name}, does not pass: {last(said)}", f"what {name} says may not hold",
                                       file=test, row=name, command=command, run=True))
     more, also, readme = follow_readme(read, machine, kept, check)
-    cited, comments = cites_planning(read, machine, check)
+    changed = since(machine, kept)
+    cited, comments = cites_planning(read, machine, check, changed)
     later, later_not, kept_later = kept_for_later(read, machine, check)
     today = []
-    tests_ = code_files(read, machine, tests=True)
+    tests_ = [path for path in code_files(read, machine, tests=True) if changed is None or path in changed]
     for path in tests_:
         lines = (start.text_of(read, path) or "").splitlines()
         comment, _known = builder.comments(path, lines)
@@ -354,7 +370,7 @@ def done(read, machine, kept):
                 today.append(found(check, f"a test reads today's date ({hit.group(0)}): what it checks moves with the day it is run",
                                    "a test that passes today and fails another day, or the other way", file=path, line=at + 1, command=ours(read, check)))
     return result(check, findings + more + cited + later + today,
-                  f"the register's {len(kept['rows'])} rows, {ran} tests run alone; {readme}; {comments}; {kept_later}; {len(tests_)} files of tests for today's date",
+                  f"the register's {len(kept['rows'])} rows, {ran} tests run alone; {readme}; {comments}; {kept_later}; {len(tests_)} files of tests the branch changed, for today's date",
                   not_run + also + later_not)
 
 

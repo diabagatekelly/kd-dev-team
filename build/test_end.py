@@ -179,6 +179,15 @@ class TheDoneCheck(Ending):
         found = [(one["file"], one["line"]) for one in self.check("done")["findings"] if "reads today's date" in one["says"]]
         self.assertEqual(found, [("tests/test_days.py", 3)])
 
+    def test_what_was_there_before_the_branch_was_made_is_not_the_slices_to_answer_for(self):
+        self.committed({"tests/drive.py": "import datetime\nNOW = datetime.datetime.now()  # planning/slice-001/x.md\n"})
+        kept = self.register()
+        kept["from"] = self.git("rev-parse", "HEAD")
+        self.keep(kept)
+        self.assertFalse([one for one in self.check("done")["findings"] if one["file"] == "tests/drive.py"])
+        self.lay({"tests/drive.py": "import datetime\nNOW = datetime.datetime.now()  # planning/slice-001/x.md\n\n"})
+        self.assertEqual(len([one for one in self.check("done")["findings"] if one["file"] == "tests/drive.py"]), 2)
+
     def test_what_the_design_keeps_for_later_is_found_in_the_code_by_its_names_and_read_by_hand_where_it_names_none(self):
         read, kept = tb.start.load(self.folder), self.register()
         findings, not_run, _looked = end.kept_for_later(read, self.machine, "done")
