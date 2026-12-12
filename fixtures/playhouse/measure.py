@@ -54,8 +54,15 @@ sys.path[:0] = sys.argv[1:3]
 names = sys.argv[3:]
 result = unittest.TestResult()
 suite = unittest.defaultTestLoader.loadTestsFromNames(names)
+def ids(tests):
+    for test in tests:
+        if isinstance(test, unittest.TestSuite):
+            yield from ids(test)
+        else:
+            yield test.id()
+loaded = set(ids(suite))                                    # before the run: a suite lets go of a test once run
 suite.run(result)
-said = {}
+said = {name: ["error", "the test was not found or its file could not be loaded"] for name in names if name not in loaded}
 for kind, found in (("failed", result.failures), ("error", result.errors)):
     for test, text in found:
         lines = [l for l in text.strip().splitlines() if l.strip()]

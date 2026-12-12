@@ -4426,3 +4426,48 @@ asking is listed apart, so it can be overturned.
     machine was at fault; the texts as changed after the pass (the
     routing text's line on a lead); anything on a real machine with
     real permission questions.
+
+98. **The pilot's builds measured by the held-out tests (2026-12-12).**
+    Step 7, narrowed to what the measure needs: a stand-in for the
+    provider (`fixtures/playhouse/standin.py`), which held-out tests
+    are each step's (`held-out/by-step.json`: step 1 15, step 2 21,
+    later 90), and `measure.py`. The seventeen kept builds of step 2
+    were measured on the 36 tests of steps 1 and 2, twice, the counts
+    the same.
+    - **What it shows.** All seventeen pass step 1's 15. One build
+      passes all 36; ten pass 35; three pass 33 or 34; two of the three
+      on the plan with a gap pass 16 (the name they invented breaks
+      everything through the card form); one Haiku build passes 19 (a
+      currency written otherwise than the provider's page gives it,
+      read in its code and not traced).
+    - **Least against batch: the measure does not part them.** Both
+      ways, and the floor, land on 20 of step 2's 21 but for single
+      runs. One or two runs a cell: a sign, no more. Taken for step
+      8's text, since nothing measured speaks against it and it forced
+      no red (decision 96): the batch way as the base, the least way
+      kept as the comparison on the same bar.
+    - **What the builds fail, their own tests never asked.** The price
+      a renewal was recorded with (A938; thirteen of the fifteen
+      builds that reach the card form, and the reference build, which
+      is wrong there and is mended when the whole reference build is
+      made); a lapsed ticket renewed and paid for (four builds). These
+      are for step 8's text and the review: a criterion read whole.
+    - **The audit's findings say nothing of it.** The build with the
+      fewest changes left unnoticed at first (2) has the worst count;
+      the Sonnet build with the most (41) passes 35. A change of text
+      shows a line no test holds, never a thing the tests did not ask.
+    - **A mutation tool is not taken (decision 97's comparison).**
+      mutmut 3.10.0 on three builds: it has no setting by line (a
+      pattern for each unchanged line's text was the nearest), needed
+      to be told every test reaches every function since the product
+      runs in a process the tests start, made 242 to 342 changes where
+      the audit made 136 to 179, and at 2.5 a minute none ran whole in
+      30 to 47 minutes. Whether the audit itself stays in a step is the
+      owner's, asked next.
+    - **Mended, each with a test:** the measure counted a test whose
+      subtest failed as passed; it printed a chained error's first
+      exception; a test the map names that cannot be loaded was
+      counted as passed.
+    - **Not done:** five held-out tests of a later step that press Pay
+      where the screens show Renew, to settle when that step is
+      measured; no whole run of the mutation tool.

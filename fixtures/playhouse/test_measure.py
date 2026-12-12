@@ -123,6 +123,14 @@ class Measuring(unittest.TestCase):
                       "the line is the last exception's, not its cause's")
         self.assertEqual(len(lines), 7, "a test whose subtest fails is counted once, against its test")
 
+    def test_a_test_the_map_names_that_cannot_be_loaded_is_not_counted_as_passed(self):
+        self.map({"0": [], "1": ["test_tiny.Tiny.test_the_stand_in_answers", "test_tiny.Tiny.test_that_is_not_there",
+                                 "test_gone.Gone.test_of_a_file_that_is_not_there"]})
+        self.measure(step=1)
+        self.assertEqual(self.printed.splitlines()[:2], ["step 0: 0/0", "step 1: 1/3"])
+        self.assertIn("error: test_tiny.Tiny.test_that_is_not_there: the test was not found or its file could not be loaded",
+                      self.printed.splitlines())
+
     def test_it_runs_no_test_of_a_later_step(self):
         self.measure(step=1)
         self.assertEqual(self.printed.splitlines()[:3], ["step 0: 0/0", "step 1: 1/1", "passed 1/1"])
