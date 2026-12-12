@@ -19,7 +19,8 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
                                                         the words OLD in it are turned to NEW (a pair for each thing it asserts that fails)
     python3 -I builder.py red SLICE TEST --unreached    for a test that cannot reach what it asserts until the step's code is there (the product breaks
                                                         off, or its setup needs what is not built): recorded as not reached. Its `green` then shows that
-                                                        it fails on what it asserts, by breaking the code written since, and refuses where it never does
+                                                        it fails on what it asserts, by breaking the code written since (first in the files it loads, at
+                                                        most 40 changes or 10 minutes of runs), and refuses where it never does
     python3 -I builder.py green SLICE TEST              run it again; record that it passes and what changed. Refuses one no longer the one seen red
     python3 -I builder.py gap SLICE ROW STAGE WORDS     record that the plan does not say what this row needs, and the planning stage whose it is.
                                                         Met after the row's red, the row's tests are taken out: it holds up no other row's red,
@@ -111,7 +112,8 @@ AUDIT, AUDITS, FORM = "audit.json", "audit-{number}.json", 2      # the audit's 
 ONE, ASSERTED, ERRORED = "test-one", "asserted", "errored"
 REGISTER_AT = start.REGISTER_AT    # handed to every run this script makes: where the register is
 BATCH, UNREACHED = "--batch", "--unreached"
-BREAKS = 25                        # the most small changes tried to show that a test not reached at its red fails on what it asserts
+BREAKS = 40                        # the most small changes tried to show that a test not reached at its red fails on what it asserts, those in the files it loads first
+BREAKING = 600                     # and the most seconds of runs: no change is begun after them (one run is still given its WAIT)
 BY_WORDS = ("red SLICE TEST OLD NEW, OLD the words in the test to turn round and NEW what they become, so that it passes on the code as it stands "
             "(as `assertEqual` and `assertNotEqual`), a pair for each thing it asserts that fails")
 PLACES = ("{file}", "{folder}", "{name}", "{stem}")
@@ -748,17 +750,52 @@ def shows_it_asserts(read, machine, kept, test, command, was, now):
     its red, one small change at a time (a comparison turned, a number moved, a text emptied; a line taken out last), until this test, run alone, fails:
     with the sign of a failed assertion where one is proven, and at all where the runner has none. What is recorded on its green."""
     sign, _other = signs(kept)
-    proven, tried = bool(sign.get("value") and sign.get("proven")), 0
+    proven, tried, began = bool(sign.get("value") and sign.get("proven")), [], time.monotonic()
     found = changes(read, machine, was["tree"], now)[0]
-    for each in sorted(found, key=lambda each: each["kind"] == "removed")[:BREAKS]:
-        tried += 1
+    near = reached(read, test, sorted({each["path"] for each in found}))
+    for each in sorted(found, key=lambda each: (each["path"] not in near, each["kind"] == "removed"))[:BREAKS]:
+        if tried and time.monotonic() - began > BREAKING:
+            break
+        tried.append(each["path"])
         with Altered(read, each["path"], each["text"]):
             code, said = machine.vm(command, timeout=WAIT)
         if code not in (0, 124, 127) and (not proven or asserted(kept, said)):
-            return ({"shown": "broken at its green", "change": arrow(each), "runs": tried, "by": "the sign" if proven else "a failure, the runner having no sign"},
+            return ({"shown": "broken at its green", "change": arrow(each), "runs": len(tried), "by": "the sign" if proven else "a failure, the runner having no sign"},
                     f"it fails{' on what it asserts' if proven else ''} when the code is broken ({arrow(each)})")
-    raise Refused(f"{test} passes, and was never seen to fail on what it asserts: at its red it did not reach it, and with each of {tried} small changes to the code written "
-                  f"since (of {len(found)}), it passed or stopped otherwise. It is made to assert what that code does, and seen red again as it then stands (`red {test}`)")
+    where = ", ".join(f"{path} ({tried.count(path)})" for path in dict.fromkeys(tried))
+    first = f"; first those in the files it loads ({', '.join(sorted(near))})" if near else "; it loads none of the files changed, by their names"
+    if len(tried) < len(found):
+        raise Refused(f"{test} passes, and was not seen to fail on what it asserts: at its red it did not reach it, and {len(tried)} small changes of the {len(found)} to the code written "
+                      f"since were tried, in {where}{first}: the most this script tries for one green ({BREAKS} changes, or {BREAKING // 60} minutes of runs). The rest were "
+                      "not tried: this does not say the test notices nothing. The test is made to load the code whose result it asserts, or to assert what that code does, "
+                      f"and `green {test}` again")
+    raise Refused(f"{test} passes, and was never seen to fail on what it asserts: at its red it did not reach it, and with each of the {len(tried)} small changes to the code written "
+                  f"since, in {where}, it passed or stopped otherwise. It is made to assert what that code does, and seen red again as it then stands (`red {test}`)")
+
+
+def reached(read, test, paths):
+    """Those of these code files that a test can reach by their names: the ones its file loads or names, and the ones those load in turn."""
+    texts = {path: text_of(read, path) or "" for path in paths}
+    near, ahead = set(), [text_of(read, test) or ""]
+    while ahead:
+        text = ahead.pop()
+        for path in paths:
+            if path not in near and loads(text, path):
+                near.add(path)
+                ahead.append(texts[path])
+    return near
+
+
+def loads(text, path):
+    """Whether a file's words load or name another file of the project: by its path with slashes or dots, its own name used as a part, or a relative load (`from .pages import`)."""
+    name = path.rsplit("/", 1)[-1]
+    without = path.rsplit(".", 1)[0] if "." in name else path
+    stem = without.rsplit("/", 1)[-1]
+    for line in text.splitlines():
+        if ("/" in without and (names_part(line, without) or names_part(line, without.replace("/", "."))) or uses(line, stem)
+                or re.search(r"\bfrom\s+\.+" + re.escape(stem) + r"\b", line)):
+            return True
+    return False
 
 
 def green(read, machine, kept, test, out):

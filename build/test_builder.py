@@ -1095,6 +1095,30 @@ class NotReached(Building):
         self.assertIn("fails both times and prints no such sign at either", said)
 
 
+    def test_the_changes_in_the_files_a_test_loads_and_those_they_load_are_tried_first(self):
+        """Met in the pilot's second part: 169 changes since a row's red, the first 25 all in files the test loads none of, and a sound test's green refused three times."""
+        loads_till = "# kd-holds: renew-and-pay / 1\nimport unittest\n\nimport shop.till\n\n\nclass Renew(unittest.TestCase):\n" \
+                     "    def test_her_renewal_is_recorded(self):\n        self.assertIn('Your renewal is recorded.', shop.till.answer('renew'))\n"
+        ahead = "".join(f"N{at} = {at}\n" for at in range(60))       # sorted before `shop/till.py`, and loaded by nothing
+        self.lay({RENEW: loads_till})
+        self.ok("red", RENEW, "--unreached")
+        self.lay({"aaa.py": ahead, "shop/__init__.py": "", "shop/till.py": "from .words import RECORDED\n\n\ndef answer(what):\n    return RECORDED\n",
+                  "shop/words.py": "RECORDED = 'Your renewal is recorded.'\n"})
+        said = self.ok("green", RENEW)
+        self.assertIn("now it fails on what it asserts when the code is broken (c", said)
+        self.assertEqual(self.stamps()[-1]["asserts"]["runs"], 1, "the string of `shop/words.py`, loaded by what the test loads, is among the first tried")
+
+    def test_where_the_most_is_met_the_refusal_says_how_many_were_tried_of_how_many_and_in_which_files(self):
+        self.lay({RENEW: NOT_REACHED.replace('self.assertIn("Your renewal is recorded.", said)', "self.assertEqual(said, said)").replace("till.PRICE, 180", "till.PRICE, till.PRICE")})
+        self.ok("red", RENEW, "--unreached")
+        self.lay({"aaa.py": "".join(f"N{at} = {at}\n" for at in range(60)), "box.py": BOX, "till.py": TILL})
+        said = self.refused(("green", RENEW), f"{RENEW} passes, and was not seen to fail on what it asserts", "40 small changes of the 69 to the code written since were tried, in box.py (3), till.py (6), aaa.py (31); "
+                            "first those in the files it loads (box.py, till.py): the most this script tries for one green (40 changes, or 10 minutes of runs). The rest were not tried: "
+                            "this does not say the test notices nothing", f"`green {RENEW}` again")
+        self.addCleanup(setattr, builder, "BREAKING", builder.BREAKING)
+        builder.BREAKING = 0
+        self.refused(("green", RENEW), "1 small changes of the 69 to the code written since were tried, in box.py (1);")
+
 HELD_BY_NOTHING = A_TEST.replace("/ 1", "/ 2").replace("class Renew", "class Thanks").replace(
     'said = subprocess.run([sys.executable, "box.py", "renew"], capture_output=True, text=True).stdout', "import os").replace(
     'self.assertIn("Your renewal is recorded.", said)', 'self.assertTrue(os.path.exists("till.py"))')
