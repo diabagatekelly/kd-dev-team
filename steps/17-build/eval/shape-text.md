@@ -23,6 +23,8 @@ The step is built through one script, a row at a time. Its commands, in their or
 
 Where the plan does not give what a row needs (a name, a word, a state, a number, what an outside system sends or reads), nothing is chosen in its place: `gap` is called for that row, nothing that needs the missing thing is built, in the code or in a fake, and the rest of the step is built and gated. Where it is met once the row's test has its red, that row's tests and what was written for them are taken out.
 
+The name of a setting the product reads where it runs is the build's own, and no gap: it is chosen, and written once with `python3 -I [[scripts]]/start.py set [[slice]] made-up-settings "NAME=VALUE ..."`, every value made up.
+
 The same script's other commands:
 
 - `python3 -I [[scripts]]/builder.py next [[slice]]` says what the open step still lacks, and runs nothing.
