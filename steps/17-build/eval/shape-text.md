@@ -38,7 +38,7 @@ Each refusal of the script says what to do next.
 
 Three things hold for the tests of this step:
 
-- a test through the running product goes through the page and its words, from the product's one address (the register's `address`), with the helper `[[helper]]`;
+- a test through the running product goes through the page and its words, from the product's one address (the register's `address`), with the helper `[[helper]]`. What a page says is asserted by setting it beside the plan's own page, read from its file: no sentence of a page or of a message is typed into a test, and of a message the plan gives no words for, a test asserts what it carries (a number, a name), not its wording;
 - your fake of the provider stands at an address: `http://127.0.0.1:[[fake port]]`;
 - what a test needs to be there first, it loads with the register's `load` command or makes through a page.
 

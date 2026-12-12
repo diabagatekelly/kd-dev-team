@@ -4629,3 +4629,31 @@ asking is listed apart, so it can be overturned.
       is tested (step 9), and built with the scripts at the end of
       the slice (step 10). How two captures are compared, and what is
       let through as no difference, is settled there on real pages.
+
+104. **The three Sonnet runs made again: the bar of decision 100 is
+    met, the line decision 102 added is not (2026-12-12).** $3.09;
+    part two stands at $8.14. Read by one reader, one finding checked
+    in a build's tests.
+    - **Met:** all three commit, every row built; 35, 35 and 36 of the
+      36 held-out tests (the first build of all to pass the price
+      test), the lapsed ticket's two in each; 6 of 10, 8 of 12 and 5
+      of 9 of the step's test files import the code and start no
+      product; one test a row through the product; 8 minutes in the
+      middle; each recorded its settings' names, and none a gap.
+    - **Not met: no sentence typed into a test.** One build has none:
+      it reads even its headings out of the plan's page. The two
+      others assert four and eight sentences of a page typed out,
+      beside 6 and 3 comparisons with the plan's own page. Of all
+      assertions, 47, 38 and 45 are of what the code does. One
+      sentence is added to the text, and the three runs made again.
+    - **Seen, and not on the bar:** one run wrote most of the step's
+      code in one go while passing its first row's test, so two later
+      rows' tests passed at their red and were made to ask more (the
+      known hole: nothing parts an empty function from a whole one);
+      a test whose green the script refused, though it notices a
+      comparison turned by hand, was deleted with another (the script
+      mended next); three refused tests deleted where they could have
+      been made to ask what the code does; `.gitignore` given the data
+      folder by two runs, which the check on ignores counts (the
+      starting place mended next); a started payment's status is
+      still each fake's own.
