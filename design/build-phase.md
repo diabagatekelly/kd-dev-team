@@ -231,6 +231,11 @@ cut is made again by hand); the builder's text, which is step 8's.
    green. The builder never raises a limit, adds an ignore or edits a
    tool's settings.
 
+**Changed (2026-12-12, `DECISIONS.md`, 99).** One test through the
+product for each row a person meets, written first and seen red once;
+beneath it, tests that import the code, test first, for the logic and
+the edges. The audit is run only where asked for.
+
 **As built (corrected 2026-12-07, `DECISIONS.md`, 91).** What the
 commands needed that this section did not say:
 
@@ -399,7 +404,10 @@ All by script, side by side with the readers of section 6:
 - **the built screens:** every state of the plan reached and captured
   in a real browser, measured as planning measured its pages
   (contrast, names, target sizes, order of headings), and set beside
-  its planned page;
+  its planned page. From the second slice, each is also compared
+  with the capture kept at the merge of the slice that built it: a
+  difference on a screen this slice's plan does not touch is a failure
+  (`DECISIONS.md`, 103);
 - **the outside world again:** where an outside system has a test
   side, planning's tests of open facts are run again and their replies
   compared with what the fakes pretend;

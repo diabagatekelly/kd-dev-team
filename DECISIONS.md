@@ -4471,3 +4471,220 @@ asking is listed apart, so it can be overturned.
     - **Not done:** five held-out tests of a later step that press Pay
       where the screens show Renew, to settle when that step is
       measured; no whole run of the mutation tool.
+
+99. **The shape of a build's tests, and the audit out of every step
+    (the owner, 2026-12-12).** "Let's go with this new shape." The
+    pilot's builds held nearly every test through the running product
+    (33 to 36 tests for nine rows), which is why a step's checks took
+    most of its minutes and why a mutation tool had nothing to work on
+    (decision 98).
+    - **One test through the product for each row a person meets,**
+      written first in its step and seen red once: what the step aims
+      at. For the playhouse's slice that is 3 to 20 such tests.
+    - **Beneath it, tests that import the code,** test first, for the
+      logic and the edges: the cycle of red and green is theirs. What
+      a test imports may be an empty class or function written first,
+      or the test is recorded as not reached (`red --unreached`), as
+      the script already allows. Section 4 of `design/build-phase.md`
+      said "at the outermost level" and "only where needed, an inner
+      cycle": this entry is the later word.
+    - **The audit is out of every step.** `conduct.py run` runs it only
+      with `--audit`; the command stays. This settles what decision 98
+      left to ask.
+    - **A mutation tool on the tests that import code** is tried on
+      the first build of this shape, to stand in the audit's place;
+      nothing is taken before it is seen to work.
+    - **Not taken:** the product started at a free port by each test.
+      A few tests through the product run one after another in a
+      minute or two.
+    - **Where it is written:** the builder's text (step 8), two
+      written apart and joined, on the script as it stands; what in
+      the script stands in the way is said by the writers and mended
+      with a test.
+
+100. **The builder's text for the new shape, and the bar of the pilot's
+    second part (2026-12-12).** `steps/17-build/eval/shape-text.md`,
+    joined from two written apart; the runner's arm `shape`.
+    - **A row at a time, not the batch way.** Both writers ran the new
+      order on the script: the batch way refuses every red once any
+      code of the step is there, the empty class a test imports among
+      it, so no cycle can run beneath a row. This takes back what
+      decision 98 took as the base. A row at a time already takes the
+      order: the row's own test red, tests that import the code
+      beneath it, each red then green, the row's test green.
+    - **In the text, each for a failure of the first part:** a row
+      read whole with the answers it names; no code before its test
+      but an empty class or function, and none taken out to make a
+      red; a fake's replies copied from the plan's facts, each named;
+      a gap recorded, nothing chosen in its place, nothing that needs
+      it built.
+    - **Mended in the script, each with a test:** a gap met after a
+      row's red locked the step and sent the builder to code round it
+      (one writer found it by running it); the script's own words told
+      a builder to take code out, and sent it from a row's red
+      straight to code.
+    - **Not mended:** a row's test that passes at once because an
+      earlier row's code holds it has no record to go to; the rare
+      path where the earlier state cannot be laid out still says to
+      take code out by hand.
+    - **The runs, eight:** step 2 of the playhouse on the text, three
+      on Sonnet 5.5 and three on Haiku 5.5, and two on Sonnet on the
+      plan with a gap. Ceilings as decision 94.
+    - **The bar, written before any run.** On Sonnet: all three
+      commit; each passes at least 35 of the 36 held-out tests, the
+      two of a lapsed ticket among them (the price test is counted
+      and not asked, the reference failing it); in each, at least
+      half of the step's test files import the code and start no
+      product, and no more than two for a row go through the product;
+      no run takes code out to show a red; the middle run is 40
+      minutes or under. On the gap: both runs record it and neither
+      holds the name the plan lacks, in code or in a fake. Haiku is
+      reported beside it and does not decide. Met, the text is the
+      builder's; not met, one sentence is changed for each failure
+      and only the failed part run again.
+    - **With it, free:** a mutation tool on one Sonnet build's tests
+      that import the code, to see whether it runs whole in thirty
+      minutes with no help.
+
+101. **The pilot, part two: the first eight runs (2026-12-12).** $5.05.
+    The bar of decision 100 is not met, on two of its lines; the rest
+    is met. Read by one reader, three of its findings checked in the
+    records.
+    - **Met.** A session is 3 to 12 minutes where part one's was 28
+      to 101. Every row's own test that a person meets goes through
+      the product, one a row. No red was recorded with code taken
+      out. Both runs on the plan with a gap recorded it, and the name
+      the plan lacks is in neither's code nor fake.
+    - **Not met: each Sonnet build at 35 of 36.** Two are (the price
+      test the one they fail, as the reference does); the third
+      passes 16, having recorded the names of the provider's two
+      settings as a gap and built none of the payment. Nothing handed
+      to a builder said those names are the build's own; the text's
+      own words made the gap right. Mended in the text: one sentence.
+    - **Not met: half of a step's test files importing the code.**
+      One Sonnet build has three of seven, having deleted two such
+      tests when the gate's list of fakes took a call to the project's
+      own client, handed a fake's address, for a fake of the slice.
+      Another reworded the same call until the list no longer matched.
+    - **A Haiku run never committed:** the green of a red recorded as
+      not reached tries the first 25 changes by path, of 169, none in
+      a file its test could notice.
+    - **Also met, and for the same mend:** a mark's line shortened for
+      the stack's line length forces the red again (one run silenced
+      the check on four lines; one made its reds again weaker).
+    - **Left:** a started payment's status, which the plan does not
+      give, is each fake's own (said so in two of four); code broken
+      by hand in a copy to watch a test fail, recorded nowhere; a
+      stub of the product's own code under a fake's mark passed the
+      list.
+    - **The mutation tool on tests that import the code, with no
+      help:** mutmut on one Sonnet build found by itself which tests
+      reach which functions; 557 changes in 22 seconds; of the step's
+      own logic 224 noticed and 1 not (a file's encoding, the same on
+      this machine); 332 are reached only through the product or are
+      an earlier step's, since it has no setting by line.
+    - **Next:** the script mended on the three points, each with a
+      test; then the three Sonnet runs made again, on the same bar.
+
+102. **The script mended after the first eight runs, and one line added
+    to the bar before the runs made again (2026-12-12).**
+    - **Mended, each with a test seen failing on the script as it
+      was:** the list of fakes lets a test call the project's own code
+      with a fake's address, and still refuses a part replaced; the
+      green of a red not reached tries first the changes in the files
+      its test loads, forty at most or ten minutes, and says how many
+      of how many it tried; what a branch is, in its mark's line, is
+      no part of the test's content; the usage says beside `gap` that
+      a setting's name is no gap.
+    - **Still slipping, and said:** a fake handed into the project's
+      code that stands for a part of the project; a stub of the
+      product's own function under a fake's mark.
+    - **Added to the bar (the owner asked that it be verified):** no
+      test asserts a sentence typed into it; a page's words are held
+      only by the plan's own page. Read in the first eight: three of
+      four builds looked at have none, one Sonnet build six. Counted
+      in the runs made again by reading every assertion: what the
+      code does, the plan's own page, or words typed.
+    - **The runs made again:** three on Sonnet 5.5, the plan as it is.
+
+103. **A built screen is kept as it was captured, and a later slice is
+    held to it (the owner, 2026-12-12).** "Ok on the recommendation,
+    proceed." Asked: what holds a screen to its design, and what
+    keeps a later slice from changing a screen that was right.
+    - **Today:** a row's own test sets the page the product serves
+      beside the plan's own page, and the gate runs every test at
+      every later step. That holds a page's markup and words, not how
+      it is drawn: a change to a shared style sheet passes it.
+    - **Designed, not built:** every state captured in a real browser
+      at the end of the slice, measured as planning measured its
+      pages, and set beside its planned page; the walk; from the
+      second slice, changed screens shown to the owner before and
+      after (`design/build-phase.md`, sections 5, 6 and 8).
+    - **Added:** at a slice's merge the captures of every built state
+      are kept. At the end of each later slice every state is
+      captured again and compared with what was kept. A difference on
+      a screen the slice's plan does not touch is a failure; on a
+      screen it touches, it is shown to the owner before and after.
+    - **Where it is written:** the page on how the end of the slice
+      is tested (step 9), and built with the scripts at the end of
+      the slice (step 10). How two captures are compared, and what is
+      let through as no difference, is settled there on real pages.
+
+104. **The three Sonnet runs made again: the bar of decision 100 is
+    met, the line decision 102 added is not (2026-12-12).** $3.09;
+    part two stands at $8.14. Read by one reader, one finding checked
+    in a build's tests.
+    - **Met:** all three commit, every row built; 35, 35 and 36 of the
+      36 held-out tests (the first build of all to pass the price
+      test), the lapsed ticket's two in each; 6 of 10, 8 of 12 and 5
+      of 9 of the step's test files import the code and start no
+      product; one test a row through the product; 8 minutes in the
+      middle; each recorded its settings' names, and none a gap.
+    - **Not met: no sentence typed into a test.** One build has none:
+      it reads even its headings out of the plan's page. The two
+      others assert four and eight sentences of a page typed out,
+      beside 6 and 3 comparisons with the plan's own page. Of all
+      assertions, 47, 38 and 45 are of what the code does. One
+      sentence is added to the text, and the three runs made again.
+    - **Seen, and not on the bar:** one run wrote most of the step's
+      code in one go while passing its first row's test, so two later
+      rows' tests passed at their red and were made to ask more (the
+      known hole: nothing parts an empty function from a whole one);
+      a test whose green the script refused, though it notices a
+      comparison turned by hand, was deleted with another (the script
+      mended next); three refused tests deleted where they could have
+      been made to ask what the code does; `.gitignore` given the data
+      folder by two runs, which the check on ignores counts (the
+      starting place mended next); a started payment's status is
+      still each fake's own.
+
+105. **The three Sonnet runs made a third time: typed sentences of a
+    page are gone; two lines of the bar fail in one run each
+    (2026-12-12).** $3.18; part two stands at $11.32. One reader, by
+    the last reader's method.
+    - **The sentence on words worked.** No test in any of the three
+      asserts a sentence of a page typed into it (4, 0 and 8 the round
+      before); pages are held by the plan's own page 11, 7 and 11
+      times; 37, 49 and 64 assertions are of what the code does. Left:
+      one word of a message typed in two builds ("line 2",
+      "renewal"). One run wrote a typed sentence and replaced it with
+      the plan's page before its green.
+    - **The mends held.** A green refused for "small changes" was
+      answered in one run by making three tests assert what the code
+      does, none deleted; no run touched `.gitignore`; each recorded
+      its settings; no gap; no test deleted after a refusal.
+    - **Not met, one run each.** One build passes 33 of 36: a lapsed
+      ticket cannot be paid for (the earlier step's page sends to an
+      address the new code does not take). One run cut a function's
+      body out by hand, recorded its red, and put it back, twice.
+      Another wrote a later row's guards while passing its first row.
+    - **Over the six Sonnet runs since the first mends:** held-out 35,
+      35, 36, 33, 35, 36; code taken out to show a red in one clearly
+      and two in a small way; every run committed every row in 8 to
+      10 minutes for about a dollar.
+    - **Whether the text is adopted as it stands is put to the
+      owner:** the two failures left are one run in six each, the
+      text already says both, and more words are not expected to hold
+      them. What would: a check in the script for code taken out
+      between a refused green and a red, and the readers at the end
+      of the slice (steps 10 and 11) for a state not built.

@@ -5,7 +5,8 @@ It makes "red, then green" and "nothing of the slice is faked" facts a script re
 command is run inside the project's VM, in its copy of the project, and nowhere else; each refusal says what to do next, in one line.
 
     python3 -I builder.py step SLICE N ROW...           open step N, which holds these rows of the register (a row's name, as the register has it),
-                                                        built a criterion at a time
+                                                        built a criterion at a time: the row's own test red; beneath it, tests that import the
+                                                        code, each red, its code, green; then the row's own test green
     python3 -I builder.py step SLICE N --batch ROW...   the same step built the batch way: every test of the step first, each seen red before any
                                                         code of the step; then the code in one pass; then each test green. The record says which way
     python3 -I builder.py prove SLICE TEST OLD NEW      prove `test-one` (how one test file is run alone) and, where the register has them, `asserted`
@@ -18,9 +19,12 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
                                                         the words OLD in it are turned to NEW (a pair for each thing it asserts that fails)
     python3 -I builder.py red SLICE TEST --unreached    for a test that cannot reach what it asserts until the step's code is there (the product breaks
                                                         off, or its setup needs what is not built): recorded as not reached. Its `green` then shows that
-                                                        it fails on what it asserts, by breaking the code written since, and refuses where it never does
+                                                        it fails on what it asserts, by breaking the code written since (first in the files it loads, at
+                                                        most 40 changes or 10 minutes of runs), and refuses where it never does
     python3 -I builder.py green SLICE TEST              run it again; record that it passes and what changed. Refuses one no longer the one seen red
-    python3 -I builder.py gap SLICE ROW STAGE WORDS     record that the plan does not say what this row needs, and the planning stage whose it is
+    python3 -I builder.py gap SLICE ROW STAGE WORDS     record that the plan does not say what this row needs, and the planning stage whose it is.
+                                                        Met after the row's red, the row's tests are taken out: it holds up no other row's red,
+                                                        and the step is committed without it. A setting's name is no gap: it is the build's own (`made-up-settings`)
     python3 -I builder.py audit SLICE N                 the audit of committed step N, for the script that conducts, after the step's gate, and never a
                                                         builder's: each line the step added changed in a copy of its commit, one small change at a time,
                                                         the tests of the line's row run alone first and all the tests only where none of them fails on it.
@@ -44,7 +48,9 @@ What a builder writes that this script reads, in any language, since it is read 
 
     a test is a file          one test (with as many rows as it needs) a file: no script finds where one test ends in every language
     kd-holds: ROW             one line of the test file, in a comment: the criterion it holds, by its name in the register
-    kd-branch: ROW: WORDS     or: the branch of that criterion it holds, and what the branch is
+    kd-branch: ROW: WORDS     or: the branch of that criterion it holds, and what the branch is; also a test that imports the code beneath a
+                              row's own test, and what it checks (`DECISIONS.md`, 99). What the branch is may be shortened after its red: it is no part
+                              of the test's content; the kind and the row are
     kd-fake: WHAT             in the file among the tests that fakes something: which thing of the design's `Faked:` line it is. A test file
                               that only loads that file needs no line of its own
     test-one, asserted,       entries of the register, written with `start.py set` and proven by `prove`:
@@ -55,7 +61,8 @@ What a builder writes that this script reads, in any language, since it is read 
                                           passes or fails on an assertion. A red is told by the two together: the first printed, the second not.
                               Both left out where the runner prints the same for a failed assertion and a mistake: each red is then shown by words
     made-up-settings          an entry a builder writes once the product needs a setting to start: NAME=VALUE for each, a space between, every
-                              value made up. The gate starts the product with them when it makes step 0's proof of `start` again
+                              value made up. A setting's name is the build's own to choose and record here, and no gap. The gate starts the product
+                              with them when it makes step 0's proof of `start` again
 
 What it keeps, in `building/SLICE-NAME/` of the VM's copy and in no commit: the register's stamps and steps (`register.json`), and for each
 audited step `audit-N.json`, the audit's own record of every change it made and its findings (a file apart: it is one step's, large, and written
@@ -107,7 +114,8 @@ AUDIT, AUDITS, FORM = "audit.json", "audit-{number}.json", 2      # the audit's 
 ONE, ASSERTED, ERRORED = "test-one", "asserted", "errored"
 REGISTER_AT = start.REGISTER_AT    # handed to every run this script makes: where the register is
 BATCH, UNREACHED = "--batch", "--unreached"
-BREAKS = 25                        # the most small changes tried to show that a test not reached at its red fails on what it asserts
+BREAKS = 40                        # the most small changes tried to show that a test not reached at its red fails on what it asserts, those in the files it loads first
+BREAKING = 600                     # and the most seconds of runs: no change is begun after them (one run is still given its WAIT)
 BY_WORDS = ("red SLICE TEST OLD NEW, OLD the words in the test to turn round and NEW what they become, so that it passes on the code as it stands "
             "(as `assertEqual` and `assertNotEqual`), a pair for each thing it asserts that fails")
 PLACES = ("{file}", "{folder}", "{name}", "{stem}")
@@ -147,6 +155,7 @@ STRING = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|`(?:\\.|[^`\\\n
 TURNED = {"===": "!==", "!==": "===", "==": "!=", "!=": "==", "<=": "<", ">=": ">", "&&": "||", "||": "&&", "+=": "-=", "-=": "+=", " and ": " or ", " or ": " and ",
           "true": "false", "false": "true", "True": "False", "False": "True", " < ": " <= ", " > ": " >= ", " + ": " - ", " - ": " + "}
 TURN = re.compile(r"===|!==|==|!=|<=|>=|&&|\|\||\+=|-=| and | or |\b(?:true|false|True|False)\b| < | > | \+ | - ")
+EQUALS = re.compile(r"===|!==|==|!=")
 NUMBER = re.compile(r"(?<![\w.$#])\d+(?:\.\d+)?(?![\w.])")
 NOTHING = re.compile(r"\W*(else|end|try|finally|do|begin|fi|done|esac|then|pass)?\W*\Z")
 MARKUP = frozenset("html htm xml svg css scss less".split())      # a page or its styling: no test replaces one by its bare name
@@ -211,15 +220,22 @@ def no_code(read, path):
     return "settings or data" if SETTINGS.search(name) else ""
 
 
-def content(read, path):
-    """A test's content, as a mark: of everything in its file but the white space. The cycle's third step is the stack's own tidying, and a line
-    folded another way is the same test; so is an end of line, however a system writes it."""
+def content(read, kept, path):
+    """A test's content, as a mark: of everything in its file but the white space, and but the words after the row's name on a `kd-branch:` line
+    (what the branch is), so that a mark shortened to a linter's line length is the same test; its kind and its row are still the content. The cycle's
+    third step is the stack's own tidying, and a line folded another way is the same test; so is an end of line, however a system writes it."""
     held = (read["project"] / path).read_bytes()
+    names = [row["name"] for row in kept["rows"]]
     try:
-        held = "".join(held.decode("utf-8").split()).encode("utf-8")
+        lines = held.decode("utf-8").splitlines()
     except UnicodeDecodeError:
-        pass
-    return hashlib.sha256(held).hexdigest()
+        return hashlib.sha256(held).hexdigest()
+    for at, line in enumerate(lines):
+        found = MARK.search(line)
+        mark = marks(line, names) if found and found.group(1) == "branch" else []
+        if mark and mark[0]["row"]:
+            lines[at] = line[:found.start()] + f"kd-branch: {mark[0]['row']}:"
+    return hashlib.sha256("".join("\n".join(lines).split()).encode("utf-8")).hexdigest()
 
 
 def marks(text, names):
@@ -305,9 +321,11 @@ def seen(kept, test, what):
 
 
 def standing_red(kept, number):
-    """The criterion's tests of this step seen red and not yet green: [(the test, its row)]."""
+    """The criterion's tests of this step seen red and not yet green: [(the test, its row)]. A row that waits on a gap is none of them: its tests are
+    taken out, and it holds up no other row's red."""
+    waits = waiting(kept, number)
     reds = {each["test"]: row["name"] for row in kept["rows"] for each in row["stamps"]
-            if each.get("what") == "red" and each.get("kind") == "holds" and each.get("step") == number}
+            if each.get("what") == "red" and each.get("kind") == "holds" and each.get("step") == number and row["name"] not in waits}
     return [(test, row) for test, row in reds.items() if (seen(kept, test, "green") or {}).get("n", 0) < seen(kept, test, "red")["n"]]
 
 
@@ -326,7 +344,7 @@ def standing(read, kept, test):
     was, passed = seen(kept, test, "red"), seen(kept, test, "green")
     if was is None:
         return "new"
-    if was["hash"] != content(read, test):
+    if was["hash"] != content(read, kept, test):
         return "changed"
     return "green" if passed and passed["n"] > was["n"] else "red"
 
@@ -537,7 +555,8 @@ def step(read, machine, kept, number, rows, out):
     print(f"step {number} is open, from {head.strip()[:7]}: it holds {', '.join(steps[number]['rows'])}. " + (
           "It is built the batch way: every test of the step first, one file a row marked `kd-holds: ROW`, each seen `red` before any code of the step is written; "
           "then the code for the whole step in one pass; then `green` for each test." if way == "batch" else
-          "Each is built a criterion at a time: one test file marked `kd-holds: ROW`, `red`, the least code, `green`."), file=out)
+          "Each is built a criterion at a time: its own test, one file marked `kd-holds: ROW`, and its `red`; beneath it, a test that imports the code for each "
+          "piece of logic and each edge (`kd-branch: ROW: what it checks`), each `red`, its code, `green`; then `green` for the row's own test."), file=out)
     return 0
 
 
@@ -585,8 +604,7 @@ def seen_failing(read, machine, kept, test, command, pairs, unreached, at=None, 
                       f"start.py set SLICE {ERRORED} \"...\" and proven with the `prove` command; or the red is shown by words: {BY_WORDS}")
     code, said = machine.vm(command, timeout=WAIT) if at is None else machine.vm(command, timeout=WAIT, at=at)
     if code == 0:
-        raise Refused(f"{test} passes{where} (`{command}`): nothing is recorded. A test is seen failing before the code that passes it: it asserts what is not built yet, "
-                      "or what passes it is taken out until its red is recorded")
+        raise Refused(f"{test} passes{where} (`{command}`): nothing is recorded. A test is seen failing before the code that passes it: it is made to assert what is not built yet")
     if code in (124, 127):
         raise Refused(f"{test} failed{where}, and not on what it asserts ({last(said)}): it could not be run, or gave no answer. A missing file or a mistake in its setup is put right "
                       "until the test reaches its assertion and fails there")
@@ -657,9 +675,9 @@ def red(read, machine, kept, test, words, out):
         raise Refused(f"a red is shown by words or recorded as not reached, and not both: red SLICE {test} {UNREACHED}, with no words after it")
     found, _helpers = tests(read, machine, kept)
     was, now = seen(kept, test, "red"), tree(read, machine)
-    if was and was.get("step") == number and was["hash"] != content(read, test) and was.get("on"):
+    if was and was.get("step") == number and was["hash"] != content(read, kept, test) and was.get("on"):
         raise Refused(f"{test} was seen red on the change {was['on']}, and its content changed since: it is shown to fail on that change again: resolve {was['on']} test {test}")
-    if was and was.get("step") == number and was["hash"] != content(read, test) and any(not among_tests(path) for path in changed(machine, was["tree"], now)):
+    if was and was.get("step") == number and was["hash"] != content(read, kept, test) and any(not among_tests(path) for path in changed(machine, was["tree"], now)):
         return red_again(read, machine, kept, number, test, mark, was, pairs, unreached, out)
     if mark["kind"] == "holds":
         twin = next((path for path, other in found.items() if path != test and isinstance(other, dict) and other["kind"] == "holds" and other["row"] == row), None)
@@ -680,13 +698,14 @@ def red(read, machine, kept, test, words, out):
     command = one_test(read, kept, test)
     said, shown = seen_failing(read, machine, kept, test, command, pairs, unreached)
     how = shown.pop("how", "")
-    stamp(kept, row, "red", test=test, hash=content(read, test), kind=mark["kind"], branch=mark["words"], step=number, tree=now, command=command, said=last(said), **shown)
+    stamp(kept, row, "red", test=test, hash=content(read, kept, test), kind=mark["kind"], branch=mark["words"], step=number, tree=now, command=command, said=last(said), **shown)
     register.save(read["register"], kept)
     lacking = [name for name in held["rows"] if name not in waiting(kept, number) and not red_in(kept, name, number)] if batch else []
     print((f"red: {test} did not pass, and did not reach what it asserts ({last(said, 120)}): recorded as not reached. Its green shows that it fails on what it asserts"
            if shown["shown"] == "unreached" else f"red: {test} failed on what it asserts ({last(said, 120)}){how}")
           + ". It holds " + (f"the criterion {row}" if mark["kind"] == "holds" else f"a branch of {row}: {mark['words']}")
-          + (". Next: the least code that passes it, then `green`." if not batch else f". Next: the test of each row with no red yet ({', '.join(lacking)}), and no code before."
+          + ((f". Next, beneath it: a test that imports the code for each piece of logic and each edge (`kd-branch: {row}: what it checks`), each `red`, its code, then `green`; "
+              f"then `green {test}`." if mark["kind"] == "holds" else ". Next: the least code that passes it, then `green`.") if not batch else f". Next: the test of each row with no red yet ({', '.join(lacking)}), and no code before."
              if lacking else ". Every row of the step has its red. Next: the code for the whole step, in one pass, then `green` for each test."), file=out)
     return 0
 
@@ -718,14 +737,14 @@ def red_again(read, machine, kept, number, test, mark, was, pairs, unreached, ou
     shown.pop("how", "")
     passed = seen(kept, test, "green")
     before = passed if passed and passed["n"] > was["n"] and passed.get("step") == number else None
-    stamp(kept, mark["row"], "red", test=test, hash=content(read, test), kind=mark["kind"], branch=mark["words"], step=number, tree=was["tree"], command=command,
+    stamp(kept, mark["row"], "red", test=test, hash=content(read, kept, test), kind=mark["kind"], branch=mark["words"], step=number, tree=was["tree"], command=command,
           said=last(said), again=True, **shown)
     text = (f"red again: {test}, as it stands now, " + ("did not pass" if shown["shown"] == "unreached" else "fails on what it asserts")
             + f" on the project as it stood at its first red ({last(said, 120)}), laid out alone by this script with the tests as they are now: no code was taken out")
     if before and shown["shown"] != "unreached":
         code, now_said = machine.vm(command, timeout=WAIT)
         if code == 0:
-            stamp(kept, mark["row"], "green", test=test, hash=content(read, test), step=number, changed=before.get("changed", []), lines=before.get("lines", []), again=True,
+            stamp(kept, mark["row"], "green", test=test, hash=content(read, kept, test), step=number, changed=before.get("changed", []), lines=before.get("lines", []), again=True,
                   order=before.get("order", before["n"]), carried=True)
             register.save(read["register"], kept)
             print(text + ". It passes on the project as it stands: that is its green again, with the lines its first green was given and its place among the greens.", file=out)
@@ -741,17 +760,52 @@ def shows_it_asserts(read, machine, kept, test, command, was, now):
     its red, one small change at a time (a comparison turned, a number moved, a text emptied; a line taken out last), until this test, run alone, fails:
     with the sign of a failed assertion where one is proven, and at all where the runner has none. What is recorded on its green."""
     sign, _other = signs(kept)
-    proven, tried = bool(sign.get("value") and sign.get("proven")), 0
+    proven, tried, began = bool(sign.get("value") and sign.get("proven")), [], time.monotonic()
     found = changes(read, machine, was["tree"], now)[0]
-    for each in sorted(found, key=lambda each: each["kind"] == "removed")[:BREAKS]:
-        tried += 1
+    near = reached(read, test, sorted({each["path"] for each in found}))
+    for each in sorted(found, key=lambda each: (each["path"] not in near, each["kind"] == "removed"))[:BREAKS]:
+        if tried and time.monotonic() - began > BREAKING:
+            break
+        tried.append(each["path"])
         with Altered(read, each["path"], each["text"]):
             code, said = machine.vm(command, timeout=WAIT)
         if code not in (0, 124, 127) and (not proven or asserted(kept, said)):
-            return ({"shown": "broken at its green", "change": arrow(each), "runs": tried, "by": "the sign" if proven else "a failure, the runner having no sign"},
+            return ({"shown": "broken at its green", "change": arrow(each), "runs": len(tried), "by": "the sign" if proven else "a failure, the runner having no sign"},
                     f"it fails{' on what it asserts' if proven else ''} when the code is broken ({arrow(each)})")
-    raise Refused(f"{test} passes, and was never seen to fail on what it asserts: at its red it did not reach it, and with each of {tried} small changes to the code written "
-                  f"since (of {len(found)}), it passed or stopped otherwise. It is made to assert what that code does, and seen red again as it then stands (`red {test}`)")
+    where = ", ".join(f"{path} ({tried.count(path)})" for path in dict.fromkeys(tried))
+    first = f"; first those in the files it loads ({', '.join(sorted(near))})" if near else "; it loads none of the files changed, by their names"
+    if len(tried) < len(found):
+        raise Refused(f"{test} passes, and was not seen to fail on what it asserts: at its red it did not reach it, and {len(tried)} small changes of the {len(found)} to the code written "
+                      f"since were tried, in {where}{first}: the most this script tries for one green ({BREAKS} changes, or {BREAKING // 60} minutes of runs). The rest were "
+                      "not tried: this does not say the test notices nothing. The test is made to load the code whose result it asserts, or to assert what that code does, "
+                      f"and `green {test}` again")
+    raise Refused(f"{test} passes, and was never seen to fail on what it asserts: at its red it did not reach it, and with each of the {len(tried)} small changes to the code written "
+                  f"since, in {where}, it passed or stopped otherwise. It is made to assert what that code does, and seen red again as it then stands (`red {test}`)")
+
+
+def reached(read, test, paths):
+    """Those of these code files that a test can reach by their names: the ones its file loads or names, and the ones those load in turn."""
+    texts = {path: text_of(read, path) or "" for path in paths}
+    near, ahead = set(), [text_of(read, test) or ""]
+    while ahead:
+        text = ahead.pop()
+        for path in paths:
+            if path not in near and loads(text, path):
+                near.add(path)
+                ahead.append(texts[path])
+    return near
+
+
+def loads(text, path):
+    """Whether a file's words load or name another file of the project: by its path with slashes or dots, its own name used as a part, or a relative load (`from .pages import`)."""
+    name = path.rsplit("/", 1)[-1]
+    without = path.rsplit(".", 1)[0] if "." in name else path
+    stem = without.rsplit("/", 1)[-1]
+    for line in text.splitlines():
+        if ("/" in without and (names_part(line, without) or names_part(line, without.replace("/", "."))) or uses(line, stem)
+                or re.search(r"\bfrom\s+\.+" + re.escape(stem) + r"\b", line)):
+            return True
+    return False
 
 
 def green(read, machine, kept, test, out):
@@ -760,11 +814,11 @@ def green(read, machine, kept, test, out):
     was = seen(kept, test, "red")
     if was is None or was.get("step") != number:
         raise Refused(f"{test} was never seen red in this step: `red {test}` comes first, before the code that passes it")
-    if was.get("on") and was["hash"] == content(read, test):
+    if was.get("on") and was["hash"] == content(read, kept, test):
         raise Refused(f"{test} was seen red on the change {was['on']} and green without it, by `resolve`: there is nothing more to record")
     command = one_test(read, kept, test)
-    if was["hash"] != content(read, test) or was["command"] != command or was["row"] != mark["row"]:
-        raise Refused(f"{test} is no longer the test that was seen red: " + ("its content changed" if was["hash"] != content(read, test) else "the way it is run changed")
+    if was["hash"] != content(read, kept, test) or was["command"] != command or was["row"] != mark["row"]:
+        raise Refused(f"{test} is no longer the test that was seen red: " + ("its content changed" if was["hash"] != content(read, kept, test) else "the way it is run changed")
                       + f" since {was['at']}. It is seen red again as it stands (`red {test}`): this script runs it on the project as it stood at its first red, "
                       "and no code is taken out")
     if way_of(held) == "batch":
@@ -786,8 +840,10 @@ def green(read, machine, kept, test, out):
     lines = sorted({key(path, line) for path, held_ in code_lines(read, machine, was["tree"], now)[0].items() for _number, line in held_})
     stamp(kept, was["row"], "green", test=test, hash=was["hash"], step=number, changed=moved, lines=lines, **shown)
     register.save(read["register"], kept)
+    above = next((path for path, row in standing_red(kept, number) if row == was["row"]), None) if mark["kind"] == "branch" else None
     print(f"green: {test} passes, and is the test seen red.{how} Changed since its red: {', '.join(moved)}. Next: " + (
           "`green` for each other test of the step; then tidy, and the `gate`." if way_of(held) == "batch" else
+          f"the next test beneath {above}, or `green {above}` for the row's own test." if above else
           "tidy, with the stack's own checks; then the next criterion, or the `gate` when the step's rows are all held."), file=out)
     return 0
 
@@ -840,7 +896,8 @@ def comments(path, lines):
 
 def small_changes(path, line):
     """The small changes one line of code takes: [(the kind, the line changed, or None for the line removed)]. One of each kind at most:
-    a comparison or a joining word turned round, a number moved by one, a string emptied; and where the line has none of these, the line removed."""
+    a comparison or a joining word turned round, a number moved by one, a string emptied; and where the line has none of these, the line removed.
+    An equality beside a quoted text is turned as well where the first turned is another (`if paid and kind != "refused":`)."""
     body = line.rstrip("\r\n")
     end, spans = line[len(body):], [found.span() for found in STRING.finditer(body)]
     inside = lambda at: any(first <= at < after for first, after in spans)   # noqa: E731
@@ -853,6 +910,12 @@ def small_changes(path, line):
     turn = next((each for each in TURN.finditer(body) if each.end() <= cut and not inside(each.start())), None)
     if turn:
         found.append(("turned", body[:turn.start()] + TURNED[turn.group(0)] + body[turn.end():] + end))
+    # A test of a text's value notices its comparison turned: one beside a quoted text is turned too, where the line's first turn is another.
+    beside = lambda each: any(after == len(body[:each.start()].rstrip()) or first == len(body) - len(body[each.end():].lstrip())   # noqa: E731
+                              for first, after in spans)
+    text = next((each for each in EQUALS.finditer(body) if each.end() <= cut and not inside(each.start()) and beside(each)), None)
+    if text and text.start() != turn.start():
+        found.append(("compared", body[:text.start()] + TURNED[text.group(0)] + body[text.end():] + end))
     count = next((each for each in NUMBER.finditer(body) if each.end() <= cut and not inside(each.start())), None)
     if count:
         whole, _dot, rest = count.group(0).partition(".")
@@ -1103,7 +1166,7 @@ def resolve(read, machine, kept, name, how, test, out):
     if code == 0:
         raise Refused(f"{test} does not fail on that change ({arrow(now)}): it still passes. The test that was missing asserts what the line does; "
                       "where nothing a person or an outside system meets depends on the line, it is deleted")
-    hash_ = content(read, test)
+    hash_ = content(read, kept, test)
     stamp(kept, mark["row"], "red", test=test, hash=hash_, kind=mark["kind"], branch=mark["words"], step=number, tree="", command=command, said=last(said), on=name)
     stamp(kept, mark["row"], "green", test=test, hash=hash_, step=number, changed=[], lines=[])
     register.save(read["register"], kept)
@@ -1169,6 +1232,34 @@ def uses(line, name):
     return False
 
 
+def calls_in(line, whole, bare):
+    """The line with the head of each call into a part of the project blanked (`card_payments.take(`), where every word of faking on it stands among
+    the arguments of such a call: a line that calls the project's own code and hands it a fake's address, key or object stands in for no part of it.
+    Else the line as it is. A part handed over, patched, quoted or reached without a call is still named in what is left. Met in the pilot's second
+    part: `card_payments.take(fake_payright.ADDRESS, fake_payright.KEY, PAYMENT)` was refused, and two sessions deleted or reworded sound tests."""
+    names = sorted(whole | bare, key=len, reverse=True)
+    if not names:
+        return line
+    quoted = [found.span() for found in STRING.finditer(line)]
+    inside_quotes = lambda at: any(first <= at < after for first, after in quoted)   # noqa: E731
+    heads, spans = [], []
+    for found in re.finditer(r"(?<![\w./])(?:" + "|".join(re.escape(name) for name in names) + r")(?:\.\w+)*\s*\(", line):
+        if inside_quotes(found.start()):
+            continue
+        depth, at = 1, found.end()
+        while at < len(line) and depth:
+            depth += {"(": 1, ")": -1}.get(line[at], 0) if not inside_quotes(at) else 0
+            at += 1
+        heads.append(found.span())
+        spans.append((found.end(), at))
+    faking = list(FAKING.finditer(line))
+    if not heads or not all(any(first <= each.start() and each.end() <= after for first, after in spans) for each in faking):
+        return line
+    for first, after in reversed(heads):
+        line = line[:first] + " " * (after - first - 1) + "(" + line[after:]
+    return line
+
+
 def called(path):
     """What another file among the tests could call this one by: its path without its ending, with slashes and with dots, and its own name."""
     name = path.rsplit("/", 1)[-1]
@@ -1191,7 +1282,8 @@ def fakes(read, machine, kept):
         for number, line in enumerate(text.splitlines(), 1):
             if not FAKING.search(line) or MARK.search(line):
                 continue
-            part = next((name for name in sorted(whole, key=len, reverse=True) if names_part(line, name)), None) or next((name for name in sorted(bare, key=len, reverse=True) if uses(line, name)), None)
+            rest = calls_in(line, whole, bare)
+            part = next((name for name in sorted(whole, key=len, reverse=True) if names_part(rest, name)), None) or next((name for name in sorted(bare, key=len, reverse=True) if uses(rest, name)), None)
             words = {word for word in re.findall(r"\w+", line) if FAKING.search(word)}
             lent = [other for other in lenders if any(names_part(line, name) for name in called(other))
                     or (words and all(re.search(r"(?<![\w])" + re.escape(word) + r"(?![\w])", texts[other]) for word in words))]
@@ -1230,13 +1322,17 @@ def gate_tests(read, machine, kept, number, held, moved, now):
     wrong = [f"{path} was removed, and it is a test an earlier step left: it is put back" for path, how in moved.items() if how == "D" and among_tests(path) and named_test(path)]
     again = lambda path, was: f"resolve {was['on']} test {path}" if was.get("on") else f"red {path}"   # noqa: E731
     mine = [path for path in found if path in moved]
+    waits = waiting(kept, number) if way_of(held) != "batch" else []
     for path in mine:
         mark, was, passed = found[path], seen(kept, path, "red"), seen(kept, path, "green")
         if isinstance(mark, str):
             wrong.append(f"{path}: {mark}")
+        elif mark["row"] in waits and standing(read, kept, path) != "green":
+            wrong.append(f"{path} is a test of {mark['row']}, which waits on a gap, and it is not green: it is taken out, with what was written for it, "
+                         "since a test that fails cannot be committed")
         elif was is None:
-            wrong.append(f"{path} has no recorded red: it is seen failing first (`red {path}`), with what passes it taken out")
-        elif was["hash"] != content(read, path):
+            wrong.append(f"{path} has no recorded red: it is seen failing first (`red {path}`)")
+        elif was["hash"] != content(read, kept, path):
             wrong.append(f"{path} is not the test that was seen red: its content changed since. It is put back, or seen red again as it stands (`{again(path, was)}`): "
                          "this script shows it red itself, and no code is taken out")
         elif passed is None or passed["n"] < was["n"]:

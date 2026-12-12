@@ -345,7 +345,7 @@ class TheTexts(unittest.TestCase):
         self.assertIn("Commit when done.", floor)
         for name in build_run.ARMS.values():
             text = (TEXTS / name).read_text(encoding="utf-8")
-            for ask in ("a criterion a person meets is tested through the page and its words, from the product's one address", "with the helper `[[helper]]`",
+            for ask in ("through the page and its words, from the product's one address", "with the helper `[[helper]]`",
                         "your fake of the provider stands at an address: `http://127.0.0.1:[[fake port]]`", "or makes through a page"):
                 self.assertIn(ask, text, name)
 
@@ -710,6 +710,17 @@ class TheRoom(Laid):
         self.assertIn("no sign-in in the environment", self.refused("least", out, "m", 1, 1, room=bare))
         self.assertIn("the model's command `no-such-model-command` is not on this machine's path", self.refused("least", out, "m", 1, 1, room=VM(), command=("no-such-model-command",)))
         self.assertFalse(out.exists())
+
+    def test_the_shape_text_is_filled_as_the_least_is_every_mark_of_it_one_the_runner_fills(self):
+        found, out = self.run_("shape", max_turns=150)
+        text = (out / "text.md").read_text(encoding="utf-8")
+        scripts = (out / "scripts").resolve().as_posix()
+        self.assertNotIn("[[", text)
+        self.assertEqual(text, build_run.MARK.sub("", text), "no mark is left")
+        self.assertIn(f"1. `python3 -I {scripts}/builder.py step planning/slice-001 2 'renew-and-pay / 1' 'renew-and-pay / 2' A939 A935` opens the step.", text)
+        self.assertIn("Step 2 holds these rows of the register: `renew-and-pay / 1`, `renew-and-pay / 2`, `A939`, `A935`.", text)
+        self.assertNotIn("--batch", text)
+        self.assertTrue((out / "scripts" / "builder.py").is_file(), "the scripts are laid, as for the least text")
 
     def test_a_text_with_a_mark_the_runner_has_no_value_for_refuses_the_run(self):
         with self.assertRaises(SystemExit) as refused, mock.patch.object(build_run, "TEXTS", self.top):

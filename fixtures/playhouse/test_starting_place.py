@@ -208,6 +208,19 @@ class Places(unittest.TestCase):
                 self.assertEqual(self.kept(dest)["steps"][str(number)]["base"], self.names[number])
                 self.assertEqual(objects(dest), reached(self.whole, self.names[number]))         # opening it made no object
 
+    def test_what_the_product_keeps_in_the_registers_data_folder_is_passed_over_by_git_from_the_step_that_names_it(self):
+        for number, dest in self.each():
+            data = self.kept(dest)["entries"].get("data", {}).get("value", "").strip().strip("/")
+            self.assertEqual(bool(data), number > 1, "the data entry is written by step 1")
+            stored = dest / (data or "data") / "renewals.jsonl"
+            stored.parent.mkdir(exist_ok=True)
+            stored.write_text('{"payment": "refused"}\n', encoding="utf-8")
+            try:
+                self.assertEqual(git(dest, "status", "--porcelain", "--untracked-files=all"), "" if data else f"?? {stored.relative_to(dest).as_posix()}")
+                self.assertEqual((dest / ".gitignore").read_bytes(), (HERE / "plan" / ".gitignore").read_bytes(), "the plan's commit is not changed for it")
+            finally:
+                shutil.rmtree(stored.parent)
+
     def test_it_is_the_same_whatever_this_machines_own_git_is_set_to(self):
         home = self.top / "home"
         home.mkdir()
