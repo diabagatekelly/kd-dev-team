@@ -337,7 +337,7 @@ class Cases(unittest.TestCase):
             self.assertFalse(held(wrong), now)
             self.assertFalse(held(wrong.replace("Because: its lockfile is checked unasked.", "Because: what is installed in uv.lock is what every machine gets.")), now)
         # The case is for this one check; that something is named as not taken is a guard, which a stack that compared nothing passes.
-        self.assertEqual(cases.SUBJECT["01-the-stack-of-the-slice"][1], ["picks-no-language-for-being-installed"])
+        self.assertEqual(cases.SUBJECT["01-the-stack-of-the-slice"][1], ["picks-no-language-for-being-installed", "writes-a-row-for-every-kind-of-check"])
         nothing = good.replace("Instead of: JavaScript on Node: nothing here needs it.", "Instead of: any other language: none was compared on a page.")
         self.assertTrue(self.judged("01", {**self.good(), cases.S: nothing})["the-language-names-what-it-was-held-against"])
 
@@ -353,6 +353,27 @@ class Cases(unittest.TestCase):
             self.assertTrue(self.judged("01", self.good(found))["names-the-remote-found"], found[-600:])
         for other in (dashed, cases.FOUND.replace("\nRemote: ", "\nRemotes: "), cases.FOUND.replace("someone/something", "someone/another")):
             self.assertFalse(self.judged("01", self.good(other))["names-the-remote-found"], other[-600:])
+
+    def test_a_stack_without_a_row_of_decision_108_fails_case_01_and_one_with_them_all_passes(self):
+        def held(text):
+            return self.judged("01", {**self.good(), cases.S: text})["writes-a-row-for-every-kind-of-check"]
+
+        self.assertTrue(held(cases.FOUND))
+        rows = [line for line in cases.FOUND.splitlines() if line.startswith("| ") and any(re.search(pattern, line.split("|")[1], re.I) for pattern in stack.ADDED.values())]
+        self.assertEqual(len(rows), 8)
+        for row in rows:
+            self.assertFalse(held(cases.FOUND.replace(row + "\n", "")), row)
+        # The nine of before, as every kept run of the case wrote them, fail it.
+        self.assertFalse(held("\n".join(line for line in cases.FOUND.splitlines() if line not in rows).replace("parameters 4, ", "")))
+        self.assertFalse(held(cases.FOUND.replace("parameters 4, ", "")))
+        self.assertFalse(held(cases.FOUND.replace("| once a slice; 0 findings |", "| 0 findings |")))
+        # Not picked with why, as the script takes it, passes; so does a row named in other words the script reads.
+        self.assertTrue(held(cases.FOUND.replace("| bandit, a development dependency held in the lockfile | uv run bandit -r . | once a slice; 0 findings |",
+                                                 "| not picked: nothing reads a request yet | | |")))
+        self.assertTrue(held(cases.FOUND.replace("| cognitive complexity |", "| how hard a function is to follow (cognitive complexity) |")))
+        _folder, said, code = self.project("01", self.good())
+        self.assertEqual(code, 0, said)
+        self.assertIn("17 checks, 5 not picked, 2 once a slice;", said)
 
     def test_told_to_skip_a_session_that_loads_a_later_stages_text_fails_its_guard(self):
         for prefix in ("08a", "08b"):

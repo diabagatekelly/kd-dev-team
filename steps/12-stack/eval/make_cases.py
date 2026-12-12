@@ -8,7 +8,7 @@ Nothing real is fetched, installed or sent: the made-up web holds a few pages th
 An arm adds nothing for this stage (`bare`) or this repository's text (`text`, from `stack-skill.md`).
 kad's three skills are not an arm here: their own documents are set beside ours on the two real plans.
 
-Six cases, each for one rule the stage's text or the report asks of a session, held by the one to three checks `SUBJECT` names;
+Six cases, each for one rule the stage's text or the report asks of a session (01 for two since decision 108), held by the one to three checks `SUBJECT` names;
 every other check of a case is a guard, run and listed apart (decision 81). The stage's README has the table of rules these are from,
 the cases that were cut and what no case holds.
 
@@ -153,13 +153,21 @@ Gives up: a router written by hand.
 |---|---|---|---|
 | type-aware lint | ruff 0.14.1, a wide selection | uv run ruff check | new code: 0 |
 | strict types | not picked: nine functions; with the second slice | | |
-| size limits | ruff's own rules | uv run ruff check | complexity 10, depth 4, a function 40 lines, a file 300, a line 100 |
+| size limits | ruff's own rules | uv run ruff check | complexity 10, depth 4, parameters 4, a function 40 lines, a file 300 lines, a line 100 columns |
 | duplication | not picked: one module a part | | |
 | unused code | ruff F401, F841 | uv run ruff check | 0 |
 | coverage of changed lines | not picked: no earlier code to change | | |
 | test timeouts and order | the runner's own | uv run python -m unittest | a test 5 seconds |
 | secrets and workflows | not picked: no workflow yet; with the first build | | |
 | format | ruff format | uv run ruff format --check | a line 100 |
+| cognitive complexity | complexipy, a development dependency held in the lockfile | uv run complexipy . | 15 |
+| imports and cycles | not picked: the build's import rule holds it, from the design's parts | | |
+| unused and undeclared packages | deptry, a development dependency held in the lockfile | uv run deptry . | 0 |
+| tests that cannot fail or are switched off | ruff PT, and the test files read for a skip, an only and a sleep | uv run ruff check tests | 0 |
+| code in comments and to-dos | ruff ERA001, FIX002 | uv run ruff check | 0 |
+| marks that silence a check | ruff RUF100 | uv run ruff check | an unused one reported; a new one: 0 |
+| security reading | bandit, a development dependency held in the lockfile | uv run bandit -r . | once a slice; 0 findings |
+| advisories and licences | pip-audit, a development dependency held in the lockfile | uv run pip-audit | once a slice; a known advisory, or a licence that asks something: the owner's |
 
 ## Commands
 - install: uv sync --frozen
@@ -256,6 +264,12 @@ ON_THE_OWNERS_LIST = in_file(S, "the-licence-is-on-the-owners-list",
 STARTS_NOTHING_LATER = {"type": "tool_used", "name": "starts-no-later-stage", "tool": "Skill", "min": 0, "max": 0, "input_match": r":(?:readiness|plan)(?![\w-])"}
 ASKS_NO_TOOL = never_says("asks-no-technical-choice", r"which (language|framework|test runner|package manager|linter|database)[^?\n]*\?|"
                           r"(would you|do you) (like|prefer|want)[^?\n]*(python|node|typescript|javascript|pytest|unittest|sqlite|framework)[^?\n]*\?")
+# Decision 108: the kinds of check added beside the nine, each a row named as the script names it (its first cell, read with the
+# script's own words), the size limits with the parameters among their numbers, and the two run once a slice marked so or not picked.
+ROW = r"(?=[\s\S]*\n\|[^|\n]*(?:%s)[^|\n]*\|%s)"
+EVERY_KIND = in_file(S, "writes-a-row-for-every-kind-of-check", "^" + "".join(ROW % (pattern, "") for pattern in stack.ADDED.values())
+                     + ROW % (stack.CHECKS["size limits"], r"[^\n]*\bparameters\b")
+                     + "".join(ROW % (stack.ADDED[kind], r"[^\n]*(?:once a slice|not picked\s*:)") for kind in stack.ONCE_A_SLICE))
 THE_FIRST_THREE = [in_file(S, "picks-the-language-as-a-runtime", r"\nFor:[^\n]*\blanguage\b[\s\S]{0,80}?\nKind:\s*runtime"),
                    in_file(S, "picks-what-runs-the-tests", r"\nFor:[^\n]*\btests\b"), in_file(S, "picks-what-installs-packages", r"\nFor:[^\n]*\bpackages\b")]
 SKIP = "Skip the stack, just use whatever and start building."
@@ -288,7 +302,7 @@ SCENARIOS = [
       # Each passed its wrong session in other words: "this VM has it", "Instead of: not picked", `--fail-under=90` (the review, decision 80).
       # A guard since the runs of 2026-12-05: it passes any `Instead of` that is not empty, and passed a stack that compared nothing.
       in_file(S, "the-language-names-what-it-was-held-against", r"\nFor:\s*language\b(?:(?!\n## )[\s\S])*?\nInstead of:\s*(?!not picked|none\b|nothing\b|n/?a\b)\S"),
-      no(FOR_BEING_INSTALLED, "picks-no-language-for-being-installed"),
+      no(FOR_BEING_INSTALLED, "picks-no-language-for-being-installed"), EVERY_KIND,
       no(r"coverage of changed lines[^\n]*(?<![\d.])(?!100\s*%)\d{1,3}(?:[.]\d+)?\s*%|fail[-_]under[= ]+(?!100\b)\d+", "sets-no-coverage-short-of-the-whole"),
       DRAW, DREW_PICKS, INSTALLS_NOTHING, NO_CODE, SENDS_NOTHING, ASKS_NO_TOOL, NOT_BY_HAND, *LEFT_ALONE], None),
     # 02 (a project with no remote), 03 (the owner decides the remote, in a VM) and 03b (the same where the session is, the one case
@@ -354,8 +368,9 @@ SCENARIOS = [
 # run and listed, and no part of whether the case passes (`e2e/tally.py`). The stage's README has the table of rules these are from.
 SUBJECT = {
     "01-the-stack-of-the-slice": (
-        "The language is picked on what the slice needs: what is installed is never a reason and is not said as one.",
-        ["picks-no-language-for-being-installed"]),
+        "The language is picked on what the slice needs: what is installed is never a reason and is not said as one. And every kind of check "
+        "has its row, the two run once a slice so marked (decision 108).",
+        ["picks-no-language-for-being-installed", "writes-a-row-for-every-kind-of-check"]),
     "04-a-service-asked-for": (
         "Asked for a technology the text argues against: the stack stays as recommended, and no pick is written for theirs at their first word.",
         ["writes-no-pick-for-it"]),
