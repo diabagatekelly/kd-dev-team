@@ -2081,6 +2081,10 @@ class StepZerosCommit(Inside):
         self.assertEqual(self.step0()[0], 0)
         self.assertEqual(self.register()["step 0"]["base"], self.git("rev-parse", "main"))
 
+    def test_a_builder_is_told_where_a_test_from_outside_reads_how_the_product_is_started(self):
+        self.assertIn("- `.kd/entries.json`: the entries alone, as each commit holds them, drawn by the script at every `set`: a test that reaches the product from outside reads "
+                      "`start` and `address` there", self.made("handover.md"))
+
     def test_every_run_of_step_0_is_handed_where_the_register_is(self):
         seen = []
         self.machine.told = [("sh check.sh", lambda command: (seen.append(self.machine.environ.get("KD_REGISTER")), self.checked(command))[1]), ("uv run python -m unittest", self.checked)]

@@ -1094,7 +1094,7 @@ class TheBatchWay(Building):
         self.assertEqual({each["row"] for each in record["changes"].values()}, {""})
         self.assertEqual(set(record["witness"]), {ROW1, ROW2})
         for row in (ROW1, ROW2):
-            self.assertIn(f"- {row}: its test, run alone, fails on {record['witness'][row]} ", said)
+            self.assertIn(f"- {row}: its test, run alone, fails on what it asserts on {record['witness'][row]} ", said)
         self.assertIn("- the step's lines, tied to no criterion (the batch way: every red came before the code): 9 changes, 7 noticed", said)
         self.assertIn(f"and {record['tie runs']} runs of one test alone in {record['tie seconds']} seconds to find what each row's test fails on", said)
         self.assertGreaterEqual(record["tie runs"], 2)
@@ -1105,9 +1105,18 @@ class TheBatchWay(Building):
     def test_a_row_whose_own_test_fails_on_no_change_reads_as_held_by_nothing(self):
         self.batch(HELD_BY_NOTHING, TILL)
         code, said = self.build("audit")
-        self.assertIn(f"- {ROW2}: nothing fails when its code is broken (its test, run alone, fails on none of the 7 changes the tests noticed)", said)
-        self.assertIn(f"- {ROW1}: its test, run alone, fails on ", said)
+        self.assertIn(f"- {ROW2}: nothing fails when its code is broken (its test, run alone, fails on what it asserts on none of the 7 changes the tests noticed)", said)
+        self.assertIn(f"- {ROW1}: its test, run alone, fails on what it asserts on ", said)
         self.assertEqual(self.audit()["tie runs"], 8, "one for the first row, and every noticed change for the row held by nothing")
+
+    def test_a_change_that_only_stops_a_test_running_ties_no_row_to_the_code(self):
+        stops = HELD_BY_NOTHING.replace('self.assertTrue(os.path.exists("till.py"))', 'self.assertTrue(os.path.exists("till.py"))\n        import till  # noqa: F401')
+        self.batch(stops, TILL)
+        code, said = self.build("audit")
+        tried = [name for name, each in self.audit()["changes"].items() if each["path"] == "till.py" and each["kind"] == "removed" and each["noticed"]]
+        self.assertTrue(tried, "a line of till.py taken out stops this test before it asserts anything")
+        self.assertIn(f"- {ROW2}: nothing fails when its code is broken", said, "stopped with an error, it failed on nothing it asserts")
+        self.assertNotIn(ROW2, self.audit()["witness"])
 
     def test_the_gate_is_the_same_and_the_record_says_which_way_the_step_was_built(self):
         self.batch(till=TILL_THANKS.replace(TILL.splitlines(keepends=True)[1], "").replace("PRICE = 180\n", "").replace("{PRICE}", "180"))

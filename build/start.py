@@ -914,7 +914,9 @@ def handover(read, rules=None):
              "Of the slice:", *[f"- `{relative(read, path)}`" for path in slice_], "",
              "## The register", "", f"- `{made}/{register.NAME}`: one row a criterion, under the name planning gave it, with its home in the design, the state of a screen that shows it "
              "and the harm of the answer it came from; and the build's own entries. Written by the build's script only: an entry with its `set` command",
-             f"- `{made}/{register.PAGE}`: the same, drawn for reading", "",
+             f"- `{made}/{register.PAGE}`: the same, drawn for reading",
+             f"- `{ENTRIES}`: the entries alone, as each commit holds them, drawn by the script at every `set`: a test that reaches the product from outside reads "
+             "`start` and `address` there, so that it runs in a clean copy and in the workflow, where there is no register", "",
              "## What exists", "", f"- `{made}/exists.md`: the exact words of every state of a screen, and the code and test helpers already there", "",
              "## The stack's commands", "", f"As `{relative(read, read['stacked_']['document'])}` writes them:" if read["stacked_"]["document"] else "The stack names none.",
              *[f"- {line.lstrip('-* ')}" for line in commands], "",

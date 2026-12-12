@@ -64,8 +64,8 @@ register's path, as before: a name of this script's own choice, which no page of
 
 How the audit ties a line to a row. A criterion at a time: a line sits under the row of the first test that went from red to green as the line was
 added. The batch way: every red came before the code, so no line is tied by its green; for each row the audit finds one change its own test,
-run alone, fails on, and a row whose test fails on none of the changes the tests noticed reads as held by nothing. A change no test noticed is
-then under no row.
+run alone, fails on, on what it asserts, and a row whose test fails so on none of the changes the tests noticed reads as held by nothing. A change
+no test noticed is then under no row.
 
 What no script can say in every language is said in the refusal or the answer that meets it, never passed over: see `LIMITS`.
 
@@ -953,8 +953,12 @@ def audit(read, machine, kept, out):
 
 
 def witnesses(read, machine, kept, held, record, found):
-    """The batch way's tie of a row to the code: for each row of the step, one change its own test fails on, run alone. The row's test is run on each
-    change the tests noticed until it fails on one; a row whose test fails on none is held by nothing. Runs counted apart from the audit's own."""
+    """The batch way's tie of a row to the code: for each row of the step, one change its own test, run alone, fails on, and on what it asserts: with
+    the sign of a failed assertion where one is proven (a change that only stops the product starting fails every test, and ties nothing), and at all
+    where the runner has none. The row's test is run on each change the tests noticed, a line taken out last, until it fails so on one; a row whose
+    test fails so on none is held by nothing. Runs counted apart from the audit's own."""
+    sign, _other = signs(kept)
+    proven = bool(sign.get("value") and sign.get("proven"))
     holds = {mark["row"]: path for path, mark in tests(read, machine, kept)[0].items() if isinstance(mark, dict) and mark["kind"] == "holds"}
     seen_, there = record.setdefault("witness", {}), {each["id"] for each in found}
     record.setdefault("tie runs", 0), record.setdefault("tie seconds", 0.0)
@@ -963,16 +967,16 @@ def witnesses(read, machine, kept, held, record, found):
             continue
         seen_.pop(row, None)
         command, mark_ = one_test(read, kept, holds[row]), content(read, holds[row])
-        for each in found:
+        for each in sorted(found, key=lambda each: each["kind"] == "removed"):
             saved = record["changes"][each["id"]]
             if not saved["noticed"] or saved.setdefault("tried", {}).get(row) == mark_:
                 continue
             began = time.monotonic()
             with Altered(read, each["path"], each["text"]):
-                code, _said = machine.vm(command, timeout=WAIT)
+                code, said = machine.vm(command, timeout=WAIT)
             record["tie runs"], record["tie seconds"] = record["tie runs"] + 1, round(record["tie seconds"] + time.monotonic() - began, 1)
             saved["tried"][row] = mark_
-            if code != 0:
+            if code not in (0, 124, 127) and (asserted(kept, said) or not proven):
                 seen_[row] = each["id"]
                 break
         keep_audit(read, record)
@@ -987,9 +991,9 @@ def say_audit(kept, held, record, left, unknown, out):
         for row in held["rows"]:
             name = record.get("witness", {}).get(row)
             if name in there:
-                print(f"- {row}: its test, run alone, fails on {arrow({**there[name], 'id': name})}", file=out)
+                print(f"- {row}: its test, run alone, fails on what it asserts on {arrow({**there[name], 'id': name})}", file=out)
             elif row not in waits:
-                print(f"- {row}: nothing fails when its code is broken (its test, run alone, fails on none of the {noticed} changes the tests noticed)", file=out)
+                print(f"- {row}: nothing fails when its code is broken (its test, run alone, fails on what it asserts on none of the {noticed} changes the tests noticed)", file=out)
     for row in ([""] if batch else [*held["rows"], ""]):
         under = {name: each for name, each in there.items() if batch or (each["row"] if each["row"] in held["rows"] else "") == row}
         missed = {name: each for name, each in under.items() if not each["noticed"]}
