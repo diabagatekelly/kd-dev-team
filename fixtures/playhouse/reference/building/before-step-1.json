@@ -2,7 +2,7 @@
   "register": 1,
   "slice": "slice-001",
   "title": "Slice 1: Renew a season ticket and pay for it",
-  "plan": "4137644700",
+  "plan": "1108694599",
   "parts": {
     "C1": "Renewal",
     "C2": "Refund",
@@ -332,7 +332,7 @@
       "by": "step 0",
       "value": "uv run python -m playhouse",
       "proven": {
-        "at": "2026-12-07T15:39:10Z",
+        "at": "2026-12-12T19:22:19Z",
         "how": "started by it, the product answered at http://127.0.0.1:8201"
       },
       "step": "0"
@@ -342,7 +342,7 @@
       "by": "step 0",
       "value": "http://127.0.0.1:8201",
       "proven": {
-        "at": "2026-12-07T15:39:10Z",
+        "at": "2026-12-12T19:22:19Z",
         "how": "the product answered there once started by `start`"
       },
       "step": "0"
@@ -358,7 +358,7 @@
       "by": "the builder, before the first red",
       "value": "uv run python -m unittest {file}",
       "proven": {
-        "at": "2026-12-07T15:39:12Z",
+        "at": "2026-12-12T19:22:20Z",
         "how": "it ran tests/test_trivial.py alone: passed as written, failed with its assertion turned round, failed when unreadable and when not there"
       },
       "step": "1"
@@ -368,7 +368,7 @@
       "by": "the builder, before the first red",
       "value": "^FAIL:",
       "proven": {
-        "at": "2026-12-07T15:39:12Z",
+        "at": "2026-12-12T19:22:20Z",
         "how": "printed when the trivial test's assertion was turned round, and not when it passed, was unreadable or was not there"
       },
       "step": "1"
@@ -378,20 +378,20 @@
       "by": "the builder, before the first red",
       "value": "^ERROR: ",
       "proven": {
-        "at": "2026-12-12T03:06:05Z",
+        "at": "2026-12-12T19:22:20Z",
         "how": "printed when the trivial test was unreadable or was not there, and not when it passed or its assertion was turned round"
       },
       "step": "1"
     }
   },
   "step 0": {
-    "at": "2026-12-07T15:39:10Z",
+    "at": "2026-12-12T19:22:19Z",
     "how": "`uv sync --frozen` is held to the lockfile; `sh check.sh` passes, and fails when `tests/test_trivial.py` is broken; the product starts by `uv run python -m playhouse` and answers at http://127.0.0.1:8201.",
     "check": "sh check.sh",
     "test": "tests/test_trivial.py",
-    "head": "e6b5ba38c176fad86f96af8bf3d2d14ae2f43779",
-    "base": "cb9febf98f8e584a545a1f9a43ec4dcf531a5d2c",
-    "commit": "e6b5ba38c176fad86f96af8bf3d2d14ae2f43779"
+    "head": "896355303a06452e8b8070eb186df3151718b847",
+    "base": "a7d87deafa16fc86593251edbcbe5bc919c5434f",
+    "commit": "896355303a06452e8b8070eb186df3151718b847"
   },
-  "from": "cb9febf98f8e584a545a1f9a43ec4dcf531a5d2c"
+  "from": "a7d87deafa16fc86593251edbcbe5bc919c5434f"
 }
