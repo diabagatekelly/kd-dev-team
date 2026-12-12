@@ -31,7 +31,8 @@ Nothing is picked that the slice does not force.
     Says: ...   Options: <one> | <another>   Recommended: ...   If left: ...   Harm: high | medium | low
     Decided: <the choice> (the user, DATE: "their words")
 
-    ## Checks               a table, a row a kind: | Check | With | Command | Limit or baseline |
+    ## Checks               a table, a row a kind: | Check | With | Command | Limit or baseline |; the numbers of LIMITS unless stricter,
+                            or looser with `looser: <why>`; `once a slice` on the rows of ONCE_A_SLICE and on no other
     ## Commands             `- install: ...`, `- test: ...` and `- check: ...`, exactly as they are typed
     ## The VM               `Runtime: there already: ... | installed with: ...` and `Hosts: <what an install fetches from> | none: <why>`
     ## Repository           `Branch:`, `Remote:`, `Commits as:`, `Ignored:`, `Systems:`, `CI:`
@@ -84,7 +85,25 @@ STAMP = "<!-- drawn from: %s; waiting: %d; back: %d -->"
 CHECKS = {"type-aware lint": r"lint", "strict types": r"strict|types?\b", "size limits": r"size|complexity|length", "duplication": r"duplicat",
           "unused code": r"unused|dead", "coverage of changed lines": r"coverage", "test timeouts and order": r"timeout|order",
           "secrets and workflows": r"secret", "format": r"format"}
-NUMBERED = ("size limits", "test timeouts and order")
+# What every step of a build is held to besides, and what once a slice at its end (decision 108). Matched before the nine: a row
+# of cognitive complexity is also a complexity, and one of unused packages also unused.
+ADDED = {"cognitive complexity": r"cognitive", "imports and cycles": r"import|cycl", "unused and undeclared packages": r"package|undeclared|dependenc",
+         "tests that cannot fail": r"cannot fail|assert|skip|switched off", "code in comments and to-dos": r"comment|to-?do",
+         "marks that silence a check": r"silenc|suppress", "security reading": r"security", "advisories and licences": r"advisor|licen[cs]e|vulnerab"}
+CHECKS.update(ADDED)
+MATCHED = ("cognitive complexity", "imports and cycles", "security reading", "advisories and licences", "marks that silence a check", "tests that cannot fail",
+           "code in comments and to-dos", "unused and undeclared packages", *[kind for kind in CHECKS if kind not in ADDED])
+NUMBERED = ("test timeouts and order",)   # a number of any name; the size limits are read one by one (LIMITS)
+# The numbers a check is held to where the stack sets none stricter (decision 108), each read from the row's last cell as its name and
+# its number (`depth 4`) or its number and its name (`4 parameters`). Lower is stricter, but for coverage.
+LIMITS = {"size limits": (("complexity", r"(?<!cognitive )\bcomplexity", 10), ("depth", r"\bdepth", 4), ("parameters", r"\bparameters", 4),
+                          ("a function", r"\bfunction", 40), ("a file", r"\bfile", 300), ("a line", r"\bline(?!s)", 100)),
+          "cognitive complexity": (("cognitive complexity", r"^|\bcognitive complexity", 15),)}
+COVERAGE = 100
+LOOSER = re.compile(r"\blooser\s*:\s*\S", re.I)
+# A check run once a slice, at its end, and not at every step: its row says so in these words, and no other row does.
+ONCE = re.compile(r"\bonce a slice\b", re.I)
+ONCE_A_SLICE = ("security reading", "advisories and licences")
 EXACT = re.compile(r"v?\d+(\.\d+){1,3}([-+.][0-9A-Za-z.]+)?")
 LOOSE = re.compile(r"[\^~<>*]|\blatest\b|\bx\b|\bor (later|newer|above)\b", re.I)
 # A licence that asks something of whoever ships the product, or is not free to use: the owner's to accept.
@@ -255,10 +274,22 @@ def checks(read_):
         cells = [cell.strip().strip("`") for cell in line.strip().strip("|").split("|")]
         if not line.startswith("|") or len(cells) < 2 or set(cells[0]) <= set("-: ") or cells[0].lower() == "check":
             continue
-        for kind, pattern in CHECKS.items():
-            if kind not in found and re.search(pattern, cells[0], re.I):
+        for kind in MATCHED:
+            if kind not in found and re.search(CHECKS[kind], cells[0], re.I):
                 found[kind] = (cells[1], cells[2] if len(cells) > 2 else "", cells[3] if len(cells) > 3 else "")
                 break
+    return found
+
+
+def numbers(kind, limit):
+    """{name: the number the row's last cell gives it, or None} for each number a check of this kind is held to."""
+    found = {}
+    for name, pattern, _default in LIMITS.get(kind, ()):
+        said = re.search(r"(?:" + pattern + r")[^\d,;|]{0,15}?(\d+)", limit, re.I) or re.search(r"(\d+)[^\d,;|]{0,3}?(?:" + pattern + r")", limit, re.I)
+        found[name] = int(said.group(1)) if said else None
+    if kind == "coverage of changed lines":
+        said = re.search(r"(\d+(?:\.\d+)?)\s*%", limit)
+        found["coverage"] = float(said.group(1)) if said else None
     return found
 
 
@@ -406,11 +437,28 @@ def problems(read_):
         if re.match(r"not picked\b", with_, re.I):
             if not re.match(r"not picked\s*:\s*\S", with_, re.I):
                 found.append(f"the check of {kind} is not picked with no reason")
+            elif kind == "imports and cycles" and not re.search(r"\bimport rule\b", with_, re.I):
+                found.append("the check of imports and cycles is not picked only where the build's own import rule holds it, and says so: "
+                             "`not picked: the build's import rule holds it`. Else a tool's rules written from the design's parts")
             continue
         if not with_ or not command:
             found.append(f"the check of {kind} says what holds it and the exact command that runs it")
         if kind in NUMBERED and not re.search(r"\d", limit):
             found.append(f"the check of {kind} gives its limits as numbers: a limit with no number has not been set")
+        row = " ".join((with_, command, limit))
+        if kind in ONCE_A_SLICE and not ONCE.search(row):
+            found.append(f"the check of {kind} runs once a slice, at its end, and not at every step: its row says `once a slice`")
+        elif kind not in ONCE_A_SLICE and ONCE.search(row):
+            found.append(f"the check of {kind} runs at every step, in the gate: only {' and '.join(ONCE_A_SLICE)} are `once a slice`")
+        given, defaults = numbers(kind, limit), {name: default for name, _pattern, default in LIMITS.get(kind, ())}
+        missing = [name for name, number in given.items() if number is None]
+        if missing:
+            found.append(f"the check of {kind} gives its limits as numbers in its last cell, each a name and its number: none found for {', '.join(missing)}. "
+                         "Where nothing asks another: " + (", ".join(f"{name} {defaults[name]}" for name in missing if name in defaults) or f"{COVERAGE}%"))
+        looser = [f"{name} {number:g}, looser than {defaults.get(name, COVERAGE)}" for name, number in given.items() if number is not None
+                  and (number < COVERAGE if name == "coverage" else number > defaults[name])]
+        if looser and not LOOSER.search(row):
+            found.append(f"the check of {kind} sets {'; '.join(looser)}: a looser number says why in its row, `looser: <why>`; a stricter one needs nothing")
     for name in ("install", "test", "check"):
         if not lines_of(sections.get("commands", []), name):
             found.append(f"`## Commands` gives `- {name}:` exactly as it is typed" + {
@@ -518,7 +566,8 @@ def drawing(read_):
     remote = remote_of(read_)
     said = (f"{len(picks)} picks ({kinds.count('runtime')} runtime, {kinds.count('built-in')} built in, {kinds.count('package')} packages, {kinds.count('tool')} tools); "
             f"{len([name for name in forced if name in given])} of {len(forced)} forced boundaries have what stands behind them, {len(bounds) - len(forced)} not forced are held "
-            f"in memory; {len(rows)} checks, {sum(1 for each in rows.values() if re.match(r'not picked', each[0], re.I))} not picked; "
+            f"in memory; {len(rows)} checks, {sum(1 for each in rows.values() if re.match(r'not picked', each[0], re.I))} not picked, "
+            f"{sum(1 for kind, each in rows.items() if kind in ONCE_A_SLICE and not re.match(r'not picked', each[0], re.I))} once a slice; "
             f"{len(not_read(read_))} versions no page says; remote: {'none yet' if re.match(r'none', remote, re.I) else remote}; "
             f"{len(waiting(read_))} decisions wait for the owner; {len(back(read_))} go back to an earlier stage")
     return "\n".join(lines) + "\n", said
@@ -585,6 +634,9 @@ def main(arguments, out=sys.stdout):
         print("Already there: " + (", ".join(read_["manifests"]) + ": the project has a stack; read it before any pick" if read_["manifests"] else "no file that says a stack: nothing is picked yet"), file=out)
         print(f"Pages kept for the slice: {len(read_['kept'])}. A version and what a boundary needs are read from a page, never remembered.", file=out)
         print("The checks, a row each under `## Checks`: " + ", ".join(CHECKS) + ". A tool a row names that is no pick already is a pick of its own (`For: checks`)", file=out)
+        print("Their numbers where nothing asks another: " + ", ".join(f"{name} {default}" for each in LIMITS.values() for name, _pattern, default in each)
+              + f", coverage of changed lines {COVERAGE}%; a stricter one freely, a looser one with `looser: <why>` in its row. "
+              + f"Once a slice, at its end, and so marked in the row (`once a slice`): {' and '.join(ONCE_A_SLICE)}; every other at every step", file=out)
         if found:
             print("\nNot holding as written:\n" + "\n".join(found), file=out)
         return 0
