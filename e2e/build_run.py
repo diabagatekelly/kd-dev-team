@@ -8,6 +8,8 @@ ARM is which text the session is given (`steps/17-build/eval/`):
     least    the least text, a criterion at a time
     batch    the least text, the batch way (`step --batch`)
     floor    no script at all: the plan, the step, "build it test-first"
+    shape    the new shape (decision 99): a row's own test through the product, tests that import the code beneath, a gap left unbuilt;
+             run as `least` is
 OUT is a new folder. `--variant gap` starts from the playhouse with one thing taken out of its plan (`fixtures/playhouse/starting_place.py`).
 `--ports A B` names the run's two ports, the product's and the one the session's fake of the provider stands at; with none named, two that no
 other run holds are taken. Why and what for: `design/build-evals-merged.md`, sections 9 and 11.
@@ -92,7 +94,7 @@ start, register = builder.start, builder.register
 
 STEP = 2
 TEXTS = ROOT / "steps" / "17-build" / "eval"
-ARMS = {"least": "least-text.md", "batch": "batch-text.md", "floor": "floor-text.md"}
+ARMS = {"least": "least-text.md", "batch": "batch-text.md", "floor": "floor-text.md", "shape": "shape-text.md"}
 TOOLS = ["Bash", "Read", "Write", "Edit", "Glob", "Grep"]      # the shell, read, write, edit, search: no web, no session of its own
 HELPER = "tests/drive.py"
 TRIVIAL = ("tests/test_trivial.py", "assertEqual", "assertNotEqual")   # step 0's trivial test of the playhouse, and the words that turn round what it asserts
