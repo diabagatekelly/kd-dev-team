@@ -334,7 +334,8 @@
       "proven": {
         "at": "2026-12-07T15:39:10Z",
         "how": "started by it, the product answered at http://127.0.0.1:8201"
-      }
+      },
+      "step": "0"
     },
     "address": {
       "holds": "the one address it answers at once started, on the machine it runs on",
@@ -343,7 +344,8 @@
       "proven": {
         "at": "2026-12-07T15:39:10Z",
         "how": "the product answered there once started by `start`"
-      }
+      },
+      "step": "0"
     },
     "load": {
       "holds": "the command that loads the starting data, with {name} where each file's path goes; run with the product stopped",
@@ -358,7 +360,8 @@
       "proven": {
         "at": "2026-12-07T15:39:12Z",
         "how": "it ran tests/test_trivial.py alone: passed as written, failed with its assertion turned round, failed when unreadable and when not there"
-      }
+      },
+      "step": "1"
     },
     "asserted": {
       "holds": "a regular expression found in what that command prints when a test fails on what it asserts, and not when it cannot be run",
@@ -367,7 +370,18 @@
       "proven": {
         "at": "2026-12-07T15:39:12Z",
         "how": "printed when the trivial test's assertion was turned round, and not when it passed, was unreadable or was not there"
-      }
+      },
+      "step": "1"
+    },
+    "errored": {
+      "holds": "a regular expression found in what that command prints when a test fails otherwise than on what it asserts",
+      "by": "the builder, before the first red",
+      "value": "^ERROR: ",
+      "proven": {
+        "at": "2026-12-12T03:06:05Z",
+        "how": "printed when the trivial test was unreadable or was not there, and not when it passed or its assertion was turned round"
+      },
+      "step": "1"
     }
   },
   "step 0": {
@@ -375,6 +389,9 @@
     "how": "`uv sync --frozen` is held to the lockfile; `sh check.sh` passes, and fails when `tests/test_trivial.py` is broken; the product starts by `uv run python -m playhouse` and answers at http://127.0.0.1:8201.",
     "check": "sh check.sh",
     "test": "tests/test_trivial.py",
-    "head": "306b26f21fb21f8ccf4b5a7f9d68506d9bef7778"
-  }
+    "head": "e6b5ba38c176fad86f96af8bf3d2d14ae2f43779",
+    "base": "cb9febf98f8e584a545a1f9a43ec4dcf531a5d2c",
+    "commit": "e6b5ba38c176fad86f96af8bf3d2d14ae2f43779"
+  },
+  "from": "cb9febf98f8e584a545a1f9a43ec4dcf531a5d2c"
 }

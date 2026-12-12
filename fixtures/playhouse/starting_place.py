@@ -14,7 +14,8 @@ exporter never reads a later step's folder, and `test_starting_place.py` proves 
 
 Where each thing comes from:
 
-    plan/                                   the first commit: `planning/` and `.gitignore`, with `drive.py` as `tests/drive.py`
+    plan/                                   the first commit: `planning/` and `.gitignore`, with the helper's three files (`drive.py`,
+                                            `drive_page.py`, `drive_wire.py`) under `tests/`
     reference/step-K/                       what the project holds at step K's commit besides that first commit's files
     reference/steps.json                    each step's rows, its commit's words and its commit's name, and who commits and when
     reference/building/before-step-N.json   the register as the build's scripts kept it when step N began: what they
@@ -42,6 +43,7 @@ REFERENCE = HERE / "reference"
 STEPS = REFERENCE / "steps.json"
 SLICE = "planning/slice-001"
 MAIN = "main"
+HELPER = ("drive.py", "drive_page.py", "drive_wire.py")       # the helper that drives pages: three files, for their length, kept together
 
 
 class Refused(Exception):
@@ -112,11 +114,14 @@ def export(number, dest):
     none.write_bytes(b"")
     environ = {**environ, "GIT_CONFIG_GLOBAL": str(none), "GIT_CONFIG_SYSTEM": str(none)}
     git(dest, environ, "symbolic-ref", "HEAD", f"refs/heads/{MAIN}")
-    for name, value in (("core.autocrlf", "false"), ("core.safecrlf", "false"), ("core.fileMode", "false"), ("commit.gpgsign", "false")):
+    who = said["commits as"]         # set in the copy too, as the start sets it: the gate's own commit of the step built here needs a name, and reads no machine's
+    for name, value in (("core.autocrlf", "false"), ("core.safecrlf", "false"), ("core.fileMode", "false"), ("commit.gpgsign", "false"),
+                        ("user.name", who["name"]), ("user.email", who["address"])):
         git(dest, environ, "config", name, value)
     lay(HERE / "plan", dest)
     (dest / "tests").mkdir()
-    shutil.copyfile(HERE / "drive.py", dest / "tests" / "drive.py")
+    for name in HELPER:
+        shutil.copyfile(HERE / name, dest / "tests" / name)
     made = [("the plan", commit(dest, environ, said["plan"]["words"]))]
     start = load_start()
     read = start.load(str(dest / SLICE))

@@ -12,12 +12,12 @@ import socket
 import subprocess
 import tempfile
 import time
-import unittest
 import urllib.parse
 
 from tests import drive
 
 PAGES = pathlib.Path("planning/slice-001/011_screens")
+ENTRIES = pathlib.Path(".kd/entries.json")
 TICKETS = "subscriber,email,seat,season,price,link code\n"
 PEOPLE = "name,link code,may refund\n"
 JO, SAM = "jomarsh000000001", "samokoro00000002"
@@ -26,11 +26,10 @@ NOT_FOUND = "<h1>Not found</h1>\n</body>\n</html>\n"
 
 
 def said():
-    """What the build says of itself: each entry of the register, by its name."""
-    path = os.environ.get("KD_REGISTER")
-    if not path:
-        raise unittest.SkipTest("the build's register is not given (KD_REGISTER)")
-    held = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+    """What the build says of itself: each entry of its register, by its name, as the commit
+    holds them. The build's script draws that file; it is there in a clean copy and in the
+    workflow, where there is no register."""
+    held = json.loads(ENTRIES.read_text(encoding="utf-8"))
     return {name: entry["value"] for name, entry in held["entries"].items()}
 
 

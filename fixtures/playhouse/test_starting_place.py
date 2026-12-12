@@ -135,7 +135,7 @@ class Places(unittest.TestCase):
             self.assertEqual(on_disk(dest), files(dest) | {f"building/slice-001/{name}" for name in MADE})
             self.assertEqual(files(dest), files(self.whole, self.names[number]))
             wanted = {path.relative_to(HERE / "plan").as_posix(): path for path in (HERE / "plan").rglob("*") if path.is_file()}
-            wanted["tests/drive.py"] = HERE / "drive.py"
+            wanted.update({f"tests/{name}": HERE / name for name in place.HELPER})
             for step in STEPS[:number][-1:]:        # a step's folder is the whole project at its commit, but for the plan and the helper
                 folder = place.REFERENCE / f"step-{step['step']}"
                 wanted.update({path.relative_to(folder).as_posix(): path for path in folder.rglob("*") if path.is_file()})
@@ -162,7 +162,7 @@ class Places(unittest.TestCase):
         for number, dest in self.each():
             later = self.later(number)
             stack = (dest / "planning" / "slice-001" / "012_stack.md").read_text(encoding="utf-8")
-            paths = {path for path in files(self.whole) - files(self.whole, self.names[number]) if path not in stack}        # a name the plan itself writes is the plan's
+            paths = {path for path in files(self.whole) - files(self.whole, self.names[number]) if path not in stack and path != start.ENTRIES}        # a name the plan itself writes is the plan's; the entries' file is named by the script, in every hand-over
             self.assertEqual(bool(later), number < LAST)
             for name in MADE:
                 text = (dest / "building" / "slice-001" / name).read_text(encoding="utf-8")
@@ -245,11 +245,38 @@ class TheFixture(unittest.TestCase):
             folder = place.REFERENCE / f"step-{step['step']}"
             held = {path.relative_to(folder).as_posix() for path in folder.rglob("*") if path.is_file()}
             self.assertTrue(held, folder)
-            self.assertEqual([name for name in held if name.startswith(("planning/", "building/", "data/")) or name in (".gitignore", "tests/drive.py")], [])
+            self.assertEqual([name for name in held if name.startswith(("planning/", "building/", "data/")) or name in (".gitignore", *(f"tests/{each}" for each in place.HELPER))], [])
             self.assertTrue(step["words"].strip() and step["commit"])
             seen += step["rows"]
         self.assertEqual(len(seen), len(set(seen)))
         self.assertEqual(STEPS[0]["rows"], [])
+
+    def test_the_helper_handed_to_a_builder_holds_no_line_the_fake_list_reads_as_a_fake(self):
+        for name in place.HELPER:
+            lines = (HERE / name).read_text(encoding="utf-8").splitlines()
+            self.assertEqual([line for line in lines if builder.FAKING.search(line)], [], name)
+
+    def test_each_steps_tests_read_the_entries_from_the_file_its_commit_holds_and_no_settings_shut_the_helper_out(self):
+        for step in STEPS:
+            folder = place.REFERENCE / f"step-{step['step']}"
+            held = __import__("json").loads((folder / ".kd" / "entries.json").read_text(encoding="utf-8"))["entries"]
+            self.assertLessEqual({"start", "address"}, set(held), folder)
+            for name in ("pyproject.toml", "check.sh"):
+                self.assertNotIn("drive", (folder / name).read_text(encoding="utf-8"), f"{folder.name}/{name}")
+            support = folder / "tests" / "support.py"
+            if support.is_file():
+                self.assertIn(".kd/entries.json", support.read_text(encoding="utf-8"))
+                self.assertNotIn("SkipTest", support.read_text(encoding="utf-8"))
+
+    def test_a_starting_place_has_a_name_to_commit_as_and_its_entries_are_the_registers(self):
+        with tempfile.TemporaryDirectory() as top:
+            dest = pathlib.Path(top) / "place"
+            place.export(LAST, dest)
+            self.assertEqual((git(dest, "config", "--local", "user.name"), git(dest, "config", "--local", "user.email")), (SAID["commits as"]["name"], SAID["commits as"]["address"]))
+            kept = register.load(dest / "building" / "slice-001" / "register.json")
+            self.assertEqual((dest / ".kd" / "entries.json").read_text(encoding="utf-8"), start.entries_text(kept))
+            self.assertEqual((kept["from"], kept["step 0"]["commit"]), (SAID["plan"]["commit"], STEPS[0]["commit"]))
+            self.assertTrue(all(kept["entries"][name]["proven"] for name in ("start", "address", "load", "test-one", "asserted", "errored")))
 
     def test_the_register_is_kept_as_it_stood_when_each_step_but_the_first_began(self):
         kept = sorted(path.name for path in (place.REFERENCE / "building").iterdir())
