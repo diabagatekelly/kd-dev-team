@@ -25,7 +25,6 @@ The same script's other commands:
 - `python3 -I [[scripts]]/builder.py next [[slice]]` says what the open step still lacks, and runs nothing.
 - `python3 -I [[scripts]]/builder.py red [[slice]] TEST OLD NEW ...` and `python3 -I [[scripts]]/builder.py red [[slice]] TEST --unreached` are the two other ways a red is recorded.
 - `python3 -I [[scripts]]/builder.py gap [[slice]] ROW STAGE WORDS` records that the plan does not say what a row needs, and the planning stage whose it is.
-- The gate runs an audit: it changes each line the step added, one small change at a time, and runs the tests. For a change no test noticed, `python3 -I [[scripts]]/builder.py resolve [[slice]] CHANGE deleted` records that the line is deleted, and `python3 -I [[scripts]]/builder.py resolve [[slice]] CHANGE test TEST` that TEST fails on that change. `python3 -I [[scripts]]/builder.py audit [[slice]]` runs the audit before the gate does.
 - `python3 -I [[scripts]]/builder.py fakes [[slice]]` lists every fake in the tests, and which the gate refuses.
 - `python3 -I [[scripts]]/builder.py`, with no command, prints every command and every form of it.
 - An entry of the register is written with `python3 -I [[scripts]]/start.py set [[slice]] ENTRY VALUE`.

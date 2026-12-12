@@ -204,6 +204,18 @@ launches the next. No model conducts: it keeps no record a document
 can keep and passes on no result a script can read. What the script
 cannot handle goes to the owner's session in plain words.
 
+**As built (step 6, `DECISIONS.md`, 97).** `build/conduct.py`. `cut`
+checks the cut a session wrote (two to eight steps, each naming its
+rows and what runs at its end, every row in one step) and keeps it.
+`run` takes each step not yet committed in turn: a builder session is
+started through one seam (a shell's line, the step in its
+environment), then the gate's result is checked (the step opened with
+the cut's rows, committed, the branch at its commit, nothing in no
+commit), then the audit is run on that commit. It stops at the first
+thing it cannot handle, and at a gap. Not held: that the cut follows
+the design's parts; how a row that waited finds its later step (the
+cut is made again by hand); the builder's text, which is step 8's.
+
 **The cycle, a criterion at a time.**
 
 1. **Red.** One test for the criterion, at the outermost level the
@@ -292,6 +304,20 @@ step has none or lines came after it. `resolve CHANGE test TEST`
 counts as that test's red (on the change) and green. A change that
 stops the code being read at all counts as noticed.
 
+**The audit since step 6 (`DECISIONS.md`, 97)** is no builder's. The
+script that conducts runs it on the step's commit, laid out alone in a
+folder of its own; the project is not touched. A change is run against
+the tests of its line's row alone first, and all the tests only where
+none of them fails on it. What no test noticed is a finding (id, file,
+line, the change, its row), kept in `audit-N.json` in the build's
+folder and judged with fresh eyes in the lane findings go to; `resolve`
+is that lane's. The gate neither runs it nor refuses on it, and nothing
+a builder is told names it. Not done: the audit's file and the laid
+scripts out of a session's reach. A builder's shell reaches the whole
+VM, so no folder of it is out of reach cheaply; the file is written
+only after the step's session has ended. A tool made for the stack
+(decision 97) is not taken yet.
+
 **The gate as built** makes the commit itself: the step's tree as a
 commit, laid out alone in a folder of its own, the stack's `install`
 then `check` run there, and only then the branch moved to it. A
@@ -306,7 +332,8 @@ the step changed; which test notices which change; a branch's test
 asserting nothing a criterion's test asserts.
 
 **The gate at the commit refuses** unless every test the step added
-has its recorded red; every surviving change is resolved; every row of
+has its recorded red; every surviving change is resolved (no longer,
+since step 6: above); every row of
 the step is named by a test and every test names a row or a branch;
 no fake stands in for a part of the slice (below); the plan's
 documents are byte for byte unchanged; nothing of the owner's own data
@@ -687,3 +714,11 @@ the record in `DECISIONS.md`.
 
 Steps 1 to 4 cost nothing, so nothing is spent before it is known
 whether the playhouse can serve as the fixture.
+
+**Step 6 as built (2026-12-12).** The cut and the script that conducts
+(`build/conduct.py`, section 4), with the audit moved out of the
+builder's session (decision 97). The session is started through one
+seam, tried with stand-ins only: no session was run. Where the design
+was silent: the cut is JSON a session writes; a session is any shell's
+line, since the builder's text is step 8's; findings stop no step, a
+gap and anything the script cannot read stop the build.

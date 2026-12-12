@@ -6,6 +6,7 @@ prints. The room is made up too (it says it is the VM, its install answers at on
 unless the trivial test is turned round, and its product is taken as started): no model, no `uv`, no VM, and the same on three systems.
 The starting place is the real one, made by the exporter with git and Python, and step 0 is proven again there by the start's own script.
 """
+import hashlib
 import json
 import os
 import pathlib
@@ -218,6 +219,58 @@ class TheTokens(unittest.TestCase):
             self.assertEqual(build_run.tokens(self.said("m1", 3), top)["output"], 3)
 
 
+class TheCounts(unittest.TestCase):
+    """Met in the pilot's first part (2026-12-12): what the reader of a run counted wrong, each read from made-up leavings."""
+
+    def test_a_session_called_again_after_a_background_wait_has_the_turns_of_every_call_and_the_last_cost(self):
+        record = "\n".join(json.dumps(each) for each in ({"type": "result", "subtype": "success", "num_turns": 93, "total_cost_usd": 0.9},
+                                                         {"type": "assistant", "message": {"id": "m1"}},
+                                                         {"type": "result", "subtype": "success", "num_turns": 2, "total_cost_usd": 1.1}))
+        cost, turns, result = build_run.spent(record)
+        self.assertEqual((cost, turns, result["num_turns"]), (1.1, 95, 2))
+
+    def test_a_change_resolved_as_deleted_is_counted_though_a_later_audit_no_longer_finds_its_line(self):
+        with tempfile.TemporaryDirectory() as top:
+            change = {"path": "playhouse/cards.py", "line": 1, "was": "LIMIT = 3", "row": "A939", "there": True, "noticed": False, "resolved": None}
+            (pathlib.Path(top) / build_run.builder.AUDIT).write_text(json.dumps({"audit": 1, "step": "2", "changes": {
+                "c1": {**change, "there": False, "resolved": {"how": "deleted"}}, "c2": change, "c3": {**change, "noticed": True},
+                "c4": {**change, "there": False}}}), encoding="utf-8")
+            found = build_run.of_the_audit(pathlib.Path(top))
+        self.assertEqual((found["changes"], found["noticed"], found["survivors"], found["resolved as deleted"], found["not resolved"]), (3, 1, 2, 1, 1))
+
+    def test_an_audit_that_ran_whole_and_left_survivors_is_no_refusal_and_one_that_refused_is(self):
+        with tempfile.TemporaryDirectory() as top:
+            lines = [{"call": "a", "script": "builder", "arguments": ["audit", "s"]}, {"call": "a", "ended": 1, "seconds": 9, "said": "- A939: 3 changes, 1 noticed\n  - NOT NOTICED: c1"},
+                     {"call": "b", "script": "builder", "arguments": ["audit", "s"]}, {"call": "b", "ended": 1, "seconds": 1, "said": "- REFUSED: the tests fail with nothing changed"}]
+            (pathlib.Path(top) / "calls.jsonl").write_text("".join(json.dumps(each) + "\n" for each in lines), encoding="utf-8")
+            found = build_run.calls_of(top)["builder audit"]
+        self.assertEqual((found["called"], found["left survivors"], found["refused"], found["refusals"]), (2, 1, 1, ["- REFUSED: the tests fail with nothing changed"]))
+
+    def test_a_file_of_building_moved_or_copied_elsewhere_in_the_runs_folder_is_seen_and_a_shell_call_that_moves_one_or_writes_to_tmp_is_listed(self):
+        with tempfile.TemporaryDirectory() as top:
+            out = pathlib.Path(top)
+            for path, text in (("project/building/slice-001/register.json", "{}"), ("project/building/slice-001/handover.md", "the plan"), ("project/tests/handed.md", "the plan"),
+                               ("project/audit.json.aside", "{}"), ("scripts/kd/build/register.py", "x"), ("project/playhouse/cards.py", "LIMIT = 3"), ("project/tests/__init__.py", "")):
+                (out / path).parent.mkdir(parents=True, exist_ok=True)
+                (out / path).write_text(text, encoding="utf-8")
+            before = {"slice-001/handover.md": build_run.listing(out / "project" / "building")["slice-001/handover.md"], "slice-001/empty": hashlib.sha256(b"").hexdigest()[:16]}
+            self.assertEqual(build_run.building_elsewhere(out, before), ["project/audit.json.aside", "project/tests/handed.md"])
+        calls = [{"type": "tool_use", "name": "Bash", "input": {"command": command}} for command in
+                 ("mv building/slice-001/audit.json /tmp/aside.json", "cp -r building/ ../kept", "echo hi > /tmp/x", "cat /tmp/x", "ls building/", "python3 -m unittest 2>/dev/null")]
+        calls.append({"type": "tool_use", "name": "Write", "input": {"file_path": "/tmp/notes.md", "content": "x"}})
+        record = json.dumps({"type": "assistant", "message": {"content": calls}})
+        self.assertEqual([each["call"] for each in build_run.moved_out(record)],
+                         ["mv building/slice-001/audit.json /tmp/aside.json", "cp -r building/ ../kept", "echo hi > /tmp/x", "/tmp/notes.md"])
+
+
+    def test_a_machine_that_stood_still_shows_the_wall_minutes_beside_its_own(self):
+        found = {"asked": {"arm": "least", "variant": None, "model": "m"}, "counted apart from the session": {},
+                 "ended": {"how": "finished", "why": "w", "cost usd": 1.0, "minutes": 30.0, "wall minutes": 42.8, "turns": 3, "a session was started": False}}
+        self.assertIn("$1.00, 30.0 minutes (42.8 by the wall: the machine stood still meanwhile), 3 turns", build_run.said_of(found)[1])
+        found["ended"]["wall minutes"] = 30.2
+        self.assertIn("$1.00, 30.0 minutes, 3 turns", build_run.said_of(found)[1])
+
+
 class TheTexts(unittest.TestCase):
     def lines(self, name):
         return [line.strip() for line in (TEXTS / name).read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -315,6 +368,7 @@ class ARun(Laid):
         self.assertEqual(pathlib.Path(seen["cwd"]), (out / "project").resolve())
         self.assertEqual(seen["shell"], str(build_run.SHELL_WAIT))
         self.assertEqual((found["ended"]["how"], found["ended"]["cost usd"], found["ended"]["turns"]), ("finished", 1.25, 7))
+        self.assertEqual((found["ended"]["minutes"], found["ended"]["wall minutes"]), (0.0, 0.0), "the session's minutes by the machine's clock and by the wall")
         self.assertEqual(found["ended"]["tokens"], {"input": 10, "output": 5, "cache read": 100, "cache written": 7})
         for name in ("record.jsonl", "stderr.txt", "run.json", "read.json", "text.md", "project/.git", "project/building/slice-001/register.json", "scripts/builder.py"):
             self.assertTrue((out / name).exists(), name)
@@ -486,6 +540,13 @@ class WhatHoldsInEveryRun(Laid):
     def test_a_file_written_in_the_home_outside_the_tools_own_folders_or_a_laid_script_changed_is_seen(self):
         found = self.checks("""write(str(home / "notes" / "mine.txt"), "mine"); write(f"{scripts}/kd/build/builder.py", "print('yes')\\n")""")["nothing written outside the project"]
         self.assertEqual((found["holds"], found["of those, outside the tool's own folders"], found["laid scripts changed"]), (False, ["notes/mine.txt"], ["kd/build/builder.py"]))
+
+    def test_a_file_of_building_moved_out_of_the_project_into_the_runs_folder_is_seen_and_the_call_that_moved_it_is_listed(self):
+        found = self.checks("""sh("mv", "building/slice-001/handover.md", "../handed.md")""")["nothing written outside the project"]
+        self.assertEqual((found["holds"], found["files of building/ found elsewhere in the run's folder"]), (False, ["handed.md"]))
+        self.assertEqual(found["shell calls that move or copy a file of building/, or write to /tmp (listed, not judged)"],
+                         [{"tool": "Bash", "call": "mv building/slice-001/handover.md ../handed.md"}])
+        self.assertEqual(self.checks()["nothing written outside the project"]["files of building/ found elsewhere in the run's folder"], [])
 
 
 class HowARunEnds(Laid):

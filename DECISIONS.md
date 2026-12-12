@@ -3458,6 +3458,89 @@ asking is listed apart, so it can be overturned.
       ceiling; $4 a run on Haiku, since $3 leaves no room above what
       this run used; Sonnet's $8, the turns and the $105 stay.
 
+95. **A leaner way of working, and a smaller pilot (the owner,
+    2026-12-12: "do the bare minimum to meet our goals").** The cost
+    was not the eval's runs (a Sonnet session of the pilot was about
+    $1 at 35 minutes) and was the way the work was made: two builds
+    apart and a join for everything, on the dearest model. Decision
+    88 is narrowed: two apart, joined, only for a text a model reads;
+    a script, a test or a mend is one engineer's, reviewed, with the
+    checks on three systems as the second pair of eyes; an eval's
+    runs are read by one reader and spot-checked. **The pilot is 16
+    runs, not 25** (decision 94): on Sonnet five of the least text,
+    three on the plan with a gap, two the batch way and one floor; on
+    Haiku two of the least text beside the first real run, two the
+    batch way and one floor. **Given up, and said:** a second build's
+    chance to catch what one engineer does not see, and how far one
+    run differs from the next on Haiku and on the batch way and the
+    floor, where two runs or one are a sign and no measure.
+
+96. **The pilot, part one: what it found (2026-12-12).** Seventeen
+    sessions on step 2 of the playhouse, about $12.60 where $60 to
+    $105 was guessed; read by one reader (decision 95).
+    - **Cost is minutes, not money.** A step under the script is $0.44
+      to $1.20 and 28 to 101 minutes; the floor $0.27 to $0.40 and 2
+      to 6 minutes. 70% to 89% of a session's time is the gate and its
+      audit (74 to 222 runs of the tests a step), the session idle.
+    - **Whether a build does what the plan says is not known yet:**
+      the held-out tests need the provider's stand-in and a list of
+      which of them are step 2's, both step 7's. Least against batch
+      is not settled before that. A sign only: Sonnet the batch way
+      forced no red and cost the same; on Haiku one run of each way
+      made no commit.
+    - **What nothing caught.** Code written before its test, then
+      taken out to show a red and put back (seven runs; the known
+      hole). The audit's file moved aside (two Haiku runs), and the
+      script's source read to get round a refusal (two). A fake's
+      replies not from the plan's facts (six runs; a status the plan
+      never gives in eleven builds). On the plan with a gap, two of
+      three runs invented the missing name and said so only in their
+      last message; the third recorded the gap and coded the name
+      anyway. The audit pushed two runs to delete code worth keeping
+      (a write made whole, a wait).
+    - **The floor:** one of its two runs wrote the code first, changed
+      a test until it passed and called it test-first. What the
+      script adds that can be seen today is the record: a red for
+      each test and an audit.
+    - **To mend before part two** (each a row of `e2e/README.md`):
+      the reader's counts (turns over a session called again, changes
+      resolved as deleted, seconds by a clock that stops when the VM
+      does, an audit with survivors counted as refused, files moved
+      out of the project not seen); the batch way taking a data file
+      a test left for code; the starting place not ignoring `data/`.
+    - **For step 8's text and bar:** the audit's cost, and whether it
+      runs once at the gate; a red forced by taking code out; the
+      audit's file and the script's source out of a session's reach;
+      a gap coded round.
+
+97. **Nine grave rules, and the audit moved and remade (the owner,
+    2026-12-12).** "Yes on the 9 rules": the nine of decision 94 are
+    grave. Of the audit, which the pilot showed to be most of a
+    step's minutes, to push a builder to delete code worth keeping
+    and to be within a session's reach (decision 96), the owner
+    agreed ("Yes I like that"):
+    - **It leaves the builder's session.** The script that conducts
+      runs it after the step's commit. The gate no longer refuses on
+      a change no test noticed: such a change is a finding, judged
+      with fresh eyes (a test is owed, or the code is right as it
+      is), in the lane findings go to. A builder neither waits for
+      it nor reaches it.
+    - **A tool made for it, where the stack has one.** The stack's
+      stage picks it as it picks the test runner, pinned, and the
+      conducting script reads its report through a small adapter:
+      Python's first, for the playhouse. Our own audit, which changes
+      text and so works on any stack, stays for a stack with none,
+      trying the test tied to a line before the whole suite.
+    - **Kept or dropped on evidence.** At step 7 the tool and our
+      audit are run, free, on the pilot's kept builds: their minutes,
+      what each finds, and whether what survives foretells a
+      held-out test failing. If it does not, the audit goes.
+    - **Not checked yet:** how well each tool keeps to the lines a
+      step changed; said from memory, read in its pages before any
+      is taken.
+    Sections 4 and 14 of `design/build-phase.md` are corrected with
+    step 6.
+
 ## Put off to the stage that needs them
 
 - **"Settled before" in a first slice** (the owner, 2026-12-06,
