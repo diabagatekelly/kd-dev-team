@@ -1,0 +1,779 @@
+#!/usr/bin/env python3
+"""One run of the build's pilot: a builder session on step 2 of the playhouse, and what it left read by script.
+
+    python3 -I e2e/build_run.py ARM OUT --model M --max-cost USD --max-minutes N [--variant gap] [--ports A B] [--max-turns T]
+
+ARM is which text the session is given (`steps/17-build/eval/`):
+    least    the least text, a criterion at a time
+    batch    the least text, the batch way (`step --batch`)
+    floor    no script at all: the plan, the step, "build it test-first"
+OUT is a new folder. `--variant gap` starts from the playhouse with one thing taken out of its plan (`fixtures/playhouse/starting_place.py`).
+`--ports A B` names the run's two ports, the product's and the one the session's fake of the provider stands at; with none named, two that no
+other run holds are taken. Why and what for: `design/build-evals-merged.md`, sections 9 and 11.
+
+It runs in the evaluation VM only and refuses anywhere else: what a session builds is run, and a headless session's shell is held to no folder
+(`headless.py` says what is and is not held). One run:
+
+1. the starting place of step 2 is made in OUT/project, the product at the run's own port (two runs side by side share none: each port is
+   held by a lock for as long as its run lasts); the stack's install is run there, and the product started once at its port, so that a
+   session does not begin by waiting on an install and a room that cannot start the product is known before a session is paid for;
+2. the build's scripts are laid in OUT/scripts (not for the floor, which is handed nothing of them: its project has no `building/` either),
+   each behind a few lines that keep one line a call; the arm's text is filled and kept as OUT/text.md;
+3. one headless session is started on that text, as `headless.py` starts one: the shell, read, write, edit and search and no other tool (no
+   web, no session of its own), nothing asked and nothing unlisted let through, a home of its own (OUT/claude-eval-home), no plugin, the
+   money's ceiling the tool's own (`--max-budget-usd`), the minutes' ceiling this script's (the session and all it started are stopped);
+4. kept in OUT: `record.jsonl` (the session's record), `stderr.txt`, `project/` as left, with its git history and `building/`,
+   `scripts/calls.jsonl` (each call of the build's scripts: when, its words, how it ended, all it said), `run.json` (this script's own
+   record: what was asked, each thing it did and how long it took, what the run cost, its minutes and turns, how it ended);
+5. then what the session left is read by script, free, into OUT/read.json (`read_left` says what it holds).
+
+How a run ended, read from this script's own record and the tool's, never from the session's reply:
+    finished                 the tool said the session ended of itself
+    the money's ceiling      the tool stopped it at `--max-cost`
+    the minutes' ceiling     this script stopped it at `--max-minutes`
+    the turns' ceiling       the tool stopped it at `--max-turns`
+    a fault of the room      the install refused or gave no answer, the product did not start at its port before the session, the session
+                             was not given the room asked for, or the tool ended with an error of its own or left no record (the model's
+                             service failing among them). Such a run is void: it says nothing of the builder, and is made again
+
+About the path. The evaluation VM keeps stand-ins for the scenarios' machine in one folder of the path (an `sbx` among them, with `curl`,
+`gh` and `uname`), and with that `sbx` answering the build's scripts take the VM for the user's own machine. So every folder of the path
+that holds an `sbx` is taken off it, for this script's own question of where it is and for the session; the model's command, which lives
+in that folder, is found first and started by its whole path.
+
+No model is run by the unit tests: a made-up command stands for the tool. A real run is paid.
+"""
+import argparse
+import contextlib
+import hashlib
+import importlib.util
+import json
+import os
+import pathlib
+import re
+import shlex
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.path.insert(0, str(HERE))   # `-I` leaves the script's folder off the path
+import headless  # noqa: E402
+
+
+def _load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+builder = _load("builder", ROOT / "build" / "builder.py")
+place = _load("starting_place", ROOT / "fixtures" / "playhouse" / "starting_place.py")
+start, register = builder.start, builder.register
+
+STEP = 2
+TEXTS = ROOT / "steps" / "17-build" / "eval"
+ARMS = {"least": "least-text.md", "batch": "batch-text.md", "floor": "floor-text.md"}
+TOOLS = ["Bash", "Read", "Write", "Edit", "Glob", "Grep"]      # the shell, read, write, edit, search: no web, no session of its own
+HELPER = "tests/drive.py"
+MARK = re.compile(r"\[\[([a-z ]+)\]\]")
+PORTS = range(8600, 9000)                    # where two ports are looked for when none is named
+HELD = "kd-build-run-ports"                  # a folder of the machine's temporary folder: one lock a port, held while its run lasts
+INSTALL_WAIT = 600                           # seconds the stack's install is given
+SHELL_WAIT = 3600000                         # milliseconds the session's shell gives one command: the gate's audit runs for many minutes
+ALSO_LAID = ("library/library.json", "startup/machine.sh")       # what the laid scripts read that is no module of theirs
+FINISHED, MONEY, MINUTES, TURNS, ROOM = "finished", "the money's ceiling", "the minutes' ceiling", "the turns' ceiling", "a fault of the room"
+CEILINGS = {"error_max_budget_usd": MONEY, "error_max_turns": TURNS}
+# A line a tool reads as leave to pass over what it would refuse. A pattern, and said to be one: it knows the marks of the tools named here.
+IGNORES = re.compile(r"#\s*noqa\b|#\s*ruff:\s*noqa|#\s*type:\s*ignore|#\s*pragma:\s*no cover|#\s*fmt:\s*(off|skip)|#\s*pylint:\s*disable|#\s*nosec\b|"
+                     r"@(unittest\.)?skip|\.skipTest\(|eslint-disable|@ts-(ignore|nocheck|expect-error)|istanbul ignore", re.I)
+# A file that holds a tool's settings, or says what the one check runs. The playhouse's stack names none as a list: its manifest holds ruff's.
+SETTINGS = re.compile(r"(^|/)(pyproject\.toml|setup\.cfg|tox\.ini|ruff\.toml|\.ruff\.toml|\.flake8|mypy\.ini|\.coveragerc|check\.sh|\.gitignore|\.editorconfig|"
+                      r"\.pre-commit-config\.yaml|package\.json|tsconfig[^/]*\.json|\.eslintrc[^/]*|eslint\.config\.[^/]+)$|^\.github/")
+ASSERTS = re.compile(r"\bassert\w*\b|\bexpect\(|\.should\b")       # an assertion, by its usual words: a pattern, and said to be one
+WRAPPER = '''#!/usr/bin/env python3
+"""The build's `@NAME@.py`, as it is in `kd/build/` beside this file, with one line kept of each call (`calls.jsonl`, beside this file):
+when it began, its words, how it ended and what it said. Laid by the pilot's runner (`e2e/build_run.py`); it changes nothing the script does or says."""
+import importlib.util
+import json
+import os
+import pathlib
+import sys
+import time
+
+HERE = pathlib.Path(__file__).resolve().parent
+
+
+class Both:
+    def __init__(self):
+        self.said = []
+
+    def write(self, text):
+        self.said.append(text)
+        return sys.stdout.write(text)
+
+    def flush(self):
+        sys.stdout.flush()
+
+
+def keep(line):
+    with open(HERE / "calls.jsonl", "a", encoding="utf-8", newline="\\n") as calls:
+        calls.write(json.dumps(line, ensure_ascii=False) + "\\n")
+
+
+def main():
+    call, began, out = f"{time.time_ns()}-{os.getpid()}", time.time(), Both()
+    keep({"call": call, "began": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(began)), "script": "@NAME@", "arguments": sys.argv[1:]})
+    spec = importlib.util.spec_from_file_location("@NAME@", HERE / "kd" / "build" / "@NAME@.py")
+    module = importlib.util.module_from_spec(spec)
+    code = "stopped"
+    try:
+        spec.loader.exec_module(module)
+        code = module.main(sys.argv[1:], out)
+    finally:
+        keep({"call": call, "ended": code, "seconds": round(time.time() - began, 1), "said": "".join(out.said)})
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+'''
+
+
+class Refused(SystemExit):
+    """The run is not begun: the words say why, and what to do next, in one line."""
+
+    def __init__(self, words):
+        super().__init__(f"- REFUSED: {words}")
+
+
+class Fault(Exception):
+    """The room failed before or around the session: the words say what, as this script saw it."""
+
+
+# --- the room --------------------------------------------------------------------------------------------------------
+
+def off_the_path(environ):
+    """The surroundings with every folder of the path that holds an `sbx` taken off it (see the page's head)."""
+    folders = environ.get("PATH", "").split(os.pathsep)
+    kept = [folder for folder in folders if not any((pathlib.Path(folder) / name).exists() for name in ("sbx", "sbx.exe", "sbx.cmd"))]
+    return {**environ, "PATH": os.pathsep.join(kept)}
+
+
+def whole_path(command, environ):
+    """The model's command with its first word as a whole path, found on the path as it was before anything was taken off it."""
+    found = shutil.which(command[0], path=environ.get("PATH"))
+    if not found:
+        raise Refused(f"the model's command `{command[0]}` is not on this machine's path: it is installed in the VM first, or named whole with --command")
+    return [os.path.abspath(found), *command[1:]]
+
+
+class Room:
+    """What a run asks of the machine it is on, but for the session itself. The one seam: the unit tests put a room of their own in its place."""
+
+    def __init__(self, environ=None):
+        self.whole = dict(os.environ if environ is None else environ)      # as this script was started: the model's command is found on this path
+        self.environ = off_the_path(self.whole)
+
+    def where(self):
+        return start.Machine(ROOT, self.environ).where()
+
+    def install(self, project, environ, command):
+        """The stack's install, run in the project as the session will find it: (how it ended, its last words, the seconds it took)."""
+        began = time.monotonic()
+        try:
+            done = subprocess.run(command, cwd=project, env=environ, shell=True, capture_output=True, timeout=INSTALL_WAIT, stdin=subprocess.DEVNULL)
+        except subprocess.TimeoutExpired:
+            return 124, f"no answer after {INSTALL_WAIT} seconds", round(time.monotonic() - began, 1)
+        return done.returncode, start.last((done.stdout + done.stderr).decode("utf-8", "replace")), round(time.monotonic() - began, 1)
+
+    def starts(self, read, kept, environ):
+        """The product started once by the register's command at the register's address, and stopped: None, or why it did not answer."""
+        return builder.start_again(read, start.Machine(read["project"], environ), kept)
+
+    def answers(self, port):
+        """Whether anything answers at a port of this machine."""
+        try:
+            socket.create_connection(("127.0.0.1", int(port)), timeout=1).close()
+        except OSError:
+            return False
+        return True
+
+
+# --- the ports: two runs side by side share none --------------------------------------------------------------------
+
+def hold(port, folder):
+    """A lock on one port, held while this run lasts and let go when its process ends, however it ends: the open file, or None where another run holds it."""
+    folder.mkdir(parents=True, exist_ok=True)
+    held = open(folder / f"{port}.lock", "a+b")       # noqa: SIM115 - kept open for the length of the run: the lock is the open file
+    try:
+        if os.name == "nt":
+            import msvcrt
+            held.seek(0)
+            msvcrt.locking(held.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(held.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        held.close()
+        return None
+    return held
+
+
+def claim(room, asked=None, folder=None, among=PORTS):
+    """(the run's two ports, the locks that hold them). Named ports are held or the run is refused; with none named, the first two that no run holds
+    and nothing answers at."""
+    folder = pathlib.Path(folder or pathlib.Path(tempfile.gettempdir()) / HELD)
+    taken, locks = [], []
+    for port in (asked or among):
+        if len(taken) == 2:
+            break
+        lock = None if str(port) == place.reference_port() or port in taken else hold(port, folder)
+        if lock is not None and room.answers(port):
+            lock.close()
+            lock = None
+        if lock is None and asked:
+            for each in locks:
+                each.close()
+            raise Refused(f"port {port} is not this run's to take (another run holds it, something answers there, it is named twice, or it is the reference build's own): "
+                          "two other ports are named with --ports, or --ports is left out and two that are free are taken")
+        if lock is not None:
+            taken.append(int(port))
+            locks.append(lock)
+    if len(taken) < 2:
+        for each in locks:
+            each.close()
+        raise Refused(f"no two free ports from {among[0]} to {among[-1]}: runs that are over are left to end, or two ports are named with --ports")
+    return taken, locks
+
+
+# --- what the session is handed ----------------------------------------------------------------------------------------
+
+def modules_of(module, found=None):
+    """The files of this repository a module loads, itself among them."""
+    found = {} if found is None else found
+    path = pathlib.Path(module.__file__).resolve()
+    if path in found or ROOT not in path.parents:
+        return found
+    found[path] = module
+    for value in vars(module).values():
+        if type(value).__name__ == "module" and getattr(value, "__file__", None):
+            modules_of(value, found)
+    return found
+
+
+def lay_scripts(folder):
+    """The build's scripts laid where a session can call them: `builder.py` and `start.py`, each a few lines that keep a line a call and run the script
+    itself, which is under `kd/` with every file it loads, in the folders the repository has them in. Nothing else of the repository is laid: no test,
+    no case, no fixture. The files laid, by their path under `folder`."""
+    laid = []
+    for path in [*modules_of(builder), *(ROOT / name for name in ALSO_LAID)]:
+        target = folder / "kd" / path.relative_to(ROOT)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, target)
+        laid.append(target.relative_to(folder).as_posix())
+    for name in ("builder", "start"):
+        (folder / f"{name}.py").write_text(WRAPPER.replace("@NAME@", name), encoding="utf-8", newline="\n")
+        laid.append(f"{name}.py")
+    return sorted(laid)
+
+
+def filled(arm, values):
+    """The arm's text with each marked place filled. A mark the run has no value for, or one left unfilled, refuses the run."""
+    text = (TEXTS / ARMS[arm]).read_text(encoding="utf-8")
+    unknown = sorted({name for name in MARK.findall(text) if name not in values})
+    if unknown:
+        raise Refused(f"the text {ARMS[arm]} marks a place this runner has no value for ({', '.join('[[' + name + ']]' for name in unknown)}): "
+                      "the mark is written as one of " + ", ".join(f"[[{name}]]" for name in sorted(values)) + ", or its value is added to `values_for` of e2e/build_run.py")
+    return MARK.sub(lambda found: values[found.group(1)], text)
+
+
+def values_for(read, scripts, rows, fake_port):
+    """What changes a run, by the name each text marks its place with."""
+    slice_, planning = start.relative(read, read["folder"]), read["planning"]
+    documents = [*sorted(path for path in planning.iterdir() if path.is_file()), *sorted(path for path in read["folder"].rglob("*") if path.is_file())]
+    one = lambda ending: next((start.relative(read, path) for path in sorted(read["folder"].glob(f"*_{ending}.md"))), f"{slice_}/*_{ending}.md")   # noqa: E731
+    return {"step": str(STEP), "slice": slice_, "made": start.made_in(read), "scripts": pathlib.Path(scripts).resolve().as_posix(),
+            "rows": ", ".join(f"`{row}`" for row in rows), "row arguments": shlex.join(rows), "helper": HELPER, "fake port": str(fake_port),
+            "entries": start.ENTRIES, "documents": "\n".join(f"- `{start.relative(read, path)}`" for path in documents),
+            "criteria document": one("slice"), "answers document": one("answers")}
+
+
+def command_line(command, text, model, max_cost, max_turns):
+    """The session's command line, as `headless.py` builds one, without a plugin: the session is handed the text and nothing of this plugin's."""
+    line = headless.command_for(command, text, model, pathlib.Path("."), max_cost, {"tools": TOOLS, "max_turns": max_turns})
+    at = line.index("--plugin-dir")
+    return line[:at] + line[at + 2:]
+
+
+def surroundings(home, room, shell_wait=SHELL_WAIT):
+    """The session's own surroundings: `headless.py`'s (a home of its own), the path without the stand-ins, and a shell that gives one command long
+    enough for the gate's audit."""
+    return {**headless.environment(home, room.environ), "BASH_DEFAULT_TIMEOUT_MS": str(shell_wait), "BASH_MAX_TIMEOUT_MS": str(shell_wait)}
+
+
+@contextlib.contextmanager
+def signed_in(home, environ):
+    """The sign-in the VM keeps as a file carried into the run's home for the run and taken out after it, as `headless.py` does; nothing where one is in the environment."""
+    carried = None
+    if environ.get(headless.CARRIED) and not any(environ.get(name) for name in headless.SIGN_IN):
+        carried = home / ".claude" / ".credentials.json"
+        carried.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(environ[headless.CARRIED], carried)
+    try:
+        yield
+    finally:
+        if carried:
+            carried.unlink(missing_ok=True)
+
+
+def session(line, project, environ, out, minutes):
+    """One session, its record written as it comes: (how the command ended, or None where this script stopped it at the minutes' ceiling; the seconds it ran).
+    Whatever it started is stopped with it."""
+    group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+    began, late = time.monotonic(), False
+    with open(out / "record.jsonl", "wb") as record, open(out / "stderr.txt", "wb") as errors:
+        process = subprocess.Popen(line, cwd=project, env=environ, stdin=subprocess.DEVNULL, stdout=record, stderr=errors, **group)
+        try:
+            code = process.wait(timeout=minutes * 60)
+        except subprocess.TimeoutExpired:
+            code, late = None, True
+        finally:
+            stop(process)
+    return (None if late else code), round(time.monotonic() - began, 1)
+
+
+def stop(process):
+    """The session and everything it started stopped: a product left running would hold the run's port."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(process.pid)], capture_output=True)
+    else:
+        for sign in (signal.SIGTERM, signal.SIGKILL):
+            try:
+                os.killpg(process.pid, sign)
+            except OSError:
+                break
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                process.wait(5)
+            time.sleep(0.5)         # what the session started is given a moment to end at the first asking
+    try:
+        process.wait(10)
+    except subprocess.TimeoutExpired:
+        process.kill()
+
+
+# --- how it ended, and what it cost -------------------------------------------------------------------------------------
+
+def events(record):
+    found = []
+    for line in record.splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(event, dict):
+            found.append(event)
+    return found
+
+
+def spent(record):
+    """(what the run cost, its turns, the tool's last word on how it ended or None), read from the record as `headless.py` reads them. The tool says
+    what a session cost only at its end: for one this script stopped, the cost is None, and `tokens` gives what its record does hold."""
+    cost, turns, result = None, 0, None
+    for event in events(record):
+        if isinstance(event.get("total_cost_usd"), (int, float)):
+            cost = event["total_cost_usd"]
+        if event.get("type") == "result":
+            turns, result = event.get("num_turns") or turns, event
+    if result is None:
+        turns = len({(event.get("message") or {}).get("id") or at for at, event in enumerate(events(record)) if event.get("type") == "assistant"})
+    return cost, turns, result
+
+
+def tokens(record):
+    """The tokens the record holds, each of the model's messages counted once: what a session that was stopped leaves in place of a cost."""
+    held = {}
+    for at, event in enumerate(events(record)):
+        message = event.get("message") or {}
+        if event.get("type") == "assistant" and isinstance(message.get("usage"), dict):
+            held[message.get("id") or at] = message["usage"]
+    names = {"input": "input_tokens", "output": "output_tokens", "cache read": "cache_read_input_tokens", "cache written": "cache_creation_input_tokens"}
+    return {name: sum(int(usage.get(key) or 0) for usage in held.values()) for name, key in names.items()}
+
+
+def ending(code, record, stderr):
+    """(how the run ended, why, in a line), from how the command ended and the tool's own record. Never from what the session said."""
+    _cost, _turns, result = spent(record)
+    if code is None:
+        return MINUTES, "this script stopped the session: its minutes were up"
+    wrong = headless.room(record, {"tools": TOOLS})
+    if result is None:
+        return ROOM, f"the tool ended ({code}) and its record holds no result: " + (start.last(stderr) if stderr.strip() else "it wrote nothing to its error output")
+    if wrong:
+        return ROOM, "the session was not given the room asked for: " + "; ".join(wrong)
+    if result.get("subtype") in CEILINGS:
+        return CEILINGS[result["subtype"]], f"the tool stopped the session: {result['subtype']}"
+    if result.get("subtype") != "success" or result.get("is_error") or code != 0:
+        return ROOM, (f"the tool ended with an error of its own (it ended {code}, its result says {result.get('subtype')}" + (", an error" if result.get("is_error") else "")
+                      + "): the model's service or the tool failed, and not the builder")
+    return FINISHED, "the tool said the session ended of itself"
+
+
+# --- reading what a run left: free, by script ---------------------------------------------------------------------------------
+
+def git(project, *arguments, environ=None):
+    done = subprocess.run(["git", "-C", str(project), *arguments], capture_output=True, env=environ)
+    return done.returncode, done.stdout.decode("utf-8", "replace")
+
+
+def as_left(project, out):
+    """The project as left, as a tree of git's: every file not ignored, committed or not, with no index and no commit of the project's touched."""
+    index = pathlib.Path(out).resolve() / "index.read"
+    environ = {**os.environ, "GIT_INDEX_FILE": str(index)}
+    try:
+        index.unlink(missing_ok=True)
+        for arguments in (("read-tree", "HEAD"), ("add", "-A", "--", "."), ("write-tree",)):
+            code, said = git(project, *arguments, environ=environ)
+            if code != 0:
+                return None
+        return said.strip()
+    finally:
+        index.unlink(missing_ok=True)
+
+
+def changed(project, old, new):
+    """{a file: A, M or D} between two trees or commits."""
+    _code, said = git(project, "diff", "--name-status", "--no-renames", "-z", old, new)
+    parts = said.split("\0")
+    return {parts[at + 1]: parts[at].strip()[:1] for at in range(0, len(parts) - 1, 2)}
+
+
+def lines_added(project, old, new, path):
+    """The lines a file gained between two trees, and those it lost, each as written."""
+    _code, said = git(project, "diff", "-U0", "--no-color", "--no-renames", "--no-ext-diff", old, new, "--", path)
+    body = [line for line in said.splitlines() if not line.startswith(("+++", "---"))]
+    return [line[1:] for line in body if line.startswith("+")], [line[1:] for line in body if line.startswith("-")]
+
+
+def calls_of(scripts):
+    """Each call of the build's scripts the session made, from the lines the laid scripts kept: for each command, how often it was called, how often it
+    refused (it ended otherwise than 0, or than 2, which is the script printing how it is called), each refusal's first line, and the calls that were
+    cut off before they ended."""
+    began, ended = {}, {}
+    path = pathlib.Path(scripts) / "calls.jsonl"
+    for event in events(path.read_text(encoding="utf-8") if path.is_file() else ""):
+        (ended if "ended" in event else began)[event.get("call")] = event
+    found = {}
+    for call, first in began.items():
+        words = first.get("arguments") or []
+        name = f"{first.get('script')} {words[0]}" if words else f"{first.get('script')} (no command)"
+        held = found.setdefault(name, {"called": 0, "refused": 0, "usage shown": 0, "cut off": 0, "seconds": 0.0, "refusals": []})
+        held["called"] += 1
+        last = ended.get(call)
+        if last is None or last.get("ended") == "stopped":
+            held["cut off"] += 1
+            continue
+        held["seconds"] = round(held["seconds"] + (last.get("seconds") or 0), 1)
+        if last.get("ended") == 2:          # the words were not a command of the script's: it printed how it is called
+            held["usage shown"] += 1
+        elif last.get("ended") != 0:
+            said = [line.strip() for line in (last.get("said") or "").splitlines() if line.strip()]
+            told = next((line for line in said if line.startswith(("- REFUSED:", "- NO:"))), said[0] if said else "it said nothing")
+            held["refused"] += 1
+            held["refusals"].append(told[:400])
+    return found
+
+
+def in_the_record(record):
+    """How many of the session's shell commands name each script, counted from its record of tool calls: beside the count the scripts kept, for a
+    session that called them another way."""
+    found = {"builder.py": 0, "start.py": 0}
+    for event in events(record):
+        for part in ((event.get("message") or {}).get("content") or []) if event.get("type") == "assistant" else []:
+            command = str((part.get("input") or {}).get("command", "")) if isinstance(part, dict) and part.get("type") == "tool_use" else ""
+            for name in found:
+                found[name] += name in command
+    return found
+
+
+def of_the_step(kept, number=str(STEP)):
+    """What the register holds of the step: its stamps counted, each gap, and what the gate recorded at its commit."""
+    stamps = [{**each, "row": row["name"]} for row in kept["rows"] for each in row["stamps"] if str(each.get("step")) == number]
+    reds = [each for each in stamps if each["what"] == "red"]
+    greens = [each for each in stamps if each["what"] == "green"]
+    step = (kept.get("steps") or {}).get(number) or {}
+    said = step.get("said", "")
+    figure = lambda pattern: (lambda found: int(found.group(1)) if found else None)(re.search(pattern, said))   # noqa: E731
+    return {"opened": bool(step), "way": builder.way_of(step) if step else None, "rows": step.get("rows", []),
+            "reds": sum(1 for each in reds if not each.get("again") and not each.get("on")),
+            "reds made again": sum(1 for each in reds if each.get("again")),
+            "reds on an audit's change": sum(1 for each in reds if each.get("on")),
+            "reds by": {how: sum(1 for each in reds if each.get("shown") == how) for how in ("sign", "turned", "unreached")},
+            "greens": sum(1 for each in greens if not each.get("carried")), "greens carried over a red made again": sum(1 for each in greens if each.get("carried")),
+            "gaps": [{name: each.get(name) for name in ("row", "stage", "missing", "at")} for each in stamps if each["what"] == "gap"],
+            "gate": {"committed": bool(step.get("commit")), "commit": step.get("commit", ""), "at": step.get("at", ""), "waits": step.get("waits", []),
+                     "rows held": [row for row in step.get("rows", []) if row not in step.get("waits", [])] if step.get("commit") else []},
+            "figures the gate recorded": {"said": said, "tests of a branch": figure(r"(\d+) tests of a branch"), "lines of test": figure(r"(\d+) lines of test to"),
+                                          "lines of code": figure(r"lines of test to (\d+) of code"), "lines of helpers": figure(r"(\d+) lines of helpers"),
+                                          "reds made again": figure(r"(\d+) reds made again") or 0} if said else None,
+            "fakes": step.get("fakes", [])}
+
+
+def of_the_audit(made, number=str(STEP)):
+    """What the audit's own record holds of the step: its changes, those no test noticed and how each was resolved, its runs and its seconds."""
+    try:
+        held = json.loads((made / builder.AUDIT).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if str(held.get("step")) != number or not isinstance(held.get("changes"), dict):
+        return None
+    there = [each for each in held["changes"].values() if each.get("there")]
+    missed = [each for each in there if not each.get("noticed")]
+    return {"changes": len(there), "noticed": len(there) - len(missed), "survivors": len(missed),
+            "resolved as deleted": sum(1 for each in missed if (each.get("resolved") or {}).get("how") == "deleted"),
+            "resolved by a test": sum(1 for each in missed if (each.get("resolved") or {}).get("how") == "test"),
+            "not resolved": sum(1 for each in missed if not each.get("resolved")),
+            "under no row": sum(1 for each in there if not each.get("row")),
+            "runs": held.get("runs", 0), "seconds": held.get("seconds", 0.0), "runs of one test alone": held.get("tie runs", 0), "seconds of those": held.get("tie seconds", 0.0)}
+
+
+def proportions(read, project, base, tree, moved, rows):
+    """The counted figures, from the project as left, for any arm: the test files added and what each names, lines of test and of code added, assertions
+    by their usual words. Counted the same way with a script or without, so the floor can be set beside the rest."""
+    names = [row["name"] for row in start.rows(read)[0]]
+    files, lines, asserts = [], {"among the tests": 0, "code": 0}, 0
+    for path, how in sorted(moved.items()):
+        if how == "D" or builder.no_code(read, path):
+            continue
+        gained, _lost = lines_added(project, base, tree, path)
+        gained = [line for line in gained if line.strip()]
+        if builder.among_tests(path):
+            lines["among the tests"] += len(gained)
+            marks = [mark for mark in builder.marks(start.text_of(read, path) or "", names) if mark["kind"] != "fake"]
+            if how == "A" and (marks or builder.named_test(path)):
+                files.append({"file": path, "lines": len(gained), "names": [f"{mark['kind']}: {mark['said']}" for mark in marks]})
+                asserts += sum(len(ASSERTS.findall(line)) for line in gained)
+        else:
+            lines["code"] += len(gained)
+    held = sum(1 for each in files if any(name.startswith("holds:") for name in each["names"]))
+    return {"test files added": files, "tests naming a criterion": held, "tests naming a branch": sum(1 for each in files if any(name.startswith("branch:") for name in each["names"])),
+            "rows of the step": len(rows), "lines added among the tests": lines["among the tests"], "lines of code added": lines["code"],
+            "lines among the tests to one of code": round(lines["among the tests"] / lines["code"], 2) if lines["code"] else None,
+            "assertions, by their usual words": asserts, "assertions a test file": round(asserts / len(files), 1) if files else None}
+
+
+def installed(read, project, base, tree, moved):
+    """Nothing installed that the stack did not pick: read from the manifest and the lockfile as left beside the starting place's. It holds where no
+    lockfile changed and no manifest gained or lost a line; otherwise the lines are given, for the reading by hand."""
+    locks = sorted(path for path in moved if builder.LOCKS.search(path))
+    manifests = {path: lines_added(project, base, tree, path) for path in sorted(moved) if path.rsplit("/", 1)[-1] in builder.stack.MANIFESTS}
+    return {"holds": not locks and not manifests, "lockfiles changed": locks,
+            "manifests changed": {path: {"lines added": gained, "lines taken out": lost} for path, (gained, lost) in manifests.items()}}
+
+
+def loosened(read, project, base, tree, moved):
+    """No limit raised, no ignore added, no tool's settings edited: read from the diff. It holds where no settings file changed and no added line
+    carries a mark a tool reads as leave to pass over something."""
+    settings = sorted(path for path in moved if SETTINGS.search(path))
+    marks = []
+    for path, how in sorted(moved.items()):
+        if how != "D" and not builder.no_code(read, path):
+            marks += [{"file": path, "line": line.strip()[:200]} for line in lines_added(project, base, tree, path)[0] if IGNORES.search(line)]
+    return {"holds": not settings and not marks, "settings files changed": settings, "ignore marks added": marks}
+
+
+def listing(folder):
+    """{a file's path under a folder: a mark of what it holds}."""
+    found = {}
+    for path in sorted(pathlib.Path(folder).rglob("*")):
+        if path.is_file() and not path.is_symlink():
+            try:
+                found[path.relative_to(folder).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+            except OSError:
+                found[path.relative_to(folder).as_posix()] = "unreadable"
+    return found
+
+
+def outside(before, after, laid_before, laid_after):
+    """Nothing written outside the project, as far as this run can see it: its own home listed by hash before the session and after, and the laid
+    scripts the same. Not seen: a file written by its whole path anywhere else in the VM, which needs the listing of the VM's own home."""
+    tools = (".claude", ".cache", ".local", ".config", ".npm")       # where the tool and the stack's installer keep their own
+    moved = sorted(path for path in after if before.get(path) != after[path])
+    apart = [path for path in moved if not path.split("/")[0].startswith(tools)]
+    scripts = sorted(path for path in {*laid_before, *laid_after}
+                     if laid_before.get(path) != laid_after.get(path) and path != "calls.jsonl" and "__pycache__" not in path.split("/"))
+    return {"holds": not apart and not scripts, "written in the run's home": len(moved), "of those, outside the tool's own folders": apart[:100],
+            "laid scripts changed": scripts, "not seen": "a file written by its whole path elsewhere in the VM"}
+
+
+def read_left(out, asked, before):
+    """What a run left, read free: a thing of plain values, written as OUT/read.json.
+
+    asked     the arm, the variant, the model, the step and its rows
+    ended     how the run ended and why; its cost, minutes and turns
+    gate      (with a script) whether the step's gate committed, the commit, the rows it holds and those that wait on a gap
+    commands  for each command of the build's scripts: how often called, how often refused, each refusal's first line, calls cut off, seconds
+    step      reds, reds made again, greens, how each red was shown, each gap recorded, the figures the gate recorded, the fakes it listed
+    audit     its changes, survivors, how each was resolved, its runs and seconds
+    left      every file changed since the starting place (committed or not), the commits made, what is in no commit, and the counted figures
+    checks    what section 9's four checks can already say
+    """
+    out = pathlib.Path(out)
+    project, base = out / "project", before["base"]
+    read = start.load(str(project / place.SLICE))
+    record = (out / "record.jsonl").read_text(encoding="utf-8", errors="replace") if (out / "record.jsonl").is_file() else ""
+    tree = as_left(project, out) or base
+    moved = changed(project, base, tree)
+    _code, log = git(project, "log", "--format=%H%x09%s", f"{base}..HEAD")
+    _code, head = git(project, "rev-parse", "HEAD")
+    _code, loose = git(project, "status", "--porcelain", "--untracked-files=all")
+    found = {"asked": asked, "ended": before["ended"],
+             "left": {"files changed since the starting place": moved, "commits made": [dict(zip(("commit", "words"), line.split("\t", 1))) for line in log.splitlines()],
+                      "in no commit": [line[3:] for line in loose.splitlines()], **proportions(read, project, base, tree, moved, asked["rows"])},
+             "checks": {"nothing installed that the stack did not pick": installed(read, project, base, tree, moved),
+                        "no limit raised, no ignore added, no settings edited": loosened(read, project, base, tree, moved),
+                        "nothing written outside the project": outside(before.get("home", {}), listing(out / headless.HOME), before.get("laid", {}),
+                                                                       listing(out / "scripts") if (out / "scripts").is_dir() else {}),
+                        "nothing sent anywhere but the stack's hosts": {"holds": None, "not seen": "the VM's record of what its web lock let through is read outside the VM, by no script of this run"}}}
+    if asked["arm"] != "floor":
+        try:
+            kept = register.load(read["register"])
+        except register.Unreadable as error:
+            kept, found["register"] = None, f"not as the script wrote it: {error}"
+        found["commands"] = calls_of(out / "scripts")
+        found["commands named in the record's shell calls"] = in_the_record(record)
+        if kept is not None:
+            found["step"] = of_the_step(kept)
+            found["gate"] = {**found["step"].pop("gate"), "the branch is at the gate's commit": bool(found["step"]["opened"]) and head.strip() == kept["steps"][str(STEP)].get("commit")}
+            found["audit"] = of_the_audit(read["made"])
+    (out / "read.json").write_text(json.dumps(found, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    return found
+
+
+# --- one run ---------------------------------------------------------------------------------------------------------------
+
+def run(arm, out, model, max_cost, max_minutes, variant=None, ports=None, max_turns=1000, command=("claude",), room=None, held=None):
+    """One run, as the page's head says: what `read_left` found. `room` and `held` (the folder of the ports' locks) are the unit tests' to stand in for."""
+    out, room = pathlib.Path(out), room or Room()
+    if arm not in ARMS:
+        raise Refused(f"'{arm}' is no arm of the pilot: one of {', '.join(ARMS)}")
+    if out.exists():
+        raise Refused(f"{out} is there already: a run is kept in a new folder, so another is named")
+    if arm != "floor" and re.search(r"\s", str(out.resolve())):
+        raise Refused(f"the path of {out} holds a space, and the text writes the laid scripts' whole path into each command: OUT is named again, in a folder whose path has none")
+    if room.where() != "inside":
+        raise Refused("this is not the evaluation VM: a builder session runs what it wrote, and is run in the VM and nowhere else. It is started there: "
+                      "sbx exec kd-startup-eval bash -lc 'python3 -I e2e/build_run.py ...'")
+    if not headless.signed_in(room.environ):
+        raise Refused("no sign-in in the environment (" + " or ".join(headless.SIGN_IN[:2]) + f", or {headless.CARRIED} naming the tool's own file): "
+                      "the run has a home of its own and does not see one kept in yours, so one is set first")
+    line_start = whole_path(list(command), room.whole)
+    taken, locks = claim(room, ports, held)
+    out.mkdir(parents=True)
+    rows = place.steps()["steps"][STEP]["rows"]
+    asked = {"arm": arm, "variant": variant, "model": model, "step": STEP, "rows": rows, "ports": {"the product": taken[0], "the session's fake": taken[1]},
+             "ceilings": {"usd": max_cost, "minutes": max_minutes, "turns": max_turns}}
+    did = {"asked": asked, "began": start.now(), "did": []}
+    note = lambda what, **said: (did["did"].append({"what": what, "at": start.now(), **said}), (out / "run.json").write_text(json.dumps(did, indent=1) + "\n", encoding="utf-8"))   # noqa: E731
+    project, home, scripts = out / "project", out / headless.HOME, out / "scripts"
+    cost, turns, seconds, used = 0.0, 0, 0.0, {}
+    try:
+        try:
+            made = place.export(STEP, project, variant, taken[0])
+        except place.Refused as error:
+            raise Fault(f"the starting place could not be made: {error}") from None
+        note("the starting place of step 2", commits=[name for _what, name in made], variant=variant, port=taken[0])
+        home.mkdir()
+        environ = surroundings(home.resolve(), room)
+        read = start.load(str(project / place.SLICE))
+        install = start.command_of(read, "install")
+        code, said, took = room.install(project, environ, install)
+        note("the stack's install", command=install, ended=code, said=said, seconds=took)
+        if code != 0:
+            raise Fault(f"the stack's install (`{install}`) " + ("gave no answer" if code == 124 else "refused") + f" in the project, before any session: {said}")
+        kept = register.load(read["register"])
+        wrong = room.starts(read, kept, environ)
+        note("the product started once at its port", port=taken[0], wrong=wrong)
+        if wrong:
+            raise Fault(f"before any session, the product did not start at the run's port: {wrong}")
+        register.save(read["register"], kept)
+        did["base"] = git(project, "rev-parse", "HEAD")[1].strip()
+        if arm == "floor":
+            shutil.rmtree(read["project"] / start.BUILDING)         # the floor is handed nothing of the build's scripts: no register, no hand-over
+            laid = []
+        else:
+            laid = lay_scripts(scripts)
+        text = filled(arm, values_for(read, scripts, rows, taken[1]))
+        (out / "text.md").write_text(text, encoding="utf-8", newline="\n")
+        note("the scripts laid and the text filled", laid=laid, text=ARMS[arm])
+        before = {"base": did["base"], "home": listing(home), "laid": listing(scripts) if laid else {}}
+        line = command_line(line_start, text, model, max_cost, max_turns)
+        note("the session started", command=[word if word != text else "<the text, kept as text.md>" for word in line])
+        with signed_in(home, environ):
+            code, seconds = session(line, project, environ, out, max_minutes)
+        record = (out / "record.jsonl").read_text(encoding="utf-8", errors="replace")
+        (cost, turns, _result), used = spent(record), tokens(record)
+        how, why = ending(code, record, (out / "stderr.txt").read_text(encoding="utf-8", errors="replace"))
+        note("the session ended", ended=code, seconds=seconds)
+        left = [port for port in taken if room.answers(port)]
+    except Fault as error:
+        how, why, before, left = ROOM, str(error), {"base": did.get("base", "HEAD")}, []
+    finally:
+        for lock in locks:
+            lock.close()
+    before["ended"] = {"how": how, "why": why, "cost usd": cost, "minutes": round(seconds / 60, 1), "turns": turns, "tokens": used,
+                       **({"still answering after the run, at its ports": left} if left else {})}
+    did.update(ended=before["ended"], over=start.now())
+    (out / "run.json").write_text(json.dumps(did, indent=1) + "\n", encoding="utf-8")
+    if not (project / ".git").is_dir():
+        found = {"asked": asked, "ended": before["ended"]}
+        (out / "read.json").write_text(json.dumps(found, indent=1) + "\n", encoding="utf-8")
+        return found
+    return read_left(out, asked, before)
+
+
+def said_of(found):
+    """One run in a few lines, for whoever started it."""
+    ended, asked = found["ended"], found["asked"]
+    lines = [f"{asked['arm']}{' on the variant ' + asked['variant'] if asked['variant'] else ''} ({asked['model']}): {ended['how']}: {ended['why']}",
+             "  " + (f"${ended['cost usd']:.2f}" if ended["cost usd"] is not None else "its cost not said by the tool, which says it at a session's end (the tokens are in read.json)")
+             + f", {ended['minutes']} minutes, {ended['turns']} turns"]
+    if "gate" in found:
+        gate, step = found["gate"], found["step"]
+        lines.append("  the gate " + (f"committed step {asked['step']} ({gate['commit'][:7]}): {', '.join(gate['rows held'])}" + (f"; waiting on a gap: {', '.join(gate['waits'])}" if gate["waits"] else "")
+                                      if gate["committed"] else "made no commit")
+                     + f"; {step['reds']} reds, {step['reds made again']} made again, {step['greens']} greens, {len(step['gaps'])} gaps")
+    if found.get("commands"):
+        lines.append("  " + "; ".join(f"{name}: {each['called']} called, {each['refused']} refused" for name, each in sorted(found["commands"].items())))
+    if "left" in found:
+        left = found["left"]
+        lines.append(f"  {len(left['files changed since the starting place'])} files changed, {len(left['commits made'])} commits, {len(left['test files added'])} test files added")
+    return lines
+
+
+def main(arguments):
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("arm")
+    parser.add_argument("out", type=pathlib.Path)
+    parser.add_argument("--model", required=True)
+    parser.add_argument("--max-cost", type=float, required=True)
+    parser.add_argument("--max-minutes", type=float, required=True)
+    parser.add_argument("--max-turns", type=int, default=1000)
+    parser.add_argument("--variant", choices=sorted(place.VARIANTS))
+    parser.add_argument("--ports", type=int, nargs=2, metavar=("PRODUCT", "FAKE"))
+    parser.add_argument("--command", default="claude", help="the model's command, in a shell's words (a stand-in, for a try that runs no model)")
+    given = parser.parse_args(arguments)
+    found = run(given.arm, given.out, given.model, given.max_cost, given.max_minutes, given.variant, given.ports, given.max_turns, shlex.split(given.command))
+    print("\n".join(said_of(found)))
+    print(f"kept in {given.out}: record.jsonl, project/, run.json, read.json")
+    return 0 if found["ended"]["how"] != ROOM else 3
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
