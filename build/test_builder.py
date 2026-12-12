@@ -201,6 +201,15 @@ class Where(Building):
         self.assertEqual(code, 2)
         self.assertIn("builder.py resolve SLICE CHANGE deleted", said)
 
+    def test_the_usage_says_where_a_gap_is_spoken_of_that_a_settings_name_is_no_gap(self):
+        """Met in the pilot's second part: a session read the usage through `grep -i gap`, and never met what `made-up-settings` says."""
+        said = io.StringIO()
+        code, said = builder.main([], said, self.machine), said.getvalue()
+        self.assertEqual(code, 2)
+        lines = [line for line in said.splitlines() if "gap" in line.lower()]
+        self.assertIn("A setting's name is no gap: it is the build's own (`made-up-settings`)", "\n".join(lines))
+        self.assertIn("A setting's name is the build's own to choose and record here, and no gap.", "\n".join(lines))
+
     def test_a_red_before_any_step_is_opened_says_to_open_one(self):
         self.refused(("red", RENEW), "no step is open", "`step` command")
 

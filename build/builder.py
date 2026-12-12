@@ -24,7 +24,7 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
     python3 -I builder.py green SLICE TEST              run it again; record that it passes and what changed. Refuses one no longer the one seen red
     python3 -I builder.py gap SLICE ROW STAGE WORDS     record that the plan does not say what this row needs, and the planning stage whose it is.
                                                         Met after the row's red, the row's tests are taken out: it holds up no other row's red,
-                                                        and the step is committed without it
+                                                        and the step is committed without it. A setting's name is no gap: it is the build's own (`made-up-settings`)
     python3 -I builder.py audit SLICE N                 the audit of committed step N, for the script that conducts, after the step's gate, and never a
                                                         builder's: each line the step added changed in a copy of its commit, one small change at a time,
                                                         the tests of the line's row run alone first and all the tests only where none of them fails on it.
@@ -61,7 +61,8 @@ What a builder writes that this script reads, in any language, since it is read 
                                           passes or fails on an assertion. A red is told by the two together: the first printed, the second not.
                               Both left out where the runner prints the same for a failed assertion and a mistake: each red is then shown by words
     made-up-settings          an entry a builder writes once the product needs a setting to start: NAME=VALUE for each, a space between, every
-                              value made up. The gate starts the product with them when it makes step 0's proof of `start` again
+                              value made up. A setting's name is the build's own to choose and record here, and no gap. The gate starts the product
+                              with them when it makes step 0's proof of `start` again
 
 What it keeps, in `building/SLICE-NAME/` of the VM's copy and in no commit: the register's stamps and steps (`register.json`), and for each
 audited step `audit-N.json`, the audit's own record of every change it made and its findings (a file apart: it is one step's, large, and written
