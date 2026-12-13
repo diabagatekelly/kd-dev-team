@@ -245,6 +245,9 @@ def step_drawn(number, step):
               if step.get("commit") else [f"Open since {step.get('opened', '')}, from {step.get('base', '')}: not committed yet."])
     unmet, unseen = step.get("unmet", []), step.get("not seen failing", [])
     lines += [f"Built before its test: {', '.join(step['built before its test'])}."] if step.get("built before its test") else []
+    lines += [f"Written after their code, each failing without the step's code: {step['written after their code']} tests."] if step.get("written after their code") else []
+    lines += ["Marks shortened since their red: " + "; ".join(f"{each['test']} (kd-{each['kind']}: \"{each['was']}\" to \"{each['now']}\")" for each in step["marks shortened"])
+              + "."] if step.get("marks shortened") else []
     return lines + (["", "Limits knowingly not met, each after a mend was tried and refused again:",
                      *[f"- {each['limit']} knowingly not met in {each['file']} ({each['row']}): {each['why']}" for each in unmet]] if unmet else []) + (
         ["", "Tests not seen failing on what they assert, for the mutation tool and the readers at the slice's end:",

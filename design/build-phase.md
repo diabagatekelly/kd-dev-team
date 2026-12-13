@@ -272,7 +272,13 @@ green, is history. Since decision 116, a row whose own test was held
 already when first run is said "built before its test" at the gate,
 in the register and at the end; a made-up setting read with a
 default in the product's code is refused; and `builder.py run`
-gives any command the made-up settings.
+gives any command the made-up settings. Since the round that followed, a
+test that fails in any way at its first run is a red, recorded as on
+what it asserts or by an error; a test held already is run once on
+the project as the step found it, and one that fails there is
+counted as written after its code; a line stands in for a part of
+the project by what it does, not by naming it; and a mark's words
+shortened after its red are listed.
 
 **As built (corrected 2026-12-07, `DECISIONS.md`, 91).** What the
 commands needed that this section did not say:

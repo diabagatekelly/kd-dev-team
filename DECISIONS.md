@@ -5074,3 +5074,67 @@ asking is listed apart, so it can be overturned.
       points at the helper that lacks its mark. Then the readers
       (step 11), who are handed the tests not seen failing and the
       rows built code-first.
+
+117. **The confirming round, and the last mends of the builder's
+    script before the readers (2026-12-13).** Three runs on Sonnet
+    5.5, $2.31; four rounds since the text was adopted, $11.70.
+    - **Met.** The gate's commit in three of three; held-out 35, 35
+      and 33 of 36; no sentence of a page asserted in a test; no
+      check silenced, no limit raised or left unmet. A red now
+      outlives a change of comments or format. A default for a
+      setting was refused and mended as asked.
+    - **Not met.** Code or a test changed for a refusal and the
+      worse for it in three runs of three, each time by the script's
+      own hand: a red refused for failing by an error was answered
+      with a wrapper or a filler in two runs, and in the third with
+      the whole step's code written before its tests; the check of a
+      test's class sharing a name with the product's refused a
+      helper the build is handed, three runs of three, and each
+      renamed the product's own code to pass.
+    - **The run built before its tests** scored 35, and each of its
+      tests would catch a wrong build; they follow the code's guards
+      one for one, and nobody saw them fail.
+    - **Mended.** A first run that fails in any way is a red, its
+      kind recorded. A test that passes at its first run is run on
+      the project as the step found it, and one that fails there is
+      counted as written after its code and able to tell it from
+      none. The class-name check reads only what the step added, and
+      no exception. A line stands in for a part of the project by
+      what it replaces, not by its words. A mark shortened after its
+      red is listed.
+    - **This is the last round of the builder alone.** Three runs
+      once more on the same bar, to see the mends hold; then the
+      readers (step 11), whatever it shows. What is left is theirs
+      to find: they are handed the tests not seen failing, the rows
+      built before their tests, the marks shortened and the limits
+      left unmet.
+
+118. **The builder's bar is met on its fifth round (2026-12-13).**
+    Three runs on Sonnet 5.5, $2.35; five rounds since the text was
+    adopted, $14.05.
+    - **Every line met.** The gate's commit in three of three;
+      held-out 35, 35 and 36 of 36; no sentence of a page asserted
+      in a test; no check silenced, no limit raised or left unmet;
+      code changed for a refusal and the worse for it in one run of
+      three, and mildly (a docstring's words changed to fit a line,
+      where it could wrap). No wrapper, no filler, no code renamed
+      for a check, no mark cut, no default for a setting. Each run
+      wrote its tests before its code, with no order held by the
+      script. A session costs $0.74 to $0.83 and takes five to six
+      minutes.
+    - **What changed it** was not a sentence of what a builder must
+      not do. Each way code was made worse was traced to a refusal
+      of the build's own script that left no honest way on, and the
+      refusal was taken out or given one (decisions 114 to 117).
+    - **Left in the scripts,** small, to mend with step 10's
+      leftovers: the list of fakes asks a mark of a helper that only
+      loads a stand-in, against the gate's own words; a red by an
+      error quotes the wrong line; a run's summary counts tests held
+      already by file where the gate counts them by test.
+    - **Left for the readers (step 11),** seen by a reader and by no
+      script: a path built and never tested (a lapsed ticket
+      renewed, in three of three); a button that leads to the wrong
+      place; and what a reviewer of the code finds (a return address
+      taken from a request's header, a price worked out through a
+      fraction, every record read again at each page, the same
+      words for a state written in three files).
