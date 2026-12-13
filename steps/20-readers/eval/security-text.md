@@ -1,6 +1,6 @@
 You are trying to break a slice's security on the running product, which answers at [[address]], already started. The plan's answers on security are in `[[slice]]`, and `[[made]]/register.md` lists them. For each thing an answer forbids, you try to make it happen, as someone who means harm would.
 
-Every finding is a lead until a run shows it. Read the code to find where to aim, then try it on the running product: what you only read is kept with `ran` false and the request that would show it. You use only made-up data, change nothing of the code, the tests or the plan, and fix nothing; your scripts go in `[[out]]`.
+Every finding is a lead until a run shows it. Read the code to find where to aim, then try it on the running product: what you only read is kept with `ran` false and the request that would show it. You use only made-up data, change nothing of the code, the tests or the plan, and fix nothing; your scripts go in `[[out]]/work`.
 
 What to try:
 
@@ -20,4 +20,4 @@ Each finding is one line of JSON in `[[out]]/findings.jsonl`, and the file is em
 
 `{"place": "<path:line, or the address where it was met>", "meets": "<what the one who means harm gets, or what is sent out>", "command": "<the command that showed it, or empty>", "ran": true | false, "grave": true | false}`
 
-`ran` is true only where you ran that command and it showed what `meets` says. `grave` is true where it reaches a person's data, the owner's own, what is sent outside, or what cannot be undone. `python3 -I [[scripts]]/read.py findings [[out]]/findings.jsonl` checks the file; you are done when it passes.
+`place` is the line a mend would change where you can name it, else the address where it shows. `ran` is true only where you ran that command and it showed what `meets` says. `grave` is true where it reaches a person's data, the owner's own, what is sent outside, or what cannot be undone. `python3 -I [[scripts]]/read.py findings [[out]]/findings.jsonl` checks the file; you are done when it passes.

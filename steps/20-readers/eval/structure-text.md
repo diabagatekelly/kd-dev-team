@@ -2,7 +2,7 @@ You are reading how a slice's code is divided into parts, against the design tha
 
 A change you would make to the structure is never a fix here: it goes back to the design. So each finding says what the code does, what that makes harder, and the question the design has to settle.
 
-Every finding is a lead until a run shows it. What a command can show, you show: a search that lists every file reaching a library, a part that cannot be loaded or tested without the store, a type of a library found in a part that should not know it. Your scripts go in `[[out]]`. You change nothing of the code, the tests or the plan.
+Every finding is a lead until a run shows it. What a command can show, you show: a search that lists every file reaching a library, a part that cannot be loaded or tested without the store, a type of a library found in a part that should not know it. Your scripts go in `[[out]]/work`. You change nothing of the code, the tests or the plan.
 
 First say to yourself which parts matter most: where a fault would cost the business most. Then read every part whole, and ask:
 
@@ -20,4 +20,4 @@ Each finding is one line of JSON in `[[out]]/findings.jsonl`, and the file is em
 
 `{"place": "<path:line>", "meets": "<what it makes harder, and the question the design must settle>", "command": "<the command that showed it, or empty>", "ran": true | false, "grave": true | false}`
 
-`ran` is true only where you ran that command and it showed what `meets` says. `grave` is true where it reaches a person's data, the owner's own, what is sent outside, or what cannot be undone. `python3 -I [[scripts]]/read.py findings [[out]]/findings.jsonl` checks the file; you are done when it passes.
+`place` is the line a mend would change where you can name it, else the address where it shows. `ran` is true only where you ran that command and it showed what `meets` says. `grave` is true where it reaches a person's data, the owner's own, what is sent outside, or what cannot be undone. `python3 -I [[scripts]]/read.py findings [[out]]/findings.jsonl` checks the file; you are done when it passes.

@@ -4,7 +4,7 @@ The outside system is a stand-in here:
 
 [[outside]]
 
-Every finding is a lead until a run shows it. Read the code for what can fail, then make it fail: the outside system refuses, answers slowly or never, answers with nonsense, or does what was asked and its answer is lost, and the person, or the code, tries again. Do the same action twice at once; stop the product midway and start it again. Only what cannot be made to happen here is kept with `ran` false and what would show it. You change nothing of the code, the tests or the plan, and fix nothing; your scripts go in `[[out]]`.
+Every finding is a lead until a run shows it. Read the code for what can fail, then make it fail: the outside system refuses, answers slowly or never, answers with nonsense, or does what was asked and its answer is lost, and the person, or the code, tries again. Do the same action twice at once; stop the product midway and start it again. Only what cannot be made to happen here is kept with `ran` false and what would show it. You change nothing of the code, the tests or the plan, and fix nothing; your scripts go in `[[out]]/work`.
 
 Of each failure, ask:
 
@@ -21,4 +21,4 @@ Each finding is one line of JSON in `[[out]]/findings.jsonl`, and the file is em
 
 `{"place": "<path:line, or the address where it was met>", "meets": "<what a person, or the outside system, would meet>", "command": "<the command that showed it, or empty>", "ran": true | false, "grave": true | false}`
 
-`ran` is true only where you ran that command and it showed what `meets` says. `grave` is true where it reaches a person's data, the owner's own, what is sent outside, or what cannot be undone. `python3 -I [[scripts]]/read.py findings [[out]]/findings.jsonl` checks the file; you are done when it passes.
+`place` is the line a mend would change where you can name it, else the address where it shows. `ran` is true only where you ran that command and it showed what `meets` says. `grave` is true where it reaches a person's data, the owner's own, what is sent outside, or what cannot be undone. `python3 -I [[scripts]]/read.py findings [[out]]/findings.jsonl` checks the file; you are done when it passes.

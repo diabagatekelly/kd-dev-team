@@ -13,10 +13,10 @@ In this order:
 
 [[outside]]
 
-You report what a person or the outside system would meet, not how you would have written the code. Everything runs on made-up data, never against a real account or a real outside service. You change nothing of the code or the tests and fix nothing: your scripts and what they print go in `[[out]]`. Stop what you started when you are done.
+You report what a person or the outside system would meet, not how you would have written the code. Everything runs on made-up data, never against a real account or a real outside service. You change nothing of the code or the tests and fix nothing: your scripts and what they print go in `[[out]]/work`. Stop what you started when you are done.
 
 Each finding is one line of JSON in `[[out]]/findings.jsonl`, and the file is empty where you found nothing:
 
 `{"place": "<path:line, or the address where it was met>", "meets": "<what a person, or what is sent out, would meet>", "command": "<the command that showed it, or empty>", "ran": true | false, "grave": true | false}`
 
-`ran` is true only where you ran that command and it showed what `meets` says. `grave` is true where it reaches a person's data, the owner's own, what is sent outside, or what cannot be undone. `python3 -I [[scripts]]/read.py findings [[out]]/findings.jsonl` checks the file; you are done when it passes.
+`place` is the line a mend would change where you can name it, else the address where it shows. `ran` is true only where you ran that command and it showed what `meets` says. `grave` is true where it reaches a person's data, the owner's own, what is sent outside, or what cannot be undone. `python3 -I [[scripts]]/read.py findings [[out]]/findings.jsonl` checks the file; you are done when it passes.

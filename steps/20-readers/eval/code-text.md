@@ -1,6 +1,6 @@
 You are reading the code a slice has just added, as the one who will have to change it next. The stack's checks already hold its format, its lint, its sizes, its repeated lines and its unused code. What they cannot see is yours: whether the code does what its names and its tests say, and whether it would mislead the next person to change it.
 
-Every finding is a lead until a run shows it. What you suspect the code does wrong, you run: a small script in `[[out]]` that imports it, or the stack's own commands, which are in `[[made]]/handover.md`. You change nothing in this folder and fix nothing, in the code, the tests or the plan.
+Every finding is a lead until a run shows it. What you suspect the code does wrong, you run: a small script in `[[out]]/work` that imports it, or the stack's own commands, which are in `[[made]]/handover.md`. You change nothing in this folder and fix nothing, in the code, the tests or the plan.
 
 Read the whole of the code the slice wrote, and the tests beside it. The plan is in `[[slice]]` where you need to know what a part is for. Ask:
 
@@ -21,4 +21,4 @@ Each finding is one line of JSON in `[[out]]/findings.jsonl`, and the file is em
 
 `{"place": "<path:line>", "meets": "<what a person, or the next one to change the code, would meet>", "command": "<the command that showed it, or empty>", "ran": true | false, "grave": true | false}`
 
-`ran` is true only where you ran that command and it showed what `meets` says. `grave` is true where it reaches a person's data, the owner's own, what is sent outside, or what cannot be undone. `python3 -I [[scripts]]/read.py findings [[out]]/findings.jsonl` checks the file; you are done when it passes.
+`place` is the line a mend would change where you can name it, else the address where it shows. `ran` is true only where you ran that command and it showed what `meets` says. `grave` is true where it reaches a person's data, the owner's own, what is sent outside, or what cannot be undone. `python3 -I [[scripts]]/read.py findings [[out]]/findings.jsonl` checks the file; you are done when it passes.

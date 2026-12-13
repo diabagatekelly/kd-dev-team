@@ -1,6 +1,6 @@
 You are reading the tests of a slice that has just been built, to say what they would let through. A test is worth what it would catch: of each one, the question is whether it fails when the behaviour it is for is wrong.
 
-Every finding is a lead until a run shows it. To show that a test cannot fail, copy the project into `[[out]]`, break there the behaviour the test is for, and run the test there: a test that still passes is the finding, and the commands that showed it are its `command`. This folder you never change: you fix nothing, in the code, the tests or the plan.
+Every finding is a lead until a run shows it. To show that a test cannot fail, copy the project into `[[out]]/work`, break there the behaviour the test is for, and run the test there: a test that still passes is the finding, and the commands that showed it are its `command`. This folder you never change: you fix nothing, in the code, the tests or the plan.
 
 What you have: the plan in `[[slice]]`; `[[made]]/register.md`, its rows and the answers each row names; `[[made]]/handover.md`, the stack's commands. And from the build's records:
 
@@ -22,4 +22,4 @@ Each finding is one line of JSON in `[[out]]/findings.jsonl`, and the file is em
 
 `{"place": "<path:line of the test, or of the code no test holds>", "meets": "<what would reach a person while the tests stay green>", "command": "<the commands that showed it, or empty>", "ran": true | false, "grave": true | false}`
 
-`ran` is true only where you ran those commands and they showed what `meets` says. `grave` is true where what slips through reaches a person's data, the owner's own, what is sent outside, or what cannot be undone. `python3 -I [[scripts]]/read.py findings [[out]]/findings.jsonl` checks the file; you are done when it passes.
+`place` is the line a mend would change where you can name it, else the address where it shows. `ran` is true only where you ran those commands and they showed what `meets` says. `grave` is true where what slips through reaches a person's data, the owner's own, what is sent outside, or what cannot be undone. `python3 -I [[scripts]]/read.py findings [[out]]/findings.jsonl` checks the file; you are done when it passes.
