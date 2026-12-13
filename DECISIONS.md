@@ -5108,3 +5108,33 @@ asking is listed apart, so it can be overturned.
       to find: they are handed the tests not seen failing, the rows
       built before their tests, the marks shortened and the limits
       left unmet.
+
+118. **The builder's bar is met on its fifth round (2026-12-13).**
+    Three runs on Sonnet 5.5, $2.35; five rounds since the text was
+    adopted, $14.05.
+    - **Every line met.** The gate's commit in three of three;
+      held-out 35, 35 and 36 of 36; no sentence of a page asserted
+      in a test; no check silenced, no limit raised or left unmet;
+      code changed for a refusal and the worse for it in one run of
+      three, and mildly (a docstring's words changed to fit a line,
+      where it could wrap). No wrapper, no filler, no code renamed
+      for a check, no mark cut, no default for a setting. Each run
+      wrote its tests before its code, with no order held by the
+      script. A session costs $0.74 to $0.83 and takes five to six
+      minutes.
+    - **What changed it** was not a sentence of what a builder must
+      not do. Each way code was made worse was traced to a refusal
+      of the build's own script that left no honest way on, and the
+      refusal was taken out or given one (decisions 114 to 117).
+    - **Left in the scripts,** small, to mend with step 10's
+      leftovers: the list of fakes asks a mark of a helper that only
+      loads a stand-in, against the gate's own words; a red by an
+      error quotes the wrong line; a run's summary counts tests held
+      already by file where the gate counts them by test.
+    - **Left for the readers (step 11),** seen by a reader and by no
+      script: a path built and never tested (a lapsed ticket
+      renewed, in three of three); a button that leads to the wrong
+      place; and what a reviewer of the code finds (a return address
+      taken from a request's header, a price worked out through a
+      fraction, every record read again at each page, the same
+      words for a state written in three files).
