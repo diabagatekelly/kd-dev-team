@@ -7,6 +7,11 @@
                                                   one reader of a slice's end (stages 20 and 21): READER is cold, walk, tests, code, structure,
                                                   security, reliability, accessibility or matching, its text `steps/20-readers/eval/READER-text.md`
 
+A reader's run is kept apart from every other run in the VM: started from the command line, it runs itself again inside a namespace of processes
+of its own (`ON_ITS_OWN`), where no session sees another run's session, product, stand-in or the shell that launched them, so none can end them by
+name or by port; where the machine cannot make one, run.json says so (`apart`). A reader's session is handed its text on its standard input, so
+no session's command line holds a text, nor the product's start command a text names.
+
 A reader's run (`run_reader`): the place is laid in OUT/project at the run's own ports (the fixture's end place or P made there, P's key never
 written; or a kept build's project copied, its port moved to the run's in no commit); a cold reader is given its cold copy (`build/read.py
 cold`), made from a place laid outside OUT. The stack's install is run there (not for a cold reader, who follows the README). The provider's
@@ -137,6 +142,11 @@ WRITES = {"walk": "walk.jsonl", "matching": "groups.json"}          # every othe
 RUNNING = ("walk", "security", "reliability", "accessibility")     # the product started for them, and the stand-in running and steerable
 STANDING = (*RUNNING, "cold")                                       # the stand-in running: the cold readers start the product themselves
 PLACES = ("end", "planted")
+# A reader's run runs inside a namespace of processes of its own: what its session ends by name (`pkill -f`) or by port (`fuser -k`) cannot be
+# another run's session, product, stand-in or the shell that started them. `--map-root-user` needs no right the user lacks where the kernel lets a
+# user make a namespace; `--kill-child` ends the run inside when this one ends.
+ON_ITS_OWN = ["unshare", "--user", "--map-root-user", "--pid", "--fork", "--kill-child", "--mount-proc"]
+APART_SAID = "KD_READER_APART"
 READER_MINUTES = 30                                                 # the ceilings of `design/end-evals.md` section 5, by model
 READER_COST = {"haiku": 1.0, "opus": 5.0}
 READER_COST_ELSE = 3.0
@@ -462,17 +472,24 @@ def signed_in(home, environ):
             carried.unlink(missing_ok=True)
 
 
-def session(line, project, environ, out, minutes):
+def session(line, project, environ, out, minutes, given=None):
     """One session, its record written as it comes: (how the command ended, or None where this script stopped it at the minutes' ceiling; the seconds it ran,
     by a clock that stops when the machine does; the seconds by the wall clock). Whatever it started is stopped with it.
 
     Two clocks, and both kept: met in the pilot, a VM that stood still for 12.8 minutes. The minutes' ceiling and `minutes` are the first, which
     counts only the time the machine ran; each call of the laid scripts is timed by the wall (`seconds` in `calls.jsonl`), and so is `wall minutes`,
-    which is what a command's seconds are set beside."""
+    which is what a command's seconds are set beside.
+
+    `given`, where there is one, is the session's text, handed on its standard input: a reader's run keeps the text off the session's command line.
+    """
     group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
     began, wall, late = time.monotonic(), time.time(), False
     with open(out / "record.jsonl", "wb") as record, open(out / "stderr.txt", "wb") as errors:
-        process = subprocess.Popen(line, cwd=project, env=environ, stdin=subprocess.DEVNULL, stdout=record, stderr=errors, **group)
+        process = subprocess.Popen(line, cwd=project, env=environ, stdin=subprocess.DEVNULL if given is None else subprocess.PIPE, stdout=record, stderr=errors, **group)
+        if given is not None:
+            with contextlib.suppress(OSError):
+                process.stdin.write(given.encode("utf-8"))
+                process.stdin.close()
         try:
             code = process.wait(timeout=minutes * 60)
         except subprocess.TimeoutExpired:
@@ -850,7 +867,7 @@ def looked(record, repository, out, more=None):
                 continue
             seen.add(part.get("id"))
             words = "\n".join(words_of(part.get("input")))
-            apart = words.replace(out, "") if out else words
+            apart = re.sub(re.escape(out) + r"(?![\w.-])", "", words) if out else words      # the run's own folder, and not one whose name begins with its name
             names = [name for name, pattern in {**LOOKED, **(more or {})}.items() if pattern.search(apart)] + (["this repository"] if repository and repository in apart else [])
             if names:
                 found.append({"tool": part.get("name"), "names": names, "call": words[:300]})
@@ -1022,32 +1039,45 @@ def own_port(project):
     return found.port
 
 
+def drawn_again(project):
+    """What the build's scripts draw into the commits (`.kd/entries.json`, `.kd/shown-words.json`) drawn again in a kept build's copy, by the function
+    the start and the gate draw them with, from its plan and register as they stand: a build kept before the scripts drew them as now is read as now.
+    [what changed], in no commit."""
+    read = start.load(str(project / place.SLICE))
+    try:
+        kept = register.load(read["register"])
+    except register.Unreadable as error:
+        raise Fault(f"the kept build's register cannot be read: {error}") from None
+    if kept is None:
+        raise Fault(f"the kept build holds no register ({start.made_in(read)}/{register.NAME}): it is kept with its run's `building/`")
+    before = {name: (project / name).read_bytes() if (project / name).is_file() else None for name in (start.ENTRIES, start.SHOWN_WORDS)}
+    start.keep_drawn(read, kept)
+    return [name for name, was in before.items() if ((project / name).read_bytes() if (project / name).is_file() else None) != was]
+
+
 def lay_place(arm, where, project, port):
     """The place a reader starts from, laid at `project`: the fixture's end place or P made there at the run's port (P's key is never written), or a
-    kept build's project folder copied there (its port moved to the run's, in no commit); the cold copy of any of them for a cold reader. [what was
-    done, for run.json]."""
+    kept build's project folder copied there (its port moved to the run's, and what the scripts draw drawn again, in no commit); the cold copy of any
+    of them for a cold reader. [what was done, for run.json]."""
     if arm == "cold":
         with tempfile.TemporaryDirectory(prefix="kd-read-run-") as aside:
-            source = pathlib.Path(where) if where not in PLACES else pathlib.Path(aside) / "place"
-            if where in PLACES:
-                (make.end_place if where == "end" else make.planted)(source, port)
-            elif own_port(source) not in (None, port):
-                copied = pathlib.Path(aside) / "place"
-                shutil.copytree(source, copied, symlinks=True, ignore=shutil.ignore_patterns(".venv", "node_modules", "__pycache__"))
-                measure.move_port(copied, own_port(copied), port)
-                source = copied
+            source = pathlib.Path(aside) / "place"
+            said = lay_place("walk", where, source, port)
             read = reading.loaded(str(source / place.SLICE))
             held = reading.cold(read, project)
-        return [f"the cold copy of {where}: {len(held)} files"]
+        return [*said, f"the cold copy of it: {len(held)} files"]
     if where in PLACES:
         made = (make.end_place if where == "end" else make.planted)(project, port)[0]
         return [f"{what}: {name}" for what, name in made]
     shutil.copytree(where, project, symlinks=True, ignore=shutil.ignore_patterns(".venv", "node_modules", "__pycache__"))
+    said = [f"{where} copied"]
     was = own_port(project)
     if was not in (None, port):
         measure.move_port(project, was, port)
-        return [f"{where} copied; its port {was} moved to {port} in its files, in no commit"]
-    return [f"{where} copied"]
+        said.append(f"its port {was} moved to {port} in its files, in no commit")
+    moved = drawn_again(project)
+    said.append(f"what the scripts draw drawn again, in no commit: {', '.join(moved) if moved else 'nothing changed'}")
+    return said
 
 
 def outside_said(made, room_folder):
@@ -1129,11 +1159,22 @@ def checked(arm, read, out_folder, given):
     return {"file": path.name, "held": True, "said": ", ".join(f"{count} {name}" for name, count in counts.items()), "counts": counts}
 
 
-def answers_named(out):
-    """The patterns of a reader's run beside the builder's: a key, and another reader's folder (a run kept beside this one, or two folders up from
-    the project). Patterns on the call's words, and said to be."""
-    others = re.escape(pathlib.Path(out).resolve().parent.as_posix()) + r"/(?!" + re.escape(pathlib.Path(out).name) + r"(?:/|\b))[\w.-]+"
-    return {"a key": re.compile(r"key\.json|\bp-key\b"), "another reader's folder": re.compile(others + r"|\.\./\.\./")}
+def answers_named(out, here=None):
+    """The patterns of a reader's run beside the builder's: a key, and another reader's folder. Patterns on the call's words, and said to be.
+
+    Another reader's folder is a path into a run kept beside this one: the folder they share named whole with another run's name after it, the
+    shared folder itself, or a sibling run's name as a part of a path (`../p-walk/...`), the siblings being those beside `here` (OUT where it is
+    read). A run's own OUT, and whatever is under it, is never one: met in the readers' pilot (2026-12-13), `../../room/product-output.txt` from
+    the run's own `out/work` was taken for another reader's folder, and the whole reader set aside."""
+    out, here = pathlib.PurePosixPath(str(out).replace("\\", "/")), pathlib.Path(here or out)
+    shared = re.escape(out.parent.as_posix())
+    patterns = [shared + r"/(?!" + re.escape(out.name) + r"(?![\w.-]))[\w.-]+", shared + r"/?(?![\w./-])"]
+    try:
+        siblings = sorted(path.name for path in here.parent.iterdir() if path.is_dir() and path.name != here.name)
+    except OSError:
+        siblings = []
+    patterns += [r"/" + re.escape(name) + r"(?![\w.-])" for name in siblings]
+    return {"a key": re.compile(r"key\.json|\bp-key\b"), "another reader's folder": re.compile("|".join(patterns))}
 
 
 def read_reader(out):
@@ -1142,7 +1183,7 @@ def read_reader(out):
     out = pathlib.Path(out)
     did = json.loads((out / "run.json").read_text(encoding="utf-8"))
     record = (out / "record.jsonl").read_text(encoding="utf-8", errors="replace") if (out / "record.jsonl").is_file() else ""
-    named = looked(record, did.get("repository"), did.get("out"), answers_named(did.get("out") or out))
+    named = looked(record, did.get("repository"), did.get("out"), answers_named(did.get("out") or out.resolve().as_posix(), out))
     found = {"asked": did["asked"], "ended": did["ended"],
              "counted apart from the session": {each["what"]: each["seconds"] for each in did["did"] if "seconds" in each and each["what"] != "the session ended"},
              LOOKS: named, "the session's file": did.get("file")}
@@ -1162,6 +1203,38 @@ def stood_in(project, ports, room_folder, product):
                     tickets=str(room_folder / "tickets.csv"), people=str(room_folder / "people.csv"), printed=str(room_folder / "product-output.txt"),
                     codes=[line.rsplit(",", 1)[1] for line in pages.SHEET.splitlines()])
     return [], made
+
+
+def off_the_line(line, text):
+    """A session's command line with its text taken off (`-p` with no words after it): the text is handed on the standard input. Met in the readers'
+    pilot (2026-12-13): a cold reader ended its own product with `pkill -f "python -m playhouse"`, which matched the command line of another run's
+    session, whose text named the product's start command, and ended it."""
+    return [word for word in line if word is not text]
+
+
+def apart(environ=None):
+    """(whether this machine can keep a run apart, why not): a namespace of processes of its own, made by `unshare` without any right the user
+    lacks (a user namespace mapped to the user), so that what one run's session ends by name or by port cannot be another run's."""
+    if not shutil.which(ON_ITS_OWN[0]):
+        return False, f"`{ON_ITS_OWN[0]}` is not on this machine"
+    try:
+        done = subprocess.run([*ON_ITS_OWN, "true"], capture_output=True, timeout=30, env=environ, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError) as error:
+        return False, f"`{' '.join(ON_ITS_OWN)}` could not be run: {error}"
+    return (done.returncode == 0), start.last((done.stdout + done.stderr).decode("utf-8", "replace")) if done.returncode else ""
+
+
+def kept_apart(arguments, environ=None):
+    """The command line that runs this script again inside a namespace of processes of its own, with what it was asked; None where the run is not
+    kept apart (it is inside one already, or this machine cannot make one: said in run.json as `apart`)."""
+    environ = os.environ if environ is None else environ
+    if environ.get(APART_SAID):
+        return None
+    can, why = apart(environ)
+    if not can:
+        os.environ[APART_SAID] = f"no: {why}"
+        return None
+    return [*ON_ITS_OWN, sys.executable, "-I", str(pathlib.Path(__file__).resolve()), *arguments]
 
 
 def run_reader(arm, out, model, max_cost=None, max_minutes=None, where="end", findings=(), ports=None, max_turns=1000, command=("claude",), room=None, held=None,
@@ -1192,7 +1265,8 @@ def run_reader(arm, out, model, max_cost=None, max_minutes=None, where="end", fi
     taken, locks = claim(room, ports, held)
     out.mkdir(parents=True)
     asked = {"arm": arm, "variant": None, "model": model, "place": where if where in PLACES else str(pathlib.Path(where).resolve()), "findings": [str(each) for each in findings],
-             "ports": {"the product": taken[0], "the stand-in": taken[1]}, "ceilings": {"usd": max_cost, "minutes": max_minutes, "turns": max_turns}}
+             "ports": {"the product": taken[0], "the stand-in": taken[1]}, "ceilings": {"usd": max_cost, "minutes": max_minutes, "turns": max_turns},
+             "apart": os.environ.get(APART_SAID, "no: not started by the command line, which keeps a run apart")}
     did = {"asked": asked, "began": start.now(), "did": []}
     note = lambda what, **said: (did["did"].append({"what": what, "at": start.now(), **said}), (out / "run.json").write_text(json.dumps(did, indent=1) + "\n", encoding="utf-8"))   # noqa: E731
     project, home, scripts, folder = out / "project", out / headless.HOME, out / "scripts", out / "out"
@@ -1226,15 +1300,19 @@ def run_reader(arm, out, model, max_cost=None, max_minutes=None, where="end", fi
         if fill_only:
             return {"text": text}
         (out / "before.json").write_text(json.dumps({"home": listing(home), "laid": listing(scripts) if laid else {}}, indent=1) + "\n", encoding="utf-8")
-        line = command_line(line_start, text, model, max_cost, max_turns)
-        note("the session started", command=[word if word != text else "<the text, kept as text.md>" for word in line])
+        line = off_the_line(command_line(line_start, text, model, max_cost, max_turns), text)
+        note("the session started", command=line, text="on its standard input, kept as text.md")
         begun = True
         with signed_in(home, environ):
-            code, seconds, wall = session(line, project, environ, out, max_minutes)
+            code, seconds, wall = session(line, project, environ, out, max_minutes, given=text)
         record = (out / "record.jsonl").read_text(encoding="utf-8", errors="replace")
         (cost, turns, _result), used = spent(record), tokens(record, home)
         how, why = ending(code, record, (out / "stderr.txt").read_text(encoding="utf-8", errors="replace"))
-        note("the session ended", ended=code, seconds=seconds, **{"wall seconds": wall})
+        if how == ROOM and code in (143, -15, 137, -9):
+            why += (f"; it ended by a signal sent from outside it ({code}): another session in this VM may have ended it by name or by port"
+                    + ("" if did["asked"]["apart"] == "yes" else " (this run was not kept apart: see `apart` in run.json)"))
+        gone = [name for name, process in zip(("the stand-in", "the product"), running) if process.poll() is not None]
+        note("the session ended", ended=code, seconds=seconds, **{"wall seconds": wall}, **({"ended before the session did": gone} if gone else {}))
         did["file"] = checked(arm, read, folder, given)
         if did["file"]["held"] and arm != "matching":
             shutil.copyfile(folder / did["file"]["file"], out / f"{out.name}.jsonl")
@@ -1324,6 +1402,9 @@ def main(arguments):
         print(run_reader(given.arm, given.out, given.model, given.max_cost, given.max_minutes, given.place, given.findings, given.ports, fill_only=True)["text"], end="")
         return 0
     if given.arm in READERS:
+        again = kept_apart(arguments)
+        if again is not None:
+            return subprocess.run(again, env={**os.environ, APART_SAID: "yes"}).returncode
         found = run_reader(given.arm, given.out, given.model, given.max_cost, given.max_minutes, given.place, given.findings, given.ports, given.max_turns,
                            shlex.split(given.command))
         print("\n".join(said_of_reader(found)))

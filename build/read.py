@@ -150,6 +150,12 @@ def states(read, kept):
         drawn = json.loads(path.read_text(encoding="utf-8"))["states"]
     except (OSError, ValueError, KeyError) as error:
         raise Refused(f"{start.SHOWN_WORDS} cannot be read ({type(error).__name__}): the start's `register` draws it, and every commit of the build holds it") from None
+    shaped = isinstance(drawn, dict) and all(isinstance(held, dict) and isinstance(held.get("entered", ""), str) and isinstance(held.get("leaves", []), list)
+                                            and all(isinstance(each, dict) for each in held.get("leaves", [])) for held in drawn.values())
+    if not shaped:
+        # Met on a kept build of the readers' pilot (2026-12-13), drawn before each state said how it is entered and left: a state was a list of sentences.
+        raise Refused(f"{start.SHOWN_WORDS} is not of the shape the build's scripts draw now (each state {{\"entered\": ..., \"leaves\": [...], \"says\": [...]}}): "
+                      "it was drawn by an older script. It is drawn again from the plan by the start's `register`, or by `keep_drawn`, before it is read")
     away, planned = cut_away(read, kept)
     naming = {}
     for row in planned:

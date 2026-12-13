@@ -92,6 +92,14 @@ class TheItems(Reading):
         self.assertEqual([name for name in names if name.startswith("either way")], ["either way T1", "either way T2"])
         self.assertNotIn("answer A901", names, "an answer an open fact names is walked by its Either way")
 
+    def test_shown_words_of_an_older_shape_are_refused_in_words_not_a_traceback(self):
+        """Met on a kept build in the readers' pilot (2026-12-13): a state was a list of sentences, and `items` ended in a traceback."""
+        (self.project / ".kd" / "shown-words.json").write_text(json.dumps({"states": {"S1": ["Renew your season ticket"]}}), encoding="utf-8")
+        code, said = self.reading("items", None)
+        self.assertEqual(code, 1, said)
+        self.assertIn("is not of the shape the build's scripts draw now", said)
+        self.assertNotIn("Traceback", said)
+
     def test_the_whole_register_lists_every_row_state_and_answer_of_real_harm(self):
         names = self.names()
         self.assertIn("row refund-a-renewal / 1", names)
