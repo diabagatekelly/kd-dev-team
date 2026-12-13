@@ -2081,15 +2081,17 @@ PURPOSES = {
 
 def stack_limits(read):
     """{a limit's name: {kind, number, rules}} for each limit of a picked row of the stack that a file can break, as the start's proof of the limits
-    reads them: a size limit's rules are the codes in the brackets after its number; another kind's, the codes its row's tool cell names."""
+    reads them: a size limit's rules are the codes in the brackets after its number; another kind's, the codes in its limit's brackets, else those its
+    row's tool cell names (where that cell may name a rule it does not take, as a reason)."""
     rows = stack.checks(read["stacked_"]) if read["stacked_"]["document"] else {}
     found = {}
     for kind, (with_, _command, limit) in rows.items():
         if kind not in start.PROVABLE or kind == "format" or re.match(r"not picked\b", with_, re.I):
             continue
         numbers, holders = stack.numbers(kind, limit), stack.holders(kind, limit)
+        bracketed = " ".join(re.findall(r"[(\[]([^)\]]*)[)\]]", limit))
         for name in start.PROVABLE[kind]:
-            held = holders.get(name, "") if kind == "size limits" else with_
+            held = holders.get(name, "") if kind == "size limits" else bracketed if start.RULE.search(bracketed) else with_
             rules = [] if stack.NOT_HELD.match(held) else list(dict.fromkeys(start.RULE.findall(held)))
             found[name] = {"kind": kind, "number": numbers.get(name), "rules": rules}
     return found
@@ -2101,13 +2103,23 @@ def said_limit(name, limit):
 
 @contextlib.contextmanager
 def settings_given(machine, kept):
-    """The register's made-up settings in the environment of what runs meanwhile, and taken away after: the product's tests start it as the gate does."""
-    environ = machine.environ
-    machine.environ = {**environ, **(start.made_up_settings(kept) or {})}
+    """Each command this script runs meanwhile (a red, a green, the audit's, `check`, the gate's) given the register's made-up settings, for that run
+    alone: a setting the product needs fails nowhere that it passes elsewhere. The machine's own environment, which the look for a secret reads, keeps none."""
+    vm, given = machine.vm, start.made_up_settings(kept) or {}
+
+    def run(command, *more, **named):
+        environ = machine.environ
+        machine.environ = {**environ, **given}
+        try:
+            return vm(command, *more, **named)
+        finally:
+            machine.environ = environ
+
+    machine.vm = run
     try:
         yield
     finally:
-        machine.environ = environ
+        machine.vm = vm
 
 
 def code_hash(read, machine):
@@ -2130,8 +2142,7 @@ def run_check(read, machine, kept, out):
     command = start.command_of(read, "check")
     if not command:
         raise Refused("the stack names no check command under `## Commands`: that goes back to the stack stage")
-    with settings_given(machine, kept):
-        code, said = machine.vm(command, timeout=WAIT)
+    code, said = machine.vm(command, timeout=WAIT)
     limits = stack_limits(read)
     named = [] if code == 0 else [name for name, each in limits.items() if any(re.search(rf"\b{re.escape(rule)}\b", said) for rule in each["rules"])]
     number = next((number for number, step in kept.get("steps", {}).items() if not step.get("commit")), None)
@@ -2345,7 +2356,7 @@ def idle(read, machine, kept, moved):
         text = text_of(read, path)
         if moved.get(path) != "A" or (text is not None and not text.strip()):
             continue        # an empty file holds no test
-        with Altered(read, path, None), settings_given(machine, kept):
+        with Altered(read, path, None):
             code, _said = machine.vm(command, timeout=WAIT)
         if code == 0:
             found.append(path)
@@ -2368,7 +2379,7 @@ def start_again(read, machine, kept):
     return None
 
 
-def commit_of(read, machine, base, now, message, since, kept):
+def commit_of(read, machine, base, now, message, since):
     """A tree made a commit on `base` by this script, checked alone in a new folder, and only then the branch moved to it: (the commit's name, what the check
     said), or (None, why it is refused). `since` says what `base` is, for the refusal of a commit made by hand."""
     code, commit = machine.git("commit-tree", now, "-p", base, "-m", message.strip())
@@ -2378,8 +2389,7 @@ def commit_of(read, machine, base, now, message, since, kept):
         return None, (f"something was committed since {since} at {base[:7]}: a step is one commit, and this script makes it. The commit is taken back, keeping the files: "
                       f"git reset --soft {base[:7]}")
     commit = commit.split()[-1]
-    with settings_given(machine, kept):
-        code, said = clean_check(read, machine, commit)
+    code, said = clean_check(read, machine, commit)
     if code != 0:
         return None, (f"the stack's check is not green from a clean state: {said}. It is put right in the project, and the `gate` run again; "
                       "what passes only beside a file the commit does not hold does not pass")
@@ -2436,7 +2446,7 @@ def gate_zero(read, machine, kept, message, out):
     wrong = refused_by(read, machine, kept, "0", held, moved, now, ZERO_CHECKS, out)
     if wrong:
         return refuse(wrong)
-    command, code, said = tests_run(read, machine, kept)
+    command, code, said = tests_run(read, machine)
     if code != 0:
         return refuse(f"the tests do not pass as step 0 stands (`{command}`: {last(said)}): they are made to pass first, then the `gate` again")
     print(f"- yes: the tests pass as step 0 stands (`{command}`)", file=out)
@@ -2444,7 +2454,7 @@ def gate_zero(read, machine, kept, message, out):
     if wrong:
         return refuse(f"step 0's proof of `start` no longer holds as it stands: {wrong}")
     print(f"- yes: started by `{kept['entries']['start']['value']}`, the product still answers at {start.page_at(kept)}; it is stopped again", file=out)
-    commit, said = commit_of(read, machine, base, now, message, since, kept)
+    commit, said = commit_of(read, machine, base, now, message, since)
     if commit is None:
         return refuse(said)
     print(f"- yes: {said}", file=out)
@@ -2467,7 +2477,7 @@ def gate(read, machine, kept, message, out):
     wrong = refused_by(read, machine, kept, number, held, moved, now, CHECKS, out)
     if wrong:
         return refuse(wrong)
-    command, code, said = tests_run(read, machine, kept)
+    command, code, said = tests_run(read, machine)
     if code != 0:
         return refuse(f"the tests do not pass as the step stands (`{command}`: {last(said)}): they are made to pass first, then the `gate` again")
     lazy = idle(read, machine, kept, moved)
@@ -2479,7 +2489,7 @@ def gate(read, machine, kept, message, out):
     if wrong:
         return refuse(f"step 0's proof of `start` no longer holds as the step stands: {wrong}")
     print(f"- yes: started by `{kept['entries']['start']['value']}`, the product still answers at {start.page_at(kept)}; it is stopped again", file=out)
-    commit, said = commit_of(read, machine, held["base"], now, message, "the step was opened", kept)
+    commit, said = commit_of(read, machine, held["base"], now, message, "the step was opened")
     if commit is None:
         return refuse(said)
     print(f"- yes: {said}", file=out)
@@ -2492,11 +2502,10 @@ def gate(read, machine, kept, message, out):
     return 0
 
 
-def tests_run(read, machine, kept):
-    """(the stack's test command, how it ended, what it said), run with the register's made-up settings."""
+def tests_run(read, machine):
+    """(the stack's test command, how it ended, what it said)."""
     command = start.command_of(read, "test")
-    with settings_given(machine, kept):
-        code, said = machine.vm(command, timeout=WAIT)
+    code, said = machine.vm(command, timeout=WAIT)
     return command, code, said
 
 
@@ -2586,7 +2595,8 @@ def main(arguments, out=sys.stdout, machine=None):
         if not kept.get("step 0"):
             raise Refused("step 0 is not proven: no step is built on it until the start's `step0` command has proven it")
         machine.environ = {**machine.environ, REGISTER_AT: str(read["register"])}
-        return RUN[command](read, machine, kept, rest, out)
+        with settings_given(machine, kept):
+            return RUN[command](read, machine, kept, rest, out)
     except (Refused, start.Refused) as error:
         print(f"- REFUSED: {error}", file=out)
         return 1

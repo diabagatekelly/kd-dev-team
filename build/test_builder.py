@@ -1889,22 +1889,27 @@ class CommentsFoundOver(Building):
                       "the most are in lib.py (1)", said)
 
 
-SIZES = "complexity 10, depth 4, parameters 4, a function 40 statements, a file 300 lines, a line 100 columns"
-BRACKETED = "complexity 10 (C901), depth 4 (PLR1702), parameters 4 (PLR0913), a function 40 statements (PLR0915), a file 300 lines, a line 100 columns (E501)"
 TOO_MANY = "till.py:4:5: PLR0913 Too many arguments in function definition (5 > 4)\nFound 1 error."
 WHY = "the four values are the parts of one renewal the provider sends whole, and a type for them was tried and read worse"
 
 
+class ThePlayhousesLimits(Building):
+    def test_each_limit_of_the_playhouses_stack_names_the_rules_that_hold_it_where_a_tool_holds_it(self):
+        """Without its rules in brackets, `check` named no limit of the playhouse's stack and `unmet` was closed: a pilot would try nothing of either."""
+        read = start.load(self.folder)
+        self.assertEqual({name: each["rules"] for name, each in builder.stack_limits(read).items()},
+                         {"complexity": ["C901"], "depth": ["PLR1702"], "parameters": ["PLR0913"], "a function": ["PLR0915"], "a file": [], "a line": ["E501"],
+                          "an unused import": ["F401", "F841"], "a to-do": ["FIX001", "FIX002", "FIX003", "FIX004"]})
+        self.assertEqual({each[1]: each[6] for each in start.limits_of(read)[0]},
+                         {"complexity": "C901", "depth": "PLR1702", "parameters": "PLR0913", "a function": "PLR0915", "a file": "check.sh", "a line": "E501",
+                          "an unused import": "", "a to-do": "", "a file the formatter would change": ""})
+
+
 class Bracketed(Building):
-    """A step open on a stack whose size limits each name their rule in brackets, as the stack stage now writes them, but a file's lines."""
+    """A step open on the playhouse's stack, whose size limits each name their rule in brackets, but a file's lines, which its check script holds."""
 
     def setUp(self):
         super().setUp()
-        self.changed("012_stack.md", SIZES, BRACKETED)
-        self.commit("The stack's size limits name their rules", "planning")
-        kept = self.register()
-        kept["plan"] = self.read()["plan mark"]
-        self.keep(kept)
         self.ok("step", "1", ROW1, ROW2)
 
     def checks(self):
@@ -1955,6 +1960,20 @@ class TheCheck(Bracketed):
         self.ok("gate", "Renewing: her ticket renewed")
         given = {(command, value) for command, value in seen if not command.endswith(RENEW)}
         self.assertEqual(given, {("sh check.sh", "http://127.0.0.1:9"), ("uv run python -m unittest", "http://127.0.0.1:9")}, seen)
+        self.assertNotIn("PAYRIGHT_ADDRESS", self.machine.environ)
+
+    def test_the_runs_of_red_green_and_the_audit_are_given_the_made_up_settings_too_and_nothing_keeps_them(self):
+        """A setting the product needs must not fail in one place and pass in another: every run of the tests the script makes is given them."""
+        self.assertEqual(self.go("set", "made-up-settings", "PAYRIGHT_ADDRESS=http://127.0.0.1:9")[0], 0)
+        seen, vm = [], self.machine.vm
+        self.machine.vm = lambda command, *more, **named: (seen.append((command, self.machine.environ.get("PAYRIGHT_ADDRESS"))), vm(command, *more, **named))[1]
+        self.cycle()
+        self.ok("gap", ROW2, "answers", "the plan does not say what she is shown when her card has run out")
+        self.ok("gate", "Renewing: her ticket renewed")
+        self.ok("audit", "1")
+        tests = [value for command, value in seen if "unittest" in command]
+        self.assertGreater(len(tests), 4)
+        self.assertEqual(set(tests), {"http://127.0.0.1:9"}, seen)
         self.assertNotIn("PAYRIGHT_ADDRESS", self.machine.environ)
 
     def test_a_limit_whose_row_names_no_rule_is_named_by_nothing(self):

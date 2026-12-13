@@ -6,7 +6,7 @@
   },
   "plan": {
     "words": "The plan of slice 1, and the helper that drives pages",
-    "commit": "a7d87deafa16fc86593251edbcbe5bc919c5434f"
+    "commit": "3d97ed09c8e2361358c446604f59b2819ba8dccd"
   },
   "steps": [
     {
@@ -20,7 +20,7 @@
         "errored"
       ],
       "words": "Step 0: the manifest and its lockfile, the checks behind one command, the workflow, one trivial test, and a product that starts",
-      "commit": "896355303a06452e8b8070eb186df3151718b847"
+      "commit": "9c1ddc657c6b54b39e7840db0c7047b212e07d3d"
     },
     {
       "step": 1,
@@ -39,7 +39,7 @@
         "log"
       ],
       "words": "Step 1: the product starts from its two loaded files, a subscriber and each person of the office are known by their link, and a subscriber's link shows a season ticket ready to renew or lapsed",
-      "commit": "15e432a965f24329b4eb30fae33d4e500e12a13a"
+      "commit": "444dc922ed0e347b125f8886d8529bb63a3e3368"
     },
     {
       "step": 2,
@@ -53,7 +53,7 @@
         "settings"
       ],
       "words": "Step 2: a subscriber renews and pays by card where PayRight answers at once: to its card form and back, the payment being taken or the card refused, and what is kept read again at start or not started on",
-      "commit": "c343b9d448c5dfce9981e0ba817b32b0bb58bb12"
+      "commit": "986c119b2796eb0103e7d73d52fc1f3b53e43341"
     }
   ]
 }

@@ -107,7 +107,7 @@ class NoTools(build_run.start.Machine):
         if "sync" in command:
             return 0, ""
         if any(self.project.rglob("kd_limit_over*")):        # the stack's tools, as they meet a file step 0 wrote to break one of its limits
-            return 1, "refused: a limit is broken"
+            return 1, "refused: a limit is broken (C901 PLR1702 PLR0913 PLR0915 E501: the rules the playhouse's stack names)"
         turned = build_run.TRIVIAL[2] in (self.project / build_run.TRIVIAL[0]).read_text(encoding="utf-8")
         if self.wrong == "check" or (turned and self.wrong != "blind"):
             return 1, "FAIL: test_the_product_has_its_name"

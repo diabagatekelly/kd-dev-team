@@ -90,9 +90,13 @@ PROOF = "kd_limit_"          # how the proof of the stack's limits names the fil
 
 
 def by_name(project):
-    """A tool that refuses a file the proof of the limits wrote to break one, by its name alone: for the tests that are about something else."""
+    """A tool that refuses a file the proof of the limits wrote to break one, by its name alone, saying every rule the playhouse's stack names for
+    a limit, as it cannot tell which the file breaks: for the tests that are about something else."""
     over = sorted(path.name for path in pathlib.Path(project).rglob(PROOF + "over*") if ".git" not in path.parts)
-    return (1, f"{over[0]}: refused") if over else (0, "All checks passed!")
+    return (1, f"{over[0]}: refused: {' '.join(RULES_NAMED)}") if over else (0, "All checks passed!")
+
+
+RULES_NAMED = ("C901", "PLR1702", "PLR0913", "PLR0915", "E501")      # the rules the playhouse's stack names in brackets beside its size limits
 
 
 TOOLS = {"uv run ruff check": by_name, "uv run ruff format --check": by_name}      # the playhouse's stack's tools, for the tests that are about something else
@@ -1100,7 +1104,7 @@ class TheRegister(Project):
         self.assertEqual(len(re.findall(r"^- ", at_every_step, re.M)), len(stack.CHECKS) - len(stack.ONCE_A_SLICE))
 
     def test_a_looser_number_is_told_as_the_stack_sets_it_with_its_reason_and_a_check_not_picked_is_told_as_not_picked(self):
-        self.changed("012_stack.md", "| complexity 10, depth 4, parameters 4,", "| complexity 12, depth 3, parameters 4,")
+        self.changed("012_stack.md", "| complexity 10 (C901), depth 4 (PLR1702), parameters 4", "| complexity 12 (C901), depth 3 (PLR1702), parameters 4")
         self.changed("012_stack.md", "| type-aware lint | ruff 0.14.1, a development dependency held in the lockfile; a wide selection | uv run ruff check | new code: 0 |",
                      "| type-aware lint | not picked: the language's own reading is enough here | | |")
         handed = start.handover(self.read())
@@ -1108,7 +1112,7 @@ class TheRegister(Project):
         self.assertIn("\n- type-aware lint: not picked: the language's own reading is enough here\n", handed)
 
     def test_a_number_the_stack_says_no_rule_holds_is_told_as_not_held(self):
-        self.changed("012_stack.md", "depth 4,", "depth 4 (not held: no rule of this tool counts depth),")
+        self.changed("012_stack.md", "depth 4 (PLR1702),", "depth 4 (not held: no rule of this tool counts depth),")
         handed = start.handover(self.read())
         self.assertIn("depth 4 (not held: no rule of this tool counts depth), parameters 4", handed)
 
@@ -1837,7 +1841,6 @@ class TheStacksLimits(Project):
         self.assertIn("a function 40 lines", self.go("next")[1])
 
     def test_a_limit_whose_named_rule_does_not_refuse_the_file_is_a_gap_though_another_rule_did(self):
-        self.stack_says("complexity 10, depth 4", "complexity 10 (C901), depth 4")
         self.machine.stands["uv run ruff check"] = f"{PY} -I {LINT} statements=20"
         code, said = self.step0()
         self.assertEqual(code, 1, said)
