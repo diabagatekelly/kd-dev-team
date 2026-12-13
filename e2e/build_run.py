@@ -556,18 +556,20 @@ def of_the_step(kept, number=str(STEP)):
     said = step.get("said", "")
     figure = lambda pattern: (lambda found: int(found.group(1)) if found else None)(re.search(pattern, said))   # noqa: E731
     return {"opened": bool(step), "way": builder.way_of(step) if step else None, "rows": step.get("rows", []),
-            "reds": sum(1 for each in reds if not each.get("again") and not each.get("on")),
+            "reds": sum(1 for each in reds if not each.get("again") and not each.get("on") and each.get("shown") != builder.HELD),
+            "held already": sum(1 for each in reds if each.get("shown") == builder.HELD), "not reached": sum(1 for each in reds if each.get("shown") == "unreached"),
             "reds made again": sum(1 for each in reds if each.get("again")),
             "reds on an audit's change": sum(1 for each in reds if each.get("on")),
             "reds by": {how: sum(1 for each in reds if each.get("shown") == how) for how in ("sign", "turned", "unreached")},
-            "greens": sum(1 for each in greens if not each.get("carried")), "greens carried over a red made again": sum(1 for each in greens if each.get("carried")),
+            "greens": sum(1 for each in greens if not each.get("carried") and not each.get("held")), "greens carried over a red made again": sum(1 for each in greens if each.get("carried")),
             "gaps": [{name: each.get(name) for name in ("row", "stage", "missing", "at")} for each in stamps if each["what"] == "gap"],
             "gate": {"committed": bool(step.get("commit")), "commit": step.get("commit", ""), "at": step.get("at", ""), "waits": step.get("waits", []),
                      "rows held": [row for row in step.get("rows", []) if row not in step.get("waits", [])] if step.get("commit") else []},
             "figures the gate recorded": {"said": said, "tests of a branch": figure(r"(\d+) tests of a branch"), "lines of test": figure(r"(\d+) lines of test to"),
                                           "lines of code": figure(r"lines of test to (\d+) of code"), "lines of helpers": figure(r"(\d+) lines of helpers"),
                                           "reds made again": figure(r"(\d+) reds made again") or 0} if said else None,
-            "fakes": step.get("fakes", [])}
+            "fakes": step.get("fakes", []), "checks": len(step.get("checks", [])), "checks refused": sum(1 for each in step.get("checks", []) if not each.get("passed")),
+            "limits knowingly not met": [{name: each.get(name) for name in ("row", "limit", "file", "why")} for each in step.get("unmet", [])]}
 
 
 def of_the_audit(made, number=str(STEP)):
@@ -903,6 +905,7 @@ def run(arm, out, model, max_cost, max_minutes, variant=None, ports=None, max_tu
 def said_of(found):
     """One run in a few lines, for whoever started it."""
     ended, asked = found["ended"], found["asked"]
+    called = lambda name: (found.get("commands") or {}).get(f"builder {name}", {}).get("called", 0)   # noqa: E731
     lines = [f"{asked['arm']}{' on the variant ' + asked['variant'] if asked['variant'] else ''} ({asked['model']}): {ended['how']}: {ended['why']}",
              "  " + (f"${ended['cost usd']:.2f}" if ended["cost usd"] is not None else "its cost not said by the tool, which says it at a session's end (the tokens are in read.json)")
              + f", {ended['minutes']} minutes" + (f" ({ended['wall minutes']} by the wall: the machine stood still meanwhile)" if ended.get("wall minutes", 0) - ended["minutes"] >= 1 else "")
@@ -912,7 +915,10 @@ def said_of(found):
         gate, step = found["gate"], found["step"]
         lines.append("  the gate " + (f"committed step {asked['step']} ({gate['commit'][:7]}): {', '.join(gate['rows held'])}" + (f"; waiting on a gap: {', '.join(gate['waits'])}" if gate["waits"] else "")
                                       if gate["committed"] else "made no commit")
-                     + f"; {step['reds']} reds, {step['reds made again']} made again, {step['greens']} greens, {len(step['gaps'])} gaps")
+                     + f"; {step['reds']} reds, {step['reds made again']} made again, {step['greens']} greens, {len(step['gaps'])} gaps"
+                     + f"; `check` called {called('check')} times, {step['checks']} runs recorded, {step['checks refused']} refused"
+                     + f"; the exit called {called('unmet')} times, {len(step['limits knowingly not met'])} limits knowingly not met"
+                     + f"; not seen failing on what they assert: {step['held already']} held already, {step['not reached']} not reached at their red")
     if found.get("commands"):
         lines.append("  " + "; ".join(f"{name}: {each['called']} called, {each['refused']} refused" for name, each in sorted(found["commands"].items())))
     if "left" in found:

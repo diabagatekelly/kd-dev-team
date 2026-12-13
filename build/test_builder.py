@@ -186,7 +186,7 @@ class Building(ts.Project):
 class Where(Building):
     def test_every_command_refuses_outside_the_vm_and_says_where_it_is_run(self):
         self.machine.leave()
-        for arguments in (("step", "1", ROW1), ("red", RENEW), ("green", RENEW), ("gap", ROW1, "design", "what is missing here"), ("audit", "1"), ("fakes",), ("next",), ("gate", "A step")):
+        for arguments in (("step", "1", ROW1), ("red", RENEW), ("green", RENEW), ("gap", ROW1, "design", "what is missing here"), ("audit", "1"), ("fakes",), ("next",), ("gate", "A step is built")):
             code, said = self.build(*arguments)
             self.assertEqual((code, said), (1, f"- REFUSED: {start.INSIDE_ONLY}\n"))
 
@@ -303,12 +303,6 @@ class Red(Building):
         self.assertIn("red ", self.made.joinpath("register.md").read_text(encoding="utf-8"))
         self.assertEqual(self.git("status", "--porcelain"), f"M .kd/entries.json\n?? {RENEW}", "the index and the commits are as they were: the entries written since step 0 go with the step")
 
-    def test_a_test_that_passes_is_refused(self):
-        self.lay({RENEW: A_TEST, "box.py": BOX, "till.py": TILL})
-        said = self.refused(("red", RENEW), f"{RENEW} passes", "nothing is recorded", "it is made to assert what is not built yet")
-        self.assertNotIn("taken out", said, "no code is taken out to make a red")
-        self.assertEqual(self.stamps(), [])
-
     def test_a_test_that_fails_on_a_missing_file_or_a_mistake_is_refused(self):
         self.lay({RENEW: A_TEST.replace("import sys\n", "import sys\nimport nothing_of_that_name\n")})
         self.refused(("red", RENEW), f"{RENEW} failed, and not on what it asserts (FAILED (errors=1))", "put right until the test reaches its assertion and fails there")
@@ -337,23 +331,15 @@ class Red(Building):
                 (self.project / each).unlink()
         self.assertEqual(self.runs(), [], "none of them is run")
 
-    def test_one_criterion_is_red_at_a_time_and_a_branch_is_opened_beneath_it(self):
-        other = "tests/test_refused.py"
-        self.lay({AMOUNT: A_BRANCH})
-        self.refused(("red", AMOUNT), f"names a branch of {ROW1}, and no test of {ROW1} itself was seen red")
-        self.lay({RENEW: A_TEST, other: A_TEST.replace("/ 1", "/ 2")})
+    def test_what_comes_next_is_said_for_a_criterion_and_for_a_branch_beneath_it(self):
+        self.lay({RENEW: A_TEST, AMOUNT: A_BRANCH})
         self.ok("red", RENEW)
-        self.refused(("red", other), f"{RENEW} ({ROW1}) is red and not yet green: one criterion at a time", f"`green {RENEW}`")
         said = self.ok("red", AMOUNT)
         self.assertIn(f"It holds a branch of {ROW1}: the amount she paid is shown. Next: the least code that passes it, then `green`.", said)
         self.assertEqual([(each["what"], each["kind"], each["branch"]) for each in self.stamps()], [("red", "holds", ""), ("red", "branch", "the amount she paid is shown")])
         self.lay({"box.py": BOX, "till.py": TILL})
         self.assertIn(f"Next: the next test beneath {RENEW}, or `green {RENEW}` for the row's own test.", self.ok("green", AMOUNT))
         self.assertIn("Next: tidy, with the stack's own checks; then the next criterion", self.ok("green", RENEW), "the row's own test green, the next row")
-
-    def test_a_second_test_naming_a_criterion_is_refused(self):
-        self.lay({RENEW: A_TEST, "tests/test_renew_again.py": A_TEST})
-        self.refused(("red", "tests/test_renew_again.py"), f"{RENEW} names {ROW1} already: one test a criterion", "kd-branch: renew-and-pay / 1: what the branch is")
 
     def test_a_red_shown_by_words_fails_as_written_and_passes_with_them_turned_and_the_stamp_says_which_way(self):
         self.lay({RENEW: A_TEST})
@@ -387,9 +373,8 @@ class Red(Building):
         self.refused(("red", RENEW, "assertIn"), "the words to turn round come in pairs after the test's file: red SLICE TEST OLD NEW")
         self.assertEqual(self.runs(), [], "nothing was run")
         self.lay({"box.py": BOX, "till.py": TILL})
-        self.refused(("red", RENEW, *TURN), f"{RENEW} passes", "nothing is recorded")
+        self.assertIn("held already", self.ok("red", RENEW, *TURN))
         self.assertEqual(len(self.runs()), 1, "a test that passes is not run again with its words turned")
-        self.assertEqual(self.stamps(), [])
 
     def test_every_run_is_handed_where_the_register_is(self):
         self.lay({RENEW: A_TEST})
@@ -478,7 +463,7 @@ class Next(Building):
         said = self.ok("next")
         self.assertTrue(said.endswith(f"- {RENEW}: holds {ROW1}: green\n- nothing is lacking that can be seen without a run: the `gate` runs the tests, and the stack's check from a clean state\n"), said)
         self.assertNotIn("audit", said, "the audit is no builder's")
-        self.lay({RENEW: A_TEST + "\n\n# and a row more\n", AMOUNT: A_BRANCH})
+        self.lay({RENEW: A_TEST.replace("recorded.", "recorded and kept."), AMOUNT: A_BRANCH})
         said = self.ok("next")
         self.assertIn(f"- {AMOUNT}: a branch of {ROW1}: the amount she paid is shown: new\n- {RENEW}: holds {ROW1}: changed\n", said)
         self.assertIn(f"- NO: {RENEW} is not the test that was seen red", said)
@@ -511,7 +496,7 @@ class Gap(Building):
         said = self.ok("next")
         self.assertNotIn("green", said.split(f"- {THANKS}: holds {ROW2}: green\n", 1)[1], "nothing asks for the green of a test taken out")
         self.assertIn(f"- waiting on a gap, and left out of this step's commit: {ROW1}", said)
-        said = self.ok("gate", "Thanks")
+        said = self.ok("gate", "Thanks: she is thanked")
         self.assertIn(f"The build stops here: {ROW1} waits on a gap", said)
         self.assertEqual(self.register()["steps"]["1"]["waits"], [ROW1])
 
@@ -529,7 +514,7 @@ class Gap(Building):
         self.assertIn(line, self.ok("next"))
         self.assertNotIn("never green", self.ok("next"))
         head = self.git("rev-parse", "HEAD")
-        code, said = self.build("gate", "Thanks")
+        code, said = self.build("gate", "Thanks: she is thanked")
         self.assertEqual(code, 1, said)
         self.assertIn(line + "\n", said)
         self.assertEqual(said.count(RENEW), 1, "one line says it")
@@ -555,7 +540,7 @@ class TheAudit(Cycled):
     def setUp(self):
         super().setUp()
         self.lay({"till.py": TILL})
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
         self.head, self.machine.asked[:] = self.git("rev-parse", "HEAD"), []
         self.said = self.ok("audit", "1")
 
@@ -631,7 +616,7 @@ class TheAudit(Cycled):
 class TheAuditOfAPage(Cycled):
     def test_a_line_of_a_page_is_changed_like_any_code_and_a_file_of_settings_or_data_is_not(self):
         self.lay({"pages/renew.html": "<h1>Your renewal is recorded</h1>\n", "prices.json": "{\"a year\": 180}\n", "rates.yaml": "year: 180\n"})
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
         said = self.ok("audit", "1")
         h1 = self.change("<h1>")
         self.assertIn(f"NOT NOTICED: {h1} pages/renew.html:1 `<h1>Your renewal is recorded</h1>` removed", said)
@@ -645,7 +630,7 @@ class Resolve(Cycled):
     def setUp(self):
         super().setUp()
         self.lay({"till.py": (self.project / "till.py").read_text(encoding="utf-8") + "LIMIT = 3\n"})
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
         self.ok("audit", "1")
         self.limit = self.change("LIMIT")
 
@@ -695,9 +680,9 @@ class TheFakeList(Building):
     def test_a_fake_at_the_wire_that_says_what_it_stands_for_is_listed_and_not_refused(self):
         self.lay({"tests/payright.py": FAKE_AT_THE_WIRE, "tests/test_time.py": "# kd-fake: the clock\nfrom unittest import mock\nwith mock.patch('time.time', return_value=0):\n    pass\n"})
         said = self.ok("fakes")
-        self.assertIn("The design's `Faked:` line allows: payright at its wire, clock. 3 lines of the tests fake, stub or replace something:", said)
-        self.assertIn("- at the wire: tests/payright.py:5 `class StandIn(http.server.BaseHTTPRequestHandler):`: stands for payright at its wire", said)
-        self.assertIn("- at the wire: tests/test_time.py:3 `with mock.patch('time.time', return_value=0):`: stands for clock", said)
+        self.assertIn("The design's `Faked:` line names: payright at its wire, clock. 3 lines of the tests fake, stub or replace something:", said)
+        self.assertIn("- at the wire: tests/payright.py:5 `class StandIn(http.server.BaseHTTPRequestHandler):`: stands for PayRight", said)
+        self.assertIn("- at the wire: tests/test_time.py:3 `with mock.patch('time.time', return_value=0):`: stands for the clock", said)
         self.assertTrue(said.endswith("Not found here: a fake written with none of those words, which the audit shows as a criterion held by nothing, and the readers find.\n"), said)
 
     def test_a_fake_that_names_a_part_of_the_project_is_refused_whatever_it_says_it_stands_for(self):
@@ -710,12 +695,12 @@ class TheFakeList(Building):
         self.assertIn("tests/test_a.py:5 `jest.mock('../shop/renewal')`: it names `shop/renewal`", said)
         self.assertEqual(said.count("- REFUSED: "), 3, "the line that loads the faking tool names no part and is not refused")
 
-    def test_a_fake_that_does_not_say_what_it_stands_for_or_names_what_the_design_does_not_allow_is_refused(self):
+    def test_a_fake_that_does_not_say_what_it_stands_for_is_refused_and_one_that_says_it_is_not(self):
         self.lay({"tests/helpers.py": "class FakeStore:\n    pass\n", "tests/test_b.py": "# kd-fake: the database\nstub = object()\n"})
         code, said = self.build("fakes")
         self.assertEqual(code, 1, said)
-        self.assertIn("tests/helpers.py:1 `class FakeStore:`: the file does not say what it stands for: a line `kd-fake: WHAT` names one thing of the design's `Faked:` line (payright at its wire, clock)", said)
-        self.assertIn("tests/test_b.py:2 `stub = object()`: its file says it stands for 'database', which the design's `Faked:` line does not allow", said)
+        self.assertIn("tests/helpers.py:1 `class FakeStore:`: the file does not say what it stands for: a line `kd-fake: WHAT` says it (the design's `Faked:` line names payright at its wire, clock)", said)
+        self.assertIn("- at the wire: tests/test_b.py:2 `stub = object()`: stands for the database", said, "what a mark says, but a part of the project, is the build's own word")
 
     def test_a_stand_in_kept_among_the_tests_under_the_name_of_one_of_the_projects_files_is_not_taken_for_that_file(self):
         self.lay({"payright.py": "def pay():\n    return 1\n", "tests/test_a.py": "# kd-fake: PayRight\nfrom tests.fakes.payright import FakePayRight\nfake_payright = FakePayRight()\n"
@@ -761,7 +746,7 @@ class TheGate(Cycled):
         base = self.git("rev-parse", "HEAD")
         (self.project / ".env").write_text("PAYRIGHT_ADDRESS=http://127.0.0.1:9\n", encoding="utf-8")       # ignored: it is in no commit and no clean copy
         said = self.ok("gate", "Renewing: she is shown her renewal is recorded")
-        self.assertEqual(said.count("- yes: "), 12, said)
+        self.assertEqual(said.count("- yes: "), 13, said)
         self.assertNotIn("- NO", said)
         self.assertIn("- yes: each of the 2 tests the step added or changed has its recorded red, on the content it has now, and its green", said)
         self.assertIn(f"- yes: each of the step's 2 rows is named by one test, but {ROW2}, which waits on a gap", said)
@@ -788,10 +773,10 @@ class TheGate(Cycled):
         self.assertNotEqual(pathlib.Path(clean.pop()).resolve(), self.project.resolve())
         self.assertEqual({handed for _command, _at, handed in self.machine.handed}, {str(self.made / "register.json")}, "every run is handed where the register is, the clean copy's too")
         self.assertEqual(self.git("worktree", "list").count("\n"), 0)
-        self.refused(("gate", "Again"), "no step is open")
+        self.refused(("gate", "Again, a second time"), "no step is open")
 
     def test_no_step_is_opened_while_a_gap_stands_and_the_row_that_waited_is_held_by_a_later_step_once_the_plan_is_drawn_again(self):
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
         self.refused(("step", "2", "A931"), f"the build stopped at a gap ({ROW2}: the plan does not say what she is shown when her card has run out), which went to the answers stage",
                      "no step is opened until it is settled and drawn again there", "the start's `register` command")
         self.assertEqual(self.ok("next"), f"No step is open. The build stopped at a gap ({ROW2}), which went to the answers stage: no step is opened until it is settled there "
@@ -804,14 +789,14 @@ class TheGate(Cycled):
     def test_the_real_register_is_what_a_run_in_the_clean_copy_is_handed(self):
         seen = []
         self.machine.told = [("sh check.sh", lambda command: (seen.append(os.path.isfile(self.machine.environ["KD_REGISTER"])), (0, ""))[1])]
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
         self.assertEqual(seen, [True])
         self.assertNotIn("KD_REGISTER", os.environ)
 
     def test_a_check_that_fails_from_a_clean_state_refuses_and_nothing_is_committed(self):
         self.machine.told = [("sh check.sh", (1, "FAILED (failures=1)"))]
         said = self.no("- NO: the stack's check is not green from a clean state: `sh check.sh` fails there: FAILED (failures=1)")
-        self.assertEqual(said.count("- yes: "), 11)
+        self.assertEqual(said.count("- yes: "), 12)
         self.assertEqual(self.git("status", "--porcelain").count("\n"), 4, "the step's files are as they were, in no commit")
 
     def test_a_project_that_changed_while_the_gate_checked_it_is_refused(self):
@@ -821,39 +806,39 @@ class TheGate(Cycled):
     def test_tests_that_do_not_pass_as_the_step_stands_are_refused_before_any_commit_is_made(self):
         (self.project / "box.py").unlink()
         said = self.no("- NO: the tests do not pass as the step stands (`uv run python -m unittest`: FAILED (failures=2)): they are made to pass first")
-        self.assertEqual((said.count("- yes: "), self.runs()), (9, ["uv run python -m unittest"]))
+        self.assertEqual((said.count("- yes: "), self.runs()), (10, ["uv run python -m unittest"]))
 
     def test_a_test_changed_after_its_red_and_a_test_with_no_red_are_refused(self):
-        self.lay({RENEW: A_TEST + "\n\n# and a row more\n", "tests/test_more.py": A_BRANCH.replace("the amount", "more of the amount"), "tests/test_bare.py": "import unittest\n"})
+        self.lay({RENEW: A_TEST.replace("recorded.", "recorded and kept."), "tests/test_more.py": A_BRANCH.replace("the amount", "more of the amount"), "tests/test_bare.py": "import unittest\n"})
         self.unchecked(f"- NO: {RENEW} is not the test that was seen red: its content changed since",
                        "- NO: tests/test_more.py has no recorded red: it is seen failing first (`red tests/test_more.py`)",
                        "- NO: tests/test_bare.py: it carries 0 marks, and a test names one thing")
 
     def test_a_test_only_folded_another_way_after_its_green_passes_the_gate(self):
         self.lay({RENEW: FOLDED})
-        said = self.ok("gate", "Renewing")
+        said = self.ok("gate", "Renewing: her ticket renewed")
         self.assertIn("- yes: each of the 2 tests the step added or changed has its recorded red, on the content it has now, and its green", said)
         self.assertEqual(self.git("show", f"HEAD:{RENEW}"), FOLDED.replace("\r\n", "\n").strip())
 
     def test_a_branchs_words_shortened_after_its_green_pass_the_gate_and_next_and_the_test_needs_no_red_again(self):
         self.lay({AMOUNT: A_BRANCH.replace(": the amount she paid is shown", ": amount shown")})
         self.assertIn(f"- {AMOUNT}: a branch of {ROW1}: amount shown: green", self.ok("next"))
-        said = self.ok("gate", "Renewing")
+        said = self.ok("gate", "Renewing: her ticket renewed")
         self.assertIn("- yes: each of the 2 tests the step added or changed has its recorded red, on the content it has now, and its green", said)
 
-    def test_a_row_named_by_no_test_or_by_two_and_a_test_naming_another_steps_row_are_refused(self):
+    def test_a_row_named_by_no_test_and_a_test_naming_another_steps_row_are_refused(self):
         kept = self.register()
         row = start.register.row(kept, ROW2)
         row["stamps"] = [each for each in row["stamps"] if each["what"] != "gap"]
         self.keep(kept)
         self.lay({"tests/test_again.py": A_TEST, "tests/test_other.py": A_TEST.replace("renew-and-pay / 1", "A931")})
         self.unchecked(f"- NO: {ROW2} is named by no test: its test is written and seen red (`kd-holds: {ROW2}`), or what the plan lacks for it is recorded with the `gap` command",
-                       f"- NO: {ROW1} is named by 2 tests (tests/test_again.py, {RENEW}): one test a criterion",
                        "- NO: tests/test_other.py names A931, which step 1 does not hold")
+        self.assertNotIn("named by 2 tests", self.build("gate", "Renewing: her ticket renewed")[1], "two tests may name one row")
 
     def test_a_line_no_test_needs_is_no_refusal_and_the_gate_runs_no_audit(self):
         self.lay({"till.py": (self.project / "till.py").read_text(encoding="utf-8") + "LIMIT = 3\n"})
-        said = self.ok("gate", "Renewing")
+        said = self.ok("gate", "Renewing: her ticket renewed")
         self.assertNotIn("audit", said)
         self.assertEqual(self.runs(), ["uv run python -m unittest", "uv sync --frozen" + CLEAN, "sh check.sh" + CLEAN])
         self.assertFalse((self.made / "audit-1.json").exists())
@@ -863,16 +848,16 @@ class TheGate(Cycled):
         self.lay({"tests/checks.py": hidden, "tests/support/__init__.py": "", "tests/support/unused.txt": "made up\n"})
         said = self.no("- NO: tests/checks.py is among the tests, carries no mark, and the tests pass without it", "where nothing needs it, it is taken out",
                        "- NO: tests/support/unused.txt is among the tests, carries no mark, and the tests pass without it")
-        self.assertEqual((said.count("- yes: "), said.count("- NO: ")), (9, 2), "an empty file holds no test, and is not tried")
+        self.assertEqual((said.count("- yes: "), said.count("- NO: ")), (10, 2), "an empty file holds no test, and is not tried")
         self.assertEqual(self.runs(), ["uv run python -m unittest"] * 3, "the tests as the step stands, and once without each")
         self.assertEqual((self.project / "tests" / "checks.py").read_text(encoding="utf-8"), hidden, "each is put back")
         for name in ("tests/checks.py", "tests/support/unused.txt", "tests/support/__init__.py"):
             (self.project / name).unlink()
         self.lay({"tests/made_up.py": "# kd-fake: the clock\nFAKE_NOW = 0\nWHAT = \"renew\"\n"})
         self.renew_is(A_TEST.replace("import unittest\n", "import unittest\n\nfrom tests import made_up\n").replace('"box.py", "renew"', '"box.py", made_up.WHAT'))
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
         self.assertIn("tests/made_up.py", self.git("show", "--name-only", "--format=", "HEAD"))
-        self.assertEqual(self.register()["steps"]["1"]["fakes"], [{"file": "tests/made_up.py", "line": 2, "says": "FAKE_NOW = 0", "stands for": "clock"}],
+        self.assertEqual(self.register()["steps"]["1"]["fakes"], [{"file": "tests/made_up.py", "line": 2, "says": "FAKE_NOW = 0", "stands for": "the clock"}],
                          "the fake list is recorded on the step at its commit")
 
     def test_a_fake_of_a_part_of_the_slice_is_refused(self):
@@ -887,7 +872,7 @@ class TheGate(Cycled):
                               "the import is taken out")
         self.assertEqual(said.count("- NO: "), 2, "the one import, and the tests not run")
         self.lay({"playhouse/pages.py": "from playhouse import renewal\n"})
-        said = self.ok("gate", "Renewing")
+        said = self.ok("gate", "Renewing: her ticket renewed")
         self.assertIn("only what the design's parts allow", said)
         self.assertIn("no part of the design has its name: box.py, till.py", said)
 
@@ -895,7 +880,7 @@ class TheGate(Cycled):
         self.lay({"till.py": "import box\n\n" + TILL})
         self.unchecked("- NO: an import cycle when the code runs: box.py:3 imports till.py, and till.py:1 imports box.py", "one of the imports is taken out")
         self.lay({"till.py": "from typing import TYPE_CHECKING\n\nif TYPE_CHECKING:\n    import box\n\n" + TILL})
-        self.assertIn("no import makes a cycle when the code runs", self.ok("gate", "Renewing"))
+        self.assertIn("no import makes a cycle when the code runs", self.ok("gate", "Renewing: her ticket renewed"))
 
     def test_a_document_of_the_plan_changed_or_added_under_the_build_is_refused(self):
         self.lay({"planning/slice-002/004_slice.md": "# A slice the build wrote\n"})
@@ -934,6 +919,26 @@ class TheGate(Cycled):
         self.addCleanup(setattr, start, "repository", repository)
         start.repository = lambda read, name: "" if name == "Ignored" else repository(read, name)
         self.unchecked("- NO: the stack's `Ignored:` line names nothing, so what is never committed cannot be told: cannot be answered", "That goes back to the stack stage")
+
+    def test_a_message_of_fewer_than_three_words_is_refused_before_any_check_runs(self):
+        """Met in the builder's paid runs: `gate SLICE "x"` called as a probe would have made the step's one commit with "x"."""
+        for message in ("x", "Renewing", "Renewing it", "  "):
+            self.refused(("gate", message), "is no sentence", "the message is the commit's", "says what the step now does")
+        self.assertEqual((self.runs(), self.register()["steps"]["1"]["commit"]), ([], ""), "nothing is run and nothing committed")
+        self.ok("gate", "She renews her ticket")
+
+    def test_a_test_seen_red_in_the_step_and_gone_from_the_project_since_is_refused(self):
+        """Met in the builder's paid runs: test files were moved out of the project to get round the order of reds."""
+        (self.project / AMOUNT).unlink()
+        self.unchecked(f"- NO: {AMOUNT} was seen red in this step and is no longer in the project", "a test is never moved out of the project or set aside",
+                       "It is put back where it was, and made green")
+
+    def test_a_mark_naming_what_the_design_does_not_allow_to_be_faked_is_refused_however_the_stand_in_is_handed_in(self):
+        """Met in the builder's paid runs: a stand-in for the project's own store, marked as such and handed in through a constructor, passed the gate."""
+        self.lay({"tests/memory.py": "# kd-fake: the provider of payments and the store of renewals, in memory\nclass Store:\n    def __init__(self):\n        self.kept = {}\n",
+                  "tests/test_kept.py": "from tests.memory import Store\n\nrenewal = Renewal(store=Store())\n"})
+        self.unchecked("- NO: tests/memory.py:1 `# kd-fake: the provider of payments and the store of renewals, in memory`: a stand-in for your own part C1 (Renewal): "
+                       "the test runs against the real part", "`gap ROW design")
 
     def test_a_commit_made_by_hand_since_the_step_was_opened_is_refused(self):
         self.commit("By hand", "box.py")
@@ -1001,15 +1006,15 @@ class RedAgain(Building):
         self.lay({RENEW: RENAMED})
         self.ok("red", RENEW)
         self.ok("gap", ROW2, "answers", "the plan does not say what she is shown when her card has run out")
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
         self.ok("audit", "1")
         self.assertEqual({each["row"] for each in self.audit()["changes"].values()}, {ROW1})
 
     def test_a_changed_test_that_passes_on_the_project_as_it_stood_is_no_red(self):
         stamps = len(self.stamps())
         self.lay({RENEW: A_TEST.replace('self.assertIn("Your renewal is recorded.", said)', "self.assertEqual(said, said)")})
-        self.refused(("red", RENEW), f"{RENEW} passes on the project as it stood at its first red", "nothing is recorded")
-        self.assertEqual(len(self.stamps()), stamps)
+        self.assertIn("held already", self.ok("red", RENEW))
+        self.assertEqual(len(self.stamps()), stamps + 2, "its red and its green, together")
 
     def test_a_changed_test_is_run_there_with_the_helpers_as_they_are_now(self):
         self.lay({"tests/support.py": "WORDS = \"Your renewal is recorded.\"\n",
@@ -1069,36 +1074,26 @@ class NotReached(Building):
 
     def test_a_test_that_stops_before_what_it_asserts_is_refused_and_told_the_way_that_writes_no_code_first(self):
         self.lay({RENEW: NOT_REACHED})
-        said = self.refused(("red", RENEW), "failed, and not on what it asserts", f"it is recorded as not reached, and its green then shows that it fails on what it asserts: red SLICE {RENEW} --unreached")
+        said = self.refused(("red", RENEW), "failed, and not on what it asserts", f"it is recorded as not reached, and listed at the slice's end as not seen failing on what it asserts: red SLICE {RENEW} --unreached")
         self.assertNotIn("answer wrongly", said, "no advice that puts code before its test")
         self.assertEqual(self.stamps(), [])
 
-    def test_recorded_as_not_reached_its_green_shows_it_fails_on_what_it_asserts_by_breaking_the_code(self):
+    def test_recorded_as_not_reached_its_green_is_its_passing_run_and_no_code_is_broken_to_show_it_can_fail(self):
         self.lay({RENEW: NOT_REACHED})
         said = self.ok("red", RENEW, "--unreached")
-        self.assertIn(f"red: {RENEW} did not pass, and did not reach what it asserts (FAILED (errors=1)): recorded as not reached. Its green shows that it fails on what it asserts", said)
-        self.assertEqual(self.stamps()[-1]["shown"], "unreached")
+        self.assertIn(f"red: {RENEW} did not pass, and did not reach what it asserts (FAILED (errors=1)): recorded as not reached: it is green once it passes", said)
         self.lay({"box.py": BOX, "till.py": TILL})
-        said = self.ok("green", RENEW)
-        self.assertIn("At its red it was not reached; now it fails on what it asserts when the code is broken (c", said)
-        shown = self.stamps()[-1]["asserts"]
-        self.assertEqual((shown["shown"], shown["by"]), ("broken at its green", "the sign"))
-        self.assertEqual(((self.project / "box.py").read_text(encoding="utf-8"), (self.project / "till.py").read_text(encoding="utf-8")), (BOX, TILL), "each change is put back")
-
-    def test_a_test_not_reached_that_asserts_nothing_the_code_decides_has_no_green(self):
-        self.lay({RENEW: A_TEST.replace("        said = subprocess", "        import till  # noqa: F401\n        said = subprocess").replace(
-            'self.assertIn("Your renewal is recorded.", said)', "self.assertEqual(said, said)")})
-        self.ok("red", RENEW, "--unreached")
-        self.lay({"box.py": BOX, "till.py": TILL})
-        self.refused(("green", RENEW), f"{RENEW} passes, and was never seen to fail on what it asserts", "it passed or stopped otherwise", f"seen red again as it then stands (`red {RENEW}`)")
-        self.assertEqual([each["what"] for each in self.stamps()], ["red"])
+        self.assertIn("never seen failing on what it asserts", self.ok("green", RENEW))
+        self.assertEqual([each["what"] for each in self.stamps()], ["red", "green"])
+        self.assertNotIn("asserts", self.stamps()[-1])
 
     def test_not_reached_is_still_no_red_for_a_test_that_passes_or_gives_no_answer_and_takes_no_words(self):
         self.lay({RENEW: A_TEST, "box.py": BOX, "till.py": TILL})
-        self.refused(("red", RENEW, "--unreached"), f"{RENEW} passes")
         self.refused(("red", RENEW, "--unreached", *TURN), "by words or recorded as not reached, and not both")
         self.machine.told = [("unittest", (124, "no answer after 600 seconds"))]
         self.refused(("red", RENEW, "--unreached"), "it could not be run, or gave no answer")
+        self.machine.told = []
+        self.assertIn("held already", self.ok("red", RENEW, "--unreached"), "one that passes is held already, not reached or not")
 
     def test_a_failed_assertion_with_errors_beside_it_is_no_red(self):
         both = A_TEST + "\n    def test_her_price(self):\n        import till\n\n        self.assertEqual(till.PRICE, 180)\n"
@@ -1130,30 +1125,6 @@ class NotReached(Building):
         self.assertIn("fails both times and prints no such sign at either", said)
 
 
-    def test_the_changes_in_the_files_a_test_loads_and_those_they_load_are_tried_first(self):
-        """Met in the pilot's second part: 169 changes since a row's red, the first 25 all in files the test loads none of, and a sound test's green refused three times."""
-        loads_till = "# kd-holds: renew-and-pay / 1\nimport unittest\n\nimport shop.till\n\n\nclass Renew(unittest.TestCase):\n" \
-                     "    def test_her_renewal_is_recorded(self):\n        self.assertIn('Your renewal is recorded.', shop.till.answer('renew'))\n"
-        ahead = "".join(f"N{at} = {at}\n" for at in range(60))       # sorted before `shop/till.py`, and loaded by nothing
-        self.lay({RENEW: loads_till})
-        self.ok("red", RENEW, "--unreached")
-        self.lay({"aaa.py": ahead, "shop/__init__.py": "", "shop/till.py": "from .words import RECORDED\n\n\ndef answer(what):\n    return RECORDED\n",
-                  "shop/words.py": "RECORDED = 'Your renewal is recorded.'\n"})
-        said = self.ok("green", RENEW)
-        self.assertIn("now it fails on what it asserts when the code is broken (c", said)
-        self.assertEqual(self.stamps()[-1]["asserts"]["runs"], 1, "the string of `shop/words.py`, loaded by what the test loads, is among the first tried")
-
-    def test_where_the_most_is_met_the_refusal_says_how_many_were_tried_of_how_many_and_in_which_files(self):
-        self.lay({RENEW: NOT_REACHED.replace('self.assertIn("Your renewal is recorded.", said)', "self.assertEqual(said, said)").replace("till.PRICE, 180", "till.PRICE, till.PRICE")})
-        self.ok("red", RENEW, "--unreached")
-        self.lay({"aaa.py": "".join(f"N{at} = {at}\n" for at in range(60)), "box.py": BOX, "till.py": TILL})
-        said = self.refused(("green", RENEW), f"{RENEW} passes, and was not seen to fail on what it asserts", "40 small changes of the 69 to the code written since were tried, in box.py (3), till.py (6), aaa.py (31); "
-                            "first those in the files it loads (box.py, till.py): the most this script tries for one green (40 changes, or 10 minutes of runs). The rest were not tried: "
-                            "this does not say the test notices nothing", f"`green {RENEW}` again")
-        self.addCleanup(setattr, builder, "BREAKING", builder.BREAKING)
-        builder.BREAKING = 0
-        self.refused(("green", RENEW), "1 small changes of the 69 to the code written since were tried, in box.py (1);")
-
 TILL_FULL = '''PRICE = 180
 
 
@@ -1183,29 +1154,29 @@ class TakenOut(Building):
         self.lay({"till.py": TILL_STUB})                     # the body cut out, the file kept aside
         before = len(self.runs())
         said = self.refused(("red", RENEW), f"till.py: 5 lines of code that were there when {RENEW} was last seen not red (its green was refused, as it was never seen red, ",
-                            "are gone now: no code is taken out to make a red, and nothing is recorded", "The code is put back as it was",
-                            "the test is made to assert what is not built yet", "it is not this test's to see red", "seen red there")
+                            "are gone now: no code is taken out to make a red, and nothing is recorded", "The code is put back as it was, and `red` again",
+                            "recorded as held already")
         self.assertNotIn(" more in ", said)
         self.assertEqual((self.stamps(), self.runs()[before:]), ([], []), "nothing recorded, and the test not run")
         self.refused(("green", RENEW), "never seen red")              # a second refused call on the code cut does not move where it is measured from
         self.refused(("red", RENEW), "till.py: 5 lines of code that were there")
         self.lay({"till.py": TILL_FULL})
-        self.refused(("red", RENEW), f"{RENEW} passes", "it is made to assert what is not built yet")
+        self.assertIn("held already", self.ok("red", RENEW))
         self.lay({RENEW: THANKED})
         self.ok("red", RENEW)
         self.assertEqual(self.register()["steps"]["1"][builder.SEEN], {}, "once its red is recorded, nothing of where it was seen not red is kept")
 
-    def test_a_red_on_code_cut_after_a_red_refused_as_passing_is_refused(self):
+    def test_a_red_on_code_cut_after_the_test_was_held_already_is_refused(self):
         self.lay({RENEW: A_TEST, "box.py": BOX, "till.py": TILL_FULL})
-        self.refused(("red", RENEW), f"{RENEW} passes")
+        self.assertIn("held already", self.ok("red", RENEW))
         self.lay({"till.py": TILL_STUB, "box.py": BOX.replace("print(till.answer(sys.argv[1]))\n", "")})
-        self.refused(("red", RENEW), f"till.py: 5 lines of code that were there when {RENEW} was last seen not red (its red was refused, as it passed, ",
+        self.refused(("red", RENEW), f"till.py: 5 lines of code that were there when {RENEW} was last seen not red (it passed at its red, held already, ",
                      "and 1 more in 1 other files")
-        self.assertEqual(self.stamps(), [])
+        self.assertEqual([each.get("shown") for each in self.stamps()], ["held already", None])
 
     def test_a_name_changed_and_a_line_reworded_between_two_reds_are_no_code_taken_out(self):
         self.lay({RENEW: A_TEST, "box.py": BOX, "till.py": TILL_FULL})
-        self.refused(("red", RENEW), f"{RENEW} passes")
+        self.assertIn("held already", self.ok("red", RENEW))
         self.lay({"till.py": TILL_FULL.replace("answer", "reply").replace('"Nothing is recorded."', '"Nothing was asked."'), "box.py": BOX.replace("answer", "reply"),
                   RENEW: THANKED})
         self.ok("red", RENEW)
@@ -1226,7 +1197,7 @@ class TakenOut(Building):
 
     def test_code_changed_by_a_later_cycle_and_a_red_made_again_for_a_changed_test_are_not_refused(self):
         self.lay({RENEW: A_TEST, "box.py": BOX, "till.py": TILL_FULL})
-        self.refused(("red", RENEW), f"{RENEW} passes")
+        self.assertIn("held already", self.ok("red", RENEW))
         self.lay({RENEW: THANKED})
         self.ok("red", RENEW)
         self.lay({"till.py": TILL_FULL.replace("You paid {paid}.", "You paid {paid}. Thank you.")})
@@ -1267,29 +1238,18 @@ class TheBatchWay(Building):
         self.assertIn("Each is built a criterion at a time", self.ok("step", "1", ROW1))
         self.assertEqual(self.register()["steps"]["1"]["way"], "one")
 
-    def test_every_test_is_seen_red_before_any_code_and_no_green_comes_before_the_last_red(self):
+    def test_the_batch_way_says_what_comes_next_and_refuses_no_red_after_code_nor_a_green_before_the_last_red(self):
         self.lay({RENEW: A_TEST, THANKS: A_SECOND})
         said = self.ok("red", RENEW)
         self.assertIn(f"Next: the test of each row with no red yet ({ROW2}), and no code before.", said)
         self.assertIn(f"- no code of the step yet: these rows have no test seen red: {ROW2}", self.ok("next"))
-        self.refused(("green", RENEW), f"step 1 is built the batch way, and {ROW2} has no test seen red yet", "before any code, and before any green")
         self.lay({"box.py": BOX, "till.py": TILL_THANKS})
-        said = self.refused(("red", THANKS), "step 1 is built the batch way, and code of the step is written already (box.py and 1 more)", f"The code is taken out until {THANKS} has its red")
-        self.assertNotIn("audit", said, "the audit is no builder's")
-        (self.project / "box.py").unlink(), (self.project / "till.py").unlink()
-        said = self.ok("red", THANKS)
-        self.assertIn("Every row of the step has its red. Next: the code for the whole step, in one pass, then `green` for each test.", said)
-        self.lay({"box.py": BOX, "till.py": TILL_THANKS})
-        self.assertIn("Next: `green` for each other test of the step; then tidy, and the `gate`.", self.ok("green", RENEW))
+        self.ok("green", RENEW)
+        self.lay({"till.py": TILL})
+        self.ok("red", THANKS)
+        self.lay({"till.py": TILL_THANKS})
         self.ok("green", THANKS)
         self.assertEqual(builder.standing_red(self.register(), "1"), [])
-
-    def test_a_file_in_no_commit_under_the_registers_data_is_no_code_written_ahead(self):
-        self.assertEqual(self.go("set", "data", "data/")[0], 0)
-        self.lay({RENEW: A_TEST, THANKS: A_SECOND, "data/tickets.dat": "a renewal a run of the tests left\n"})
-        self.assertIn(f"Next: the test of each row with no red yet ({ROW2})", self.ok("red", RENEW))
-        self.lay({"notes/kept.dat": "written by hand, and not where the product keeps what it is given\n"})
-        self.refused(("red", THANKS), "code of the step is written already (notes/kept.dat)")
 
     def test_a_row_that_waits_on_a_gap_needs_no_red_and_a_test_tidied_after_the_code_is_seen_red_again(self):
         self.lay({RENEW: A_TEST})
@@ -1332,7 +1292,7 @@ class TheBatchWay(Building):
 
     def test_a_row_whose_own_test_is_the_first_to_fail_on_no_change_reads_as_holding_nothing(self):
         self.batch(HELD_BY_NOTHING, TILL)
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
         said = self.ok("audit", "1")
         self.assertIn(f"- {ROW2}: 0 changes, 0 noticed: its own test, run alone, is the first to fail on what it asserts on no change: an earlier row's test notices all that it does, "
                       "or it holds nothing", said)
@@ -1346,7 +1306,7 @@ class TheBatchWay(Building):
         self.ok("red", THANKS), self.ok("red", RENEW)
         self.lay({"box.py": BOX, "till.py": TILL})
         self.ok("green", THANKS), self.ok("green", RENEW)
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
         said = self.ok("audit", "1")
         record = self.audit()
         broken = [each for each in record["changes"].values() if each["path"] == "till.py" and each["kind"] == "removed" and each["noticed"]]
@@ -1394,16 +1354,51 @@ class TheFakeListMended(Building):
         code, said = self.build("fakes")
         self.assertEqual(code, 1, said)
         for line in ("tests/test_pay.py:1 `from tests.fake_payright import FakePayRight`", "tests/test_pay.py:3 `payright = FakePayRight()`"):
-            self.assertIn(f"- at the wire: {line}: stands for payright at its wire (as tests/fake_payright.py says, which this file loads)", said)
+            self.assertIn(f"- at the wire: {line}: stands for PayRight (as tests/fake_payright.py says, which this file loads)", said)
         for line in ("tests/test_pay.py:4 `frozen = freezegun.freeze_time('2026-01-01')`", "tests/test_pay.py:5 `stub = object()`"):
             self.assertIn(f"- REFUSED: {line}: the file does not say what it stands for", said)
         self.assertIn("A file that only loads a stand-in kept among the tests needs no line of its own", said)
 
-    def test_what_a_loaded_stand_in_says_it_stands_for_is_held_to_the_designs_line_all_the_same(self):
+    def test_what_a_loaded_stand_in_says_it_stands_for_is_said_for_a_file_that_loads_it(self):
         self.lay({"tests/fake_store.py": "# kd-fake: the database\nclass FakeStore:\n    pass\n", "tests/test_pay.py": "from tests.fake_store import FakeStore\n"})
         code, said = self.build("fakes")
-        self.assertIn("tests/test_pay.py:1 `from tests.fake_store import FakeStore`: its file says it stands for 'database' (as tests/fake_store.py says, which this file loads), which the "
-                      "design's `Faked:` line does not allow", said)
+        self.assertEqual(code, 0, said)
+        self.assertIn("- at the wire: tests/test_pay.py:1 `from tests.fake_store import FakeStore`: stands for the database (as tests/fake_store.py says, which this file loads)", said)
+
+
+    def test_a_name_bound_to_a_loaded_stand_in_is_no_fake_of_its_own_and_a_name_bound_to_nothing_of_it_still_is(self):
+        """Met in the builder's paid runs: a test file that only loaded a stand-in carrying its own mark was refused for a variable named with the word fake."""
+        self.lay({"tests/payright_wire.py": "# kd-fake: PayRight at its wire\nclass PayRightWire:\n    pass\n",
+                  "tests/test_pay.py": "from tests.payright_wire import PayRightWire\n\npayright_fake = PayRightWire()\nasked = payright_fake.asked\n"
+                                       "with PayRightWire() as wire_fake:\n    seen = wire_fake.seen\nstub = object()\nclass FakeStore:\n    pass\n"})
+        code, said = self.build("fakes")
+        self.assertEqual(code, 1, said)
+        for number in (3, 4, 5, 6):
+            self.assertRegex(said, rf"- at the wire: tests/test_pay.py:{number} `[^\n]*`: stands for PayRight at its wire \(as tests/payright_wire.py says, which this file loads\)")
+        for line in ("tests/test_pay.py:7 `stub = object()`", "tests/test_pay.py:8 `class FakeStore:`"):
+            self.assertIn(f"- REFUSED: {line}: the file does not say what it stands for", said)
+        self.assertEqual(said.count("- REFUSED"), 2, said)
+
+    def test_a_mark_is_refused_only_where_it_names_one_of_the_projects_own_parts_and_its_other_words_are_let_be(self):
+        """Met in the builder's paid runs: honest marks ("PayRight, its card form and its payment requests") were refused in three runs of three by a
+        list of what the design allows; what is refused is a stand-in for the project's own part."""
+        self.lay({"playhouse/__init__.py": "", "playhouse/records.py": "X = 1\n"})
+        stand_in = "class Store:\n    def __init__(self):\n        self.kept = {}\n"
+        for mark, refused in (("PayRight at its wire, and the store of renewals", "C1 (Renewal)"), ("PayRight at its wire,\n# the store of renewals", "C1 (Renewal)"),
+                              ("the renewal records, in memory", "C5 (Renewal records)"), ("PayRight, and `playhouse.records`", "playhouse.records"),
+                              ("PayRight, its card form and its payment requests", ""), ("the clock and the database", ""), ("PayRight, in memory", "")):
+            self.lay({"tests/memory.py": f"# kd-fake: {mark}\n{stand_in}"})
+            code, said = self.build("fakes")
+            self.assertEqual(code, 1 if refused else 0, said)
+            if refused:
+                self.assertIn(f"- REFUSED: tests/memory.py:1 `# kd-fake: {mark.splitlines()[0]}`: a stand-in for your own part {refused}: the test runs against the real part", said)
+
+    def test_the_marks_of_the_playhouses_reference_build_name_none_of_its_own_parts(self):
+        parts = builder.own_parts(start.load(self.folder), self.machine)
+        said = [mark["said"] for path in sorted((HERE.parent / "fixtures" / "playhouse" / "reference").glob("step-*/tests/*.py"))
+                for mark in builder.marks(path.read_text(encoding="utf-8"), []) if mark["kind"] == "fake"]
+        self.assertGreater(len(said), 5)
+        self.assertEqual([each for each in said if builder.own_named(each, parts)], [])
 
 
 class TheFakeListSecondPart(Building):
@@ -1416,7 +1411,7 @@ class TheFakeListSecondPart(Building):
                                                  "client = card_payments.Client(fake_payright.FakePayRight(), pages.render())\n"})
         code, said = self.build("fakes")
         self.assertEqual((code, said.count("- REFUSED")), (0, 0), said)
-        self.assertIn("- at the wire: tests/test_payright_take.py:4 `done = card_payments.take(fake_payright.ADDRESS, fake_payright.KEY, PAYMENT)`: stands for payright at its wire", said)
+        self.assertIn("- at the wire: tests/test_payright_take.py:4 `done = card_payments.take(fake_payright.ADDRESS, fake_payright.KEY, PAYMENT)`: stands for PayRight", said)
         self.lay({"tests/test_payright_take.py": "# kd-branch: renew-and-pay / 1: a payment PayRight takes\nfrom tests import fake_payright\n"
                                                  "fake = card_payments.take(fake_payright.ADDRESS)\ncard_payments.take = fake_payright.take\n"
                                                  "monkeypatch.setattr(card_payments, 'take', fake_payright.take)\nclass FakeTake(card_payments.Take):\n"
@@ -1435,7 +1430,7 @@ class StepZeroCommitted(Building):
 
     def no(self, *words):
         head = self.git("rev-parse", "HEAD")
-        code, said = self.build("gate", "Step 0")
+        code, said = self.build("gate", "Step 0: a product that starts")
         self.assertEqual(code, 1, said)
         for each in ("The gate refuses step 0: nothing is committed.", *words):
             self.assertIn(each, said)
@@ -1446,7 +1441,9 @@ class StepZeroCommitted(Building):
     def test_no_step_is_opened_before_step_0_is_committed_by_the_gate(self):
         self.refused(("step", "1", ROW1), "step 0 is proven and not committed", "its commit is this script's to make", "gate SLICE")
         self.assertEqual(self.ok("next"), "No step is open. Step 0 is proven and not committed: its commit is made by `gate SLICE MESSAGE`, then the first step is opened.\n")
-        self.refused(("gate", " "), "step 0's commit has a message")
+        for message in (" ", "x", "Step 0"):
+            self.refused(("gate", message), "is no sentence", "the message is the commit's", "what step 0 now holds")
+        self.assertEqual(self.runs(), [], "refused before any check runs")
 
     def test_the_gate_checks_step_0_alone_in_a_new_folder_looks_in_it_for_a_secret_and_makes_its_commit(self):
         base = self.git("rev-parse", "HEAD")
@@ -1480,7 +1477,7 @@ class StepZeroCommitted(Building):
         self.ok("step", "1", ROW1)
 
     def test_step_0_proven_again_keeps_its_commit_and_what_changed_of_it_before_any_step_is_committed_by_the_gate_too(self):
-        self.ok("gate", "Step 0")
+        self.ok("gate", "Step 0: a product that starts")
         first = self.register()["step 0"]["commit"]
         self.assertEqual(self.go("set", "start", ts.START + " --quiet")[0], 0)           # the product comes to start another way
         self.assertIsNone(self.register()["step 0"])
@@ -1517,7 +1514,7 @@ class StepZeroCommitted(Building):
     def test_a_file_a_proof_of_the_limits_left_when_it_was_stopped_dead_is_taken_away_before_the_gate_reads_the_project(self):
         (self.project / f"{ts.PROOF}over.py").write_text("x = 1\n", encoding="utf-8")
         start.write(self.made / start.LIMIT_FILES, f"{ts.PROOF}over.py\n")
-        said = self.ok("gate", "Step 0")
+        said = self.ok("gate", "Step 0: a product that starts")
         self.assertIn(f"- {ts.PROOF}over.py had been left by a proof of the stack's limits that was stopped: it is taken away", said)
         self.assertNotIn(ts.PROOF, self.git("show", "--name-only", "--format=", "HEAD"))
 
@@ -1528,12 +1525,12 @@ class StepZeroCommitted(Building):
     def test_a_commit_made_by_hand_before_or_after_step_0_is_proven_is_refused_as_at_any_step(self):
         base = self.git("rev-parse", "HEAD")
         self.commit("By hand")
-        self.refused(("gate", "Step 0"), f"something was committed since the build's branch was made at {base[:7]}", "step 0 is one commit, and this script makes it",
+        self.refused(("gate", "Step 0: a product that starts"), f"something was committed since the build's branch was made at {base[:7]}", "step 0 is one commit, and this script makes it",
                      f"git reset --soft {base[:7]}")
         self.assertEqual(self.go("step0", TRIVIAL, OLD, NEW)[0], 0)                      # proven again on top of the commit by hand: it is refused all the same
-        self.refused(("gate", "Step 0"), f"something was committed since the build's branch was made at {base[:7]}")
+        self.refused(("gate", "Step 0: a product that starts"), f"something was committed since the build's branch was made at {base[:7]}")
         self.git("reset", "-q", "--soft", base[:7])
-        self.ok("gate", "Step 0")
+        self.ok("gate", "Step 0: a product that starts")
         self.assertEqual(self.git("rev-parse", "HEAD^"), base)
 
     def test_a_check_that_fails_on_the_commit_alone_or_tests_that_fail_refuse_step_0_and_nothing_is_committed(self):
@@ -1548,7 +1545,7 @@ class StepZeroCommitted(Building):
         self.no("- NO: step 0's proof of `start` no longer holds as it stands: started by")
 
     def test_a_register_with_steps_and_no_word_of_step_0s_commit_is_told_what_to_do(self):
-        self.ok("gate", "Step 0")
+        self.ok("gate", "Step 0: a product that starts")
         kept = self.register()
         kept["step 0"]["commit"], kept["steps"] = "", {"1": {"rows": [ROW1], "base": self.git("rev-parse", "HEAD"), "opened": ts.AT, "commit": "abc"}}
         self.keep(kept)
@@ -1569,7 +1566,7 @@ FAKE_STANDING = WIRE + f'ADDRESS = "{FAKE_ADDRESS}"\n'
 class TheGateMended(Cycled):
     def no(self, *words):
         head = self.git("rev-parse", "HEAD")
-        code, said = self.build("gate", "Renewing")
+        code, said = self.build("gate", "Renewing: her ticket renewed")
         self.assertEqual(code, 1, said)
         for each in ("The gate refuses step 1: nothing is committed.", *words):
             self.assertIn(each, said)
@@ -1580,7 +1577,7 @@ class TheGateMended(Cycled):
         self.assertEqual(self.go("set", "load", "uv run python -m playhouse.load {tickets} {people}")[0], 0)
         self.no("- NO: the register's `load` is written (`uv run python -m playhouse.load {tickets} {people}`) and not proven as it stands: the `load` command proves it, on a made-up file")
         self.assertEqual(self.go("unset", "load")[0], 0)
-        self.assertIn("- yes: every entry of the register that a script proves is proven as it stands", self.ok("gate", "Renewing"))
+        self.assertIn("- yes: every entry of the register that a script proves is proven as it stands", self.ok("gate", "Renewing: her ticket renewed"))
 
     def test_a_copy_with_no_name_to_commit_as_is_refused_before_anything_is_run_and_told_how_one_is_set(self):
         for name in ("user.name", "user.email"):
@@ -1600,7 +1597,7 @@ class TheGateMended(Cycled):
         self.assertEqual(self.go("set", "made-up-settings", "PAYRIGHT_ADDRESS=http://127.0.0.1:9 PAYRIGHT_KEY='made up'")[0], 0)
         seen, begin = [], self.machine.begin
         self.machine.begin = lambda command: (seen.append({name: self.machine.environ.get(name) for name in ("PAYRIGHT_ADDRESS", "PAYRIGHT_KEY")}), begin(command))[1]
-        said = self.ok("gate", "Renewing")
+        said = self.ok("gate", "Renewing: her ticket renewed")
         self.assertIn(f"- yes: started by `{ts.START}`, the product still answers at {ts.ADDRESS}; it is stopped again", said)
         self.assertEqual(seen, [{"PAYRIGHT_ADDRESS": "http://127.0.0.1:9", "PAYRIGHT_KEY": "made up"}])
         self.assertNotIn("PAYRIGHT_ADDRESS", self.machine.environ)
@@ -1614,7 +1611,7 @@ class TheGateMended(Cycled):
         self.assertEqual(self.go("set", "made-up-settings", f"PAYRIGHT_ADDRESS={FAKE_ADDRESS}")[0], 0)
         seen, begin = [], self.machine.begin
         self.machine.begin = lambda command: (seen.append(self.machine.environ.get("PAYRIGHT_ADDRESS")), begin(command))[1]
-        said = self.ok("gate", "Renewing")
+        said = self.ok("gate", "Renewing: her ticket renewed")
         self.assertIn("no added line reads as a secret or holds the value this machine has for a setting", said)
         self.assertEqual(seen, [FAKE_ADDRESS], "the gate gives the product the made-up value itself, for the proof of `start` alone")
         self.assertNotIn("PAYRIGHT_ADDRESS", self.machine.environ, "and the shell is never asked to hold it, so the look for a setting's value finds none in the fake's file")
@@ -1627,7 +1624,7 @@ class TheGateMended(Cycled):
 
     def test_the_list_of_what_exists_is_made_again_at_the_commit_and_the_entries_are_in_it(self):
         self.assertNotIn("`till.py`", (self.made / "exists.md").read_text(encoding="utf-8"))
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
         exists = (self.made / "exists.md").read_text(encoding="utf-8")
         for name in ("`till.py`", "`box.py`", f"`{RENEW}`", f"`{AMOUNT}`"):
             self.assertIn(name, exists)
@@ -1636,7 +1633,7 @@ class TheGateMended(Cycled):
         self.assertEqual(held["asserted"], {"value": "^FAIL: "})
 
     def test_an_entry_written_between_two_steps_does_not_stop_the_next_from_opening_and_goes_with_its_commit(self):
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
         self.assertEqual(self.go("set", "log", "output")[0], 0)
         self.assertEqual(self.register()["entries"]["log"]["step"], "2")
         self.assertEqual(self.git("status", "--porcelain"), "M .kd/entries.json")
@@ -1645,7 +1642,7 @@ class TheGateMended(Cycled):
 
     def test_helpers_and_stand_ins_among_the_tests_are_counted_apart_from_the_tests(self):
         self.lay({"tests/support.py": "WORDS = 1\nMORE = 2\nAGAIN = 3\n", "tests/__init__.py": "from tests import support as support\n"})
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
         self.assertIn("16 lines of test to 7 of code (2.3 to one: over two to one, which is said in the pull request), and 4 lines of helpers and stand-ins among the tests, counted apart",
                       self.register()["steps"]["1"]["said"])
 
@@ -1660,7 +1657,7 @@ class Loosened(Cycled):
 
     def no(self, *words):
         head = self.git("rev-parse", "HEAD")
-        code, said = self.build("gate", "Renewing")
+        code, said = self.build("gate", "Renewing: her ticket renewed")
         self.assertEqual(code, 1, said)
         for each in ("The gate refuses step 1: nothing is committed.", "The tests and the stack's check were not run", *words):
             self.assertIn(each, said)
@@ -1679,7 +1676,7 @@ class Loosened(Cycled):
         self.lay({"till.py": TILL_NOW, "pages/app.js": "console.log(1);\n"})
         (self.project / "tests" / "test_later.py").unlink()
         self.assertIn("- yes: no mark that silences a check was added, no ignore line but under the register's `data`, and no tool's settings were edited",
-                      self.ok("gate", "Renewing"))
+                      self.ok("gate", "Renewing: her ticket renewed"))
 
     def test_marks_of_other_languages_are_known(self):
         for line in ("#[allow(clippy::too_many_arguments)]", "x := 1 // nolint", '@SuppressWarnings("unchecked")', "const a = b; // @ts-ignore", "x = y  # type: ignore[attr]",
@@ -1717,7 +1714,7 @@ class Loosened(Cycled):
                        f"only a path under `data/`, where the product keeps what it is given (the register's `data`), is added there by a step: {MEND}")
         self.assertNotIn("data/*.jsonl", said)
         self.lay({".gitignore": ignored + "data/*.jsonl\n/data/\n# kept by the product\n"})
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
 
     def test_a_tool_section_of_the_manifest_the_checks_script_and_a_file_of_settings_edited_are_refused_and_a_package_added_is_not(self):
         self.lay({"pyproject.toml": '[project]\nname = "playhouse"\ndependencies = ["requests"]\n\n[tool.ruff.lint.mccabe]\nmax-complexity = 30\n',
@@ -1730,7 +1727,7 @@ class Loosened(Cycled):
         self.assertNotIn("requests", said)
         self.lay({"check.sh": "uv run ruff check && uv run python -m unittest\n", "pyproject.toml": '[project]\nname = "playhouse"\ndependencies = ["requests"]\n'})
         (self.project / ".flake8").unlink()
-        self.ok("gate", "Renewing")
+        self.ok("gate", "Renewing: her ticket renewed")
 
     def test_a_manifests_tool_section_is_read_as_text_in_toml_and_json(self):
         toml = ['[project]', 'dependencies = []', '[tool.poetry.dependencies]', 'x = "1"', '[tool.mypy]', 'strict = false', '[workspace.lints.clippy]', 'all = "allow"']
@@ -1749,11 +1746,11 @@ class SettingsOfStepZero(Building):
         ignored = (self.project / ".gitignore").read_text(encoding="utf-8")
         self.lay({"pyproject.toml": '[project]\nname = "playhouse"\n\n[tool.ruff]\nline-length = 100\n', ".flake8": "[flake8]\n", ".gitignore": ignored + "*.cache\n",
                   "lib.py": "X = 1  # noqa: E501\n"})
-        self.assertNotIn("- NO", self.ok("gate", "Step 0"))
+        self.assertNotIn("- NO", self.ok("gate", "Step 0: a product that starts"))
         self.ok("step", "1", ROW1)
         self.cycle()
         self.assertEqual(self.go("set", "log", "output")[0], 0)        # the start writes `.kd/entries.json`
-        self.assertIn("- yes: no mark that silences a check was added", self.ok("gate", "Renewing"))
+        self.assertIn("- yes: no mark that silences a check was added", self.ok("gate", "Renewing: her ticket renewed"))
 
 
 class Comments(Cycled):
@@ -1762,17 +1759,16 @@ class Comments(Cycled):
     WHAT = ("A comment says only what the code cannot: a constraint elsewhere, an outside fault, a fragile invariant, an obvious way turned down; "
             "where one says what a thing is, the thing's name is changed to say it and the comment goes")
 
-    def test_comments_over_the_limit_are_refused_naming_the_share_the_limit_and_the_files_the_step_added_them_to_and_at_the_limit_they_pass(self):
+    def test_comments_the_step_added_over_the_limit_are_refused_naming_the_share_the_limit_and_the_files_and_docstrings_are_not_counted(self):
         self.lay({"till.py": '"""The till:\nwhat she is told once she has paid."""\n' + TILL_NOW, "box.py": "# the box\n" + BOX})
-        said = self.no_(f"- NO: comments are 27.3% of the 11 lines of code the commit holds, over the limit of 5%; the most the step added are in till.py (2), box.py (1). "
-                        f"{self.WHAT}\n")
+        said = self.no_(f"- NO: comments are 12.5% of the 8 lines of code the step added, over the limit of 5%; the most are in box.py (1). {self.WHAT}\n")
         self.assertIn("The tests and the stack's check were not run", said)
-        code = "".join(f"A{at} = {at}\n" for at in range(11))      # 8 lines of code and these 11: one comment in 20 is 5 in a hundred, at the limit and not over it
-        self.lay({"till.py": '"""The till."""\n' + TILL_NOW + code, "box.py": BOX})
-        self.assertIn("- yes: comments are 5.0% of the 20 lines of code the commit holds, within 5%", self.ok("gate", "Renewing"))
+        code = "".join(f"A{at} = {at}\n" for at in range(12))      # 8 lines and these 12: one comment in 20 is 5 in a hundred, at the limit and not over it
+        self.lay({"till.py": '"""The till."""\n' + TILL_NOW + code})
+        self.assertIn("- yes: comments are 5.0% of the 20 lines of code the step added, within 5%", self.ok("gate", "Renewing: her ticket renewed"))
 
     def no_(self, *words):
-        code, said = self.build("gate", "Renewing")
+        code, said = self.build("gate", "Renewing: her ticket renewed")
         self.assertEqual(code, 1, said)
         for each in ("The gate refuses step 1: nothing is committed.", *words):
             self.assertIn(each, said)
@@ -1781,14 +1777,14 @@ class Comments(Cycled):
     def test_the_tests_settings_and_prose_are_not_counted_and_a_kind_of_file_not_known_is_left_out_and_said(self):
         self.lay({"tests/support.py": "# a helper\n# and more\nX = 1\n", "tests/__init__.py": "from tests import support as support\n", "notes.md": "# Notes\n",
                   "rates.toml": "# rates\nyear = 180\n", "pages/renew.tmpl": "{# a template's comment #}\n<h1>{{ title }}</h1>\n"})
-        said = self.ok("gate", "Renewing")
-        self.assertIn("- yes: comments are 0.0% of the 8 lines of code the commit holds, within 5%; left out, a kind of file whose comments this script does not know: .tmpl", said)
+        said = self.ok("gate", "Renewing: her ticket renewed")
+        self.assertIn("- yes: comments are 0.0% of the 7 lines of code the step added, within 5%; left out, a kind of file whose comments this script does not know: .tmpl", said)
 
     def test_a_comment_line_is_one_of_a_comment_a_block_or_a_docstring_and_a_licence_header_a_shebang_and_an_encoding_line_are_not_counted(self):
         python = ["#!/usr/bin/env python3", "# -*- coding: utf-8 -*-", "# Copyright 2026 Someone", "# Licensed under the MIT licence", "", '"""What it is:',
                   "said over two lines.", '"""', "X = 1  # trailing, on a line of code", "# a comment", "Y = 2"]
-        self.assertEqual(builder.comment_lines("tool.py", python), ([6, 7, 8, 10], 6))
-        script = ["/*", " * a block", " */", "const a = 1;", "// one", "const s = '/* not a comment */';"]
+        self.assertEqual(builder.comment_lines("tool.py", python), ([10], 3), "a docstring is neither comment nor code")
+        script = ["/*", " * a block", " */", "const a = 1;", "// one", "const s = '/* not a comment */';", "/** A thing's", " * docstring. */"]
         self.assertEqual(builder.comment_lines("app.js", script), ([1, 2, 3, 5], 6))
         self.assertEqual(builder.comment_lines("run.js", ["#!/usr/bin/env node", "run();"]), ([], 1))
         self.assertIsNone(builder.comment_lines("page.tmpl", ["{# x #}"]))
@@ -1800,20 +1796,314 @@ class CommentsFoundOver(Building):
     """A project over the limit already when the step begins: step 0 committed it so."""
     at = "step 0 made"
 
-    def test_a_step_that_finds_the_project_over_is_refused_where_its_own_lines_raise_the_share_and_told_where_they_do_not(self):
-        self.lay({"lib.py": "# one\n" + "".join(f"X{at} = {at}\n" for at in range(8))})      # with check.sh's line: 1 comment in 10
-        self.ok("gate", "Step 0")
+    def test_only_the_lines_the_step_added_are_counted_and_comments_that_predated_it_taken_out_change_nothing(self):
+        """Met in the builder's paid runs: a session deleted four docstrings that predated its step to come under 5 in a hundred."""
+        self.lay({"lib.py": "# one\n" + "".join(f"X{at} = {at}\n" for at in range(8))})
+        self.ok("gate", "Step 0: a product that starts")
         self.ok("step", "1", ROW1)
         self.cycle()
-        self.lay({"till.py": "# what the till says\n# and once more\n" + TILL})
-        code, said = self.build("gate", "Renewing")
+        self.assertIn("- yes: comments are 0.0% of the ", self.ok("gate", "Renewing: her ticket renewed"))
+        self.ok("step", "2", ROW2)
+        self.lay({THANKS: A_SECOND})
+        self.ok("red", THANKS)
+        self.lay({"till.py": TILL_THANKS + "# what the till says\n", "lib.py": "".join(f"X{at} = {at}\n" for at in range(8))})
+        self.ok("green", THANKS)
+        code, said = self.build("gate", "Thanks: she is thanked")
         self.assertEqual(code, 1, said)
-        self.assertIn("- NO: comments are 15.0% of the 20 lines of code the commit holds, over the limit of 5% (they were 10.0% as the step found it, and its lines raise "
-                      f"the share); the most the step added are in till.py (2). {Comments.WHAT}", said)
-        self.lay({"till.py": TILL})
-        said = self.ok("gate", "Renewing")
-        self.assertIn("- yes: comments are 5.6% of the 18 lines of code the commit holds, over 5% as the step found it (10.0%), and the step's lines do not raise the share: "
-                      "the most are in lib.py (1)", said)
+        self.assertIn("- NO: comments are 50.0% of the 2 lines of code the step added, over the limit of 5%; the most are in till.py (1)", said)
+
+
+TOO_MANY = "till.py:4:5: PLR0913 Too many arguments in function definition (5 > 4)\nFound 1 error."
+WHY = "the four values are the parts of one renewal the provider sends whole, and a type for them was tried and read worse"
+
+
+class NoRitual(Building):
+    """The script records what a test did and polices no order of reds: met in the builder's paid runs, test files moved to /tmp and a branch
+    relabelled to another row only to satisfy the order, and a session refused six times by the proof that a test not reached can fail."""
+
+    def setUp(self):
+        super().setUp()
+        self.ok("step", "1", ROW1, ROW2)
+
+    def test_a_test_may_be_seen_red_in_any_order_for_any_row_of_the_step(self):
+        self.lay({AMOUNT: A_BRANCH, RENEW: A_TEST, THANKS: A_TEST.replace("/ 1", "/ 2").replace("recorded.", "thanked."), "tests/test_again.py": A_TEST.replace("Renew", "Again")})
+        for test in (AMOUNT, THANKS, RENEW, "tests/test_again.py"):
+            self.ok("red", test)
+        self.assertEqual(len([each for row in self.register()["rows"] for each in row["stamps"] if each["what"] == "red"]), 4)
+
+    def test_a_test_that_passes_at_its_red_is_recorded_as_held_already_needs_no_more_and_is_counted_drawn_and_said(self):
+        self.lay({RENEW: A_TEST, "box.py": BOX, "till.py": TILL})
+        said = self.ok("red", RENEW)
+        self.assertIn(f"held already: {RENEW} passes on the code already written", said)
+        self.assertIn("listed at the slice's end", said)
+        self.assertEqual([(each["what"], each.get("shown")) for each in self.stamps()], [("red", "held already"), ("green", None)])
+        self.assertIn("nothing more is needed", self.ok("green", RENEW))
+        self.ok("gap", ROW2, "answers", "the plan does not say what she is shown when her card has run out")
+        said = self.ok("gate", "Renewing: her ticket renewed")
+        self.assertIn(f"1 test not seen failing on what it asserts: {RENEW} (held already)", said)
+        self.assertEqual(self.register()["steps"]["1"]["not seen failing"], [{"test": RENEW, "row": ROW1, "why": "held already"}])
+        self.assertIn(f"- {RENEW} ({ROW1}): held already", self.made.joinpath("register.md").read_text(encoding="utf-8"))
+
+    def test_a_red_not_reached_is_green_once_it_passes_with_no_proof_and_is_listed_as_not_seen_failing(self):
+        self.lay({RENEW: NOT_REACHED})
+        self.ok("red", RENEW, "--unreached")
+        self.lay({"box.py": BOX, "till.py": TILL})
+        said = self.ok("green", RENEW)
+        self.assertIn("not reached", said)
+        self.assertEqual([run for run in self.runs() if "unittest" in run].count(f"uv run python -m unittest {RENEW}"), 2, "the red and the green, and no run of a broken copy")
+        self.ok("gap", ROW2, "answers", "the plan does not say what she is shown when her card has run out")
+        self.assertIn(f"1 test not seen failing on what it asserts: {RENEW} (not reached)", self.ok("gate", "Renewing: her ticket renewed"))
+
+    def test_code_taken_out_to_make_a_red_is_still_refused_and_the_way_out_is_the_code_put_back_and_the_red_recorded_as_held_already(self):
+        self.lay({RENEW: A_TEST, "box.py": BOX, "till.py": TILL_FULL})
+        self.refused(("green", RENEW), "never seen red")
+        self.lay({"till.py": TILL_STUB})
+        self.refused(("red", RENEW), "lines of code that were there", "put back", "held already")
+        self.lay({"till.py": TILL_FULL})
+        self.assertIn("held already", self.ok("red", RENEW))
+
+    def test_a_test_that_fails_inside_the_check_is_told_that_the_data_or_the_code_is_mended_and_nothing_the_product_checks_is_taken_out(self):
+        self.machine.told = [("sh check.sh", (1, "FAIL: test_she_is_shown_that_her_renewal_is_recorded (tests.test_renew.Renew)\nFAILED (failures=1)"))]
+        code, said = self.build("check")
+        self.assertEqual(code, 1, said)
+        self.assertIn("its data or the code is mended, whichever the plan says; nothing the product checks is taken out to fit a test's data", said)
+
+
+TWO_TESTS = A_TEST + '''
+    def test_she_is_shown_a_page_at_all(self):
+        said = subprocess.run([sys.executable, "box.py", "renew"], capture_output=True, text=True).stdout
+        self.assertTrue(said)
+'''
+
+
+class Mends(Building):
+    """What three paid runs of the builder showed still wrong, 2026-12-12."""
+
+    def setUp(self):
+        super().setUp()
+        self.ok("step", "1", ROW1, ROW2)
+
+    def test_a_mark_or_a_comment_added_and_the_formatter_run_after_a_red_make_no_new_test(self):
+        self.cycle()
+        before = len(self.stamps())
+        self.lay({RENEW: "# kd-fake: PayRight at its wire\n" + A_TEST.replace("import unittest\n", "import unittest  # the runner\n\n").replace(
+            'self.assertIn("Your renewal is recorded.", said)', "self.assertIn(\n            'Your renewal is recorded.',\n            said,\n        )")})
+        self.assertEqual(builder.standing({"project": self.project}, self.register(), RENEW), "green")
+        self.ok("gap", ROW2, "answers", "the plan does not say what she is shown when her card has run out")
+        self.ok("gate", "Renewing: her ticket renewed")
+        self.assertEqual(len(self.stamps()), before, "no red asked again")
+
+    def test_where_the_old_project_cannot_load_a_changed_test_for_a_helper_changed_since_its_red_the_red_on_what_it_asserts_stands(self):
+        self.cycle()
+        self.lay({"tests/support.py": "import till\n\nPRICE = till.PRICE\n", RENEW: A_TEST.replace("import unittest\n", "import unittest\n\nfrom tests import support\n")})
+        said = self.ok("red", RENEW)
+        self.assertIn("the test's helpers changed since its red: tests/support.py", said)
+        self.assertEqual(self.stamps()[-1]["shown"] if self.stamps()[-1]["what"] == "red" else self.stamps()[-2]["shown"], "sign", "not downgraded to not reached")
+
+    def test_each_test_of_a_file_that_passed_at_its_red_is_counted_and_a_row_whose_own_test_was_held_already_is_said_built_before_its_test(self):
+        self.lay({RENEW: TWO_TESTS})
+        self.lay({"box.py": "print('a page')\n"})
+        said = self.ok("red", RENEW)
+        self.assertIn("1 of its 2 tests passed at its red, held already", said)
+        self.assertEqual(self.stamps()[-1]["tests"], {"ran": 2, "failed": ["test_she_is_shown_that_her_renewal_is_recorded"], "passed": 1})
+        self.lay({"box.py": BOX, "till.py": TILL})
+        self.ok("green", RENEW)
+        self.lay({THANKS: A_TEST.replace("/ 1", "/ 2")})
+        self.ok("red", THANKS)
+        said = self.ok("gate", "Renewing and thanking: both are shown")
+        self.assertIn(f"built before its test: {ROW2}", said)
+        self.assertIn("1 test of a file passed at its red", said)
+        self.assertEqual(self.register()["steps"]["1"]["built before its test"], [ROW2])
+        self.assertIn(f"Built before its test: {ROW2}.", self.made.joinpath("register.md").read_text(encoding="utf-8"))
+
+    def test_a_default_for_a_made_up_setting_in_the_products_code_is_refused_and_a_test_may_read_one(self):
+        self.assertEqual(self.go("set", "made-up-settings", "PAYRIGHT_ADDRESS=http://127.0.0.1:9 OFFICE_KEY=made-up")[0], 0)
+        self.cycle()
+        self.ok("gap", ROW2, "answers", "the plan does not say what she is shown when her card has run out")
+        self.lay({"till.py": TILL + 'import os\nWHERE = os.environ.get("PAYRIGHT_ADDRESS", "http://localhost")\nKEY = os.getenv("OFFICE_KEY") or "x"\nSAFE = os.environ["OFFICE_KEY"]\n',
+                  "tests/made_up.py": 'import os\nWHERE = os.environ.get("PAYRIGHT_ADDRESS", "http://127.0.0.1:9")\n'})
+        code, said = self.build("gate", "Renewing: her ticket renewed")
+        self.assertEqual(code, 1, said)
+        for at, name in ((9, "PAYRIGHT_ADDRESS"), (10, "OFFICE_KEY")):
+            self.assertIn(f"- NO: till.py:{at} reads {name} with a default: a setting the product needs has no default", said)
+        self.assertEqual(said.count("with a default"), 2, said)
+
+    def test_any_command_is_run_with_the_made_up_settings_and_a_test_failing_for_want_of_one_is_told_how(self):
+        self.assertEqual(self.go("set", "made-up-settings", "PAYRIGHT_ADDRESS=http://127.0.0.1:9")[0], 0)
+        seen = []
+        self.machine.told = [("echo", lambda command: (seen.append(self.machine.environ.get("PAYRIGHT_ADDRESS")), (0, "said"))[1])]
+        code, said = self.build("run", "--", "echo", "hello")
+        self.assertEqual((code, seen), (0, ["http://127.0.0.1:9"]), said)
+        self.assertIn("said", said)
+        self.machine.told = [("sh check.sh", (1, "KeyError: 'OFFICE_KEY'\nFAILED (errors=1)"))]
+        said = self.build("check")[1]
+        self.assertIn("a test failed for want of a setting (OFFICE_KEY)", said)
+        self.assertIn("builder.py run SLICE -- COMMAND", said)
+
+    def test_a_stand_in_loaded_from_a_helper_with_no_mark_is_refused_once_at_the_helper(self):
+        self.lay({"tests/helpers.py": "class Wire:\n    pass\n",
+                  "tests/test_pay.py": "from tests.helpers import Wire\n\npay_fake = Wire()\nasked = pay_fake.asked\nseen = pay_fake.seen\n"})
+        code, said = self.build("fakes")
+        self.assertEqual(code, 1, said)
+        self.assertEqual(said.count("- REFUSED"), 1, said)
+        self.assertIn("- REFUSED: tests/helpers.py: tests/test_pay.py:3 uses a stand-in it holds, and it carries no `kd-fake: WHAT` line", said)
+
+    def test_a_class_of_the_tests_named_as_a_class_of_the_projects_code_is_a_stand_in_for_it(self):
+        self.lay({"till.py": TILL + "\n\nclass Store:\n    pass\n", "tests/memory.py": "# kd-fake: PayRight at its wire\nclass Store:\n    pass\n\n\nclass Wire:\n    pass\n"})
+        code, said = self.build("fakes")
+        self.assertEqual(code, 1, said)
+        self.assertIn("- REFUSED: tests/memory.py:2 `class Store:`: a stand-in for your own part Store (a class of till.py): the test runs against the real part", said)
+        self.assertNotIn("class Wire", said.split("REFUSED")[-1] if said.count("REFUSED") > 1 else "")
+
+
+class ThePlayhousesLimits(Building):
+    def test_each_limit_of_the_playhouses_stack_names_the_rules_that_hold_it_where_a_tool_holds_it(self):
+        """Without its rules in brackets, `check` named no limit of the playhouse's stack and `unmet` was closed: a pilot would try nothing of either."""
+        read = start.load(self.folder)
+        self.assertEqual({name: each["rules"] for name, each in builder.stack_limits(read).items()},
+                         {"complexity": ["C901"], "depth": ["PLR1702"], "parameters": ["PLR0913"], "a function": ["PLR0915"], "a file": [], "a line": ["E501"],
+                          "an unused import": ["F401", "F841"], "a to-do": ["FIX001", "FIX002", "FIX003", "FIX004"]})
+        self.assertEqual({each[1]: each[6] for each in start.limits_of(read)[0]},
+                         {"complexity": "C901", "depth": "PLR1702", "parameters": "PLR0913", "a function": "PLR0915", "a file": "check.sh", "a line": "E501",
+                          "an unused import": "", "a to-do": "", "a file the formatter would change": ""})
+
+
+class Bracketed(Building):
+    """A step open on the playhouse's stack, whose size limits each name their rule in brackets, but a file's lines, which its check script holds."""
+
+    def setUp(self):
+        super().setUp()
+        self.ok("step", "1", ROW1, ROW2)
+
+    def checks(self):
+        return self.register()["steps"]["1"].get("checks", [])
+
+    def refusing(self, said=TOO_MANY):
+        self.machine.told = [("sh check.sh", (1, said))]
+
+
+class TheCheck(Bracketed):
+    """`builder.py check`: the stack's check run through the script, with the made-up settings, each run recorded, and each limit it names told with
+    its purpose and what a mend is. Met in the builder's paid runs: parameters bundled into a tuple to come under a limit of four."""
+
+    def test_a_refusal_on_a_limit_is_told_after_the_tools_words_with_the_limits_purpose_and_what_a_mend_is_and_each_run_is_recorded(self):
+        self.cycle()
+        self.refusing()
+        code, said = self.build("check")
+        self.assertEqual(code, 1, said)
+        self.assertIn("PLR0913 Too many arguments in function definition (5 > 4)", said)
+        self.assertLess(said.index("PLR0913 Too many"), said.index("- parameters 4 (PLR0913): "))
+        for words in ("does two jobs", "a type of its own", "a tuple or a dictionary", "names nothing"):
+            self.assertIn(words, said)
+        self.machine.told = []
+        self.assertIn("passes", self.ok("check"))
+        first, second = self.checks()
+        self.assertEqual((first["passed"], first["limits"], second["passed"], second["limits"]), (False, ["parameters"], True, []))
+        self.assertRegex(first["code"], r"^[0-9a-f]{64}$")
+        self.assertEqual(first["code"], second["code"], "nothing of the code changed between the two")
+
+    def test_while_the_rows_test_is_not_green_it_says_shape_is_mended_once_it_is_and_still_prints_what_the_tool_said(self):
+        self.lay({RENEW: A_TEST})
+        self.ok("red", RENEW)
+        self.refusing()
+        code, said = self.build("check")
+        self.assertEqual(code, 1, said)
+        self.assertIn("PLR0913 Too many arguments", said)
+        self.assertIn("the limits of shape (the size limits, cognitive complexity and duplication) are mended once the row's test is green, with the tests green", said)
+        self.assertNotIn("- REFUSED", said)
+
+    def test_the_check_and_the_gates_runs_of_the_tests_and_the_check_are_given_the_made_up_settings_and_nothing_else_keeps_them(self):
+        self.assertEqual(self.go("set", "made-up-settings", "PAYRIGHT_ADDRESS=http://127.0.0.1:9")[0], 0)
+        seen = []
+        hand = lambda command: (seen.append((command, self.machine.environ.get("PAYRIGHT_ADDRESS"))), (0, "All checks passed!"))[1]   # noqa: E731
+        self.cycle()
+        self.machine.told = [("sh check.sh", hand), ("unittest", hand)]
+        self.ok("check")
+        self.ok("gap", ROW2, "answers", "the plan does not say what she is shown when her card has run out")
+        self.ok("gate", "Renewing: her ticket renewed")
+        given = {(command, value) for command, value in seen if not command.endswith(RENEW)}
+        self.assertEqual(given, {("sh check.sh", "http://127.0.0.1:9"), ("uv run python -m unittest", "http://127.0.0.1:9")}, seen)
+        self.assertNotIn("PAYRIGHT_ADDRESS", self.machine.environ)
+
+    def test_the_runs_of_red_green_and_the_audit_are_given_the_made_up_settings_too_and_nothing_keeps_them(self):
+        """A setting the product needs must not fail in one place and pass in another: every run of the tests the script makes is given them."""
+        self.assertEqual(self.go("set", "made-up-settings", "PAYRIGHT_ADDRESS=http://127.0.0.1:9")[0], 0)
+        seen, vm = [], self.machine.vm
+        self.machine.vm = lambda command, *more, **named: (seen.append((command, self.machine.environ.get("PAYRIGHT_ADDRESS"))), vm(command, *more, **named))[1]
+        self.cycle()
+        self.ok("gap", ROW2, "answers", "the plan does not say what she is shown when her card has run out")
+        self.ok("gate", "Renewing: her ticket renewed")
+        self.ok("audit", "1")
+        tests = [value for command, value in seen if "unittest" in command]
+        self.assertGreater(len(tests), 4)
+        self.assertEqual(set(tests), {"http://127.0.0.1:9"}, seen)
+        self.assertNotIn("PAYRIGHT_ADDRESS", self.machine.environ)
+
+    def test_a_limit_whose_row_names_no_rule_is_named_by_nothing(self):
+        self.refusing("till.py: a file of 301 lines")
+        code, said = self.build("check")
+        self.assertEqual(code, 1, said)
+        self.assertNotIn("- a file 300", said)
+        self.assertEqual(self.checks()[0]["limits"], [])
+
+
+class Unmet(Bracketed):
+    """The one earned exit: a limit of shape knowingly not met in one file, after a mend was tried and refused again, with why."""
+
+    def setUp(self):
+        super().setUp()
+        self.cycle()
+
+    def tried_twice(self):
+        self.refusing()
+        self.build("check")
+        self.lay({"till.py": TILL + "\n\nLIMIT = 3\n"})
+        self.build("check")
+        self.machine.told = []
+
+    def test_it_is_earned_by_two_refusals_of_the_limit_with_the_code_changed_between_and_a_why_of_eight_words(self):
+        self.refused(("unmet", ROW1, "parameters", "till.py", WHY), "`check` has refused on parameters 0 times in this step", "the limit is mended first", "`check` again")
+        self.refusing()
+        self.build("check"), self.build("check")
+        self.refused(("unmet", ROW1, "parameters", "till.py", WHY), "with the code the same each time", "a mend is tried")
+        self.lay({"till.py": TILL + "\n\nLIMIT = 3\n"})
+        self.build("check")
+        self.machine.told = []
+        self.refused(("unmet", ROW1, "parameters", "till.py", "it reads worse"), f"{builder.WHY_AT_LEAST} words or more", "what was tried and why no mend leaves the code clearer")
+        said = self.ok("unmet", ROW1, "parameters", "till.py", WHY)
+        self.assertIn("parameters 4 (PLR0913) is knowingly not met in till.py", said)
+        self.assertIn("# noqa: PLR0913", said.replace("`", ""))
+        unmet = self.register()["steps"]["1"]["unmet"]
+        self.assertEqual([(each["row"], each["limit"], each["file"], each["rules"], each["why"]) for each in unmet], [(ROW1, "parameters", "till.py", ["PLR0913"], WHY)])
+        self.assertIn(f"- parameters knowingly not met in till.py ({ROW1}): {WHY}", self.made.joinpath("register.md").read_text(encoding="utf-8"))
+        self.assertIn(f"- parameters knowingly not met in till.py ({ROW1}): {WHY}", self.ok("next"))
+
+    def test_only_a_limit_of_shape_with_a_rule_named_in_a_file_of_code_and_at_most_two_a_step(self):
+        self.tried_twice()
+        for limit, words in (("an unused import", "is no limit of shape"), ("format", "is no limit of shape"), ("a file", "the stack's row names no rule for it"),
+                             ("a file", "`gap renew-and-pay / 1 stack")):
+            self.refused(("unmet", ROW1, limit, "till.py", WHY), words)
+        self.refused(("unmet", ROW1, "parameters", RENEW, WHY), "is among the tests")
+        self.refused(("unmet", ROW1, "parameters", "gone.py", WHY), "there is no file 'gone.py'")
+        self.refused(("unmet", "A931", "parameters", "till.py", WHY), "not held by step 1")
+        kept = self.register()
+        kept["steps"]["1"]["unmet"] = [{"row": ROW1, "limit": "depth", "file": "box.py", "rules": ["PLR1702"], "why": WHY}] * 2
+        self.keep(kept)
+        self.refused(("unmet", ROW1, "parameters", "till.py", WHY), "at most 2 in a step", "the step's shape is the matter", "`gap ROW design", "`gap ROW stack")
+
+    def test_the_gate_lets_through_one_mark_naming_the_limits_rule_in_that_file_and_refuses_every_other_new_mark(self):
+        self.tried_twice()
+        self.ok("unmet", ROW1, "parameters", "till.py", WHY)
+        self.ok("gap", ROW2, "answers", "the plan does not say what she is shown when her card has run out")
+        marked = TILL + "\n\nLIMIT = 3\n"
+        for line, refused in (("def answer(what):  # noqa\n", True), ("def answer(what):  # noqa: PLR0913, E501\n", True), ("def answer(what):  # noqa: E501\n", True)):
+            self.lay({"till.py": marked.replace("def answer(what):\n", line)})
+            self.assertEqual(self.build("gate", "Renewing: her ticket renewed")[0], 1, line)
+        self.lay({"till.py": marked.replace("def answer(what):\n", "def answer(what):  # noqa: PLR0913\n"), "box.py": BOX + "x = 1  # noqa: PLR0913\n"})
+        self.assertIn("box.py:6 adds `# noqa: PLR0913`", self.build("gate", "Renewing: her ticket renewed")[1])
+        self.lay({"box.py": BOX})
+        said = self.ok("gate", "Renewing: her ticket renewed")
+        self.assertIn("1 limit knowingly not met: parameters in till.py", said)
 
 
 class Words(unittest.TestCase):
@@ -1846,6 +2136,44 @@ class Words(unittest.TestCase):
             marks = [builder.content(read, {"rows": []}, name) for name in "abcde"]
         self.assertEqual(marks[0], marks[1])
         self.assertEqual(len(set(marks)), 4)
+
+    def test_a_tests_content_is_blind_to_comments_blank_lines_and_format_and_sees_its_code_its_docstrings_and_its_marks_row(self):
+        """Met in the builder's paid runs: a `kd-fake` mark added and the formatter run made every test 'changed since its red', and one run lost all eight reds."""
+        kept = {"rows": [{"name": ROW1}, {"name": ROW2}]}
+        python = A_TEST.replace("class Renew(unittest.TestCase):\n", 'class Renew(unittest.TestCase):\n    """She renews."""\n')
+        same = {"a.py": python, "b.py": "# kd-fake: PayRight at its wire\n# a comment\n" + python.replace('"box.py", "renew"', "'box.py',\n            'renew'") + "\n\n# the end\n"}
+        other = {"c.py": python.replace("She renews.", "She renews her ticket."), "d.py": python.replace("/ 1", "/ 2"), "e.py": python.replace("recorded.", "recorded")}
+        script = "// kd-holds: renew-and-pay / 1\nconst a = 1; // one\n/* a\n   block */\nexpect(a).toBe(1);\n"
+        scripts = {"f.js": script, "g.js": script.replace("/* a\n   block */\n", "\n\n").replace("const a = 1; // one", "const a  =  1;"), "h.js": script.replace("toBe(1)", "toBe(2)")}
+        with tempfile.TemporaryDirectory() as folder:
+            read = {"project": pathlib.Path(folder)}
+            for name, text in {**same, **other, **scripts}.items():
+                (read["project"] / name).write_text(text, encoding="utf-8")
+            marks = {name: builder.content(read, kept, name) for name in {**same, **other, **scripts}}
+        self.assertEqual(marks["a.py"], marks["b.py"], "a mark of a fake, a comment and the format are no part of the content")
+        self.assertEqual(len({marks[name] for name in ("a.py", "c.py", "d.py", "e.py")}), 4, "a docstring, the row a mark names and a string are")
+        self.assertEqual(marks["f.js"], marks["g.js"])
+        self.assertNotEqual(marks["f.js"], marks["h.js"])
+
+    def test_a_marks_words_wrapped_onto_the_next_comment_line_are_read_as_one_mark(self):
+        """Met in the builder's paid runs: a mark's words were emptied to fit the stack's line length; they are wrapped onto a comment line instead."""
+        names = [ROW1, "A931"]
+        for text, wanted in (("# kd-holds: renew-and-pay\n# / 1\nx = 1\n", [("holds", ROW1, "", ROW1)]),
+                             ("# kd-branch: renew-and-pay / 1:\n# the amount she paid is shown\n", [("branch", ROW1, "the amount she paid is shown", f"{ROW1}: the amount she paid is shown")]),
+                             ("// kd-branch: A931: the provider fails part way and\n// the renewal is kept\n", [("branch", "A931", "the provider fails part way and the renewal is kept", "A931: the provider fails part way and the renewal is kept")]),
+                             ("/* kd-fake: PayRight at its wire,\n * the clock */\n", [("fake", None, "", "PayRight at its wire, the clock")]),
+                             ("# kd-fake: PayRight at its wire\n# and the store of renewals\n", [("fake", None, "", "PayRight at its wire and the store of renewals")]),
+                             ("# kd-fake: PayRight at its wire\n# Each reply is copied from the research.\n", [("fake", None, "", "PayRight at its wire")]),
+                             ("# kd-holds: A931\n# The renewal is shown to her.\n", [("holds", "A931", "", "A931")]),
+                             (f"# kd-holds: {ROW1}\n# kd-fake: PayRight at its wire\n", [("holds", ROW1, "", ROW1), ("fake", None, "", "PayRight at its wire")]),
+                             ('"""kd-fake: PayRight at its wire,"""\n# the clock\n', [("fake", None, "", "PayRight at its wire,")])):
+            self.assertEqual([(each["kind"], each["row"], each["words"], each["said"]) for each in builder.marks(text, names)], wanted, text)
+        kept = {"rows": [{"name": ROW1}]}
+        with tempfile.TemporaryDirectory() as folder:
+            read = {"project": pathlib.Path(folder)}
+            for name, text in (("a", A_BRANCH.replace(": the amount she paid is shown", ": the amount she\n# paid is shown")), ("b", A_BRANCH.replace(": the amount she paid is shown", ": amount shown"))):
+                (read["project"] / name).write_bytes(text.encode("utf-8"))
+            self.assertEqual(builder.content(read, kept, "a"), builder.content(read, kept, "b"), "what a branch is, wrapped, is still no part of the test's content")
 
     def test_what_a_branch_is_is_no_part_of_a_tests_content_and_its_kind_and_row_are(self):
         """Met in the pilot's second part: a `kd-branch:` line shortened to a linter's line length made its test's red stand no more."""

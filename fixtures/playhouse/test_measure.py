@@ -151,6 +151,14 @@ class Measuring(unittest.TestCase):
         seen = self.measure()
         self.assertEqual((seen["MADE_URL"], seen["MADE_KEY"]), (seen["PAYRIGHT_ADDRESS"], seen["PAYRIGHT_SECRET_KEY"]))
 
+    def test_a_made_up_setting_that_holds_the_products_own_address_is_given_where_the_product_answers(self):
+        del self.entries["settings"]
+        self.entries["made-up-settings"] = f"MADE_URL=http://127.0.0.1:1 MADE_KEY=made-up MADE_OWN=http://127.0.0.1:{self.recorded}"
+        self.write_entries()
+        seen = self.measure()
+        self.assertEqual(seen["MADE_OWN"], seen["PLAYHOUSE_ADDRESS"])
+        self.assertEqual(seen["MADE_URL"], seen["PAYRIGHT_ADDRESS"])
+
     def test_settings_given_by_hand_win_and_stand_for_the_address_and_key(self):
         seen = self.measure(given=["MADE_KEY={key}", "MADE_OTHER=at {address}"])
         self.assertEqual(seen["MADE_KEY"], seen["PAYRIGHT_SECRET_KEY"])

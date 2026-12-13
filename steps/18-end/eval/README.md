@@ -43,7 +43,7 @@ Nothing else is proposed grave: a finding a script gives may still be marked gra
 | S18 | no secret in any commit to be pushed | script: `end.py scans`: every commit of the branch since it was made, by the start's own shapes of a secret | grave |
 | S19 | none of the owner's own data in any commit to be pushed | script: `end.py scans`: each file `sources.md` lists, read where it is; a value named by its column, never shown. A file not readable where the scan runs is said | grave |
 | S20 | who may import whom, from the design's parts | script: `end.py imports` (Python): a module is the part whose title holds its name; a module of no part is said | |
-| S21 | the mutation tool once a slice on the tests that import the code; its survivors are findings with file, line and nearest row, never a refusal (decisions 101, 106) | script: `end.py mutation`: mutmut's settings written in a clean copy, the tool behind `mutate`; "not run: no tool for this stack" elsewhere. Code reached by no such test is listed as not reached | |
+| S21 | the mutation tool once a slice on the tests that import the code; its survivors are findings with file, line and nearest row, never a refusal (decisions 101, 106) | script: `end.py mutation`: mutmut's settings written in a clean copy, the tool behind `mutate`; "not run: no tool for this stack" elsewhere. Code reached by no such test is listed as not reached. Beside the survivors, however the tool ran, each test the build never saw failing on what it asserts (held already at its red, or not reached there) is a finding with its file and row, never grave | |
 
 ## Stages 20 and 21: the readers (`build-phase.md` section 6)
 

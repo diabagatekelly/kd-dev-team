@@ -7,7 +7,8 @@
     python3 -I end.py brought SLICE       what the code brought that the plan does not name: packages (the manifest), settings (the register's
                                           entries, and the code where a reader is written for its language), log fields (the log the product
                                           wrote while the build's tests ran, in a clean copy), routes (a small reader for Python; "not read"
-                                          for a stack with none)
+                                          for a stack with none), and each limit of shape knowingly not met, with its file and why
+                                          (`builder.py unmet`)
     python3 -I end.py imports SLICE       who may import whom, from the design's parts and what each `Uses:`, and no import cycle when the
                                           code runs: the gate's own check at every step (`builder.py`), run again
     python3 -I end.py scans SLICE [--advisories FILE]
@@ -571,7 +572,18 @@ def brought(read, machine, kept):
     two, not_two, looked_two = settings(read, machine, kept, text, check)
     three, not_three, looked_three = routes(read, machine, kept, raw, check)
     four, not_four, looked_four = fields_of_log(read, machine, kept, raw, text, check)
-    return result(check, one + two + three + four, "; ".join((looked_one, looked_two, looked_three, looked_four)), not_two + not_three + not_four)
+    five, looked_five = unmet(read, kept, check)
+    return result(check, one + two + three + four + five, "; ".join((looked_one, looked_two, looked_three, looked_four, looked_five)), not_two + not_three + not_four)
+
+
+def unmet(read, kept, check):
+    """Each limit of shape the build knowingly left unmet (`builder.py unmet`), with its file and why: the code brought it, and no plan asked for it,
+    so the slice's readers are handed each to judge whether no mend would have left the code clearer."""
+    listed = [found(check, f"{each['limit']}" + (f" ({', '.join(each['rules'])})" if each.get("rules") else "") + f" is knowingly not met in step {number}, "
+                    f"for {each['row']}: {each['why']}", "a reader meets code the stack's limit refused, kept as it is for the reason given",
+                    file=each["file"], command=ours(read, check))
+             for number, step in kept.get("steps", {}).items() for each in step.get("unmet", [])]
+    return listed, f"{len(listed)} limits knowingly not met, each recorded by the builder's script with why"
 
 
 # --- the import rule ----------------------------------------------------------------------------------------------------
@@ -981,6 +993,20 @@ def nearest_row(read, machine, kept, function, module):
 
 
 def mutation(read, machine, kept):
+    """The mutation tool's run (`mutated`), and beside its survivors each test never seen failing on what it asserts: held already at its red, or not
+    reached there. Whether such a test can fail is what the tool's survivors near its row and the readers say."""
+    each = mutated(read, machine, kept)
+    unseen = [found(each["check"], f"{one['test']} was never seen failing on what it asserts ({one['why']} at its red, step {number}, {one['row']}): whether it can "
+                    "fail is for the mutation tool's survivors near its row, and the readers", "a test that may pass whatever the code does",
+                    file=one["test"], row=one["row"], command=ours(read, each["check"]))
+              for number, step in kept.get("steps", {}).items() for one in step.get("not seen failing", [])]
+    unseen += [found(each["check"], f"{row} was built before its test: its own test was held already when first run (step {number})",
+                     "a row whose code no failing test asked for", row=row, command=ours(read, each["check"]))
+               for number, step in kept.get("steps", {}).items() for row in step.get("built before its test", [])]
+    return {**each, "findings": unseen + each["findings"], "not seen failing": len(unseen)}
+
+
+def mutated(read, machine, kept):
     check = "mutation"
     if not any((read["project"] / name).is_file() for name in ("pyproject.toml", "setup.py", "setup.cfg")):
         return result(check, [], "nothing", ["not run: no tool for this stack (the mutation tool is mutmut, for Python, and this project is not one)"])

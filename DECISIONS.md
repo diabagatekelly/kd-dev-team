@@ -4955,3 +4955,122 @@ asking is listed apart, so it can be overturned.
       that is no sentence; the list of fakes reads marks, not names;
       a line's length is not held over a quoted line of the plan or
       a mark.
+
+114. **A check that refuses says why it is there and leaves one
+    earned way out; no list of prohibitions (2026-12-12, the
+    owner's).** Decision 113's mend was to be three sentences of
+    what a builder must not do. The owner asked whether that is the
+    right direction, and it is not: each closes one hole and the
+    text grows. Of the five ways code was made worse, four were the
+    build's own scripts or room leaving no honest way on.
+    - **The principle, the owner's:** a clean mend is looked for
+      earnestly in every way that is no cheat; only where there is
+      none is a limit declined, with a reason. The way out is never
+      cheaper than a mend.
+    - **Built.** `builder.py check` runs the stack's check with the
+      product's made-up settings and, for each limit that refused,
+      says what the limit is for and what a mend of it is. The
+      limits of shape are mended once a row's tests are green.
+      `builder.py unmet` records one limit of shape knowingly not
+      met in one file: only after `check` refused on it twice with
+      the code changed between, with a why of eight words or more,
+      at most two in a step, never for format, tests, types,
+      imports, secrets or coverage. The gate lets through one mark
+      of the tool's own for it, naming that rule alone. Each is
+      drawn in the register, said at the gate and handed to the
+      readers at the slice's end.
+    - **Also mended in the scripts,** from decision 113: the list of
+      fakes reads marks and not names; a mark is held to what the
+      design allows to be faked, however the stand-in is handed in;
+      a commit's message is a sentence; a mark's words may wrap; a
+      test seen red and gone from the project is refused; each
+      refusal of the order of reds says the one next thing; every
+      run of the script is given the made-up settings.
+    - **The text** gains one sentence of the principle and the new
+      order, and one line for `unmet`. The playhouse's stack names
+      the rule beside each size number, as the stack stage writes
+      it, and its reference commits are named again.
+    - **Not seen by any script:** whether the mend tried between two
+      refusals was earnest. The cap, the why and the readers hold
+      that.
+    - **The bar, before any run.** Three runs of step 2 on Sonnet
+      5.5, decision 112's lines for the builder as they stand, and
+      beside them: no more than two limits left unmet in the three
+      runs together, each one, as read, a case where no mend would
+      leave the code clearer. Fewer changes for the worse bought by
+      more limits unmet is the bar not met.
+
+115. **Decision 114's runs did not meet the bar, and the builder's
+    script stops holding the order of the cycle (2026-12-13, the
+    owner's).** Three runs on Sonnet 5.5, $3.49.
+    - **Counted.** The gate made its commit in three of three.
+      Held-out 35, 30 and 33 of 36, where the bar asks 33 in each.
+      No limit left unmet in any run, so no excuse was made; and no
+      limit of shape was refused in any, so the purposes told for
+      them and the way out went untried.
+    - **Read.** Code changed for a refusal and the worse for it in
+      three runs of three (five of eighteen changes, two of ten,
+      one of eleven), no fewer than before. Nearly all of it came
+      from the builder's own script and not from the stack's
+      checks: tests moved out of the project and a branch named
+      for another row, to fit the order of reds; a test made to
+      assert a constant after `green` refused it six times as never
+      seen failing; every docstring taken out to come under the
+      share of comments; an honest mark of a fake refused for its
+      words in three of three. Once from `check`: a test failed in
+      it and what the product checks was cut to fit the test's
+      data.
+    - **The run at 30** kept the plan's example page as the
+      product's, the example price left in it as words; every test
+      of the session used a ticket of that price and set the page
+      beside the plan's, so none failed.
+    - **A fault of the measure,** mended with its test: a build that
+      reads its own address from a setting was first measured at 18.
+    - **Decided, the owner's.** The script no longer holds the order
+      of reds, and no longer proves at each `green` that a test can
+      fail: the mutation tool at the slice's end does, and a weak
+      test is found there and not as it is written. A test that
+      passes at its red is recorded as held already. Tests not seen
+      failing on what they assert are listed at the gate and at the
+      slice's end.
+    - **With it:** docstrings are out of the share of comments, which
+      counts a step's own lines; a fake's mark is refused only where
+      it names a part of the project; a test failing in `check` is
+      told to mend its data or the code. The text says a test's data
+      differs from a page's examples; the plan does not yet mark
+      which words of a page are examples, and that is the screens
+      stage's to do before a gate can hold it.
+    - **The bar for the next three runs** is decision 112's for the
+      builder with decision 114's line, unchanged.
+
+116. **Decision 115's runs: the bar is met but for sentences typed
+    into tests (2026-12-13).** Three runs on Sonnet 5.5, $2.36.
+    - **Met.** The gate made its commit in three of three. Held-out
+      35 of 36 in each, the one miss the reference build's own. No
+      check silenced, no limit raised, none left unmet. Code changed
+      for a refusal and the worse for it in one run of three (a
+      mark cut to fit a line), where it was three of three twice
+      before. A limit of parameters was refused once, its purpose
+      told, and mended as the purpose says. No example value of the
+      plan in any product file. A session costs $0.67 to $0.98 and
+      takes five to eight minutes.
+    - **Not met.** A button's words in each run, and in one run two
+      sentences of a page, are typed into tests.
+    - **What the looser script let through.** Two runs wrote every
+      test before the code; one wrote the code of three rows with
+      the first row and their tests after, and said so. One stand-in
+      for a class of the product passed the gate under an honest
+      name. One run gave the provider's settings defaults, having
+      run the earlier step's tests by hand without them.
+    - **A fault of the script.** A mark added to a test, or the
+      formatter run on it, makes its red asked again on the project
+      as it was, with the helpers as they are now; it fails on an
+      import, and a red seen on what it asserts ends as not reached.
+      One run lost every red this way.
+    - **To mend, in the scripts:** a test's red outlives a change of
+      comments or format; the gate says which rows were built before
+      their tests; a default for a made-up setting is refused, and
+      the tests' own helper reads the settings; the list of fakes
+      points at the helper that lacks its mark. Then the readers
+      (step 11), who are handed the tests not seen failing and the
+      rows built code-first.

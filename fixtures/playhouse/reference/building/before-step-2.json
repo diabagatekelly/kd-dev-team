@@ -2,7 +2,7 @@
   "register": 1,
   "slice": "slice-001",
   "title": "Slice 1: Renew a season ticket and pay for it",
-  "plan": "1108694599",
+  "plan": "4214301219",
   "parts": {
     "C1": "Renewal",
     "C2": "Refund",
@@ -873,11 +873,11 @@
     "how": "`uv sync --frozen` is held to the lockfile; `sh check.sh` passes, and fails when `tests/test_trivial.py` is broken; the product starts by `uv run python -m playhouse` and answers at http://127.0.0.1:8201.",
     "check": "sh check.sh",
     "test": "tests/test_trivial.py",
-    "head": "896355303a06452e8b8070eb186df3151718b847",
-    "base": "a7d87deafa16fc86593251edbcbe5bc919c5434f",
-    "commit": "896355303a06452e8b8070eb186df3151718b847"
+    "head": "9c1ddc657c6b54b39e7840db0c7047b212e07d3d",
+    "base": "3d97ed09c8e2361358c446604f59b2819ba8dccd",
+    "commit": "9c1ddc657c6b54b39e7840db0c7047b212e07d3d"
   },
-  "from": "a7d87deafa16fc86593251edbcbe5bc919c5434f",
+  "from": "3d97ed09c8e2361358c446604f59b2819ba8dccd",
   "steps": {
     "1": {
       "rows": [
@@ -887,9 +887,9 @@
         "A940",
         "A944"
       ],
-      "base": "896355303a06452e8b8070eb186df3151718b847",
+      "base": "9c1ddc657c6b54b39e7840db0c7047b212e07d3d",
       "opened": "2026-12-07T15:41:10Z",
-      "commit": "15e432a965f24329b4eb30fae33d4e500e12a13a",
+      "commit": "444dc922ed0e347b125f8886d8529bb63a3e3368",
       "at": "2026-12-07T15:56:40Z",
       "waits": [],
       "said": "said, never gated: one test a criterion; 0 tests of a branch; 388 lines of test to 188 of code (2.1 to one: over two to one, which is said in the pull request). Assertions a test are not counted: no script finds an assertion in every language",
