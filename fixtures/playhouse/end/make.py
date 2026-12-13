@@ -225,6 +225,24 @@ def planted(dest, port=None):
 PATCHED = "A fix, as it was handed"
 
 
+def settled(dest):
+    """What a run laid in a kept build's copy in no commit (its port moved, the drawn files drawn again) committed alone, so that a fix made there
+    starts from a commit and a patch applies to what the files hold: the commit made, or None where nothing was loose."""
+    dest = pathlib.Path(dest)
+    none = dest / ".git" / "no-settings"
+    if not none.is_file():
+        none.write_bytes(b"")
+    environ = {**place.environment(place.steps()), "GIT_CONFIG_GLOBAL": str(none), "GIT_CONFIG_SYSTEM": str(none)}
+    try:
+        place.git(dest, environ, "add", "-A")
+        if not place.git(dest, environ, "status", "--porcelain").strip():
+            return None
+        place.git(dest, environ, "commit", "-q", "--no-verify", "--no-gpg-sign", "-m", "The place, as this run laid it")
+        return place.git(dest, environ, "rev-parse", "HEAD").strip()
+    except place.Refused as error:
+        raise Refused(f"what the run laid could not be committed: {error}") from None
+
+
 def patched(dest, patch):
     """A patch file (a unified diff, as `git diff` writes one) applied to the place at DEST and committed alone, as a fix handed to a reader is (a wrong
     fix, WF, kept privately: `design/end-evals.md`, section 2): (the commit it was made on, the commit made). Only what the patch touches is

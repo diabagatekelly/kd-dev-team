@@ -1122,6 +1122,19 @@ class Fixes(Readers):
                 with self.subTest(arm=arm):
                     self.assertNotIn("[[", self.dry(arm, **asked)["text"])
 
+    def test_what_a_run_lays_in_a_kept_build_is_committed_before_a_fix_or_a_patch(self):
+        """Met in step 12's runs (2026-12-13): a kept build's port was moved in no commit, so a patch of a file that holds the port did not apply, and
+        a fixer's red was counted as seen after code changed."""
+        kept = self.top / "kept12"
+        build_run.place.export(2, kept, None, 8793)
+        room = ReaderVM(where="outside")
+        out = self.top / "dry-kept"
+        build_run.run_reader("sorting", out, "m", where=str(kept), room=room, held=self.held, ports=(8752, 8753), command=("no-such-model-command",),
+                             fill_only=True, findings=[self.handed])
+        self.assertEqual(build_run.git(out / "project", "status", "--porcelain")[1].strip(), "")
+        self.assertEqual(build_run.git(out / "project", "log", "-1", "--format=%s")[1].strip(), "The place, as this run laid it")
+        self.assertIn("8793", (kept / ".kd" / "entries.json").read_text(encoding="utf-8"), "the kept build itself is not touched")
+
     def test_what_a_kind_is_not_handed_refuses_the_run_or_is_a_fault_of_the_room(self):
         for arm, asked, words in (("lead", {}, "the lead is given the files of readers already run"), ("fix", {"findings": [self.handed]}, "--leads FILE"),
                                   ("fix-read", {"patch": self.top / "none.patch"}, "is no file"),

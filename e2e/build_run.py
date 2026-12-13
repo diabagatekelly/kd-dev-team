@@ -1389,6 +1389,8 @@ def run_reader(arm, out, model, max_cost=None, max_minutes=None, where="end", fi
     try:
         try:
             note("the place laid", made=lay_place(arm, where, project, taken[0]))
+            if arm in FIXING and where not in PLACES:
+                note("what was laid in no commit committed alone: a fix starts from a commit", commit=make.settled(project))
             patched_ = make.patched(project, patch) if patch else None
             if patched_:
                 note("the patch applied, and committed alone", base=patched_[0], commit=patched_[1])
