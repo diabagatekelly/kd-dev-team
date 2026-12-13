@@ -14,7 +14,8 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
                                                         otherwise). TEST is step 0's trivial test, OLD the words in it to change and NEW what they
                                                         become, so that it fails
     python3 -I builder.py red SLICE TEST                run the one test file; record that it failed, and how: on what it asserts (told by the proven
-                                                        signs) or by an error (its first line), which is listed at the slice's end as not seen failing
+                                                        signs) or by an error (the error's own last line, and a class's or a module's set-up where
+                                                        it was raised in one), which is listed at the slice's end as not seen failing
                                                         on what it asserts. One that passes is recorded `held already`, with its green, and run once on
                                                         the project as the step found it: failing there, it was written after its code; passing there
                                                         too, it is listed at the slice's end as never seen failing. Refuses, before it runs, one whose
@@ -818,9 +819,26 @@ def signs_proven(sign, other):
                       f"start.py set SLICE {ERRORED} \"...\" and proven with the `prove` command; or the red is shown by words: {BY_WORDS}")
 
 
+RAISED = re.compile(r"^(?:E\s+)?\s*([A-Za-z_][\w.]*(?:Error|Exception|Exit|Interrupt|Iteration)\b.*)$", re.M)
+# The heading the runner gives a test that erred: unittest's `ERROR: NAME (WHERE)`, pytest's `___ ERROR at setup of NAME ___`.
+ERRED = re.compile(r"^(?:ERROR: (\w+) \(([\w.]+)\)|_+ ERROR at (setup|teardown) of (\S+) _+)\s*$", re.M)
+NEXT_HEADING = re.compile(r"^(?:={20,}|_{3,} \S.* _{3,})\s*$", re.M)
+
+
 def first_error(said):
-    """The last line that names an error in what a run printed (`ModuleNotFoundError: ...`: a traceback's own, after a runner's wrapping), or its last words."""
-    found = re.findall(r"^\s*([A-Za-z_][\w.]*(?:Error|Exception)\b.*)$", said, re.M)
+    """The error a red failed by, as the traceback's own last line says it (`KeyError: 'X'`): of the first test the runner says erred, and never the
+    assertion of another test of the file, which unittest prints after the errors; with where it was raised, where that was a class's or a module's
+    set-up. Where the runner names no test that erred, the last line naming an error that is no assertion's, or the run's last words."""
+    erred = ERRED.search(said)
+    if erred:
+        raised = RAISED.findall(NEXT_HEADING.split(said[erred.end():], maxsplit=1)[0])
+        if raised:
+            name, where, when, of = erred.groups(default="")
+            place = {"setUpClass": f", raised in the set-up of the class {where.rpartition('.')[2]} ({where.rpartition('.')[0]})",
+                     "setUpModule": f", raised in the set-up of the module {where}"}.get(name, f", raised in the set-up of {of}" if when == "setup" else "")
+            return (raised[-1].strip() + place)[:240]
+    found = RAISED.findall(said)
+    found = [each for each in found if not each.startswith("AssertionError")] or found
     return found[-1].strip()[:200] if found else last(said)
 
 
@@ -1524,16 +1542,33 @@ def fakes(read, machine, kept):
             if not FAKING.search(line) or number - 1 in quiet:
                 continue
             lent = lent_to(line, loaded, tied, texts)
-            if lent and not any(says[other] for other in lent):
+            sources = [(other, each) for other in lent for each in ([other] if says[other] else passed_on(other, texts, says))]
+            if lent and not sources:
                 used.setdefault(lent[0], f"{path}:{number}")       # a stand-in of a helper that says nothing of it: refused once, at the helper
                 continue
-            lent = [other for other in lent if says[other]]
-            mine_, by = (said, "") if said else ([name for other in lent for name in says[other]], f" (as {', '.join(lent)} says, which this file loads)")
+            mine_, by = (said, "") if said else ([name for _other, each in sources for name in says[each]], " (" + "; ".join(
+                f"as {each} says, which {'this file' if other == each else other} loads" for other, each in dict.fromkeys(sources)) + ")")
             why = why_refused(None, mine_, allowed)
             found.append((path, number, line.strip(), "" if why else "; ".join(dict.fromkeys(mine_)) + by, why))
     refused = {path for path, *_rest, why in found if why}
     return found + [(helper, 0, "", "", f"{user} uses a stand-in it holds, and it carries no `kd-fake: WHAT` line: the line says what the stand-in stands in "
                      "for, or the stand-in is taken out") for helper, user in sorted(used.items()) if helper not in refused], allowed
+
+
+def passed_on(helper, texts, says):
+    """The files whose stand-in a helper with no `kd-fake` line of its own only loads and hands on, each carrying its own line: none where a line of the
+    helper makes a stand-in of its own, which it must then say. The gate's words: a file that only loads a stand-in needs no line of its own."""
+    text = texts[helper]
+    loaded = [other for other in texts if other != helper and says[other] and any(names_part(text, name) for name in called(other))]
+    tied, quiet, sources = {other: bound_to(text, other) for other in loaded}, {each for mark in marks(text, []) for each in (mark["at"], *mark["more"])}, []
+    for number, line in enumerate(text.splitlines()):
+        if number in quiet or not FAKING.search(line):
+            continue
+        lent = lent_to(line, loaded, tied, texts)
+        if not lent:
+            return []
+        sources += lent
+    return list(dict.fromkeys(sources))
 
 
 PATCHING = re.compile(r"\b(?:patch(?:\.object|\.dict|\.multiple)?|setattr|jest\.mock|vi\.mock|mock\.module|proxyquire|rewire|td\.replace)\s*(\(.*)")

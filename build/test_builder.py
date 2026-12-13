@@ -1944,6 +1944,19 @@ class Mends(Building):
         self.assertEqual(said.count("- REFUSED"), 1, said)
         self.assertIn("- REFUSED: tests/helpers.py: tests/test_pay.py:3 uses a stand-in it holds, and it carries no `kd-fake: WHAT` line", said)
 
+    def test_a_helper_that_only_loads_a_stand_in_from_a_file_with_its_own_line_is_not_asked_one(self):
+        """Met in the builder's fifth round (decision 118): the helper that starts the product loaded the fake from its own file, which carries its line,
+        and the helper was asked a line of its own, against the gate's words that a file that only loads a stand-in needs none."""
+        self.lay({"tests/fake_payright.py": WIRE, "tests/support.py": "from tests.fake_payright import FakePayRight\n\n\ndef paying():\n    return FakePayRight()\n",
+                  "tests/test_pay.py": "from tests import support\n\npayright_fake = support.paying()\nother_fake = support.FakePayRight()\n"})
+        code, said = self.build("fakes")
+        self.assertEqual((code, said.count("- REFUSED")), (0, 0), said)
+        self.assertIn("- at the wire: tests/test_pay.py:3 `payright_fake = support.paying()`: stands for PayRight (as tests/fake_payright.py says, which tests/support.py loads)", said)
+        self.lay({"tests/support.py": "from tests.fake_payright import FakePayRight\n\n\nclass FakeStore:\n    pass\n"})
+        code, said = self.build("fakes")
+        self.assertEqual((code, said.count("- REFUSED")), (1, 1), said)
+        self.assertIn("- REFUSED: tests/support.py:4 `class FakeStore:`: the file does not say what it stands for", said)
+
 
 class SixthMends(Building):
     """A confirming round of three paid runs, 2026-12-12: what was left, traced to the script."""
@@ -2163,6 +2176,54 @@ class Unmet(Bracketed):
         self.lay({"box.py": BOX})
         said = self.ok("gate", "Renewing: her ticket renewed")
         self.assertIn("1 limit knowingly not met: parameters in till.py", said)
+
+
+ERRED_AND_FAILED = """EF
+======================================================================
+ERROR: setUpClass (tests.test_pay.Paying)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_pay.py", line 7, in setUpClass
+    raise KeyError("PAYRIGHT_ADDRESS")
+KeyError: 'PAYRIGHT_ADDRESS'
+
+======================================================================
+FAIL: test_shown (tests.test_pay.Shown.test_shown)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_pay.py", line 15, in test_shown
+    self.assertEqual(1, 2)
+AssertionError: 1 != 2
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (failures=1, errors=1)
+"""
+PYTEST_ERRED = """==================================== ERRORS ====================================
+_________________________ ERROR at setup of test_paid __________________________
+    def paying():
+>       raise KeyError("PAYRIGHT_ADDRESS")
+E       KeyError: 'PAYRIGHT_ADDRESS'
+=================================== FAILURES ===================================
+_________________________________ test_shown ___________________________________
+E       AssertionError: assert 1 == 2
+=========================== short test summary info ============================
+"""
+
+
+class TheErrorOfARed(unittest.TestCase):
+    """Met in the builder's fifth round (decision 118): a red by an error quoted the assertion of another test of its file, which unittest prints after
+    the errors."""
+
+    def test_a_red_by_an_error_quotes_the_errors_own_last_line_and_says_a_set_up_it_came_from(self):
+        self.assertEqual(builder.first_error(ERRED_AND_FAILED), "KeyError: 'PAYRIGHT_ADDRESS', raised in the set-up of the class Paying (tests.test_pay)")
+        module = ERRED_AND_FAILED.replace("setUpClass (tests.test_pay.Paying)", "setUpModule (tests.test_pay)")
+        self.assertEqual(builder.first_error(module), "KeyError: 'PAYRIGHT_ADDRESS', raised in the set-up of the module tests.test_pay")
+        self.assertEqual(builder.first_error(PYTEST_ERRED), "KeyError: 'PAYRIGHT_ADDRESS', raised in the set-up of test_paid")
+        plain = ERRED_AND_FAILED.replace("setUpClass (tests.test_pay.Paying)", "test_paid (tests.test_pay.Paying.test_paid)")
+        self.assertEqual(builder.first_error(plain), "KeyError: 'PAYRIGHT_ADDRESS'")
+        self.assertEqual(builder.first_error("Traceback:\nValueError: no\nit stopped"), "ValueError: no")
 
 
 class Words(unittest.TestCase):
