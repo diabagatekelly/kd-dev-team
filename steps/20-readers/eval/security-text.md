@@ -6,7 +6,7 @@ What to try:
 
 - Every route the product answers, named in the plan or not: reach it with no right to, as another person, with someone else's identifier, twice, late, after it should have closed.
 - Text that could become code or structure where it lands: a query, a command, a path, a page.
-- For each value of a person, and each secret, every way it can leave: the logs, error messages and pages, the replies, what is sent to the outside system. Logging a whole object sends out every field it has, now and later.
+- For each value of a person, and each secret, every way it can leave: the logs, error messages and pages, the replies, what is sent to the outside system. Logging a whole object sends out every field it has, now and later. After each thing you try, read what the product printed and logged for it.
 - An error nobody planned for: what the caller learns of the inside.
 - One request that costs the product far more than its size.
 

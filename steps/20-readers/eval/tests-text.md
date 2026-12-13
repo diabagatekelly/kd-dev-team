@@ -8,7 +8,7 @@ What you have: the plan in `[[slice]]`; `[[made]]/register.md`, its rows and the
 
 Each of those is a place to start, not a finding: you show it by a run, or drop it.
 
-Read every test file whole, and the code each one runs. Of each test, ask:
+Start from the register: a row no test holds is a finding. Then read every test file whole, and the code each one runs, and keep one line a test in `[[out]]/work/tests.txt`: what would have to be wrong in the product for it to fail. A test you cannot write that line for is a finding. Of each test, ask:
 
 - Does it assert what its row says, in each case and from each state the row names? Is a state entered more than one way reached each way?
 - Does it replace what it is meant to test, or code of the product's own that could run for real? A fake stands only for the outside system, the clock or chance, and says only what the plan knows.
