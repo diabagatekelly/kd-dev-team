@@ -6,13 +6,13 @@
                                            in a new repository of one commit with no remote and no history. `.kd/` stays: the build's tests
                                            read the entries and each state's sentences there, and every commit of the build holds it
     python3 -I read.py items SLICE         the items a walk must list, one a line: its name, then ": " and what it is. A name is
-                                           `row NAME` for each row of the register; `state S1` for each state of `.kd/shown-words.json`, or
+                                           `row NAME` for each row built (below); `state S1` for each state of `.kd/shown-words.json`, or
                                            `state S1 way N` for each way in where the screens give more than one (their `Enters by:` with
                                            its ways written "...; or ..."); `answer A913` for each answer whose harm is high or medium; and
                                            `either way T1` for each open fact's `Either way:`. An answer an open fact names is walked by that
-                                           fact's `Either way` and not listed again. All are cut to the steps built, as the register is: a row
-                                           of the plan the register lacks is no item, nor an answer that is such a row, nor a state that only
-                                           such rows name (a state no row names stays)
+                                           fact's `Either way` and not listed again. All are cut to the rows built: a row of the plan not built
+                                           is no item, nor an answer that is such a row, nor a state that only such rows name (a state no row
+                                           names stays)
     python3 -I read.py walk SLICE FILE     a walk's file read: one line of JSON an item, {"item": NAME, "result": "holds" | "does not hold" |
                                            "could not be reached", "did": "what was done"}. It is refused where a line is not of this form,
                                            names an item `items` does not print or one already listed, or where an item is left unlisted.
@@ -35,7 +35,13 @@
                                            pages mark as an example; and each state entered more than one way, with whether any test of the
                                            slice holds the words of the link or button that leads in from another state
 
-SLICE is the slice's folder, for example planning/slice-001. These commands read files and run nothing a builder wrote, so they run anywhere:
+SLICE is the slice's folder, for example planning/slice-001.
+
+What is built is read from the register's own record of the steps (`steps`, written by the builder's script): a row is built where a step the
+gate has committed (its `commit` written) holds it and does not hold it as waiting on a gap (`waits`). A step opened and not committed, and a
+row of the register no gated step holds, are not built; where every step is gated that is every row, as at a slice's end. A register cut to
+the rows its steps built (the fixture's end place) reads the same. Where no step is gated, `items`, `walk` and `handed` refuse: nothing is
+built. What `handed` lists of the gate's records is of the gated steps alone. These commands read files and run nothing a builder wrote, so they run anywhere:
 the register is read where it lies (`building/SLICE-NAME/register.json`), never asked of a VM. `cold` runs git, and only in DEST.
 
 The estimate of what no reader found. Each reader is one look at the same build; a defect found by one reader alone says the readers miss
@@ -134,10 +140,31 @@ def register_of(read):
     return kept
 
 
+def gated(kept):
+    """The steps the gate has committed: {its number: the step}. A step opened and not committed is building, not built."""
+    return {number: step for number, step in kept.get("steps", {}).items() if step.get("commit")}
+
+
+def built(kept):
+    """The names of the rows built: each row a step the gate has committed holds, and does not hold as waiting on a gap (`waits`): the builder's
+    script records a step's rows when it is opened and its commit when its gate passes (`register.py`, `steps`; `builder.py`, `step` and `gate`).
+    A row waiting in one step and built in a later one is built. Met on a builder's own project in the readers' pilot (2026-12-13): its register
+    holds every row of the slice, and the rows of steps never built were walked as not holding."""
+    return {row for step in gated(kept).values() for row in step.get("rows", []) if row not in step.get("waits", [])}
+
+
+def built_rows(kept):
+    """The register's rows that are built, in the register's order; Refused where no step is gated, for there is nothing built to read."""
+    if not gated(kept):
+        raise Refused("no step of the build is committed by its gate (the register's `steps`): nothing is built yet to walk or to hand over")
+    done = built(kept)
+    return [row for row in kept["rows"] if row["name"] in done]
+
+
 def cut_away(read, kept):
-    """The rows of the plan the register lacks: the steps here did not build them."""
+    """The rows of the plan not built: those the register lacks (a register cut, as the fixture's end place has) and those no gated step holds."""
     planned, _wrong = start.rows(read)
-    held = {row["name"] for row in kept["rows"]}
+    held = {row["name"] for row in built_rows(kept)}
     return {row["name"]: row for row in planned if row["name"] not in held}, planned
 
 
@@ -168,7 +195,7 @@ def states(read, kept):
 
 def items(read, kept):
     """[(an item's name, what it is)] a walk must list, in the order: rows, states, answers, open facts."""
-    found = [(f"row {row['name']}", row["criterion"]) for row in kept["rows"]]
+    found = [(f"row {row['name']}", row["criterion"]) for row in built_rows(kept)]
     for state, title, ways, _leaves in states(read, kept):
         if len(ways) > 1:
             found += [(f"state {state} way {number}", f"{title}: entered when {way}") for number, way in enumerate(ways, 1)]
@@ -358,7 +385,7 @@ def leading_in(words):
 def handed(read, machine, kept):
     """The lines a text includes: what the build's records hand the readers."""
     check = "mutation"
-    recorded = [one for number, step in kept.get("steps", {}).items() for one in end.recorded(read, kept, number, step, check)]
+    recorded = [one for number, step in gated(kept).items() for one in end.recorded(read, kept, number, step, check)]
     lines = [f"What the build's own records hand the readers ({start.made_in(read)}):", "",
              "Recorded by the builder's script at each step's gate:"]
     lines += [f"- {one['place']}" + (f" ({one['row']})" if one["row"] and one["row"] not in one["place"] else "") + f": {one['says']}" for one in recorded] or ["- nothing"]

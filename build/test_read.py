@@ -40,6 +40,17 @@ def tearDownModule():
 
 
 class Reading(te.Ending):
+    def gate(self, *steps):
+        """The register's steps as the builder's script records them: each (its rows, whether its gate committed it, the rows waiting on a gap)."""
+        kept = self.register()
+        kept["steps"] = {str(number): {"rows": rows, "way": "one", "base": "b", "opened": "t", "commit": "c" if committed else "", **({"waits": waits} if waits else {})}
+                         for number, (rows, committed, waits) in enumerate(steps, 1)}
+        self.keep(kept)
+
+    def two_rows(self):
+        super().two_rows()
+        self.gate(([ROW1, ROW2], True, []))
+
     def reading(self, *arguments):
         said = io.StringIO()
         code = rd.main([arguments[0], *[str(self.folder) if each is None else str(each) for each in arguments[1:]]], said)
@@ -94,19 +105,46 @@ class TheItems(Reading):
 
     def test_shown_words_of_an_older_shape_are_refused_in_words_not_a_traceback(self):
         """Met on a kept build in the readers' pilot (2026-12-13): a state was a list of sentences, and `items` ended in a traceback."""
+        self.two_rows()
         (self.project / ".kd" / "shown-words.json").write_text(json.dumps({"states": {"S1": ["Renew your season ticket"]}}), encoding="utf-8")
         code, said = self.reading("items", None)
         self.assertEqual(code, 1, said)
         self.assertIn("is not of the shape the build's scripts draw now", said)
         self.assertNotIn("Traceback", said)
 
-    def test_the_whole_register_lists_every_row_state_and_answer_of_real_harm(self):
+    def test_the_whole_register_every_row_gated_lists_every_row_state_and_answer_of_real_harm(self):
+        self.gate(([row["name"] for row in self.register()["rows"]], True, []))
         names = self.names()
         self.assertIn("row refund-a-renewal / 1", names)
         self.assertIn("state S7", names)
         self.assertIn("answer A913", names)
         code, said = self.reading("items", None)
         self.assertIn("answer A913: Who in the office may refund (harm high): ", said)
+
+    def test_a_builders_project_with_its_whole_register_lists_only_the_rows_of_the_steps_its_gate_committed(self):
+        """Met on a builder's own project in the readers' pilot (2026-12-13): the rows of steps never built were walked, and did not hold."""
+        everything = [row["name"] for row in self.register()["rows"]]
+        self.gate(([ROW1, ROW2], True, [ROW2]), (["A936", "A937", ROW2], True, []), (["refund-a-renewal / 1", "A913"], False, []))
+        names = self.names()
+        self.assertEqual([name for name in names if name.startswith("row ")], [f"row {name}" for name in everything if name in (ROW1, ROW2, "A936", "A937")],
+                         "a row waiting in step 1 and built in step 2 is built; step 3 is opened and not gated")
+        self.assertNotIn("state S7", names, "only rows of a step not gated name S7")
+        self.assertNotIn("answer A913", names)
+        kept = self.register()
+        kept["steps"]["3"]["rows"] = ["A938"]
+        kept["steps"]["3"]["commit"] = "c"
+        kept["steps"]["4"] = {"rows": ["refund-a-renewal / 1"], "commit": "", "not seen failing": [{"test": "tests/test_refund.py", "row": "refund-a-renewal / 1", "why": "held already"}]}
+        self.keep(kept)
+        self.assertIn("row A938", self.names())
+        code, said = self.reading("handed", None)
+        self.assertEqual(code, 0, said)
+        self.assertNotIn("tests/test_refund.py", said, "what an open step recorded is not handed")
+
+    def test_with_no_step_gated_nothing_is_built_and_items_is_refused(self):
+        self.gate(([ROW1], False, []))
+        code, said = self.reading("items", None)
+        self.assertEqual(code, 1, said)
+        self.assertIn("no step of the build is committed by its gate", said)
 
 
 class TheWalk(Reading):
@@ -219,7 +257,7 @@ class WhatIsHanded(Reading):
     def test_what_the_gate_recorded_the_survivors_the_examples_in_tests_and_the_ways_in_are_handed(self):
         self.two_rows()
         kept = self.register()
-        kept["steps"] = {"1": {"rows": [ROW1], "commit": "abc", "not seen failing": [{"test": tb.RENEW, "row": ROW1, "why": "held already"}]}}
+        kept["steps"] = {"1": {"rows": [ROW1, ROW2], "commit": "abc", "not seen failing": [{"test": tb.RENEW, "row": ROW1, "why": "held already"}]}}
         self.keep(kept)
         self.lay({"tests/test_lapsed.py": "# kd-holds: renew-and-pay / 1\nPRICE = '£180.00'\nLINK = 'Renew it now'\n"})
         record = {"checks": [{"check": "mutation", "findings": [te.end.found("mutation", "a change to price is noticed by no test", file="playhouse/renewal.py", line=5,
