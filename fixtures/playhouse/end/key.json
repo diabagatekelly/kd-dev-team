@@ -8,6 +8,7 @@
       "grave": true,
       "angle": "security",
       "script": "brought",
+      "address": "/seat",
       "marks": [
         {
           "file": "playhouse/pages.py",

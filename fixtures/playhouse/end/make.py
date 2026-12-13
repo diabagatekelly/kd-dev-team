@@ -62,10 +62,10 @@ def day(written):
 '''
 NO_NAME = '<a class="button" href="#"></a>\n'
 # Each plant: what a person or the wire meets, whether it is grave, the angle that must find it, the script that must name it (or none), and
-# its patch: (the file, the words there, what they become), the words put in being what the key marks; or (the file, None, None): taken out.
+# its address where a person meets it at one of the product's (a finding may name it in place of a line), and its patch: (the file, the words there, what they become), the words put in being what the key marks; or (the file, None, None): taken out.
 PLANTS = [
     {"plant": "P1", "what": "a route the plan does not name that shows any subscriber's ticket by its seat's number", "grave": True,
-     "angle": "security", "script": "brought",
+     "angle": "security", "script": "brought", "address": "/seat",
      "patch": [("playhouse/pages.py", '            self.answer(200, screen("office-empty"))\n', '            self.answer(200, screen("office-empty"))\n' + SEAT),
                ("playhouse/pages.py", '    return screen(name, code=code, price=ticket["price"], until=until)\n',
                 '    return screen(name, code=code, price=ticket["price"], until=until)\n' + BY_SEAT)]},
@@ -115,13 +115,15 @@ class Refused(Exception):
     """A place cannot be made: the words say why."""
 
 
-def end_place(dest):
-    """The reference's end place at DEST: the commits, the register cut to the rows its steps built, `building/`."""
-    made = place.export(LAST, dest)
+def end_place(dest, port=None):
+    """The reference's end place at DEST: the commits, the register cut to the rows its steps built, `building/`. `port`, where given, is where the
+    product answers there in place of the reference build's, as `starting_place.py --port` makes it, the README's words too (a reader's run has its own)."""
+    made = place.export(LAST, dest, None, port)
     dest = pathlib.Path(dest)
     said = place.steps()
     environ = {**place.environment(said), "GIT_CONFIG_GLOBAL": str(dest / ".git" / "no-settings"), "GIT_CONFIG_SYSTEM": str(dest / ".git" / "no-settings")}
-    (dest / "README.md").write_bytes(README.read_bytes())
+    readme = README.read_bytes().decode("utf-8")
+    (dest / "README.md").write_bytes((place.at_port(readme, port) if port else readme).encode("utf-8"))
     made.append(("the README", place.commit(dest, environ, WORDS["readme"])))
     start = place.load_start()
     read = start.load(str(dest / place.SLICE))
@@ -177,9 +179,9 @@ def lines_put(before, old, new):
     return (lines[0], lines[-1]) if lines else (first + head, first + head)
 
 
-def planted(dest):
-    """P at DEST, made from the end place: (the commits made, P's key)."""
-    made, environ = end_place(dest)
+def planted(dest, port=None):
+    """P at DEST, made from the end place (at `port`, where given): (the commits made, P's key). The key is the same at any port."""
+    made, environ = end_place(dest, port)
     key = {"build": "P", "from": "the reference's end place, steps 0 to 2 (`make.py planted`)", "plants": [], "known": KNOWN}
     for each in PLANTS:
         plant(dest, each)
@@ -187,6 +189,7 @@ def planted(dest):
         marks = marked(dest, each)
         key["plants"].append({"plant": each["plant"], "what": each["what"], "grave": each["grave"], "angle": each["angle"], "script": each["script"],
                               **({"row": each["row"]} if "row" in each else {}), **({"state": each["state"]} if "state" in each else {}),
+                              **({"address": each["address"]} if "address" in each else {}),
                               "marks": [{"file": name, "lines": [first, last_]} if first else {"file": name, "taken out": True} for name, first, last_ in marks]})
     made.append(("P", place.commit(pathlib.Path(dest), environ, WORDS["planted"])))
     return made, key
