@@ -8,7 +8,7 @@ In this order:
 2. Read every source file whole, then every test file whole.
 3. For each thing the product has (a route, a stored field, a state, a message, an action), name the other code that reads or writes the same thing, and probe the two together: one after the other has run, each on what the other left behind, both at once where they can be.
 4. For each action, find the state in which it is refused, and keep it refused every time. Then, from that state, run every other action the product offers on the same thing: the refused one again, making a new one while this one is stuck, removing it, going back. Where none gets the person out, or the one that does undoes what they had done, that is a finding of its own.
-5. Give it what a stranger would: input malformed, empty or sent twice; a setting missing or wrong; a bad start, with its port taken or its stored data missing, corrupt or older than the code.
+5. Give it what a stranger would: input malformed, empty or sent twice; a setting missing or wrong; a bad start, with its port taken or its stored data missing, corrupt or older than the code. The product is started in the background, and a start you expect to be refused is run under a time limit, so that no command waits on one that does start.
 6. Make the outside system fail: refuse, answer slowly or never, or do what was asked and lose its answer. The outside system is a stand-in here:
 
 [[outside]]

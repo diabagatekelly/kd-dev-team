@@ -9,6 +9,9 @@ The rules of these stages are rows R1 to R14 of the one table for stages 18 to 2
 `e2e/build_run.py`, an arm a kind; the readers' scripts are `build/read.py`; the scorer is `e2e/score.py`; the places are
 `fixtures/playhouse/end/make.py` (the end place, and P with its key, `key.json`).
 
+**Which model reads (the owner's, 2026-12-13; `DECISIONS.md`, 124):** every reader on Sonnet 5.5, but the security reader, which reads on
+Opus 5.5: on Sonnet it missed the link's code in the log twice of three runs, on Opus neither time of two.
+
 ## What a script holds, and what a text holds
 
 A reader's text says how to read and what to try; everything a script can hold is held by one, so no sentence of a text asks for it.
