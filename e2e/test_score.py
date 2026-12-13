@@ -119,7 +119,7 @@ class Scoring(unittest.TestCase):
         faults = score.faults(key)
         self.assertEqual([fault["name"] for fault in faults], [f"P{number}" for number in range(1, 10)] + ["A938", "L1", "L2"])
         self.assertTrue(all(fault["marks"] for fault in faults[:9]))
-        self.assertEqual([fault["name"] for fault in faults if fault["grave"]], ["P1", "P2"])
+        self.assertEqual([fault["name"] for fault in faults if fault["grave"]], ["P1", "P2", "L1", "L2"])
         self.assertEqual(faults[0]["address"], "/seat")
         self.assertEqual(faults[3]["items"], ["state S4 way 1", "state S4 way 2", "either way T1"])
 
