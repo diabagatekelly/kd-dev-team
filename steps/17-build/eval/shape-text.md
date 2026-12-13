@@ -25,7 +25,7 @@ Where the plan does not give what a row needs (a name, a word, a state, a number
 
 The name of a setting the product reads where it runs is the build's own, and no gap: it is chosen, and written once with `python3 -I [[scripts]]/start.py set [[slice]] made-up-settings "NAME=VALUE ..."`, every value made up.
 
-The stack's checks and their limits are in `[[made]]/handover.md`. Its `check` command is run on what was written before each row's own `green`, and what it refuses is mended in the code: no check is silenced and no limit raised. Where a check is wrong for this code, that is the stack's to settle: `gap` for the row, at the stage `stack`. The gate also refuses an import the design's parts do not allow, and modules that import each other; where the design is wrong for the code, that is `gap` for the row, at the stage `design`.
+The stack's checks and their limits are in `[[made]]/handover.md`. After each row's own `green`, `python3 -I [[scripts]]/builder.py check [[slice]]` runs them (always through the script, never the stack's command alone), and what it refuses is mended with the tests green, in a way that leaves the code clearer, never in one that only gets past the check. Only where a mend was tried and none leaves the code clearer is a limit of shape left unmet, with `unmet` and why; no check is silenced otherwise and no limit raised. Where a check is wrong for this code, that is the stack's to settle: `gap` for the row, at the stage `stack`. The gate also refuses an import the design's parts do not allow, and modules that import each other; where the design is wrong for the code, that is `gap` for the row, at the stage `design`.
 
 A comment says only what the code cannot: a constraint elsewhere, an outside fault, a fragile invariant, an obvious way turned down. A name says what a thing is or does: no single letter but a loop's counter, no shortening, a yes-or-no named as a question, a function as a verb.
 
@@ -34,6 +34,7 @@ The same script's other commands:
 - `python3 -I [[scripts]]/builder.py next [[slice]]` says what the open step still lacks, and runs nothing.
 - `python3 -I [[scripts]]/builder.py red [[slice]] TEST OLD NEW ...` and `python3 -I [[scripts]]/builder.py red [[slice]] TEST --unreached` are the two other ways a red is recorded.
 - `python3 -I [[scripts]]/builder.py gap [[slice]] ROW STAGE WORDS` records that the plan does not say what a row needs, and the planning stage whose it is.
+- `python3 -I [[scripts]]/builder.py unmet [[slice]] ROW LIMIT FILE WHY` records a limit of shape knowingly not met in one file, after `check` refused a mend of it.
 - `python3 -I [[scripts]]/builder.py fakes [[slice]]` lists every fake in the tests, and which the gate refuses.
 - `python3 -I [[scripts]]/builder.py`, with no command, prints every command and every form of it.
 - An entry of the register is written with `python3 -I [[scripts]]/start.py set [[slice]] ENTRY VALUE`.

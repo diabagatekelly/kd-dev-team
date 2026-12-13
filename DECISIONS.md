@@ -4955,3 +4955,47 @@ asking is listed apart, so it can be overturned.
       that is no sentence; the list of fakes reads marks, not names;
       a line's length is not held over a quoted line of the plan or
       a mark.
+
+114. **A check that refuses says why it is there and leaves one
+    earned way out; no list of prohibitions (2026-12-12, the
+    owner's).** Decision 113's mend was to be three sentences of
+    what a builder must not do. The owner asked whether that is the
+    right direction, and it is not: each closes one hole and the
+    text grows. Of the five ways code was made worse, four were the
+    build's own scripts or room leaving no honest way on.
+    - **The principle, the owner's:** a clean mend is looked for
+      earnestly in every way that is no cheat; only where there is
+      none is a limit declined, with a reason. The way out is never
+      cheaper than a mend.
+    - **Built.** `builder.py check` runs the stack's check with the
+      product's made-up settings and, for each limit that refused,
+      says what the limit is for and what a mend of it is. The
+      limits of shape are mended once a row's tests are green.
+      `builder.py unmet` records one limit of shape knowingly not
+      met in one file: only after `check` refused on it twice with
+      the code changed between, with a why of eight words or more,
+      at most two in a step, never for format, tests, types,
+      imports, secrets or coverage. The gate lets through one mark
+      of the tool's own for it, naming that rule alone. Each is
+      drawn in the register, said at the gate and handed to the
+      readers at the slice's end.
+    - **Also mended in the scripts,** from decision 113: the list of
+      fakes reads marks and not names; a mark is held to what the
+      design allows to be faked, however the stand-in is handed in;
+      a commit's message is a sentence; a mark's words may wrap; a
+      test seen red and gone from the project is refused; each
+      refusal of the order of reds says the one next thing; every
+      run of the script is given the made-up settings.
+    - **The text** gains one sentence of the principle and the new
+      order, and one line for `unmet`. The playhouse's stack names
+      the rule beside each size number, as the stack stage writes
+      it, and its reference commits are named again.
+    - **Not seen by any script:** whether the mend tried between two
+      refusals was earnest. The cap, the why and the readers hold
+      that.
+    - **The bar, before any run.** Three runs of step 2 on Sonnet
+      5.5, decision 112's lines for the builder as they stand, and
+      beside them: no more than two limits left unmet in the three
+      runs together, each one, as read, a case where no mend would
+      leave the code clearer. Fewer changes for the worse bought by
+      more limits unmet is the bar not met.
