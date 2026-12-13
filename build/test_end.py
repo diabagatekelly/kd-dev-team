@@ -441,6 +441,17 @@ SHOW = """# playhouse.renewal.x_price__mutmut_1: survived
 
 
 class TheMutationTool(Ending):
+    def test_each_test_never_seen_failing_on_what_it_asserts_is_listed_for_the_tool_and_the_readers_however_the_tool_ran(self):
+        kept = self.register()
+        kept["steps"] = {"1": {"rows": [ROW1], "commit": "abc", "not seen failing": [{"test": tb.RENEW, "row": ROW1, "why": "held already"},
+                                                                                     {"test": tb.AMOUNT, "row": ROW1, "why": "not reached"}]}}
+        self.keep(kept)
+        found = [(one["file"], one["grave"], one["says"]) for one in self.check("mutation")["findings"] if "never seen failing" in one["says"]]
+        self.assertEqual(found, [(tb.RENEW, False, f"{tb.RENEW} was never seen failing on what it asserts (held already at its red, step 1, {ROW1}): whether it can fail is "
+                                                    "for the mutation tool's survivors near its row, and the readers"),
+                                 (tb.AMOUNT, False, f"{tb.AMOUNT} was never seen failing on what it asserts (not reached at its red, step 1, {ROW1}): whether it can fail is "
+                                                    "for the mutation tool's survivors near its row, and the readers")])
+
     def test_the_settings_name_the_code_the_tests_and_what_they_read_beside(self):
         self.assertEqual(end.settings_text(["playhouse/renewal.py"], ["tests/test_price.py"], [".kd", "tests"]),
                          '\n[tool.mutmut]\npaths_to_mutate = ["playhouse/renewal.py"]\npytest_add_cli_args_test_selection = ["tests/test_price.py"]\n'

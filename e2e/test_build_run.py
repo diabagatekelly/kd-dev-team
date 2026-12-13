@@ -82,7 +82,9 @@ BUILT = textwrap.dedent('''
                      {"what": "red", "step": "2", "test": "tests/test_cards.py", "shown": "sign", "again": True, "n": 92},
                      {"what": "green", "step": "2", "test": "tests/test_cards.py", "carried": True, "n": 93},
                      {"what": "red", "step": "2", "test": "tests/test_cards_edge.py", "shown": "unreached", "n": 94}, {"what": "green", "step": "2", "test": "tests/test_cards_edge.py", "n": 95},
-                     {"what": "red", "step": "2", "test": "tests/test_cards_edge.py", "on": "c1", "n": 96}]
+                     {"what": "red", "step": "2", "test": "tests/test_cards_edge.py", "on": "c1", "n": 96},
+                     {"what": "red", "step": "2", "test": "tests/test_cards_held.py", "shown": "held already", "n": 97},
+                     {"what": "green", "step": "2", "test": "tests/test_cards_held.py", "held": True, "n": 98}]
     rows["renew-and-pay / 2"] += [{"what": "gap", "step": "2", "stage": "research", "missing": "how the card form is given the address to come back to", "at": "t"}]
     rows["A936"] += [{"what": "red", "step": "1", "test": "tests/old.py", "n": 1}]
     path.write_text(json.dumps(kept), encoding="utf-8")
@@ -302,10 +304,10 @@ class TheTexts(unittest.TestCase):
 
     def test_a_refusal_the_table_names_is_one_the_scripts_make(self):
         source = (build_run.ROOT / "build" / "builder.py").read_text(encoding="utf-8") + (build_run.ROOT / "build" / "start.py").read_text(encoding="utf-8")
-        for words in ("is named by no test", "one test a criterion; the second becomes rows of the first, or names a branch", "has no recorded red: it is seen failing first",
-                      "was not reached at its red, and its green does not show that it fails on what it asserts", "is red and not yet green: one criterion at a time",
+        for words in ("is named by no test", "has no recorded red: it is seen failing first",
+                      "was seen red in this step and is no longer in the project", "held already",
                       "is not the test that was seen red: its content changed since", "was seen red and never green", "the stack's check is not green from a clean state",
-                      "the tests do not pass as the step stands", "marks, and a test names one thing", "which is no row of the register", "no test of {row} itself was seen red",
+                      "the tests do not pass as the step stands", "marks, and a test names one thing", "which is no row of the register",
                       ": a step is one commit, and this script makes it", "documents of the plan are not as they were when the step began", "would be committed, and the stack says",
                       ": no secret is in the tree", "the build stopped at a gap (", "files are changed and in no commit", "is among the tests, carries no mark, and the tests pass without it",
                       "and not proven as it stands", "step 0's proof of `start` no longer holds as the step stands", "already: a row is in one step"):
@@ -451,6 +453,7 @@ class ARun(Laid):
                          (True, True, ["renew-and-pay / 2"], ["renew-and-pay / 1", "A939", "A935"]))
         self.assertEqual((step["reds"], step["reds made again"], step["reds on an audit's change"], step["greens"], step["greens carried over a red made again"]), (2, 1, 1, 2, 1))
         self.assertEqual(step["reds by"], {"sign": 2, "turned": 0, "unreached": 1})
+        self.assertEqual((step["held already"], step["not reached"]), (1, 1), "a test held already at its red is no red and its green no green")
         self.assertEqual((step["checks"], step["checks refused"]), (3, 2))
         self.assertEqual(step["limits knowingly not met"], [{"row": "A939", "limit": "parameters", "file": "playhouse/cards.py", "why": "four plain names read better than a type made for them"}])
         self.assertEqual(step["gaps"], [{"row": "renew-and-pay / 2", "stage": "research", "missing": "how the card form is given the address to come back to", "at": "t"}])
@@ -803,7 +806,8 @@ class TheRoom(Laid):
         self.assertEqual(said[0], "least (m): finished: the tool said the session ended of itself")
         self.assertRegex(said[1], r"^  \$1\.25, 0\.0 minutes, 7 turns; the stack's install: 0\.1 seconds; step 0 proven again: [0-9.]+ seconds$")
         self.assertRegex(said[2], r"  the gate committed step 2 \([0-9a-f]{7}\): renew-and-pay / 1, A939, A935; waiting on a gap: renew-and-pay / 2; 2 reds, 1 made again, 2 greens, 1 gaps; "
-                         r"`check` called 0 times, 3 runs recorded, 2 refused; the exit called 0 times, 1 limits knowingly not met$")
+                         r"`check` called 0 times, 3 runs recorded, 2 refused; the exit called 0 times, 1 limits knowingly not met; "
+                         r"not seen failing on what they assert: 1 held already, 1 not reached at their red$")
         self.assertEqual(said[-2], "  4 files changed, 1 commits, 2 test files added")
         self.assertEqual(said[-1], "  0 calls that name the fixture, the reference build, the held-out tests or this repository")
 

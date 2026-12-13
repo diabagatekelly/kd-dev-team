@@ -993,6 +993,17 @@ def nearest_row(read, machine, kept, function, module):
 
 
 def mutation(read, machine, kept):
+    """The mutation tool's run (`mutated`), and beside its survivors each test never seen failing on what it asserts: held already at its red, or not
+    reached there. Whether such a test can fail is what the tool's survivors near its row and the readers say."""
+    each = mutated(read, machine, kept)
+    unseen = [found(each["check"], f"{one['test']} was never seen failing on what it asserts ({one['why']} at its red, step {number}, {one['row']}): whether it can "
+                    "fail is for the mutation tool's survivors near its row, and the readers", "a test that may pass whatever the code does",
+                    file=one["test"], row=one["row"], command=ours(read, each["check"]))
+              for number, step in kept.get("steps", {}).items() for one in step.get("not seen failing", [])]
+    return {**each, "findings": unseen + each["findings"], "not seen failing": len(unseen)}
+
+
+def mutated(read, machine, kept):
     check = "mutation"
     if not any((read["project"] / name).is_file() for name in ("pyproject.toml", "setup.py", "setup.cfg")):
         return result(check, [], "nothing", ["not run: no tool for this stack (the mutation tool is mutmut, for Python, and this project is not one)"])

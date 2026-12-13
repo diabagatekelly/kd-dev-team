@@ -258,6 +258,18 @@ product for each row a person meets, written first and seen red once;
 beneath it, tests that import the code, test first, for the logic and
 the edges. The audit is run only where asked for.
 
+**Changed again (2026-12-12, the owner, after three paid runs).** The
+script no longer polices the ritual step by step: a test may be seen
+red at any time in the open step, for any row it holds, two tests may
+name one row, and the batch way refuses nothing for its order. A test
+that passes at its red is recorded `held already` with its green; one
+recorded `--unreached` is green once it passes, and nothing breaks the
+code to show it can fail. Both are listed at the slice's end as not
+seen failing on what they assert, where the mutation tool and the
+readers judge them. Still refused: code taken out to make a red. What
+follows in this section of the order of reds, and of the proof at a
+green, is history.
+
 **As built (corrected 2026-12-07, `DECISIONS.md`, 91).** What the
 commands needed that this section did not say:
 
@@ -391,6 +403,14 @@ said as not read.
 5. The audit: a test that fakes what it claims to hold notices no
    break in it, and shows as a criterion held by nothing.
 6. The test reader at the end (section 6), and the cold readers.
+
+**Changed (2026-12-12, the owner).** A fake is judged by what it
+stands in for, not by its mark's wording against the `Faked:` line:
+the gate refuses a `kd-fake:` mark that names one of the project's
+own parts (a part of the design by its title, a module by its path),
+and a line that names or replaces one; what else a mark says is the
+build's own description. Comments are counted over the lines the step
+added, docstrings left out.
 
 **A fake at the wire says only what the plan knows.** Each reply it
 pretends names the research fact or the kept output of a test of an

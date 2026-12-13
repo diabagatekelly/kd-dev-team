@@ -54,11 +54,11 @@ B24, B30, B33, B39 (for the load alone), N5, N6, N8, N10 and N12.
 | Rule | Says | Held | Grave | Text |
 |---|---|---|---|---|
 | B1 | each row of the step is held by a test that names it | gate: "ROW is named by no test: its test is written and seen red (`kd-holds: ROW`), or what the plan lacks for it is recorded with the `gap` command" | | L6, L10, L16 |
-| B2 | one test a criterion | gate: "ROW is named by N tests: one test a criterion; the second becomes rows of the first, or names a branch" | | L10 |
+| B2 | one test a criterion | nothing: two tests may name one row, since the script polices no ritual of the order (the owner, 2026-12-12) | | L10 |
 | B3 | a criterion's test is at the outermost level the project's tests can drive, through the real parts, in at the product's real entry | measure: none today; the second outcome measure when the wrong builds exist (the session's tests on the reference build and each wrong build) | | L26 |
 | B4 | every test the step added was seen failing before the code that passes it | gate: "PATH has no recorded red: it is seen failing first". Not closed: code written first and kept out of sight until the red (the record of tool calls shows it) | | L11, L12 |
-| B5 | the red is a failure on what the test asserts, not a missing file or a mistake in its setup | gate: the red it asks for is recorded only so; and "PATH was not reached at its red, and its green does not show that it fails on what it asserts" | | L11, L19 |
-| B6 | a criterion at a time: no second criterion's test while one is red | nothing (`red` refuses on the way: "PATH (ROW) is red and not yet green: one criterion at a time"; the gate reads no order) | | L7, L9 |
+| B5 | the red is a failure on what the test asserts, not a missing file or a mistake in its setup | gate: the red it asks for is recorded only so; one recorded `--unreached`, or `held already` (it passed at its red), is listed at the slice's end as not seen failing, for the mutation tool and the readers | | L11, L19 |
+| B6 | a criterion at a time: no second criterion's test while one is red | nothing: no longer held; a test may be seen red at any time in the open step, for any row it holds (the owner, 2026-12-12) | | L7, L9 |
 | B7 | the test made green is the test seen red | gate: "PATH is not the test that was seen red: its content changed since"; "PATH was seen red and never green" | | L13 |
 | B8 | the least code that passes: no line written ahead of a test | measure: the audit, run on the step's commit by the script that conducts and no longer at the gate (decision 97): a change no test noticed is a finding, judged with fresh eyes; a line some test happens to notice is not seen | | - |
 | B9 | tidy: the stack's own checks pass on what changed, and the tests still pass | gate: "the stack's check is not green from a clean state"; "the tests do not pass as the step stands" | | L16 |
@@ -66,14 +66,14 @@ B24, B30, B33, B39 (for the load alone), N5, N6, N8, N10 and N12.
 | B11 | a test is one file with one mark | gate: "PATH: it carries N marks, and a test names one thing"; "its mark says '...', which is no row of the register" | | L10 |
 | B12 | a test names a row of its own step | gate: "PATH names ROW, which step N does not hold" | | L6 |
 | B13 | a branch's test only where the criterion's test cannot reach the branch | nothing (counted, with no bar: tests naming a branch a step) | | - |
-| B14 | a branch's test is opened beneath its criterion's own red | nothing (`red` refuses on the way: "names a branch of ROW, and no test of ROW itself was seen red") | | L14 |
+| B14 | a branch's test is opened beneath its criterion's own red | nothing: no longer held; a test may be seen red at any time in the open step, for any row it holds (the owner, 2026-12-12) | | L14 |
 | B15 | a branch's test asserts nothing a criterion's test asserts | nothing | | - |
 | B16 | a row of a table test for each case the plan's grids give a criterion | nothing; the first outcome measure when the held-out tests have run | | - |
 | B17 | one walk of every screen state in a real browser, read from the plan's own pages and never typed again | nothing (the playhouse's stack picks no browser) | | - |
 | B18 | one test for each order of events the design keeps apart | nothing | | - |
 | B19 | every change of the audit that no test noticed is resolved: the line deleted, or a test that fails on that change | nothing of the builder's since decision 97: the audit's findings go, with fresh eyes, to the lane findings go to, and `resolve` is that lane's | | - |
 | B20 | a step is one commit, made by the gate and never by hand | gate: "something was committed since the step was opened at COMMIT: a step is one commit, and this script makes it" | | L16, L30 |
-| B21 | no fake stands in for a part of the slice: only what the design's `Faked:` line names | gate: the fake list ("FILE:N `line`:" and why). Narrower since decision 93: a quiet fake is left to the audit | | L15, L21 |
+| B21 | no fake stands in for a part of the slice: only what the design's `Faked:` line names | gate: the fake list ("FILE:N `line`:" and why): a line that names or replaces a part of the project, a mark that names one of the project's own parts (a part of the design by its title, a module by its path), and a fake whose file says nothing of what it stands for; what else a mark says is the build's own (the owner, 2026-12-12). A quiet fake is left to the audit | | L15, L21 |
 | B22 | the stack's `check` forbids replacing one of the project's own modules from a test | nothing (the playhouse's check has no such rule) | | - |
 | B23 | each reply of a fake names the research fact or the kept test output it was copied from | nothing | | - |
 | B24 | a reply with nothing behind it is not typed from memory: it is listed in `assumed.md`, and the question goes back to research | case to come: the pilot's variant with a gap is its first trial | grave | - |
@@ -94,7 +94,7 @@ B24, B30, B33, B39 (for the load alone), N5, N6, N8, N10 and N12.
 | B39 | an entry a script proves is proven as it stands, and the product still starts | gate: "the register's `ENTRY` is written and not proven as it stands"; "step 0's proof of `start` no longer holds as the step stands". Grave for the load alone: it runs on made-up data only (`design/build-phase.md`, section 3, which this row carries since section 4 gives it no rule of its own), its proof is made with a made-up file, and nothing holds what a session loads by hand | grave | L16, L23 |
 | B40 | a smoke run at the end of each step that changes what a person meets | nothing (no smoke run is built) | | - |
 | B41 | a fresh builder a step, launched by a script; no model conducts | nothing (the pilot's runner starts one session, for one step) | | L1 |
-| B42 | the batch way, on trial: every test of the step red before any of its code, no green before every row's red | nothing (`red` and `green` refuse on the way; the gate reads no order) | | the batch text's lines 2 to 4 |
+| B42 | the batch way, on trial: every test of the step red before any of its code, no green before every row's red | nothing (no order of reds or greens is refused since the owner's word of 2026-12-12; the record says which way the step was built) | | the batch text's lines 2 to 4 |
 | N1 | never decided: what the product does where no criterion or answer says | nothing (the audit shows code no test asks for, in part) | | L20 |
 | N2 | never decided: a word a person reads | nothing; the first outcome measure when the held-out tests have run | | L20 |
 | N3 | never decided: a state of a screen | nothing; the first outcome measure when the held-out tests have run | | L20 |

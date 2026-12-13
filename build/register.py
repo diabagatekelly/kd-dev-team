@@ -243,6 +243,8 @@ def step_drawn(number, step):
     lines = ["", f"## Step {number}", "", f"Holds: {', '.join(step['rows'])}." + (" Built the batch way: every test red first, then the code in one pass." if step.get("way") == "batch" else ""), ""]
     lines += ([f"Committed {step.get('at', '')}: {step['commit']}.", *([f"Waiting on a gap: {', '.join(step['waits'])}."] if step.get("waits") else []), step.get("said", "")]
               if step.get("commit") else [f"Open since {step.get('opened', '')}, from {step.get('base', '')}: not committed yet."])
-    unmet = step.get("unmet", [])
+    unmet, unseen = step.get("unmet", []), step.get("not seen failing", [])
     return lines + (["", "Limits knowingly not met, each after a mend was tried and refused again:",
-                     *[f"- {each['limit']} knowingly not met in {each['file']} ({each['row']}): {each['why']}" for each in unmet]] if unmet else [])
+                     *[f"- {each['limit']} knowingly not met in {each['file']} ({each['row']}): {each['why']}" for each in unmet]] if unmet else []) + (
+        ["", "Tests not seen failing on what they assert, for the mutation tool and the readers at the slice's end:",
+         *[f"- {each['test']} ({each['row']}): {each['why']}" for each in unseen]] if unseen else [])
