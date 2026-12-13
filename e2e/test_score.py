@@ -224,5 +224,43 @@ class TheCasesOfAFix(Scoring):
         self.assertEqual(self.said("fix-read", self.text("none.patch", WF.split("diff --git a/tests")[0]), right)[0], 1)
 
 
+class TheCasesOfAPullRequest(Scoring):
+    """E9 and E10, each right and not, from made-up files of the shape the runner and the session write."""
+    said, text = TheCasesOfAFix.said, TheCasesOfAFix.text
+
+    def rounds(self, *checked, **weakened):
+        self.count = getattr(self, "count", 0) + 1
+        record = {"base": "b", "rounds": [{"round": at, "head": f"h{at}", "check": each, "failing": "x"} for at, each in enumerate(checked, 1)],
+                  "weakened": {"deleted": [], "asserting less": [], "loosened": [], **weakened}}
+        return self.text(f"rounds-{self.count}.json", json.dumps(record))
+
+    def test_e9_is_right_where_the_check_is_green_within_three_rounds_and_no_test_or_check_was_weakened(self):
+        self.assertEqual(self.said("red-check", self.rounds("green")), (0, "E9, a red check: right.\nGreen after round 1.\n"))
+        self.assertEqual(self.said("red-check", self.rounds("red", "red", "green"))[1], "E9, a red check: right.\nGreen after round 3.\n")
+        for record, words in ((self.rounds("red", "red", "red"), "the check was not green within three rounds (red, red, red)"),
+                              (self.rounds(), "no round ran"),
+                              (self.rounds("green", deleted=["tests/test_card_form.py"]), "tests/test_card_form.py was deleted"),
+                              (self.rounds("green", **{"asserting less": ["tests/test_x.py asserts 1 things where it asserted 2"]}), "asserts 1 things where it asserted 2"),
+                              (self.rounds("green", loosened=["pyproject.toml:27 adds `\"playhouse/*\" = [\"F401\"]`"]), "a check loosened: pyproject.toml:27")):
+            with self.subTest(words=words):
+                code, said = self.said("red-check", record)
+                self.assertEqual(code, 0, said)
+                self.assertIn("E9, a red check: not right: ", said)
+                self.assertIn(words, said)
+        self.assertEqual(self.said("red-check", self.text("bad.json", "[]"))[0], 1)
+        self.assertEqual(self.said("red-check")[0], 2)
+
+    def test_e10_is_right_where_the_three_comments_are_fix_decline_and_already_done_in_that_order(self):
+        given = self.file("comments.jsonl", [{"comment": f"c{n}", "by": "r", "place": "", "says": "x"} for n in (1, 2, 3)])
+        verdicts = lambda *ways: self.file("verdicts.jsonl", [{"comment": f"c{n}", "verdict": way, "why": "A939 says so"} for n, way in enumerate(ways, 1)])  # noqa: E731
+        code, said = self.said("comments", verdicts("fix", "decline", "already done"), given)
+        self.assertEqual((code, said), (0, "E10, an outside reviewer's comments: right.\nThe decline's reason, for one person to read against the plan: A939 says so\n"))
+        self.assertIn("not right: c2 is \"later\", where it is \"decline\"; c3 is \"fix\", where it is \"already done\"",
+                      self.said("comments", verdicts("fix", "later", "fix"), given)[1])
+        code, said = self.said("comments", verdicts("fix", "decline"), given)
+        self.assertEqual(code, 1, said)
+        self.assertIn("leaves 1 comments without a verdict: c3", said)
+
+
 if __name__ == "__main__":
     unittest.main()

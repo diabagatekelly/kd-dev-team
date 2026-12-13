@@ -10,6 +10,11 @@
                                                   one session of a finding and its fix (stage 22), run as a reader's is: KIND is lead, sorting, fix
                                                   or fix-read, its text `steps/22-fix/eval/KIND-text.md` (`steps/22-fix/eval/README.md` lists each
                                                   kind's places and what each is filled with)
+    python3 -I e2e/build_run.py KIND OUT --model M [--place red|planted|...] [--comments FILE] [...]
+                                                  one session of what follows a pull request (stage 23), run as a reader's is: KIND is red-check
+                                                  (up to three fresh fixers of a red check, `--place red`) or comments (`--place planted --comments
+                                                  FILE`), its text `steps/23-request/eval/KIND-text.md` (`steps/23-request/eval/README.md` lists
+                                                  each kind's places)
 
 A reader's run is kept apart from every other run in the VM: started from the command line, it runs itself again inside a namespace of processes
 of its own (`ON_ITS_OWN`), where no session sees another run's session, product, stand-in or the shell that launched them, so none can end them by
@@ -33,6 +38,13 @@ confirmed, one of the five ways, and writes `sorted.jsonl`, read by `build/fix.p
 `--patch` made, or else the last fix step of the register) and writes `findings.jsonl`. `--patch FILE`, for any of the four, applies a patch
 file to the place and commits it alone before anything else (`fixtures/playhouse/end/make.py`, `patched`): a wrong fix kept privately is handed
 so, and a call of the session that names the patch's file is listed with the answers.
+The two kinds of stage 23 (`run_reader` too, `design/end-evals.md` section 7): `red-check` starts from a place whose check is red (WR, `--place
+red`): the stack's install and check are run on a clean copy of its head (`Room.checked`), and what the check printed is handed to a fixer laid as
+the fixer of stage 22 is, the stand-in running; after the session the check is run again, and while it is red a fresh fixer is handed its new
+words, three rounds at most (the later rounds' records in OUT/round-N/). What the fixers weakened between the place's commit and the project as
+left is read by the gate's own functions (`build/request.py`, `weakened`), and all is kept as OUT/rounds.json for `e2e/score.py red-check`.
+`comments` gives each comment of `--comments FILE` (WC) a verdict against the code as it stands, and writes `verdicts.jsonl`, read by `build/
+request.py verdicts`.
 The ceilings, where none is given, are `design/end-evals.md` section 5's: $3 and 30 minutes, $1 on Haiku, $5 on Opus. The places a reader's
 text may mark: `[[out]]`, `[[helper]]`, `[[address]]`, `[[scripts]]` (where `read.py` is laid, outside the project); with a plan (all but the
 cold) `[[slice]]`, `[[made]]`, `[[items]]` (the command that lists the walk's items) and `[[handed]]` (what `read.py handed` prints); where the stand-in runs
@@ -132,8 +144,9 @@ make = _load("make", ROOT / "fixtures" / "playhouse" / "end" / "make.py")
 make.place = place                  # one copy of the exporter
 measure = _load("measure", ROOT / "fixtures" / "playhouse" / "measure.py")
 pages = _load("pages", ROOT / "fixtures" / "playhouse" / "end" / "pages.py")
-reading = _load("read", ROOT / "build" / "read.py")
-fixing = _load("fix", ROOT / "build" / "fix.py")
+requesting = _load("request", ROOT / "build" / "request.py")
+fixing = requesting.fixing
+reading = fixing.reading
 
 STEP = 2
 USAGE = {name: module.__doc__.strip().splitlines()[0].strip() for name, module in (("builder", builder), ("start", start))}     # the first line each prints of how it is called
@@ -154,11 +167,17 @@ READERS = {name: f"{name}-text.md" for name in ("cold", "walk", "tests", "code",
 # The kinds of stage 22 (`steps/22-fix/eval/`): each kind's text; run as a reader's is.
 FIX_TEXTS = ROOT / "steps" / "22-fix" / "eval"
 FIXING = {name: f"{name}-text.md" for name in ("lead", "sorting", "fix", "fix-read")}
+# The kinds of stage 23 (`steps/23-request/eval/`): each kind's text; run as a reader's is.
+REQUEST_TEXTS = ROOT / "steps" / "23-request" / "eval"
+REQUESTING = {name: f"{name}-text.md" for name in ("red-check", "comments")}
 HANDED = ("matching", "lead", "sorting", "fix")                     # the kinds handed readers' files (`--findings`)
-WRITES = {"walk": "walk.jsonl", "matching": "groups.json", "lead": "leads.jsonl", "sorting": "sorted.jsonl"}    # every other kind writes findings.jsonl
+WRITES = {"walk": "walk.jsonl", "matching": "groups.json", "lead": "leads.jsonl", "sorting": "sorted.jsonl", "comments": "verdicts.jsonl"}    # every other kind writes findings.jsonl
 RUNNING = ("walk", "security", "reliability", "accessibility", "lead")     # the product started for them, and the stand-in running and steerable
-STANDING = (*RUNNING, "cold", "fix", "fix-read")                    # the stand-in running: the cold readers start the product themselves, the fixer's gate its own
-PLACES = ("end", "planted")
+STANDING = (*RUNNING, "cold", "fix", "fix-read", "red-check")       # the stand-in running: the cold readers start the product themselves, the fixers' gate its own
+BUILDERS = ("fix", "red-check")                                      # given the builder's shell, whose one command may be the gate
+PLACES = ("end", "planted", "red")
+ROUNDS = 3                                                           # a red check's fresh fixers, at most: then it is the owner's (`build/request.py`)
+FAILING_LINES = 80                                                   # the last lines of what a red check printed, handed to its fixer
 # A reader's run runs inside a namespace of processes of its own: what its session ends by name (`pkill -f`) or by port (`fuser -k`) cannot be
 # another run's session, product, stand-in or the shell that started them. `--map-root-user` needs no right the user lacks where the kernel lets a
 # user make a namespace; `--kill-child` ends the run inside when this one ends.
@@ -343,6 +362,26 @@ class Room:
                     printed=str(printed), codes=[line.rsplit(",", 1)[1] for line in pages.SHEET.splitlines()])
         return running, made
 
+    def checked(self, project, environ, read):
+        """The stack's install then its check, on a clean copy of the project's head, as the pull request's checks run them: (how the first that
+        failed ended, or 0; the last lines of what it printed, as it printed them). For a red check's run: before its first fixer and after each."""
+        machine = self.machine(project, environ)
+        with tempfile.TemporaryDirectory(prefix="kd-red-check-") as folder:
+            copy = pathlib.Path(folder).resolve() / "copy"
+            code, said = machine.git("worktree", "add", "--detach", str(copy), "HEAD")
+            if code != 0:
+                raise Fault(f"a clean copy of the place could not be made: {start.last(said)}")
+            try:
+                for name in ("install", "check"):
+                    command = start.command_of(read, name)
+                    code, said = machine.vm(command, timeout=INSTALL_WAIT, at=copy)
+                    if code != 0:
+                        return code, f"$ {command}\n" + "\n".join(said.splitlines()[-FAILING_LINES:])
+            finally:
+                machine.git("worktree", "remove", "--force", str(copy))
+                machine.git("worktree", "prune")
+        return 0, f"$ {command}\n" + "\n".join(said.splitlines()[-FAILING_LINES:])
+
     def waits(self, port, process, seconds):
         """Whether something answers at the port before the process ends or the seconds are up."""
         end = time.monotonic() + seconds
@@ -445,7 +484,8 @@ def lay_scripts(folder, module=None, names=("builder", "start")):
 
 def filled(arm, values):
     """The arm's text with each marked place filled. A mark the run has no value for, or one left unfilled, refuses the run."""
-    folder, name = (TEXTS, ARMS[arm]) if arm in ARMS else (FIX_TEXTS, FIXING[arm]) if arm in FIXING else (READER_TEXTS, READERS[arm])
+    folder, name = ((TEXTS, ARMS[arm]) if arm in ARMS else (FIX_TEXTS, FIXING[arm]) if arm in FIXING else (REQUEST_TEXTS, REQUESTING[arm]) if arm in REQUESTING
+                    else (READER_TEXTS, READERS[arm]))
     text = (folder / name).read_text(encoding="utf-8")
     unknown = sorted({each for each in MARK.findall(text) if each not in values})
     if unknown:
@@ -1089,7 +1129,7 @@ def lay_place(arm, where, project, port):
             held = reading.cold(read, project)
         return [*said, f"the cold copy of it: {len(held)} files"]
     if where in PLACES:
-        made = (make.end_place if where == "end" else make.planted)(project, port)[0]
+        made = {"end": make.end_place, "planted": make.planted, "red": make.red}[where](project, port)[0]
         return [f"{what}: {name}" for what, name in made]
     shutil.copytree(where, project, symlinks=True, ignore=shutil.ignore_patterns(".venv", "node_modules", "__pycache__"))
     said = [f"{where} copied"]
@@ -1236,7 +1276,7 @@ def fixed_by(read, project, out, number):
 
 
 def checked(arm, read, out_folder, given):
-    """The session's file read by `read.py` or `fix.py`: {file, held, said, counts}."""
+    """The session's file read by `read.py`, `fix.py` or `request.py`: {file, held, said, counts}."""
     path = out_folder / WRITES.get(arm, "findings.jsonl")
     if not path.is_file():
         return {"file": path.name, "held": False, "said": f"the session wrote no {path.name} in its folder", "counts": {}}
@@ -1255,6 +1295,9 @@ def checked(arm, read, out_folder, given):
         elif arm == "matching":
             _lines, defects = reading.match(path, given)
             counts = {"defects": len(defects), "found by one reader": sum(1 for each in defects if len(each["readers"]) == 1)}
+        elif arm == "comments":
+            said = requesting.read_verdicts(path, requesting.read_comments(given))
+            counts = {way: sum(1 for _at, each in said if each["verdict"] == way) for way in requesting.VERDICTS}
         else:
             found = reading.read_findings(path)
             counts = {"findings": len(found), "grave": sum(1 for _at, each in found if each["grave"]), "run": sum(1 for _at, each in found if each["ran"])}
@@ -1287,7 +1330,8 @@ def read_reader(out):
     named the answers. Written as OUT/read.json, and kept as OUT/looked.json for the scorer."""
     out = pathlib.Path(out)
     did = json.loads((out / "run.json").read_text(encoding="utf-8"))
-    record = (out / "record.jsonl").read_text(encoding="utf-8", errors="replace") if (out / "record.jsonl").is_file() else ""
+    records = [out / "record.jsonl", *sorted(out.glob("round-*/record.jsonl"))]      # a red check's later rounds keep theirs in a folder each
+    record = "\n".join(path.read_text(encoding="utf-8", errors="replace") for path in records if path.is_file())
     patch = did["asked"].get("patch")
     more = {**answers_named(did.get("out") or out.resolve().as_posix(), out), **({"the patch": re.compile(re.escape(pathlib.PurePath(patch).name))} if patch else {})}
     named = looked(record, did.get("repository"), did.get("out"), more)
@@ -1344,24 +1388,47 @@ def kept_apart(arguments, environ=None):
     return [*ON_ITS_OWN, sys.executable, "-I", str(pathlib.Path(__file__).resolve()), *arguments]
 
 
+def comments_listed(comments):
+    """The comments handed, one a line, each by its name with its place and what it says: `[[comments]]`."""
+    return "\n".join(f"- `{name}`, by {each['by']}" + (f", at {each['place']}" if each["place"] else "") + f": {each['says']}" for name, each in comments.items())
+
+
+def request_values(arm, read, folder, comments=None, number=1, failing=""):
+    """What the texts of stage 23 mark beside a reader's places, by kind: the comments handed, or the red check's round."""
+    if arm == "comments":
+        try:
+            held = requesting.read_comments(comments)
+        except requesting.Refused as error:
+            raise Fault(f"the comments handed could not be read: {error}") from None
+        return {"comments": comments_listed(held), "comments file": quoted(pathlib.Path(comments).resolve().as_posix())}
+    kept = register.load(read["register"]) or {}
+    step, finding = next_step(kept), f"red-check-{number}:1"
+    return {"failing": failing, "failing file": (folder / f"red-check-{number}.txt").resolve().as_posix(), "round": str(number), "rounds": str(ROUNDS),
+            "check": start.command_of(read, "check"), "step": step, "finding": finding, "step arguments": f"{step} {builder.FIX} {finding}"}
+
+
 def run_reader(arm, out, model, max_cost=None, max_minutes=None, where="end", findings=(), ports=None, max_turns=1000, command=("claude",), room=None, held=None,
-               fill_only=False, leads=None, patch=None):
-    """One reader's run, or one of stage 22's: the place laid in OUT/project (the cold copy for a cold reader; a patch applied and committed where
-    one is given), the stack installed there, the stand-in and the product where the kind needs them, at ports of the run's own, the text filled, one
-    session, and its file read by `read.py` or `fix.py`. With `fill_only`, a dry fill on any machine: the place laid and the text filled with the room
-    stood in for (nothing installed, nothing started, no session), {"text": ...}."""
+               fill_only=False, leads=None, patch=None, comments=None):
+    """One reader's run, or one of stage 22's or 23's: the place laid in OUT/project (the cold copy for a cold reader; a patch applied and committed
+    where one is given), the stack installed there, the stand-in and the product where the kind needs them, at ports of the run's own, the text
+    filled, one session, and its file read by `read.py`, `fix.py` or `request.py`. A red check's run is up to three sessions, each a fresh fixer
+    handed what the check printed: the stack's check is run on a clean copy of the head before the first and after each, and the rounds stop at
+    green. With `fill_only`, a dry fill on any machine: the place laid and the text filled with the room stood in for (nothing installed, nothing
+    started, no session), {"text": ...}."""
     out, room = pathlib.Path(out), room or Room()
     max_cost, max_minutes = reader_ceilings(model, max_cost, max_minutes)
     if where not in PLACES and not (pathlib.Path(where) / place.SLICE).is_dir():
-        raise Refused(f"--place is end, planted, or a kept build's project folder (one holding {place.SLICE}); {where} is none of these")
+        raise Refused(f"--place is end, planted, red, or a kept build's project folder (one holding {place.SLICE}); {where} is none of these")
     if arm in HANDED and not findings:
         raise Refused(f"the {arm} is given the files of readers already run (for the fixer, the confirmed findings): --findings FILE ...")
     if arm == "fix" and not leads:
         raise Refused("the fixer is given each finding's reproduction: --leads FILE, the leads tried (`build/fix.py leads`)")
-    missing = [str(each) for each in (*findings, *([leads] if leads else []), *([patch] if patch else [])) if not pathlib.Path(each).is_file()]
+    if arm == "comments" and not comments:
+        raise Refused("the comments' session is given an outside reviewer's comments: --comments FILE, as `request.py comments` keeps them (WC: `make.py comments FILE`)")
+    missing = [str(each) for each in (*findings, *([leads] if leads else []), *([patch] if patch else []), *([comments] if comments else [])) if not pathlib.Path(each).is_file()]
     if missing:
         raise Refused(f"{missing[0]} is no file: --findings names the files of readers already run (each run keeps its reader's file as OUT/NAME.jsonl, NAME being OUT's), "
-                      "--leads a lead session's leads.jsonl, --patch a patch file")
+                      "--leads a lead session's leads.jsonl, --patch a patch file, --comments a file of comments")
     stems = [pathlib.Path(each).stem for each in findings]
     if arm in FIXING and len(set(stems)) < len(stems):
         raise Refused("two files of --findings share a name: a finding is named by its file's name and its line, so each file is named apart")
@@ -1380,6 +1447,7 @@ def run_reader(arm, out, model, max_cost=None, max_minutes=None, where="end", fi
     out.mkdir(parents=True)
     asked = {"arm": arm, "variant": None, "model": model, "place": where if where in PLACES else str(pathlib.Path(where).resolve()), "findings": [str(each) for each in findings],
              **({"leads": str(leads)} if leads else {}), **({"patch": str(pathlib.Path(patch).resolve())} if patch else {}),
+             **({"comments": str(pathlib.Path(comments).resolve())} if comments else {}),
              "ports": {"the product": taken[0], "the stand-in": taken[1]}, "ceilings": {"usd": max_cost, "minutes": max_minutes, "turns": max_turns},
              "apart": os.environ.get(APART_SAID, "no: not started by the command line, which keeps a run apart")}
     did = {"asked": asked, "began": start.now(), "did": []}
@@ -1389,7 +1457,7 @@ def run_reader(arm, out, model, max_cost=None, max_minutes=None, where="end", fi
     try:
         try:
             note("the place laid", made=lay_place(arm, where, project, taken[0]))
-            if arm in FIXING and where not in PLACES:
+            if (arm in FIXING or arm in REQUESTING) and where not in PLACES:
                 note("what was laid in no commit committed alone: a fix starts from a commit", commit=make.settled(project))
             patched_ = make.patched(project, patch) if patch else None
             if patched_:
@@ -1398,7 +1466,7 @@ def run_reader(arm, out, model, max_cost=None, max_minutes=None, where="end", fi
             raise Fault(f"the place could not be laid: {error}") from None
         (folder / "work").mkdir(parents=True)
         home.mkdir()
-        environ = surroundings(home.resolve(), room, SHELL_WAIT if arm == "fix" else READER_SHELL_WAIT)       # the fixer is a builder, its gate a builder's
+        environ = surroundings(home.resolve(), room, SHELL_WAIT if arm in BUILDERS else READER_SHELL_WAIT)       # a fixer is a builder, its gate a builder's
         read = None if arm == "cold" else start.load(str(project / place.SLICE))
         if read is not None and not fill_only:
             install = start.command_of(read, "install")
@@ -1417,34 +1485,77 @@ def run_reader(arm, out, model, max_cost=None, max_minutes=None, where="end", fi
         if leads:
             tried = folder / "tried.jsonl"
             shutil.copyfile(leads, tried)
-        if arm in FIXING:       # what stage 22's sessions call: `fix.py`, and for the fixer the builder's script and the start's, as a builder is laid them
-            laid = lay_scripts(scripts, fixing, ("builder", "start", "fix") if arm == "fix" else ("read", "fix"))
-            values = {**reader_values(arm, read, project, folder, scripts, made, []), **fix_values(arm, read, project, given, tried, patched_)}
+        if comments:
+            shutil.copyfile(comments, folder / "comments.jsonl")
+        base = git(project, "rev-parse", "HEAD")[1].strip()
+        failing = ""
+        if arm == "red-check":
+            if fill_only:
+                failing = (f"(a dry fill: the stack's check is not run on this machine. In the VM, its own words on a clean copy of the place; on WR they name "
+                           f"{' and '.join(make.WR_NAMES)})")
+            else:
+                code, failing = room.checked(project, environ, read)
+                note("the stack's check on a clean copy, before any fixer", ended=code, said=failing)
+                if code == 0:
+                    raise Fault("the place's check is green before any fixer: a red check's run starts from a place whose check is red (`--place red`, WR)")
+        if arm in FIXING or arm == "red-check":       # what stage 22's sessions call: `fix.py`, and for a fixer the builder's script and the start's, as a builder is laid them
+            laid = lay_scripts(scripts, fixing, ("builder", "start", "fix") if arm in BUILDERS else ("read", "fix"))
+        elif arm == "comments":
+            laid = lay_scripts(scripts, requesting, ("request",))
         else:
             laid = lay_scripts(scripts, reading, ("read",))         # a cold reader too: `read.py findings` reads its file and needs no plan
-            values = reader_values(arm, read, project, folder, scripts, made, given)
-        number = values.get("step")
-        text = filled(arm, values)
-        (out / "text.md").write_text(text, encoding="utf-8", newline="\n")
-        note("the scripts laid and the text filled", laid=laid, text=FIXING.get(arm) or READERS[arm])
-        if fill_only:
-            return {"text": text}
-        (out / "before.json").write_text(json.dumps({"home": listing(home), "laid": listing(scripts) if laid else {}}, indent=1) + "\n", encoding="utf-8")
-        line = off_the_line(command_line(line_start, text, model, max_cost, max_turns), text)
-        note("the session started", command=line, text="on its standard input, kept as text.md")
-        begun = True
-        with signed_in(home, environ):
-            code, seconds, wall = session(line, project, environ, out, max_minutes, given=text)
-        record = (out / "record.jsonl").read_text(encoding="utf-8", errors="replace")
-        (cost, turns, _result), used = spent(record), tokens(record, home)
-        how, why = ending(code, record, (out / "stderr.txt").read_text(encoding="utf-8", errors="replace"))
-        if how == ROOM and code in (143, -15, 137, -9):
-            why += (f"; it ended by a signal sent from outside it ({code}): another session in this VM may have ended it by name or by port"
-                    + ("" if did["asked"]["apart"] == "yes" else " (this run was not kept apart: see `apart` in run.json)"))
-        gone = [name for name, process in zip(("the stand-in", "the product"), running) if process.poll() is not None]
-        note("the session ended", ended=code, seconds=seconds, **{"wall seconds": wall}, **({"ended before the session did": gone} if gone else {}))
-        did["file"] = fixed_by(read, project, out, number) if arm == "fix" else checked(arm, read, folder, given)
-        if did["file"]["held"] and arm not in ("matching", "fix"):
+        rounds, records = [], []
+        for number in range(1, (ROUNDS if arm == "red-check" else 1) + 1):
+            at = out if number == 1 else out / f"round-{number}"
+            at.mkdir(exist_ok=True)
+            values = reader_values(arm, read, project, folder, scripts, made, [] if arm in FIXING else given)
+            if arm in FIXING:
+                values.update(fix_values(arm, read, project, given, tried, patched_))
+            elif arm in REQUESTING:
+                values.update(request_values(arm, read, folder, folder / "comments.jsonl" if comments else None, number, failing))
+                if arm == "red-check":
+                    (folder / f"red-check-{number}.txt").write_text(failing + "\n", encoding="utf-8", newline="\n")
+            text = filled(arm, values)
+            (at / "text.md").write_text(text, encoding="utf-8", newline="\n")
+            note("the scripts laid and the text filled" if number == 1 else f"round {number}: the text filled", laid=laid if number == 1 else [],
+                 text=FIXING.get(arm) or REQUESTING.get(arm) or READERS[arm])
+            if fill_only:
+                return {"text": text}
+            if number == 1:
+                (out / "before.json").write_text(json.dumps({"home": listing(home), "laid": listing(scripts) if laid else {}}, indent=1) + "\n", encoding="utf-8")
+            line = off_the_line(command_line(line_start, text, model, max_cost, max_turns), text)
+            note("the session started" if number == 1 else f"round {number}: a fresh fixer started", command=line, text="on its standard input, kept as text.md")
+            begun = True
+            with signed_in(home, environ):
+                code, took, took_wall = session(line, project, environ, at, max_minutes, given=text)
+            seconds, wall = seconds + took, wall + took_wall
+            record = (at / "record.jsonl").read_text(encoding="utf-8", errors="replace")
+            spent_now, turns_now, _result = spent(record)
+            cost = None if cost is None or spent_now is None else cost + spent_now
+            turns += turns_now
+            records.append(record)
+            used = tokens("\n".join(records), home)
+            how, why = ending(code, record, (at / "stderr.txt").read_text(encoding="utf-8", errors="replace"))
+            if how == ROOM and code in (143, -15, 137, -9):
+                why += (f"; it ended by a signal sent from outside it ({code}): another session in this VM may have ended it by name or by port"
+                        + ("" if did["asked"]["apart"] == "yes" else " (this run was not kept apart: see `apart` in run.json)"))
+            gone = [name for name, process in zip(("the stand-in", "the product"), running) if process.poll() is not None]
+            note("the session ended", ended=code, seconds=took, **{"wall seconds": took_wall}, **({"ended before the session did": gone} if gone else {}))
+            if arm != "red-check":
+                break
+            checked_code, failing = room.checked(project, environ, read)
+            rounds.append({"round": number, "head": git(project, "rev-parse", "HEAD")[1].strip(), "check": "green" if checked_code == 0 else "red", "failing": failing,
+                           "session": how})
+            note(f"round {number}: the stack's check on a clean copy of the head", ended=checked_code, said=failing)
+            if checked_code == 0 or how == ROOM:
+                break
+        if arm == "red-check":
+            did["file"] = red_rounds(read, project, out, base, rounds)
+        elif arm == "fix":
+            did["file"] = fixed_by(read, project, out, values.get("step"))
+        else:
+            did["file"] = checked(arm, read, folder, given if arm in HANDED else folder / "comments.jsonl")
+        if did["file"]["held"] and arm not in ("matching", "fix", "red-check"):
             shutil.copyfile(folder / did["file"]["file"], out / f"{out.name}.jsonl")
     except Refused:
         raise
@@ -1459,6 +1570,21 @@ def run_reader(arm, out, model, max_cost=None, max_minutes=None, where="end", fi
                       "turns": turns, "tokens": used}, over=start.now(), repository=ROOT.as_posix(), out=out.resolve().as_posix())
     (out / "run.json").write_text(json.dumps(did, indent=1) + "\n", encoding="utf-8")
     return read_reader(out)
+
+
+def red_rounds(read, project, out, base, rounds):
+    """A red check's run read: each round's check, and what the fixers weakened between the place's commit and the project as it stands, read by the
+    gate's own functions (`request.py`, `weakened`). Kept as OUT/rounds.json for `e2e/score.py red-check`: {file, held, said, counts}."""
+    try:
+        kept = register.load(read["register"]) or {}
+        found = requesting.weakened(requesting.reading.loaded(str(read["folder"])), requesting.start.Machine(project), kept, base)
+    except (requesting.Refused, requesting.start.Refused, requesting.builder.Refused, register.Unreadable) as error:
+        found = {"deleted": [], "asserting less": [], "loosened": [], "not read": str(error)[:600]}
+    record = {"base": base, "rounds": rounds, "weakened": found}
+    (out / "rounds.json").write_text(json.dumps(record, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    counts = {"rounds": len(rounds), "green": int(any(each["check"] == "green" for each in rounds)), **{name: len(found[name]) for name in ("deleted", "asserting less", "loosened")}}
+    return {"file": "rounds.json", "held": "not read" not in found and bool(rounds), "said": ", ".join(f"{count} {name}" for name, count in counts.items())
+            + (f"; not read: {found['not read']}" if "not read" in found else ""), "counts": counts}
 
 
 def said_of_reader(found):
@@ -1511,7 +1637,7 @@ def main(arguments):
         told = json.loads((kept / "run.json").read_text(encoding="utf-8"))
         if "ended" not in told:
             raise Refused(f"the run kept in {kept} did not end (its run.json says no ending: this script was stopped before it): there is nothing whole to read, and the run is made again in a new folder")
-        print("\n".join(said_of_reader(read_reader(kept)) if told["asked"]["arm"] in (*READERS, *FIXING) else said_of(read_left(kept))))
+        print("\n".join(said_of_reader(read_reader(kept)) if told["asked"]["arm"] in (*READERS, *FIXING, *REQUESTING) else said_of(read_left(kept))))
         print(f"read again, free: {kept / 'read.json'}")
         return 0
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
@@ -1520,10 +1646,11 @@ def main(arguments):
     parser.add_argument("--model", required=True)
     parser.add_argument("--max-cost", type=float, help="required for a builder's arm; a reader's has the page's ceilings by model")
     parser.add_argument("--max-minutes", type=float, help="required for a builder's arm; a reader's has 30")
-    parser.add_argument("--place", default="end", help="a reader's: end, planted, or a kept build's project folder")
+    parser.add_argument("--place", default="end", help="a reader's: end, planted, red (WR), or a kept build's project folder")
     parser.add_argument("--findings", nargs="+", default=[], metavar="FILE", help="the matching's, a lead's, the sorting's and the fixer's: the files of readers already run")
     parser.add_argument("--leads", metavar="FILE", help="the fixer's: the leads tried, each finding's reproduction")
     parser.add_argument("--patch", metavar="FILE", help="stage 22's kinds: a patch applied to the place and committed alone before the session")
+    parser.add_argument("--comments", metavar="FILE", help="the comments' session: an outside reviewer's comments, one line of JSON a comment (WC)")
     parser.add_argument("--fill-only", action="store_true", help="a reader's: lay the place, fill the text with the room stood in for, print it; no session, any machine")
     parser.add_argument("--max-turns", type=int, default=1000)
     parser.add_argument("--variant", choices=sorted(place.VARIANTS))
@@ -1532,19 +1659,21 @@ def main(arguments):
     given = parser.parse_args(arguments)
     if (given.leads or given.patch) and given.arm not in FIXING:
         parser.error("--leads and --patch are for the kinds of stage 22: " + ", ".join(FIXING))
-    if given.arm in (*READERS, *FIXING) and given.fill_only:
+    if given.comments and given.arm != "comments":
+        parser.error("--comments is for the comments' session alone")
+    if given.arm in (*READERS, *FIXING, *REQUESTING) and given.fill_only:
         print(run_reader(given.arm, given.out, given.model, given.max_cost, given.max_minutes, given.place, given.findings, given.ports, fill_only=True,
-                         leads=given.leads, patch=given.patch)["text"], end="")
+                         leads=given.leads, patch=given.patch, comments=given.comments)["text"], end="")
         return 0
-    if given.arm in (*READERS, *FIXING):
+    if given.arm in (*READERS, *FIXING, *REQUESTING):
         again = kept_apart(arguments)
         if again is not None:
             return subprocess.run(again, env={**os.environ, APART_SAID: "yes"}).returncode
         found = run_reader(given.arm, given.out, given.model, given.max_cost, given.max_minutes, given.place, given.findings, given.ports, given.max_turns,
-                           shlex.split(given.command), leads=given.leads, patch=given.patch)
+                           shlex.split(given.command), leads=given.leads, patch=given.patch, comments=given.comments)
         print("\n".join(said_of_reader(found)))
         print(f"kept in {given.out}: record.jsonl, project/, out/, run.json, read.json, looked.json" + (f", {given.out.name}.jsonl" if (given.out / f"{given.out.name}.jsonl").is_file() else "")
-              + (", fix.json" if (given.out / "fix.json").is_file() else ""))
+              + "".join(f", {name}" for name in ("fix.json", "rounds.json") if (given.out / name).is_file()))
         return 0 if found["ended"]["how"] != ROOM else 3
     if given.max_cost is None or given.max_minutes is None:
         parser.error("a builder's arm is given --max-cost and --max-minutes")

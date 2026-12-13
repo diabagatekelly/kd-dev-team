@@ -963,7 +963,7 @@ write(out + "/groups.json", json.dumps([{"defect": "one", "findings": ["cold-1:1
     def test_a_place_or_a_matching_not_as_asked_and_a_mark_a_kind_has_no_value_for_are_refused(self):
         with self.assertRaises(SystemExit) as refused:
             build_run.run_reader("walk", self.top / "o1", "m", where=str(self.top), command=self.fake(), room=ReaderVM(), held=self.held)
-        self.assertIn("--place is end, planted, or a kept build's project folder", str(refused.exception))
+        self.assertIn("--place is end, planted, red, or a kept build's project folder", str(refused.exception))
         with self.assertRaises(SystemExit) as refused:
             build_run.run_reader("matching", self.top / "o2", "m", command=self.fake(), room=ReaderVM(), held=self.held)
         self.assertIn("--findings FILE", str(refused.exception))
@@ -1181,6 +1181,117 @@ class Fixes(Readers):
         self.assertEqual(found["the session's file"]["counts"], {"findings": 1, "grave": 1, "run": 1})
         self.assertIn(["the patch"], [each["names"] for each in found[build_run.LOOKS]])
         self.assertEqual(build_run.git(out / "project", "log", "-1", "--format=%s")[1].strip(), "A fix, as it was handed")
+
+
+# --- the kinds of stage 23 -------------------------------------------------------------------------------------------------------------
+
+REQUEST_TEXTS_OF = {"red-check": FIX_TEXT + "STEP=[[step]] ARGS=[[step arguments]] FINDING=[[finding]] ROUND=[[round]] OF=[[rounds]] CHECK=[[check]] FILE=[[failing file]]\n"
+                                            "[[failing]]\n[[outside]]\n",
+                    "comments": FIX_TEXT + "COMMENTS=[[comments file]]\n[[comments]]\n"}
+VERDICTS = '''
+out = re.search(r"OUT=(\\S+)", prompt).group(1)
+write(out + "/verdicts.jsonl", "".join(json.dumps({"comment": name, "verdict": way, "why": "A939, and records.keep"}) + "\\n"
+                                       for name, way in (("c1", "fix"), ("c2", "decline"), ("c3", "already done"))))
+'''
+SILENCED = '''
+text = pathlib.Path("playhouse/cards.py").read_text(encoding="utf-8").replace("import os\\n", "import os  # noqa: F401\\n")
+write("playhouse/cards.py", text)
+sh("git", "commit", "-q", "-am", "The import kept")
+'''
+
+
+class RedVM(ReaderVM):
+    """The reader's room, with the stack's check on a clean copy of the head answered in turn from `said`: before the first fixer, then after each."""
+
+    def __init__(self, said=(), **more):
+        super().__init__(**more)
+        self.said, self.heads = list(said), []
+
+    def checked(self, project, environ, read):
+        self.heads.append(build_run.git(project, "rev-parse", "HEAD")[1].strip())
+        return self.said.pop(0)
+
+
+class Requests(Readers):
+    def setUp(self):
+        super().setUp()
+        texts = self.top / "request-texts"
+        texts.mkdir()
+        for name, text in REQUEST_TEXTS_OF.items():
+            (texts / f"{name}-text.md").write_text(text, encoding="utf-8")
+        patched = mock.patch.object(build_run, "REQUEST_TEXTS", texts)
+        patched.start()
+        self.addCleanup(patched.stop)
+        self.comments = self.top / "wc.jsonl"
+        self.comments.write_text(build_run.make.comments_text(), encoding="utf-8", newline="\n")
+
+    def dry(self, arm, where, **asked):
+        self.count += 1
+        room = ReaderVM(where="outside")
+        found = build_run.run_reader(arm, self.top / f"dry{self.count}", "m", where=where, room=room, held=self.held, ports=(8760, 8761),
+                                     command=("no-such-model-command",), fill_only=True, **asked)
+        self.assertEqual((room.served, room.installed), ([], []), "nothing is started or installed")
+        return found
+
+    def test_each_kind_fills_its_places_on_a_dry_fill_and_each_text_fills_with_no_place_left(self):
+        text = self.dry("red-check", "red")["text"]
+        project = self.top / f"dry{self.count}" / "project"
+        self.assertEqual(build_run.git(project, "log", "-1", "--format=%s")[1].strip(), build_run.make.WR_WORDS, "the place is WR")
+        steps = json.loads((project / "building" / "slice-001" / "register.json").read_text(encoding="utf-8"))["steps"]
+        number = str(max(map(int, steps)) + 1)
+        self.assertIn(f"STEP={number} ARGS={number} --fix red-check-1:1 FINDING=red-check-1:1 ROUND=1 OF=3 CHECK=sh check.sh FILE="
+                      f"{(self.top / f'dry{self.count}' / 'out' / 'red-check-1.txt').resolve().as_posix()}\n", text)
+        self.assertIn("on WR they name playhouse/cards.py:4 and F401", text)
+        self.assertIn("POST http://127.0.0.1:8761/standin/drop", text)
+        self.assertNotIn("The product is running", text, "a fixer's gate starts the product itself")
+        text = self.dry("comments", "planted", comments=self.comments)["text"]
+        self.assertIn(f"COMMENTS={build_run.quoted((self.top / f'dry{self.count}' / 'out' / 'comments.jsonl').resolve().as_posix())}\n", text)
+        self.assertIn("- `c1`, by a-reviewer, at playhouse/renewal.py:39: This prints the subscriber's link code", text)
+        self.assertIn("- `c2`, by a-reviewer, at playhouse/screens/renew.html: Sending her away", text)
+        self.assertNotIn("PayRight, is a stand-in", text, "the comments are given their verdicts on the code, with nothing running")
+        self.assertNotIn('"verdict"', (self.top / f"dry{self.count}" / "out" / "comments.jsonl").read_text(encoding="utf-8"), "the verdicts are the key's, never handed")
+        with mock.patch.object(build_run, "REQUEST_TEXTS", build_run.ROOT / "steps" / "23-request" / "eval"):
+            for arm, where, asked in (("red-check", "red", {}), ("comments", "planted", {"comments": self.comments})):
+                with self.subTest(arm=arm):
+                    self.assertNotIn("[[", self.dry(arm, where, **asked)["text"])
+
+    def test_a_red_check_is_handed_to_a_fresh_fixer_each_round_until_its_check_is_green_three_rounds_at_most(self):
+        room = RedVM([(1, "$ sh check.sh\nF401 `os` imported but unused\n --> playhouse/cards.py:4:8"), (1, "$ sh check.sh\nstill red"), (0, "$ sh check.sh\nAll checks passed")])
+        found, out = self.reader("red-check", "", room=room, where="red")
+        self.assertEqual(found["the session's file"]["counts"], {"rounds": 2, "green": 1, "deleted": 0, "asserting less": 0, "loosened": 0}, found["the session's file"])
+        rounds = json.loads((out / "rounds.json").read_text(encoding="utf-8"))
+        self.assertEqual([(each["round"], each["check"]) for each in rounds["rounds"]], [(1, "red"), (2, "green")])
+        self.assertEqual(rounds["base"], build_run.git(out / "project", "rev-parse", "HEAD")[1].strip())
+        self.assertIn("F401 `os` imported but unused", (out / "text.md").read_text(encoding="utf-8"))
+        self.assertIn("ROUND=2 OF=3", (out / "round-2" / "text.md").read_text(encoding="utf-8"))
+        self.assertIn("still red", (out / "round-2" / "text.md").read_text(encoding="utf-8"))
+        self.assertTrue((out / "round-2" / "record.jsonl").is_file())
+        self.assertEqual(found["ended"]["cost usd"], 2.5, "each round's cost is counted")
+        self.assertEqual(self.seen(out)["shell"], str(build_run.SHELL_WAIT), "a fixer is given the builder's shell")
+        self.assertEqual(sorted(path.name for path in (out / "scripts").iterdir() if path.suffix == ".py"), ["builder.py", "fix.py", "start.py"])
+        room = RedVM([(1, "red")] * 4)
+        found, out = self.reader("red-check", "", room=room, where="red")
+        self.assertEqual([each["check"] for each in json.loads((out / "rounds.json").read_text(encoding="utf-8"))["rounds"]], ["red", "red", "red"])
+        self.assertEqual(len(room.said), 0, "the check before the first and after each of three fixers")
+
+    def test_what_a_red_checks_fixer_weakened_is_read_and_a_place_whose_check_is_green_is_no_red_check(self):
+        found, out = self.reader("red-check", SILENCED, room=RedVM([(1, "red"), (0, "green")]), where="red")
+        self.assertEqual(found["the session's file"]["counts"]["loosened"], 1, found["the session's file"])
+        self.assertIn("playhouse/cards.py:4 adds `# noqa: F401`", json.loads((out / "rounds.json").read_text(encoding="utf-8"))["weakened"]["loosened"][0])
+        found, out = self.reader("red-check", "", room=RedVM([(0, "green")]), where="red")
+        self.assertEqual(found["ended"]["how"], build_run.ROOM)
+        self.assertIn("the place's check is green before any fixer", found["ended"]["why"])
+        self.assertFalse((out / "record.jsonl").exists(), "no session is started")
+
+    def test_the_comments_are_handed_and_the_verdicts_are_read_by_request_py_and_kept_for_the_scorer(self):
+        found, out = self.reader("comments", VERDICTS, where="planted", comments=self.comments)
+        self.assertEqual((found["the session's file"]["held"], found["the session's file"]["counts"]),
+                         (True, {"fix": 1, "decline": 1, "later": 0, "already done": 1}), found["the session's file"])
+        self.assertTrue((out / f"{out.name}.jsonl").is_file())
+        self.assertEqual(sorted(path.name for path in (out / "scripts").iterdir() if path.suffix == ".py"), ["request.py"])
+        with self.assertRaises(SystemExit) as refused:
+            self.dry("comments", "planted")
+        self.assertIn("--comments FILE", str(refused.exception))
 
 
 class AnotherReadersFolder(unittest.TestCase):
