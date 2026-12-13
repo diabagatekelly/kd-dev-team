@@ -1,6 +1,6 @@
 # Plan: Slice 1: Renew a season ticket and pay for it
 
-<!-- drawn from: 672844445; left: 2 -->
+<!-- drawn from: 2598975544; left: 2 -->
 
 **a subscriber who holds a season ticket at the playhouse** can renew it for next season and pay by card, and be given the money back by the office, so that a season ticket no longer lapses without anyone noticing.
 

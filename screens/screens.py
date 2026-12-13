@@ -24,6 +24,7 @@ its direction:
 For each slice, `NNN_screens.md` in its folder, and one page of HTML a state in the folder `NNN_screens/`:
 
     Part: C7                                        the design's part for what the person sees
+    Own number: "24": <why this figure is the page's own words, the same whatever the data>     a line a figure, if any
     ## S1: <the state, as the person would say it>
     Screen: <the screen it is a state of>
     Shows: connection.pending, A12, T2, renew / 2   what settled before it shows: states, answers with a criterion, open facts, criteria
@@ -41,6 +42,12 @@ For each slice, `NNN_screens.md` in its folder, and one page of HTML a state in 
 
     ## Not shown        `- A14, renewal-payment.lost: <why no state of this slice shows it>`
     ## Goes back        `- design | answers | research | requirements | slice: <what the screens found that is theirs>`
+
+A word of a page that is the product's data and not the page's own (a name, an amount, a day) is an example, marked
+where it stands on the page and nowhere else: `<span data-example="the subscriber's name">Ada Reyes</span>`. `Says:`
+gives the words as the page shows them. Every figure of a page's text is inside an example or declared the page's own
+by its `Own number:` line. The drawing lists the examples, and the build hands each sentence to the tests with a place
+for each.
 
 A slice with nothing for a person to see: the file is one line, `No screen: <why>`.
 A user who says to skip the stage: one line, `Skipped at the user's word, DATE: "their words"`.
@@ -87,6 +94,14 @@ LOOSE = re.compile(r"\b(?:rgba?|hsla?)\([^)]*\)|(?<![-\w])(?:background(?:-color
                    r"\b(white|black|red|green|blue|gr[ae]y|yellow|orange|purple|pink|silver|navy|teal|maroon)\b", re.I)
 CONTROLS = ("input", "select", "textarea")
 UNLABELLED = ("hidden", "submit", "button", "reset", "image")
+# Elements that sit inside a line of text: their words join the words beside them, as a browser draws them.
+INLINE = {"a", "abbr", "b", "bdi", "bdo", "cite", "code", "data", "dfn", "em", "i", "kbd", "mark", "q", "s", "samp", "small", "span", "strong",
+          "sub", "sup", "time", "u", "var"}
+EXAMPLE = "data-example"
+OWN = re.compile(r'^Own number[ \t]*:[ \t]*"([^"\n]+)"[ \t]*:?[ \t]*(.*)$', re.M)
+PURPOSE = "so that a test can put its own data in its place and no built file carries the example"
+EXAMPLES_HEADING = "Examples on the pages"
+EXAMPLES_SAID = "with each example as its place"
 
 
 def kind_of(token):
@@ -195,14 +210,55 @@ class Page(html.parser.HTMLParser):
         self.headings, self.styles, self.words, self.outside, self.unnamed, self.pictures, self.disabled, self.order, self.dressed = [], [], [], [], [], [], [], [], []
         self.controls, self.labels_for, self.live, self.growing = [], set(), [], []
         self.first, self.header, self.buttons, self.roles = None, None, 0, set()
+        self.examples, self.nested, self._shown, self._example = [], False, [], None
         self._stack, self._skip = [], 0
         self.feed(text)
         self.close()
-        self.text = " ".join(" ".join(self.words).split())
+        if self._example is not None:
+            self._marked()
+        self.text = " ".join("".join(self.words).split())
+        self.visible, self.spans = self._drawn()
+
+    def _apart(self):
+        """What a browser does at an element that is not inside a line: the words before and after it are apart."""
+        self.words.append(" ")
+        for entry in self._stack:
+            entry["text"].append(" ")
+        if self._example is not None:
+            self._example["text"].append(" ")
+        else:
+            self._shown.append(("text", " "))
+
+    def _marked(self):
+        """An example closed: its words, as the page shows them, and what it stands for."""
+        value = plain("".join(self._example["text"]))
+        self._shown.append(("example", len(self.examples)))
+        self.examples.append({"value": value, "stands for": plain(self._example["stands for"])})
+        self._example = None
+
+    def _drawn(self):
+        """(the page's text as a person reads it, attributes left out; [(start, end, the example's number)] where each example stands in it)."""
+        out, spans = "", []
+        for kind, what in self._shown:
+            if kind == "example":
+                value = self.examples[what]["value"]
+                spans.append((len(out), len(out) + len(value), what))
+                out += value
+                continue
+            words = re.sub(r"\s+", " ", plain_marks(what))
+            out += words.lstrip(" ") if not out or out.endswith(" ") else words
+        return out.rstrip(" "), spans
 
     def handle_starttag(self, tag, attributes):
         given = {name: (value or "") for name, value in attributes}
         entry = {"tag": tag, "given": given, "text": [], "rows": 0}
+        if tag not in INLINE:
+            self._apart()
+        if EXAMPLE in given and tag not in self.VOID:
+            if self._example is not None:
+                self.nested = True
+            else:
+                self._example = entry["example"] = {"stands for": given[EXAMPLE], "text": []}
         hidden = "hidden" in given or re.search(r"display\s*:\s*none|visibility\s*:\s*hidden", given.get("style", ""))
         if tag == "html" and given.get("lang"):
             self.lang = True
@@ -240,7 +296,7 @@ class Page(html.parser.HTMLParser):
                 break
         for name in ("aria-label", "alt", "placeholder", "value", "title"):
             if given.get(name) and tag != "meta":
-                self.words.append(given[name])
+                self.words.append(f" {given[name]} ")
         if tag in ("script", "style"):
             self._skip += 1
         if tag not in self.VOID:
@@ -249,11 +305,15 @@ class Page(html.parser.HTMLParser):
             self.unnamed.append("a button")
 
     def handle_endtag(self, tag):
+        if tag not in INLINE:
+            self._apart()
         while self._stack:
             entry = self._stack.pop()
             if entry["tag"] in ("script", "style"):
                 self._skip -= 1
-            said = " ".join(" ".join(entry["text"]).split())
+            if entry.get("example") is not None and entry["example"] is self._example:
+                self._marked()
+            said = " ".join("".join(entry["text"]).split())
             if entry["tag"] in ("button", "a") and not (said or entry["given"].get("aria-label") or entry["given"].get("aria-labelledby") or entry["given"].get("title")):
                 self.unnamed.append("a link" if entry["tag"] == "a" else "a button")
             if entry["tag"] == "title" and said:
@@ -274,15 +334,24 @@ class Page(html.parser.HTMLParser):
     def handle_data(self, data):
         if self._stack and self._stack[-1]["tag"] == "style":
             self.styles.append(data)
-        if self._skip or not data.strip():
+        if self._skip:
             return
+        data = data if data.strip() else " "       # a space between two words inside a line keeps them apart
         self.words.append(data)
         for entry in self._stack:
             entry["text"].append(data)
+        if self._example is not None:
+            self._example["text"].append(data)
+        else:
+            self._shown.append(("text", data))
+
+
+def plain_marks(text):
+    return text.replace("’", "'").replace("“", '"').replace("”", '"')
 
 
 def plain(text):
-    return " ".join(text.replace("’", "'").replace("“", '"').replace("”", '"').split())
+    return " ".join(plain_marks(text).split())
 
 
 def page_problems(page, colours):
@@ -506,6 +575,105 @@ def sentences(block):
     return [plain(each) for line in block["fields"].get("Says", []) for each in re.findall(r'"([^"]+)"', plain(line))]
 
 
+def read_pages(read_):
+    """{a page's name: the page as read}, every page of the slice's folder."""
+    return {name: Page(path.read_text(encoding="utf-8", errors="replace")) for name, path in read_["files"].items()}
+
+
+def own_numbers(read_):
+    """[(the figure as the page has it, why it is the page's own)], as the document declares them."""
+    text = read_["document"].read_text(encoding="utf-8") if read_.get("document") else ""
+    return [(plain(value), why.strip()) for value, why in OWN.findall(text)]
+
+
+def examples(read_, pages=None):
+    """{an example's value: {"stands for": [...], "pages": [...]}}, in the order the pages give them."""
+    found = {}
+    for name, page in (read_pages(read_) if pages is None else pages).items():
+        for each in page.examples:
+            if not each["value"]:
+                continue
+            held = found.setdefault(each["value"], {"stands for": [], "pages": []})
+            for key, value in (("stands for", each["stands for"]), ("pages", name)):
+                if value and value not in held[key]:
+                    held[key].append(value)
+    return found
+
+
+def standing(value):
+    """A value as a pattern that finds it where it stands as words of its own, and not inside a longer word."""
+    return re.compile(r"(?<!\w)" + re.escape(value) + r"(?!\w)")
+
+
+def bare(page):
+    """A page's text as a person reads it, with every example taken out."""
+    text, at = "", 0
+    for first, after, _number in page.spans:
+        text += page.visible[at:first] + " "
+        at = after
+    return text + page.visible[at:]
+
+
+def template(page, sentence):
+    """(the sentence with a named place for each example that stands in it, {the place's name: the example's value as the page has it})."""
+    at = page.visible.find(sentence)
+    if at < 0:
+        return sentence, {}
+    inside = [(first, after, number) for first, after, number in page.spans if first >= at and after <= at + len(sentence)]
+    named, text, cut = {}, "", at
+    for first, after, number in inside:
+        stands = page.examples[number]["stands for"] or "an example"
+        name, more = stands, 2
+        while name in named and named[name] != page.examples[number]["value"]:
+            name, more = f"{stands} {more}", more + 1
+        named[name] = page.examples[number]["value"]
+        text += page.visible[cut:first] + "{" + name + "}"
+        cut = after
+    return text + page.visible[cut:at + len(sentence)], named
+
+
+def templates(read_, pages=None):
+    """{a state: [(the sentence, its template, {place: value})]} for each sentence of its `Says:`, read on its page."""
+    pages = read_pages(read_) if pages is None else pages
+    found = {}
+    for block in read_["blocks"]:
+        if block["letter"] != "S":
+            continue
+        page = pages.get(one(block, "Mockup").strip("` "))
+        found[block["name"]] = [(each, *(template(page, each) if page else (each, {}))) for each in sentences(block)]
+    return found
+
+
+def example_problems(read_, pages):
+    """Every reason the examples of the pages do not hold: an example not marked where it stands, a figure neither marked nor declared."""
+    found, every = [], examples(read_, pages)
+    own = own_numbers(read_)
+    for value, why in own:
+        if not why:
+            found.append(f'`Own number: "{value}"` says why the figure is the page\'s own words and no data of the product\'s: `Own number: "{value}": <why>`')
+    for name, page in pages.items():
+        if page.nested:
+            found.append(f"{name}: an example is marked inside another: each `{EXAMPLE}` marks one value")
+        for each in page.examples:
+            if not each["value"]:
+                found.append(f"{name}: an element marked `{EXAMPLE}` holds no words: it marks the value as the page shows it")
+            elif not each["stands for"]:
+                found.append(f"{name}: '{each['value']}' is marked with no word of what it stands for (`{EXAMPLE}=\"the subscriber's name\"`), {PURPOSE}")
+        text = bare(page)
+        for value, held in every.items():
+            if standing(value).search(text):
+                found.append(f"{name}: '{value}' stands unmarked, and is an example of {' / '.join(held['stands for']) or 'something'} on {', '.join(held['pages'])}: "
+                             f"it is marked wherever it stands (`<span {EXAMPLE}=\"...\">{value}</span>`), {PURPOSE}")
+        for value, _why in own:
+            text = standing(value).sub(" ", text)
+        figures = list(dict.fromkeys(re.findall(r"\d+", text)))
+        if figures:
+            found.append(f"{name}: the figures {', '.join(figures[:6])} are neither in an example nor declared the page's own. A value of the product's data is marked "
+                         f"(`<span {EXAMPLE}=\"what it stands for\">...</span>`), {PURPOSE}; a figure that is the page's own words is declared once in the document "
+                         '(`Own number: "24": <why>`)')
+    return found
+
+
 def problems(read_, command=None):
     """(every reason the screens cannot be drawn from, a line each; what no state shows: {id: what it is}); with a browser's command, each page is opened too."""
     found = [f"design system: {each}" for each in system_problems(read_["system"])]
@@ -580,7 +748,7 @@ def problems(read_, command=None):
                 if each not in text:
                     say(f"\"{each[:50]}\" is not on its page {mockup}: the words are written once, and the page and this agree")
             if re.match(r"(polite|assertive)\b", announced):
-                heard = [live for live in page.live if not live["hidden"] and any(each in plain(" ".join(live["text"])) for each in words)]
+                heard = [live for live in page.live if not live["hidden"] and any(each in plain("".join(live["text"])) for each in words)]
                 if not heard:
                     say(f"{mockup}: announced, and no words of its `Says:` are in a region that is announced (`role=\"status\"` or `role=\"alert\"`) and shown: "
                         "what changes without the page loading is said aloud where it is seen")
@@ -627,6 +795,7 @@ def problems(read_, command=None):
     for line in back(read_):
         if line.partition(":")[0].strip().lower() not in BACK or not line.partition(":")[2].strip():
             found.append(f"`## Goes back` names the stage whose it is ({', '.join(BACK)}), then what: '{line[:60]}'")
+    found += example_problems(read_, read_pages(read_))
     return found, left
 
 
@@ -637,19 +806,29 @@ def drawing(read_, command=None):
     lines = ["# Screened", "", STAMP % (read_["mark"], len(waiting(read_)), len(back(read_))), "",
              "Drawn by script from the screens, their pages, the design and the design system. Nothing here is written by hand: change the screens and draw again.", ""]
     screens = list(dict.fromkeys(one(block, "Screen") for block in states))
+    pages = read_pages(read_)
+    marked, placed = examples(read_, pages), templates(read_, pages)
     for screen in screens:
         lines += [f"## {screen}", ""]
         for block in states:
             if one(block, "Screen") != screen:
                 continue
             said = "; ".join(f'"{each}"' for each in sentences(block))
+            held = placed.get(block["name"], [])
             lines += [f"### {block['name']}: {block['title']}", f"Page: {read_['pages'].name}/{one(block, 'Mockup').strip('` ')}", "",
                       f"- **{block['name']} / shown**: Given {one(block, 'Enters by')}, then the screen says {said}.",
+                      *([f"  {EXAMPLES_SAID}: " + "; ".join(f'"{shape}"' for _each, shape, _values in held) + "."] if any(values for *_rest, values in held) else []),
                       f"- **{block['name']} / heard**: " + (f"it is announced ({one(block, 'Announced').split()[0]}) without the page loading again."
                                                            if re.match(r"(polite|assertive)\b", one(block, "Announced"), re.I) else f"nothing is announced: {one(block, 'Announced').partition(':')[2].strip()}"),
                       f"- **{block['name']} / focus**: the keyboard is on {one(block, 'Focus')}",
                       f"- **{block['name']} / out**: {one(block, 'Leaves by')}",
                       f"- Shows: {', '.join(design.named(one(block, 'Shows')))}", ""]
+    if marked:
+        lines += [f"## {EXAMPLES_HEADING}", "",
+                  f"What the pages show that is the product's data and not their own words, as each page marks it (`{EXAMPLE}`): a test puts its own data in "
+                  "its place, and no built file holds the example.", "",
+                  "| Example | Stands for | Pages |", "|---|---|---|",
+                  *[f"| {cell(value)} | {cell(' / '.join(held['stands for']))} | {cell(', '.join(held['pages']))} |" for value, held in marked.items()], ""]
     lines += ["## For the owner, by harm", ""]
     rank = lambda block: answers.HARMS.index(one(block, "Harm").lower().split()[0].strip(".,:;")) if one(block, "Harm") else 2   # noqa: E731
     for block in sorted(waiting(read_), key=rank):
@@ -670,8 +849,25 @@ def drawing(read_, command=None):
                "only an eye can judge.")]
     said = (f"{len(states)} states on {len(screens)} screens, {len(read_['files'])} pages; {len([name for name in needed if name in given])} things a person is shown "
             f"have their state, {len([name for name in needed if name in none])} have none in this slice; {len(waiting(read_))} decisions wait for the owner; "
-            f"{len(back(read_))} go back to an earlier stage")
+            f"{len(back(read_))} go back to an earlier stage" + (f"; {len(marked)} examples marked on the pages" if marked else ""))
     return "\n".join(lines) + "\n", said
+
+
+def cell(text):
+    return text.replace("|", "\\|")
+
+
+def drawn_examples(text):
+    """[(value, what it stands for, pages)] as a drawing lists them under its examples' heading; [] where it lists none."""
+    found, inside = [], False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            inside = line[3:].strip() == EXAMPLES_HEADING
+        elif inside and line.startswith("| ") and not line.startswith(("| Example |", "|---")):
+            cells = [each.strip().replace("\\|", "|") for each in re.split(r"(?<!\\)\|", line.strip())[1:-1]]
+            if len(cells) == 3:
+                found.append(tuple(cells))
+    return found
 
 
 def state(folder):

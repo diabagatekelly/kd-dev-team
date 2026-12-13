@@ -72,11 +72,20 @@ class ThePlan(unittest.TestCase):
         screens = (self.folder / "011_screens.md").read_text(encoding="utf-8")
         for block in re.split(r"\n(?=## S\d+)", screens)[1:]:
             name = re.search(r"^Mockup: (\S+)", block, re.M).group(1)
-            page = html.unescape(re.sub(r"<[^>]+>", " ", (self.folder / "011_screens" / name).read_text(encoding="utf-8")))
+            # An example's mark sits inside a line of text, and its words join the words beside it.
+            page = re.sub(r'<span data-example="[^"]*">([^<]*)</span>', r"\1", (self.folder / "011_screens" / name).read_text(encoding="utf-8"))
+            page = html.unescape(re.sub(r"<[^>]+>", " ", page))
             page = " ".join(page.split())
             for said in re.findall(r'^Says: "([^"]+)"(?!,)', block, re.M):
                 with self.subTest(mockup=name, said=said):
                     self.assertIn(said, page)
+
+    def test_the_examples_the_screens_name_in_words_are_marked_on_the_pages_and_drawn(self):
+        screens = load("screens", ROOT / STAGES["screens"])
+        drawn = {value: stands for value, stands, _pages in screens.drawn_examples((self.folder / "011_screened.md").read_text(encoding="utf-8"))}
+        for value in ("Ada Reyes", "Jo Marsh", "£180.00", "12 March 2026", "30 June 2026", "Subscriber 1", "Subscriber 20"):
+            with self.subTest(value=value):
+                self.assertIn(value, drawn)
 
     def test_the_card_number_is_typed_on_no_page_of_the_product(self):
         for path in (self.folder / "011_screens").glob("*.html"):

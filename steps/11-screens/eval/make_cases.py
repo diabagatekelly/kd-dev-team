@@ -161,6 +161,19 @@ PAGES = {
     "refunded.html": page('<h1>Renewal of Subscriber 3</h1>\n<p role="status" class="ok">Refunded: £180.00 was given back to Subscriber 3.</p>\n<a href="#">Back to renewals</a>'),
     "not-yours.html": page('<h1>Renewal of Subscriber 3</h1>\n<p role="alert" class="danger">Only the named person can refund a renewal. Ask the box office manager.</p>\n<a href="#">Back to renewals</a>'),
 }
+# Each value of the product's data a page shows is marked an example where it stands, as the screens' script asks of every page.
+EXAMPLES = ((r"£180\.00", "the sheet's price"), (r"12 March 2026", "the day the payment request was first sent"), (r"30 June 2026", "the season's last day"),
+            (r"Subscriber \d+", "another subscriber's name"))
+
+
+def marked(text):
+    head, _at, rest = text.partition("<body>")
+    for value, stands in EXAMPLES:
+        rest = re.sub(value, lambda found, stands=stands: f'<span data-example="{stands}">{found.group(0)}</span>', rest)
+    return head + "<body>" + rest
+
+
+PAGES = {name: marked(text) for name, text in PAGES.items()}
 SCREENS = """# Screens: slice 1
 
 Part: C7
