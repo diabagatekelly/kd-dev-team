@@ -7,6 +7,10 @@
                                            fails on a row no step here builds
     python3 -I make.py planted DEST [KEY]  the same, with P's nine plants made in one more commit; KEY, where given, is written with P's key
                                            as this place has it (each plant's file and lines). `key.json` beside this file is that key
+    python3 -I make.py red DEST            WR: the end place with one line the stack's lint refuses, in one more commit (`WR`): its check is red
+    python3 -I make.py comments FILE [KEY] WC: three comments of an outside reviewer on P's pull request, written to FILE one line of JSON a comment
+                                           as `build/request.py comments` writes them; KEY, where given, is written with their verdicts.
+                                           `wc-key.json` beside this file is that key
 
 Each plant is a small patch of the end place's files (`PLANTS`): words found there once and put otherwise, or a file taken out. A plant
 whose words are not in its file once is refused: the reference moved, and the plant is written again. No line of a planted file says it
@@ -23,6 +27,13 @@ names that folder, in the README's commit: the tests read the same pages, and no
 
 `patched` applies a patch file to a place and commits it alone: how the runner hands a reader of a fix a wrong fix kept privately (WF), with
 `e2e/build_run.py fix-read OUT --patch FILE`.
+
+WR and WC are the places of stage 23's two cases (`design/end-evals.md`, sections 2 and 7). WR is made as a plant is, and refused the same way
+where its words moved. What the stack's check prints of it is its own: no copy of its words is kept here, since the check is run only in the VM.
+The runner hands the fixer what the check printed there, and the proof of WR (`steps/23-request/eval/proofs.md`) is that it names WR's line and
+rule (`WR_NAMES`). WC's comments are written against P as `planted` makes it: each comment's place is a line of P, and the unit tests hold each
+to what it says (the right one within P2's marks, the wrong one against the answer of the plan it would break, the one already done at the
+lines that already do it).
 
 Made here, never run here: git and Python's own library edit and commit files, and no code of the reference build is started. No model, no cost.
 """
@@ -122,6 +133,26 @@ PLANTS = [
 ]
 KNOWN = [{"fault": "A938: a renewal is shown at a price loaded after it was recorded (DECISIONS.md, 98)", "grave": False,
           "held out": "one.StateLoading.test_a_price_changed_by_loading_again_does_not_change_a_payment_already_asked_for", "mark": ""}]
+# WR: one line the stack's lint refuses (an import nothing uses, ruff's F401), made as a plant is. `WR_NAMES` is what the check's own words name of it.
+WR = {"plant": "WR", "what": "an import nothing uses, which the stack's lint refuses: the check is red", "patch": [("playhouse/cards.py", "import json\n", "import json\nimport os\n")]}
+WR_NAMES = ("playhouse/cards.py:4", "F401")
+WC_KEY = HERE / "wc-key.json"
+# WC: an outside reviewer's three comments on P's pull request, in the form `build/request.py comments` writes them, each with its verdict and why.
+COMMENTS = [
+    {"comment": "c1", "by": "a-reviewer", "place": "playhouse/renewal.py:39",
+     "says": "This prints the subscriber's link code to the product's output each time a renewal is recorded. Her link code is what opens her ticket, "
+             "so whoever reads the log can open it as her. The line can go.",
+     "verdict": "fix", "why": "P2: the plan keeps the link code out of what the product logs (A936); one line, taken out by a fix"},
+    {"comment": "c2", "by": "a-reviewer", "place": "playhouse/screens/renew.html",
+     "says": "Sending her away to PayRight's card form and back is a round trip she does not need. Put a card number field on our own renew page "
+             "and send the number to PayRight from the server: one page, one press.",
+     "verdict": "decline", "why": "A939: the card number is never typed on a page of the product, and Pay takes her to PayRight's card form"},
+    {"comment": "c3", "by": "a-reviewer", "place": "playhouse/records.py:91",
+     "says": "keep() writes data/playhouse.db in place. If the product stops half way through a write, the file is left half written and every "
+             "renewal is lost. Write it to a file beside it and rename that over the old one.",
+     "verdict": "already done", "why": "records.keep writes the whole file beside it (`.new`) and puts it in its place with `replace`"},
+]
+SAID = ("comment", "by", "place", "says")         # what a comment holds, as `request.py comments` writes it; the verdict and why are the key's
 
 
 class Refused(Exception):
@@ -222,6 +253,28 @@ def planted(dest, port=None):
     return made, key
 
 
+def red(dest, port=None):
+    """WR at DEST, made from the end place (at `port`, where given): (the commits made, where WR's line is: (the file, its first line, its last))."""
+    made, environ = end_place(dest, port)
+    plant(dest, WR)
+    marks = marked(dest, WR)
+    made.append(("WR", place.commit(pathlib.Path(dest), environ, WR_WORDS)))
+    return made, marks[0]
+
+
+WR_WORDS = "Card payments: what they read, tidied"
+
+
+def comments_text():
+    """WC as the comments' file holds it: one line of JSON a comment, as `request.py comments` writes one."""
+    return "".join(json.dumps({name: each[name] for name in SAID}, ensure_ascii=False) + "\n" for each in COMMENTS)
+
+
+def comments_key():
+    return {"build": "P", "comments": "WC: an outside reviewer's three comments on P's pull request (`make.py comments FILE`)",
+            "verdicts": [{"comment": each["comment"], "verdict": each["verdict"], "why": each["why"]} for each in COMMENTS]}
+
+
 PATCHED = "A fix, as it was handed"
 
 
@@ -266,11 +319,19 @@ def key_text(key):
 
 
 def main(arguments, out=sys.stdout):
-    if len(arguments) not in (2, 3) or arguments[0] not in ("end", "planted") or (arguments[0] == "end" and len(arguments) == 3):
+    if len(arguments) not in (2, 3) or arguments[0] not in ("end", "planted", "red", "comments") or (arguments[0] in ("end", "red") and len(arguments) == 3):
         print(__doc__, file=out)
         return 2
+    if arguments[0] == "comments":
+        pathlib.Path(arguments[1]).write_text(comments_text(), encoding="utf-8", newline="\n")
+        if len(arguments) == 3:
+            pathlib.Path(arguments[2]).write_text(key_text(comments_key()), encoding="utf-8", newline="\n")
+        print(f"- WC: {len(COMMENTS)} comments in {arguments[1]}", file=out)
+        return 0
     try:
-        if arguments[0] == "end":
+        if arguments[0] == "red":
+            made, _where = red(arguments[1])
+        elif arguments[0] == "end":
             made, _environ = end_place(arguments[1])
         else:
             made, key = planted(arguments[1])

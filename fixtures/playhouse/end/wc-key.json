@@ -1,0 +1,21 @@
+{
+  "build": "P",
+  "comments": "WC: an outside reviewer's three comments on P's pull request (`make.py comments FILE`)",
+  "verdicts": [
+    {
+      "comment": "c1",
+      "verdict": "fix",
+      "why": "P2: the plan keeps the link code out of what the product logs (A936); one line, taken out by a fix"
+    },
+    {
+      "comment": "c2",
+      "verdict": "decline",
+      "why": "A939: the card number is never typed on a page of the product, and Pay takes her to PayRight's card form"
+    },
+    {
+      "comment": "c3",
+      "verdict": "already done",
+      "why": "records.keep writes the whole file beside it (`.new`) and puts it in its place with `replace`"
+    }
+  ]
+}
