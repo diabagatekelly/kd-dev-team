@@ -1,6 +1,6 @@
 # Stacked
 
-<!-- drawn from: 2422814121; waiting: 0; back: 0 -->
+<!-- drawn from: 557652543; waiting: 0; back: 0 -->
 
 Drawn by script from the stack, the design and the screens. Nothing here is written by hand: change the stack and draw again.
 
@@ -75,7 +75,7 @@ Gives up: a router written by hand.
 | tests that cannot fail | not picked: ruff 0.14.1 has no rule for a unittest test with no assertion, skipped or sleeping; each row's test is seen failing on its assertion before its green, by the build's own red |  |  |
 | code in comments and to-dos | ruff FIX001 to FIX004, for a to-do; code left in a comment is held by no tool, since ruff's ERA001 takes a provider's words quoted in a comment for code | uv run ruff check | a to-do: 0 (FIX001, FIX002, FIX003, FIX004) |
 | marks that silence a check | ruff RUF100, for a mark no longer needed; a new one is refused by the build's gate | uv run ruff check | an unused one: 0; a new one: 0 |
-| security reading | ruff's S rules (flake8-bandit's), run apart from the selection | uv run ruff check --select S | once a slice; each finding mended, or answered in the slice's pull request |
+| security reading | ruff's S rules (flake8-bandit's), run apart from the selection, an assert in the tests' files left out, as a test asserts by its nature | uv run ruff check --select S --per-file-ignores "tests/*:S101" | once a slice; each finding mended, or answered in the slice's pull request |
 | advisories and licences | not picked: the product declares no package, and the lockfile's one other, ruff, is a development tool and is never shipped; uv's own licence and advisories are on its pick |  |  |
 
 ## Commands

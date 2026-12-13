@@ -1,6 +1,6 @@
 # Screened
 
-<!-- drawn from: 2130258694; waiting: 0; back: 0 -->
+<!-- drawn from: 554979726; waiting: 0; back: 0 -->
 
 Drawn by script from the screens, their pages, the design and the design system. Nothing here is written by hand: change the screens and draw again.
 
@@ -10,6 +10,7 @@ Drawn by script from the screens, their pages, the design and the design system.
 Page: 011_screens/renew.html
 
 - **S1 / shown**: Given the subscriber opens her link while her season ticket is for this season and has no renewal; or she follows Renew it now from S6, then the screen says "Renew your season ticket"; "Your season ticket for this season runs until 30 June 2026."; "Pay £180.00 and renew".
+  with each example as its place: "Renew your season ticket"; "Your season ticket for this season runs until {the season's last day}."; "Pay {the sheet's price} and renew".
 - **S1 / heard**: nothing is announced: the page has just loaded
 - **S1 / focus**: the keyboard is on the first heading
 - **S1 / out**: Pay £180.00 and renew -> S2; Pay £180.00 and renew -> S3; Pay £180.00 and renew -> S4
@@ -19,6 +20,7 @@ Page: 011_screens/renew.html
 Page: 011_screens/refused.html
 
 - **S3 / shown**: Given she comes back from PayRight's card form and her card is refused; or she opens her link after her payment was declined, then the screen says "Renew your season ticket"; "Your card was refused. Nothing was taken. You can pay with another card."; "Pay £180.00 and renew".
+  with each example as its place: "Renew your season ticket"; "Your card was refused. Nothing was taken. You can pay with another card."; "Pay {the sheet's price} and renew".
 - **S3 / heard**: it is announced (assertive) without the page loading again.
 - **S3 / focus**: the keyboard is on the message, then the pay button
 - **S3 / out**: Pay £180.00 and renew -> S2; Pay £180.00 and renew -> S3; Pay £180.00 and renew -> S4
@@ -30,6 +32,7 @@ Page: 011_screens/refused.html
 Page: 011_screens/recorded.html
 
 - **S2 / shown**: Given she comes back from PayRight's card form and the payment is being taken; or she opens her link while it is being taken, then the screen says "Your renewal"; "Your renewal is recorded. Your payment of £180.00 is being taken.".
+  with each example as its place: "Your renewal"; "Your renewal is recorded. Your payment of {the sheet's price} is being taken.".
 - **S2 / heard**: it is announced (polite) without the page loading again.
 - **S2 / focus**: the keyboard is on the message
 - **S2 / out**: See your season ticket -> S2; See your season ticket -> S5; See your season ticket -> S3; See your season ticket -> S4; See your season ticket -> S12
@@ -50,6 +53,7 @@ Page: 011_screens/unknown.html
 Page: 011_screens/renewed.html
 
 - **S5 / shown**: Given she opens her link once the payment has settled, then the screen says "Your season ticket"; "Renewed for next season. Your payment of £180.00 on 12 March 2026 has settled.".
+  with each example as its place: "Your season ticket"; "Renewed for next season. Your payment of {the sheet's price} on {the day the payment request was first sent} has settled.".
 - **S5 / heard**: nothing is announced: the page has just loaded
 - **S5 / focus**: the keyboard is on the first heading
 - **S5 / out**: nothing: the renewal is done and nothing more is asked of her
@@ -59,6 +63,7 @@ Page: 011_screens/renewed.html
 Page: 011_screens/lapsed.html
 
 - **S6 / shown**: Given she opens her link after the season's last day, with no renewal, then the screen says "Your season ticket"; "Your season ticket has lapsed: it was not renewed by 30 June 2026.".
+  with each example as its place: "Your season ticket"; "Your season ticket has lapsed: it was not renewed by {the season's last day}.".
 - **S6 / heard**: nothing is announced: the page has just loaded
 - **S6 / focus**: the keyboard is on the first heading
 - **S6 / out**: Renew it now -> S1
@@ -68,6 +73,7 @@ Page: 011_screens/lapsed.html
 Page: 011_screens/refunded-hers.html
 
 - **S12 / shown**: Given she opens her link after the office refunded her renewal, then the screen says "Your season ticket"; "Your renewal was refunded. Your payment of £180.00 was given back.".
+  with each example as its place: "Your season ticket"; "Your renewal was refunded. Your payment of {the sheet's price} was given back.".
 - **S12 / heard**: nothing is announced: the page has just loaded
 - **S12 / focus**: the keyboard is on the first heading
 - **S12 / out**: nothing: renewing again after a refund is not in this slice
@@ -99,6 +105,7 @@ Page: 011_screens/office-empty.html
 Page: 011_screens/refunded.html
 
 - **S9 / shown**: Given the named person refunds a renewal and PayRight's reply says it was made, then the screen says "Renewal of Ada Reyes"; "Refunded: £180.00 was given back to Ada Reyes.".
+  with each example as its place: "Renewal of {the subscriber's name}"; "Refunded: {the sheet's price} was given back to {the subscriber's name}.".
 - **S9 / heard**: it is announced (polite) without the page loading again.
 - **S9 / focus**: the keyboard is on the message
 - **S9 / out**: Back to renewals -> S7
@@ -108,6 +115,7 @@ Page: 011_screens/refunded.html
 Page: 011_screens/not-yours.html
 
 - **S10 / shown**: Given someone in the office who is not the named person asks to refund, then the screen says "Renewal of Ada Reyes"; "Only Jo Marsh can refund a renewal.".
+  with each example as its place: "Renewal of {the subscriber's name}"; "Only {the named person's name} can refund a renewal.".
 - **S10 / heard**: it is announced (assertive) without the page loading again.
 - **S10 / focus**: the keyboard is on the message
 - **S10 / out**: Back to renewals -> S7
@@ -117,10 +125,42 @@ Page: 011_screens/not-yours.html
 Page: 011_screens/refund-not-confirmed.html
 
 - **S11 / shown**: Given the named person refunds a renewal and PayRight refuses or gives no reply, or the renewal is no longer paid, then the screen says "Renewal of Ada Reyes"; "This refund could not be confirmed, and nothing more was sent. The renewals show where the payment stands.".
+  with each example as its place: "Renewal of {the subscriber's name}"; "This refund could not be confirmed, and nothing more was sent. The renewals show where the payment stands.".
 - **S11 / heard**: it is announced (assertive) without the page loading again.
 - **S11 / focus**: the keyboard is on the message
 - **S11 / out**: Back to renewals -> S7
 - Shows: A943
+
+## Examples on the pages
+
+What the pages show that is the product's data and not their own words, as each page marks it (`data-example`): a test puts its own data in its place, and no built file holds the example.
+
+| Example | Stands for | Pages |
+|---|---|---|
+| 30 June 2026 | the season's last day | lapsed.html, renew.html |
+| Ada Reyes | the subscriber's name | not-yours.html, office.html, refund-not-confirmed.html, refunded.html |
+| Jo Marsh | the named person's name | not-yours.html |
+| Subscriber 1 | another subscriber's name | office.html |
+| 12 March 2026 | the day the payment request was first sent | office.html, renewed.html |
+| £180.00 | the sheet's price | office.html, recorded.html, refunded-hers.html, refunded.html, refused.html, renew.html, renewed.html |
+| Subscriber 2 | another subscriber's name | office.html |
+| Subscriber 4 | another subscriber's name | office.html |
+| Subscriber 5 | another subscriber's name | office.html |
+| Subscriber 6 | another subscriber's name | office.html |
+| Subscriber 7 | another subscriber's name | office.html |
+| Subscriber 8 | another subscriber's name | office.html |
+| Subscriber 9 | another subscriber's name | office.html |
+| Subscriber 10 | another subscriber's name | office.html |
+| Subscriber 11 | another subscriber's name | office.html |
+| Subscriber 12 | another subscriber's name | office.html |
+| Subscriber 13 | another subscriber's name | office.html |
+| Subscriber 14 | another subscriber's name | office.html |
+| Subscriber 15 | another subscriber's name | office.html |
+| Subscriber 16 | another subscriber's name | office.html |
+| Subscriber 17 | another subscriber's name | office.html |
+| Subscriber 18 | another subscriber's name | office.html |
+| Subscriber 19 | another subscriber's name | office.html |
+| Subscriber 20 | another subscriber's name | office.html |
 
 ## For the owner, by harm
 

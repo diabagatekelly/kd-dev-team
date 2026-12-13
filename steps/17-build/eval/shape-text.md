@@ -4,7 +4,8 @@ What you are handed, each a file of this folder:
 
 - `[[made]]/handover.md`: every document of the plan by its path, and the stack's commands.
 - `[[made]]/register.md`: the register, one row a criterion or an answer of the plan, and the build's own entries. `[[made]]/register.json` holds the same and is written only by the scripts.
-- `[[made]]/exists.md`: the exact words of every state of a screen, and the code and the test helpers already there.
+- `[[made]]/exists.md`: the exact words of every state of a screen, with a named place for each of the plan's examples, and the code and the test helpers already there.
+- `[[shown words]]`: each state of a screen: how it is entered and each way out, and in its page's order each sentence and the words of every button and link, with its `kind` (`heading`, `button`, `link` or `text`) and a place in braces for each example (`{the sheet's price}`). It holds no example's value, and is in every commit.
 
 Step [[step]] holds these rows of the register: [[rows]].
 
@@ -12,7 +13,7 @@ The step is built through one script. Its commands, in their order (a TEST is a 
 
 1. `python3 -I [[scripts]]/builder.py step [[slice]] [[step]] [[row arguments]]` opens the step.
 2. For each row:
-   - the row is read whole, with every answer of the register it names: its tests assert each thing they say the product does or keeps, in each case and from each state they name;
+   - the row is read whole, with every answer of the register it names: its tests assert each thing they say the product does or keeps, in each case and from each state they name, and a state entered more than one way is reached each way;
    - one test file for the row, with this line in it, in a comment: `kd-holds: ROW`. Where a person meets the row, the test goes through the running product; where no person does, it imports the code;
    - `python3 -I [[scripts]]/builder.py red [[slice]] TEST` runs that file alone and records how it fails;
    - beneath it, a test that imports the code for each piece of logic and each edge the row needs: a file with the line `kd-branch: ROW: what it checks`, its `red`, the code that passes it, then `python3 -I [[scripts]]/builder.py green [[slice]] TEST`, which runs it again and records that it passes;
@@ -44,7 +45,7 @@ Each refusal of the script says what to do next.
 
 Three things hold for the tests of this step:
 
-- a test through the running product goes through the page and its words, from the product's one address (the register's `address`), with the helper `[[helper]]`. What a page says is asserted by setting it beside the plan's own page, read from its file, with the test's own data in place of the page's examples (a name, a price, a date), which differ from them: no sentence of a page or of a message is typed into a test, and of a message the plan gives no words for, a test asserts what it carries (a number, a name), not its wording;
+- a test through the running product goes through the page and its words, from the product's one address (the register's `address`), with the helper `[[helper]]`. What a page says is asserted by taking the one sentence it needs from `[[shown words]]`, putting the test's own data in that sentence's places (a name, a price, a date), never the example's, and comparing it with what the product's page says: no sentence of a page or of a message is typed into a test, and of a message the plan gives no words for, a test asserts what it carries (a number, a name), not its wording;
 - your fake of the provider stands at an address: `http://127.0.0.1:[[fake port]]`;
 - what a test needs to be there first, it loads with the register's `load` command or makes through a page.
 

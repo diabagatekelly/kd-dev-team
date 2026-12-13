@@ -136,8 +136,9 @@ class Places(unittest.TestCase):
 
     def test_no_file_of_its_step_or_a_later_one_is_in_its_folder(self):
         for number, dest in self.each():
-            self.assertEqual(git(dest, "status", "--porcelain"), "")
-            self.assertEqual(on_disk(dest), files(dest) | {f"building/slice-001/{name}" for name in MADE})
+            # Where nothing is built yet, each state's sentences are drawn and in no commit, as the start puts them: step 0's gate commits them.
+            self.assertEqual(git(dest, "status", "--porcelain", "--untracked-files=all"), "" if number else f"?? {start.SHOWN_WORDS}")
+            self.assertEqual(on_disk(dest), files(dest) | {f"building/slice-001/{name}" for name in MADE} | (set() if number else {start.SHOWN_WORDS}))
             self.assertEqual(files(dest), files(self.whole, self.names[number]))
             wanted = {path.relative_to(HERE / "plan").as_posix(): path for path in (HERE / "plan").rglob("*") if path.is_file()}
             wanted.update({f"tests/{name}": HERE / name for name in place.HELPER})
@@ -167,7 +168,7 @@ class Places(unittest.TestCase):
         for number, dest in self.each():
             later = self.later(number)
             stack = (dest / "planning" / "slice-001" / "012_stack.md").read_text(encoding="utf-8")
-            paths = {path for path in files(self.whole) - files(self.whole, self.names[number]) if path not in stack and path != start.ENTRIES}        # a name the plan itself writes is the plan's; the entries' file is named by the script, in every hand-over
+            paths = {path for path in files(self.whole) - files(self.whole, self.names[number]) if path not in stack and not path.startswith(start.DRAWN)}        # a name the plan itself writes is the plan's; what the scripts draw is named by them, in every hand-over
             self.assertEqual(bool(later), number < LAST)
             for name in MADE:
                 text = (dest / "building" / "slice-001" / name).read_text(encoding="utf-8")
@@ -188,7 +189,8 @@ class Places(unittest.TestCase):
             exists = texts["exists.md"]
             self.assertIn(start.STAMP % read["plan mark"], exists)
             listed = {line[3:-1] for line in exists.splitlines() if line.startswith("- `")}
-            self.assertEqual(listed, files(dest) - {".gitignore"} - {name for name in files(dest) if name.startswith("planning/")})
+            self.assertEqual(listed, files(dest) - {".gitignore"} - {name for name in files(dest) if name.startswith(("planning/", start.DRAWN))})
+            self.assertEqual((dest / start.SHOWN_WORDS).read_text(encoding="utf-8"), start.shown_words(read), "each state's sentences, as the script draws them")
 
     def test_the_builders_own_script_opens_the_step_there_and_step_0_is_proven_first(self):
         for number in range(LAST + 1):
@@ -216,7 +218,8 @@ class Places(unittest.TestCase):
             stored.parent.mkdir(exist_ok=True)
             stored.write_text('{"payment": "refused"}\n', encoding="utf-8")
             try:
-                self.assertEqual(git(dest, "status", "--porcelain", "--untracked-files=all"), "" if data else f"?? {stored.relative_to(dest).as_posix()}")
+                self.assertEqual(git(dest, "status", "--porcelain", "--untracked-files=all"),
+                                 "\n".join(([] if number else [f"?? {start.SHOWN_WORDS}"]) + ([] if data else [f"?? {stored.relative_to(dest).as_posix()}"])))
                 self.assertEqual((dest / ".gitignore").read_bytes(), (HERE / "plan" / ".gitignore").read_bytes(), "the plan's commit is not changed for it")
             finally:
                 shutil.rmtree(stored.parent)

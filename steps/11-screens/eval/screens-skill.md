@@ -210,7 +210,10 @@ for what leads somewhere, a `<label>` in words for every field, one
 `<h1>`, no heading level passed over, `alt` on every image, the
 language on `<html>`, a viewport line, a title. Nothing with a width
 fixed wider than a phone. A table that is too wide scrolls inside
-its own box, with its amounts never cut.
+its own box, with its amounts never cut. A word that is the
+product's data and not the page's own (a name, an amount, a day) is
+marked wherever it stands, as the command's help shows: ask of each
+word whether it would change with another person's data.
 
 The command reads all of this as written, then opens each page in
 a browser of this machine, 360 across, and measures it as drawn: what

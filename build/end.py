@@ -1052,14 +1052,14 @@ def recorded(read, kept, number, step, check):
     """What the builder's script recorded of one step, each a finding with its file and row, in one place: each test never seen failing on what it
     asserts (held already at its red and passing without the step's code, failed by an error, or not reached), each written after its code, each row
     built before its test, each mark shortened since its red, and each limit of shape knowingly not met."""
-    command, firsts, lasts = ours(read, check), builder.reds_of(kept, number, last=False), builder.reds_of(kept, number)
+    command, firsts = ours(read, check), builder.reds_of(kept, number, last=False)
     listed = [found(check, f"{one['test']} was never seen failing on what it asserts ({one['why']} at its red, step {number}, {one['row']}): whether it can fail is "
                     "for the mutation tool's survivors near its row, and the readers", "a test that may pass whatever the code does",
                     file=one["test"], row=one["row"], command=command) for one in step.get("not seen failing", [])]
     listed += [found(check, f"{test} was written after its code: it passed at its red (step {number}, {row}) and fails on the project as the step found it "
                      f"({red['without']}), so it tells the step's code from none, and nobody saw it fail on the code it holds",
                      "a test shaped after the code it holds, which may follow its guards one for one", file=test, row=row, command=command)
-               for test, (red, row) in sorted(lasts.items()) if red.get("shown") == builder.HELD and builder.failed_without(red.get("without"))]
+               for test, (red, row) in sorted(firsts.items()) if red.get("shown") == builder.HELD and builder.failed_without(red.get("without"))]
     own = {row: test for test, (red, row) in sorted(firsts.items(), key=lambda item: -item[1][0].get("n", 0)) if red.get("kind") == "holds"}
     listed += [found(check, f"{row} was built before its test: its own test" + (f", {own[row]}," if row in own else "") + f" was held already when first run (step {number})",
                      "a row whose code no failing test asked for", file=own.get(row, ""), row=row, command=command) for row in step.get(builder.BUILT_BEFORE, [])]

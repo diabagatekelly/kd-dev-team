@@ -93,6 +93,7 @@ place = _load("starting_place", ROOT / "fixtures" / "playhouse" / "starting_plac
 start, register = builder.start, builder.register
 
 STEP = 2
+USAGE = {name: module.__doc__.strip().splitlines()[0].strip() for name, module in (("builder", builder), ("start", start))}     # the first line each prints of how it is called
 TEXTS = ROOT / "steps" / "17-build" / "eval"
 ARMS = {"least": "least-text.md", "batch": "batch-text.md", "floor": "floor-text.md", "shape": "shape-text.md"}
 TOOLS = ["Bash", "Read", "Write", "Edit", "Glob", "Grep"]      # the shell, read, write, edit, search: no web, no session of its own
@@ -327,7 +328,7 @@ def values_for(read, scripts, rows, fake_port):
     one = lambda ending: next((start.relative(read, path) for path in sorted(read["folder"].glob(f"*_{ending}.md"))), f"{slice_}/*_{ending}.md")   # noqa: E731
     return {"step": str(STEP), "slice": slice_, "made": start.made_in(read), "scripts": pathlib.Path(scripts).resolve().as_posix(),
             "rows": ", ".join(f"`{row}`" for row in rows), "row arguments": shlex.join(rows), "helper": HELPER, "fake port": str(fake_port),
-            "entries": start.ENTRIES, "documents": "\n".join(f"- `{start.relative(read, path)}`" for path in documents),
+            "entries": start.ENTRIES, "shown words": start.SHOWN_WORDS, "documents": "\n".join(f"- `{start.relative(read, path)}`" for path in documents),
             "criteria document": one("slice"), "answers document": one("answers"), "stack document": start.relative(read, read["stacked_"]["document"])}
 
 
@@ -506,8 +507,9 @@ def lines_added(project, old, new, path):
 def calls_of(scripts):
     """Each call of the build's scripts the session made, from the lines the laid scripts kept: for each command, how often it was called, how often it
     refused (it ended otherwise than 0, or than 2, which is the script printing how it is called), each refusal's first line, and the calls that were
-    cut off before they ended. An audit that ran whole and left changes no test noticed ended 1 and refused nothing: it is counted as having left
-    survivors, and a refusal of its own says `- REFUSED:`."""
+    cut off before they ended. A call that printed how the script is called is counted so, however it ended: met in the builder's paid runs, a bare
+    `builder.py gap` was counted as called and neither refused nor shown the usage. An audit that ran whole and left changes no test noticed ended 1
+    and refused nothing: it is counted as having left survivors, and a refusal of its own says `- REFUSED:`."""
     began, ended = {}, {}
     path = pathlib.Path(scripts) / "calls.jsonl"
     for event in events(path.read_text(encoding="utf-8") if path.is_file() else ""):
@@ -518,14 +520,14 @@ def calls_of(scripts):
         name = f"{first.get('script')} {words[0]}" if words else f"{first.get('script')} (no command)"
         held = found.setdefault(name, {"called": 0, "refused": 0, "usage shown": 0, "left survivors": 0, "cut off": 0, "seconds": 0.0, "refusals": []})
         held["called"] += 1
-        last = ended.get(call)
-        if last is None or last.get("ended") == "stopped":
-            held["cut off"] += 1
-            continue
-        held["seconds"] = round(held["seconds"] + (last.get("seconds") or 0), 1)
+        last = ended.get(call) or {}
         said = [line.strip() for line in (last.get("said") or "").splitlines() if line.strip()]
-        if last.get("ended") == 2:          # the words were not a command of the script's: it printed how it is called
-            held["usage shown"] += 1
+        if last.get("ended") not in (None, "stopped"):
+            held["seconds"] = round(held["seconds"] + (last.get("seconds") or 0), 1)
+        if last.get("ended") == 2 or (said and said[0] == USAGE.get(first.get("script"))):
+            held["usage shown"] += 1        # the words were not a command of the script's, or too few: it printed how it is called, whatever it ended with
+        elif last.get("ended") in (None, "stopped"):
+            held["cut off"] += 1
         elif words[:1] == ["audit"] and last.get("ended") == 1 and not any(line.startswith("- REFUSED:") for line in said):
             held["left survivors"] += 1         # an audit that ran whole and found changes no test noticed: no refusal
         elif last.get("ended") != 0:
@@ -924,7 +926,8 @@ def said_of(found):
                      + f"; {step['reds by an error']} reds by an error, {step['held already']} held already, {step['written after their code']} written after their code "
                        f"and failing without it, {step['tests of a file that passed at its red']} tests of a file passed at its red")
     if found.get("commands"):
-        lines.append("  " + "; ".join(f"{name}: {each['called']} called, {each['refused']} refused" for name, each in sorted(found["commands"].items())))
+        lines.append("  " + "; ".join(f"{name}: {each['called']} called, {each['refused']} refused" + "".join(
+            f", {each[what]} {what}" for what in ("usage shown", "cut off") if each.get(what)) for name, each in sorted(found["commands"].items())))
     if "left" in found:
         left = found["left"]
         lines.append(f"  {len(left['files changed since the starting place'])} files changed, {len(left['commits made'])} commits, {len(left['test files added'])} test files added")

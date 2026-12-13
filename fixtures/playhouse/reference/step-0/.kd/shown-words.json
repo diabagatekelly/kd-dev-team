@@ -1,0 +1,151 @@
+{
+  "drawn": "from the plan's pages, by the build's script, at the start and before every commit: never written by hand",
+  "states": {
+    "S1": {
+      "entered": "the subscriber opens her link while her season ticket is for this season and has no renewal; or she follows Renew it now from S6",
+      "leaves": [
+        {"by": "Pay {the sheet's price} and renew", "to": "S2"},
+        {"by": "Pay {the sheet's price} and renew", "to": "S3"},
+        {"by": "Pay {the sheet's price} and renew", "to": "S4"}
+      ],
+      "says": [
+        {"kind": "heading", "says": "Renew your season ticket", "places": []},
+        {"kind": "text", "says": "Your season ticket for this season runs until {the season's last day}.", "places": ["the season's last day"], "note": "(left out when she came from S6)"},
+        {"kind": "button", "says": "Pay {the sheet's price} and renew", "places": ["the sheet's price"]}
+      ]
+    },
+    "S2": {
+      "entered": "she comes back from PayRight's card form and the payment is being taken; or she opens her link while it is being taken",
+      "leaves": [
+        {"by": "See your season ticket", "to": "S2"},
+        {"by": "See your season ticket", "to": "S5"},
+        {"by": "See your season ticket", "to": "S3"},
+        {"by": "See your season ticket", "to": "S4"},
+        {"by": "See your season ticket", "to": "S12"}
+      ],
+      "says": [
+        {"kind": "heading", "says": "Your renewal", "places": []},
+        {"kind": "text", "says": "Your renewal is recorded. Your payment of {the sheet's price} is being taken.", "places": ["the sheet's price"]},
+        {"kind": "link", "says": "See your season ticket", "places": []}
+      ]
+    },
+    "S3": {
+      "entered": "she comes back from PayRight's card form and her card is refused; or she opens her link after her payment was declined",
+      "leaves": [
+        {"by": "Pay {the sheet's price} and renew", "to": "S2"},
+        {"by": "Pay {the sheet's price} and renew", "to": "S3"},
+        {"by": "Pay {the sheet's price} and renew", "to": "S4"}
+      ],
+      "says": [
+        {"kind": "heading", "says": "Renew your season ticket", "places": []},
+        {"kind": "text", "says": "Your card was refused. Nothing was taken. You can pay with another card.", "places": []},
+        {"kind": "button", "says": "Pay {the sheet's price} and renew", "places": ["the sheet's price"]}
+      ]
+    },
+    "S4": {
+      "entered": "she comes back from PayRight's card form and the payment request gets no reply; or she opens her link while the payment is not yet known",
+      "leaves": [
+        {"by": "Look again", "to": "S2"},
+        {"by": "Look again", "to": "S3"},
+        {"by": "Look again", "to": "S4"},
+        {"by": "Look again", "to": "S5"},
+        {"by": "Look again", "to": "S1"}
+      ],
+      "says": [
+        {"kind": "heading", "says": "Your renewal", "places": []},
+        {"kind": "text", "says": "We do not know yet whether your payment went through. Your renewal is kept, and you will not be charged twice.", "places": []},
+        {"kind": "button", "says": "Look again", "places": []}
+      ]
+    },
+    "S5": {
+      "entered": "she opens her link once the payment has settled",
+      "leaves": [],
+      "ends": "the renewal is done and nothing more is asked of her",
+      "says": [
+        {"kind": "heading", "says": "Your season ticket", "places": []},
+        {"kind": "text", "says": "Renewed for next season. Your payment of {the sheet's price} on {the day the payment request was first sent} has settled.", "places": ["the sheet's price", "the day the payment request was first sent"]}
+      ]
+    },
+    "S6": {
+      "entered": "she opens her link after the season's last day, with no renewal",
+      "leaves": [
+        {"by": "Renew it now", "to": "S1"}
+      ],
+      "says": [
+        {"kind": "heading", "says": "Your season ticket", "places": []},
+        {"kind": "text", "says": "Your season ticket has lapsed: it was not renewed by {the season's last day}.", "places": ["the season's last day"]},
+        {"kind": "link", "says": "Renew it now", "places": []}
+      ]
+    },
+    "S7": {
+      "entered": "a person of the office opens their link",
+      "leaves": [
+        {"by": "Refund", "to": "S9"},
+        {"by": "Refund", "to": "S10"},
+        {"by": "Refund", "to": "S11"}
+      ],
+      "says": [
+        {"kind": "heading", "says": "Renewals", "places": []},
+        {"kind": "text", "says": "paid", "places": [], "note": "one of these in each row's Payment column"},
+        {"kind": "button", "says": "Refund", "places": [], "note": "only in a row that says paid"},
+        {"kind": "text", "says": "being taken", "places": [], "note": "one of these in each row's Payment column"},
+        {"kind": "text", "says": "refused", "places": [], "note": "one of these in each row's Payment column"},
+        {"kind": "text", "says": "not yet known", "places": [], "note": "one of these in each row's Payment column"},
+        {"kind": "text", "says": "refunded", "places": [], "note": "one of these in each row's Payment column"},
+        {"kind": "text", "says": "disputed", "places": [], "note": "one of these in each row's Payment column"},
+        {"kind": "text", "says": "lost", "places": [], "note": "one of these in each row's Payment column"}
+      ]
+    },
+    "S8": {
+      "entered": "a person of the office opens their link before any payment request was sent",
+      "leaves": [],
+      "ends": "there is nothing to act on until a subscriber renews",
+      "says": [
+        {"kind": "heading", "says": "Renewals", "places": []},
+        {"kind": "text", "says": "No renewals yet. A renewal appears here as soon as a subscriber pays for one.", "places": []}
+      ]
+    },
+    "S9": {
+      "entered": "the named person refunds a renewal and PayRight's reply says it was made",
+      "leaves": [
+        {"by": "Back to renewals", "to": "S7"}
+      ],
+      "says": [
+        {"kind": "heading", "says": "Renewal of {the subscriber's name}", "places": ["the subscriber's name"]},
+        {"kind": "text", "says": "Refunded: {the sheet's price} was given back to {the subscriber's name}.", "places": ["the sheet's price", "the subscriber's name"]},
+        {"kind": "link", "says": "Back to renewals", "places": []}
+      ]
+    },
+    "S10": {
+      "entered": "someone in the office who is not the named person asks to refund",
+      "leaves": [
+        {"by": "Back to renewals", "to": "S7"}
+      ],
+      "says": [
+        {"kind": "heading", "says": "Renewal of {the subscriber's name}", "places": ["the subscriber's name"]},
+        {"kind": "text", "says": "Only {the named person's name} can refund a renewal.", "places": ["the named person's name"]},
+        {"kind": "link", "says": "Back to renewals", "places": []}
+      ]
+    },
+    "S11": {
+      "entered": "the named person refunds a renewal and PayRight refuses or gives no reply, or the renewal is no longer paid",
+      "leaves": [
+        {"by": "Back to renewals", "to": "S7"}
+      ],
+      "says": [
+        {"kind": "heading", "says": "Renewal of {the subscriber's name}", "places": ["the subscriber's name"]},
+        {"kind": "text", "says": "This refund could not be confirmed, and nothing more was sent. The renewals show where the payment stands.", "places": []},
+        {"kind": "link", "says": "Back to renewals", "places": []}
+      ]
+    },
+    "S12": {
+      "entered": "she opens her link after the office refunded her renewal",
+      "leaves": [],
+      "ends": "renewing again after a refund is not in this slice",
+      "says": [
+        {"kind": "heading", "says": "Your season ticket", "places": []},
+        {"kind": "text", "says": "Your renewal was refunded. Your payment of {the sheet's price} was given back.", "places": ["the sheet's price"]}
+      ]
+    }
+  }
+}

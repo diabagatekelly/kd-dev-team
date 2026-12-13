@@ -61,7 +61,7 @@ def page(body, style="body{color:#1a1a1a;background:#ffffff}", head='<meta name=
     return f"<!doctype html><html{lang}><head>{head}<style>{style}</style></head><body>{body}</body></html>"
 
 
-ROWS = "".join(f"<tr><td>Renewal {n}</td><td>paid</td></tr>" for n in range(20))
+ROWS = "".join(f'<tr><td><span data-example="a renewal">Renewal {n}</span></td><td>paid</td></tr>' for n in range(20))
 APPROVED = page('<h1>Season tickets</h1><p role="status">Your renewal is recorded.</p><p role="alert">Your card was refused.</p>'
                 '<form><label for="card">Card number</label><input id="card"><button>Pay and renew</button></form>')
 PAGES = {
@@ -304,7 +304,7 @@ class State(Slice):
         self.refused("its page is S4's too", **self.screens("Mockup: office-empty.html", "Mockup: office.html"))
 
     def test_what_can_grow_is_drawn_full_and_empty(self):
-        few = "".join(f"<tr><td>Renewal {n}</td></tr>" for n in range(3))
+        few = "".join(f'<tr><td><span data-example="a renewal">Renewal {n}</span></td></tr>' for n in range(3))
         self.refused("no page of it has 20 rows or more", **{"office.html": PAGES["office.html"].replace(ROWS, few), "refunded.html": PAGES["refunded.html"].replace(ROWS, few)})
         files = self.screens("## S5: No renewals yet", "## O9: x\nSays: x\nOptions: a | b\nRecommended: a\nIf left: a\nHarm: low\nDecided: a (the user, 2026-11-28: \"a\")\n\n## S5: No renewals yet")
         files["office-empty.html"] = PAGES["office.html"].replace("<h1>Renewals</h1>", "<h1>Renewals</h1><p>No renewals yet.</p>")
@@ -312,6 +312,108 @@ class State(Slice):
         files.update(self.screens("Leaves by: Refund -> S6\n\n## S5", "Leaves by: Refund -> S6\nNever empty: the list opens only from a renewal.\n\n## S5"))
         code, said = self.ask(**files)
         self.assertEqual(code, 0, said)
+
+
+PAID = ('<h1>Your renewal</h1><p role="status">Your payment of <span data-example="the amount paid">£180.00</span> on '
+        '<span data-example="the day it settled">12 March 2026</span> has settled.</p><a href="#">Back to your tickets</a>')
+SETTLED = "Your payment of £180.00 on 12 March 2026 has settled."
+
+
+class Examples(Slice):
+    """Builders typed a page's sentences into their tests, since nothing told a page's examples from its own words."""
+
+    def paid(self, **more):
+        return {"recorded.html": page(PAID), **self.screens('"Your renewal is recorded."', f'"{SETTLED}"'), **more}
+
+    def test_an_example_marked_inside_a_sentence_is_on_its_page_as_the_says_line_gives_it_and_drawn_with_its_place(self):
+        code, said = self.ask(**self.paid())
+        self.assertEqual(code, 0, said)
+        self.assertIn("22 examples marked on the pages", said)
+        drawn = (self.folder / "011_screened.md").read_text(encoding="utf-8")
+        self.assertIn(f'then the screen says "{SETTLED}".\n  with each example as its place: '
+                      '"Your payment of {the amount paid} on {the day it settled} has settled.".\n', drawn)
+        self.assertIn("| £180.00 | the amount paid | recorded.html |", drawn)
+        self.assertIn(("12 March 2026", "the day it settled", "recorded.html"), screens.drawn_examples(drawn))
+        self.assertIn(("Renewal 3", "a renewal", "office.html, refunded.html"), screens.drawn_examples(drawn))
+
+    def test_a_sentence_names_each_place_once_and_two_values_of_one_kind_apart(self):
+        found = screens.template(screens.Page(page('<p><span data-example="a name">Ada</span> and <span data-example="a name">Jo</span>, '
+                                                   'then <span data-example="a name">Ada</span> again</p>')), "Ada and Jo, then Ada again")
+        self.assertEqual(found, ("{a name} and {a name 2}, then {a name} again", {"a name": "Ada", "a name 2": "Jo"}))
+
+    def test_a_value_marked_on_one_page_and_unmarked_on_another_is_refused(self):
+        files = self.paid(**{"renew.html": PAGES["renew.html"].replace("<form>", "<p>You paid £180.00 last year.</p><form>")})
+        self.refused("renew.html: '£180.00' stands unmarked, and is an example of the amount paid on recorded.html", **files)
+        self.refused("so that a test can put its own data in its place and no built file carries the example", **files)
+
+    def test_a_figure_neither_marked_nor_declared_is_refused_with_what_the_mark_is_for(self):
+        files = {"renew.html": PAGES["renew.html"].replace("<form>", "<p>We wait 24 hours for a payment.</p><form>")}
+        self.refused("renew.html: the figures 24 are neither in an example nor declared the page's own", **files)
+        self.refused("so that a test can put its own data in its place and no built file carries the example", **files)
+        files.update(self.screens("Part: C3\n", 'Part: C3\nOwn number: "24 hours": the wait is the same for every payment\n'))
+        code, said = self.ask(**files)
+        self.assertEqual(code, 0, said)
+        files.update(self.screens("Part: C3\n", 'Part: C3\nOwn number: "24 hours"\n'))
+        self.refused('`Own number: "24 hours"` says why the figure is the page\'s own words', **files)
+
+    def test_an_example_says_what_it_stands_for(self):
+        self.refused("'£180.00' is marked with no word of what it stands for", **self.paid(**{"recorded.html": page(PAID.replace('"the amount paid"', '""'))}))
+        self.refused("recorded.html: an element marked `data-example` holds no words", **{"recorded.html": PAGES["recorded.html"].replace("</p>", '<span data-example="a day"></span></p>')})
+        self.refused("recorded.html: an example is marked inside another", **self.paid(**{"recorded.html": page(PAID.replace("12 March", '<b data-example="a day">12</b> March'))}))
+
+    def test_a_slice_with_no_example_and_no_figure_draws_as_before(self):
+        plain_rows = "<tr><td>Renewal</td><td>paid</td></tr>" * 20
+        files = {name: PAGES[name].replace(ROWS, plain_rows) for name in ("office.html", "refunded.html")}
+        code, said = self.ask(**files)
+        self.assertEqual(code, 0, said)
+        self.assertTrue(said.endswith("0 decisions wait for the owner; 0 go back to an earlier stage; NO PAGE OPENED\n"), said)
+        drawn = (self.folder / "011_screened.md").read_text(encoding="utf-8")
+        self.assertNotIn("example", drawn)
+        self.assertEqual(screens.drawn_examples(drawn), [])
+
+
+class WordsOfAPage(unittest.TestCase):
+    """Met in the builder's paid runs: a test picked a button by its index, since nothing said which sentence a button holds, and a link no `Says:` line
+    gave was typed into a test. A state's words are said with what holds each on its page, every button and link among them, in the page's order."""
+
+    def test_each_sentence_says_what_holds_it_and_every_button_and_link_is_there_in_the_pages_order(self):
+        found = screens.page_words(screens.Page(page(
+            '<h1>Renewal of <span data-example="a name">Ada</span></h1><p>Paid <span data-example="an amount">£180.00</span> on time. '
+            '<a href="#">See <span data-example="a name">Ada</span>\'s ticket</a></p><form><button>Pay <span data-example="an amount">£180.00</span></button>'
+            '<button>Refund</button><button>Refund</button><input type="submit" value="Look again"></form><nav><a href="#">Back</a></nav>')),
+            ["Paid £180.00 on time.", "Renewal of Ada", "Pay £180.00"])
+        self.assertEqual(found, [{"kind": "heading", "says": "Renewal of {a name}", "places": ["a name"]},
+                                 {"kind": "text", "says": "Paid {an amount} on time.", "places": ["an amount"]},
+                                 {"kind": "link", "says": "See {a name}'s ticket", "places": ["a name"]},
+                                 {"kind": "button", "says": "Pay {an amount}", "places": ["an amount"]},
+                                 {"kind": "button", "says": "Refund", "places": []},
+                                 {"kind": "button", "says": "Look again", "places": []},
+                                 {"kind": "link", "says": "Back", "places": []}])
+
+    def test_a_sentence_inside_a_link_is_the_links_and_one_around_a_link_is_text(self):
+        held = screens.Page(page('<p>Read <a href="#">the terms</a> first.</p>'))
+        self.assertEqual([each["kind"] for each in screens.page_words(held, ["the terms", "Read the terms first."])], ["text", "link"])
+        self.assertEqual(screens.page_words(held, ["the terms"]), [{"kind": "link", "says": "the terms", "places": []}])
+
+    def test_a_state_with_no_page_has_its_sentences_as_text_and_the_slices_states_are_each_read_on_their_own_page(self):
+        read_ = {"blocks": [{"name": "S1", "letter": "S", "fields": {"Mockup": ["renew.html"], "Says": ['"Renew your season ticket"', '"Pay and renew": while she may'],
+                                                                     "Enters by": ["she opens her link; or she follows Renew from S2"],
+                                                                     "Leaves by": ["Pay and renew -> S2; Pay and renew -> S3"]}},
+                            {"name": "S2", "letter": "S", "fields": {"Mockup": ["gone.html"], "Says": ['"Gone" (once paid)'], "Enters by": ["she paid"],
+                                                                     "Leaves by": ["nothing: it is the end"]}}]}
+        found = screens.states_words(read_, {"renew.html": screens.Page(PAGES["renew.html"])})
+        self.assertEqual(found, {"S1": {"entered": "she opens her link; or she follows Renew from S2", "leaves": [{"by": "Pay and renew", "to": "S2"}, {"by": "Pay and renew", "to": "S3"}],
+                                        "says": [{"kind": "heading", "says": "Renew your season ticket", "places": []},
+                                                 {"kind": "button", "says": "Pay and renew", "places": [], "note": "while she may"}]},
+                                 "S2": {"entered": "she paid", "leaves": [], "ends": "it is the end", "says": [{"kind": "text", "says": "Gone", "places": [], "note": "(once paid)"}]}})
+
+    def test_an_example_in_how_a_state_is_entered_or_left_is_its_place_and_its_value_is_in_no_sentence(self):
+        held = screens.Page(page('<h1>Pay</h1><button>Pay <span data-example="the price">£180.00</span> and renew</button>'))
+        read_ = {"blocks": [{"name": "S1", "letter": "S", "fields": {"Mockup": ["pay.html"], "Says": ['"Pay £180.00 and renew"'],
+                                                                     "Enters by": ["she sees £180.00"], "Leaves by": ["Pay £180.00 and renew -> S2"]}}]}
+        found = screens.states_words(read_, {"pay.html": held})["S1"]
+        self.assertEqual((found["entered"], found["leaves"], found["says"][-1]),
+                         ("she sees {the price}", [{"by": "Pay {the price} and renew", "to": "S2"}], {"kind": "button", "says": "Pay {the price} and renew", "places": ["the price"]}))
 
 
 class APage(Slice):
