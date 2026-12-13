@@ -1,0 +1,618 @@
+"""The pull request, each check both ways: what is checked before it is opened, a yes where it holds and a no that says what to do where it does
+not; what is written in the VM and copied out; the pull request opened from the owner's machine on a made-up code host with a local bare
+repository as the remote; its checks watched to a settled result, no result never green, three red rounds the owner's; an outside reviewer's
+comments and the verdict on each; after the merge, the VM destroyed only once its commits and records are out; and the small lane started in a
+new copy of the merged default branch from the records copied out. The project and the machine are the builder's tests' own (`test_builder.py`):
+real git, the playhouse's plan, real runs of Python's own test runner on a small made-up product. The code host's tool is a made-up one in
+Python, and nothing is destroyed. No model, no cost.
+
+    python3 -I -m unittest -q
+"""
+import importlib.util
+import io
+import json
+import pathlib
+import shutil
+import subprocess
+import sys
+import textwrap
+import unittest
+
+HERE = pathlib.Path(__file__).resolve().parent
+
+
+def _load(name):
+    spec = importlib.util.spec_from_file_location(name, HERE / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+tf = _load("test_fix")
+tb, te = tf.tb, tf.te
+rq = _load("request")
+rq.fixing = tf.fx                                                   # one copy of each script
+rq.reading, rq.builder, rq.start, rq.end, rq.register = tf.fx.reading, tb.builder, tb.start, te.end, tb.start.register
+rq.Refused = tf.fx.reading.Refused
+builder, start = tb.builder, tb.start
+ROW1, FINDING = tb.ROW1, tf.FINDING
+README = "# The till\n\n```sh\nuv sync --frozen\nsh check.sh\n```\n"
+ASSUMED = "# Assumed\n\nNothing: no fake here answers what no research holds.\n"
+COLD = {"place": "till.py:2", "meets": "a number no one reads is kept beside the price", "command": "grep -n SEASON till.py", "ran": True, "grave": False}
+GH = textwrap.dedent('''
+    """A made-up code host's tool: what it is asked is kept in calls.log, and it answers from the files of its folder (FAKE_GH)."""
+    import json, os, pathlib, sys
+    state = pathlib.Path(os.environ["FAKE_GH"])
+    args = sys.argv[1:]
+    with open(state / "calls.log", "a", encoding="utf-8") as log:
+        log.write(json.dumps(args) + "\\n")
+    def held(name, default):
+        path = state / name
+        return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else default
+    def option(name):
+        return args[args.index(name) + 1] if name in args else None
+    pulls = held("pulls.json", [])
+    if args[:2] == ["pr", "list"]:
+        print(json.dumps([{"number": p["number"], "url": p["url"]} for p in pulls if p["head"] == option("--head") and p["state"] == "OPEN"]))
+    elif args[:2] == ["pr", "create"]:
+        pulls.append({"number": len(pulls) + 1, "url": f"https://code.example/someone/till/pull/{len(pulls) + 1}", "head": option("--head"), "base": option("--base"),
+                      "title": option("--title"), "body": pathlib.Path(option("--body-file")).read_text(encoding="utf-8"), "state": "OPEN"})
+        (state / "pulls.json").write_text(json.dumps(pulls), encoding="utf-8")
+        print(pulls[-1]["url"])
+    elif args[:2] == ["pr", "edit"]:
+        for p in pulls:
+            if p["head"] == args[2]:
+                p.update(title=option("--title"), body=pathlib.Path(option("--body-file")).read_text(encoding="utf-8"))
+        (state / "pulls.json").write_text(json.dumps(pulls), encoding="utf-8")
+    elif args[:2] == ["pr", "checks"]:
+        answers = held("checks.json", None)
+        if answers is None:
+            print(f"no checks reported on the '{args[2]}' branch", file=sys.stderr)
+            sys.exit(1)
+        print(json.dumps(answers[0]))
+        if len(answers) > 1:
+            (state / "checks.json").write_text(json.dumps(answers[1:]), encoding="utf-8")
+    elif args[:2] == ["run", "view"]:
+        print((state / f"log-{option('--job')}.txt").read_text(encoding="utf-8"))
+    elif args[:2] == ["pr", "view"]:
+        p = next(p for p in pulls if p["head"] == args[2])
+        print(json.dumps({"number": p["number"], "url": p["url"], "state": p["state"], "mergedAt": p.get("mergedAt", ""), "author": {"login": "the-owner"},
+                          "comments": held("comments.json", []), "reviews": held("reviews.json", [])}))
+    elif args[0] == "api":
+        print(json.dumps(held("line-comments.json", [])))
+    else:
+        print("made-up gh: no answer for " + " ".join(args), file=sys.stderr)
+        sys.exit(2)
+''')
+
+
+def setUpModule():
+    tb.setUpModule()
+
+
+def tearDownModule():
+    tb.tearDownModule()
+
+
+def lines(*held):
+    return "".join(json.dumps(each) + "\n" for each in held)
+
+
+class Host(tb.Room):
+    """The builder's room, and the VM tool's copy out of the VM: a folder of the VM's copy, named at the path the project has on the owner's machine,
+    copied whole to the folder named. Nothing is ever destroyed through it."""
+
+    def tool(self, *arguments, timeout=120, given=None):
+        if arguments[0] == "cp":
+            self.asked.append("sbx " + " ".join(arguments))
+            inside = arguments[1].split(":", 1)[1]
+            shutil.copytree(self.copy / inside[inside.rindex("/building/") + 1:], arguments[2])
+            return 0, ""
+        assert arguments[0] != "rm", "a test destroys nothing through the VM tool"
+        return super().tool(*arguments, timeout=timeout, given=given)
+
+
+class Requesting(tf.Fixing):
+    """Step 1 built and committed by its gate with a README and `assumed.md`, the register cut to the rows its steps built (as the fixture's end place
+    has it), and the records of stages 18 to 22 as their scripts keep them: the end's checks at the head with nothing found, a first slice; a walk where
+    every item holds, one cold reader's finding it ran, the matching's one group, and that finding sorted to a line."""
+    at = "step 1 gated, with its readme"
+    machine_ = Host
+
+    def lay_out(self):
+        at, self.at = self.at, "building"
+        try:
+            tb.Building.lay_out(self)
+        finally:
+            self.at = at
+        self.ok("step", "1", ROW1)
+        self.cycle()
+        self.lay({"README.md": README, "assumed.md": ASSUMED})
+        self.ok("gate", "Renewing: she is shown her renewal is recorded")
+
+    def setUp(self):
+        super().setUp()
+        kept = self.register()
+        built = {row for step in kept["steps"].values() for row in step["rows"]}
+        kept["rows"] = [row for row in kept["rows"] if row["name"] in built]
+        self.keep(kept)
+        self.records()
+
+    def records(self, compare=None, **more):
+        head = self.git("rev-parse", "HEAD")
+        checks = [{"check": name, "findings": [], "looked at": "something", "not run": []} for name in te.end.ORDER]
+        checks[te.end.ORDER.index("compare")] = compare or {"check": "compare", "findings": [], "looked at": "nothing",
+                                                             "not run": ["not run: no captures kept at an earlier merge were named (--kept): a first slice has none"]}
+        (self.made / "end.json").write_text(json.dumps({"end": 1, "at": "t", "commit": head, "checks": checks, **more}), encoding="utf-8")
+        folder = self.made / "read"
+        folder.mkdir(exist_ok=True)
+        read = start.load(self.folder)
+        items = [name for name, _what in tf.fx.reading.items(read, self.register())]
+        (folder / "walk.jsonl").write_text(lines(*({"item": name, "result": "holds", "did": "followed it"} for name in items)), encoding="utf-8")
+        (folder / "cold-1.jsonl").write_text(lines(COLD), encoding="utf-8")
+        (folder / "groups.json").write_text(json.dumps([{"defect": "a number kept for nothing", "findings": ["cold-1:1"]}]), encoding="utf-8")
+        (folder / "sorted.jsonl").write_text(lines({"finding": "cold-1:1", "goes": "a line", "stage": ""}), encoding="utf-8")
+
+    def request(self, *arguments, machine=None, gh=None, destroying=None):
+        said = io.StringIO()
+        code = rq.main([arguments[0], *[str(self.folder) if each is None else str(each) for each in arguments[1:]]], said, machine or self.machine,
+                       gh or rq.GH, destroying)
+        return code, said.getvalue()
+
+    def check(self, name):
+        read = start.load(self.folder)
+        found = rq.one_check(dict(rq.SLICE_CHECKS)[name], read, self.machine, self.register())
+        return found
+
+    def no(self, name, *words):
+        answer, said = self.check(name)
+        self.assertEqual(answer, "no", said)
+        for each in words:
+            self.assertIn(each, said)
+        return said
+
+
+class BeforeItIsOpened(Requesting):
+    def test_a_slice_that_stands_passes_every_check_and_its_text_names_each_row_what_it_completes_and_each_measure(self):
+        code, said = self.request("ready", None)
+        self.assertEqual(code, 0, said)
+        self.assertEqual(said.count("- yes: "), 9, said)
+        self.assertIn("- yes: the tree: the tree is clean, on build/slice-001, 2 commits on main", said)
+        self.assertIn("passes on the commit itself, in a new folder that held what the commit holds and nothing else", said)
+        self.assertIn("- yes: the screens: a first slice: no screens were kept at an earlier merge", said)
+        self.assertIn("- yes: the findings: 0 leads tried (0 reproduced, 0 not); 1 confirmed: the fix 0, planning 0, research 0, the owner 0, a line 1", said)
+        self.assertIn("- measure: cost: not recorded: no record of the build holds what a session cost", said)
+        self.assertIn("9 of 9 hold. `write` makes what is to be opened.", said)
+        code, said = self.request("write", None)
+        self.assertEqual(code, 0, said)
+        text = (self.made / "request.md").read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# Slice 1: Renew a season ticket and pay for it\n\nCompletes: slice 1: renew-and-pay / 1\n\n## What was built\n"), text[:300])
+        self.assertIn(f"- **{ROW1}**: Given", text)
+        self.assertIn("- cold-1:1, at till.py:2: a number no one reads is kept beside the price", text)
+        self.assertIn("- Nothing: each confirmed finding was fixed, each by a test seen failing first, or is a line below.", text)
+        self.assertIn("- time: not recorded:", text)
+        self.assertIn("How each screen looks, and what a screen reader says of it: S2.", text)
+        self.assertTrue(text.rstrip().endswith(rq.NOT_LINKED), "where the records are kept is named once they are copied out")
+        what = json.loads((self.made / "request.json").read_text(encoding="utf-8"))
+        self.assertEqual({name: what[name] for name in ("branch", "into", "head", "title", "lane")},
+                         {"branch": "build/slice-001", "into": "main", "head": self.git("rev-parse", "HEAD"), "title": "Slice 1: Renew a season ticket and pay for it", "lane": False})
+        self.assertEqual(subprocess.run(["git", "bundle", "verify", str(self.made / "commits.bundle")], cwd=self.project, capture_output=True).returncode, 0)
+
+    def test_the_completes_line_is_the_one_planning_reads_from_a_merged_pull_request(self):
+        """`startup/tracker.jq` takes the words after `Completes:`, and `startup/stage.sh` reads `slice N:` and then each criterion between commas."""
+        self.request("write", None)
+        line = next(each for each in (self.made / "request.md").read_text(encoding="utf-8").splitlines() if each.lower().startswith("completes:"))
+        named = line.split(":", 1)[1].strip()
+        self.assertRegex(named, r"^slice 1:")
+        self.assertEqual([each.strip() for each in named.split(":", 1)[1].split(",")], [ROW1])
+
+    def test_the_tree_dirty_on_the_default_branch_or_holding_nothing_new_is_a_no_that_says_what_to_do(self):
+        self.lay({"stray.py": "x = 1\n"})
+        self.no("the tree", "1 files are changed and in no commit (the first: stray.py)", "committed with the step it belongs to")
+        (self.project / "stray.py").unlink()
+        self.git("checkout", "-q", "main")
+        self.no("the tree", "the VM's copy is on main", "git checkout build/slice-001")
+
+    def test_a_clean_clone_whose_check_fails_is_a_no(self):
+        self.machine.told.append(("check.sh", (1, "FAILED (failures=1)")))
+        self.no("a clean clone", "fails there", "mended by a fix step")
+
+    def test_an_open_step_a_standing_gap_or_a_row_no_step_holds_is_a_no(self):
+        kept = self.register()
+        kept["steps"]["1"]["commit"] = ""
+        self.keep(kept)
+        self.no("the register", "step 1 is open and not committed")
+        kept["steps"]["1"]["commit"] = "x"
+        kept["rows"].append({**kept["rows"][0], "name": "renew-and-pay / 9"})
+        self.keep(kept)
+        self.no("the register", "1 rows of the register no committed step holds (the first: renew-and-pay / 9)")
+
+    def test_the_ends_record_missing_of_another_commit_lacking_a_check_or_holding_a_grave_finding_is_a_no(self):
+        (self.made / "end.json").unlink()
+        self.no("the end's scripts", "the end's checks have no record", "`end.py all SLICE`")
+        self.records()
+        record = json.loads((self.made / "end.json").read_text(encoding="utf-8"))
+        record["commit"] = "0" * 40
+        (self.made / "end.json").write_text(json.dumps(record), encoding="utf-8")
+        self.no("the end's scripts", "they are run again on the slice as it stands")
+        self.records()
+        record = json.loads((self.made / "end.json").read_text(encoding="utf-8"))
+        record["checks"] = [each for each in record["checks"] if each["check"] != "scans"]
+        (self.made / "end.json").write_text(json.dumps(record), encoding="utf-8")
+        self.no("the end's scripts", "the end's record lacks scans")
+        self.records()
+        record = json.loads((self.made / "end.json").read_text(encoding="utf-8"))
+        record["checks"][3]["findings"] = [te.end.found("scans", "till.py:1 holds what reads as a private key", grave=True, file="till.py", line=1)]
+        (self.made / "end.json").write_text(json.dumps(record), encoding="utf-8")
+        self.no("the end's scripts", "1 grave findings of the end's scripts stand", "taken out of the branch's history")
+
+    def test_a_screen_the_slice_does_not_touch_changed_or_one_failed_to_capture_is_a_no_and_those_it_touches_are_shown_before_and_after(self):
+        shown = {"state": "S2", "before": "kept/S2.png", "after": "building/slice-001/captures/S2.png", "named by": ROW1}
+        self.records(compare={"check": "compare", "findings": [te.end.found("compare", "S6 is drawn otherwise than when it was kept at the last merge, and no row "
+                                                                                       "of this slice names it", address="state S6")],
+                              "looked at": "2 states kept", "not run": [], "shown to the owner": [shown], "new": []})
+        self.no("the screens", "state S6: S6 is drawn otherwise", "put back as it was")
+        self.records(compare={"check": "compare", "findings": [], "looked at": "2 states kept", "not run": [], "shown to the owner": [shown], "new": []})
+        self.assertEqual(self.check("the screens"), ("yes", "1 screens changed that this slice's rows name, shown before and after in the text (S2); 0 new"))
+        self.request("write", None)
+        self.assertIn(f"- S2 (named by {ROW1}): before `kept/S2.png`, after `building/slice-001/captures/S2.png`", (self.made / "request.md").read_text(encoding="utf-8"))
+        record = json.loads((self.made / "end.json").read_text(encoding="utf-8"))
+        record["checks"][te.end.ORDER.index("screens")]["findings"] = [te.end.found("screens", "S2 failed to capture: no browser", address="state S2")]
+        (self.made / "end.json").write_text(json.dumps(record), encoding="utf-8")
+        self.no("the screens", "S2 failed to capture")
+
+    def test_the_readers_files_without_a_walk_or_groups_are_a_no(self):
+        (self.made / "read" / "groups.json").unlink()
+        self.no("the readers", "the matching's groups are not kept")
+        (self.made / "read" / "walk.jsonl").unlink()
+        self.no("the readers", "no walk among them")
+
+    def test_a_grave_finding_standing_goes_to_the_owner_first_and_their_word_is_kept_and_written_beside_it(self):
+        (self.made / "read" / "cold-1.jsonl").write_text(lines({**COLD, "grave": True}), encoding="utf-8")
+        said = self.no("the findings", "goes to the owner before any pull request", "cold-1:1 (grave) (till.py:2)", "`request.py owner SLICE FINDING WORDS`")
+        code, said = self.request("write", None)
+        self.assertEqual(code, 1, said)
+        self.assertIn("- REFUSED: 1 checks say no (the findings)", said)
+        self.assertFalse((self.made / "request.md").exists())
+        code, said = self.request("owner", None, "walk:1", "ship it")
+        self.assertEqual(code, 1, said)
+        self.assertIn("walk:1 is no finding that stands and is the owner's (cold-1:1)", said)
+        code, said = self.request("owner", None, "cold-1:1", "Ship with it written down: the season number goes in the next slice.")
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.check("the findings")[0], "yes")
+        self.request("write", None)
+        self.assertIn("- cold-1:1 (grave), at till.py:2: a number no one reads is kept beside the price Went to a line. Your word: \"Ship with it written down",
+                      (self.made / "request.md").read_text(encoding="utf-8"))
+
+    def test_a_finding_sent_to_the_fix_and_held_by_no_committed_fix_step_is_a_no_and_one_that_is_fixed_stands_no_more(self):
+        (self.made / "read" / "cold-1.jsonl").write_text(lines(COLD, COLD, {**COLD, "place": "till.py:4"}), encoding="utf-8")
+        (self.made / "read" / "groups.json").write_text(json.dumps([{"defect": "a", "findings": ["cold-1:1", "cold-1:2", "cold-1:3"]}]), encoding="utf-8")
+        (self.made / "read" / "sorted.jsonl").write_text(lines({"finding": "cold-1:1", "goes": "a line", "stage": ""}, {"finding": "cold-1:2", "goes": "planning", "stage": "answers"},
+                                                               {"finding": FINDING, "goes": "the fix", "stage": ""}), encoding="utf-8")
+        self.no("the findings", "1 findings went to the fix and no fix step its gate committed holds them (the first: cold-1:3)")
+        self.fixed_to_the_gate()
+        self.ok("gate", tf.MESSAGE)
+        self.records()
+        (self.made / "read" / "cold-1.jsonl").write_text(lines(COLD, COLD, {**COLD, "place": "till.py:4"}), encoding="utf-8")
+        (self.made / "read" / "groups.json").write_text(json.dumps([{"defect": "a", "findings": ["cold-1:1", "cold-1:2", "cold-1:3"]}]), encoding="utf-8")
+        (self.made / "read" / "sorted.jsonl").write_text(lines({"finding": "cold-1:1", "goes": "a line", "stage": ""}, {"finding": "cold-1:2", "goes": "planning", "stage": "answers"},
+                                                               {"finding": FINDING, "goes": "the fix", "stage": ""}), encoding="utf-8")
+        answer, said = self.check("the findings")
+        self.assertEqual(answer, "yes", said)
+        self.assertIn("1 fixed by steps their gate committed; 2 still stand", said)
+        self.request("write", None)
+        text = (self.made / "request.md").read_text(encoding="utf-8")
+        self.assertIn("- cold-1:2, at till.py:2: a number no one reads is kept beside the price Went to planning (the answers stage).", text)
+        self.assertNotIn("cold-1:3,", text, "a finding fixed stands no more")
+
+    def test_findings_to_try_with_no_leads_kept_and_a_lead_not_reproduced_are_said(self):
+        (self.made / "read" / "cold-1.jsonl").write_text(lines(COLD, {**COLD, "ran": False, "command": ""}), encoding="utf-8")
+        (self.made / "read" / "groups.json").write_text(json.dumps([{"defect": "a", "findings": ["cold-1:1", "cold-1:2"]}]), encoding="utf-8")
+        self.no("the findings", "1 findings are to be tried (the first: cold-1:2) and no leads are kept")
+        (self.made / "read" / "leads.jsonl").write_text(lines({"lead": "cold-1:2", "result": "not reproduced", "command": "grep -n x till.py", "gave": "nothing"}), encoding="utf-8")
+        self.assertEqual(self.check("the findings")[0], "yes")
+        self.request("write", None)
+        self.assertIn("- cold-1:2, at till.py:2: `grep -n x till.py` gave: nothing", (self.made / "request.md").read_text(encoding="utf-8"))
+
+    def test_the_plan_changed_on_the_branch_is_a_no(self):
+        self.changed("014_plan.md", "# ", "#  ")
+        self.commit("A change to the plan", "planning")
+        self.assertIn("the plan changed after the register was made", self.check("the plan")[1])
+
+    def test_the_builds_records_in_a_commit_or_no_readme_workflow_or_assumed_list_is_a_no(self):
+        self.git("rm", "-q", "assumed.md")
+        self.git("commit", "-q", "-m", "No list")
+        self.no("what it holds", "the branch holds no `assumed.md`", "Each is written and committed in a step")
+        self.git("checkout", "HEAD~1", "--", "assumed.md")
+        self.git("commit", "-q", "-m", "The list again")
+        self.git("add", "-f", "building/slice-001/register.md")
+        self.git("commit", "-q", "-m", "The records")
+        self.no("what it holds", "the build's records are in the branch's commits (building/slice-001/register.md)")
+
+    def test_what_a_red_checks_fixer_weakened_is_read_by_the_gates_own_functions(self):
+        base = self.git("rev-parse", "HEAD")
+        read = start.load(self.folder)
+        self.assertEqual(rq.weakened(read, self.machine, self.register(), base), {"deleted": [], "asserting less": [], "loosened": []})
+        (self.project / tb.TRIVIAL).unlink()
+        self.lay({"till.py": tb.TILL.replace("PRICE = 180", "PRICE = 180  # noqa: E501"),
+                  tb.RENEW: tb.A_TEST.replace('self.assertIn("Your renewal is recorded.", said)', "print(said)")})
+        found = rq.weakened(read, self.machine, self.register(), base)
+        self.assertEqual(found["deleted"], [tb.TRIVIAL])
+        self.assertIn(f"{tb.RENEW} asserts 0 things where it asserted 1", found["asserting less"][0])
+        self.assertIn("till.py:1 adds `# noqa: E501`", found["loosened"][0])
+
+    def test_every_command_inside_refuses_outside_and_every_command_outside_refuses_inside(self):
+        dest = self.top / "out"
+        for arguments in (("open", None, dest), ("watch", None, dest), ("comments", None, dest), ("merged", None, dest), ("out", None, dest)):
+            code, said = self.request(*arguments)
+            self.assertEqual(code, 1, said)
+            self.assertIn("owner's machine", said)
+        self.machine.leave()
+        for arguments in (("ready", None), ("write", None), ("owner", None, "cold-1:1", "yes"), ("back", None, dest)):
+            code, said = self.request(*arguments)
+            self.assertEqual((code, said), (1, f"- REFUSED: {start.INSIDE_ONLY}\n"))
+        self.assertEqual(self.request("watch", None)[0], 2)
+
+
+class AfterItIsWritten(Requesting):
+    """Written in the VM; then, on the owner's machine, a made-up code host and a local bare repository as the remote."""
+
+    def setUp(self):
+        super().setUp()
+        code, said = self.request("write", None)
+        assert code == 0, said
+        self.remote = self.top / "remote.git"
+        subprocess.run(["git", "init", "-q", "--bare", "--initial-branch=main", str(self.remote)], check=True, capture_output=True)
+        self.git("remote", "set-url", "origin", str(self.remote), where=self.owner)
+        self.git("push", "-q", "origin", "main", where=self.owner)
+        self.state = self.top / "code-host"
+        self.state.mkdir()
+        (self.top / "gh.py").write_text(GH, encoding="utf-8")
+        self.gh = (sys.executable, "-I", str(self.top / "gh.py"))
+        self.machine.environ = {**self.machine.environ, "FAKE_GH": str(self.state)}
+        self.dest = self.top / "records"
+        self.machine.leave()
+
+    def asked(self):
+        return [json.loads(line) for line in (self.state / "calls.log").read_text(encoding="utf-8").splitlines()]
+
+    def pulls(self):
+        return json.loads((self.state / "pulls.json").read_text(encoding="utf-8"))
+
+    def opened(self):
+        for arguments in (("out", None, self.dest), ("open", None, self.dest)):
+            code, said = self.request(*arguments, gh=self.gh)
+            self.assertEqual(code, 0, said)
+        return said
+
+    def checks_answer(self, *answers):
+        (self.state / "checks.json").write_text(json.dumps(list(answers)), encoding="utf-8")
+
+    def test_the_records_are_copied_out_whole_and_the_pull_request_is_opened_from_here_with_the_vms_commits_and_where_the_records_are(self):
+        code, said = self.request("out", None, self.dest)
+        self.assertEqual(code, 0, said)
+        copied = [each for each in self.machine.asked if each.startswith(f"sbx cp {tb.ts.VM}:")]
+        self.assertEqual(len(copied), 1, self.machine.asked)
+        self.assertTrue(copied[0].endswith(f"/project/building/slice-001 {self.dest}"), "the copy sits in the VM at the path the project has on this machine")
+        listed = json.loads((self.dest / "out.json").read_text(encoding="utf-8"))["files"]
+        self.assertTrue({"register.json", "request.md", "request.json", "commits.bundle", "read/walk.jsonl", "end.json"} <= set(listed), sorted(listed))
+        code, said = self.request("open", None, self.dest, gh=self.gh)
+        self.assertEqual(code, 0, said)
+        head = self.git("rev-parse", "HEAD", where=self.copy)
+        self.assertIn(f"Opened: https://code.example/someone/till/pull/1 (build/slice-001 at {head[:7]} into main)", said)
+        self.assertEqual(self.git("rev-parse", "build/slice-001", where=self.remote), head, "the branch is on the remote")
+        self.assertEqual(self.git("rev-parse", "--abbrev-ref", "HEAD", where=self.owner), "main", "nothing is switched in the owner's folder")
+        pull = self.pulls()[0]
+        self.assertEqual((pull["head"], pull["base"], pull["title"]), ("build/slice-001", "main", "Slice 1: Renew a season ticket and pay for it"))
+        self.assertIn(f"copied out of the VM at the merge's side: `{self.dest.resolve().as_posix()}`", pull["body"])
+        self.assertNotIn(rq.NOT_LINKED, pull["body"])
+        code, said = self.request("open", None, self.dest, gh=self.gh)
+        self.assertIn("Brought up to date: https://code.example/someone/till/pull/1", said)
+        self.assertEqual(len(self.pulls()), 1)
+        self.assertEqual([each[:2] for each in self.asked()], [["pr", "list"], ["pr", "create"], ["pr", "list"], ["pr", "edit"]])
+
+    def test_a_copy_not_whole_or_not_copied_out_is_refused_and_nothing_is_sent(self):
+        code, said = self.request("open", None, self.top, gh=self.gh)
+        self.assertEqual(code, 1, said)
+        self.assertIn("holds no out.json: it is the folder `request.py out SLICE DEST` copied the build's records into", said)
+        self.request("out", None, self.dest)
+        (self.dest / "request.md").write_text("Another text\n", encoding="utf-8")
+        code, said = self.request("open", None, self.dest, gh=self.gh)
+        self.assertIn("1 files of", said)
+        self.assertIn("are not as they were copied out (the first: request.md)", said)
+        self.assertFalse((self.state / "calls.log").exists(), "nothing is asked of the code host")
+        code, said = self.request("out", None, self.dest)
+        self.assertIn("is there already: the records are copied into a new folder", said)
+
+    def test_the_checks_are_green_only_where_each_ran_and_passed(self):
+        self.opened()
+        passed = [{"name": "check (ubuntu-latest)", "bucket": "pass", "link": "l"}, {"name": "check (macos-latest)", "bucket": "pass", "link": "l"}]
+        self.checks_answer(passed)
+        code, said = self.request("watch", None, self.dest, "--minutes", "0", gh=self.gh)
+        self.assertEqual(code, 0, said)
+        self.assertIn("Green on", said)
+        self.assertIn("check (ubuntu-latest) passed, check (macos-latest) passed. Merging is the owner's", said)
+        (self.state / "checks.json").unlink()
+        code, said = self.request("watch", None, self.dest, "--minutes", "0", gh=self.gh)
+        self.assertEqual(code, 1, said)
+        self.assertIn("No check ran on", said)
+        self.assertIn("no result is never green", said)
+        self.checks_answer([{**passed[0], "bucket": "pending"}, passed[1]])
+        code, said = self.request("watch", None, self.dest, "--minutes", "0", gh=self.gh)
+        self.assertEqual(code, 1, said)
+        self.assertIn("1 checks still running", said)
+        self.assertIn("not settled, and not green", said)
+        self.assertEqual([json.loads(line)["result"] for line in (self.dest / "watched.jsonl").read_text(encoding="utf-8").splitlines()],
+                         ["green", "none", "not settled"])
+
+    def test_the_checks_are_waited_on_until_they_settle(self):
+        self.opened()
+        waited = []
+        self.addCleanup(setattr, rq, "sleep", rq.sleep)
+        rq.sleep = waited.append
+        self.checks_answer([{"name": "check", "bucket": "pending", "link": "l"}], [{"name": "check", "bucket": "pending", "link": "l"}], [{"name": "check", "bucket": "pass", "link": "l"}])
+        code, said = self.request("watch", None, self.dest, gh=self.gh)
+        self.assertEqual(code, 0, said)
+        self.assertEqual(waited, [rq.PAUSE, rq.PAUSE])
+
+    def test_a_red_check_keeps_its_failing_lines_for_the_fixer_and_three_red_rounds_are_the_owners(self):
+        self.opened()
+        red = [{"name": "check (ubuntu-latest)", "bucket": "fail", "link": "https://code.example/someone/till/actions/runs/7/job/42"},
+               {"name": "check (macos-latest)", "bucket": "pass", "link": "l"}]
+        (self.state / "log-42.txt").write_text("check\tRun sh check.sh\ttill.py:1:1: F401 [*] `os` imported but unused\n", encoding="utf-8")
+        for number in (1, 2, 3):
+            if number > 1:
+                with open(self.dest / "opened.json", "r+", encoding="utf-8") as held:      # a fix pushed: another head
+                    opened = json.load(held)
+                    opened["head"] = f"{number}" * 40
+                    held.seek(0)
+                    held.truncate()
+                    json.dump(opened, held)
+            self.checks_answer(red)
+            code, said = self.request("watch", None, self.dest, "--minutes", "0", gh=self.gh)
+            self.assertEqual(code, 1, said)
+            self.assertIn(f"round {number} of 3: check (ubuntu-latest) failed", said)
+            self.assertIn("F401 [*] `os` imported but unused", (self.dest / f"red-{number}.txt").read_text(encoding="utf-8"))
+            if number < 3:
+                self.assertIn("one fresh fixer in the VM, told no test is weakened", said)
+        self.assertIn("3 rounds were red: it is the owner's now", said)
+        self.checks_answer(red)
+        code, said = self.request("watch", None, self.dest, "--minutes", "0", gh=self.gh)
+        self.assertIn("round 3 of 3", said, "a head watched again is the same round")
+        self.assertIn(["run", "view", "--job", "42", "--log-failed"], self.asked())
+
+    def test_an_outside_reviewers_comments_are_kept_one_a_line_and_each_given_one_verdict(self):
+        self.opened()
+        (self.state / "comments.json").write_text(json.dumps([{"id": "IC_1", "author": {"login": "the-owner"}, "body": "Opened for review."},
+                                                              {"id": "IC_2", "author": {"login": "a-reviewer"}, "body": "The till prints its price twice."}]), encoding="utf-8")
+        (self.state / "reviews.json").write_text(json.dumps([{"id": "R_1", "author": {"login": "a-reviewer"}, "body": ""}]), encoding="utf-8")
+        (self.state / "line-comments.json").write_text(json.dumps([{"id": 9, "user": {"login": "a-reviewer"}, "path": "till.py", "line": 2, "body": "SEASON is read by nothing."}]),
+                                                       encoding="utf-8")
+        code, said = self.request("comments", None, self.dest, gh=self.gh)
+        self.assertEqual(code, 0, said)
+        kept = [json.loads(line) for line in (self.dest / "comments.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(kept, [{"comment": "said-IC_2", "by": "a-reviewer", "place": "", "says": "The till prints its price twice."},
+                                {"comment": "line-9", "by": "a-reviewer", "place": "till.py:2", "says": "SEASON is read by nothing."}])
+        verdicts = self.top / "verdicts.jsonl"
+        right = [{"comment": "said-IC_2", "verdict": "decline", "why": "till.answer returns the price once: box.py prints what it returns"},
+                 {"comment": "line-9", "verdict": "already done", "why": "the finding cold-1:1 went to a line, written in the pull request"}]
+        verdicts.write_text(lines(*right), encoding="utf-8")
+        code, said = self.request("verdicts", verdicts, self.dest / "comments.jsonl")
+        self.assertEqual(code, 0, said)
+        self.assertIn("2 comments given a verdict: fix 0, decline 1, later 0, already done 1.", said)
+        for held, words in (([right[0]], "leaves 1 comments without a verdict: line-9"), ([right[0], {**right[1], "verdict": "won't fix"}], "\"verdict\" is \"won't fix\""),
+                            ([right[0], {**right[1], "why": " "}], "\"why\" is empty"), ([*right, right[0]], "\"said-IC_2\" was given a verdict already, at line 1"),
+                            ([*right, {**right[0], "comment": "c9"}], "\"c9\" names no comment of those given")):
+            with self.subTest(words=words):
+                verdicts.write_text(lines(*held), encoding="utf-8")
+                code, said = self.request("verdicts", verdicts, self.dest / "comments.jsonl")
+                self.assertEqual(code, 1, said)
+                self.assertIn(words, said)
+
+    def test_after_the_merge_the_vm_is_destroyed_only_once_its_commits_are_here_and_its_records_out(self):
+        destroyed = []
+
+        def destroying(name):
+            destroyed.append(name)
+            return 0, ""
+        self.opened()
+        code, said = self.request("merged", None, self.dest, gh=self.gh, destroying=destroying)
+        self.assertEqual(code, 1, said)
+        self.assertIn("the pull request is open, not merged: merging is the owner's", said)
+        pulls = self.pulls()
+        pulls[0].update(state="MERGED", mergedAt="2026-12-13T12:00:00Z")
+        (self.state / "pulls.json").write_text(json.dumps(pulls), encoding="utf-8")
+        self.git("branch", "-q", "late", where=self.copy)
+        self.git("commit", "-q", "--allow-empty", "-m", "A commit made after the copy", where=self.copy)
+        code, said = self.request("merged", None, self.dest, gh=self.gh, destroying=destroying)
+        self.assertEqual(code, 1, said)
+        self.assertIn("1 commits of the VM's copy are not held here", said)
+        self.assertIn("nothing is destroyed", said)
+        self.git("reset", "-q", "--hard", "HEAD~1", where=self.copy)
+        self.git("branch", "-q", "-D", "late", where=self.copy)
+        (self.copy / "building" / "slice-001" / "kept.json").write_text("{}\n", encoding="utf-8")
+        code, said = self.request("merged", None, self.dest, gh=self.gh, destroying=destroying)
+        self.assertIn("1 files of the VM's building/slice-001/ are not in", said)
+        self.assertIn("(the first: kept.json): nothing is destroyed", said)
+        self.assertEqual(destroyed, [])
+        (self.copy / "building" / "slice-001" / "kept.json").unlink()
+        code, said = self.request("merged", None, self.dest, gh=self.gh, destroying=destroying)
+        self.assertEqual(code, 0, said)
+        self.assertEqual(destroyed, [tb.ts.VM])
+        self.assertIn("It names 1 of the slice's 3 criteria: the slice is not built yet", said)
+        self.assertIn("still to come: renew-and-pay / 2, refund-a-renewal / 1", said)
+        self.assertIn(f"The VM {tb.ts.VM} is destroyed", said)
+        self.assertEqual(json.loads((self.dest / "merged.json").read_text(encoding="utf-8"))["named"], [ROW1])
+
+
+class TheLaneAfterTheMerge(AfterItIsWritten):
+    def test_the_records_copied_out_are_laid_back_in_a_new_copy_of_the_merged_default_and_the_small_lane_opens_there(self):
+        code, said = self.request("out", None, self.dest)
+        self.assertEqual(code, 0, said)
+        self.git("push", "-q", str(self.remote), "build/slice-001:refs/heads/main", where=self.copy)        # merged: the default holds the slice's last commit
+        fresh = self.top / "fresh"
+        subprocess.run(["git", "clone", "-q", str(self.remote), str(fresh)], check=True, capture_output=True)
+        for name, value in (("user.email", "someone@example.org"), ("user.name", "Someone"), ("core.autocrlf", "false")):
+            self.git("config", name, value, where=fresh)
+        vm = Host(self.owner, fresh)
+        vm.enter()
+        folder = fresh / "planning" / "slice-001"
+        said = io.StringIO()
+        code = rq.main(["back", str(folder), str(self.dest)], said, vm)
+        self.assertEqual(code, 0, said.getvalue())
+        self.assertIn(f"building/slice-001 is laid back from {self.dest}", said.getvalue())
+        self.assertIn("the last (", said.getvalue())
+        self.assertEqual(self.git("status", "--porcelain", where=fresh), "", "the records are kept out of the copy's commits")
+        said = io.StringIO()
+        code = tf.fx.main(["lane", str(folder), "receipt-asked", FINDING], said, vm)
+        self.assertEqual(code, 0, said.getvalue())
+        self.assertIn("The lane is open: fix/receipt-asked, from main", said.getvalue())
+        said = io.StringIO()
+        self.assertEqual(rq.main(["back", str(folder), str(self.dest)], said, vm), 1)
+        self.assertIn("is there already: the records are laid back once", said.getvalue())
+
+    def test_records_not_copied_out_whole_or_a_default_that_does_not_hold_the_slice_are_refused(self):
+        self.request("out", None, self.dest)
+        fresh = self.top / "fresh"
+        subprocess.run(["git", "clone", "-q", str(self.remote), str(fresh)], check=True, capture_output=True)
+        vm = Host(self.owner, fresh)
+        vm.enter()
+        folder = fresh / "planning" / "slice-001"
+        said = io.StringIO()
+        self.assertEqual(rq.main(["back", str(folder), str(self.dest)], said, vm), 1)
+        self.assertIn("main does not hold the slice's last commit", said.getvalue())
+        self.assertFalse((fresh / "building").exists(), "nothing is laid")
+        (self.dest / "register.json").write_text("{}", encoding="utf-8")
+        said = io.StringIO()
+        self.assertEqual(rq.main(["back", str(folder), str(self.dest)], said, vm), 1)
+        self.assertIn("are not as they were copied out (the first: register.json)", said.getvalue())
+
+
+class TheLanesRequest(tf.Fixing):
+    def merged(self):
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--ff-only", "build/slice-001")
+
+    def test_a_lane_is_checked_as_a_lane_and_its_text_is_fix_pys_with_the_checks(self):
+        self.lay({"README.md": README, "assumed.md": ASSUMED})
+        self.commit("What a stranger reads, and what the fakes assume", "README.md", "assumed.md")
+        self.merged()
+        self.assertEqual(tf.fx.main(["lane", str(self.folder), "receipt-asked", FINDING], io.StringIO(), self.machine), 0)
+        self.lay({tf.REPRO_AT: tf.REPRO})
+        self.ok("red", tf.REPRO_AT)
+        self.lay({"till.py": tf.FIXED})
+        self.ok("green", tf.REPRO_AT)
+        self.ok("gate", tf.MESSAGE)
+        said = io.StringIO()
+        code = rq.main(["write", str(self.folder)], said, self.machine)
+        self.assertEqual(code, 0, said.getvalue())
+        self.assertIn("- yes: the lane: the lane's one commit: A receipt is given when she asks for one", said.getvalue())
+        self.assertNotIn("the readers", said.getvalue(), "a lane is no slice: the readers and the end's scripts are not asked of it")
+        text = (self.made / "request.md").read_text(encoding="utf-8")
+        self.assertTrue(text.startswith(f"# {tf.MESSAGE}\n\nFrom `fix/receipt-asked` into `main`"), text[:200])
+        self.assertIn(f"- {FINDING}: `{tf.REPRO_AT}`, seen red on the merged build", text)
+        self.assertEqual(json.loads((self.made / "request.json").read_text(encoding="utf-8"))["lane"], True)
+
+
+if __name__ == "__main__":
+    unittest.main()

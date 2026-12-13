@@ -39,7 +39,7 @@ what is kept of a slice.
                                                    is the branch's one commit on the default branch: its title (the commit's message), the branch and
                                                    the default it goes into, each finding with its reproduction's red and green, the files changed,
                                                    the gate's commit. Written as building/SLICE-NAME/lane-request.md, and printed. Nothing is opened:
-                                                   the pull request is stage 23's
+                                                   `request.py write SLICE` checks the lane and draws its text from these lines (stage 23)
     python3 -I fix.py kept SLICE                   what is kept of the slice, from the build's records: the sessions' cost and time, lines of test to
                                                    lines of code, what the audit left, the defects found and the estimate of those no reader found,
                                                    each reader's yield, the share of fixes that broke something, how often the owner was stopped.
@@ -313,8 +313,8 @@ def request(read, machine, kept):
     record = fixed(read, machine, kept, held["step"])
     title = machine.git("log", "-1", "--format=%s", head)[1].strip()
     stat = machine.git("diff", "--numstat", "--no-renames", held["base"], head)[1].splitlines()
-    lines = [f"# {title}", "", f"From `{held['branch']}` into `{held['from']}`: one commit, {head[:7]}, made by the build's gate on {held['base'][:7]}. "
-             "Not opened: the pull request is stage 23's.", "", "## The fault, and its test", ""]
+    lines = [f"# {title}", "", f"From `{held['branch']}` into `{held['from']}`: one commit, {head[:7]}, made by the build's gate on {held['base'][:7]}.",
+             "", "## The fault, and its test", ""]
     for name in held["findings"]:
         tests = [each for each in record["reproductions"] if each["row"] == name]
         lines.append(f"- {name}: " + ("; ".join(f"`{each['test']}`, " + ("seen red on the merged build, before the fix" if each["red"] and not each["red"]["code changed before it"]
@@ -450,6 +450,7 @@ def main(arguments, out=sys.stdout, machine=None):
             lines = request(read, machine, kept)
             start.write(read["made"] / REQUEST, "\n".join(lines) + "\n")
             print("\n".join(lines), file=out)
+            print(f"\nNot opened here: `request.py write {arguments[1]}` checks the lane and writes what is to be opened, with these lines as its text.", file=out)
             return 0
         found = kept_of(read, kept)
         start.write(read["made"] / KEPT, json.dumps(found, indent=2, ensure_ascii=False) + "\n")
