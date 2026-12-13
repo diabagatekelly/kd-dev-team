@@ -1601,7 +1601,7 @@
       "by": "the first step that needs it",
       "value": "uv run python -m playhouse.load {tickets} {people}",
       "proven": {
-        "at": "2026-12-12T19:22:30Z",
+        "at": "2026-12-13T16:06:39Z",
         "how": "a made-up file was loaded with \"973.67\" in place of \"180.00\", and the page at /ticket/adareyes00000001 showed it"
       },
       "step": "1"
