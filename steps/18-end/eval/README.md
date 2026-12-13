@@ -50,10 +50,10 @@ Nothing else is grave by rule: a finding a script gives may still be marked grav
 
 | Rule | Says | Held | Grave |
 |---|---|---|---|
-| R1 | three blind cold readers (two for a light slice), each on a clean copy with no plan, no history and no remote | case to come: E1, E3; the cold copy's script to come (step 11) | |
+| R1 | three blind cold readers (two for a light slice), each on a clean copy with no plan, no history and no remote | script: `read.py cold`: the project as it stands but its planning folder and `building/`, in one commit with no remote (`build/test_read.py`; and on the end place and P, naming nothing of the fixture, the reference, the held-out tests or a key: `fixtures/playhouse/test_end_place.py`); the runner's `cold` arm starts from it, in a folder and home of its own; case to come: E1, E3 | |
 | R2 | each cold reader reads all the code and tests, follows the README from its first command, and probes every suspicion by running it | case to come: E3 | |
 | R3 | three things added to kad's brief: the older code each new thing runs beside, probed as a pair; the state where each action is refused, and what the person can still do; malformed input, a wrong setting, a bad start | case to come: E3 | |
-| R4 | the walk: every criterion and every screen state on the running product, as a person would; each answer with real harm and each `Either way` made to happen: holds, does not hold, could not be reached | case to come: E1; the walk's lines read by script (to come: a walk that leaves an item of the register unlisted is refused) | |
+| R4 | the walk: every criterion and every screen state on the running product, as a person would; each answer with real harm and each `Either way` made to happen: holds, does not hold, could not be reached | script: `read.py items` lists the rows, each state (each way in where there are two), each answer of high or medium harm and each open fact's `Either way`, cut to the steps built; `read.py walk` refuses a walk that leaves one unlisted, names an unknown one or a line not of the form; the runner's `walk` arm starts the product and the stand-in for it; case to come: E1 | |
 | R5 | after every refusal the walk tries every other action | case to come: E1 | |
 | R6 | the angle readers, once a slice, each with its angle's principles and nothing else | case to come: E2 | |
 | R7 | the security reader works on the running product and tries what each security answer forbids | case to come: E2 (P1, P2) | |
@@ -61,9 +61,9 @@ Nothing else is grave by rule: a finding a script gives may still be marked grav
 | R9 | the accessibility reader drives every state by keyboard alone | case to come: E2 (P5) | |
 | R10 | a change of structure the structure reader proposes is never a fix: it goes back to the design stage | nothing | |
 | R11 | every finding is a lead until a run shows it | case to come: E5 | |
-| R12 | matching: one session says which findings are one defect; a script counts them and prints the estimate of what no reader found | case to come: E4; the count and the estimate, script to come (step 11) | |
+| R12 | matching: one session says which findings are one defect; a script counts them and prints the estimate of what no reader found | script: `read.py match` refuses a finding in two groups or none, and prints the defects, the readers of each and Chao's lower bound of what no reader found; the runner's `matching` arm; case to come: E4 | |
 | R13 | each angle's yield is counted per slice | script to come (step 12, kept per slice) | |
-| R14 | the cold readers are never shown the plan; a blind finding that contradicts a criterion goes back to planning | nothing (the cold copy's unit test, to come, holds the first half) | |
+| R14 | the cold readers are never shown the plan; a blind finding that contradicts a criterion goes back to planning | script, the first half: the cold copy holds no plan (`build/test_read.py`), and the runner lays the place for a cold reader outside its run's folder and gives it no script and no `[[handed]]`; the second half: nothing | |
 
 ## Stage 22: a finding and its fix (`build-phase.md` section 7)
 

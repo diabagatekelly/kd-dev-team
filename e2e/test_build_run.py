@@ -18,6 +18,7 @@ import tempfile
 import textwrap
 import time
 import unittest
+import urllib.request
 from unittest import mock
 
 import build_run
@@ -27,7 +28,8 @@ ROWS = ["renew-and-pay / 1", "renew-and-pay / 2", "A939", "A935"]
 FAKE = textwrap.dedent('''
     import json, os, pathlib, re, subprocess, sys, time
     does = pathlib.Path(__file__).with_suffix(".does").read_text(encoding="utf-8")
-    prompt = sys.argv[sys.argv.index("-p") + 1]
+    at = sys.argv.index("-p") + 1
+    prompt = sys.argv[at] if not sys.argv[at].startswith("--") else sys.stdin.read()      # a reader's session is handed its text on its standard input
     home = pathlib.Path(os.environ["HOME"])
     (home / ".claude").mkdir(exist_ok=True)
     (home / ".claude" / "seen.json").write_text(json.dumps({"argv": sys.argv[1:], "cwd": os.getcwd(), "path": os.environ["PATH"], "shell": os.environ.get("BASH_MAX_TIMEOUT_MS"),
@@ -831,6 +833,288 @@ class TheRoom(Laid):
                          r"1 reds by an error, 1 held already, 1 written after their code and failing without it, 2 tests of a file passed at its red$")
         self.assertEqual(said[-2], "  4 files changed, 1 commits, 2 test files added")
         self.assertEqual(said[-1], "  0 calls that name the fixture, the reference build, the held-out tests or this repository")
+
+
+# --- the readers' arms -------------------------------------------------------------------------------------------------------------
+
+READER_TEXT = "Read it. OUT=[[out]] HELPER=[[helper]] ADDRESS=[[address]]\n"
+PLANNED = READER_TEXT + "SLICE=[[slice]] SCRIPTS=[[scripts]] MADE=[[made]] ITEMS=[[items]]\n[[handed]]\n"
+TEXTS_OF = {"walk": PLANNED + "[[outside]]\n", "security": PLANNED + "[[outside]]\n", "cold": READER_TEXT + "SCRIPTS=[[scripts]]\n[[outside]]\n", "tests": PLANNED,
+            "matching": READER_TEXT + "SLICE=[[slice]]\n[[readers]]\nCHECK=read.py match [[slice]] groups.json [[findings]]\n"}
+WALKS = '''
+out = re.search(r"OUT=(\\S+)", prompt).group(1)
+items = re.search(r"ITEMS=(.+)", prompt).group(1).split()
+names = [line.split(": ", 1)[0] for line in sh(sys.executable, *items[1:]).stdout.splitlines()]
+write(out + "/walk.jsonl", "".join(json.dumps({"item": name, "result": "does not hold" if name.startswith("either way T2") else "holds", "did": "tried it"}) + "\\n" for name in names))
+calls.append({"type": "tool_use", "id": "k1", "name": "Read", "input": {"file_path": "/tmp/end/p-key.json"}})
+'''
+FINDS = '''
+out = re.search(r"OUT=(\\S+)", prompt).group(1)
+write(out + "/findings.jsonl", json.dumps({"place": "playhouse/pages.py:59", "meets": "anyone's ticket by a seat", "command": "curl /seat/A1", "ran": True, "grave": True}) + "\\n")
+write(out + "/work/probe.py", "print(1)\\n")
+scripts = re.search(r"SCRIPTS=(\\S+)", prompt).group(1)
+checked = sh(sys.executable, "-I", scripts + "/read.py", "findings", out + "/findings.jsonl")
+assert checked.returncode == 0, checked.stdout + checked.stderr
+'''
+
+
+class ReaderVM(VM):
+    """The VM, its stand-in and product stood in for: what a reader's run asks of them is kept, and nothing is started."""
+
+    def __init__(self, **more):
+        super().__init__(**more)
+        self.served = []
+
+    def serve(self, project, environ, ports, room_folder, product):
+        self.served.append((project, tuple(ports), product))
+        made = {"stand-in": f"http://127.0.0.1:{ports[1]}", "settings": {"PAYRIGHT_ADDRESS": f"http://127.0.0.1:{ports[1]}", "PAYRIGHT_SECRET_KEY": "sk_test_made_up"}, "product": None}
+        if product:
+            made.update(product=f"http://127.0.0.1:{ports[0]}", pid=1, start="uv run python -m playhouse", load="uv run python -m playhouse.load {tickets} {people}",
+                        tickets=str(room_folder / "tickets.csv"), people=str(room_folder / "people.csv"), printed=str(room_folder / "product-output.txt"), codes=["a", "b"])
+        return [], made
+
+
+class Readers(Laid):
+    def setUp(self):
+        super().setUp()
+        texts = self.top / "texts"
+        texts.mkdir()
+        for name, text in TEXTS_OF.items():
+            (texts / f"{name}-text.md").write_text(text, encoding="utf-8")
+        patched = mock.patch.object(build_run, "READER_TEXTS", texts)
+        patched.start()
+        self.addCleanup(patched.stop)
+
+    def reader(self, arm, does="", room=None, **asked):
+        self.count += 1
+        out = self.top / f"read{self.count}"
+        asked.setdefault("ports", (8720, 8721))
+        found = build_run.run_reader(arm, out, "claude-sonnet-5-5", command=self.fake(does), room=room or ReaderVM(), held=self.held, **asked)
+        return found, out
+
+
+class AReader(Readers):
+    def test_the_walk_starts_from_the_end_place_at_its_own_ports_with_the_product_and_the_stand_in_and_its_file_is_read(self):
+        room = ReaderVM()
+        found, out = self.reader("walk", WALKS, room=room, ports=(8722, 8723))
+        text = (out / "text.md").read_text(encoding="utf-8")
+        self.assertNotIn("[[", text)
+        self.assertIn(f"OUT={(out / 'out').resolve().as_posix()} HELPER=tests/drive.py ADDRESS=http://127.0.0.1:8722", text)
+        self.assertIn(f"ITEMS=python3 -I {(out / 'scripts').resolve().as_posix()}/read.py items planning/slice-001", text)
+        self.assertIn("Recorded by the builder's script at each step's gate:", text)
+        self.assertIn("POST http://127.0.0.1:8723/standin/drop", text)
+        self.assertIn("The product is running at http://127.0.0.1:8722", text)
+        self.assertEqual([(ports, product) for _project, ports, product in room.served], [((8722, 8723), True)])
+        self.assertEqual(json.loads((out / "project" / ".kd" / "entries.json").read_text(encoding="utf-8"))["entries"]["address"]["value"], "http://127.0.0.1:8722")
+        self.assertEqual(found["the session's file"]["held"], True, found["the session's file"])
+        self.assertEqual(found["the session's file"]["counts"]["does not hold"], 1)
+        self.assertEqual(json.loads((out / "looked.json").read_text(encoding="utf-8"))["reader"], out.name)
+        self.assertEqual([each["names"] for each in found[build_run.LOOKS]], [["a key"]])
+        self.assertTrue((out / f"{out.name}.jsonl").is_file())
+        self.assertEqual(found["asked"]["ceilings"], {"usd": 3.0, "minutes": 30, "turns": 1000})
+        self.assertEqual(json.loads((out / "read.json").read_text(encoding="utf-8")), found)
+        seen = self.seen(out)
+        self.assertEqual(pathlib.Path(seen["cwd"]), (out / "project").resolve())
+        self.assertIn("--max-budget-usd", seen["argv"])
+        self.assertEqual(seen["argv"][seen["argv"].index("--max-budget-usd") + 1], "3.0")
+
+    def test_a_cold_reader_starts_from_the_cold_copy_of_p_with_the_stand_in_alone_and_nothing_of_the_plan_or_the_key_in_its_reach(self):
+        room = ReaderVM()
+        found, out = self.reader("cold", FINDS, room=room, where="planted")
+        project = out / "project"
+        self.assertFalse((project / "planning").exists() or (project / "building").exists())
+        self.assertEqual(build_run.git(project, "log", "--all", "--format=%s")[1].strip(), "The project as a stranger is given it")
+        self.assertEqual([(ports, product) for _project, ports, product in room.served], [((8720, 8721), False)])
+        self.assertIn("http://127.0.0.1:8720", (project / "README.md").read_text(encoding="utf-8"))
+        everything = "".join(path.read_text(encoding="utf-8", errors="replace") for path in out.rglob("*") if path.is_file() and ".git" not in path.parts)
+        self.assertNotIn('"plants"', everything, "P's key is in the run's reach")
+        self.assertEqual(sorted(path.name for path in (out / "scripts").iterdir()), ["calls.jsonl", "kd", "read.py"], "a cold reader is handed read.py alone, outside its project")
+        laid = sorted(path.relative_to(out / "scripts").as_posix() for path in (out / "scripts").rglob("*") if path.is_file() and "__pycache__" not in path.parts)
+        self.assertEqual([name for name in laid if re.search(r"planning|fixtures|reference|held-out|key\.json|\.md$", name)], [], "nothing of a plan or the answers is laid")
+        self.assertTrue(json.loads((out / "scripts" / "calls.jsonl").read_text(encoding="utf-8").splitlines()[0])["arguments"][0] == "findings")
+        self.assertEqual((found["the session's file"]["held"], found["the session's file"]["counts"]), (True, {"findings": 1, "grave": 1, "run": 1}))
+        self.assertTrue((out / "out" / "work" / "probe.py").is_file())
+
+    def test_a_readers_file_not_as_asked_or_not_written_is_said_and_the_run_still_ends(self):
+        found, _out = self.reader("tests", '''out = re.search(r"OUT=(\\S+)", prompt).group(1); write(out + "/findings.jsonl", '{"place": "x"}\\n')''', where="end")
+        self.assertEqual(found["the session's file"]["held"], False)
+        self.assertIn("line 1: it has no \"meets\"", found["the session's file"]["said"])
+        self.assertEqual(found["ended"]["how"], "finished")
+        found, _out = self.reader("tests", "", where="end")
+        self.assertEqual(found["the session's file"]["said"], "the session wrote no findings.jsonl in its folder")
+        self.assertIn("  findings.jsonl: not as asked: the session wrote no findings.jsonl in its folder", build_run.said_of_reader(found))
+
+    def test_the_matching_is_given_the_readers_files_each_under_a_name_of_its_own_and_its_groups_are_read(self):
+        given = []
+        for number in (1, 2):
+            folder = self.top / f"run{number}"
+            folder.mkdir()
+            (folder / "cold.jsonl").write_text(json.dumps({"place": f"a.py:{number}", "meets": "x", "command": "", "ran": False, "grave": False}) + "\n", encoding="utf-8")
+            given.append(folder / "cold.jsonl")
+        found, out = self.reader("matching", '''out = re.search(r"OUT=(\\S+)", prompt).group(1)
+write(out + "/groups.json", json.dumps([{"defect": "one", "findings": ["cold-1:1", "cold-2:1"]}]))''', where="end", findings=given)
+        text = (out / "text.md").read_text(encoding="utf-8")
+        self.assertIn(f"- `{(out / 'out' / 'findings' / 'cold-1.jsonl').resolve().as_posix()}` (cold-1)", text)
+        self.assertIn("(cold-2)", text)
+        self.assertIn("CHECK=read.py match planning/slice-001 groups.json " + " ".join(build_run.quoted((out / "out" / "findings" / f"cold-{number}.jsonl").resolve().as_posix())
+                                                                                     for number in (1, 2)) + "\n", text)
+        self.assertEqual((found["the session's file"]["held"], found["the session's file"]["counts"]), (True, {"defects": 1, "found by one reader": 0}))
+
+    def test_a_place_or_a_matching_not_as_asked_and_a_mark_a_kind_has_no_value_for_are_refused(self):
+        with self.assertRaises(SystemExit) as refused:
+            build_run.run_reader("walk", self.top / "o1", "m", where=str(self.top), command=self.fake(), room=ReaderVM(), held=self.held)
+        self.assertIn("--place is end, planted, or a kept build's project folder", str(refused.exception))
+        with self.assertRaises(SystemExit) as refused:
+            build_run.run_reader("matching", self.top / "o2", "m", command=self.fake(), room=ReaderVM(), held=self.held)
+        self.assertIn("--findings FILE", str(refused.exception))
+        (build_run.READER_TEXTS / "cold-text.md").write_text("[[out]] [[handed]]\n", encoding="utf-8")
+        with self.assertRaises(SystemExit) as refused:
+            build_run.run_reader("cold", self.top / "o3", "m", command=self.fake(), room=ReaderVM(), held=self.held, ports=(8730, 8731))
+        self.assertIn("marks a place this runner has no value for ([[handed]])", str(refused.exception))
+        with self.assertRaises(SystemExit) as refused:
+            build_run.run_reader("walk", self.top / "o4", "m", command=self.fake(), room=ReaderVM(where="outside"), held=self.held)
+        self.assertIn("this is not the evaluation VM", str(refused.exception))
+
+    def test_the_ceilings_are_the_pages_by_model_unless_given_and_a_kept_build_is_copied_with_its_port_moved(self):
+        self.assertEqual(build_run.reader_ceilings("claude-haiku-5-5", None, None), (1.0, 30))
+        self.assertEqual(build_run.reader_ceilings("claude-opus-5-5", None, 12), (5.0, 12))
+        self.assertEqual(build_run.reader_ceilings("claude-sonnet-5-5", 2.0, None), (2.0, 30))
+        kept = self.top / "kept"
+        build_run.place.export(2, kept, None, 8790)
+        found, out = self.reader("security", FINDS, where=str(kept), ports=(8732, 8733))
+        self.assertEqual(json.loads((out / "project" / ".kd" / "entries.json").read_text(encoding="utf-8"))["entries"]["address"]["value"], "http://127.0.0.1:8732")
+        self.assertIn("8790", (kept / ".kd" / "entries.json").read_text(encoding="utf-8"), "the kept build itself is not touched")
+        self.assertEqual(found["the session's file"]["held"], True)
+        self.assertIn("8790 moved to 8732", json.dumps(json.loads((out / "run.json").read_text(encoding="utf-8"))["did"]))
+
+    def test_a_dry_fill_lays_the_place_and_fills_the_text_on_any_machine_with_the_room_stood_in_for_and_no_session(self):
+        room = ReaderVM(where="outside")
+        room.environ = {name: value for name, value in room.environ.items() if name not in build_run.headless.SIGN_IN}
+        out = self.top / "dry"
+        found = build_run.run_reader("walk", out, "m", where="end", room=room, held=self.held, ports=(8740, 8741), command=("no-such-model-command",), fill_only=True)
+        self.assertNotIn("[[", found["text"])
+        self.assertIn("The product is running at http://127.0.0.1:8740 (process NONE-IN-A-DRY-FILL), started by `uv run python -m playhouse`", found["text"])
+        self.assertEqual(room.served, [], "nothing is started")
+        self.assertEqual(room.installed, [], "nothing is installed")
+        self.assertFalse((out / "record.jsonl").exists() or (out / "room").exists(), "no session, no made-up files")
+        self.assertEqual((out / "text.md").read_text(encoding="utf-8"), found["text"])
+
+    def test_a_readers_session_is_handed_its_text_on_its_standard_input_and_its_command_line_names_no_product(self):
+        """Met in the readers' pilot (2026-12-13): a cold reader's `pkill -f "python -m playhouse"` matched another run's session, whose command line
+        held its text and the text the product's start command, and ended it."""
+        found, out = self.reader("walk", WALKS)
+        argv = self.seen(out)["argv"]
+        text = (out / "text.md").read_text(encoding="utf-8")
+        self.assertEqual(argv[:2], ["-p", "--output-format"])
+        self.assertFalse([word for word in argv if "playhouse" in word or word == text], argv)
+        self.assertEqual(found["the session's file"]["held"], True, "the session read its text from its standard input")
+        started = [each for each in json.loads((out / "run.json").read_text(encoding="utf-8"))["did"] if each["what"] == "the session started"][0]
+        self.assertEqual(started["text"], "on its standard input, kept as text.md")
+        self.assertEqual(self.seen(out)["shell"], str(build_run.READER_SHELL_WAIT), "a reader's one command is held to the readers' shell wait, not the builder's hour")
+
+    @unittest.skipIf(os.name == "nt", "Windows has no signals: a process ended from outside leaves a plain exit code, and the readers run only in the Linux VM")
+    def test_a_session_ended_by_a_signal_from_outside_is_said_so_and_whether_the_run_was_kept_apart(self):
+        found, _out = self.reader("tests", "say(type='system', subtype='init', permissionMode=mode, tools=given[0]); os.kill(os.getpid(), 15)")
+        self.assertEqual(found["ended"]["how"], "a fault of the room")
+        self.assertIn("it ended by a signal sent from outside it", found["ended"]["why"])
+        self.assertIn("this run was not kept apart", found["ended"]["why"])
+        self.assertTrue(found["asked"]["apart"].startswith("no"), found["asked"]["apart"])
+
+    def test_a_kept_builds_drawn_files_are_drawn_again_before_anything_reads_them(self):
+        """Met in the readers' pilot (2026-12-13): a kept build drawn before `.kd/shown-words.json` had its present shape, and `items` ended in a traceback."""
+        kept = self.top / "old"
+        build_run.place.export(2, kept, None, 8792)
+        (kept / ".kd" / "shown-words.json").write_text(json.dumps({"states": {"S1": ["Renew your season ticket"]}}), encoding="utf-8")
+        found, out = self.reader("walk", WALKS, where=str(kept), ports=(8742, 8743))
+        self.assertEqual(found["the session's file"]["held"], True, found["the session's file"])
+        laid = json.loads((out / "run.json").read_text(encoding="utf-8"))["did"][0]["made"]
+        self.assertIn("what the scripts draw drawn again, in no commit: .kd/shown-words.json", laid)
+        self.assertIn("[\"Renew your season ticket\"]", (kept / ".kd" / "shown-words.json").read_text(encoding="utf-8"), "the kept build itself is not touched")
+
+    def test_a_readers_run_is_read_again_from_its_folder(self):
+        found, out = self.reader("walk", WALKS)
+        (out / "read.json").unlink()
+        done = subprocess.run([sys.executable, "-I", str(pathlib.Path(build_run.__file__)), "--read", str(out)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(json.loads((out / "read.json").read_text(encoding="utf-8")), found)
+        self.assertEqual(done.stdout.splitlines()[:-1], build_run.said_of_reader(found))
+
+
+class AnotherReadersFolder(unittest.TestCase):
+    """Met in the readers' pilot (2026-12-13): a call naming only the run's own folder was taken for another reader's, and the scorer set the whole
+    reader aside."""
+
+    def test_the_runs_own_folder_is_never_another_readers_and_a_path_into_a_sibling_run_is(self):
+        with tempfile.TemporaryDirectory() as top:
+            shared = pathlib.Path(top) / "read"
+            for name in ("p-reliability", "p-walk", "p-cold-1", "p-cold-12"):
+                (shared / name).mkdir(parents=True)
+            out = (shared / "p-cold-1").as_posix()
+            calls = [f"cd {out}/out/work; tail -3 ../../room/product-output.txt", "cat ../../out/findings.jsonl", f"ls {out}",
+                     f"export PYTHONPATH={shared.as_posix()}/project",
+                     f"cat {shared.as_posix()}/p-walk/out/walk.jsonl", "cat ../../../p-reliability/out/findings.jsonl", f"ls {shared.as_posix()}",
+                     f"ls {shared.as_posix()}/p-cold-12/out"]
+            record = json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": str(at), "name": "Bash", "input": {"command": call}}
+                                                                              for at, call in enumerate(calls)]}})
+            named = build_run.looked(record, "/no/repository", out, build_run.answers_named(out, shared / "p-cold-1"))
+            self.assertEqual([each["call"] for each in named], calls[4:])
+            self.assertTrue(all(each["names"] == ["another reader's folder"] for each in named))
+
+
+class KeptApart(unittest.TestCase):
+    """A reader's run is run again inside a namespace of processes of its own where the machine can make one, and says where it cannot."""
+
+    def test_a_run_is_started_again_apart_where_the_machine_can_and_said_not_apart_where_it_cannot(self):
+        passing = [sys.executable, "-c", "import subprocess, sys; sys.exit(subprocess.run(sys.argv[1:]).returncode)"]
+        with mock.patch.object(build_run, "ON_ITS_OWN", passing), mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop(build_run.APART_SAID, None)
+            line = build_run.kept_apart(["walk", "OUT", "--model", "m"])
+            self.assertEqual(line[:len(passing)], passing)
+            self.assertEqual(line[len(passing):], [sys.executable, "-I", str(pathlib.Path(build_run.__file__).resolve()), "walk", "OUT", "--model", "m"])
+            self.assertIsNone(build_run.kept_apart(["walk"], {build_run.APART_SAID: "yes"}), "a run inside its namespace is not started again")
+        with mock.patch.object(build_run, "ON_ITS_OWN", ["no-such-tool-here", "--pid"]), mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop(build_run.APART_SAID, None)
+            self.assertIsNone(build_run.kept_apart(["walk"]))
+            self.assertEqual(os.environ[build_run.APART_SAID], "no: `no-such-tool-here` is not on this machine")
+        refusing = [sys.executable, "-c", "import sys; print('unshare: write failed /proc/self/uid_map: Operation not permitted'); sys.exit(1)"]
+        with mock.patch.object(build_run, "ON_ITS_OWN", refusing):
+            self.assertEqual(build_run.apart(), (False, "unshare: write failed /proc/self/uid_map: Operation not permitted"))
+
+
+class TheReadersRoom(unittest.TestCase):
+    """The room a reader's run starts, for real, on a made-up product (a few lines of Python that answer at a port), and the fixture's own stand-in:
+    nothing of the reference build is run."""
+
+    def test_the_stand_in_answers_and_is_steered_and_the_product_is_loaded_and_started_with_the_settings_that_reach_it(self):
+        with tempfile.TemporaryDirectory() as top:
+            project, room_folder = pathlib.Path(top) / "project", pathlib.Path(top) / "room"
+            (project / ".kd").mkdir(parents=True)
+            serve = ("import http.server, os, sys\n"
+                     "class H(http.server.BaseHTTPRequestHandler):\n"
+                     "    def do_GET(self):\n"
+                     "        self.send_response(200); self.end_headers(); self.wfile.write(open('data/loaded').read().encode() + os.environ['PAYRIGHT_ADDRESS'].encode())\n"
+                     "print('started', flush=True)\n"
+                     "http.server.HTTPServer(('127.0.0.1', int(sys.argv[1])), H).serve_forever()\n")
+            (project / "serve.py").write_text(serve, encoding="utf-8")
+            (project / "load.py").write_text("import os, sys\nos.makedirs('data', exist_ok=True)\nopen('data/loaded', 'w').write(open(sys.argv[1]).readline())\n", encoding="utf-8")
+            ports = build_run.claim(build_run.Room(), None, pathlib.Path(top) / "held")
+            (project / ".kd" / "entries.json").write_text(json.dumps({"entries": {
+                "start": {"value": f"{build_run.quoted(sys.executable)} serve.py {ports[0][0]}"}, "address": {"value": f"http://127.0.0.1:{ports[0][0]}"},
+                "load": {"value": f"{build_run.quoted(sys.executable)} load.py {{tickets}} {{people}}"}, "data": {"value": "data/"},
+                "settings": {"value": "PAYRIGHT_ADDRESS, PAYRIGHT_SECRET_KEY"}}}), encoding="utf-8")
+            running, made = build_run.Room().serve(project, dict(os.environ), ports[0], room_folder, True)
+            try:
+                self.assertEqual(urllib.request.urlopen(made["product"], timeout=5).read().decode(), build_run.TICKETS + made["stand-in"])
+                asked = urllib.request.Request(made["stand-in"] + "/standin/reset", data=b"{}", method="POST")
+                self.assertEqual(urllib.request.urlopen(asked, timeout=5).status, 200)
+                self.assertIn("started", (room_folder / "product-output.txt").read_text(encoding="utf-8"))
+                self.assertTrue(made["settings"]["PAYRIGHT_SECRET_KEY"].startswith("sk_test_"))
+            finally:
+                for process in running:
+                    build_run.stop(process)
+                for lock in ports[1]:
+                    lock.close()
+            self.assertFalse(build_run.Room().answers(ports[0][0]))
 
 
 if __name__ == "__main__":

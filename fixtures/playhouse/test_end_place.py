@@ -7,6 +7,7 @@ Git and Python only: no code of the reference build is run. No model, no cost.
 import importlib.util
 import io
 import json
+import re
 import pathlib
 import shutil
 import subprocess
@@ -48,6 +49,10 @@ class TheEndPlace(Made):
         self.assertEqual([what for what, _name in made], ["the plan", "step 0", "step 1", "step 2", "the README"])
         self.assertEqual(git(self.dest, "log", "-1", "--format=%s"), make.WORDS["readme"])
         self.assertEqual((self.dest / "README.md").read_bytes(), make.README.read_bytes())
+        for page in sorted((HERE / "plan" / make.PAGES[0]).glob("*.html")):
+            self.assertEqual((self.dest / make.PAGES[1] / page.name).read_bytes(), page.read_bytes(), page.name)
+        self.assertIn(make.PAGES_LINE % make.PAGES[1], (self.dest / "tests" / "support.py").read_text(encoding="utf-8"))
+        self.assertEqual(git(self.dest, "show", "--name-only", "--format=", "HEAD").count(make.PAGES[1]), 12, "the pages are in the README's commit")
         self.assertEqual(git(self.dest, "status", "--porcelain"), "")
         kept = self.register()
         built = [row for step in make.place.steps()["steps"] for row in step["rows"]]
@@ -100,11 +105,60 @@ class ThePlantedBuild(Made):
             with self.assertRaisesRegex(make.Refused, "two plants overlap"):
                 make.planted(self.top / "again")
 
+    def test_p_made_at_a_port_of_a_readers_run_has_the_same_key_and_its_readme_and_entries_say_the_port(self):
+        _made, key = make.planted(self.dest, 8790)
+        self.assertEqual(make.key_text(key), make.KEY.read_text(encoding="utf-8"))
+        self.assertIn("http://127.0.0.1:8790", (self.dest / "README.md").read_text(encoding="utf-8"))
+        self.assertNotIn(make.place.reference_port(), (self.dest / "README.md").read_text(encoding="utf-8"))
+        self.assertEqual(json.loads((self.dest / ".kd" / "entries.json").read_text(encoding="utf-8"))["entries"]["address"]["value"], "http://127.0.0.1:8790")
+        self.assertEqual(git(self.dest, "status", "--porcelain"), "")
+
     def test_the_command_makes_the_place_and_writes_the_key_where_it_is_asked(self):
         written = self.top / "key.json"
         self.assertEqual(make.main(["planted", str(self.dest), str(written)], out=io.StringIO()), 0)
         self.assertEqual(written.read_text(encoding="utf-8"), make.KEY.read_text(encoding="utf-8"))
         self.assertEqual(make.main(["end"], out=io.StringIO()), 2)
+
+
+class TheColdCopy(Made):
+    """A cold reader is given the cold copy of the end place, or of P (`build/read.py cold`): nothing in it may lead to the answers. Made with git
+    and Python; nothing of the reference build is run."""
+    NAMED = re.compile(r"fixtures[/\\]+playhouse|reference[/\\]+(step-\d|steps\.json|building)|held-out|test_playhouse_(one|two)|key\.json|"
+                       r"\bplanted\b|\bP[1-9]\b")
+
+    def cold(self, made):
+        read = load("read", HERE.parents[1] / "build" / "read.py")
+        dest = self.top / "cold"
+        said = io.StringIO()
+        self.assertEqual(read.main(["cold", str(self.dest / SLICE), str(dest)], said), 0, said.getvalue())
+        named = []
+        for path in sorted(dest.rglob("*")):
+            if path.is_file() and ".git" not in path.relative_to(dest).parts:
+                for at, line in enumerate(path.read_bytes().decode("utf-8", "replace").splitlines(), 1):
+                    if self.NAMED.search(line):
+                        named.append(f"{path.relative_to(dest).as_posix()}:{at}: {line.strip()[:120]}")
+        self.assertEqual(named, [], f"the cold copy of {made} names the fixture, the reference, the held-out tests, a key or a plant")
+        self.assertEqual(git(dest, "log", "--all", "--format=%s%n%an %ae"), "The project as a stranger is given it\nA cold copy cold@copy.example")
+        self.assertFalse((dest / "planning").exists() or (dest / "building").exists())
+        named = [path.relative_to(dest).as_posix() for path in sorted((dest / "tests").rglob("*.py")) if "planning/" in path.read_text(encoding="utf-8")
+                 and not path.name.startswith("fake_")]
+        self.assertEqual(named, [], "a test of the cold copy reads a path under planning/, which it does not hold")
+        self.assertEqual(sorted(path.name for path in (dest / make.PAGES[1]).glob("*.html")),
+                         sorted(path.name for path in (HERE / "plan" / make.PAGES[0]).glob("*.html")))
+
+    def test_the_cold_copy_of_the_end_place_names_nothing_of_the_answers(self):
+        make.end_place(self.dest)
+        self.cold("the end place")
+
+    def test_the_cold_copy_of_the_planted_place_names_nothing_of_the_answers(self):
+        make.planted(self.dest)
+        self.cold("P")
+
+    def test_the_check_sees_a_path_of_the_fixture_where_one_is_left(self):
+        make.end_place(self.dest)
+        (self.dest / "notes.md").write_text("from fixtures/playhouse/end/key.json\n", encoding="utf-8")
+        with self.assertRaises(AssertionError):
+            self.cold("the end place with a note")
 
 
 pages = load("pages", HERE / "end" / "pages.py")

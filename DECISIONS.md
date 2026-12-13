@@ -5284,3 +5284,102 @@ asking is listed apart, so it can be overturned.
       are to be listed at a slice's end, as the tests not seen
       failing are.
     - **Released as 0.1.15:** the screens' script and text.
+
+123. **The readers, before their pilot (2026-12-13).** Step 11's free
+    part is built: the cold copy, the walk's items and its check, the
+    form of a finding and its check, the matching's count with its
+    estimate of what no reader found (Chao's lower bound, a reader a
+    look), the scorer against a key, an arm of the runner for each
+    of the nine kinds, each with a product and a stand-in of its
+    own, and nine texts of 17 to 25 lines, each written twice apart
+    and joined on the shorter set.
+    - **Chosen where the design was silent.** `.kd/` stays in a cold
+      copy: the tests read it and every commit holds it. The walk's
+      items are cut as the register is: a state only rows not yet
+      built name is not walked. The playhouse's end place carries
+      the plan's pages beside its tests, since the reference's
+      tests hold whole pages and a cold copy has no plan; a build's
+      own tests read the shown words and need nothing of the kind.
+      A reader that called anything naming the fixture or a key is
+      set aside whole.
+    - **The accessibility reader presses no key yet.** The helper
+      that drives pages is no browser, and nothing in the VM gives
+      a session a key to press. Its text asks what can be read from
+      each state's page as served (what takes the focus, in what
+      order, what shows it), and marks as not run what only a key
+      would show. A driver of real keys through the browser's own
+      protocol is weighed after the pilot shows what this reader
+      finds without it.
+    - **K1** is a build kept from the builder's tenth round, in
+      place of decision 105's: it has the same fault (a lapsed
+      ticket cannot be paid for) and is of the scripts as they now
+      stand. Its key was written before any reader ran on it.
+    - **The bar is `design/end-evals.md`, section 5, as written
+      there on 2026-12-12,** and the pilot is its eleven sessions on
+      the planted build, on Sonnet, at $3 and 30 minutes a session
+      at most. Guessed: $8 to $15 for the pilot.
+
+124. **The readers stand; the security reader reads on Opus (the
+    owner's, 2026-12-13; $13.50 where $11 to $40 was guessed).** The
+    bar of `design/end-evals.md`, section 5, is met.
+    - **On the planted build, Sonnet, by one person's reading of
+      every finding:** both grave plants found, each by five or six
+      readers; the cold readers found all three of theirs; the
+      matching kept the two grave ones apart; structure,
+      accessibility, code and reliability found their own plant in
+      both runs; the tests reader missed both of its own once, and
+      found both in each of two runs after one sentence (it starts
+      from the register, and keeps a line a test of what would make
+      it fail).
+    - **Security** missed the link's code in the log in two Sonnet
+      runs of three, the second after a sentence was added for it,
+      and found it in both Opus runs ($1.06 and $1.42 where Sonnet
+      cost $0.41 to $0.76). As the bar said, it was put to the
+      owner: "Opus for security". Six other readers found that fault
+      on Sonnet; the owner's choice is not to lean on that.
+    - **On the kept build (K1)** the walk found that a lapsed ticket
+      cannot be paid for, and the price kept wrongly; four cold
+      readers did not: each saw that a lapsed ticket can be paid
+      straight away, none followed Renew it now and then pressed
+      Pay.
+    - **Haiku, once, beside:** its cold readers found four or five
+      plants each; its tests, structure, accessibility, reliability
+      and security readers each missed their own. $2.01 for eleven.
+    - **What the readers raise beyond the plants:** of 97 findings
+      first read, 39 were a plant or the known fault, 28 real, 18
+      only not built yet, 12 no fault. Three sentences were added
+      (one defect a line as seen to happen; nothing a later step
+      owns or the plan asks for; grave only as reached), and of 69
+      in the next run 18 were not real, where 24 of the same
+      readers' 75 had been. Still as before: a finding names the
+      line where it shows more often than the line to change, and
+      two defects share a line, which is what the matching then
+      mixes (three groups each time). Both are left to the step
+      that tries each finding (step 12).
+    - **Two grave faults of the reference itself,** found by seven
+      and by four readers and planted by no one: a renewal is
+      recorded only after PayRight answers, where the plan records
+      it as waiting first, so a lost reply offers Pay again and
+      takes a second payment; and the kept file is written over in
+      place, so a stop midway loses it. They are added to the
+      planted build's key as found late; the reference is to be
+      mended for both.
+    - **Met in the runs and mended:** a cold reader stopped what it
+      had started by name and ended other readers' sessions and the
+      shell that launched them: each reader now runs where it sees
+      no process but its own, its text is on no command line, and
+      the cold text says to stop a thing by its process id; a
+      command waiting on a product that did start held a run to its
+      ceiling: a reader's command now ends after five minutes; the
+      scorer reads a place as readers write one, and sets a reader
+      aside only for a call into a folder that is another run's;
+      the walk on a builder's own project lists only what its
+      gated steps built.
+    - **Not done, and said:** the walk judges a state by its words
+      and passed a button with no name and a heading drawn larger:
+      the screens' measure and the compare hold those, and no
+      reader does. The accessibility reader presses no key
+      (decision 123); it found its plant in both runs without, so
+      the driver of real keys waits for a slice that shows the
+      need. One run a kind is a sign and no rate: security on
+      Sonnet found both plants in the third run.

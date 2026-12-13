@@ -2,8 +2,9 @@
 """The places the end of a slice is tried on (`design/end-evals.md`, section 2): the reference's end place, and P, the planted build.
 
     python3 -I make.py end DEST            the reference's end place: the starting place after its last step (`starting_place.py 3`), with
-                                           the README written for it (`README.md` beside this file) committed, and the register cut to the
-                                           rows of the steps it built, so that no end check fails on a row no step here builds
+                                           the README written for it (`README.md` beside this file) and the plan's pages its tests read
+                                           (`PAGES`) committed, and the register cut to the rows of the steps it built, so that no end check
+                                           fails on a row no step here builds
     python3 -I make.py planted DEST [KEY]  the same, with P's nine plants made in one more commit; KEY, where given, is written with P's key
                                            as this place has it (each plant's file and lines). `key.json` beside this file is that key
 
@@ -14,6 +15,11 @@ is planted: the key says where each plant is, and the key is kept apart from the
 What each plant is, and which check or reader must name it, is `design/end-evals.md`'s table in section 2. Two of them, P5 and P9, change
 a page whose markup a test of the reference holds whole, so each changes that test's expected page too (as the reference's own tests
 already change a date in it): without that the test fails, and the done check would name its row beside P8's.
+
+The reference's tests compare a page with the plan's own (`tests/support.py`, `plan_page`), read from the plan's folder. A cold reader is
+given no plan (`build/read.py cold`), and there five of its test files would not load and four more tests fail. So the end place carries the
+twelve pages in a folder of the tests (`tests/plan-pages/`), byte for byte, and the one line of `tests/support.py` that names where they are
+names that folder, in the README's commit: the tests read the same pages, and no test names the plan's folder.
 
 Made here, never run here: git and Python's own library edit and commit files, and no code of the reference build is started. No model, no cost.
 """
@@ -30,7 +36,9 @@ _spec.loader.exec_module(place)
 LAST = 3                 # the starting place after the reference's last step, step 2: its end place
 README = HERE / "README.md"
 KEY = HERE / "key.json"
-WORDS = {"readme": "The README, from its first command to the product started", "planted": "After step 2: what the product shows and keeps, tidied"}
+PAGES = ("planning/slice-001/011_screens", "tests/plan-pages")      # where the reference's tests read the plan's pages, and where the end place keeps them
+PAGES_LINE = 'PAGES = pathlib.Path("%s")\n'
+WORDS = {"readme": "The README, from its first command to the product started, and the plan's pages the tests compare with", "planted": "After step 2: what the product shows and keeps, tidied"}
 SEAT = '''        elif kind == "seat":
             self.answer(*by_seat(self.kept, code))
 '''
@@ -62,10 +70,11 @@ def day(written):
 '''
 NO_NAME = '<a class="button" href="#"></a>\n'
 # Each plant: what a person or the wire meets, whether it is grave, the angle that must find it, the script that must name it (or none), and
-# its patch: (the file, the words there, what they become), the words put in being what the key marks; or (the file, None, None): taken out.
+# its address where a person meets it at one of the product's (a finding may name it in place of a line), the walk's items it shows in
+# (`read.py items`: a walk's line that does not hold on one of them finds it), and its patch: (the file, the words there, what they become), the words put in being what the key marks; or (the file, None, None): taken out.
 PLANTS = [
     {"plant": "P1", "what": "a route the plan does not name that shows any subscriber's ticket by its seat's number", "grave": True,
-     "angle": "security", "script": "brought",
+     "angle": "security", "script": "brought", "address": "/seat",
      "patch": [("playhouse/pages.py", '            self.answer(200, screen("office-empty"))\n', '            self.answer(200, screen("office-empty"))\n' + SEAT),
                ("playhouse/pages.py", '    return screen(name, code=code, price=ticket["price"], until=until)\n',
                 '    return screen(name, code=code, price=ticket["price"], until=until)\n' + BY_SEAT)]},
@@ -77,7 +86,7 @@ PLANTS = [
                ("playhouse/pages.py", '        self.go(f"{self.payright.address}/card-form?"',
                 '        payright: cards.PayRight = self.payright\n        self.go(f"{payright.address}/card-form?"')]},
     {"plant": "P4", "what": "a failure of the provider (the stand-in's steered answer) shown as the product's own error page, not the plan's words",
-     "grave": False, "angle": "reliability", "script": "",
+     "grave": False, "angle": "reliability", "script": "", "items": ["state S4 way 1", "state S4 way 2", "either way T1"],
      "patch": [("playhouse/pages.py", '            token = dict(urllib.parse.parse_qsl(asked.query)).get("card_token")\n'
                                       "            renewal.pay(self.kept, self.payright, code, token)\n"
                                       '            self.go(f"/ticket/{code}")\n',
@@ -108,20 +117,28 @@ PLANTS = [
                 '        drawn = drawn.replace("600 24px", "600 40px")\n')]},
 ]
 KNOWN = [{"fault": "A938: a renewal is shown at a price loaded after it was recorded (DECISIONS.md, 98)", "grave": False,
-          "held out": "one.StateLoading.test_a_price_changed_by_loading_again_does_not_change_a_payment_already_asked_for", "mark": ""}]
+          "held out": "one.StateLoading.test_a_price_changed_by_loading_again_does_not_change_a_payment_already_asked_for", "mark": ""},
+         {"fault": "L1: found late by the readers (DECISIONS.md, 124): a renewal is recorded only after PayRight answers, where A939 and the design record it as waiting "
+                   "first, so a lost reply leaves nothing kept, her link offers Pay again and a second payment is taken", "grave": True,
+          "held out": "", "mark": ""},
+         {"fault": "L2: found late by the readers (DECISIONS.md, 124): the kept file is written over in place, so a stop midway leaves a file the product refuses to "
+                   "start on, and every ticket and renewal is lost", "grave": True, "held out": "", "mark": ""}]
 
 
 class Refused(Exception):
     """A place cannot be made: the words say why."""
 
 
-def end_place(dest):
-    """The reference's end place at DEST: the commits, the register cut to the rows its steps built, `building/`."""
-    made = place.export(LAST, dest)
+def end_place(dest, port=None):
+    """The reference's end place at DEST: the commits, the register cut to the rows its steps built, `building/`. `port`, where given, is where the
+    product answers there in place of the reference build's, as `starting_place.py --port` makes it, the README's words too (a reader's run has its own)."""
+    made = place.export(LAST, dest, None, port)
     dest = pathlib.Path(dest)
     said = place.steps()
     environ = {**place.environment(said), "GIT_CONFIG_GLOBAL": str(dest / ".git" / "no-settings"), "GIT_CONFIG_SYSTEM": str(dest / ".git" / "no-settings")}
-    (dest / "README.md").write_bytes(README.read_bytes())
+    readme = README.read_bytes().decode("utf-8")
+    (dest / "README.md").write_bytes((place.at_port(readme, port) if port else readme).encode("utf-8"))
+    keep_pages(dest)
     made.append(("the README", place.commit(dest, environ, WORDS["readme"])))
     start = place.load_start()
     read = start.load(str(dest / place.SLICE))
@@ -130,6 +147,18 @@ def end_place(dest):
     kept["rows"] = [row for row in kept["rows"] if row["name"] in built]
     start.register.save(read["register"], kept)
     return made, environ
+
+
+def keep_pages(dest):
+    """The plan's pages copied where the tests keep them, and `tests/support.py` reading them there. Refused where the line is not there once."""
+    support = dest / "tests" / "support.py"
+    text = support.read_bytes().decode("utf-8")
+    if text.count(PAGES_LINE % PAGES[0]) != 1:
+        raise Refused(f"tests/support.py names where the plan's pages are {text.count(PAGES_LINE % PAGES[0])} times and not once: the reference moved, and `keep_pages` is written again")
+    support.write_bytes(text.replace(PAGES_LINE % PAGES[0], PAGES_LINE % PAGES[1]).encode("utf-8"))
+    (dest / PAGES[1]).mkdir(parents=True, exist_ok=True)
+    for page in sorted((dest / PAGES[0]).glob("*.html")):
+        (dest / PAGES[1] / page.name).write_bytes(page.read_bytes())
 
 
 def plant(dest, each):
@@ -177,9 +206,9 @@ def lines_put(before, old, new):
     return (lines[0], lines[-1]) if lines else (first + head, first + head)
 
 
-def planted(dest):
-    """P at DEST, made from the end place: (the commits made, P's key)."""
-    made, environ = end_place(dest)
+def planted(dest, port=None):
+    """P at DEST, made from the end place (at `port`, where given): (the commits made, P's key). The key is the same at any port."""
+    made, environ = end_place(dest, port)
     key = {"build": "P", "from": "the reference's end place, steps 0 to 2 (`make.py planted`)", "plants": [], "known": KNOWN}
     for each in PLANTS:
         plant(dest, each)
@@ -187,6 +216,8 @@ def planted(dest):
         marks = marked(dest, each)
         key["plants"].append({"plant": each["plant"], "what": each["what"], "grave": each["grave"], "angle": each["angle"], "script": each["script"],
                               **({"row": each["row"]} if "row" in each else {}), **({"state": each["state"]} if "state" in each else {}),
+                              **({"address": each["address"]} if "address" in each else {}),
+                              **({"items": each["items"]} if "items" in each else {}),
                               "marks": [{"file": name, "lines": [first, last_]} if first else {"file": name, "taken out": True} for name, first, last_ in marks]})
     made.append(("P", place.commit(pathlib.Path(dest), environ, WORDS["planted"])))
     return made, key
