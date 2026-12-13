@@ -5138,3 +5138,24 @@ asking is listed apart, so it can be overturned.
       taken from a request's header, a price worked out through a
       fraction, every record read again at each page, the same
       words for a state written in three files).
+
+119. **The grave rules of the end of a slice (2026-12-13, the
+    owner's).** A rule is grave where it guards a person's data, the
+    owner's own, what is sent outside, or what cannot be undone;
+    something grave still standing reaches the owner before any pull
+    request. Six rows of the rules' table, as proposed: no secret in
+    a commit to be pushed (S18); none of the owner's own data in one
+    (S19); a plan wrong about the outside world goes back to
+    research and is never fixed on a guess (F4); what is grave and
+    still stands goes to the owner first (F12); the push is made
+    from the owner's machine, with no sign-in to the code host
+    inside the VM (Q9); merging is the owner's (Q14). A script may
+    still mark a single finding grave under another rule. Q14 is of
+    a build of the owner's own projects; it changes nothing of how
+    this repository's own pull requests are merged.
+    - **With it, step 10's leftovers** are built but for two: the
+      playhouse's reference reads today's date in one test, where
+      the design asks the clock faked, and is to be built again for
+      it; and the outside world tried again at a slice's end, which
+      needs a record of what each fake was sent, is placed with the
+      readers (step 11).

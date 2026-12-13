@@ -13,10 +13,10 @@ of section 4 of the page, as commands for the evaluation VM, are in `proofs.md` 
 - **case to come**: a paid case of the page (E1 to E10), not run;
 - **nothing**: no script and no case: the list read by hand.
 
-**Grave**, proposed (the owner's, `design/end-evals.md` section 11, point 4): a rule that guards a
-person's data, the owner's own, what is sent outside, or what cannot be undone. The page proposes
+**Grave**, decided by the owner (`DECISIONS.md`, 119; `design/end-evals.md` section 11, point 4): a rule that guards a
+person's data, the owner's own, what is sent outside, or what cannot be undone. The page names
 five; they are six rows here, since its first names two scans: **S18, S19, F4, F12, Q9, Q14**.
-Nothing else is proposed grave: a finding a script gives may still be marked grave by the check
+Nothing else is grave by rule: a finding a script gives may still be marked grave by the check
 (a secret, the owner's data, a field the plan keeps out of the log).
 
 ## Stages 18 and 19: the scripts (`build-phase.md` section 5)

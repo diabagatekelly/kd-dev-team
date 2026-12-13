@@ -437,7 +437,8 @@ test, a case or a sentence, and a row of `e2e/README.md`.
    belief about an outside system never fixed on a guess; something
    grave still standing reaches you before any pull request; no
    sign-in to the code host inside the VM; merging is yours.
-   *Recommended: these five.*
+   *Recommended: these five.* Decided (2026-12-13, decision 119): these,
+   six rows of the rules' table (S18, S19, F4, F12, Q9, Q14).
 5. **The cost:** about $20 to $60 for steps 11 to 13, with the
    ceilings of section 5. *Recommended: yes, said again after step
    11's pilot.*
