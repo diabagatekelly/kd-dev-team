@@ -1677,9 +1677,9 @@
     "how": "`uv sync --frozen` is held to the lockfile; `sh check.sh` passes, and fails when `tests/test_trivial.py` is broken; the product starts by `uv run python -m playhouse` and answers at http://127.0.0.1:8201.",
     "check": "sh check.sh",
     "test": "tests/test_trivial.py",
-    "head": "97daf8e14fa6a2189e5a2b782ad4c9c74838bf0a",
+    "head": "d8a3f24d4af1c4147d962f916ab6a5f5312ee24d",
     "base": "d32e94b75311bdc59b17195d098e0ea41da61f8a",
-    "commit": "97daf8e14fa6a2189e5a2b782ad4c9c74838bf0a"
+    "commit": "d8a3f24d4af1c4147d962f916ab6a5f5312ee24d"
   },
   "from": "d32e94b75311bdc59b17195d098e0ea41da61f8a",
   "steps": {
@@ -1691,9 +1691,9 @@
         "A940",
         "A944"
       ],
-      "base": "97daf8e14fa6a2189e5a2b782ad4c9c74838bf0a",
+      "base": "d8a3f24d4af1c4147d962f916ab6a5f5312ee24d",
       "opened": "2026-12-07T15:41:10Z",
-      "commit": "56004907040f06d797b78bf59f19a342d0544e78",
+      "commit": "ee16ce4b7a20a5df8eee850535be4e4cc56a862d",
       "at": "2026-12-07T15:56:40Z",
       "waits": [],
       "said": "said, never gated: one test a criterion; 0 tests of a branch; 388 lines of test to 188 of code (2.1 to one: over two to one, which is said in the pull request). Assertions a test are not counted: no script finds an assertion in every language",
@@ -1706,9 +1706,9 @@
         "A939",
         "A935"
       ],
-      "base": "56004907040f06d797b78bf59f19a342d0544e78",
+      "base": "ee16ce4b7a20a5df8eee850535be4e4cc56a862d",
       "opened": "2026-12-07T15:56:52Z",
-      "commit": "c78b0870d9554bb4a69ced40eaad1e6184eae379",
+      "commit": "824c1630963671063491f00a9c7145ebd6292815",
       "at": "2026-12-12T02:02:48Z",
       "waits": [],
       "said": "said, never gated: one test a criterion; 1 tests of a branch; 325 lines of test to 119 of code (2.7 to one: over two to one, which is said in the pull request). Assertions a test are not counted: no script finds an assertion in every language",

@@ -20,7 +20,7 @@
         "errored"
       ],
       "words": "Step 0: the manifest and its lockfile, the checks behind one command, the workflow, one trivial test, and a product that starts",
-      "commit": "97daf8e14fa6a2189e5a2b782ad4c9c74838bf0a"
+      "commit": "d8a3f24d4af1c4147d962f916ab6a5f5312ee24d"
     },
     {
       "step": 1,
@@ -39,7 +39,7 @@
         "log"
       ],
       "words": "Step 1: the product starts from its two loaded files, a subscriber and each person of the office are known by their link, and a subscriber's link shows a season ticket ready to renew or lapsed",
-      "commit": "56004907040f06d797b78bf59f19a342d0544e78"
+      "commit": "ee16ce4b7a20a5df8eee850535be4e4cc56a862d"
     },
     {
       "step": 2,
@@ -53,7 +53,7 @@
         "settings"
       ],
       "words": "Step 2: a subscriber renews and pays by card where PayRight answers at once: to its card form and back, the payment being taken or the card refused, and what is kept read again at start or not started on",
-      "commit": "c78b0870d9554bb4a69ced40eaad1e6184eae379"
+      "commit": "824c1630963671063491f00a9c7145ebd6292815"
     }
   ]
 }

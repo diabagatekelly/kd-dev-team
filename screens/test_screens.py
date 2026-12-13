@@ -382,25 +382,38 @@ class WordsOfAPage(unittest.TestCase):
             '<a href="#">See <span data-example="a name">Ada</span>\'s ticket</a></p><form><button>Pay <span data-example="an amount">£180.00</span></button>'
             '<button>Refund</button><button>Refund</button><input type="submit" value="Look again"></form><nav><a href="#">Back</a></nav>')),
             ["Paid £180.00 on time.", "Renewal of Ada", "Pay £180.00"])
-        self.assertEqual(found, [{"kind": "heading", "says": "Renewal of {a name}", "places": {"a name": "Ada"}},
-                                 {"kind": "text", "says": "Paid {an amount} on time.", "places": {"an amount": "£180.00"}},
-                                 {"kind": "link", "says": "See {a name}'s ticket", "places": {"a name": "Ada"}},
-                                 {"kind": "button", "says": "Pay {an amount}", "places": {"an amount": "£180.00"}},
-                                 {"kind": "button", "says": "Refund", "places": {}},
-                                 {"kind": "button", "says": "Look again", "places": {}},
-                                 {"kind": "link", "says": "Back", "places": {}}])
+        self.assertEqual(found, [{"kind": "heading", "says": "Renewal of {a name}", "places": ["a name"]},
+                                 {"kind": "text", "says": "Paid {an amount} on time.", "places": ["an amount"]},
+                                 {"kind": "link", "says": "See {a name}'s ticket", "places": ["a name"]},
+                                 {"kind": "button", "says": "Pay {an amount}", "places": ["an amount"]},
+                                 {"kind": "button", "says": "Refund", "places": []},
+                                 {"kind": "button", "says": "Look again", "places": []},
+                                 {"kind": "link", "says": "Back", "places": []}])
 
     def test_a_sentence_inside_a_link_is_the_links_and_one_around_a_link_is_text(self):
         held = screens.Page(page('<p>Read <a href="#">the terms</a> first.</p>'))
         self.assertEqual([each["kind"] for each in screens.page_words(held, ["the terms", "Read the terms first."])], ["text", "link"])
-        self.assertEqual(screens.page_words(held, ["the terms"]), [{"kind": "link", "says": "the terms", "places": {}}])
+        self.assertEqual(screens.page_words(held, ["the terms"]), [{"kind": "link", "says": "the terms", "places": []}])
 
     def test_a_state_with_no_page_has_its_sentences_as_text_and_the_slices_states_are_each_read_on_their_own_page(self):
-        read_ = {"blocks": [{"name": "S1", "letter": "S", "fields": {"Mockup": ["renew.html"], "Says": ['"Renew your season ticket"; "Pay and renew"']}},
-                            {"name": "S2", "letter": "S", "fields": {"Mockup": ["gone.html"], "Says": ['"Gone"']}}]}
+        read_ = {"blocks": [{"name": "S1", "letter": "S", "fields": {"Mockup": ["renew.html"], "Says": ['"Renew your season ticket"', '"Pay and renew": while she may'],
+                                                                     "Enters by": ["she opens her link; or she follows Renew from S2"],
+                                                                     "Leaves by": ["Pay and renew -> S2; Pay and renew -> S3"]}},
+                            {"name": "S2", "letter": "S", "fields": {"Mockup": ["gone.html"], "Says": ['"Gone" (once paid)'], "Enters by": ["she paid"],
+                                                                     "Leaves by": ["nothing: it is the end"]}}]}
         found = screens.states_words(read_, {"renew.html": screens.Page(PAGES["renew.html"])})
-        self.assertEqual(found, {"S1": [{"kind": "heading", "says": "Renew your season ticket", "places": {}}, {"kind": "button", "says": "Pay and renew", "places": {}}],
-                                 "S2": [{"kind": "text", "says": "Gone", "places": {}}]})
+        self.assertEqual(found, {"S1": {"entered": "she opens her link; or she follows Renew from S2", "leaves": [{"by": "Pay and renew", "to": "S2"}, {"by": "Pay and renew", "to": "S3"}],
+                                        "says": [{"kind": "heading", "says": "Renew your season ticket", "places": []},
+                                                 {"kind": "button", "says": "Pay and renew", "places": [], "note": "while she may"}]},
+                                 "S2": {"entered": "she paid", "leaves": [], "ends": "it is the end", "says": [{"kind": "text", "says": "Gone", "places": [], "note": "(once paid)"}]}})
+
+    def test_an_example_in_how_a_state_is_entered_or_left_is_its_place_and_its_value_is_in_no_sentence(self):
+        held = screens.Page(page('<h1>Pay</h1><button>Pay <span data-example="the price">£180.00</span> and renew</button>'))
+        read_ = {"blocks": [{"name": "S1", "letter": "S", "fields": {"Mockup": ["pay.html"], "Says": ['"Pay £180.00 and renew"'],
+                                                                     "Enters by": ["she sees £180.00"], "Leaves by": ["Pay £180.00 and renew -> S2"]}}]}
+        found = screens.states_words(read_, {"pay.html": held})["S1"]
+        self.assertEqual((found["entered"], found["leaves"], found["says"][-1]),
+                         ("she sees {the price}", [{"by": "Pay {the price} and renew", "to": "S2"}], {"kind": "button", "says": "Pay {the price} and renew", "places": ["the price"]}))
 
 
 class APage(Slice):

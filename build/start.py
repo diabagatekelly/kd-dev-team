@@ -59,15 +59,22 @@ and neither is anyone's work left uncommitted.
                             outside reads `start` and `address` there
     .kd/shown-words.json    what each state of a screen says, drawn from the plan's pages at the start, at `register` and before
                             every commit, where the slice has a screen:
-                            {"drawn": "...", "states": {"S1": [{"kind": "heading", "says": "Renew your season ticket", "places": {}},
-                                                               {"kind": "button", "says": "Pay {the sheet's price} and renew",
-                                                                "places": {"the sheet's price": "£180.00"}}, ...], ...}}
-                            A state's entries are in its page's order: each sentence of its `Says:`, and the words of every button
-                            and link of its page, said or not, the same words of one kind once. `kind` is what holds the words on
-                            the page: a heading, a button, a link, or text (anything else). Each entry is one sentence, read alone: a
-                            name in braces is a place where the page shows an example of the product's data, and `places` gives each
-                            place's example as the page has it. A test takes the one sentence it needs, puts its own data in that
-                            sentence's places, and compares it with what the product's page says; no example goes in the product's code
+                            {"drawn": "...", "states": {"S1": {
+                              "entered": "the subscriber opens her link ...; or she follows Renew it now from S6",
+                              "leaves": [{"by": "Pay {the sheet's price} and renew", "to": "S2"}, ...],
+                              "says": [{"kind": "heading", "says": "Renew your season ticket", "places": []},
+                                       {"kind": "text", "says": "... runs until {the season's last day}.", "places": ["the season's last day"],
+                                        "note": "(left out when she came from S6)"}, ...]}, ...}}
+                            `entered` is how the state is entered and `leaves` each way out (by what, to which state), as the screens
+                            document writes them; a state with no way out has `"leaves": []` and `ends`, why. A state entered two ways
+                            is reached by a test both ways. `says` is in its page's order: each sentence of its `Says:`, and the words
+                            of every button and link of its page, said or not, the same words of one kind once. `kind` is what holds
+                            the words on the page: a heading, a button, a link, or text (anything else). Each entry is one sentence,
+                            read alone: a name in braces is a place where the page shows an example of the product's data, `places`
+                            names them, and `note` is what its `Says:` line writes after the words, where it writes something. No
+                            example's value is in the file: it is the plan's (the pages, and `exists.md`'s list), never a test's data,
+                            since a product that held it would pass. A test takes the one sentence it needs, puts its own data in that
+                            sentence's places, and compares it with what the product's page says
 
 Not settled here: how this plugin's `build` folder comes to be inside the VM, for the commands that run there. That
 belongs with how a builder is launched, and is decided with it. The start does not need it.
@@ -954,7 +961,7 @@ def exists(read, files):
     if marked:
         lines += [f"Where a page shows the product's data and not its own words, the place is named in braces, `{{what it stands for}}`: the product puts its own data "
                   f"there, and a test its own, so no built file holds the example. Each sentence with its places, for a test to read: `{SHOWN_WORDS}`. "
-                  "The examples, as the pages have them:", "",
+                  "The examples, as the pages have them: the plan's, and never a test's data, since a product that held one would pass a test that used it:", "",
                   *[f"- \"{value}\": {' / '.join(held['stands for'])}" for value, held in marked.items()], ""]
     for block in states:
         mockup = one(block, "Mockup")
@@ -963,6 +970,7 @@ def exists(read, files):
         said = [re.sub(r'"([^"]+)"', lambda found: '"' + shapes.get(found.group(1), found.group(1)) + '"', screens.plain(line)) if marked else line
                 for line in block["fields"].get("Says", [])]
         lines += [f"### {block['name']}: {block['title']}", "", f"The screen \"{one(block, 'Screen')}\"{page}.", "",
+                  f"Enters by: {screens.placed(one(block, 'Enters by'), marked)}", f"Leaves by: {screens.placed(one(block, 'Leaves by'), marked)}", "",
                   *([f"- {each}" for each in said] or ["- no `Says` line: the state says nothing of its own"]), ""]
     tests = [name for name in files if TESTS.search(name)]
     code = [name for name in files if name not in tests]
@@ -976,12 +984,15 @@ def exists(read, files):
 
 
 def shown_words(read):
-    """The file a test in any language reads (`SHOWN_WORDS`): for each state, in its page's order, each sentence it says and the words of every button
-    and link of its page, each with what holds it there (a heading, a button, a link, or other text), a place in braces for each example and the example's
-    value as the page has it. Each sentence is read alone: a test fills its places with its own data and compares it with what the product's page says."""
+    """The file a test in any language reads (`SHOWN_WORDS`), as `start.py`'s help gives its shape: for each state, how it is entered and each way out,
+    and in its page's order each sentence it says and the words of every button and link of its page, with what holds it there, the names of its places
+    and its note. No example's value: a test fills the places with its own data and compares it with what the product's page says. A line a sentence."""
     held = screens.states_words(read["readiness"]["screened"]) if has_screens(read) else {}
     one_ = lambda value: json.dumps(value, ensure_ascii=False)    # noqa: E731
-    states = ",\n".join(f"    {one_(state)}: [\n" + ",\n".join(f"      {one_(each)}" for each in said) + "\n    ]" for state, said in held.items())
+    listed = lambda name, items: f"      {one_(name)}: [" + (",".join(f"\n        {one_(each)}" for each in items) + "\n      ]" if items else "]")   # noqa: E731
+    states = ",\n".join(f"    {one_(state)}: {{\n      \"entered\": {one_(held_['entered'])},\n" + listed("leaves", held_["leaves"]) + ",\n"
+                        + (f"      \"ends\": {one_(held_['ends'])},\n" if "ends" in held_ else "") + listed("says", held_["says"]) + "\n    }"
+                        for state, held_ in held.items())
     return ("{\n  \"drawn\": " + one_("from the plan's pages, by the build's script, at the start and before every commit: never written by hand")
             + ",\n  \"states\": {\n" + states + ("\n" if held else "") + "  }\n}\n")
 
@@ -1047,10 +1058,11 @@ def handover(read, rules=None):
              f"- `{ENTRIES}`: the entries alone, as each commit holds them, drawn by the script at every `set`: a test that reaches the product from outside reads "
              "`start` and `address` there, so that it runs in a clean copy and in the workflow, where there is no register", "",
              "## What exists", "", f"- `{made}/exists.md`: the exact words of every state of a screen, and the code and test helpers already there",
-             f"- `{SHOWN_WORDS}`: for each state, in its page's order, each sentence it says and the words of every button and link of its page, each with what "
-             "holds it there (`heading`, `button`, `link` or `text`) and a place in braces for each example the page marks (`{what it stands for}`), with the "
-             "example's value: each sentence is read alone, a test puts its own data in its places and compares with what the product's page says. Drawn by the "
-             "script and in every commit, as the entries are", "",
+             f"- `{SHOWN_WORDS}`: for each state, how it is entered (`entered`) and each way out (`leaves`: by what, to which state), and in its page's order "
+             "each sentence it says and the words of every button and link of its page (`says`), each with what holds it there (`kind`: `heading`, `button`, "
+             "`link` or `text`), a place in braces for each example the page marks (`{what it stands for}`), the places' names (`places`) and the note its "
+             "`Says:` line writes (`note`). No example's value: each sentence is read alone, a test puts its own data in its places and compares with what "
+             "the product's page says, and a state entered two ways is reached both ways. Drawn by the script and in every commit, as the entries are", "",
              "## The stack's commands", "", f"As `{relative(read, read['stacked_']['document'])}` writes them:" if read["stacked_"]["document"] else "The stack names none.",
              *[f"- {line.lstrip('-* ')}" for line in commands], "",
              "## The checks a step is held to", "", *held_to(read), "",

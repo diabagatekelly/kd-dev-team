@@ -1067,7 +1067,10 @@ class TheRegister(Project):
     def test_what_exists_holds_the_exact_words_of_every_state_and_says_nothing_is_built(self):
         listed = self.made("exists.md")
         self.assertEqual(listed.count("\n### S"), 12)
-        self.assertIn('### S3: Card refused\n\nThe screen "Renew", its page `planning/slice-001/011_screens/refused.html`.\n\n- "Renew your season ticket"\n'
+        self.assertIn('### S3: Card refused\n\nThe screen "Renew", its page `planning/slice-001/011_screens/refused.html`.\n\n'
+                      "Enters by: she comes back from PayRight's card form and her card is refused; or she opens her link after her payment was declined\n"
+                      "Leaves by: Pay {the sheet's price} and renew -> S2; Pay {the sheet's price} and renew -> S3; Pay {the sheet's price} and renew -> S4\n\n"
+                      '- "Renew your season ticket"\n'
                       '- "Your card was refused. Nothing was taken. You can pay with another card."\n- "Pay {the sheet\'s price} and renew"\n', listed)
         self.assertIn('- "being taken", "paid", "refused", "not yet known", "refunded", "disputed", "lost": one of these in each row\'s Payment column', listed)
         self.assertIn('- "Refund": only in a row that says paid', listed)
@@ -1097,17 +1100,36 @@ class TheRegister(Project):
         self.assertEqual(set(held), {"drawn", "states"})
         self.assertEqual(len(held["states"]), 12)
         self.assertFalse((self.copy / "building" / "slice-001" / "shown-words.json").exists(), "one copy, the one the commits hold")
-        self.assertEqual(held["states"]["S1"], [{"kind": "heading", "says": "Renew your season ticket", "places": {}},
+        states = held["states"]
+        self.assertEqual(states["S1"]["says"], [{"kind": "heading", "says": "Renew your season ticket", "places": []},
                                                 {"kind": "text", "says": "Your season ticket for this season runs until {the season's last day}.",
-                                                 "places": {"the season's last day": "30 June 2026"}},
-                                                {"kind": "button", "says": "Pay {the sheet's price} and renew", "places": {"the sheet's price": "£180.00"}}])
-        self.assertEqual(held["states"]["S2"][-1], {"kind": "link", "says": "See your season ticket", "places": {}}, "a link no `Says:` line gives")
-        one = held["states"]["S5"][1]
-        self.assertEqual(one["places"], {"the sheet's price": "£180.00", "the day the payment request was first sent": "12 March 2026"})
+                                                 "places": ["the season's last day"], "note": "(left out when she came from S6)"},
+                                                {"kind": "button", "says": "Pay {the sheet's price} and renew", "places": ["the sheet's price"]}])
+        self.assertEqual(states["S2"]["says"][-1], {"kind": "link", "says": "See your season ticket", "places": []}, "a link no `Says:` line gives")
+        one = states["S5"]["says"][1]
+        self.assertEqual(one["places"], ["the sheet's price", "the day the payment request was first sent"])
         mine = one["says"].replace("{the sheet's price}", "£42.50").replace("{the day the payment request was first sent}", "1 May 2027")
         self.assertEqual(mine, "Renewed for next season. Your payment of £42.50 on 1 May 2027 has settled.")
-        self.assertEqual([each["kind"] for each in held["states"]["S7"]].count("button"), 1, "fourteen buttons of the same words, said once")
-        self.assertIn("- `.kd/shown-words.json`: for each state, in its page's order, each sentence it says and the words of every button and link of its page", self.made("handover.md"))
+        self.assertEqual([each["kind"] for each in states["S7"]["says"]].count("button"), 1, "fourteen buttons of the same words, said once")
+        self.assertIn("- `.kd/shown-words.json`: for each state, how it is entered (`entered`) and each way out (`leaves`: by what, to which state)", self.made("handover.md"))
+
+    def test_each_state_says_how_it_is_entered_and_left_and_no_examples_value_is_handed_as_a_tests_data(self):
+        # Met in the builder's paid runs: S1 is entered from her link or by Renew it now from S6; two builds of three broke Pay on the second way and
+        # none tested it, as nothing handed said how a state is entered; and two of three filled a place with the example's value beside it.
+        text = (self.copy / ".kd" / "shown-words.json").read_text(encoding="utf-8")
+        states = json.loads(text)["states"]
+        self.assertEqual(states["S1"]["entered"], "the subscriber opens her link while her season ticket is for this season and has no renewal; or she follows Renew it now from S6")
+        self.assertEqual(states["S1"]["leaves"], [{"by": "Pay {the sheet's price} and renew", "to": to} for to in ("S2", "S3", "S4")])
+        self.assertEqual(states["S6"]["leaves"], [{"by": "Renew it now", "to": "S1"}])
+        self.assertEqual((states["S5"]["leaves"], states["S5"]["ends"]), ([], "the renewal is done and nothing more is asked of her"))
+        self.assertEqual(states["S7"]["says"][1]["note"], "one of these in each row's Payment column")
+        for value in ("£180.00", "30 June 2026", "12 March 2026", "Ada Reyes", "Jo Marsh", "Subscriber 1"):
+            self.assertNotIn(value, text)
+        self.assertEqual(len([line for line in text.splitlines() if '"says": ' in line and '"kind": ' in line]), sum(len(each["says"]) for each in states.values()), "a line a sentence")
+        listed = self.made("exists.md")
+        self.assertIn("Enters by: the subscriber opens her link while her season ticket is for this season and has no renewal; or she follows Renew it now from S6\n"
+                      "Leaves by: Pay {the sheet's price} and renew -> S2; Pay {the sheet's price} and renew -> S3; Pay {the sheet's price} and renew -> S4\n", listed)
+        self.assertIn("the plan's, and never a test's data", listed)
 
     def test_a_builder_is_handed_every_document_of_the_plan_by_its_path_and_no_summary(self):
         handed = self.made("handover.md")

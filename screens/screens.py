@@ -664,33 +664,65 @@ def holders(page):
 
 def page_words(page, says):
     """[{kind, says, places}] in the page's order: each sentence of a state's `Says:` and the words of every button and link of its page, the same words
-    of one kind once, each with a named place for each example in it and what holds it on the page (a heading, a button, a link, or other text)."""
+    of one kind once, each with the names of the places its examples stand in (names only: an example's value is the plan's, never a test's data) and
+    what holds it on the page (a heading, a button, a link, or other text)."""
     held, found = holders(page), {}
     for sentence in says:
         at = page.visible.find(sentence)
         if at < 0:
-            found.setdefault(("text", sentence), (len(page.visible), {"kind": "text", "says": sentence, "places": {}}))
+            found.setdefault(("text", sentence), (len(page.visible), {"kind": "text", "says": sentence, "places": []}))
             continue
         end = at + len(sentence)
         around = [(after - first, kind) for kind, first, after, words in held if words is None and first <= at and end <= after]
         kind = min(around)[1] if around else "text"
         shape, places = template_at(page, at, end)
-        found.setdefault((kind, shape), (at, {"kind": kind, "says": shape, "places": places}))
+        found.setdefault((kind, shape), (at, {"kind": kind, "says": shape, "places": list(places)}))
     for kind, first, after, words in held:
         shape, places = (words, {}) if words is not None else template_at(page, first, after)
         if kind != "heading" and shape.strip():
-            found.setdefault((kind, shape), (first, {"kind": kind, "says": shape, "places": places}))
+            found.setdefault((kind, shape), (first, {"kind": kind, "says": shape, "places": list(places)}))
     return [entry for _at, entry in sorted(found.values(), key=lambda pair: pair[0])]
 
 
-def states_words(read_, pages=None):
-    """{a state: `page_words` of its page}, for each state of a screen."""
-    pages = read_pages(read_) if pages is None else pages
+def placed(text, marked):
+    """Words of the screens document with each example the pages mark put as its place, `{what it stands for}`."""
+    for value in sorted(marked, key=len, reverse=True):
+        text = standing(value).sub(lambda _found, value=value: "{" + (marked[value]["stands for"] or ["an example"])[0] + "}", text)
+    return text
+
+
+def ways(block, marked):
+    """(how a state is entered, as the document writes it; [{by, to}] for each way out; why it is an end where it has none), each example as its place."""
+    leaves = placed(one(block, "Leaves by"), marked)
+    end = re.match(r"nothing\s*:\s*(.*)$", leaves, re.I)
+    out = [] if end else [{"by": by.strip(), "to": to.strip()} for by, to in (part.rsplit("->", 1) for part in leaves.split(";") if "->" in part)]
+    return placed(one(block, "Enters by"), marked), out, end.group(1).strip() if end else ""
+
+
+def notes(block, page, marked):
+    """{a sentence as its page shapes it: the note its `Says:` line writes after the quoted words}, where the line has one."""
     found = {}
+    for line in block["fields"].get("Says", []):
+        line = plain(line)
+        note = line[line.rfind('"') + 1:].strip(" :;,") if line.count('"') >= 2 else ""
+        for each in re.findall(r'"([^"]+)"', line) if note else []:
+            found[template(page, each)[0] if page else each] = placed(note, marked)
+    return found
+
+
+def states_words(read_, pages=None):
+    """{a state: {entered, leaves, [ends], says}}: how it is entered and each way out, as the document writes them, and `page_words` of its page, each
+    sentence with the note its `Says:` line writes where it has one. Met in the builder's paid runs: a state entered two ways was built and tested one way."""
+    pages = read_pages(read_) if pages is None else pages
+    marked, found = examples(read_, pages), {}
     for block in read_["blocks"]:
         if block["letter"] == "S":
             page = pages.get(one(block, "Mockup").strip("` "))
-            found[block["name"]] = page_words(page, sentences(block)) if page else [{"kind": "text", "says": each, "places": {}} for each in sentences(block)]
+            said = page_words(page, sentences(block)) if page else [{"kind": "text", "says": each, "places": []} for each in sentences(block)]
+            noted = notes(block, page, marked)
+            entered, leaves, end = ways(block, marked)
+            found[block["name"]] = {"entered": entered, "leaves": leaves, **({"ends": end} if end else {}),
+                                    "says": [{**each, **({"note": noted[each["says"]]} if each["says"] in noted else {})} for each in said]}
     return found
 
 
