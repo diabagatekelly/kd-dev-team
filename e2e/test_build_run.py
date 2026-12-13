@@ -103,6 +103,8 @@ class NoTools(build_run.start.Machine):
     def vm(self, command, timeout=1800, at=None):
         if "sync" in command:
             return 0, ""
+        if any(self.project.rglob("kd_limit_over*")):        # the stack's tools, as they meet a file step 0 wrote to break one of its limits
+            return 1, "refused: a limit is broken"
         turned = build_run.TRIVIAL[2] in (self.project / build_run.TRIVIAL[0]).read_text(encoding="utf-8")
         if self.wrong == "check" or (turned and self.wrong != "blind"):
             return 1, "FAIL: test_the_product_has_its_name"
@@ -397,8 +399,9 @@ class ARun(Laid):
         found, out = self.run_("least", room=room, ports=(8792, 8793))
         project = out / "project"
         kept = build_run.register.load(project / "building" / "slice-001" / "register.json")
-        self.assertIn("`sh check.sh` passes, and fails when `tests/test_trivial.py` is broken; the product starts by `uv run python -m playhouse` and answers at http://127.0.0.1:8792.",
+        self.assertIn("`sh check.sh` passes, and fails when `tests/test_trivial.py` is broken; 9 of the stack's limits each refused a file written to break it",
                       kept["step 0"]["how"])
+        self.assertIn("; the product starts by `uv run python -m playhouse` and answers at http://127.0.0.1:8792.", kept["step 0"]["how"])
         made = build_run.git(project, "log", "--format=%H", "--reverse")[1].split()
         self.assertEqual((kept["step 0"]["commit"], bool(kept["entries"]["address"]["proven"])), (made[1], True), "step 0 proven again did not keep the commit it had")
         self.assertIn("http://127.0.0.1:8792", room.asked)

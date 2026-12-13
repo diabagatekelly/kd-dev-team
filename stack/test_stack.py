@@ -546,8 +546,13 @@ class Rest(Slice):
             self.assertIn(each, said)
 
     def test_who_may_import_whom_is_not_picked_only_where_the_builds_import_rule_holds_it(self):
-        self.refused(self.changed("not picked: the build's import rule holds it, from the design's parts", "not picked: one module a part"),
-                     "the check of imports and cycles is not picked only where the build's own import rule holds it")
+        # Two paid runs met the refusal of "not picked: no tool" and picked a stand-in rule: the refusal says what to write, and that the gate runs it.
+        for reason in ("one module a part", "no tool of the stack reads who may import whom"):
+            with self.subTest(reason=reason):
+                self.refused(self.changed("not picked: the build's import rule holds it, from the design's parts", f"not picked: {reason}"),
+                             "the check of imports and cycles", "`not picked: the build's import rule holds it`", "at every step", "No stand-in")
+        code, said = self.go("draw", self.changed("not picked: the build's import rule holds it, from the design's parts", "not picked: the build's import rule holds it"))
+        self.assertEqual(code, 0, said)
         code, said = self.go("draw", self.changed("| imports and cycles | not picked: the build's import rule holds it, from the design's parts | | |",
                                                   "| imports and cycles | import-linter, its contracts from the design's parts | uv run lint-imports | no import the design does not draw; no cycle |"))
         self.assertEqual(code, 0, said)

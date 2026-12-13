@@ -25,7 +25,7 @@ Where the plan does not give what a row needs (a name, a word, a state, a number
 
 The name of a setting the product reads where it runs is the build's own, and no gap: it is chosen, and written once with `python3 -I [[scripts]]/start.py set [[slice]] made-up-settings "NAME=VALUE ..."`, every value made up.
 
-The stack's checks and their limits are in `[[made]]/handover.md`. Its `check` command is run on what was written before each row's own `green`, and what it refuses is mended in the code: no check is silenced and no limit raised. Where a check is wrong for this code, that is the stack's to settle: `gap` for the row, at the stage `stack`.
+The stack's checks and their limits are in `[[made]]/handover.md`. Its `check` command is run on what was written before each row's own `green`, and what it refuses is mended in the code: no check is silenced and no limit raised. Where a check is wrong for this code, that is the stack's to settle: `gap` for the row, at the stage `stack`. The gate also refuses an import the design's parts do not allow, and modules that import each other; where the design is wrong for the code, that is `gap` for the row, at the stage `design`.
 
 A comment says only what the code cannot: a constraint elsewhere, an outside fault, a fragile invariant, an obvious way turned down. A name says what a thing is or does: no single letter but a loop's counter, no shortening, a yes-or-no named as a question, a function as a verb.
 

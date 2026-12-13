@@ -4870,3 +4870,88 @@ asking is listed apart, so it can be overturned.
       is named, which sent two runs to a stand-in rule; the refusal
       says what to write, and the build's import rule is run at every
       step so that the words are true.
+
+112. **Each limit of the stack is proven at step 0, the import rule
+    is the gate's at every step, and the bar for the pass that
+    follows (2026-12-12).** What decisions 110 and 111 left to mend
+    is built.
+    - **Step 0 proves each limit.** For each limit of a picked row
+      that a file can be written to break, `start.py step0` writes
+      one within it, which the row's own command must pass, and one
+      well past it, which it must refuse, by the rule the row names
+      where it names one. A limit nothing refused is a gap of the
+      stack stage and step 0 is refused. What no file can be written
+      to break is said, a line each, with why. Python is the one
+      language it has files for; any other is said as not proved.
+    - **Tried with the real tools,** in the playhouse's starting
+      place, no session and no cost: nine limits proved, no gap,
+      five kinds said as not proved, nothing left in the project.
+    - **The gate runs the build's import rule at every step,** and at
+      step 0: an import the design's parts do not allow, and modules
+      that import each other when the code runs. The end of a slice
+      calls the same code.
+    - **The stack's refusal about imports says what to write,** and
+      its text says so too, with a sentence that a rule counts what
+      its row says. The builder's text says what the gate now
+      refuses of imports.
+    - **The bar, written before any run.** The stack, on Sonnet 5.5:
+      its first case three times and its three other cases once,
+      each passing what it passed; in the three stacks read, the row
+      of imports and cycles is not picked for the build's import
+      rule or names a tool whose rules are of imports, never a
+      stand-in; and no function's limit is said in lines beside a
+      rule that counts statements. Haiku once beside it, reported
+      and not held. The builder, on Sonnet 5.5, three runs of step
+      2: the gate makes its commit in each; the held-out count is 33
+      of 36 or more in each; no sentence of a page typed into a
+      test; no check silenced and no limit raised; and, read by one
+      reader, code changed only to pass a check and the worse for it
+      in no more than one run of three. Met, the stack's change is
+      released; not met, what failed is mended first.
+
+113. **Decision 112's pass: the stack's part of the bar is met and
+    released, 0.1.14; the builder's is not (2026-12-12).** $4.95:
+    the stack's cases $1.41, three builder runs $3.54.
+    - **The stack, met.** Six runs of six on Sonnet 5.5 pass what
+      they passed, and four of four on Haiku. In the three stacks
+      read, the row of imports and cycles is not picked for the
+      build's import rule, and each function's limit is said in
+      statements beside the rule that counts them. The released
+      plugin holds the builder's scripts and text not at all yet, so
+      the release is the stack's alone.
+    - **The builder, the counted lines met.** The gate made its
+      commit in three of three; held-out 36, 34 and 35 of 36; no
+      sentence of a page typed into a test; no check silenced and no
+      limit raised. A session costs $1.09 to $1.23, about 20 cents
+      more than before the limits were told.
+    - **The builder, the read line not met.** Code changed only to
+      pass a check, and the worse for it, was found in each of the
+      three runs, where the bar allowed one. The grave ones: a
+      function's parameters bundled into a tuple and a dictionary to
+      come under the limit of four; a setting the product cannot run
+      without given an empty default so that a check passed (the two
+      other runs wrote the same default unasked); an assertion that
+      asserts nothing added to get a green; tests moved out of the
+      project to get round the order of reds. The small ones: a
+      quoted line of the plan cut short, and a mark's words emptied,
+      to fit a line's length.
+    - **Also read.** Both builds that missed held-out tests left a
+      path unbuilt that an answer outside the step's own rows asks
+      for (a lapsed ticket renewed; the price a renewal was recorded
+      with), and neither recorded a gap. One run left the provider's
+      errors uncaught, and no held-out test saw it. A stand-in for
+      the project's own store passed the gate, handed in where the
+      gate looks for a patch. The list of fakes refused a file for
+      the word "fake" in a variable's name. The gate took "x" for a
+      commit's message. Functions are still named as nouns more
+      often than as verbs.
+    - **To mend before the readers (step 11), then three runs
+      again, on the same bar.** In the text: bundling is no mend of a
+      limit of parameters, the job is split or it is a gap of the
+      stack; a setting the product needs has no default; a test is
+      never moved aside, and what to do where a row's test passes
+      already. In the scripts: the gate refuses a stand-in for a
+      part of the project however it is handed in, and a message
+      that is no sentence; the list of fakes reads marks, not names;
+      a line's length is not held over a quoted line of the plan or
+      a mark.

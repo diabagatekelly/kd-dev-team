@@ -90,6 +90,8 @@ class Room(ts.Fake):
             if words in command:
                 return answer(command) if callable(answer) else answer
         where = at or self.project
+        if command in ts.TOOLS:
+            return ts.TOOLS[command](where)
         real = STANDS.get(command) or (RUN + command[len("uv run python"):] if command.startswith("uv run python ") else None)
         if real is None:
             return 0, ""
@@ -759,7 +761,7 @@ class TheGate(Cycled):
         base = self.git("rev-parse", "HEAD")
         (self.project / ".env").write_text("PAYRIGHT_ADDRESS=http://127.0.0.1:9\n", encoding="utf-8")       # ignored: it is in no commit and no clean copy
         said = self.ok("gate", "Renewing: she is shown her renewal is recorded")
-        self.assertEqual(said.count("- yes: "), 11, said)
+        self.assertEqual(said.count("- yes: "), 12, said)
         self.assertNotIn("- NO", said)
         self.assertIn("- yes: each of the 2 tests the step added or changed has its recorded red, on the content it has now, and its green", said)
         self.assertIn(f"- yes: each of the step's 2 rows is named by one test, but {ROW2}, which waits on a gap", said)
@@ -809,7 +811,7 @@ class TheGate(Cycled):
     def test_a_check_that_fails_from_a_clean_state_refuses_and_nothing_is_committed(self):
         self.machine.told = [("sh check.sh", (1, "FAILED (failures=1)"))]
         said = self.no("- NO: the stack's check is not green from a clean state: `sh check.sh` fails there: FAILED (failures=1)")
-        self.assertEqual(said.count("- yes: "), 10)
+        self.assertEqual(said.count("- yes: "), 11)
         self.assertEqual(self.git("status", "--porcelain").count("\n"), 4, "the step's files are as they were, in no commit")
 
     def test_a_project_that_changed_while_the_gate_checked_it_is_refused(self):
@@ -819,7 +821,7 @@ class TheGate(Cycled):
     def test_tests_that_do_not_pass_as_the_step_stands_are_refused_before_any_commit_is_made(self):
         (self.project / "box.py").unlink()
         said = self.no("- NO: the tests do not pass as the step stands (`uv run python -m unittest`: FAILED (failures=2)): they are made to pass first")
-        self.assertEqual((said.count("- yes: "), self.runs()), (8, ["uv run python -m unittest"]))
+        self.assertEqual((said.count("- yes: "), self.runs()), (9, ["uv run python -m unittest"]))
 
     def test_a_test_changed_after_its_red_and_a_test_with_no_red_are_refused(self):
         self.lay({RENEW: A_TEST + "\n\n# and a row more\n", "tests/test_more.py": A_BRANCH.replace("the amount", "more of the amount"), "tests/test_bare.py": "import unittest\n"})
@@ -861,7 +863,7 @@ class TheGate(Cycled):
         self.lay({"tests/checks.py": hidden, "tests/support/__init__.py": "", "tests/support/unused.txt": "made up\n"})
         said = self.no("- NO: tests/checks.py is among the tests, carries no mark, and the tests pass without it", "where nothing needs it, it is taken out",
                        "- NO: tests/support/unused.txt is among the tests, carries no mark, and the tests pass without it")
-        self.assertEqual((said.count("- yes: "), said.count("- NO: ")), (8, 2), "an empty file holds no test, and is not tried")
+        self.assertEqual((said.count("- yes: "), said.count("- NO: ")), (9, 2), "an empty file holds no test, and is not tried")
         self.assertEqual(self.runs(), ["uv run python -m unittest"] * 3, "the tests as the step stands, and once without each")
         self.assertEqual((self.project / "tests" / "checks.py").read_text(encoding="utf-8"), hidden, "each is put back")
         for name in ("tests/checks.py", "tests/support/unused.txt", "tests/support/__init__.py"):
@@ -876,6 +878,24 @@ class TheGate(Cycled):
     def test_a_fake_of_a_part_of_the_slice_is_refused(self):
         self.lay({"tests/helpers.py": "from unittest import mock\nimport till\nquiet = mock.patch.object(till, 'answer')\n"})
         self.unchecked("- NO: tests/helpers.py:3 `quiet = mock.patch.object(till, 'answer')`: it names `till`, a part of this project")
+
+    def test_an_import_the_design_does_not_allow_is_refused_at_the_step_and_one_it_allows_is_not(self):
+        # Decision 108: who may import whom is held by the build's own import rule at every step, not only at the slice's end.
+        self.lay({"playhouse/__init__.py": "", "playhouse/renewal.py": "from playhouse import records\n", "playhouse/records.py": "", "playhouse/cards.py": "PAYRIGHT = None\n",
+                  "playhouse/pages.py": "from playhouse import renewal\nfrom playhouse.cards import PAYRIGHT\n"})
+        said = self.unchecked("- NO: playhouse/pages.py:2 imports playhouse/cards.py (C4, Card payments), and the design does not let C7 (Subscriber and office pages) use C4",
+                              "the import is taken out")
+        self.assertEqual(said.count("- NO: "), 2, "the one import, and the tests not run")
+        self.lay({"playhouse/pages.py": "from playhouse import renewal\n"})
+        said = self.ok("gate", "Renewing")
+        self.assertIn("only what the design's parts allow", said)
+        self.assertIn("no part of the design has its name: box.py, till.py", said)
+
+    def test_an_import_cycle_when_the_code_runs_is_refused_and_one_for_the_type_checker_alone_is_not(self):
+        self.lay({"till.py": "import box\n\n" + TILL})
+        self.unchecked("- NO: an import cycle when the code runs: box.py:3 imports till.py, and till.py:1 imports box.py", "one of the imports is taken out")
+        self.lay({"till.py": "from typing import TYPE_CHECKING\n\nif TYPE_CHECKING:\n    import box\n\n" + TILL})
+        self.assertIn("no import makes a cycle when the code runs", self.ok("gate", "Renewing"))
 
     def test_a_document_of_the_plan_changed_or_added_under_the_build_is_refused(self):
         self.lay({"planning/slice-002/004_slice.md": "# A slice the build wrote\n"})
@@ -1433,7 +1453,7 @@ class StepZeroCommitted(Building):
         self.assertEqual(base, self.register()["from"], "nothing of step 0 is in a commit: the branch is where the start made it")
         before = len(self.runs())
         said = self.ok("gate", "Step 0: what it holds")
-        self.assertEqual(said.count("- yes: "), 7, said)
+        self.assertEqual(said.count("- yes: "), 8, said)
         self.assertNotIn("- NO", said)
         self.assertIn("- yes: 0 lines of the tests fake something", said)
         self.assertIn("- yes: the plan's documents are byte for byte as they were", said)
@@ -1493,6 +1513,17 @@ class StepZeroCommitted(Building):
         self.machine.environ = {**self.machine.environ, **no_settings_of_gits(self.top)}
         self.no("- NO: the VM's copy has no name and address to commit as: the start sets them from the user's own folder", 'git config user.name "..." && git config user.email "..."')
         self.assertEqual(len(self.runs()), before)
+
+    def test_a_file_a_proof_of_the_limits_left_when_it_was_stopped_dead_is_taken_away_before_the_gate_reads_the_project(self):
+        (self.project / f"{ts.PROOF}over.py").write_text("x = 1\n", encoding="utf-8")
+        start.write(self.made / start.LIMIT_FILES, f"{ts.PROOF}over.py\n")
+        said = self.ok("gate", "Step 0")
+        self.assertIn(f"- {ts.PROOF}over.py had been left by a proof of the stack's limits that was stopped: it is taken away", said)
+        self.assertNotIn(ts.PROOF, self.git("show", "--name-only", "--format=", "HEAD"))
+
+    def test_an_import_cycle_refuses_step_0_as_it_refuses_a_step(self):
+        self.lay({"one.py": "import two\n", "two.py": "from one import *\n"})
+        self.no("- NO: an import cycle when the code runs: one.py:1 imports two.py, and two.py:1 imports one.py", "The tests and the stack's check were not run")
 
     def test_a_commit_made_by_hand_before_or_after_step_0_is_proven_is_refused_as_at_any_step(self):
         base = self.git("rev-parse", "HEAD")

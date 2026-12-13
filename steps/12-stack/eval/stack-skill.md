@@ -182,8 +182,14 @@ looser one with `looser: <why>` in its row. Each number of the size
 limits is followed by the rule or flag that holds it, in brackets
 (`depth 4 (PLR1702)`), or by `(not held: <why>)`. The last two run once a
 slice, at its end, and say `once a slice`; every other row runs at
-every step. Imports are `not picked` only where the build's own
-import rule holds them.
+every step. Imports and cycles need no tool of the stack: the build's
+own import rule holds them at every step, and the row's second cell
+reads `not picked: the build's import rule holds it`; no rule that
+holds something else is picked in its place.
+
+Each limit is run at the build's step 0 against a file written to
+break it, so a rule counts what its row says: where the tool counts
+a function's statements, the row says `a function 40 statements`.
 
 What the language's own tools hold comes first, then one tool for
 one job, exactly versioned. A tool a row names that is no pick
