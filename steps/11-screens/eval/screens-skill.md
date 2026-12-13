@@ -170,20 +170,6 @@ the command refuses it.
 - The person's words, not the system's: no field name, no status
   code, no state's internal name.
 
-**The product's data is marked.** A word of a page that is the
-product's data and not the page's own (a name, an amount, a day) is
-an example, and sits in a span that says what it stands for, each
-time it stands, on every page:
-`<span data-example="the subscriber's name">Ada Reyes</span>`.
-`Says:` keeps the words as the page shows them. Whoever builds puts
-the product's own data in each marked place, and a test its own, so
-a value left unmarked is built in as it stands. The command cannot
-see one that is marked nowhere: ask of each word whether it would
-change with another person's data. A figure that is the page's own,
-the same whatever the data ("within 24 hours"), is declared beside
-`Part:` in the document, `Own number: "24": <why>`; the command
-refuses any other figure outside an example.
-
 **Where the keyboard is.** `Focus:` says where it is once the state
 is entered: on the message for a result, on the first field in error
 for a refusal, never lost to the top of the page. **What is said
@@ -224,7 +210,10 @@ for what leads somewhere, a `<label>` in words for every field, one
 `<h1>`, no heading level passed over, `alt` on every image, the
 language on `<html>`, a viewport line, a title. Nothing with a width
 fixed wider than a phone. A table that is too wide scrolls inside
-its own box, with its amounts never cut.
+its own box, with its amounts never cut. A word that is the
+product's data and not the page's own (a name, an amount, a day) is
+marked wherever it stands, as the command's help shows: ask of each
+word whether it would change with another person's data.
 
 The command reads all of this as written, then opens each page in
 a browser of this machine, 360 across, and measures it as drawn: what

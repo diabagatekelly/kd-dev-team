@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The screens of a slice: what no state shows yet, what does not hold, and the drawing once all does.
 
-Once for the project, a session writes `design-system.md` in the planning folder, and the user approves
-its direction:
+Once for the project, a session writes `design-system.md` in the planning folder, with its page
+`design-system.html` beside it there, and the user approves its direction:
 
     # Design system
     Platform: <where it runs and is used: a browser on a desk, a phone, both>
