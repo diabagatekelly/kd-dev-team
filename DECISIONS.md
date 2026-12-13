@@ -5186,3 +5186,39 @@ asking is listed apart, so it can be overturned.
       thirteen seconds, ten changes to the code no test noticed, all
       in the storage, and the tests not seen failing listed beside
       them. They go to the readers as they are.
+
+121. **A page's examples are marked, and the bar for it (2026-12-13).**
+    Builders typed a page's sentences into tests, and at times built
+    an example into the product, because nothing told a page's
+    examples (a name, a price, a day) from its own words. Rather
+    than one more sentence asking builders to take care, the plan
+    now says which is which, and scripts carry it.
+    - **The screens:** a word that is the product's data is marked
+      where it stands on the page, with what it stands for
+      (`data-example`). The command refuses a value marked in one
+      place and not in another, and a figure neither marked nor
+      declared the page's own (`Own number:`, with why); it draws
+      the examples and each sentence with a place for each. What it
+      cannot see, a value of the data marked nowhere, is the text's
+      one paragraph, joined from two written apart.
+    - **The build:** the start writes each state's sentences with
+      their places to one file a test in any language reads; the
+      gate refuses an example in a line a step adds to the
+      product's code (a value of figures alone only from five
+      figures). The builder's text names the file in place of the
+      plan's page.
+    - **The playhouse** has its pages marked, and its reference is
+      mended with it (119, 120).
+    - **The bar, written before any paid run.** *The screens:* every
+      case once on Sonnet and on Haiku passes as on 2026-12-05
+      (decision 81), and the case that writes the slice's screens
+      (04) three times on Sonnet; in those three, read by hand, no
+      value of the product's data stands unmarked on a page, no
+      word of the page's own is marked, and no value of the data is
+      declared an own number to get past the command. *The
+      builder:* three runs of step 2 on Sonnet; the held-out count
+      no lower than the fifth round's (35, 35, 36); in none a
+      sentence of a page typed into a test, nor an example in the
+      product's code at the gate's end; tests first as before; and
+      the gate's new refusal, where met, is right each time.
+      Guessed cost: $6 and $2.50.

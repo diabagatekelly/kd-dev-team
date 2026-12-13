@@ -124,6 +124,7 @@ the rules it carries, and no others (`design/build-evals-merged.md`, section 8).
 | L3 | - `[[made]]/handover.md`: | what the hand-over holds: the plan's documents by path, the stack's commands |
 | L4 | - `[[made]]/register.md`: | what the register holds, and that its file is the scripts' to write |
 | L5 | - `[[made]]/exists.md`: | what the list of what exists holds: the shown words, the code and the helpers there |
+| L5b | - `[[made]]/shown-words.json`: | where a test reads a state's sentences, with a place for each example of the plan's pages. B43 |
 | L6 | Step [[step]] holds these rows | which step and which rows. B1, B12 |
 | L7 | The step is built through one script, a criterion at a time. | the order. B6 |
 | L8 | 1. `python3 -I [[scripts]]/builder.py step | the command `step`. B34, B35, B36 by its refusals |
