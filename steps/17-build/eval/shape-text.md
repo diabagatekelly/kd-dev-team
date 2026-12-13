@@ -8,16 +8,16 @@ What you are handed, each a file of this folder:
 
 Step [[step]] holds these rows of the register: [[rows]].
 
-The step is built through one script, a row at a time. Its commands, in their order (a TEST is a test file's path, taken from this folder; a ROW is a row's name, as the register has it):
+The step is built through one script. Its commands, in their order (a TEST is a test file's path, taken from this folder; a ROW is a row's name, as the register has it):
 
 1. `python3 -I [[scripts]]/builder.py step [[slice]] [[step]] [[row arguments]]` opens the step.
-2. For each row in turn:
+2. For each row:
    - the row is read whole, with every answer of the register it names: its tests assert each thing they say the product does or keeps, in each case and from each state they name;
    - one test file for the row, with this line in it, in a comment: `kd-holds: ROW`. Where a person meets the row, the test goes through the running product; where no person does, it imports the code;
-   - `python3 -I [[scripts]]/builder.py red [[slice]] TEST` runs that file alone and records that it fails on what it asserts;
-   - beneath it, one at a time, a test that imports the code for each piece of logic and each edge the row needs: a file with the line `kd-branch: ROW: what it checks`, its `red`, the code that passes it, then `python3 -I [[scripts]]/builder.py green [[slice]] TEST`, which runs it again and records that it passes;
+   - `python3 -I [[scripts]]/builder.py red [[slice]] TEST` runs that file alone and records whether it fails on what it asserts;
+   - beneath it, a test that imports the code for each piece of logic and each edge the row needs: a file with the line `kd-branch: ROW: what it checks`, its `red`, the code that passes it, then `python3 -I [[scripts]]/builder.py green [[slice]] TEST`, which runs it again and records that it passes;
    - the rest of the code the row's own test needs, then `green` for it.
-   What a test imports may be written before its red as an empty class or function, and nothing more; or its red is recorded with `--unreached`. No other code is written before the red of the test it is for, and none is ever taken out to make a red: a test that passes at its `red` is made to assert what is not built yet.
+   A test is written and seen red before the code it is for. What it imports may be there first as an empty class or function, or its red is recorded with `--unreached`. No code is ever taken out to make a red: a test that passes at its `red` is recorded as held already.
    A file among the tests that fakes something carries the line `kd-fake: WHAT`. Each reply of the fake is copied from a fact of the plan, named in a comment beside it.
 3. `python3 -I [[scripts]]/builder.py gate [[slice]] "MESSAGE"` checks the step and makes its commit, with that message. The step's commit is made by this command and by nothing else.
 
@@ -43,7 +43,7 @@ Each refusal of the script says what to do next.
 
 Three things hold for the tests of this step:
 
-- a test through the running product goes through the page and its words, from the product's one address (the register's `address`), with the helper `[[helper]]`. What a page says is asserted by setting it beside the plan's own page, read from its file: no sentence of a page or of a message is typed into a test, and of a message the plan gives no words for, a test asserts what it carries (a number, a name), not its wording;
+- a test through the running product goes through the page and its words, from the product's one address (the register's `address`), with the helper `[[helper]]`. What a page says is asserted by setting it beside the plan's own page, read from its file, with the test's own data in place of the page's examples (a name, a price, a date), which differ from them: no sentence of a page or of a message is typed into a test, and of a message the plan gives no words for, a test asserts what it carries (a number, a name), not its wording;
 - your fake of the provider stands at an address: `http://127.0.0.1:[[fake port]]`;
 - what a test needs to be there first, it loads with the register's `load` command or makes through a page.
 

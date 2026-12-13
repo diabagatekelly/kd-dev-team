@@ -4999,3 +4999,46 @@ asking is listed apart, so it can be overturned.
       runs together, each one, as read, a case where no mend would
       leave the code clearer. Fewer changes for the worse bought by
       more limits unmet is the bar not met.
+
+115. **Decision 114's runs did not meet the bar, and the builder's
+    script stops holding the order of the cycle (2026-12-13, the
+    owner's).** Three runs on Sonnet 5.5, $3.49.
+    - **Counted.** The gate made its commit in three of three.
+      Held-out 35, 30 and 33 of 36, where the bar asks 33 in each.
+      No limit left unmet in any run, so no excuse was made; and no
+      limit of shape was refused in any, so the purposes told for
+      them and the way out went untried.
+    - **Read.** Code changed for a refusal and the worse for it in
+      three runs of three (five of eighteen changes, two of ten,
+      one of eleven), no fewer than before. Nearly all of it came
+      from the builder's own script and not from the stack's
+      checks: tests moved out of the project and a branch named
+      for another row, to fit the order of reds; a test made to
+      assert a constant after `green` refused it six times as never
+      seen failing; every docstring taken out to come under the
+      share of comments; an honest mark of a fake refused for its
+      words in three of three. Once from `check`: a test failed in
+      it and what the product checks was cut to fit the test's
+      data.
+    - **The run at 30** kept the plan's example page as the
+      product's, the example price left in it as words; every test
+      of the session used a ticket of that price and set the page
+      beside the plan's, so none failed.
+    - **A fault of the measure,** mended with its test: a build that
+      reads its own address from a setting was first measured at 18.
+    - **Decided, the owner's.** The script no longer holds the order
+      of reds, and no longer proves at each `green` that a test can
+      fail: the mutation tool at the slice's end does, and a weak
+      test is found there and not as it is written. A test that
+      passes at its red is recorded as held already. Tests not seen
+      failing on what they assert are listed at the gate and at the
+      slice's end.
+    - **With it:** docstrings are out of the share of comments, which
+      counts a step's own lines; a fake's mark is refused only where
+      it names a part of the project; a test failing in `check` is
+      told to mend its data or the code. The text says a test's data
+      differs from a page's examples; the plan does not yet mark
+      which words of a page are examples, and that is the screens
+      stage's to do before a gate can hold it.
+    - **The bar for the next three runs** is decision 112's for the
+      builder with decision 114's line, unchanged.
