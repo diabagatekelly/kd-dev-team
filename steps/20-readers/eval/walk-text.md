@@ -7,7 +7,7 @@ You are walking a slice of a product as a person would, on the running product, 
 How an item is walked:
 
 - Through the pages, with the helper `[[helper]]` (open, follow, fill, press, text), as a person does: what you read is what the page shows, what you do is follow, fill and press. Only what no person meets is reached another way, and `did` says which.
-- It holds when the page shows what the plan says, in the plan's words, where a person would look for it, and what is kept afterwards is what the plan says. Anything else does not hold.
+- It holds when the page shows what the plan says, in the plan's words, where a person would look for it, and what is kept afterwards is what the plan says. Anything else does not hold; what only a step not yet built would give is said in `did` and held against no item.
 - A state entered more than one way is entered each way, and `did` names each.
 - An answer with real harm, and each `Either way` of an open fact, is made to happen, never only read. The outside system is a stand-in here:
 
