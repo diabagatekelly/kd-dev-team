@@ -9,6 +9,12 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
                                                         time in the open step, for any row it holds
     python3 -I builder.py step SLICE N --batch ROW...   the same step, recorded as built the batch way (every test first, then the code in one pass);
                                                         nothing is refused for its order
+    python3 -I builder.py step SLICE N --fix FINDING... a fix (stage 22): step N holds confirmed findings in place of rows, each named as the matching
+                                                        names one (`READER:LINE`) and kept as a row of the register marked `fix` (no plan's row, and
+                                                        kept when the register is made again). Each finding's reproduction is a test marked
+                                                        `kd-fixes: FINDING`, seen `red` on the build before the fix, then the fix, then `green`; a
+                                                        criterion's own test that should have caught it may be corrected in the step and seen `red`
+                                                        too. The step's gate is every step's gate, with nothing left out
     python3 -I builder.py prove SLICE TEST OLD NEW      prove `test-one` (how one test file is run alone) and, where the register has them, `asserted`
                                                         and `errored` (what the runner prints when a test fails on what it asserts, and when it fails
                                                         otherwise). TEST is step 0's trivial test, OLD the words in it to change and NEW what they
@@ -80,6 +86,7 @@ What a builder writes that this script reads, in any language, since it is read 
     kd-branch: ROW: WORDS     or: the branch of that criterion it holds, and what the branch is; also a test that imports the code beneath a
                               row's own test, and what it checks (`DECISIONS.md`, 99). What the branch is may be shortened after its red: it is no part
                               of the test's content; the kind and the row are
+    kd-fixes: FINDING         or, in a fix step: the confirmed finding whose reproduction the test is, by its name (`READER:LINE`)
     kd-fake: WHAT             in the file among the tests that fakes something: what it stands in for, in the build's own words. A test file
                               that only loads that file needs no line of its own, and a name it binds to what it loads stands for the same thing.
                               Refused where it names one of the project's own parts (a part of the design by every word of its title, a module by
@@ -146,6 +153,10 @@ What the gate refuses besides, at every step's commit and not at step 0's, read 
                             shell, SQL, Haskell, Elm, Lua, Elixir, Erlang, the Lisps, OCaml, F#, Visual Basic, Fortran, Nix, markup and styling, and
                             more); a file of another kind is left out of the count, and said. Still slips: a comment at a line's end, and a
                             comment of a kind the table does not know
+    a test asserting less   a test file that carried a mark when the step began, changed by the step, that asserts fewer things now than then: a
+                            test corrected keeps what it asserted (met at stage 22, where a fix may correct a criterion's test). Counted by
+                            Python's syntax tree (`assert`, and a call whose name begins `assert` or `expect`), else by the usual words of an
+                            assertion (`ASSERTS`): a pattern, and said to be one. Said with the tests' own refusals (`gate_tests`)
 
 And at every step's commit and at step 0's, the build's own import rule (`gate_imports`, the one `end.py imports` runs again once the slice stands):
 
@@ -192,14 +203,17 @@ register, stack, last = start.register, start.stack, start.last
 AUDIT, AUDITS, FORM = "audit.json", "audit-{number}.json", 2      # the audit's record of a step: `audit.json` was its name while a builder ran it, in the pilot's first part
 ONE, ASSERTED, ERRORED = "test-one", "asserted", "errored"
 REGISTER_AT = start.REGISTER_AT    # handed to every run this script makes: where the register is
-BATCH, UNREACHED = "--batch", "--unreached"
+BATCH, UNREACHED, FIX = "--batch", "--unreached", "--fix"
+OWN = ("holds", "fixes")           # the marks of a test that is a row's own: a criterion's, or a finding's reproduction in a fix step
+FINDING = re.compile(r"[^\s:]+:[1-9]\d*")     # a finding's name, as the matching names it: its reader's file's name, a colon, its line
+ASSERTS = re.compile(r"\bassert\w*\b|\bexpect\(|\.should\b")       # an assertion, by its usual words: a pattern, and said to be one
 ALLOWED = 3                        # the most lines of code that may go, net, between a test seen not red and its red: lines merged, a guard or a print dropped while its
                                    # setup is put right. A name changed or a line reworded is gone and written again, and counts nothing; a body cut out is more
 SEEN = "seen not red"              # the open step's record of where the script last saw each test not red: {test: {tree, at, why}}
 BY_WORDS = ("red SLICE TEST OLD NEW, OLD the words in the test to turn round and NEW what they become, so that it passes on the code as it stands "
             "(as `assertEqual` and `assertNotEqual`), a pair for each thing it asserts that fails")
 PLACES = ("{file}", "{folder}", "{name}", "{stem}")
-MARK = re.compile(r"\bkd-(holds|branch|fake):[ \t]*(.*)$")
+MARK = re.compile(r"\bkd-(holds|branch|fake|fixes):[ \t]*(.*)$")
 CLOSES = re.compile(r"\s*(\*/|-->|\*\)|--\]\]|#>|%>|\}\}|-\}|\"{3}|'{3})\s*$")       # what ends a comment after a mark
 NAMED = re.compile(r"(^|[_.-])(tests?|specs?)([_.-]|$)", re.I)             # a file whose own name says it is a test
 CAMEL = re.compile(r"[a-z0-9](Tests?|Specs?|IT)\.[^.]+$|^Tests?[A-Z]")
@@ -438,7 +452,7 @@ def continued(lines, at, match, kind, names):
 def wanted(kind, said, words, names):
     """Whether a comment line's words carry on a mark's: a row named only with them; any comment line after a branch's row, since what the branch
     is is no part of the test; a fake's words left unfinished. Never a row named whole already."""
-    if kind == "holds":
+    if kind in OWN:
         return said not in names and joined(said, words) in names
     if kind == "branch":
         return bool(branch_of(said, names)[0] or branch_of(joined(said, words), names)[0])
@@ -467,7 +481,9 @@ def tests(read, machine, kept):
             found[path] = (f"it carries {len(held)} marks, and a test names one thing: one line `kd-holds: ROW` for a criterion, or `kd-branch: ROW: what the branch is`, in a comment"
                            + ("; a file of helpers is given a name that does not say test or spec" if not held else ""))
         elif held[0]["row"] is None or (held[0]["kind"] == "branch" and not held[0]["words"]):
-            found[path] = f"its mark says '{held[0]['said']}', which is no row of the register" + (" followed by a colon and what the branch is" if held[0]["kind"] == "branch" else "")
+            found[path] = f"its mark says '{held[0]['said']}', which is no row of the register" + (
+                " followed by a colon and what the branch is" if held[0]["kind"] == "branch" else
+                ": a finding is one once a fix step holds it (`step SLICE N --fix FINDING`)" if held[0]["kind"] == "fixes" else "")
         else:
             found[path] = held[0]
     return found, helpers
@@ -516,7 +532,7 @@ def standing_red(kept, number):
     taken out, and it holds up no other row's red."""
     waits = waiting(kept, number)
     reds = {each["test"]: row["name"] for row in kept["rows"] for each in row["stamps"]
-            if each.get("what") == "red" and each.get("kind") == "holds" and each.get("step") == number and row["name"] not in waits}
+            if each.get("what") == "red" and each.get("kind") in OWN and each.get("step") == number and row["name"] not in waits}
     return [(test, row) for test, row in reds.items() if (seen(kept, test, "green") or {}).get("n", 0) < seen(kept, test, "red")["n"]]
 
 
@@ -711,12 +727,41 @@ def not_committed(read, machine, kept):
 
 
 def way_of(held):
-    """one | batch: how a step is built. A step opened before there was a choice was built a criterion at a time."""
+    """one | batch | fix: how a step is built. A step opened before there was a choice was built a criterion at a time."""
     return held.get("way", "one")
 
 
+def is_fix(kept, name):
+    """Whether a row of the register is a finding a fix step holds, and no row of the plan."""
+    return bool((register.row(kept, name) or {}).get("fix"))
+
+
+def may_name(kept, held, row):
+    """Whether a test of the open step may name this row: a row the step holds; in a fix step also any criterion of the plan, whose test the fix
+    corrects where it should have caught the finding."""
+    return row in held["rows"] or (way_of(held) == "fix" and not is_fix(kept, row))
+
+
+def found_rows(kept, number, findings):
+    """The findings a fix step holds, each a row of the register marked `fix` (made where it is not one yet): their names."""
+    names = {row["name"]: row for row in kept["rows"]}
+    wrong = [name for name in findings if not FINDING.fullmatch(name) or (name in names and not names[name].get("fix"))]
+    if wrong or not findings:
+        raise Refused(f"{', '.join(wrong) or 'no finding'} is not a confirmed finding's name: a fix step holds findings, each named as the matching names it, "
+                      "its reader's file's name, a colon and its line (`step SLICE N --fix cold-1:3 security:2`), and never a row of the plan")
+    for name in findings:
+        if name not in names:
+            row = {"name": name, "criterion": f"the finding {name}: its reproduction, made a test", "from": f"a finding, fixed in step {number}", "under": "",
+                   "homes": [], "no home": "a finding, and no row of the plan", "shown": [], "not shown": "a finding, and no row of the plan", "harm": "", "fix": number}
+            kept["rows"].append({**row, "mark": register.row_mark(row), "stamps": []})
+    return list(dict.fromkeys(findings))
+
+
 def step(read, machine, kept, number, rows, out):
-    way, rows = ("batch" if BATCH in rows else "one"), [row for row in rows if row != BATCH]
+    way = "fix" if FIX in rows else "batch" if BATCH in rows else "one"
+    if FIX in rows and BATCH in rows:
+        raise Refused(f"a step is built the batch way or is a fix, and not both: step SLICE N {FIX} FINDING ...")
+    rows = [row for row in rows if row not in (BATCH, FIX)]
     steps = kept.setdefault("steps", {})
     if not re.fullmatch(r"[1-9]\d*", number) or number in steps:
         raise Refused(f"'{number}' is not the number of a new step: steps are numbered from 1, and {', '.join(steps) or 'none'} is opened already")
@@ -731,10 +776,12 @@ def step(read, machine, kept, number, rows, out):
     for row, each in standing_gaps(kept)[:1]:
         raise Refused(f"the build stopped at a gap ({row}: {each['missing']}), which went to the {each['stage']} stage: no step is opened until it is settled and drawn again there, "
                       "and the register made again with the start's `register` command")
-    names = [row["name"] for row in kept["rows"]]
-    unknown = [name for name in rows if name not in names]
-    if unknown or not rows:
+    names = [row["name"] for row in kept["rows"] if not row.get("fix")]
+    unknown = [name for name in rows if name not in names] if way != "fix" else []
+    if unknown or (not rows and way != "fix"):
         raise Refused(f"{', '.join(unknown) or 'no row'} is no row of the register: a step names the rows it holds, as the register names them: {', '.join(names)}")
+    if way == "fix":
+        rows = found_rows(kept, number, rows)
     for name in rows:
         for other, held in steps.items():
             if name in held["rows"] and name not in held.get("waits", []):
@@ -750,6 +797,9 @@ def step(read, machine, kept, number, rows, out):
     steps[number] = {"rows": list(dict.fromkeys(rows)), "way": way, "base": head.strip(), "opened": start.now(), "commit": ""}
     register.save(read["register"], kept)
     print(f"step {number} is open, from {head.strip()[:7]}: it holds {', '.join(steps[number]['rows'])}. " + (
+          "It is a fix: for each finding, its reproduction made a test, one file marked `kd-fixes: FINDING`, and its `red` on the build as it stands, before any "
+          "change of the fix; then the least change that passes it, and `green`. A criterion's own test that should have caught it is corrected, keeps what it "
+          "asserted, and is seen `red` too. A change of structure is no fix: it goes back to the design." if way == "fix" else
           "It is built the batch way: every test of the step first, one file a row marked `kd-holds: ROW`, each seen `red` before any code of the step is written; "
           "then the code for the whole step in one pass; then `green` for each test." if way == "batch" else
           "Each is built a criterion at a time: its own test, one file marked `kd-holds: ROW`, and its `red`; beneath it, a test that imports the code for each "
@@ -892,7 +942,7 @@ def red(read, machine, kept, test, words, out):
     number, held = open_step(kept)
     test, mark = the_mark(read, machine, kept, test)
     row, batch = mark["row"], way_of(held) == "batch"
-    if row not in held["rows"]:
+    if not may_name(kept, held, row):
         raise Refused(f"{test} names {row}, which step {number} does not hold (it holds {', '.join(held['rows'])}): a step builds its own rows, and a fault met elsewhere is a line of the report")
     if unreached and pairs:
         raise Refused(f"a red is shown by words or recorded as not reached, and not both: red SLICE {test} {UNREACHED}, with no words after it")
@@ -1010,8 +1060,9 @@ def say_red(kept, number, held, test, mark, said, shown, how, out):
     lacking = [name for name in held["rows"] if name not in waiting(kept, number) and not red_in(kept, name, number)] if batch else []
     print((f"red: {test} failed by an error, not on what it asserts ({shown.get('error') or last(said, 120)}): recorded so, and listed at the slice's end with "
             "the tests not seen failing on what they assert; it is green once it passes" if shown["shown"] in BY_ERROR else f"red: {test} failed on what it asserts ({last(said, 120)}){how}")
-          + ". It holds " + (f"the criterion {row}" if mark["kind"] == "holds" else f"a branch of {row}: {mark['words']}")
-          + ((f". Next, beneath it: a test that imports the code for each piece of logic and each edge (`kd-branch: {row}: what it checks`), each `red`, its code, then `green`; "
+          + ". It holds " + (f"the criterion {row}" if mark["kind"] == "holds" else f"the reproduction of {row}" if mark["kind"] == "fixes" else f"a branch of {row}: {mark['words']}")
+          + ((". Next: the least change that passes it, then `green`; a criterion's own test that should have caught it is corrected and seen `red` too."
+              if mark["kind"] == "fixes" else f". Next, beneath it: a test that imports the code for each piece of logic and each edge (`kd-branch: {row}: what it checks`), each `red`, its code, then `green`; "
               f"then `green {test}`." if mark["kind"] == "holds" else ". Next: the least code that passes it, then `green`.") if not batch else f". Next: the test of each row with no red yet ({', '.join(lacking)}), and no code before."
              if lacking else ". Every row of the step has its red. Next: the code for the whole step, in one pass, then `green` for each test."), file=out)
 
@@ -1336,7 +1387,7 @@ def tests_of(kept, held, number):
     for row in kept["rows"]:
         for each in row["stamps"]:
             if each.get("what") == "red" and each.get("step") == number and row["name"] in held["rows"] and each.get("test"):
-                found.setdefault(each["test"], (row["name"], each.get("kind") != "holds"))
+                found.setdefault(each["test"], (row["name"], each.get("kind") not in OWN))
     return [(row, test) for test, (row, _branch) in sorted(found.items(), key=lambda each: (held["rows"].index(each[1][0]), each[1][1], each[0]))]
 
 
@@ -2411,6 +2462,7 @@ def gate_tests(read, machine, kept, number, held, moved, now):
     found, _helpers = tests(read, machine, kept)
     wrong = [f"{path} was removed, and it is a test an earlier step left: it is put back" for path, how in moved.items() if how == "D" and among_tests(path) and named_test(path)]
     wrong += gone_since_red(read, kept, number)
+    wrong += asserting_less(read, machine, kept, held, moved)
     again = lambda path, was: f"resolve {was['on']} test {path}" if was.get("on") else f"red {path}"   # noqa: E731
     mine = [path for path in found if path in moved]
     waits = waiting(kept, number) if way_of(held) != "batch" else []
@@ -2431,6 +2483,40 @@ def gate_tests(read, machine, kept, number, held, moved, now):
     return wrong, f"each of the {len(mine)} tests the step added or changed has its recorded red, on the content it has now, and its green"
 
 
+def assertions(path, text):
+    """How many things a test file asserts: Python's by its syntax tree (an `assert`, and a call whose name begins `assert` or `expect`), where it parses;
+    another's, or one that does not parse, by the usual words of an assertion (`ASSERTS`) on its lines that are not all comment."""
+    if path.endswith(".py"):
+        try:
+            tree_ = ast.parse(text)
+        except (SyntaxError, ValueError):
+            tree_ = None
+        if tree_ is not None:
+            called = lambda node: getattr(node.func, "attr", None) or getattr(node.func, "id", "") or ""     # noqa: E731
+            return sum(1 for node in ast.walk(tree_) if isinstance(node, ast.Assert) or (isinstance(node, ast.Call) and called(node).lower().startswith(("assert", "expect"))))
+    lines = lines_in(text)
+    quiet, _known = comments(path, lines)
+    return sum(len(ASSERTS.findall(without_comment(path, line))) for at, line in enumerate(lines) if at not in quiet)
+
+
+def asserting_less(read, machine, kept, held, moved):
+    """A refusal for each test file that carried a mark when the step began, that the step changed, and that asserts fewer things now than then: a test
+    corrected keeps what it asserted (met at stage 22: a fix corrects a criterion's test that should have caught the finding)."""
+    names, wrong = [row["name"] for row in kept["rows"]], []
+    for path, how in sorted(moved.items()):
+        if how != "M" or not among_tests(path):
+            continue
+        before = "\n".join(text_at(machine, held["base"], path))
+        if not [mark for mark in marks(before, names) if mark["kind"] != "fake"]:
+            continue
+        was, now = assertions(path, before), assertions(path, text_of(read, path) or "")
+        if now < was:
+            wrong.append(f"{path} asserts {now} things where it asserted {was} when the step began (counted by "
+                         + ("Python's syntax tree" if path.endswith(".py") else "the usual words of an assertion, a pattern") + "): a test corrected keeps what it "
+                         "asserted, so what it asserted is put back beside what it asserts now")
+    return wrong
+
+
 def gone_since_red(read, kept, number):
     """A refusal for each test seen red in this step whose file is no longer in the project, but for a row that waits on a gap, whose tests are taken
     out. Met in the builder's paid runs: test files moved out of the project to get round the order of reds."""
@@ -2447,13 +2533,14 @@ def gate_names(read, machine, kept, number, held, moved, now):
     waits, wrong = waiting(kept, number), []
     holds = {}
     for path, mark in found.items():
-        if isinstance(mark, dict) and mark["kind"] == "holds":
+        if isinstance(mark, dict) and mark["kind"] in OWN:
             holds.setdefault(mark["row"], []).append(path)
-        if isinstance(mark, dict) and path in moved and mark["row"] not in held["rows"]:
+        if isinstance(mark, dict) and path in moved and not may_name(kept, held, mark["row"]):
             wrong.append(f"{path} names {mark['row']}, which step {number} does not hold: it names a row of this step, or is left for the step that holds that row")
     for row in held["rows"]:
         if not holds.get(row) and row not in waits:
-            wrong.append(f"{row} is named by no test: its test is written and seen red (`kd-holds: {row}`), or what the plan lacks for it is recorded with the `gap` command")
+            wrong.append(f"{row} is named by no test: its reproduction is made a test and seen red (`kd-fixes: {row}`)" if way_of(held) == "fix" else
+                         f"{row} is named by no test: its test is written and seen red (`kd-holds: {row}`), or what the plan lacks for it is recorded with the `gap` command")
     mine = [path for path in helpers if path in moved]
     return wrong, (f"each of the step's {len(held['rows'])} rows is named by one test" + (f", but {', '.join(waits)}, which waits on a gap" if waits else "")
                    + ", and every test names a row of the step or a branch of one" + (f"; taken as helpers, since they carry no mark and their names do not say test: {', '.join(mine)}" if mine else ""))
@@ -2777,7 +2864,7 @@ def built_before(kept, number):
     for row in kept["rows"]:
         reds = sorted((each for each in row["stamps"] if each.get("what") == "red" and each.get("step") == number and not each.get("again") and not each.get("on")),
                       key=lambda each: each.get("n", 0))
-        own = [each for each in reds if each.get("kind") == "holds"]
+        own = [each for each in reds if each.get("kind") in OWN]
         if own and own[0].get("shown") == HELD:
             rows.append(row["name"])
         passed += sum((each.get("tests") or {}).get("passed", 0) for each in reds if each.get("shown") != HELD)
@@ -2820,7 +2907,7 @@ def next_(read, machine, kept, out):
         print(f"- no code of the step yet: these rows have no test seen red: {', '.join(lacking)}", file=out)
     for path, mark in sorted(tests(read, machine, kept)[0].items()):
         if path in moved:
-            names = "no mark that holds" if isinstance(mark, str) else f"holds {mark['row']}" if mark["kind"] == "holds" else f"a branch of {mark['row']}: {mark['words']}"
+            names = "no mark that holds" if isinstance(mark, str) else f"holds {mark['row']}" if mark["kind"] == "holds" else f"fixes {mark['row']}" if mark["kind"] == "fixes" else f"a branch of {mark['row']}: {mark['words']}"
             print(f"- {path}: {names}: {standing(read, kept, path)}", file=out)
     wrong = [each for check in CHECKS for each in check(read, machine, kept, number, held, moved, now)[0]]
     print("\n".join(f"- NO: {each}" for each in wrong) if wrong else
