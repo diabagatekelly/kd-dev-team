@@ -5159,3 +5159,30 @@ asking is listed apart, so it can be overturned.
       it; and the outside world tried again at a slice's end, which
       needs a record of what each fake was sent, is placed with the
       readers (step 11).
+
+120. **The end's free proofs, run (2026-12-13).** The commands of
+    `steps/18-end/eval/proofs.md` were run in the VM, at no model
+    cost; the whole end of a slice takes about half a minute on the
+    playhouse.
+    - **The planted build:** each of the six faults a script is
+      keyed to catch was caught (a row whose test is gone, a route
+      the plan does not name, a link's code in the log and marked
+      grave, a link without words, a screen of an earlier step
+      changed, an import the design forbids). The three others (an
+      outside fault shown as the product's own, a test that asserts
+      its own fake, a function copied whole) are the readers'.
+    - **The reference, clean but for two things.** The test that
+      reads today's date, as 119 says. And the security reading,
+      eight findings, most of them an `assert` in a test's helper:
+      the fixture's row for that reading is to leave the tests'
+      asserts out, changed with the reference when it is built
+      again. The stack's text is not changed for it until a stack
+      of a run shows the same.
+    - **A route the plan does not name stays an ordinary finding.**
+      The script cannot see whether a route shows a person's data;
+      a reader can, and marks it grave where it does. A script marks
+      grave only what it sees itself, as with the log.
+    - **Mutation,** on a build kept from the builder's fifth round:
+      thirteen seconds, ten changes to the code no test noticed, all
+      in the storage, and the tests not seen failing listed beside
+      them. They go to the readers as they are.
