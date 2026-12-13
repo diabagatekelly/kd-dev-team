@@ -1012,6 +1012,7 @@ write(out + "/groups.json", json.dumps([{"defect": "one", "findings": ["cold-1:1
         self.assertEqual(started["text"], "on its standard input, kept as text.md")
         self.assertEqual(self.seen(out)["shell"], str(build_run.READER_SHELL_WAIT), "a reader's one command is held to the readers' shell wait, not the builder's hour")
 
+    @unittest.skipIf(os.name == "nt", "Windows has no signals: a process ended from outside leaves a plain exit code, and the readers run only in the Linux VM")
     def test_a_session_ended_by_a_signal_from_outside_is_said_so_and_whether_the_run_was_kept_apart(self):
         found, _out = self.reader("tests", "say(type='system', subtype='init', permissionMode=mode, tools=given[0]); os.kill(os.getpid(), 15)")
         self.assertEqual(found["ended"]["how"], "a fault of the room")
