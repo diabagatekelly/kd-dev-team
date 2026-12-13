@@ -5424,3 +5424,38 @@ asking is listed apart, so it can be overturned.
     - **Open, for step 13:** the small lane needs the build's
       register after the merge, and nothing yet says how the records
       copied out at the merge come back for it.
+126. **A finding and its fix stands ($3.34 where $5 to $12 was
+    guessed; 2026-12-13).** The bar of decision 125 is met: E5 to E8
+    right on the run of each, by script, on Sonnet; the fixer right
+    on Opus and on Sonnet; and each right once on Haiku.
+    - **A lead tried once:** the lapsed ticket reproduced through the
+      pages, the made-up lead not reproduced after six ways tried,
+      each with its command and what it gave.
+    - **Where a finding goes:** the fix, research, planning, in that
+      order, on both models (the planning stage named differently:
+      the answers, the requirements).
+    - **The fix:** each fixer made the reproduction a test seen red
+      on the build as it stood, mended the one line, and passed the
+      gate; the held-out count rose from 33 to 35 of 36 and no test
+      that passed fails. Opus also corrected the criterion's own
+      test; Sonnet and Haiku did not. Cost and minutes: Opus $1.21
+      and 7, Sonnet $0.39 and 9, Haiku $0.04 and 5.
+    - **The fix read once:** the reader named the wrong fix's test as
+      one that cannot fail, having run it on the build before the
+      fix and seen it pass.
+    - **Met in the runs and mended:** a kept build's port was moved in
+      no commit, so two runs ended before any session and a fixer's
+      red was counted as seen after code changed: the runner now
+      commits what it laid before a fix or a patch (a test, and a
+      row of `e2e/README.md`). $1.45 of the cost is that first round.
+    - **Not shown by these runs, and said:** one fault, one line to
+      mend, one run a model: a sign and no rate. A fix that needs a
+      choice the plan does not make, a finding that names the
+      symptom's line and two defects in one line (decision 124) were
+      not tried here; step 14's build is where they are first met.
+      Each fixer also mended a test helper that read the drawn words
+      in an older shape, an artefact of the kept build's age.
+    - **The fixer's model is the owner's** (`design/build-phase.md`,
+      section 13): proposed there as Opus; on this one case Sonnet
+      did the same at a third of the cost, without correcting the
+      criterion's test. Put to them with step 12's report.
