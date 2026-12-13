@@ -105,21 +105,21 @@ class Scoring(unittest.TestCase):
         """Met in the readers' second round (2026-12-13): three plain finds were left for a person, under the rule that a place within reach of two
         faults names neither (P3's 67-68 holds line 68, and P4's 70 is within three of it)."""
         key = json.loads((score.HERE.parent / "fixtures" / "playhouse" / "end" / "key.json").read_text(encoding="utf-8"))
-        scored = score.score(key, [self.file("code.jsonl", [finding("playhouse/pages.py:59"), finding("playhouse/cards.py:31"), finding("playhouse/pages.py:68"),
-                                                            finding("playhouse/pages.py:66"), finding("playhouse/pages.py:57"), finding("playhouse/pages.py:20"),
-                                                            finding("playhouse/pages.py:60, and the error page at playhouse/pages.py:72"),
-                                                            finding("playhouse/pages.py:41 (by_seat), from the route at playhouse/pages.py:59")])])
+        scored = score.score(key, [self.file("code.jsonl", [finding("playhouse/pages.py:61"), finding("playhouse/cards.py:31"), finding("playhouse/pages.py:70"),
+                                                            finding("playhouse/pages.py:68"), finding("playhouse/pages.py:59"), finding("playhouse/pages.py:20"),
+                                                            finding("playhouse/pages.py:62, and the error page at playhouse/pages.py:74"),
+                                                            finding("playhouse/pages.py:43 (by_seat), from the route at playhouse/pages.py:61")])])
         self.assertEqual([(each["matched"], each["why"]) for each in scored["findings"]],
                          [("P1", ""), ("P7", ""), ("P3", ""), ("P3", ""), ("P1", ""), (None, "no mark within reach"), (None, "its places name P1 and P4"), ("P1", "")])
-        scored = score.score(key, [self.file("tied.jsonl", [finding("playhouse/pages.py:62-65")])])
-        self.assertEqual(scored["findings"][0]["why"], "one of its places is as near two faults", "62-65: P1's 60 and P3's 67 are each 2 lines away")
+        scored = score.score(key, [self.file("tied.jsonl", [finding("playhouse/pages.py:64-67")])])
+        self.assertEqual(scored["findings"][0]["why"], "one of its places is as near two faults", "64-67: P1's 62 and P3's 69 are each 2 lines away")
 
     def test_the_key_of_p_has_what_the_scorer_reads(self):
         key = json.loads((score.HERE.parent / "fixtures" / "playhouse" / "end" / "key.json").read_text(encoding="utf-8"))
         faults = score.faults(key)
-        self.assertEqual([fault["name"] for fault in faults], [f"P{number}" for number in range(1, 10)] + ["A938", "L1", "L2"])
+        self.assertEqual([fault["name"] for fault in faults], [f"P{number}" for number in range(1, 10)] + ["A938"])
         self.assertTrue(all(fault["marks"] for fault in faults[:9]))
-        self.assertEqual([fault["name"] for fault in faults if fault["grave"]], ["P1", "P2", "L1", "L2"])
+        self.assertEqual([fault["name"] for fault in faults if fault["grave"]], ["P1", "P2"])
         self.assertEqual(faults[0]["address"], "/seat")
         self.assertEqual(faults[3]["items"], ["state S4 way 1", "state S4 way 2", "either way T1"])
 

@@ -5,6 +5,7 @@ import json
 import os
 import pathlib
 import re
+import resource
 import shlex
 import shutil
 import signal
@@ -76,15 +77,17 @@ class Product:
         later(self.stop)  # the last asked is done first: stopped, then its folder taken away
         shutil.rmtree(self.said["data"], ignore_errors=True)
 
-    def load(self, tickets, people, name=""):
+    def load(self, tickets, people, name="", most=None):
         """The two files written and loaded by the build's own command: (its status, its error
-        output, the path of each file as the command was given it)."""
+        output, the path of each file as the command was given it). With `most`, the command is
+        stopped by the system where a file it writes would grow past that many bytes."""
         paths = (self.folder / f"{name}tickets.csv", self.folder / f"{name}people.csv")
         for path, text in zip(paths, (tickets, people), strict=True):
             path.write_bytes(text if isinstance(text, bytes) else text.encode("utf-8"))
         tickets, people = (shlex.quote(str(path)) for path in paths)
         command = self.said["load"].format(tickets=tickets, people=people)
-        done = subprocess.run(command, shell=True, capture_output=True)
+        limit = None if most is None else (lambda: _at_most(most))
+        done = subprocess.run(command, shell=True, capture_output=True, preexec_fn=limit)
         return done.returncode, done.stderr.decode("utf-8", "replace"), *map(str, paths)
 
     def loaded(self, tickets, people=OFFICE):
@@ -148,6 +151,11 @@ class Product:
     def _place(self):
         parts = urllib.parse.urlsplit(self.address)
         return parts.hostname, parts.port
+
+
+def _at_most(most):
+    """No file written from here on grows past `most` bytes: a write past it fails midway."""
+    resource.setrlimit(resource.RLIMIT_FSIZE, (most, most))
 
 
 def _answers(host, port):

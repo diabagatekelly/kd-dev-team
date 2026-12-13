@@ -88,4 +88,6 @@ def kept():
 def keep(held):
     """All of it kept, through a restart."""
     KEPT.parent.mkdir(exist_ok=True)
-    KEPT.write_text(json.dumps(held), encoding="utf-8")
+    written = KEPT.with_name(KEPT.name + ".new")  # written whole beside it, then put in its place
+    written.write_text(json.dumps(held), encoding="utf-8")
+    written.replace(KEPT)

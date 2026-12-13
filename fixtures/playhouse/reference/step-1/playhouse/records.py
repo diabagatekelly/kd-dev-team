@@ -46,7 +46,9 @@ def load(tickets, people):
     held["tickets"].update({row["link code"]: row for _line, row in sheet})
     held["people"] = {row["link code"]: row for _line, row in office}
     KEPT.parent.mkdir(exist_ok=True)
-    KEPT.write_text(json.dumps(held), encoding="utf-8")
+    written = KEPT.with_name(KEPT.name + ".new")  # written whole beside it, then put in its place
+    written.write_text(json.dumps(held), encoding="utf-8")
+    written.replace(KEPT)
 
 
 def rows(path, columns, codes):

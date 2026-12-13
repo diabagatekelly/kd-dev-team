@@ -39,7 +39,7 @@
         "log"
       ],
       "words": "Step 1: the product starts from its two loaded files, a subscriber and each person of the office are known by their link, and a subscriber's link shows a season ticket ready to renew or lapsed",
-      "commit": "ee16ce4b7a20a5df8eee850535be4e4cc56a862d"
+      "commit": "8c00a74e8dc5d2b6a094c06da7cce90728847e12"
     },
     {
       "step": 2,
@@ -53,7 +53,7 @@
         "settings"
       ],
       "words": "Step 2: a subscriber renews and pays by card where PayRight answers at once: to its card form and back, the payment being taken or the card refused, and what is kept read again at start or not started on",
-      "commit": "824c1630963671063491f00a9c7145ebd6292815"
+      "commit": "405493d5f846a12f2c1104684d2f647b72813948"
     }
   ]
 }

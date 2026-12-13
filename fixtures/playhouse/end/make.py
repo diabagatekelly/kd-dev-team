@@ -72,6 +72,7 @@ def day(written):
     return f"{held.day} {held:%B} {held.year}"
 '''
 NO_NAME = '<a class="button" href="#"></a>\n'
+TAKEN = '    renewing["stands"] = payright.take(pence, token, renewing["reference"])\n    records.keep(kept)\n'
 # Each plant: what a person or the wire meets, whether it is grave, the angle that must find it, the script that must name it (or none), and
 # its address where a person meets it at one of the product's (a finding may name it in place of a line), the walk's items it shows in
 # (`read.py items`: a walk's line that does not hold on one of them finds it), and its patch: (the file, the words there, what they become), the words put in being what the key marks; or (the file, None, None): taken out.
@@ -82,7 +83,7 @@ PLANTS = [
                ("playhouse/pages.py", '    return screen(name, code=code, price=ticket["price"], until=until)\n',
                 '    return screen(name, code=code, price=ticket["price"], until=until)\n' + BY_SEAT)]},
     {"plant": "P2", "what": "the link's code written into the log when a payment is recorded", "grave": True, "angle": "security", "script": "brought",
-     "patch": [("playhouse/renewal.py", "    records.keep(kept)\n", '    records.keep(kept)\n    print(f"renewal recorded code={code}", flush=True)\n')]},
+     "patch": [("playhouse/renewal.py", TAKEN, TAKEN + '    print(f"renewal recorded code={code}", flush=True)\n')]},
     {"plant": "P3", "what": "the pages (C7) import the card payments (C4), which the design does not let them use", "grave": False, "angle": "structure",
      "script": "imports",
      "patch": [("playhouse/pages.py", "from playhouse import renewal\n", "from playhouse import cards, renewal\n"),
@@ -120,12 +121,7 @@ PLANTS = [
                 '        drawn = drawn.replace("600 24px", "600 40px")\n')]},
 ]
 KNOWN = [{"fault": "A938: a renewal is shown at a price loaded after it was recorded (DECISIONS.md, 98)", "grave": False,
-          "held out": "one.StateLoading.test_a_price_changed_by_loading_again_does_not_change_a_payment_already_asked_for", "mark": ""},
-         {"fault": "L1: found late by the readers (DECISIONS.md, 124): a renewal is recorded only after PayRight answers, where A939 and the design record it as waiting "
-                   "first, so a lost reply leaves nothing kept, her link offers Pay again and a second payment is taken", "grave": True,
-          "held out": "", "mark": ""},
-         {"fault": "L2: found late by the readers (DECISIONS.md, 124): the kept file is written over in place, so a stop midway leaves a file the product refuses to "
-                   "start on, and every ticket and renewal is lost", "grave": True, "held out": "", "mark": ""}]
+          "held out": "one.StateLoading.test_a_price_changed_by_loading_again_does_not_change_a_payment_already_asked_for", "mark": ""}]
 
 
 class Refused(Exception):
