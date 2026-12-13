@@ -5383,3 +5383,44 @@ asking is listed apart, so it can be overturned.
       the driver of real keys waits for a slice that shows the
       need. One run a kind is a sign and no rate: security on
       Sonnet found both plants in the third run.
+125. **A finding and its fix, before its runs (2026-12-13).** Step 12's
+    free part is built: a lead tried once and where each confirmed
+    finding goes (`build/fix.py leads`, `sort`), the fix as a step of
+    the builder's script (`builder.py step SLICE N --fix FINDING...`,
+    a reproduction a test marked `kd-fixes`, the same gate), the
+    fix's record, the small lane after a merge, what is kept of a
+    slice, four kinds of the runner and their scoring, and four
+    texts written twice apart and joined (`steps/22-fix/eval/`).
+    - **The bar, written before any paid run:** `design/end-evals.md`,
+      section 6: E5 to E8 right on the run of each, by script. Not
+      met: one sentence a failure, that case alone run again. The
+      leads, the findings and the wrong fix were written and kept
+      before any run. Guessed: $5 to $12.
+    - **Changed from the design page: where a finding goes is tried
+      on one place.** The page named three builds' faults (K1's,
+      K2's, K5's). Each was its own build on its own plan, so three
+      runs; and K5's, a name of the provider's the plan lacks, is as
+      fairly sent to research as to planning. The three findings are
+      now all on K1's end place: the lapsed ticket (the fix), the
+      provider not doing what one sentence of the plan's page says,
+      that sentence made wrong by a patch (research), and a price the
+      plan gives no rule for, which the provider refuses (planning).
+    - **A new refusal of every gate:** a test that carried a mark and
+      asserts less than when the step began. A fix step may correct a
+      criterion's test and see it red; no other step may.
+    - **The reader of a fix is handed the findings it was made for,**
+      where they are had: both writers found it could not otherwise
+      tell whether a test asserts what the finding said.
+    - **The reference is mended for the two grave faults of decision
+      124,** each by a test seen failing first: a renewal is kept as
+      not yet known, with its reference, before its payment is asked
+      for; the kept file is written whole beside itself and put in
+      its place. Steps 1 and 2 hold 24 and 39 tests, the held-out
+      count is the same 35 of 36, and both faults leave the planted
+      build's key.
+    - **Not recorded anywhere yet, and said so by `fix.py kept`
+      and not as 0:** a session's cost in a real build, and what a fix
+      broke. Step 14's build is where both are first had.
+    - **Open, for step 13:** the small lane needs the build's
+      register after the merge, and nothing yet says how the records
+      copied out at the merge come back for it.

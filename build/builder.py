@@ -33,7 +33,8 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
                                                         still fails so turned, the red is by an error
     python3 -I builder.py red SLICE TEST --unreached    the older word for a red by an error, still taken: the run's failure is recorded as by an error
     python3 -I builder.py green SLICE TEST              run it again; record that it passes and what changed. Refuses one no longer the one seen red
-    python3 -I builder.py gap SLICE ROW STAGE WORDS     record that the plan does not say what this row needs, and the planning stage whose it is.
+    python3 -I builder.py gap SLICE ROW STAGE WORDS     record that the plan does not say what this row needs, and the planning stage whose it is
+                                                        (in a fix step, ROW is the finding's name, and `design` the stage of a mend that would move a part).
                                                         Met after the row's red, the row's tests are taken out: it holds up no other row's red,
                                                         and the step is committed without it. A setting's name is no gap: it is the build's own (`made-up-settings`)
     python3 -I builder.py audit SLICE N                 the audit of committed step N, for the script that conducts, after the step's gate, and never a

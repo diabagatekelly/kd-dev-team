@@ -1091,7 +1091,7 @@ class Fixes(Readers):
         self.assertEqual((room.served, room.installed), ([], []), "nothing is started or installed")
         return found
 
-    def test_each_kind_fills_its_places_on_a_dry_fill_and_each_stand_in_text_fills_as_it_is(self):
+    def test_each_kind_fills_its_places_on_a_dry_fill_and_each_text_fills_with_no_place_left(self):
         text = self.dry("lead", findings=[self.handed])["text"]
         self.assertNotIn("[[", text)
         self.assertIn(f"FINDINGS={build_run.quoted((self.top / 'dry1' / 'out' / 'findings' / 'p-cold-1.jsonl').resolve().as_posix())}\n", text)
@@ -1120,7 +1120,7 @@ class Fixes(Readers):
             for arm, asked in (("lead", {"findings": [self.handed]}), ("sorting", {"findings": [self.handed]}), ("fix", {"findings": [self.handed], "leads": self.tried}),
                                ("fix-read", {"patch": patch})):
                 with self.subTest(arm=arm):
-                    self.assertEqual(self.dry(arm, **asked)["text"], "TEXT TO COME\n")
+                    self.assertNotIn("[[", self.dry(arm, **asked)["text"])
 
     def test_what_a_kind_is_not_handed_refuses_the_run_or_is_a_fault_of_the_room(self):
         for arm, asked, words in (("lead", {}, "the lead is given the files of readers already run"), ("fix", {"findings": [self.handed]}, "--leads FILE"),

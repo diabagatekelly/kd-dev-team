@@ -1200,6 +1200,7 @@ def fix_values(arm, read, project, given, tried, patched_):
     if arm == "fix-read":
         base, commit = the_fix(read, project, patched_)
         moved = sorted(changed(project, base, commit))
+        values["confirmed"] = listed(found) if found else "(none handed: what each said a person met is read in the fix's message and its tests)"
         values["fix"] = (f"the commit {commit} on {base}: `git diff {base} {commit}` in the project shows what it changed, in "
                          + ", ".join(f"`{path}`" for path in moved) + f"; its message: {git(project, 'log', '-1', '--format=%s', commit)[1].strip()}")
     return values
