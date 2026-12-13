@@ -268,7 +268,11 @@ code to show it can fail. Both are listed at the slice's end as not
 seen failing on what they assert, where the mutation tool and the
 readers judge them. Still refused: code taken out to make a red. What
 follows in this section of the order of reds, and of the proof at a
-green, is history.
+green, is history. Since decision 116, a row whose own test was held
+already when first run is said "built before its test" at the gate,
+in the register and at the end; a made-up setting read with a
+default in the product's code is refused; and `builder.py run`
+gives any command the made-up settings.
 
 **As built (corrected 2026-12-07, `DECISIONS.md`, 91).** What the
 commands needed that this section did not say:
@@ -292,7 +296,9 @@ commands needed that this section did not say:
   test to turn round, and the test fails as written and passes with
   them turned.
 - **A test's content is marked without its white space,** so the tidy
-  step's formatter does not make it another test.
+  step's formatter does not make it another test. Since decision 116,
+  without its comments too: Python by its syntax tree, another
+  language by its text with comments and white space out.
 - **`next`** says what the open step lacks, and runs nothing.
 
 **Mended, and a second way to try (`DECISIONS.md`, 93).**

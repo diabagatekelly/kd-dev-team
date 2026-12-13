@@ -1000,6 +1000,9 @@ def mutation(read, machine, kept):
                     "fail is for the mutation tool's survivors near its row, and the readers", "a test that may pass whatever the code does",
                     file=one["test"], row=one["row"], command=ours(read, each["check"]))
               for number, step in kept.get("steps", {}).items() for one in step.get("not seen failing", [])]
+    unseen += [found(each["check"], f"{row} was built before its test: its own test was held already when first run (step {number})",
+                     "a row whose code no failing test asked for", row=row, command=ours(read, each["check"]))
+               for number, step in kept.get("steps", {}).items() for row in step.get("built before its test", [])]
     return {**each, "findings": unseen + each["findings"], "not seen failing": len(unseen)}
 
 

@@ -451,6 +451,9 @@ class TheMutationTool(Ending):
                                                     "for the mutation tool's survivors near its row, and the readers"),
                                  (tb.AMOUNT, False, f"{tb.AMOUNT} was never seen failing on what it asserts (not reached at its red, step 1, {ROW1}): whether it can fail is "
                                                     "for the mutation tool's survivors near its row, and the readers")])
+        kept["steps"]["1"]["built before its test"] = [ROW1]
+        self.keep(kept)
+        self.assertIn(f"{ROW1} was built before its test: its own test was held already when first run (step 1)", self.says(self.check("mutation")))
 
     def test_the_settings_name_the_code_the_tests_and_what_they_read_beside(self):
         self.assertEqual(end.settings_text(["playhouse/renewal.py"], ["tests/test_price.py"], [".kd", "tests"]),

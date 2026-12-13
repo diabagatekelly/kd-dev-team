@@ -244,6 +244,7 @@ def step_drawn(number, step):
     lines += ([f"Committed {step.get('at', '')}: {step['commit']}.", *([f"Waiting on a gap: {', '.join(step['waits'])}."] if step.get("waits") else []), step.get("said", "")]
               if step.get("commit") else [f"Open since {step.get('opened', '')}, from {step.get('base', '')}: not committed yet."])
     unmet, unseen = step.get("unmet", []), step.get("not seen failing", [])
+    lines += [f"Built before its test: {', '.join(step['built before its test'])}."] if step.get("built before its test") else []
     return lines + (["", "Limits knowingly not met, each after a mend was tried and refused again:",
                      *[f"- {each['limit']} knowingly not met in {each['file']} ({each['row']}): {each['why']}" for each in unmet]] if unmet else []) + (
         ["", "Tests not seen failing on what they assert, for the mutation tool and the readers at the slice's end:",
