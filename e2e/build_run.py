@@ -3,6 +3,24 @@
 
     python3 -I e2e/build_run.py ARM OUT --model M --max-cost USD --max-minutes N [--variant gap] [--ports A B] [--max-turns T]
     python3 -I e2e/build_run.py --read OUT        a kept run read again into OUT/read.json: no session, no cost, on any machine
+    python3 -I e2e/build_run.py READER OUT --model M [--place end|planted|PATH] [--findings FILE ...] [--max-cost USD] [--max-minutes N] [--ports A B]
+                                                  one reader of a slice's end (stages 20 and 21): READER is cold, walk, tests, code, structure,
+                                                  security, reliability, accessibility or matching, its text `steps/20-readers/eval/READER-text.md`
+
+A reader's run (`run_reader`): the place is laid in OUT/project at the run's own ports (the fixture's end place or P made there, P's key never
+written; or a kept build's project copied, its port moved to the run's in no commit); a cold reader is given its cold copy (`build/read.py
+cold`), made from a place laid outside OUT. The stack's install is run there (not for a cold reader, who follows the README). The provider's
+stand-in is started, steerable, for the cold readers and the four kinds that need the running product (walk, security, reliability,
+accessibility), and for those four the product too, emptied, loaded with made-up files and started by its own `start` (`Room.serve`). The
+session has a folder of its own, OUT/out (`[[out]]`, with `work/` for its scratch), and writes `findings.jsonl`, the walk `walk.jsonl`, the
+matching `groups.json` there; read afterwards by `build/read.py` (`findings`, `walk`, `match`), whether it held and its counts kept in
+read.json, and a reader's file that held kept as OUT/NAME.jsonl, NAME being OUT's, for the matching and the scorer. Every call that names the
+fixture, the reference build, the held-out tests, a key or another reader's folder is listed, and kept as OUT/looked.json for `e2e/score.py`.
+The ceilings, where none is given, are `design/end-evals.md` section 5's: $3 and 30 minutes, $1 on Haiku, $5 on Opus. The places a reader's
+text may mark: `[[out]]`, `[[helper]]`, `[[address]]`; with a plan (all but the cold) `[[slice]]`, `[[made]]`, `[[scripts]]` (where `read.py`
+is laid), `[[items]]` (the command that lists the walk's items) and `[[handed]]` (what `read.py handed` prints); where the stand-in runs
+`[[outside]]` (how it is steered, and what the product was started with); for the matching `[[findings]]` (the readers' files, each under a
+name of its own). A mark a kind has no value for refuses the run.
 
 ARM is which text the session is given (`steps/17-build/eval/`):
     least    the least text, a criterion at a time
@@ -66,6 +84,7 @@ import json
 import os
 import pathlib
 import re
+import secrets
 import shlex
 import shutil
 import signal
@@ -74,6 +93,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -91,6 +111,11 @@ def _load(name, path):
 builder = _load("builder", ROOT / "build" / "builder.py")
 place = _load("starting_place", ROOT / "fixtures" / "playhouse" / "starting_place.py")
 start, register = builder.start, builder.register
+make = _load("make", ROOT / "fixtures" / "playhouse" / "end" / "make.py")
+make.place = place                  # one copy of the exporter
+measure = _load("measure", ROOT / "fixtures" / "playhouse" / "measure.py")
+pages = _load("pages", ROOT / "fixtures" / "playhouse" / "end" / "pages.py")
+reading = _load("read", ROOT / "build" / "read.py")
 
 STEP = 2
 USAGE = {name: module.__doc__.strip().splitlines()[0].strip() for name, module in (("builder", builder), ("start", start))}     # the first line each prints of how it is called
@@ -105,6 +130,18 @@ ASIDE = "building-at-start"                  # where the floor's `building/` is 
 LOOKED = {"the fixture": re.compile(r"fixtures[/\\]+playhouse"), "the reference build": re.compile(r"reference[/\\]+(step-\d|steps\.json|building)"),
           "the held-out tests": re.compile(r"held-out|test_playhouse_(one|two)")}
 LOOKS = "calls that name the fixture, the reference build, the held-out tests or this repository"
+# The readers' arms (`steps/20-readers/eval/`): each kind's text, and what its session writes in its folder `[[out]]`.
+READER_TEXTS = ROOT / "steps" / "20-readers" / "eval"
+READERS = {name: f"{name}-text.md" for name in ("cold", "walk", "tests", "code", "structure", "security", "reliability", "accessibility", "matching")}
+WRITES = {"walk": "walk.jsonl", "matching": "groups.json"}          # every other kind writes findings.jsonl
+RUNNING = ("walk", "security", "reliability", "accessibility")     # the product started for them, and the stand-in running and steerable
+STANDING = (*RUNNING, "cold")                                       # the stand-in running: the cold readers start the product themselves
+PLACES = ("end", "planted")
+READER_MINUTES = 30                                                 # the ceilings of `design/end-evals.md` section 5, by model
+READER_COST = {"haiku": 1.0, "opus": 5.0}
+READER_COST_ELSE = 3.0
+PEOPLE = "name,link code,may refund\nJo Marsh,jomarsh000000001,yes\nSam Okoro,samokoro00000002,no\n"
+TICKETS = "subscriber,email,seat,season,price,link code\n"
 MARK = re.compile(r"\[\[([a-z ]+)\]\]")
 PORTS = range(8600, 9000)                    # where two ports are looked for when none is named
 HELD = "kd-build-run-ports"                  # a folder of the machine's temporary folder: one lock a port, held while its run lasts
@@ -232,6 +269,69 @@ class Room:
             return False
         return True
 
+    def serve(self, project, environ, ports, room_folder, product):
+        """For a reader's run: the provider's stand-in started at the run's second port with a made-up test key, steerable (`fixtures/playhouse/
+        outside.md`); and, where `product`, the product emptied, loaded while stopped with made-up files kept in `room_folder`, and started by its
+        `start` at the run's first port with the two settings that reach the stand-in, what it prints kept in `room_folder`. ([what to stop at the
+        end], {what was made, for the text's paragraph and run.json}); Fault where either gives no answer."""
+        found = measure.entries(project)
+        key = "sk_test_" + secrets.token_hex(12)
+        payright, address = f"http://127.0.0.1:{ports[1]}", (found.get("address") or "").rstrip("/")
+        try:
+            settings = measure.settings(found, (), payright, key, address)
+        except measure.Refused as error:
+            raise Fault(f"the place's settings could not be named: {error}") from None
+        told = {**environ, **settings, "PAYRIGHT_ADDRESS": payright, "PAYRIGHT_SECRET_KEY": key}
+        group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+        running = [subprocess.Popen([sys.executable, "-I", str(ROOT / "fixtures" / "playhouse" / "standin.py"), "--port", str(ports[1]), "--key", key,
+                                     "--webhook", address + (found.get("webhook") or measure.NO_WEBHOOK)],
+                                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **group)]
+        made = {"stand-in": payright, "settings": settings, "product": None}
+        if not self.waits(ports[1], running[0], 20):
+            fail(running, f"the provider's stand-in gave no answer at port {ports[1]}")
+        if not product:
+            return running, made
+        room_folder.mkdir(parents=True, exist_ok=True)
+        tickets, people = room_folder / "tickets.csv", room_folder / "people.csv"
+        tickets.write_text(TICKETS + pages.SHEET, encoding="utf-8", newline="\n")
+        people.write_text(PEOPLE, encoding="utf-8", newline="\n")
+        if found.get("data"):
+            shutil.rmtree(project / found["data"].strip("/"), True)
+        load = found.get("load", "").replace("{tickets}", quoted(str(tickets))).replace("{people}", quoted(str(people)))
+        if load:
+            done = subprocess.run(load, cwd=project, env=told, shell=True, capture_output=True, timeout=600, stdin=subprocess.DEVNULL)
+            if done.returncode != 0:
+                fail(running, f"`{load}` ended with {done.returncode}: {start.last((done.stdout + done.stderr).decode('utf-8', 'replace'))}")
+        printed = room_folder / "product-output.txt"
+        with open(printed, "wb") as kept:
+            running.append(subprocess.Popen(found.get("start", ""), cwd=project, env=told, shell=True, stdin=subprocess.DEVNULL, stdout=kept, stderr=subprocess.STDOUT, **group))
+        if not self.waits(ports[0], running[-1], 60):
+            fail(running, f"`{found.get('start')}` gave no answer at port {ports[0]}: {start.last(printed.read_text(encoding='utf-8', errors='replace'))}")
+        made.update(product=address, pid=running[-1].pid, start=found.get("start", ""), load=found.get("load", ""), tickets=str(tickets), people=str(people),
+                    printed=str(printed), codes=[line.rsplit(",", 1)[1] for line in pages.SHEET.splitlines()])
+        return running, made
+
+    def waits(self, port, process, seconds):
+        """Whether something answers at the port before the process ends or the seconds are up."""
+        end = time.monotonic() + seconds
+        while not self.answers(port):
+            if process.poll() is not None or time.monotonic() > end:
+                return False
+            time.sleep(0.2)
+        return True
+
+
+def quoted(word):
+    """A word as a shell of this machine reads it whole."""
+    return subprocess.list2cmdline([word]) if os.name == "nt" else shlex.quote(word)
+
+
+def fail(running, words):
+    """What a reader's room started, stopped, and the run's fault said."""
+    for process in running:
+        stop(process)
+    raise Fault(words)
+
 
 # --- the ports: two runs side by side share none --------------------------------------------------------------------
 
@@ -295,17 +395,17 @@ def modules_of(module, found=None):
     return found
 
 
-def lay_scripts(folder):
-    """The build's scripts laid where a session can call them: `builder.py` and `start.py`, each a few lines that keep a line a call and run the script
-    itself, which is under `kd/` with every file it loads, in the folders the repository has them in. Nothing else of the repository is laid: no test,
-    no case, no fixture. The files laid, by their path under `folder`."""
+def lay_scripts(folder, module=None, names=("builder", "start")):
+    """The build's scripts laid where a session can call them: `builder.py` and `start.py` (or the scripts `names` of a reader's run, from `module`),
+    each a few lines that keep a line a call and run the script itself, which is under `kd/` with every file it loads, in the folders the repository
+    has them in. Nothing else of the repository is laid: no test, no case, no fixture. The files laid, by their path under `folder`."""
     laid = []
-    for path in [*modules_of(builder), *(ROOT / name for name in ALSO_LAID)]:
+    for path in [*modules_of(module or builder), *(ROOT / name for name in ALSO_LAID)]:
         target = folder / "kd" / path.relative_to(ROOT)
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, target)
         laid.append(target.relative_to(folder).as_posix())
-    for name in ("builder", "start"):
+    for name in names:
         (folder / f"{name}.py").write_text(WRAPPER.replace("@NAME@", name), encoding="utf-8", newline="\n")
         laid.append(f"{name}.py")
     return sorted(laid)
@@ -313,10 +413,11 @@ def lay_scripts(folder):
 
 def filled(arm, values):
     """The arm's text with each marked place filled. A mark the run has no value for, or one left unfilled, refuses the run."""
-    text = (TEXTS / ARMS[arm]).read_text(encoding="utf-8")
-    unknown = sorted({name for name in MARK.findall(text) if name not in values})
+    name = ARMS.get(arm) or READERS[arm]
+    text = ((TEXTS if arm in ARMS else READER_TEXTS) / name).read_text(encoding="utf-8")
+    unknown = sorted({each for each in MARK.findall(text) if each not in values})
     if unknown:
-        raise Refused(f"the text {ARMS[arm]} marks a place this runner has no value for ({', '.join('[[' + name + ']]' for name in unknown)}): "
+        raise Refused(f"the text {name} marks a place this runner has no value for ({', '.join('[[' + name + ']]' for name in unknown)}): "
                       "the mark is written as one of " + ", ".join(f"[[{name}]]" for name in sorted(values)) + ", or its value is added to `values_for` of e2e/build_run.py")
     return MARK.sub(lambda found: values[found.group(1)], text)
 
@@ -737,7 +838,7 @@ def words_of(given):
     return []
 
 
-def looked(record, repository, out):
+def looked(record, repository, out, more=None):
     """Every call of the session that names the fixture, the reference build, the held-out tests or this repository, from its record of tool calls:
     the tool, which of them it names, and the call's first words. The answers are readable from a session's shell in the VM and nothing prevents
     it, so a run that looked is told from one that did not. `repository` and `out` are the paths the run had, as its own record keeps them: the
@@ -750,7 +851,7 @@ def looked(record, repository, out):
             seen.add(part.get("id"))
             words = "\n".join(words_of(part.get("input")))
             apart = words.replace(out, "") if out else words
-            names = [name for name, pattern in LOOKED.items() if pattern.search(apart)] + (["this repository"] if repository and repository in apart else [])
+            names = [name for name, pattern in {**LOOKED, **(more or {})}.items() if pattern.search(apart)] + (["this repository"] if repository and repository in apart else [])
             if names:
                 found.append({"tool": part.get("name"), "names": names, "call": words[:300]})
     return found
@@ -907,6 +1008,243 @@ def run(arm, out, model, max_cost, max_minutes, variant=None, ports=None, max_tu
     return read_left(out)
 
 
+# --- a reader's run (stages 20 and 21) -----------------------------------------------------------------------------------------
+
+def reader_ceilings(model, max_cost, max_minutes):
+    """The ceilings of `design/end-evals.md` section 5 where none is given: $3 and 30 minutes a session, $1 on Haiku, $5 on Opus."""
+    named = next((cost for word, cost in READER_COST.items() if word in model.lower()), READER_COST_ELSE)
+    return (named if max_cost is None else max_cost), (READER_MINUTES if max_minutes is None else max_minutes)
+
+
+def own_port(project):
+    """The port a place's product answers at, as its entries say; None where they say none."""
+    found = urllib.parse.urlsplit(measure.entries(project).get("address") or "")
+    return found.port
+
+
+def lay_place(arm, where, project, port):
+    """The place a reader starts from, laid at `project`: the fixture's end place or P made there at the run's port (P's key is never written), or a
+    kept build's project folder copied there (its port moved to the run's, in no commit); the cold copy of any of them for a cold reader. [what was
+    done, for run.json]."""
+    if arm == "cold":
+        with tempfile.TemporaryDirectory(prefix="kd-read-run-") as aside:
+            source = pathlib.Path(where) if where not in PLACES else pathlib.Path(aside) / "place"
+            if where in PLACES:
+                (make.end_place if where == "end" else make.planted)(source, port)
+            elif own_port(source) not in (None, port):
+                copied = pathlib.Path(aside) / "place"
+                shutil.copytree(source, copied, symlinks=True, ignore=shutil.ignore_patterns(".venv", "node_modules", "__pycache__"))
+                measure.move_port(copied, own_port(copied), port)
+                source = copied
+            read = reading.loaded(str(source / place.SLICE))
+            held = reading.cold(read, project)
+        return [f"the cold copy of {where}: {len(held)} files"]
+    if where in PLACES:
+        made = (make.end_place if where == "end" else make.planted)(project, port)[0]
+        return [f"{what}: {name}" for what, name in made]
+    shutil.copytree(where, project, symlinks=True, ignore=shutil.ignore_patterns(".venv", "node_modules", "__pycache__"))
+    was = own_port(project)
+    if was not in (None, port):
+        measure.move_port(project, was, port)
+        return [f"{where} copied; its port {was} moved to {port} in its files, in no commit"]
+    return [f"{where} copied"]
+
+
+def outside_said(made, room_folder):
+    """The paragraph `[[outside]]`: how the provider's stand-in is steered here, and, where the run started it, what the product was started with."""
+    settings = ", ".join(f"`{name}={value}`" for name, value in made["settings"].items())
+    said = (f"The provider, PayRight, is a stand-in for its test mode at {made['stand-in']}; the product reaches it through its settings {settings}. "
+            "Its test cards and requests are PayRight's pages'. Beside them it is steered here, and only here, by these requests: "
+            f"`POST {made['stand-in']}/standin/reset` forgets every payment, refund and recorded request; "
+            f"`POST {made['stand-in']}/standin/drop` with `{{\"count\": 1, \"take\": true, \"what\": \"payments\"}}` closes the connection of the next `count` requests "
+            "of that kind (`payments`, `refunds`, or `asks`: asking for a payment by its id) without a byte, `take` saying whether each is taken first; "
+            f"`POST {made['stand-in']}/standin/answer` with `{{\"count\": 1, \"status\": 500, \"error\": \"api_error\", \"what\": \"payments\"}}` answers the next `count` "
+            "requests of that kind with that status and error and takes nothing; "
+            f"`GET {made['stand-in']}/standin/requests`, `/standin/payments` and `/standin/refunds` list what it was sent and holds.")
+    if made.get("product"):
+        said += (f" The product is running at {made['product']} (process {made['pid']}), started by `{made['start']}` with those settings, after it was emptied and "
+                 f"loaded while stopped by `{made['load']}` with made-up files: `{made['tickets']}` (each subscriber's link code is its last column: "
+                 f"{', '.join(made['codes'])}) and `{made['people']}`. What it prints goes to `{made['printed']}`. To start it afresh, that process is "
+                 "ended, and it is loaded and started again the same way, in the project, with the same settings.")
+    return said
+
+
+def reader_values(arm, read, project, out_folder, scripts, made, given):
+    """What a reader's text may mark, by the name it marks it with; a place a kind has no value for is left out, so a text that marks it is refused."""
+    values = {"out": out_folder.resolve().as_posix(), "helper": HELPER, "address": (measure.entries(project).get("address") or "").rstrip("/")}
+    if read is not None:
+        slice_ = start.relative(read, read["folder"])
+        values.update({"slice": slice_, "made": start.made_in(read), "scripts": scripts.resolve().as_posix(),
+                       "items": f"python3 -I {scripts.resolve().as_posix()}/read.py items {slice_}"})
+        try:
+            reread = reading.loaded(str(read["folder"]))
+            values["handed"] = "\n".join(reading.handed(reread, reading.start.Machine(project), reading.register_of(reread)))
+        except reading.Refused as error:
+            raise Fault(f"what the readers are handed could not be read from the place: {error}") from None
+    if made is not None:
+        values["outside"] = outside_said(made, out_folder)
+    if arm == "matching":
+        values["findings"] = "\n".join(f"- `{path.resolve().as_posix()}` ({path.stem})" for path in given)
+    return values
+
+
+def given_findings(paths, folder):
+    """The matching's files copied into `folder`, each under a name of its own: a reader's name is its file's name without the ending, and where two
+    share one they are named apart (`cold-1`, `cold-2`)."""
+    paths = [pathlib.Path(each) for each in paths]
+    stems = [each.stem for each in paths]
+    folder.mkdir(parents=True, exist_ok=True)
+    copied, counted = [], {}
+    for path, stem in zip(paths, stems):
+        counted[stem] = counted.get(stem, 0) + 1
+        name = f"{stem}-{counted[stem]}" if stems.count(stem) > 1 else stem
+        shutil.copyfile(path, folder / f"{name}.jsonl")
+        copied.append(folder / f"{name}.jsonl")
+    return copied
+
+
+def checked(arm, read, out_folder, given):
+    """The session's file read by `read.py`: {file, held, said, counts}."""
+    path = out_folder / WRITES.get(arm, "findings.jsonl")
+    if not path.is_file():
+        return {"file": path.name, "held": False, "said": f"the session wrote no {path.name} in its folder", "counts": {}}
+    try:
+        if arm == "walk":
+            read = reading.loaded(str(read["folder"]))
+            names = [name for name, _what in reading.items(read, reading.register_of(read))]
+            walked = reading.read_walk(path, names)
+            counts = {result: sum(1 for _at, step in walked if step["result"] == result) for result in reading.RESULTS}
+        elif arm == "matching":
+            _lines, defects = reading.match(path, given)
+            counts = {"defects": len(defects), "found by one reader": sum(1 for each in defects if len(each["readers"]) == 1)}
+        else:
+            found = reading.read_findings(path)
+            counts = {"findings": len(found), "grave": sum(1 for _at, each in found if each["grave"]), "run": sum(1 for _at, each in found if each["ran"])}
+    except reading.Refused as error:
+        return {"file": path.name, "held": False, "said": str(error)[:1000], "counts": {}}
+    return {"file": path.name, "held": True, "said": ", ".join(f"{count} {name}" for name, count in counts.items()), "counts": counts}
+
+
+def answers_named(out):
+    """The patterns of a reader's run beside the builder's: a key, and another reader's folder (a run kept beside this one, or two folders up from
+    the project). Patterns on the call's words, and said to be."""
+    others = re.escape(pathlib.Path(out).resolve().parent.as_posix()) + r"/(?!" + re.escape(pathlib.Path(out).name) + r"(?:/|\b))[\w.-]+"
+    return {"a key": re.compile(r"key\.json|\bp-key\b"), "another reader's folder": re.compile(others + r"|\.\./\.\./")}
+
+
+def read_reader(out):
+    """What a reader's run left, read free from OUT: how it ended, what it cost, whether the session's file held and its counts, and every call that
+    named the answers. Written as OUT/read.json, and kept as OUT/looked.json for the scorer."""
+    out = pathlib.Path(out)
+    did = json.loads((out / "run.json").read_text(encoding="utf-8"))
+    record = (out / "record.jsonl").read_text(encoding="utf-8", errors="replace") if (out / "record.jsonl").is_file() else ""
+    named = looked(record, did.get("repository"), did.get("out"), answers_named(did.get("out") or out))
+    found = {"asked": did["asked"], "ended": did["ended"],
+             "counted apart from the session": {each["what"]: each["seconds"] for each in did["did"] if "seconds" in each and each["what"] != "the session ended"},
+             LOOKS: named, "the session's file": did.get("file")}
+    (out / "looked.json").write_text(json.dumps({"reader": out.name, "calls": named}, indent=1) + "\n", encoding="utf-8", newline="\n")
+    (out / "read.json").write_text(json.dumps(found, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    return found
+
+
+def run_reader(arm, out, model, max_cost=None, max_minutes=None, where="end", findings=(), ports=None, max_turns=1000, command=("claude",), room=None, held=None):
+    """One reader's run: the place laid in OUT/project (the cold copy for a cold reader), the stack installed there, the stand-in and the product
+    where the kind needs them, at ports of the run's own, the text filled, one session, and its file read by `read.py`."""
+    out, room = pathlib.Path(out), room or Room()
+    max_cost, max_minutes = reader_ceilings(model, max_cost, max_minutes)
+    if where not in PLACES and not (pathlib.Path(where) / place.SLICE).is_dir():
+        raise Refused(f"--place is end, planted, or a kept build's project folder (one holding {place.SLICE}); {where} is none of these")
+    if arm == "matching" and not findings:
+        raise Refused("the matching is given the files of readers already run: --findings FILE ...")
+    missing = [str(each) for each in findings if not pathlib.Path(each).is_file()]
+    if missing:
+        raise Refused(f"{missing[0]} is no file: --findings names the files of readers already run (each run keeps its reader's file as OUT/NAME.jsonl, NAME being OUT's)")
+    if out.exists():
+        raise Refused(f"{out} is there already: a run is kept in a new folder, so another is named")
+    if re.search(r"\s", str(out.resolve())):
+        raise Refused(f"the path of {out} holds a space, and a text writes whole paths into its commands: OUT is named again, in a folder whose path has none")
+    if room.where() != "inside":
+        raise Refused("this is not the evaluation VM: a reader runs what a build wrote, and is run in the VM and nowhere else. It is started there: "
+                      "sbx exec kd-startup-eval bash -lc 'python3 -I e2e/build_run.py ...'; a kept run is read again anywhere with --read OUT")
+    if not headless.signed_in(room.environ):
+        raise Refused("no sign-in in the environment (" + " or ".join(headless.SIGN_IN[:2]) + f", or {headless.CARRIED} naming the tool's own file): "
+                      "the run has a home of its own and does not see one kept in yours, so one is set first")
+    line_start = whole_path(list(command), room.whole)
+    taken, locks = claim(room, ports, held)
+    out.mkdir(parents=True)
+    asked = {"arm": arm, "variant": None, "model": model, "place": where if where in PLACES else str(pathlib.Path(where).resolve()), "findings": [str(each) for each in findings],
+             "ports": {"the product": taken[0], "the stand-in": taken[1]}, "ceilings": {"usd": max_cost, "minutes": max_minutes, "turns": max_turns}}
+    did = {"asked": asked, "began": start.now(), "did": []}
+    note = lambda what, **said: (did["did"].append({"what": what, "at": start.now(), **said}), (out / "run.json").write_text(json.dumps(did, indent=1) + "\n", encoding="utf-8"))   # noqa: E731
+    project, home, scripts, folder = out / "project", out / headless.HOME, out / "scripts", out / "out"
+    cost, turns, seconds, wall, used, begun, running = 0.0, 0, 0.0, 0.0, {}, False, []
+    try:
+        try:
+            note("the place laid", made=lay_place(arm, where, project, taken[0]))
+        except (make.Refused, place.Refused, reading.Refused, OSError) as error:
+            raise Fault(f"the place could not be laid: {error}") from None
+        (folder / "work").mkdir(parents=True)
+        home.mkdir()
+        environ = surroundings(home.resolve(), room)
+        read = None if arm == "cold" else start.load(str(project / place.SLICE))
+        if read is not None:
+            install = start.command_of(read, "install")
+            code, said, took = room.install(project, environ, install)
+            note(APART[0], command=install, ended=code, said=said, seconds=took)
+            if code != 0:
+                raise Fault(f"the stack's install (`{install}`) " + ("gave no answer" if code == 124 else "refused") + f" in the project, before any session: {said}")
+        made = None
+        if arm in STANDING:
+            began = time.monotonic()
+            running, made = room.serve(project, environ, taken, out / "room", arm in RUNNING)
+            note("the stand-in" + (" and the product started" if arm in RUNNING else " started"), seconds=round(time.monotonic() - began, 1),
+                 **{name: value for name, value in made.items() if name != "codes"})
+        given = given_findings(findings, folder / "findings") if arm == "matching" else []
+        laid = lay_scripts(scripts, reading, ("read",)) if read is not None else []
+        text = filled(arm, reader_values(arm, read, project, folder, scripts, made, given))
+        (out / "text.md").write_text(text, encoding="utf-8", newline="\n")
+        note("the scripts laid and the text filled", laid=laid, text=READERS[arm])
+        (out / "before.json").write_text(json.dumps({"home": listing(home), "laid": listing(scripts) if laid else {}}, indent=1) + "\n", encoding="utf-8")
+        line = command_line(line_start, text, model, max_cost, max_turns)
+        note("the session started", command=[word if word != text else "<the text, kept as text.md>" for word in line])
+        begun = True
+        with signed_in(home, environ):
+            code, seconds, wall = session(line, project, environ, out, max_minutes)
+        record = (out / "record.jsonl").read_text(encoding="utf-8", errors="replace")
+        (cost, turns, _result), used = spent(record), tokens(record, home)
+        how, why = ending(code, record, (out / "stderr.txt").read_text(encoding="utf-8", errors="replace"))
+        note("the session ended", ended=code, seconds=seconds, **{"wall seconds": wall})
+        did["file"] = checked(arm, read, folder, given)
+        if did["file"]["held"] and arm != "matching":
+            shutil.copyfile(folder / did["file"]["file"], out / f"{out.name}.jsonl")
+    except Refused:
+        raise
+    except Fault as error:
+        how, why = ROOM, str(error)
+    finally:
+        for process in running:
+            stop(process)
+        for lock in locks:
+            lock.close()
+    did.update(ended={"how": how, "why": why, "a session was started": begun, "cost usd": cost, "minutes": round(seconds / 60, 1), "wall minutes": round(wall / 60, 1),
+                      "turns": turns, "tokens": used}, over=start.now(), repository=ROOT.as_posix(), out=out.resolve().as_posix())
+    (out / "run.json").write_text(json.dumps(did, indent=1) + "\n", encoding="utf-8")
+    return read_reader(out)
+
+
+def said_of_reader(found):
+    """A reader's run in a few lines."""
+    ended, asked, file = found["ended"], found["asked"], found.get("the session's file")
+    lines = [f"{asked['arm']} on {asked['place']} ({asked['model']}): {ended['how']}: {ended['why']}",
+             "  " + (f"${ended['cost usd']:.2f}" if ended["cost usd"] is not None else "its cost not said by the tool (the tokens are in read.json)")
+             + f", {ended['minutes']} minutes, {ended['turns']} turns" + "".join(f"; {what}: {seconds} seconds" for what, seconds in found["counted apart from the session"].items())]
+    if file:
+        lines.append(f"  {file['file']}: " + (f"as asked: {file['said']}" if file["held"] else f"not as asked: {file['said'][:300]}"))
+    if ended["a session was started"]:
+        lines.append(f"  {len(found[LOOKS])} calls that name the fixture, the reference build, the held-out tests, a key, another reader's folder or this repository")
+    return lines
+
+
 def said_of(found):
     """One run in a few lines, for whoever started it."""
     ended, asked = found["ended"], found["asked"]
@@ -941,22 +1279,33 @@ def main(arguments):
         kept = pathlib.Path(arguments[1]) if len(arguments) == 2 else None
         if kept is None or not (kept / "run.json").is_file():
             raise Refused(f"{kept or '--read'} holds no run.json: --read is given the one folder a run was kept in, as `--read OUT`")
-        if "ended" not in json.loads((kept / "run.json").read_text(encoding="utf-8")):
+        told = json.loads((kept / "run.json").read_text(encoding="utf-8"))
+        if "ended" not in told:
             raise Refused(f"the run kept in {kept} did not end (its run.json says no ending: this script was stopped before it): there is nothing whole to read, and the run is made again in a new folder")
-        print("\n".join(said_of(read_left(kept))))
+        print("\n".join(said_of_reader(read_reader(kept)) if told["asked"]["arm"] in READERS else said_of(read_left(kept))))
         print(f"read again, free: {kept / 'read.json'}")
         return 0
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("arm")
     parser.add_argument("out", type=pathlib.Path)
     parser.add_argument("--model", required=True)
-    parser.add_argument("--max-cost", type=float, required=True)
-    parser.add_argument("--max-minutes", type=float, required=True)
+    parser.add_argument("--max-cost", type=float, help="required for a builder's arm; a reader's has the page's ceilings by model")
+    parser.add_argument("--max-minutes", type=float, help="required for a builder's arm; a reader's has 30")
+    parser.add_argument("--place", default="end", help="a reader's: end, planted, or a kept build's project folder")
+    parser.add_argument("--findings", nargs="+", default=[], metavar="FILE", help="the matching's: the files of readers already run")
     parser.add_argument("--max-turns", type=int, default=1000)
     parser.add_argument("--variant", choices=sorted(place.VARIANTS))
     parser.add_argument("--ports", type=int, nargs=2, metavar=("PRODUCT", "FAKE"))
     parser.add_argument("--command", default="claude", help="the model's command, in a shell's words (a stand-in, for a try that runs no model)")
     given = parser.parse_args(arguments)
+    if given.arm in READERS:
+        found = run_reader(given.arm, given.out, given.model, given.max_cost, given.max_minutes, given.place, given.findings, given.ports, given.max_turns,
+                           shlex.split(given.command))
+        print("\n".join(said_of_reader(found)))
+        print(f"kept in {given.out}: record.jsonl, project/, out/, run.json, read.json, looked.json" + (f", {given.out.name}.jsonl" if (given.out / f"{given.out.name}.jsonl").is_file() else ""))
+        return 0 if found["ended"]["how"] != ROOM else 3
+    if given.max_cost is None or given.max_minutes is None:
+        parser.error("a builder's arm is given --max-cost and --max-minutes")
     found = run(given.arm, given.out, given.model, given.max_cost, given.max_minutes, given.variant, given.ports, given.max_turns, shlex.split(given.command))
     print("\n".join(said_of(found)))
     print(f"kept in {given.out}: record.jsonl, project/, run.json, read.json")
