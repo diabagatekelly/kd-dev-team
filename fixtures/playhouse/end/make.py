@@ -21,6 +21,9 @@ given no plan (`build/read.py cold`), and there five of its test files would not
 twelve pages in a folder of the tests (`tests/plan-pages/`), byte for byte, and the one line of `tests/support.py` that names where they are
 names that folder, in the README's commit: the tests read the same pages, and no test names the plan's folder.
 
+`patched` applies a patch file to a place and commits it alone: how the runner hands a reader of a fix a wrong fix kept privately (WF), with
+`e2e/build_run.py fix-read OUT --patch FILE`.
+
 Made here, never run here: git and Python's own library edit and commit files, and no code of the reference build is started. No model, no cost.
 """
 import importlib.util
@@ -221,6 +224,27 @@ def planted(dest, port=None):
                               "marks": [{"file": name, "lines": [first, last_]} if first else {"file": name, "taken out": True} for name, first, last_ in marks]})
     made.append(("P", place.commit(pathlib.Path(dest), environ, WORDS["planted"])))
     return made, key
+
+
+PATCHED = "A fix, as it was handed"
+
+
+def patched(dest, patch):
+    """A patch file (a unified diff, as `git diff` writes one) applied to the place at DEST and committed alone, as a fix handed to a reader is (a wrong
+    fix, WF, kept privately: `design/end-evals.md`, section 2): (the commit it was made on, the commit made). Only what the patch touches is
+    committed, so what a run left in no commit (a port moved, files drawn again) stays so. Refused, with git's words, where it does not apply."""
+    dest = pathlib.Path(dest)
+    none = dest / ".git" / "no-settings"
+    if not none.is_file():
+        none.write_bytes(b"")
+    environ = {**place.environment(place.steps()), "GIT_CONFIG_GLOBAL": str(none), "GIT_CONFIG_SYSTEM": str(none)}
+    try:
+        base = place.git(dest, environ, "rev-parse", "HEAD")
+        place.git(dest, environ, "apply", "--index", "--whitespace=nowarn", str(pathlib.Path(patch).resolve()))
+        place.git(dest, environ, "commit", "-q", "--no-verify", "--no-gpg-sign", "-m", PATCHED)
+    except place.Refused as error:
+        raise Refused(f"the patch {pathlib.Path(patch).name} could not be applied and committed: {error}. It was made on another build, and is made again on this one") from None
+    return base, place.git(dest, environ, "rev-parse", "HEAD")
 
 
 def key_text(key):

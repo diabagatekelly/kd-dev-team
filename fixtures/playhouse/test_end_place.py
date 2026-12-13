@@ -120,6 +120,61 @@ class ThePlantedBuild(Made):
         self.assertEqual(make.main(["end"], out=io.StringIO()), 2)
 
 
+WRONG_FIX = """diff --git a/till.py b/till.py
+--- a/till.py
++++ b/till.py
+@@ -1,2 +1,3 @@
+ PRICE = 180
++LAPSED = True
+ SEASON = 2026
+diff --git a/tests/test_lapsed.py b/tests/test_lapsed.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_lapsed.py
+@@ -0,0 +1,2 @@
++# kd-fixes: cold-1:3
++assert True
+"""
+
+
+class APatch(Made):
+    """A patch handed as a fix (WF's way), on a made-up repository: a file of the place, a run's change in no commit beside it."""
+
+    def laid(self):
+        self.dest.mkdir()
+        for arguments in (("init", "-q"), ("config", "user.name", "Someone"), ("config", "user.email", "someone@example.org"), ("config", "core.autocrlf", "false")):
+            git(self.dest, *arguments)
+        (self.dest / "till.py").write_text("PRICE = 180\nSEASON = 2026\n", encoding="utf-8", newline="\n")
+        (self.dest / "README.md").write_text("A till.\n", encoding="utf-8", newline="\n")
+        git(self.dest, "add", "-A")
+        git(self.dest, "commit", "-q", "-m", "The till")
+        (self.dest / "README.md").write_text("A till, at port 9100.\n", encoding="utf-8", newline="\n")       # as a run moves a port, in no commit
+        patch = self.top / "wf.patch"
+        patch.write_text(WRONG_FIX, encoding="utf-8", newline="\n")
+        return patch
+
+    def test_it_is_applied_and_committed_alone_and_what_was_in_no_commit_stays_so(self):
+        patch = self.laid()
+        base = git(self.dest, "rev-parse", "HEAD")
+        made = make.patched(self.dest, patch)
+        self.assertEqual(made, (base, git(self.dest, "rev-parse", "HEAD")))
+        self.assertEqual(git(self.dest, "log", "-1", "--format=%s"), make.PATCHED)
+        self.assertEqual(sorted(git(self.dest, "show", "--name-only", "--format=", "HEAD").splitlines()), ["tests/test_lapsed.py", "till.py"])
+        self.assertEqual((self.dest / "till.py").read_text(encoding="utf-8"), "PRICE = 180\nLAPSED = True\nSEASON = 2026\n")
+        self.assertEqual(git(self.dest, "status", "--porcelain"), "M README.md")
+
+    def test_a_patch_that_does_not_apply_is_refused_and_nothing_is_committed(self):
+        patch = self.laid()
+        (self.dest / "till.py").write_text("PRICE = 200\n", encoding="utf-8", newline="\n")
+        git(self.dest, "commit", "-q", "-am", "Another till")
+        head = git(self.dest, "rev-parse", "HEAD")
+        with self.assertRaises(make.Refused) as refused:
+            make.patched(self.dest, patch)
+        self.assertIn("could not be applied and committed", str(refused.exception))
+        self.assertIn("is made again on this one", str(refused.exception))
+        self.assertEqual(git(self.dest, "rev-parse", "HEAD"), head)
+
+
 class TheColdCopy(Made):
     """A cold reader is given the cold copy of the end place, or of P (`build/read.py cold`): nothing in it may lead to the answers. Made with git
     and Python; nothing of the reference build is run."""
