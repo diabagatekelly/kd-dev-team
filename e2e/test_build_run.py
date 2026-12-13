@@ -71,7 +71,10 @@ BUILT = textwrap.dedent('''
     path = pathlib.Path("building/slice-001/register.json")
     kept = json.loads(path.read_text(encoding="utf-8"))
     kept["steps"]["2"] = {"rows": ["renew-and-pay / 1", "renew-and-pay / 2", "A939", "A935"], "way": "one", "base": kept["steps"]["1"]["commit"], "opened": "t", "commit": head, "at": "t",
-                          "waits": ["renew-and-pay / 2"], "fakes": [], "said": "said, never gated: built a criterion at a time; one test a criterion; 1 tests of a branch; "
+                          "waits": ["renew-and-pay / 2"], "fakes": [], "checks": [{"at": "t", "passed": False, "code": "a", "limits": ["parameters"]},
+                          {"at": "t", "passed": False, "code": "b", "limits": ["parameters"]}, {"at": "t", "passed": True, "code": "c", "limits": []}],
+                          "unmet": [{"row": "A939", "limit": "parameters", "file": "playhouse/cards.py", "rules": ["PLR0913"], "why": "four plain names read better than a type made for them"}],
+                          "said": "said, never gated: built a criterion at a time; one test a criterion; 1 tests of a branch; "
                           "40 lines of test to 16 of code (2.5 to one: over two to one, which is said in the pull request), and 9 lines of helpers and stand-ins among the tests, "
                           "counted apart; 2 reds made again after a change to a test. Assertions a test are not counted"}
     rows = {row["name"]: row["stamps"] for row in kept["rows"]}
@@ -448,6 +451,8 @@ class ARun(Laid):
                          (True, True, ["renew-and-pay / 2"], ["renew-and-pay / 1", "A939", "A935"]))
         self.assertEqual((step["reds"], step["reds made again"], step["reds on an audit's change"], step["greens"], step["greens carried over a red made again"]), (2, 1, 1, 2, 1))
         self.assertEqual(step["reds by"], {"sign": 2, "turned": 0, "unreached": 1})
+        self.assertEqual((step["checks"], step["checks refused"]), (3, 2))
+        self.assertEqual(step["limits knowingly not met"], [{"row": "A939", "limit": "parameters", "file": "playhouse/cards.py", "why": "four plain names read better than a type made for them"}])
         self.assertEqual(step["gaps"], [{"row": "renew-and-pay / 2", "stage": "research", "missing": "how the card form is given the address to come back to", "at": "t"}])
         figures = step["figures the gate recorded"]
         self.assertEqual((figures["tests of a branch"], figures["lines of test"], figures["lines of code"], figures["lines of helpers"], figures["reds made again"]), (1, 40, 16, 9, 2))
@@ -797,7 +802,8 @@ class TheRoom(Laid):
         said = build_run.said_of(found)
         self.assertEqual(said[0], "least (m): finished: the tool said the session ended of itself")
         self.assertRegex(said[1], r"^  \$1\.25, 0\.0 minutes, 7 turns; the stack's install: 0\.1 seconds; step 0 proven again: [0-9.]+ seconds$")
-        self.assertRegex(said[2], r"  the gate committed step 2 \([0-9a-f]{7}\): renew-and-pay / 1, A939, A935; waiting on a gap: renew-and-pay / 2; 2 reds, 1 made again, 2 greens, 1 gaps")
+        self.assertRegex(said[2], r"  the gate committed step 2 \([0-9a-f]{7}\): renew-and-pay / 1, A939, A935; waiting on a gap: renew-and-pay / 2; 2 reds, 1 made again, 2 greens, 1 gaps; "
+                         r"`check` called 0 times, 3 runs recorded, 2 refused; the exit called 0 times, 1 limits knowingly not met$")
         self.assertEqual(said[-2], "  4 files changed, 1 commits, 2 test files added")
         self.assertEqual(said[-1], "  0 calls that name the fixture, the reference build, the held-out tests or this repository")
 

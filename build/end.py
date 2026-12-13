@@ -7,7 +7,8 @@
     python3 -I end.py brought SLICE       what the code brought that the plan does not name: packages (the manifest), settings (the register's
                                           entries, and the code where a reader is written for its language), log fields (the log the product
                                           wrote while the build's tests ran, in a clean copy), routes (a small reader for Python; "not read"
-                                          for a stack with none)
+                                          for a stack with none), and each limit of shape knowingly not met, with its file and why
+                                          (`builder.py unmet`)
     python3 -I end.py imports SLICE       who may import whom, from the design's parts and what each `Uses:`, and no import cycle when the
                                           code runs: the gate's own check at every step (`builder.py`), run again
     python3 -I end.py scans SLICE [--advisories FILE]
@@ -571,7 +572,18 @@ def brought(read, machine, kept):
     two, not_two, looked_two = settings(read, machine, kept, text, check)
     three, not_three, looked_three = routes(read, machine, kept, raw, check)
     four, not_four, looked_four = fields_of_log(read, machine, kept, raw, text, check)
-    return result(check, one + two + three + four, "; ".join((looked_one, looked_two, looked_three, looked_four)), not_two + not_three + not_four)
+    five, looked_five = unmet(read, kept, check)
+    return result(check, one + two + three + four + five, "; ".join((looked_one, looked_two, looked_three, looked_four, looked_five)), not_two + not_three + not_four)
+
+
+def unmet(read, kept, check):
+    """Each limit of shape the build knowingly left unmet (`builder.py unmet`), with its file and why: the code brought it, and no plan asked for it,
+    so the slice's readers are handed each to judge whether no mend would have left the code clearer."""
+    listed = [found(check, f"{each['limit']}" + (f" ({', '.join(each['rules'])})" if each.get("rules") else "") + f" is knowingly not met in step {number}, "
+                    f"for {each['row']}: {each['why']}", "a reader meets code the stack's limit refused, kept as it is for the reason given",
+                    file=each["file"], command=ours(read, check))
+             for number, step in kept.get("steps", {}).items() for each in step.get("unmet", [])]
+    return listed, f"{len(listed)} limits knowingly not met, each recorded by the builder's script with why"
 
 
 # --- the import rule ----------------------------------------------------------------------------------------------------

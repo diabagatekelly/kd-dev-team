@@ -257,6 +257,15 @@ class WhatTheCodeBrought(Ending):
         self.assertFalse([one for one in each["findings"] if "the log holds" in one["says"]])
         self.assertIn("1 lines of the log written while the tests ran", each["looked at"])
 
+    def test_each_limit_knowingly_not_met_in_a_step_is_listed_with_its_file_and_why_for_the_slices_readers(self):
+        kept = self.register()
+        kept["steps"] = {"1": {"rows": [ROW1], "commit": "abc", "unmet": [{"row": ROW1, "limit": "parameters", "file": "till.py", "rules": ["PLR0913"],
+                                                                            "why": "a type for the four was tried, and read worse than four plain names"}]}}
+        self.keep(kept)
+        found = [(one["file"], one["grave"], one["says"]) for one in self.check("brought")["findings"] if "knowingly not met" in one["says"]]
+        self.assertEqual(found, [("till.py", False, f"parameters (PLR0913) is knowingly not met in step 1, for {ROW1}: a type for the four was tried, and read worse than four plain names")])
+        self.assertIn("1 limits knowingly not met", self.check("brought")["looked at"])
+
     def test_no_log_entry_is_said_as_not_read(self):
         self.assertIn("the register names no log (its `log` entry): no log field could be read", self.check("brought")["not run"])
 

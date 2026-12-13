@@ -234,7 +234,15 @@ def drawing(data):
     if data.get("kept by the owner"):
         lines += ["", f"Kept in the owner's own folder at their word, asked before the start, and never opened: {', '.join(data['kept by the owner'])}."]
     for number, step in data.get("steps", {}).items():
-        lines += ["", f"## Step {number}", "", f"Holds: {', '.join(step['rows'])}." + (" Built the batch way: every test red first, then the code in one pass." if step.get("way") == "batch" else ""), ""]
-        lines += ([f"Committed {step.get('at', '')}: {step['commit']}.", *([f"Waiting on a gap: {', '.join(step['waits'])}."] if step.get("waits") else []), step.get("said", "")]
-                  if step.get("commit") else [f"Open since {step.get('opened', '')}, from {step.get('base', '')}: not committed yet."])
+        lines += step_drawn(number, step)
     return "\n".join(lines) + "\n"
+
+
+def step_drawn(number, step):
+    """A step's lines on the page: what it holds, its commit or that it is open, and each limit knowingly not met in it, with why."""
+    lines = ["", f"## Step {number}", "", f"Holds: {', '.join(step['rows'])}." + (" Built the batch way: every test red first, then the code in one pass." if step.get("way") == "batch" else ""), ""]
+    lines += ([f"Committed {step.get('at', '')}: {step['commit']}.", *([f"Waiting on a gap: {', '.join(step['waits'])}."] if step.get("waits") else []), step.get("said", "")]
+              if step.get("commit") else [f"Open since {step.get('opened', '')}, from {step.get('base', '')}: not committed yet."])
+    unmet = step.get("unmet", [])
+    return lines + (["", "Limits knowingly not met, each after a mend was tried and refused again:",
+                     *[f"- {each['limit']} knowingly not met in {each['file']} ({each['row']}): {each['why']}" for each in unmet]] if unmet else [])

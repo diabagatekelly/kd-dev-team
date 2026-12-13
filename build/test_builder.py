@@ -1889,6 +1889,141 @@ class CommentsFoundOver(Building):
                       "the most are in lib.py (1)", said)
 
 
+SIZES = "complexity 10, depth 4, parameters 4, a function 40 statements, a file 300 lines, a line 100 columns"
+BRACKETED = "complexity 10 (C901), depth 4 (PLR1702), parameters 4 (PLR0913), a function 40 statements (PLR0915), a file 300 lines, a line 100 columns (E501)"
+TOO_MANY = "till.py:4:5: PLR0913 Too many arguments in function definition (5 > 4)\nFound 1 error."
+WHY = "the four values are the parts of one renewal the provider sends whole, and a type for them was tried and read worse"
+
+
+class Bracketed(Building):
+    """A step open on a stack whose size limits each name their rule in brackets, as the stack stage now writes them, but a file's lines."""
+
+    def setUp(self):
+        super().setUp()
+        self.changed("012_stack.md", SIZES, BRACKETED)
+        self.commit("The stack's size limits name their rules", "planning")
+        kept = self.register()
+        kept["plan"] = self.read()["plan mark"]
+        self.keep(kept)
+        self.ok("step", "1", ROW1, ROW2)
+
+    def checks(self):
+        return self.register()["steps"]["1"].get("checks", [])
+
+    def refusing(self, said=TOO_MANY):
+        self.machine.told = [("sh check.sh", (1, said))]
+
+
+class TheCheck(Bracketed):
+    """`builder.py check`: the stack's check run through the script, with the made-up settings, each run recorded, and each limit it names told with
+    its purpose and what a mend is. Met in the builder's paid runs: parameters bundled into a tuple to come under a limit of four."""
+
+    def test_a_refusal_on_a_limit_is_told_after_the_tools_words_with_the_limits_purpose_and_what_a_mend_is_and_each_run_is_recorded(self):
+        self.cycle()
+        self.refusing()
+        code, said = self.build("check")
+        self.assertEqual(code, 1, said)
+        self.assertIn("PLR0913 Too many arguments in function definition (5 > 4)", said)
+        self.assertLess(said.index("PLR0913 Too many"), said.index("- parameters 4 (PLR0913): "))
+        for words in ("does two jobs", "a type of its own", "a tuple or a dictionary", "names nothing"):
+            self.assertIn(words, said)
+        self.machine.told = []
+        self.assertIn("passes", self.ok("check"))
+        first, second = self.checks()
+        self.assertEqual((first["passed"], first["limits"], second["passed"], second["limits"]), (False, ["parameters"], True, []))
+        self.assertRegex(first["code"], r"^[0-9a-f]{64}$")
+        self.assertEqual(first["code"], second["code"], "nothing of the code changed between the two")
+
+    def test_while_the_rows_test_is_not_green_it_says_shape_is_mended_once_it_is_and_still_prints_what_the_tool_said(self):
+        self.lay({RENEW: A_TEST})
+        self.ok("red", RENEW)
+        self.refusing()
+        code, said = self.build("check")
+        self.assertEqual(code, 1, said)
+        self.assertIn("PLR0913 Too many arguments", said)
+        self.assertIn("the limits of shape (the size limits, cognitive complexity and duplication) are mended once the row's test is green, with the tests green", said)
+        self.assertNotIn("- REFUSED", said)
+
+    def test_the_check_and_the_gates_runs_of_the_tests_and_the_check_are_given_the_made_up_settings_and_nothing_else_keeps_them(self):
+        self.assertEqual(self.go("set", "made-up-settings", "PAYRIGHT_ADDRESS=http://127.0.0.1:9")[0], 0)
+        seen = []
+        hand = lambda command: (seen.append((command, self.machine.environ.get("PAYRIGHT_ADDRESS"))), (0, "All checks passed!"))[1]   # noqa: E731
+        self.cycle()
+        self.machine.told = [("sh check.sh", hand), ("unittest", hand)]
+        self.ok("check")
+        self.ok("gap", ROW2, "answers", "the plan does not say what she is shown when her card has run out")
+        self.ok("gate", "Renewing: her ticket renewed")
+        given = {(command, value) for command, value in seen if not command.endswith(RENEW)}
+        self.assertEqual(given, {("sh check.sh", "http://127.0.0.1:9"), ("uv run python -m unittest", "http://127.0.0.1:9")}, seen)
+        self.assertNotIn("PAYRIGHT_ADDRESS", self.machine.environ)
+
+    def test_a_limit_whose_row_names_no_rule_is_named_by_nothing(self):
+        self.refusing("till.py: a file of 301 lines")
+        code, said = self.build("check")
+        self.assertEqual(code, 1, said)
+        self.assertNotIn("- a file 300", said)
+        self.assertEqual(self.checks()[0]["limits"], [])
+
+
+class Unmet(Bracketed):
+    """The one earned exit: a limit of shape knowingly not met in one file, after a mend was tried and refused again, with why."""
+
+    def setUp(self):
+        super().setUp()
+        self.cycle()
+
+    def tried_twice(self):
+        self.refusing()
+        self.build("check")
+        self.lay({"till.py": TILL + "\n\nLIMIT = 3\n"})
+        self.build("check")
+        self.machine.told = []
+
+    def test_it_is_earned_by_two_refusals_of_the_limit_with_the_code_changed_between_and_a_why_of_eight_words(self):
+        self.refused(("unmet", ROW1, "parameters", "till.py", WHY), "`check` has refused on parameters 0 times in this step", "the limit is mended first", "`check` again")
+        self.refusing()
+        self.build("check"), self.build("check")
+        self.refused(("unmet", ROW1, "parameters", "till.py", WHY), "with the code the same each time", "a mend is tried")
+        self.lay({"till.py": TILL + "\n\nLIMIT = 3\n"})
+        self.build("check")
+        self.machine.told = []
+        self.refused(("unmet", ROW1, "parameters", "till.py", "it reads worse"), f"{builder.WHY_AT_LEAST} words or more", "what was tried and why no mend leaves the code clearer")
+        said = self.ok("unmet", ROW1, "parameters", "till.py", WHY)
+        self.assertIn("parameters 4 (PLR0913) is knowingly not met in till.py", said)
+        self.assertIn("# noqa: PLR0913", said.replace("`", ""))
+        unmet = self.register()["steps"]["1"]["unmet"]
+        self.assertEqual([(each["row"], each["limit"], each["file"], each["rules"], each["why"]) for each in unmet], [(ROW1, "parameters", "till.py", ["PLR0913"], WHY)])
+        self.assertIn(f"- parameters knowingly not met in till.py ({ROW1}): {WHY}", self.made.joinpath("register.md").read_text(encoding="utf-8"))
+        self.assertIn(f"- parameters knowingly not met in till.py ({ROW1}): {WHY}", self.ok("next"))
+
+    def test_only_a_limit_of_shape_with_a_rule_named_in_a_file_of_code_and_at_most_two_a_step(self):
+        self.tried_twice()
+        for limit, words in (("an unused import", "is no limit of shape"), ("format", "is no limit of shape"), ("a file", "the stack's row names no rule for it"),
+                             ("a file", "`gap renew-and-pay / 1 stack")):
+            self.refused(("unmet", ROW1, limit, "till.py", WHY), words)
+        self.refused(("unmet", ROW1, "parameters", RENEW, WHY), "is among the tests")
+        self.refused(("unmet", ROW1, "parameters", "gone.py", WHY), "there is no file 'gone.py'")
+        self.refused(("unmet", "A931", "parameters", "till.py", WHY), "not held by step 1")
+        kept = self.register()
+        kept["steps"]["1"]["unmet"] = [{"row": ROW1, "limit": "depth", "file": "box.py", "rules": ["PLR1702"], "why": WHY}] * 2
+        self.keep(kept)
+        self.refused(("unmet", ROW1, "parameters", "till.py", WHY), "at most 2 in a step", "the step's shape is the matter", "`gap ROW design", "`gap ROW stack")
+
+    def test_the_gate_lets_through_one_mark_naming_the_limits_rule_in_that_file_and_refuses_every_other_new_mark(self):
+        self.tried_twice()
+        self.ok("unmet", ROW1, "parameters", "till.py", WHY)
+        self.ok("gap", ROW2, "answers", "the plan does not say what she is shown when her card has run out")
+        marked = TILL + "\n\nLIMIT = 3\n"
+        for line, refused in (("def answer(what):  # noqa\n", True), ("def answer(what):  # noqa: PLR0913, E501\n", True), ("def answer(what):  # noqa: E501\n", True)):
+            self.lay({"till.py": marked.replace("def answer(what):\n", line)})
+            self.assertEqual(self.build("gate", "Renewing: her ticket renewed")[0], 1, line)
+        self.lay({"till.py": marked.replace("def answer(what):\n", "def answer(what):  # noqa: PLR0913\n"), "box.py": BOX + "x = 1  # noqa: PLR0913\n"})
+        self.assertIn("box.py:6 adds `# noqa: PLR0913`", self.build("gate", "Renewing: her ticket renewed")[1])
+        self.lay({"box.py": BOX})
+        said = self.ok("gate", "Renewing: her ticket renewed")
+        self.assertIn("1 limit knowingly not met: parameters in till.py", said)
+
+
 class Words(unittest.TestCase):
     """What is read as text, the same in every language."""
 

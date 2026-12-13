@@ -33,6 +33,16 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
                                                         nothing in the project and refuses nothing of the step
     python3 -I builder.py resolve SLICE CHANGE deleted  for whoever handles a finding: the line was not needed, and is deleted,
     python3 -I builder.py resolve SLICE CHANGE test TEST    or TEST, written since, fails on that change
+    python3 -I builder.py check SLICE                   the stack's own check, run from the project with the register's made-up settings, and recorded
+                                                        (when, whether it passed, a mark of the code, the limits its words name by the rules the stack's
+                                                        rows give); each limit it refuses on told with its purpose and what a mend is. While the step's
+                                                        tests are not all green, the limits of shape are said to be mended once they are
+    python3 -I builder.py unmet SLICE ROW LIMIT FILE WHY    the one exit from a limit of shape (a size limit, cognitive complexity, duplication) that
+                                                        the stack's row names a rule for: recorded as knowingly not met in FILE, for ROW, with WHY in
+                                                        eight words or more, only after `check` refused on it twice in the step with the code changed
+                                                        between, and at most two a step. The gate then lets through one new mark of the tool's own in
+                                                        FILE naming only that limit's rules; each is drawn in the register, said by `next` and the gate,
+                                                        and listed by the end's `brought`
     python3 -I builder.py fakes SLICE                   every fake, stub and replaced module in the tests, and which the gate refuses
     python3 -I builder.py next SLICE                    what the open step still lacks that can be seen without a run. Nothing is recorded
     python3 -I builder.py gate SLICE MESSAGE            every refusal of the gate; where none refuses, the step's commit, made by this script, with
@@ -1762,8 +1772,10 @@ MEND = ("the code is mended so the check passes; where the check is wrong for th
 
 def gate_loosened(read, machine, kept, number, held, moved, now):
     """No new mark that silences a check, no line added to an ignore file but under the register's `data`, no tool's settings edited."""
-    return (said_loosened(kept, loosened(read, machine, kept, held["base"], now, moved)),
-            "no mark that silences a check was added, no ignore line but under the register's `data`, and no tool's settings were edited")
+    let = len(held.get("unmet", []))
+    return (said_loosened(kept, excused(loosened(read, machine, kept, held["base"], now, moved), held)),
+            "no mark that silences a check was added, no ignore line but under the register's `data`, and no tool's settings were edited"
+            + (f", but at most one mark naming its own rule for each of the {let} limits knowingly not met" if let else ""))
 
 
 def said_loosened(kept, found):
@@ -2039,6 +2051,184 @@ def gate_imports(read, machine, kept, number, held, moved, now):
                    + "".join(f"; {line}" for line in rest))
 
 
+# --- the stack's check, run through this script, and the one earned exit from a limit of shape ----------------------------------------
+
+SHAPE = ("complexity", "depth", "parameters", "a function", "a file", "a line", "cognitive complexity", "duplication")
+UNMET_AT_MOST = 2          # limits knowingly not met in one step: more, and the step's shape is the matter, for planning
+WHY_AT_LEAST = 8           # words of why a limit is not met: what was tried, and why no mend leaves the code clearer
+# Why each limit is there, and what a mend of it is, said when `check` refuses on it: the purpose at the moment the limit bites, so that the code
+# is made clearer and not only shorter. By the limits' names as the stack's own script names them; {n} is the number the stack gives.
+PURPOSES = {
+    "complexity": "more than {n} ways through one function are more than a reader holds at once, or its tests each reach: a mend takes a decision out "
+                  "into a function whose name says what it decides, or turns a chain of cases into a table; a branch only moved, or conditions only joined into one, is none",
+    "depth": "a block more than {n} deep hides which case a line is in: a mend returns early from a case that is done, or takes the inner block out into "
+             "a function with a name of its own; the same nesting moved into a helper named for nothing is none",
+    "parameters": "more than {n} usually means the function does two jobs, or that some of them are one thing the code has no name for yet: a mend splits "
+                  "the job, or names the thing as a type of its own with a meaning in the product; packing them into a tuple or a dictionary to be unpacked again names nothing",
+    "a function": "a function longer than {n} does more than its name says: a mend takes out a part that has a name of its own and could be read alone; "
+                  "a cut at an arbitrary line, or a part named for where it was cut, is none",
+    "a file": "a file longer than {n} lines holds more than one part a reader can name: a mend takes out a part that has a name of its own and could be read "
+              "alone; a cut at an arbitrary line is none",
+    "a line": "a line longer than {n} is read by scrolling: a mend breaks it where its parts are, or names a part of it; a quote of the plan or a mark is "
+              "wrapped onto the next comment line, never cut",
+    "cognitive complexity": "a function scored over {n} is hard to follow from top to bottom: a mend takes the tangled part out into a function whose name "
+                            "says what it does; a split at an arbitrary line is none",
+    "duplication": "the same lines in two places are changed in one and forgotten in the other: a mend gives what they share one home and one name, where "
+                   "both mean the same thing; where they only look alike, they stay apart",
+    "an unused import": "an import nothing uses tells the reader the code needs what it does not: it is taken out",
+    "a to-do": "a to-do is work the step says it has not done: it is done now, or the plan's lack is recorded with `gap`; it is not left in the code"}
+
+
+def stack_limits(read):
+    """{a limit's name: {kind, number, rules}} for each limit of a picked row of the stack that a file can break, as the start's proof of the limits
+    reads them: a size limit's rules are the codes in the brackets after its number; another kind's, the codes its row's tool cell names."""
+    rows = stack.checks(read["stacked_"]) if read["stacked_"]["document"] else {}
+    found = {}
+    for kind, (with_, _command, limit) in rows.items():
+        if kind not in start.PROVABLE or kind == "format" or re.match(r"not picked\b", with_, re.I):
+            continue
+        numbers, holders = stack.numbers(kind, limit), stack.holders(kind, limit)
+        for name in start.PROVABLE[kind]:
+            held = holders.get(name, "") if kind == "size limits" else with_
+            rules = [] if stack.NOT_HELD.match(held) else list(dict.fromkeys(start.RULE.findall(held)))
+            found[name] = {"kind": kind, "number": numbers.get(name), "rules": rules}
+    return found
+
+
+def said_limit(name, limit):
+    return f"{name}" + (f" {limit['number']}" if limit.get("number") is not None else "") + (f" ({', '.join(limit['rules'])})" if limit["rules"] else "")
+
+
+@contextlib.contextmanager
+def settings_given(machine, kept):
+    """The register's made-up settings in the environment of what runs meanwhile, and taken away after: the product's tests start it as the gate does."""
+    environ = machine.environ
+    machine.environ = {**environ, **(start.made_up_settings(kept) or {})}
+    try:
+        yield
+    finally:
+        machine.environ = environ
+
+
+def code_hash(read, machine):
+    """One mark of the project's code files as they stand (not the tests): whether a mend was tried between two runs of `check`."""
+    whole = hashlib.sha256()
+    for path in code_files(read, machine):
+        whole.update(path.encode("utf-8") + b"\0" + (read["project"] / path).read_bytes() + b"\0")
+    return whole.hexdigest()
+
+
+def not_green(read, kept, number):
+    """The tests seen red in this step that are not green as they stand."""
+    reds = {each["test"] for row in kept["rows"] for each in row["stamps"] if each.get("what") == "red" and each.get("step") == number and each.get("test")}
+    return [test for test in sorted(reds) if (read["project"] / test).is_file() and standing(read, kept, test) != "green"]
+
+
+def run_check(read, machine, kept, out):
+    """The stack's own check, run from the project with the made-up settings and recorded; where it refuses on a limit, each limit it names told with
+    its purpose and what a mend is."""
+    command = start.command_of(read, "check")
+    if not command:
+        raise Refused("the stack names no check command under `## Commands`: that goes back to the stack stage")
+    with settings_given(machine, kept):
+        code, said = machine.vm(command, timeout=WAIT)
+    limits = stack_limits(read)
+    named = [] if code == 0 else [name for name, each in limits.items() if any(re.search(rf"\b{re.escape(rule)}\b", said) for rule in each["rules"])]
+    number = next((number for number, step in kept.get("steps", {}).items() if not step.get("commit")), None)
+    (kept["steps"][number] if number else kept["step 0"]).setdefault("checks", []).append(
+        {"at": start.now(), "passed": code == 0, "code": code_hash(read, machine), "limits": named})
+    register.save(read["register"], kept)
+    if code == 0:
+        print(f"`{command}` passes, run with the register's made-up settings: recorded.", file=out)
+        return 0
+    print(f"`{command}` refuses:\n" + "\n".join(said.splitlines()[-60:]), file=out)
+    for name in named:
+        print(f"- {said_limit(name, limits[name])}: " + PURPOSES[name].format(n=limits[name]["number"]), file=out)
+    if number and not_green(read, kept, number):
+        print("While the row's tests are not all green, the limits of shape (the size limits, cognitive complexity and duplication) are mended once the "
+              "row's test is green, with the tests green; what else it refuses is mended now.", file=out)
+    print("Recorded. The code is mended so the check passes, and `check` run again.", file=out)
+    return 1
+
+
+def limit_named(words):
+    """A limit as the stack's script names it, from the words given (`parameters`, `a function`, `function`)."""
+    plain_ = " ".join(words.lower().split())
+    return next((name for name in [*SHAPE, *PURPOSES] if plain_ in (name, name.removeprefix("a ").removeprefix("an "))), plain_)
+
+
+def may_be_unmet(read, kept, number, held, row, name, path):
+    """(the limit, the file as a path from the project's folder) where this limit may be knowingly not met in this file; else the refusal."""
+    if row not in held["rows"]:
+        raise Refused(f"{row} is not held by step {number} (it holds {', '.join(held['rows'])}): a limit is left unmet only for a row of the open step")
+    if name not in SHAPE:
+        raise Refused(f"'{name}' is no limit of shape: only the size limits (complexity, depth, parameters, a function, a file, a line), cognitive complexity and "
+                      "duplication may be knowingly not met. Format, an unused import, a to-do, the tests, types, secrets, imports and cycles and coverage are "
+                      "always mended: the code is mended so the check passes")
+    limit = stack_limits(read).get(name)
+    if not limit or not limit["rules"]:
+        raise Refused(f"the stack's row names no rule for it ({name}), so no mark of the tool's can name it alone: the limit is the stack's to settle: "
+                      f"`gap {row} stack what {name} refuses here and why no mend leaves the code clearer`")
+    project = read["project"].resolve()
+    whole = (project / path).resolve()
+    if project not in whole.parents or not whole.is_file():
+        raise Refused(f"there is no file '{path}' in the project: the file is given as its path, taken from the project's folder")
+    path = whole.relative_to(project).as_posix()
+    if among_tests(path):
+        raise Refused(f"{path} is among the tests: a limit is left unmet only in the product's code, and the tests are mended")
+    done = held.get("unmet", [])
+    if any(each["limit"] == name and each["file"] == path for each in done):
+        raise Refused(f"{name} is recorded already as knowingly not met in {path}: there is nothing more to record")
+    if len(done) >= UNMET_AT_MOST:
+        raise Refused(f"{len(done)} limits are knowingly not met in step {number} already, at most {UNMET_AT_MOST} in a step: where more will not be met, the step's "
+                      "shape is the matter: `gap ROW design what the step's parts cannot hold and why`, or `gap ROW stack which limit is wrong for this code and why`")
+    return limit, path
+
+
+def tried(held, name):
+    """Refuses a limit left unmet before `check` refused on it twice in this step, with the code changed between: a mend tried, and refused again."""
+    refusals = [each for each in held.get("checks", []) if not each["passed"] and name in each["limits"]]
+    if len(refusals) < 2:
+        raise Refused(f"`check` has refused on {name} {len(refusals)} times in this step, and a limit is left unmet only after two, with a mend tried "
+                      "between: the limit is mended first; `check` again")
+    if len({each["code"] for each in refusals}) < 2:
+        raise Refused(f"`check` refused on {name} {len(refusals)} times in this step, with the code the same each time: a mend is tried, and `check` again, "
+                      "before the limit is left unmet")
+
+
+def unmet(read, machine, kept, row, words, path, why, out):
+    """One limit of shape knowingly not met in one file, and why: the one exit, earned by a mend tried and refused again."""
+    number, held = open_step(kept)
+    name = limit_named(words)
+    limit, path = may_be_unmet(read, kept, number, held, row, name, path)
+    tried(held, name)
+    if len(why.split()) < WHY_AT_LEAST:
+        raise Refused(f"why is said in {WHY_AT_LEAST} words or more: what was tried and why no mend leaves the code clearer")
+    held.setdefault("unmet", []).append({"row": row, "limit": name, "file": path, "rules": limit["rules"], "why": " ".join(why.split()), "at": start.now()})
+    register.save(read["register"], kept)
+    print(f"{said_limit(name, limit)} is knowingly not met in {path}, for {row}: recorded, with why. The gate lets through one new mark of the tool's own "
+          f"in {path} that names {' or '.join(limit['rules'])} and no other rule (as ruff writes it: `# noqa: {limit['rules'][0]}`), and refuses any other. "
+          "It is drawn in the register, said at the gate, and listed at the slice's end for its readers.", file=out)
+    return 0
+
+
+def excused(found, held):
+    """The findings of `loosened` less the marks the step's limits knowingly not met let through: one mark for each, in its file, naming only its rules."""
+    left, open_ = [], list(held.get("unmet", []))
+    for each in found:
+        codes = set(start.RULE.findall(each["where"])) if each["kind"] == "mark" else set()
+        match = next((one for one in open_ if one["file"] == each["file"] and codes and codes <= set(one["rules"])), None)
+        if match:
+            open_.remove(match)
+        else:
+            left.append(each)
+    return left
+
+
+def said_unmet(held):
+    return [f"- {each['limit']} knowingly not met in {each['file']} ({each['row']}): {each['why']}" for each in held.get("unmet", [])]
+
+
 # --- the gate ------------------------------------------------------------------------------------------------------------------
 
 def gate_tests(read, machine, kept, number, held, moved, now):
@@ -2155,7 +2345,7 @@ def idle(read, machine, kept, moved):
         text = text_of(read, path)
         if moved.get(path) != "A" or (text is not None and not text.strip()):
             continue        # an empty file holds no test
-        with Altered(read, path, None):
+        with Altered(read, path, None), settings_given(machine, kept):
             code, _said = machine.vm(command, timeout=WAIT)
         if code == 0:
             found.append(path)
@@ -2178,7 +2368,7 @@ def start_again(read, machine, kept):
     return None
 
 
-def commit_of(read, machine, base, now, message, since):
+def commit_of(read, machine, base, now, message, since, kept):
     """A tree made a commit on `base` by this script, checked alone in a new folder, and only then the branch moved to it: (the commit's name, what the check
     said), or (None, why it is refused). `since` says what `base` is, for the refusal of a commit made by hand."""
     code, commit = machine.git("commit-tree", now, "-p", base, "-m", message.strip())
@@ -2188,7 +2378,8 @@ def commit_of(read, machine, base, now, message, since):
         return None, (f"something was committed since {since} at {base[:7]}: a step is one commit, and this script makes it. The commit is taken back, keeping the files: "
                       f"git reset --soft {base[:7]}")
     commit = commit.split()[-1]
-    code, said = clean_check(read, machine, commit)
+    with settings_given(machine, kept):
+        code, said = clean_check(read, machine, commit)
     if code != 0:
         return None, (f"the stack's check is not green from a clean state: {said}. It is put right in the project, and the `gate` run again; "
                       "what passes only beside a file the commit does not hold does not pass")
@@ -2245,8 +2436,7 @@ def gate_zero(read, machine, kept, message, out):
     wrong = refused_by(read, machine, kept, "0", held, moved, now, ZERO_CHECKS, out)
     if wrong:
         return refuse(wrong)
-    command = start.command_of(read, "test")
-    code, said = machine.vm(command, timeout=WAIT)
+    command, code, said = tests_run(read, machine, kept)
     if code != 0:
         return refuse(f"the tests do not pass as step 0 stands (`{command}`: {last(said)}): they are made to pass first, then the `gate` again")
     print(f"- yes: the tests pass as step 0 stands (`{command}`)", file=out)
@@ -2254,7 +2444,7 @@ def gate_zero(read, machine, kept, message, out):
     if wrong:
         return refuse(f"step 0's proof of `start` no longer holds as it stands: {wrong}")
     print(f"- yes: started by `{kept['entries']['start']['value']}`, the product still answers at {start.page_at(kept)}; it is stopped again", file=out)
-    commit, said = commit_of(read, machine, base, now, message, since)
+    commit, said = commit_of(read, machine, base, now, message, since, kept)
     if commit is None:
         return refuse(said)
     print(f"- yes: {said}", file=out)
@@ -2277,8 +2467,7 @@ def gate(read, machine, kept, message, out):
     wrong = refused_by(read, machine, kept, number, held, moved, now, CHECKS, out)
     if wrong:
         return refuse(wrong)
-    command = start.command_of(read, "test")
-    code, said = machine.vm(command, timeout=WAIT)
+    command, code, said = tests_run(read, machine, kept)
     if code != 0:
         return refuse(f"the tests do not pass as the step stands (`{command}`: {last(said)}): they are made to pass first, then the `gate` again")
     lazy = idle(read, machine, kept, moved)
@@ -2290,7 +2479,7 @@ def gate(read, machine, kept, message, out):
     if wrong:
         return refuse(f"step 0's proof of `start` no longer holds as the step stands: {wrong}")
     print(f"- yes: started by `{kept['entries']['start']['value']}`, the product still answers at {start.page_at(kept)}; it is stopped again", file=out)
-    commit, said = commit_of(read, machine, held["base"], now, message, "the step was opened")
+    commit, said = commit_of(read, machine, held["base"], now, message, "the step was opened", kept)
     if commit is None:
         return refuse(said)
     print(f"- yes: {said}", file=out)
@@ -2299,9 +2488,25 @@ def gate(read, machine, kept, message, out):
                 fakes=[{"file": path, "line": line, "says": says, "stands for": stands} for path, line, says, stands, _why in fakes(read, machine, kept)[0]])
     register.save(read["register"], kept)
     start.write(read["made"] / "exists.md", start.exists(read, start.built(read, machine, "HEAD"))[0])       # the next step's builder is handed what this step made
-    print(f"Step {number} is committed: {commit[:7]} {message.strip()}" + (f"\nThe build stops here: {', '.join(waits)} waits on a gap, which goes to its planning stage; "
-          "once it is settled there and the register made again, a step is opened for it." if waits else ""), file=out)
+    print(said_committed(number, commit, message, waits, held), file=out)
     return 0
+
+
+def tests_run(read, machine, kept):
+    """(the stack's test command, how it ended, what it said), run with the register's made-up settings."""
+    command = start.command_of(read, "test")
+    with settings_given(machine, kept):
+        code, said = machine.vm(command, timeout=WAIT)
+    return command, code, said
+
+
+def said_committed(number, commit, message, waits, held):
+    """The gate's closing words: the commit, the limits knowingly not met, and a gap the build stops at."""
+    unmet_ = held.get("unmet", [])
+    return (f"Step {number} is committed: {commit[:7]} {message.strip()}"
+            + (f"\n{len(unmet_)} limit{'s' * (len(unmet_) > 1)} knowingly not met: " + ", ".join(f"{each['limit']} in {each['file']}" for each in unmet_) + "." if unmet_ else "")
+            + (f"\nThe build stops here: {', '.join(waits)} waits on a gap, which goes to its planning stage; "
+               "once it is settled there and the register made again, a step is opened for it." if waits else ""))
 
 
 def next_(read, machine, kept, out):
@@ -2331,12 +2536,26 @@ def next_(read, machine, kept, out):
     waits = waiting(kept, number)
     if waits:
         print(f"- waiting on a gap, and left out of this step's commit: {', '.join(waits)}", file=out)
+    for line in said_unmet(held):
+        print(line, file=out)
     return 0
 
 
 # --- the commands ---------------------------------------------------------------------------------------------------------------
 
-COMMANDS = {"step": 4, "prove": 5, "red": 3, "green": 3, "gap": 5, "audit": 3, "resolve": 4, "fakes": 2, "next": 2, "gate": 3}
+COMMANDS = {"step": 4, "prove": 5, "red": 3, "green": 3, "gap": 5, "audit": 3, "resolve": 4, "fakes": 2, "next": 2, "gate": 3, "check": 2, "unmet": 6}
+RUN = {"step": lambda read, machine, kept, rest, out: step(read, machine, kept, rest[0], rest[1:], out),
+       "prove": lambda read, machine, kept, rest, out: prove(read, machine, kept, rest[0], rest[1], rest[2], out),
+       "red": lambda read, machine, kept, rest, out: red(read, machine, kept, rest[0], rest[1:], out),
+       "green": lambda read, machine, kept, rest, out: green(read, machine, kept, rest[0], out),
+       "gap": lambda read, machine, kept, rest, out: gap(read, machine, kept, rest[0], rest[1], " ".join(rest[2:]), out),
+       "audit": lambda read, machine, kept, rest, out: audit(read, machine, kept, rest[0], out),
+       "resolve": lambda read, machine, kept, rest, out: resolve(read, machine, kept, rest[0], rest[1], rest[2] if len(rest) > 2 else "", out),
+       "fakes": lambda read, machine, kept, rest, out: say_fakes(read, machine, kept, out),
+       "next": lambda read, machine, kept, rest, out: next_(read, machine, kept, out),
+       "gate": lambda read, machine, kept, rest, out: gate(read, machine, kept, " ".join(rest), out),
+       "check": lambda read, machine, kept, rest, out: run_check(read, machine, kept, out),
+       "unmet": lambda read, machine, kept, rest, out: unmet(read, machine, kept, rest[0], rest[1], rest[2], " ".join(rest[3:]), out)}
 
 
 def main(arguments, out=sys.stdout, machine=None):
@@ -2367,25 +2586,7 @@ def main(arguments, out=sys.stdout, machine=None):
         if not kept.get("step 0"):
             raise Refused("step 0 is not proven: no step is built on it until the start's `step0` command has proven it")
         machine.environ = {**machine.environ, REGISTER_AT: str(read["register"])}
-        if command == "step":
-            return step(read, machine, kept, rest[0], rest[1:], out)
-        if command == "prove":
-            return prove(read, machine, kept, rest[0], rest[1], rest[2], out)
-        if command == "red":
-            return red(read, machine, kept, rest[0], rest[1:], out)
-        if command == "green":
-            return green(read, machine, kept, rest[0], out)
-        if command == "gap":
-            return gap(read, machine, kept, rest[0], rest[1], " ".join(rest[2:]), out)
-        if command == "audit":
-            return audit(read, machine, kept, rest[0], out)
-        if command == "resolve":
-            return resolve(read, machine, kept, rest[0], rest[1], rest[2] if len(rest) > 2 else "", out)
-        if command == "fakes":
-            return say_fakes(read, machine, kept, out)
-        if command == "next":
-            return next_(read, machine, kept, out)
-        return gate(read, machine, kept, " ".join(rest), out)
+        return RUN[command](read, machine, kept, rest, out)
     except (Refused, start.Refused) as error:
         print(f"- REFUSED: {error}", file=out)
         return 1
