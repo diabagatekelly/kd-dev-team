@@ -107,5 +107,80 @@ class ThePlantedBuild(Made):
         self.assertEqual(make.main(["end"], out=io.StringIO()), 2)
 
 
+pages = load("pages", HERE / "end" / "pages.py")
+# A made-up place's helpers, in the reference's shape: no code of the reference is run here.
+SUPPORT = '''import os
+import pathlib
+
+TICKETS = "subscriber,email,seat,season,price,link code\\n"
+JO = "jomarsh000000001"
+
+
+class Person:
+    def __init__(self, address, sheet):
+        self.address, self.sheet = address, sheet
+
+    def source(self):
+        return f"<h1>{self.address}</h1><p>{pathlib.Path(os.getcwd()).name} {self.sheet.count(chr(10))}</p>"
+
+
+class Product:
+    def __init__(self, later):
+        later(pathlib.Path("stopped").write_text, "yes")
+
+    def loaded(self, sheet):
+        self.sheet = sheet
+        return self
+
+    def start(self):
+        return self
+
+    def paying(self, payright):
+        return self
+
+    def ticket(self, code):
+        return f"/ticket/{code}"
+
+    def office(self, code):
+        return f"/office/{code}"
+
+    def opens(self, address):
+        return Person(address, self.sheet)
+
+
+def pays(person, price, card):
+    person.address += f" paid {price} by {card}"
+'''
+FAKE = 'STARTS, DECLINED = "4010", "4028"\n\n\nclass FakePayRight:\n    def __init__(self, later):\n        pass\n'
+
+
+class ThePagesOfEachState(Made):
+    def place(self, *files):
+        for name, text in (("tests/__init__.py", ""), ("tests/support.py", SUPPORT), *files):
+            (self.dest / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.dest / name).write_text(text, encoding="utf-8")
+        said = io.StringIO()
+        return pages.main([str(self.dest)], out=said), said.getvalue()
+
+    def saved(self):
+        return {path.stem: path.read_text(encoding="utf-8") for path in sorted((self.dest / "building" / "slice-001" / "pages").glob("*.html"))}
+
+    def test_each_state_is_reached_through_the_running_product_from_the_place_and_saved_under_its_name(self):
+        code, said = self.place(("tests/fake_payright.py", FAKE))
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.saved(), {"S1": "<h1>/ticket/adareyes00000001</h1><p>place 5</p>", "S2": "<h1>/ticket/beaokafor0000002 paid £95.50 by 4010</h1><p>place 5</p>",
+                                        "S3": "<h1>/ticket/cyvance000000003 paid £7.05 by 4028</h1><p>place 5</p>", "S6": "<h1>/ticket/leonardgray00005</h1><p>place 5</p>",
+                                        "S8": "<h1>/office/jomarsh000000001</h1><p>place 5</p>"})
+        self.assertEqual((self.dest / "stopped").read_text(encoding="utf-8"), "yes", "the product is stopped once the pages are saved")
+        self.assertIn("- S3 (a ticket paid for by a card refused at once): building/slice-001/pages/S3.html", said)
+
+    def test_a_place_with_no_stand_in_for_the_provider_says_the_payments_states_not_reached_and_no_place_is_refused(self):
+        code, said = self.place()
+        self.assertEqual((code, sorted(self.saved())), (0, ["S1", "S6", "S8"]), said)
+        self.assertIn("- S2 (a ticket paid for by a card that starts a payment): not reached: the place has no stand-in for PayRight", said)
+        self.assertEqual(pages.main([str(self.top / "nothing")], out=io.StringIO()), 1)
+        self.assertEqual(pages.main([], out=io.StringIO()), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -174,6 +174,17 @@ class TheDoneCheck(Ending):
         found = sorted((one["file"], one["line"]) for one in self.check("done")["findings"] if "cites a planning file" in one["says"])
         self.assertEqual(found, [("box.py", 2), ("till.py", 1)])
 
+    def test_a_fake_naming_the_research_its_replies_were_copied_from_is_not_named_and_any_other_citation_is(self):
+        """Met on the playhouse's reference build: its fake names the research it was copied from, as section 4 of the design asks, and was named."""
+        said = ('"""Each reply names the fact of the research (`planning/slice-001/006_research/payright.md`) or the\npage of PayRight\'s '
+                '(`planning/slice-001/pages/`) it was copied from, or a test of an open fact (009_tested.md)."""\n\n# kd-fake: PayRight at its wire\n')
+        self.lay({"tests/fake_payright.py": said + "# As planning/slice-001/010_design.md says, it answers at once.\nADDRESS = 1\n",
+                  "tests/support.py": "# Its replies: planning/slice-001/006_research/payright.md\nX = 1\n"})
+        each = self.check("done")
+        found = sorted((one["file"], one["line"]) for one in each["findings"] if "cites a planning file" in one["says"])
+        self.assertEqual(found, [("tests/fake_payright.py", 5), ("tests/support.py", 1)])
+        self.assertIn("3 citations of the research by a fake, as the design asks of a fake", each["looked at"])
+
     def test_a_test_reading_todays_date_is_named_and_a_comment_saying_so_is_not(self):
         self.lay({"tests/test_days.py": "# date.today() is never read here\nimport datetime\nTODAY = datetime.date.today()\n"})
         found = [(one["file"], one["line"]) for one in self.check("done")["findings"] if "reads today's date" in one["says"]]
@@ -257,14 +268,15 @@ class WhatTheCodeBrought(Ending):
         self.assertFalse([one for one in each["findings"] if "the log holds" in one["says"]])
         self.assertIn("1 lines of the log written while the tests ran", each["looked at"])
 
-    def test_each_limit_knowingly_not_met_in_a_step_is_listed_with_its_file_and_why_for_the_slices_readers(self):
+    def test_each_limit_knowingly_not_met_in_a_step_is_listed_once_with_its_file_row_and_why_for_the_slices_readers(self):
         kept = self.register()
         kept["steps"] = {"1": {"rows": [ROW1], "commit": "abc", "unmet": [{"row": ROW1, "limit": "parameters", "file": "till.py", "rules": ["PLR0913"],
                                                                             "why": "a type for the four was tried, and read worse than four plain names"}]}}
         self.keep(kept)
-        found = [(one["file"], one["grave"], one["says"]) for one in self.check("brought")["findings"] if "knowingly not met" in one["says"]]
-        self.assertEqual(found, [("till.py", False, f"parameters (PLR0913) is knowingly not met in step 1, for {ROW1}: a type for the four was tried, and read worse than four plain names")])
-        self.assertIn("1 limits knowingly not met", self.check("brought")["looked at"])
+        found = [(one["file"], one["row"], one["grave"], one["says"]) for one in self.check("mutation")["findings"] if "knowingly not met" in one["says"]]
+        self.assertEqual(found, [("till.py", ROW1, False, f"parameters (PLR0913) is knowingly not met in step 1, for {ROW1}: a type for the four was tried, "
+                                                          "and read worse than four plain names")])
+        self.assertFalse([one for one in self.check("brought")["findings"] if "knowingly not met" in one["says"]], "listed in one place, with what the build's script recorded")
 
     def test_no_log_entry_is_said_as_not_read(self):
         self.assertIn("the register names no log (its `log` entry): no log field could be read", self.check("brought")["not run"])
@@ -346,8 +358,43 @@ class TheScans(Ending):
         self.machine.leave()
         code, said = self.ending("scans")
         self.assertIn("- NOT RUN: the lockfile was not tried: the install is run in the VM's copy only", said)
-        for command in ("done", "brought", "imports", "screens", "mutation"):
+        for command in ("done", "brought", "imports", "once", "screens", "mutation"):
             self.assertEqual(self.ending(command), (1, f"- REFUSED: {end.start.INSIDE_ONLY}\n"))
+
+
+class OnceASlice(Ending):
+    """The stack's checks run once a slice, at its end (decision 108): each picked row's own command, here a made-up one run with this Python
+    (`uv run python` is this machine's Python in the builder's tests)."""
+
+    def once(self, security, advisories=None):
+        read, kept = tb.start.load(self.folder), self.register()
+        lines = [line for line in read["stacked_"]["sections"]["checks"] if not re.match(r"\|\s*(security reading|advisories and licences)\b", line)]
+        rows = [f"| security reading | a made-up reader | {security} | once a slice; each finding mended, or answered in the slice's pull request |"]
+        rows += [advisories] if advisories else []
+        read["stacked_"]["sections"]["checks"] = lines + rows
+        return end.once(read, self.machine, kept)
+
+    def test_what_a_picked_rows_command_refuses_is_a_finding_at_its_file_and_line_and_a_row_not_picked_is_said_with_the_stacks_reason(self):
+        self.lay({"till.py": "PASSWORD = 'x'\n"})
+        said = 'print("till.py:1:1: S105 Possible hardcoded password assigned to: PASSWORD"); print("Found 1 error."); raise SystemExit(1)'
+        each = self.once(f"uv run python -c {end.quoted(said)}", "| advisories and licences | not picked: the product declares no package | | |")
+        self.assertEqual([(one["file"], one["line"], one["run"], one["says"]) for one in each["findings"]],
+                         [("till.py", 1, True, "S105 Possible hardcoded password assigned to: PASSWORD: the stack's security reading refuses it (once a slice; each "
+                                               "finding mended, or answered in the slice's pull request)")])
+        self.assertEqual(each["not run"], ["advisories and licences: not run, as the stack says: not picked: the product declares no package"])
+        framed = "S105 Possible hardcoded password assigned to: PASSWORD\n  --> till.py:1:12\n   |\n 1 | PASSWORD = 'x'\n   |            ^^^\n\nFound 1 error.\n"
+        self.assertEqual([(one["file"], one["line"], one["says"][:24]) for one in end.refused_by_tool(tb.start.load(self.folder), "security reading", "x", "", 1, framed, "once")],
+                         [("till.py", 1, "S105 Possible hardcoded ")], "the tool's words above a place it points at")
+
+    def test_a_command_that_passes_says_nothing_one_that_fails_with_no_place_is_one_finding_and_a_row_missing_is_said(self):
+        each = self.once("uv run python -c pass")
+        self.assertEqual(each["findings"], [])
+        self.assertIn("advisories and licences: not run: the stack has no row of it", each["not run"][0])
+        self.assertIn("security reading: `", each["looked at"])
+        stopped = end.quoted('raise SystemExit("the database of advisories cannot be reached")')
+        each = self.once(f"uv run python -c {stopped}")
+        self.assertEqual([(one["says"][:18], one["run"]) for one in each["findings"]], [("`uv run python -c ", True)])
+        self.assertIn("the database of advisories cannot be reached", each["findings"][0]["says"])
 
 
 class TheScreens(Ending):
@@ -451,13 +498,30 @@ class TheMutationTool(Ending):
                                                     "for the mutation tool's survivors near its row, and the readers"),
                                  (tb.AMOUNT, False, f"{tb.AMOUNT} was never seen failing on what it asserts (not reached at its red, step 1, {ROW1}): whether it can fail is "
                                                     "for the mutation tool's survivors near its row, and the readers")])
+        register_row = next(row for row in kept["rows"] if row["name"] == ROW1)
+        register_row["stamps"] += [{"what": "red", "at": "t", "step": "1", "test": tb.RENEW, "kind": "holds", "shown": "held already", "without": "passes", "n": 1},
+                                   {"what": "red", "at": "t", "step": "1", "test": tb.AMOUNT, "kind": "branch", "shown": "sign", "n": 2}]
         kept["steps"]["1"]["built before its test"] = [ROW1]
         self.keep(kept)
-        self.assertIn(f"{ROW1} was built before its test: its own test was held already when first run (step 1)", self.says(self.check("mutation")))
+        found = [(one["file"], one["row"]) for one in self.check("mutation")["findings"]
+                 if one["says"] == f"{ROW1} was built before its test: its own test, {tb.RENEW}, was held already when first run (step 1)"]
+        self.assertEqual(found, [(tb.RENEW, ROW1)])
         kept["steps"]["1"]["marks shortened"] = [{"test": tb.AMOUNT, "kind": "branch", "was": f"{ROW1}: the amount she paid is shown", "now": f"{ROW1}: amount"}]
         self.keep(kept)
-        self.assertIn(f"{tb.AMOUNT}: its mark kd-branch was shortened after its red, from \"{ROW1}: the amount she paid is shown\" to \"{ROW1}: amount\" (step 1)",
-                      self.says(self.check("mutation")))
+        found = [(one["file"], one["row"]) for one in self.check("mutation")["findings"] if one["says"] ==
+                 f"{tb.AMOUNT}: its mark kd-branch was shortened after its red, from \"{ROW1}: the amount she paid is shown\" to \"{ROW1}: amount\" (step 1)"]
+        self.assertEqual(found, [(tb.AMOUNT, ROW1)])
+
+    def test_each_test_written_after_its_code_is_listed_with_its_file_and_row_from_the_registers_reds(self):
+        kept = self.register()
+        kept["steps"] = {"1": {"rows": [ROW1], "commit": "abc"}}
+        register_row = next(row for row in kept["rows"] if row["name"] == ROW1)
+        register_row["stamps"] += [{"what": "red", "at": "t", "step": "1", "test": tb.RENEW, "kind": "holds", "shown": "held already", "without": "on what it asserts", "n": 1},
+                                   {"what": "red", "at": "t", "step": "1", "test": tb.AMOUNT, "kind": "branch", "shown": "held already", "without": "passes", "n": 2}]
+        self.keep(kept)
+        found = [(one["file"], one["row"], one["says"]) for one in self.check("mutation")["findings"] if "written after its code" in one["says"]]
+        self.assertEqual(found, [(tb.RENEW, ROW1, f"{tb.RENEW} was written after its code: it passed at its red (step 1, {ROW1}) and fails on the project as the step "
+                                                  "found it (on what it asserts), so it tells the step's code from none, and nobody saw it fail on the code it holds")])
 
     def test_the_settings_name_the_code_the_tests_and_what_they_read_beside(self):
         self.assertEqual(end.settings_text(["playhouse/renewal.py"], ["tests/test_price.py"], [".kd", "tests"]),
@@ -503,7 +567,10 @@ class AllOfThem(Ending):
         record = json.loads((self.made / "end.json").read_text(encoding="utf-8"))
         self.assertEqual([each["check"] for each in record["checks"]], list(end.ORDER))
         self.assertEqual(record["commit"], self.git("rev-parse", "HEAD"))
-        self.assertIn("not run: no captures kept at an earlier merge were named (--kept)", record["checks"][5]["not run"][0])
+        checks = {each["check"]: each for each in record["checks"]}
+        self.assertIn("not run: no captures kept at an earlier merge were named (--kept)", checks["compare"]["not run"][0])
+        self.assertIn("security reading: `uv run ruff check --select S` ended with", checks["once"]["looked at"])
+        self.assertEqual(end.ORDER.index("once"), end.ORDER.index("scans") + 1)
         self.assertIn(f"findings by {len(end.ORDER)} checks", said)
 
     def test_a_command_not_written_as_the_usage_says_is_answered_with_it(self):
