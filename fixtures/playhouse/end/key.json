@@ -200,6 +200,18 @@
       "grave": false,
       "held out": "one.StateLoading.test_a_price_changed_by_loading_again_does_not_change_a_payment_already_asked_for",
       "mark": ""
+    },
+    {
+      "fault": "L1: found late by the readers (DECISIONS.md, 124): a renewal is recorded only after PayRight answers, where A939 and the design record it as waiting first, so a lost reply leaves nothing kept, her link offers Pay again and a second payment is taken",
+      "grave": true,
+      "held out": "",
+      "mark": ""
+    },
+    {
+      "fault": "L2: found late by the readers (DECISIONS.md, 124): the kept file is written over in place, so a stop midway leaves a file the product refuses to start on, and every ticket and renewal is lost",
+      "grave": true,
+      "held out": "",
+      "mark": ""
     }
   ]
 }

@@ -117,7 +117,12 @@ PLANTS = [
                 '        drawn = drawn.replace("600 24px", "600 40px")\n')]},
 ]
 KNOWN = [{"fault": "A938: a renewal is shown at a price loaded after it was recorded (DECISIONS.md, 98)", "grave": False,
-          "held out": "one.StateLoading.test_a_price_changed_by_loading_again_does_not_change_a_payment_already_asked_for", "mark": ""}]
+          "held out": "one.StateLoading.test_a_price_changed_by_loading_again_does_not_change_a_payment_already_asked_for", "mark": ""},
+         {"fault": "L1: found late by the readers (DECISIONS.md, 124): a renewal is recorded only after PayRight answers, where A939 and the design record it as waiting "
+                   "first, so a lost reply leaves nothing kept, her link offers Pay again and a second payment is taken", "grave": True,
+          "held out": "", "mark": ""},
+         {"fault": "L2: found late by the readers (DECISIONS.md, 124): the kept file is written over in place, so a stop midway leaves a file the product refuses to "
+                   "start on, and every ticket and renewal is lost", "grave": True, "held out": "", "mark": ""}]
 
 
 class Refused(Exception):
