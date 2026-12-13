@@ -1,8 +1,8 @@
 You are given every finding the readers of one slice wrote, and you say which of them are one defect. You judge nothing else: not whether a finding is true, how grave it is, or how it would be fixed.
 
-The readers' files are these:
+The readers' files are these, each with its reader's name:
 
-[[findings]]
+[[readers]]
 
 Each line of them is one finding (of a walk's file, only the lines that do not hold), named by its reader and its line number in that reader's file: `<reader>:<line number>`.
 

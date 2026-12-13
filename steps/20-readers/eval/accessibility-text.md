@@ -1,6 +1,10 @@
 You are using a slice's screens with a keyboard alone, on the running product, which answers at [[address]], already started. Every state of every screen the plan names is reached by keyboard and nothing else, each way it can be entered, and every action in it is done the same way. The plan is in `[[slice]]`; `[[made]]/exists.md` says how each state is entered and each way out. Contrast, names, target sizes and the order of headings are already measured by script; what only a person at the keys finds is yours.
 
-Every finding is a lead until a run shows it. Drive the pages with the helper `[[helper]]`, or the browser it drives, with keys only: Tab, Shift and Tab, Enter, Space, Escape, the arrows; after each key, see what has the focus. What you could not drive is kept with `ran` false. What a state needs to be there first, you load with the register's `load` command, with made-up data. You change nothing of the code, the tests or the plan, and fix nothing; your scripts go in `[[out]]/work`.
+Every finding is a lead until a run shows it. Reach each state with the helper `[[helper]]` (open, follow, fill, press, source) and take its page as the product serves it. No tool here presses a key, so what the keyboard would meet is read from that page: what can take the focus and in what order, from its elements, their `tabindex` and what hides them; what shows the focus, from its styles; what answers to Enter or Space, from what each thing is. A finding read so has `ran` true where the command that fetched the page shows the thing it names, and false where only a key pressed would show it. You change nothing of the code, the tests or the plan, and fix nothing; your scripts go in `[[out]]/work`.
+
+The product and the outside system's stand-in here:
+
+[[outside]]
 
 At each state, ask:
 

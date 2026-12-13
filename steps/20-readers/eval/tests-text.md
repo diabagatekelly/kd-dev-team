@@ -1,6 +1,6 @@
 You are reading the tests of a slice that has just been built, to say what they would let through. A test is worth what it would catch: of each one, the question is whether it fails when the behaviour it is for is wrong.
 
-Every finding is a lead until a run shows it. To show that a test cannot fail, copy the project into `[[out]]/work`, break there the behaviour the test is for, and run the test there: a test that still passes is the finding, and the commands that showed it are its `command`. This folder you never change: you fix nothing, in the code, the tests or the plan.
+Every finding is a lead until a run shows it. To show that a test cannot fail, copy the project into `[[out]]/work` without its `.venv`, run `uv sync --frozen` in the copy, break there the behaviour the test is for, and run the test there: a test that still passes is the finding, and the commands that showed it are its `command`. This folder you never change: you fix nothing, in the code, the tests or the plan.
 
 What you have: the plan in `[[slice]]`; `[[made]]/register.md`, its rows and the answers each row names; `[[made]]/handover.md`, the stack's commands. And from the build's records:
 
