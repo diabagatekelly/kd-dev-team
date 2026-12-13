@@ -31,7 +31,8 @@ M=/tmp/end/merged/planning/slice-001
 ```
 
 Right: each `make.py` prints its commits (`- the plan: d32e94b...` to `- the README: ...`, and
-`- P: ...` for P); `cmp` prints nothing; `starting_place.py` prints the plan and steps 0 and 1.
+`- P: ...` for P; the README's commit also holds the plan's twelve pages under `tests/plan-pages/`, which
+`tests/support.py` reads them from, so that a cold copy with no plan can run the tests); `cmp` prints nothing; `starting_place.py` prints the plan and steps 0 and 1.
 `pages.py` prints, for the reference and P, five lines `- S8 (the office's link, before any
 renewal): building/slice-001/pages/S8.html` and the same for S1, S6, S2 and S3; for the merged
 place (step 1: no payment built yet) S8, S1 and S6, then `- S2 (...): not reached: the place has

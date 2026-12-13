@@ -49,6 +49,10 @@ class TheEndPlace(Made):
         self.assertEqual([what for what, _name in made], ["the plan", "step 0", "step 1", "step 2", "the README"])
         self.assertEqual(git(self.dest, "log", "-1", "--format=%s"), make.WORDS["readme"])
         self.assertEqual((self.dest / "README.md").read_bytes(), make.README.read_bytes())
+        for page in sorted((HERE / "plan" / make.PAGES[0]).glob("*.html")):
+            self.assertEqual((self.dest / make.PAGES[1] / page.name).read_bytes(), page.read_bytes(), page.name)
+        self.assertIn(make.PAGES_LINE % make.PAGES[1], (self.dest / "tests" / "support.py").read_text(encoding="utf-8"))
+        self.assertEqual(git(self.dest, "show", "--name-only", "--format=", "HEAD").count(make.PAGES[1]), 12, "the pages are in the README's commit")
         self.assertEqual(git(self.dest, "status", "--porcelain"), "")
         kept = self.register()
         built = [row for step in make.place.steps()["steps"] for row in step["rows"]]
@@ -136,6 +140,11 @@ class TheColdCopy(Made):
         self.assertEqual(named, [], f"the cold copy of {made} names the fixture, the reference, the held-out tests, a key or a plant")
         self.assertEqual(git(dest, "log", "--all", "--format=%s%n%an %ae"), "The project as a stranger is given it\nA cold copy cold@copy.example")
         self.assertFalse((dest / "planning").exists() or (dest / "building").exists())
+        named = [path.relative_to(dest).as_posix() for path in sorted((dest / "tests").rglob("*.py")) if "planning/" in path.read_text(encoding="utf-8")
+                 and not path.name.startswith("fake_")]
+        self.assertEqual(named, [], "a test of the cold copy reads a path under planning/, which it does not hold")
+        self.assertEqual(sorted(path.name for path in (dest / make.PAGES[1]).glob("*.html")),
+                         sorted(path.name for path in (HERE / "plan" / make.PAGES[0]).glob("*.html")))
 
     def test_the_cold_copy_of_the_end_place_names_nothing_of_the_answers(self):
         make.end_place(self.dest)

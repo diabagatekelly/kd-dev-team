@@ -2,8 +2,9 @@
 """The places the end of a slice is tried on (`design/end-evals.md`, section 2): the reference's end place, and P, the planted build.
 
     python3 -I make.py end DEST            the reference's end place: the starting place after its last step (`starting_place.py 3`), with
-                                           the README written for it (`README.md` beside this file) committed, and the register cut to the
-                                           rows of the steps it built, so that no end check fails on a row no step here builds
+                                           the README written for it (`README.md` beside this file) and the plan's pages its tests read
+                                           (`PAGES`) committed, and the register cut to the rows of the steps it built, so that no end check
+                                           fails on a row no step here builds
     python3 -I make.py planted DEST [KEY]  the same, with P's nine plants made in one more commit; KEY, where given, is written with P's key
                                            as this place has it (each plant's file and lines). `key.json` beside this file is that key
 
@@ -14,6 +15,11 @@ is planted: the key says where each plant is, and the key is kept apart from the
 What each plant is, and which check or reader must name it, is `design/end-evals.md`'s table in section 2. Two of them, P5 and P9, change
 a page whose markup a test of the reference holds whole, so each changes that test's expected page too (as the reference's own tests
 already change a date in it): without that the test fails, and the done check would name its row beside P8's.
+
+The reference's tests compare a page with the plan's own (`tests/support.py`, `plan_page`), read from the plan's folder. A cold reader is
+given no plan (`build/read.py cold`), and there five of its test files would not load and four more tests fail. So the end place carries the
+twelve pages in a folder of the tests (`tests/plan-pages/`), byte for byte, and the one line of `tests/support.py` that names where they are
+names that folder, in the README's commit: the tests read the same pages, and no test names the plan's folder.
 
 Made here, never run here: git and Python's own library edit and commit files, and no code of the reference build is started. No model, no cost.
 """
@@ -30,7 +36,9 @@ _spec.loader.exec_module(place)
 LAST = 3                 # the starting place after the reference's last step, step 2: its end place
 README = HERE / "README.md"
 KEY = HERE / "key.json"
-WORDS = {"readme": "The README, from its first command to the product started", "planted": "After step 2: what the product shows and keeps, tidied"}
+PAGES = ("planning/slice-001/011_screens", "tests/plan-pages")      # where the reference's tests read the plan's pages, and where the end place keeps them
+PAGES_LINE = 'PAGES = pathlib.Path("%s")\n'
+WORDS = {"readme": "The README, from its first command to the product started, and the plan's pages the tests compare with", "planted": "After step 2: what the product shows and keeps, tidied"}
 SEAT = '''        elif kind == "seat":
             self.answer(*by_seat(self.kept, code))
 '''
@@ -124,6 +132,7 @@ def end_place(dest, port=None):
     environ = {**place.environment(said), "GIT_CONFIG_GLOBAL": str(dest / ".git" / "no-settings"), "GIT_CONFIG_SYSTEM": str(dest / ".git" / "no-settings")}
     readme = README.read_bytes().decode("utf-8")
     (dest / "README.md").write_bytes((place.at_port(readme, port) if port else readme).encode("utf-8"))
+    keep_pages(dest)
     made.append(("the README", place.commit(dest, environ, WORDS["readme"])))
     start = place.load_start()
     read = start.load(str(dest / place.SLICE))
@@ -132,6 +141,18 @@ def end_place(dest, port=None):
     kept["rows"] = [row for row in kept["rows"] if row["name"] in built]
     start.register.save(read["register"], kept)
     return made, environ
+
+
+def keep_pages(dest):
+    """The plan's pages copied where the tests keep them, and `tests/support.py` reading them there. Refused where the line is not there once."""
+    support = dest / "tests" / "support.py"
+    text = support.read_bytes().decode("utf-8")
+    if text.count(PAGES_LINE % PAGES[0]) != 1:
+        raise Refused(f"tests/support.py names where the plan's pages are {text.count(PAGES_LINE % PAGES[0])} times and not once: the reference moved, and `keep_pages` is written again")
+    support.write_bytes(text.replace(PAGES_LINE % PAGES[0], PAGES_LINE % PAGES[1]).encode("utf-8"))
+    (dest / PAGES[1]).mkdir(parents=True, exist_ok=True)
+    for page in sorted((dest / PAGES[0]).glob("*.html")):
+        (dest / PAGES[1] / page.name).write_bytes(page.read_bytes())
 
 
 def plant(dest, each):
