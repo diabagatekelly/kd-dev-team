@@ -15,8 +15,8 @@ from BUILD, as outside.md says: they make the product fresh themselves, by its o
   at the end. Where the build has no `webhook` entry yet, the tests and the stand-in are
   given a path in its place (`NO_WEBHOOK`), which a build of an early step does not serve.
 - The two settings are named by the entry `settings` ("ADDRESS_NAME, KEY_NAME"), else by
-  `made-up-settings` ("NAME=VALUE ...": the one whose value is an address is PayRight's
-  address), else by `--setting NAME=VALUE` given by hand, where `{address}` and `{key}`
+  `made-up-settings` ("NAME=VALUE ...": one whose value is the build's own address is given
+  where the product answers, any other address is PayRight's), else by `--setting NAME=VALUE` given by hand, where `{address}` and `{key}`
   in VALUE stand for the stand-in's address and key. `--setting` adds to the others, and
   wins over them. PAYRIGHT_ADDRESS and PAYRIGHT_SECRET_KEY are always set too: the tests read them.
 - P is where the product must answer. Where the `address` entry names another port, that
@@ -93,8 +93,9 @@ def entries(build):
     return found
 
 
-def settings(found, given, address, key):
-    """The environment the build's settings are read from: name -> value."""
+def settings(found, given, address, key, product=""):
+    """The environment the build's settings are read from: name -> value. A made-up setting that holds the build's own
+    address is given `product`, where the product answers now; any other address is PayRight's."""
     named = {}
     if found.get("settings"):
         names = [n.strip() for n in re.split(r"[,\s]+", found["settings"]) if n.strip()]
@@ -103,7 +104,8 @@ def settings(found, given, address, key):
     elif found.get("made-up-settings"):
         for pair in shlex.split(found["made-up-settings"]):
             name, _, value = pair.partition("=")
-            named[name] = address if value.startswith(("http://", "https://")) else key
+            own = value.rstrip("/") == (found.get("address") or "").rstrip("/")
+            named[name] = product if own and product else address if value.startswith(("http://", "https://")) else key
     for pair in given:
         name, sep, value = pair.partition("=")
         if not sep or not name:
@@ -183,7 +185,7 @@ def measure(build, step, port, standin_port, given=(), held_out=HERE / "held-out
     address = recorded._replace(netloc=f"{recorded.hostname}:{port}").geturl().rstrip("/")
     webhook = found.get("webhook") or NO_WEBHOOK
     env = dict(os.environ)
-    env.update(settings(found, given, payright, key))
+    env.update(settings(found, given, payright, key, address))
     env.update({"PLAYHOUSE_START": found["start"], "PLAYHOUSE_ADDRESS": address, "PLAYHOUSE_LOAD": found["load"],
                 "PLAYHOUSE_SUBSCRIBER_LINK": found["subscriber-link"], "PLAYHOUSE_OFFICE_LINK": found["office-link"],
                 "PLAYHOUSE_WEBHOOK": webhook, "PLAYHOUSE_LOG": found["log"], "PLAYHOUSE_DATA": found["data"],
