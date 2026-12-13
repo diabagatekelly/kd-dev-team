@@ -5284,3 +5284,37 @@ asking is listed apart, so it can be overturned.
       are to be listed at a slice's end, as the tests not seen
       failing are.
     - **Released as 0.1.15:** the screens' script and text.
+
+123. **The readers, before their pilot (2026-12-13).** Step 11's free
+    part is built: the cold copy, the walk's items and its check, the
+    form of a finding and its check, the matching's count with its
+    estimate of what no reader found (Chao's lower bound, a reader a
+    look), the scorer against a key, an arm of the runner for each
+    of the nine kinds, each with a product and a stand-in of its
+    own, and nine texts of 17 to 25 lines, each written twice apart
+    and joined on the shorter set.
+    - **Chosen where the design was silent.** `.kd/` stays in a cold
+      copy: the tests read it and every commit holds it. The walk's
+      items are cut as the register is: a state only rows not yet
+      built name is not walked. The playhouse's end place carries
+      the plan's pages beside its tests, since the reference's
+      tests hold whole pages and a cold copy has no plan; a build's
+      own tests read the shown words and need nothing of the kind.
+      A reader that called anything naming the fixture or a key is
+      set aside whole.
+    - **The accessibility reader presses no key yet.** The helper
+      that drives pages is no browser, and nothing in the VM gives
+      a session a key to press. Its text asks what can be read from
+      each state's page as served (what takes the focus, in what
+      order, what shows it), and marks as not run what only a key
+      would show. A driver of real keys through the browser's own
+      protocol is weighed after the pilot shows what this reader
+      finds without it.
+    - **K1** is a build kept from the builder's tenth round, in
+      place of decision 105's: it has the same fault (a lapsed
+      ticket cannot be paid for) and is of the scripts as they now
+      stand. Its key was written before any reader ran on it.
+    - **The bar is `design/end-evals.md`, section 5, as written
+      there on 2026-12-12,** and the pilot is its eleven sessions on
+      the planted build, on Sonnet, at $3 and 30 minutes a session
+      at most. Guessed: $8 to $15 for the pilot.
