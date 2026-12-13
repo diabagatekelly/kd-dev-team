@@ -14,10 +14,10 @@ The step is built through one script. Its commands, in their order (a TEST is a 
 2. For each row:
    - the row is read whole, with every answer of the register it names: its tests assert each thing they say the product does or keeps, in each case and from each state they name;
    - one test file for the row, with this line in it, in a comment: `kd-holds: ROW`. Where a person meets the row, the test goes through the running product; where no person does, it imports the code;
-   - `python3 -I [[scripts]]/builder.py red [[slice]] TEST` runs that file alone and records whether it fails on what it asserts;
+   - `python3 -I [[scripts]]/builder.py red [[slice]] TEST` runs that file alone and records how it fails;
    - beneath it, a test that imports the code for each piece of logic and each edge the row needs: a file with the line `kd-branch: ROW: what it checks`, its `red`, the code that passes it, then `python3 -I [[scripts]]/builder.py green [[slice]] TEST`, which runs it again and records that it passes;
    - the rest of the code the row's own test needs, then `green` for it.
-   A test is written and seen red before the code it is for. What it imports may be there first as an empty class or function, or its red is recorded with `--unreached`. No code is ever taken out to make a red: a test that passes at its `red` is recorded as held already.
+   A test is written and seen red before the code it is for. What it imports may be there first as an empty class or function. No code is ever taken out to make a red: a test that passes at its `red` is recorded as held already.
    A file among the tests that fakes something carries the line `kd-fake: WHAT`. Each reply of the fake is copied from a fact of the plan, named in a comment beside it.
 3. `python3 -I [[scripts]]/builder.py gate [[slice]] "MESSAGE"` checks the step and makes its commit, with that message. The step's commit is made by this command and by nothing else.
 
@@ -32,7 +32,7 @@ A comment says only what the code cannot: a constraint elsewhere, an outside fau
 The same script's other commands:
 
 - `python3 -I [[scripts]]/builder.py next [[slice]]` says what the open step still lacks, and runs nothing.
-- `python3 -I [[scripts]]/builder.py red [[slice]] TEST OLD NEW ...` and `python3 -I [[scripts]]/builder.py red [[slice]] TEST --unreached` are the two other ways a red is recorded.
+- `python3 -I [[scripts]]/builder.py red [[slice]] TEST OLD NEW ...` is the other way a red is recorded.
 - `python3 -I [[scripts]]/builder.py gap [[slice]] ROW STAGE WORDS` records that the plan does not say what a row needs, and the planning stage whose it is.
 - `python3 -I [[scripts]]/builder.py unmet [[slice]] ROW LIMIT FILE WHY` records a limit of shape knowingly not met in one file, after `check` refused a mend of it.
 - `python3 -I [[scripts]]/builder.py run [[slice]] -- COMMAND` runs a command, the stack's tests among them, with the made-up settings.
