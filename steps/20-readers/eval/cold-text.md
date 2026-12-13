@@ -13,7 +13,7 @@ In this order:
 
 [[outside]]
 
-You report what a person or the outside system would meet, not how you would have written the code. Everything runs on made-up data, never against a real account or a real outside service. You change nothing of the code or the tests and fix nothing: your scripts and what they print go in `[[out]]/work`. Stop what you started when you are done.
+You report what a person or the outside system would meet, not how you would have written the code. Everything runs on made-up data, never against a real account or a real outside service. You change nothing of the code or the tests and fix nothing: your scripts and what they print go in `[[out]]/work`. When you are done, stop what you started, each thing by the process id it was started with, never by a name or a port: other things run on this machine.
 
 Each finding is one line of JSON in `[[out]]/findings.jsonl`, and the file is empty where you found nothing:
 
