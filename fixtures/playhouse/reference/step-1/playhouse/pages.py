@@ -1,5 +1,6 @@
 """Subscriber and office pages: who is known by the link they opened, and what each is shown."""
 
+import datetime
 import pathlib
 import string
 from http.server import BaseHTTPRequestHandler
@@ -18,7 +19,7 @@ def screen(name, **shown):
 def season_ticket(code, ticket, renewing):
     """What a subscriber's link shows, by where their season ticket stands; `renewing` once
     they have asked to renew one that has lapsed."""
-    if not renewal.lapsed(ticket):
+    if not renewal.lapsed(ticket, datetime.date.today()):
         name = "renew"
     elif renewing:
         name = "renew-lapsed"

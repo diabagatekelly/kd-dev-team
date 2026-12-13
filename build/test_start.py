@@ -1119,7 +1119,8 @@ class TheRegister(Project):
         self.assertIn("\n- size limits: complexity 10, depth 4, parameters 4, a function 40, a file 300, a line 100 (looser: ruff counts a function's statements", handed)
         self.assertIn("\n- unused code: 0; with ruff F401, F841: `uv run ruff check`\n", handed)
         self.assertIn("\nOnce a slice, at its end:\n- security reading: once a slice; each finding mended, or answered in the slice's pull request; "
-                      "with ruff's S rules (flake8-bandit's), run apart from the selection: `uv run ruff check --select S`\n- advisories and licences: not picked: ", handed)
+                      "with ruff's S rules (flake8-bandit's), run apart from the selection, an assert in the tests' files left out, as a test asserts by its nature: "
+                      '`uv run ruff check --select S --per-file-ignores "tests/*:S101"`\n- advisories and licences: not picked: ', handed)
         at_every_step = handed.split("At every step:")[1].split("Once a slice")[0]
         self.assertEqual(len(re.findall(r"^- ", at_every_step, re.M)), len(stack.CHECKS) - len(stack.ONCE_A_SLICE))
 

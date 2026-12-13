@@ -34,8 +34,11 @@ def said():
 
 
 def plan_page(name):
-    """A page of the plan's, as the screens stage drew it."""
-    return (PAGES / name).read_text(encoding="utf-8")
+    """A page of the plan's, as the screens stage drew it, with its examples' marks taken off: a
+    marked example is the words a person reads there."""
+    drawn = (PAGES / name).read_text(encoding="utf-8")
+    drawn = re.sub(r'<span data-example="[^"]*">([^<]*)</span>', r"\1", drawn)
+    return re.sub(r' data-example="[^"]*"', "", drawn)
 
 
 def not_found_page():

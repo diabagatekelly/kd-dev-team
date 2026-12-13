@@ -2,19 +2,16 @@
 
 # kd-holds: A944
 
-import datetime
 import re
 import unittest
 
 from tests import support
 
-TODAY = datetime.date.today()
-YESTERDAY = TODAY - datetime.timedelta(days=1)
-ENDS_TODAY, ENDED_YESTERDAY, EARLY = "endstoday0000001", "endedyesterday02", "earlyinmarch0003"
+RUNNING, ENDED, EARLY = "runsto2031june01", "endedin2020june2", "earlyinmarch0003"
 SHEET = (
     support.TICKETS
-    + f"Ada Reyes,ada@example.org,A1,{TODAY},180.00,{ENDS_TODAY}\n"
-    + f"Bea Okafor,bea@example.org,B2,{YESTERDAY},95.50,{ENDED_YESTERDAY}\n"
+    + f"Ada Reyes,ada@example.org,A1,2031-06-30,180.00,{RUNNING}\n"
+    + f"Bea Okafor,bea@example.org,B2,2020-06-30,95.50,{ENDED}\n"
     + f"Cy Vance,cy@example.org,C3,2031-03-06,7.05,{EARLY}\n"
 )
 READY, LAPSED = support.plan_page("renew.html"), support.plan_page("lapsed.html")
@@ -32,14 +29,14 @@ class SeasonsAndDays(unittest.TestCase):
     def opens(self, code):
         return self.product.opens(self.product.ticket(code))
 
-    def test_a_season_ticket_is_for_this_season_up_to_and_including_its_last_day(self):
-        self.assertIn(heading(READY), self.opens(ENDS_TODAY).text())
+    def test_a_season_ticket_whose_last_day_is_to_come_is_for_this_season(self):
+        self.assertIn(heading(READY), self.opens(RUNNING).text())
 
-    def test_from_the_next_day_it_has_lapsed(self):
-        self.assertIn(heading(LAPSED), self.opens(ENDED_YESTERDAY).text())
+    def test_one_whose_last_day_has_passed_has_lapsed(self):
+        self.assertIn(heading(LAPSED), self.opens(ENDED).text())
 
     def test_a_lapsed_one_can_still_be_renewed_and_is_not_told_how_long_this_season_runs(self):
-        person = self.opens(ENDED_YESTERDAY)
+        person = self.opens(ENDED)
         person.follow(re.search(r"<a [^>]*>(.*?)</a>", LAPSED).group(1))
         drawn = "".join(line for line in READY.splitlines(True) if "30 June 2026" not in line)
         self.assertEqual(person.source(), drawn.replace("£180.00", "£95.50"))

@@ -1,11 +1,11 @@
-"""Renewal: where a season ticket stands, from its season's last day and the machine's date."""
+"""Renewal: where a season ticket stands on a day, from its season's last day."""
 
 import datetime
 
 
-def lapsed(ticket):
-    """Whether the season of a season ticket has ended."""
-    return datetime.date.fromisoformat(ticket["season"]) < datetime.date.today()
+def lapsed(ticket, today):
+    """Whether the season of a season ticket has ended by this day."""
+    return datetime.date.fromisoformat(ticket["season"]) < today
 
 
 def day(written):

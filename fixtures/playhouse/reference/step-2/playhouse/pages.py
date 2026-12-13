@@ -1,5 +1,6 @@
 """Subscriber and office pages: who is known by the link they opened, and what each is shown."""
 
+import datetime
 import pathlib
 import string
 import urllib.parse
@@ -23,7 +24,7 @@ def season_ticket(code, ticket, held, renewing):
         name = "recorded"
     elif held.get("stands") == "declined":
         name = "refused"
-    elif not renewal.lapsed(ticket):
+    elif not renewal.lapsed(ticket, datetime.date.today()):
         name = "renew"
     elif renewing:
         name = "renew-lapsed"

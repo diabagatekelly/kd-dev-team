@@ -569,7 +569,7 @@ class AllOfThem(Ending):
         self.assertEqual(record["commit"], self.git("rev-parse", "HEAD"))
         checks = {each["check"]: each for each in record["checks"]}
         self.assertIn("not run: no captures kept at an earlier merge were named (--kept)", checks["compare"]["not run"][0])
-        self.assertIn("security reading: `uv run ruff check --select S` ended with", checks["once"]["looked at"])
+        self.assertIn('security reading: `uv run ruff check --select S --per-file-ignores "tests/*:S101"` ended with', checks["once"]["looked at"])
         self.assertEqual(end.ORDER.index("once"), end.ORDER.index("scans") + 1)
         self.assertIn(f"findings by {len(end.ORDER)} checks", said)
 

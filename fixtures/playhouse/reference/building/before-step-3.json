@@ -2,7 +2,7 @@
   "register": 1,
   "slice": "slice-001",
   "title": "Slice 1: Renew a season ticket and pay for it",
-  "plan": "3938588914",
+  "plan": "2991417379",
   "parts": {
     "C1": "Renewal",
     "C2": "Refund",
@@ -1677,11 +1677,11 @@
     "how": "`uv sync --frozen` is held to the lockfile; `sh check.sh` passes, and fails when `tests/test_trivial.py` is broken; the product starts by `uv run python -m playhouse` and answers at http://127.0.0.1:8201.",
     "check": "sh check.sh",
     "test": "tests/test_trivial.py",
-    "head": "a596b17e14a5084a0dcf2fc6250935b987b6d0d5",
-    "base": "abb33ac857fbbe0065116e7813680fa785c52f12",
-    "commit": "a596b17e14a5084a0dcf2fc6250935b987b6d0d5"
+    "head": "7b8d47c22faa65e47bcaaf00599f14335ba64447",
+    "base": "d32e94b75311bdc59b17195d098e0ea41da61f8a",
+    "commit": "7b8d47c22faa65e47bcaaf00599f14335ba64447"
   },
-  "from": "abb33ac857fbbe0065116e7813680fa785c52f12",
+  "from": "d32e94b75311bdc59b17195d098e0ea41da61f8a",
   "steps": {
     "1": {
       "rows": [
@@ -1691,9 +1691,9 @@
         "A940",
         "A944"
       ],
-      "base": "a596b17e14a5084a0dcf2fc6250935b987b6d0d5",
+      "base": "7b8d47c22faa65e47bcaaf00599f14335ba64447",
       "opened": "2026-12-07T15:41:10Z",
-      "commit": "459bc9840422d6e8e6406c29cc493690e8a71bb1",
+      "commit": "403c60732cb46d538fa6e1f9b7b93159e7e8c28f",
       "at": "2026-12-07T15:56:40Z",
       "waits": [],
       "said": "said, never gated: one test a criterion; 0 tests of a branch; 388 lines of test to 188 of code (2.1 to one: over two to one, which is said in the pull request). Assertions a test are not counted: no script finds an assertion in every language",
@@ -1706,9 +1706,9 @@
         "A939",
         "A935"
       ],
-      "base": "459bc9840422d6e8e6406c29cc493690e8a71bb1",
+      "base": "403c60732cb46d538fa6e1f9b7b93159e7e8c28f",
       "opened": "2026-12-07T15:56:52Z",
-      "commit": "59798cded12ad405ea4779b5b426a8f68c05235e",
+      "commit": "4742fe6bd150155c6bf4d874ee78509607cbe7c6",
       "at": "2026-12-12T02:02:48Z",
       "waits": [],
       "said": "said, never gated: one test a criterion; 1 tests of a branch; 325 lines of test to 119 of code (2.7 to one: over two to one, which is said in the pull request). Assertions a test are not counted: no script finds an assertion in every language",

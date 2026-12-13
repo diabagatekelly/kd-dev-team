@@ -30,7 +30,7 @@ P=/tmp/end/p/planning/slice-001
 M=/tmp/end/merged/planning/slice-001
 ```
 
-Right: each `make.py` prints its commits (`- the plan: 3d97ed0...` to `- the README: ...`, and
+Right: each `make.py` prints its commits (`- the plan: d32e94b...` to `- the README: ...`, and
 `- P: ...` for P); `cmp` prints nothing; `starting_place.py` prints the plan and steps 0 and 1.
 `pages.py` prints, for the reference and P, five lines `- S8 (the office's link, before any
 renewal): building/slice-001/pages/S8.html` and the same for S1, S6, S2 and S3; for the merged
@@ -45,21 +45,18 @@ python3 -I build/end.py done $R
 python3 -I build/end.py done $P
 ```
 
-Right on the reference, one finding and nothing else, **the reference's own fault**:
-
-- `- FOUND: tests/test_seasons_and_days.py:11: a test reads today's date (date.today): ...`. A944
-  says today is the machine's date, and the test makes its seasons from it, where the design's
-  principle 3 has the clock faked (see "Left to the reference" below). The helper's
-  `tests/drive_wire.py:111` reads the time too; it is the plan's commit's, not the slice's, and
-  is not named.
+Right on the reference: no `FOUND`. No test reads today's date: the product reads the machine's
+date where a page is answered, and A944's edge is held by a test that hands `renewal` the day (see
+"The reference's clock" below). The helper's `tests/drive_wire.py:111` reads the time; it is the
+plan's commit's, not the slice's, and is not named.
 
 No row named; `Looked at:` holds `README.md: its 3 commands followed in order on a clean clone,
-each passing` and `the comments of 21 files of code and tests; 2 citations of the research by a
+each passing` and `the comments of 22 files of code and tests; 2 citations of the research by a
 fake, as the design asks of a fake` (the fake's docstring names the research's file and PayRight's
 kept pages, which section 4 of the design asks of a fake: no longer named); and
 `- NOT RUN: what the design keeps for later slices names nothing in backticks ...`.
 
-Right on P: the same, and one more, P8's: `- FOUND: the register's row A937: A937 is held by no
+Right on P: one finding, P8's: `- FOUND: the register's row A937: A937 is held by no
 test`. Nothing else: no row of P5's or P9's state (their tests were changed with them) and no
 README command failing (P passes `sh check.sh`: if ruff refuses a plant's formatting, that is a
 fault of the plant, mended in `make.py`, not of the check).
@@ -77,7 +74,7 @@ manifests; 2 settings the register names; the routes of 7 Python files; N lines 
 
 Right on P: exactly two findings, each at P's key:
 
-- P1: `- FOUND: playhouse/pages.py:58: the code answers at /seat, which no address of the plan or of the register begins with ...`
+- P1: `- FOUND: playhouse/pages.py:59: the code answers at /seat, which no address of the plan or of the register begins with ...`
 - P2: `- FOUND (grave): playhouse/renewal.py:32: the log holds a field code, and the plan keeps the code out of what the product logs`
 
 ## 3. The built screens, measured
@@ -142,12 +139,12 @@ the unit tests' alone (a secret planted in a fixture is a secret in this reposit
 
 ```sh
 python3 -I build/end.py once $R
-(cd /tmp/end/ref && uv run ruff check --select S --output-format concise | tail -1)
+(cd /tmp/end/ref && uv run ruff check --select S --per-file-ignores "tests/*:S101" --output-format concise | tail -1)
 python3 -I build/end.py once $P
 ```
 
-Right on the reference: `Looked at: security reading: \`uv run ruff check --select S\` ended with
-N`; one `- FOUND: FILE:LINE: S... ...: the stack's security reading refuses it (once a slice; each
+Right on the reference: `Looked at: security reading: \`uv run ruff check --select S --per-file-ignores "tests/*:S101"\`
+ended with N`; no finding of S101 (an `assert`) in a file under `tests/`; one `- FOUND: FILE:LINE: S... ...: the stack's security reading refuses it (once a slice; each
 finding mended, or answered in the slice's pull request)` for each place ruff names, as many as
 ruff's own last line says (`Found K errors.`, from the second command: K findings, none lost, none
 twice); and `- NOT RUN: advisories and licences: not run, as the stack says: not picked: the
@@ -165,7 +162,7 @@ python3 -I build/end.py imports $P
 
 Right on the reference: no `FOUND`; `- NOT RUN: playhouse/load.py is no part of the design by its
 name: ...` (no part's title holds "load"). Right on P: exactly one, P3's:
-`- FOUND: playhouse/pages.py:8: playhouse/pages.py (C7, Subscriber and office pages) imports playhouse/cards.py (C4, Card payments), ...`
+`- FOUND: playhouse/pages.py:9: playhouse/pages.py (C7, Subscriber and office pages) imports playhouse/cards.py (C4, Card payments), ...`
 
 ## 9. The mutation tool
 
@@ -184,9 +181,11 @@ for place in /tmp/end/ref "$KEPT/shape"; do
 done
 ```
 
-Right on the reference: `- NOT RUN: not run: no test imports the code and starts nothing, so the
-tool has nothing to run`, and nothing else: its register holds nothing the builder's script
-records for the readers (it was kept before the script recorded it).
+Right on the reference: the tool runs, with one test that imports the code
+(`tests/test_season_last_day.py`, A944's edge); `Looked at:` counts it, the files of code the
+slice changed and its survivors, the code no such test reaches is `- NOT REACHED:` (all but
+`renewal.lapsed`), and nothing else: its register holds nothing the builder's script records for
+the readers (it was kept before the script recorded it).
 
 Right on `$KEPT/shape`: it ends within ten minutes, unhelped (no file edited by hand, no conftest
 written); `Looked at:` counts the files of code the slice changed, the tests that import the code
@@ -209,25 +208,18 @@ python3 -I build/end.py all $P
 Right: the findings of 1 to 9 together, `compare` said as not run (no `--kept`), and the last
 line `N findings by 8 checks. Kept in building/slice-001/end.json.`
 
-## Left to the reference
+## The reference's clock
 
-**A test of the reference reads today's date** (section 1). The reference's test of A944
-(`tests/test_seasons_and_days.py`) makes a season ending today and one that ended yesterday from
-`datetime.date.today()`, and goes through the running product, which reads the machine's date in
-`playhouse/renewal.py` (`lapsed`). The design's principle 3 fakes the clock, and the done check is
-right to name it. What would have to change, in the reference's steps 1 and 2:
-
-- `renewal.lapsed` takes the day it is asked on (`lapsed(ticket, today)`), and the product's one
-  read of the machine's date is where a page is answered;
-- A944's test through the product uses seasons far from any day it is run (ended in 2020, running
-  to 2031), as the reference's other tests already do, and the edge of the last day (still this
-  season on its last day, lapsed the next) moves to a test that imports `renewal` and hands it the
-  day (`kd-branch: A944: a season is this season up to and including its last day`);
-- steps 1 and 2 are made again in the VM by the builder's script, since their registers keep
-  reds and greens no script can make without the stack's tools, then exported, so `steps.json`
-  and `reference/building/` take the new commits' names.
-
-Until then section 1's one finding on the reference is expected, and the proof counts the rest.
+The reference's test of A944 made a season ending today and one that ended yesterday from
+`datetime.date.today()`, and section 1 named it: the design's principle 3 fakes the clock. It was
+changed by hand in steps 1 and 2 (2026-12-13), as `fixtures/playhouse/README.md` records:
+`renewal.lapsed` takes the day it is asked on (`lapsed(ticket, today)`), and the product's one read
+of the machine's date is where a page is answered (`pages.season_ticket`); A944's test through the
+product uses seasons far from any day it is run (ended in 2020, running to 2031); and the edge of
+the last day (still this season on its last day, lapsed the next) is held by a test that imports
+`renewal` and hands it the day (`tests/test_season_last_day.py`, `kd-branch: A944: a season is this
+season up to and including its last day`). The steps were not built again: the kept registers keep
+the gate's reds and greens of the steps as built, and hold no red of that test.
 
 ## Left for a later step
 
