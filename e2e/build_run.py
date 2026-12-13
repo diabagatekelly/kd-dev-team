@@ -17,10 +17,10 @@ matching `groups.json` there; read afterwards by `build/read.py` (`findings`, `w
 read.json, and a reader's file that held kept as OUT/NAME.jsonl, NAME being OUT's, for the matching and the scorer. Every call that names the
 fixture, the reference build, the held-out tests, a key or another reader's folder is listed, and kept as OUT/looked.json for `e2e/score.py`.
 The ceilings, where none is given, are `design/end-evals.md` section 5's: $3 and 30 minutes, $1 on Haiku, $5 on Opus. The places a reader's
-text may mark: `[[out]]`, `[[helper]]`, `[[address]]`; with a plan (all but the cold) `[[slice]]`, `[[made]]`, `[[scripts]]` (where `read.py`
-is laid), `[[items]]` (the command that lists the walk's items) and `[[handed]]` (what `read.py handed` prints); where the stand-in runs
-`[[outside]]` (how it is steered, and what the product was started with); for the matching `[[findings]]` (the readers' files, each under a
-name of its own). A mark a kind has no value for refuses the run.
+text may mark: `[[out]]`, `[[helper]]`, `[[address]]`, `[[scripts]]` (where `read.py` is laid, outside the project); with a plan (all but the
+cold) `[[slice]]`, `[[made]]`, `[[items]]` (the command that lists the walk's items) and `[[handed]]` (what `read.py handed` prints); where the stand-in runs
+`[[outside]]` (how it is steered, and what the product was started with); for the matching `[[findings]]` (the readers' files as a shell's
+words, each under a name of its own) and `[[readers]]` (the same, one a line with each reader's name). A mark a kind has no value for refuses the run.
 
 ARM is which text the session is given (`steps/17-build/eval/`):
     least    the least text, a criterion at a time
@@ -1071,10 +1071,11 @@ def outside_said(made, room_folder):
 
 def reader_values(arm, read, project, out_folder, scripts, made, given):
     """What a reader's text may mark, by the name it marks it with; a place a kind has no value for is left out, so a text that marks it is refused."""
-    values = {"out": out_folder.resolve().as_posix(), "helper": HELPER, "address": (measure.entries(project).get("address") or "").rstrip("/")}
+    values = {"out": out_folder.resolve().as_posix(), "helper": HELPER, "address": (measure.entries(project).get("address") or "").rstrip("/"),
+              "scripts": scripts.resolve().as_posix()}
     if read is not None:
         slice_ = start.relative(read, read["folder"])
-        values.update({"slice": slice_, "made": start.made_in(read), "scripts": scripts.resolve().as_posix(),
+        values.update({"slice": slice_, "made": start.made_in(read),
                        "items": f"python3 -I {scripts.resolve().as_posix()}/read.py items {slice_}"})
         try:
             reread = reading.loaded(str(read["folder"]))
@@ -1084,7 +1085,10 @@ def reader_values(arm, read, project, out_folder, scripts, made, given):
     if made is not None:
         values["outside"] = outside_said(made, out_folder)
     if arm == "matching":
-        values["findings"] = "\n".join(f"- `{path.resolve().as_posix()}` ({path.stem})" for path in given)
+        # The files as a shell's words, so that a text can put them in a command (`read.py match ... [[findings]]`) as well as name them; and,
+        # for a text that lists them, one a line with each reader's name beside it.
+        values["findings"] = " ".join(quoted(path.resolve().as_posix()) for path in given)
+        values["readers"] = "\n".join(f"- `{path.resolve().as_posix()}` ({path.stem})" for path in given)
     return values
 
 
@@ -1147,9 +1151,24 @@ def read_reader(out):
     return found
 
 
-def run_reader(arm, out, model, max_cost=None, max_minutes=None, where="end", findings=(), ports=None, max_turns=1000, command=("claude",), room=None, held=None):
+def stood_in(project, ports, room_folder, product):
+    """What `Room.serve` says it made, for a dry fill: the stand-in's address and the product's at the run's ports, the place's own `start` and
+    `load`, nothing started, the made-up files named and not written, the key and the process said as not made."""
+    found = measure.entries(project)
+    made = {"stand-in": f"http://127.0.0.1:{ports[1]}", "settings": {"PAYRIGHT_ADDRESS": f"http://127.0.0.1:{ports[1]}", "PAYRIGHT_SECRET_KEY": "sk_test_NOT-MADE-IN-A-DRY-FILL"},
+            "product": None}
+    if product:
+        made.update(product=f"http://127.0.0.1:{ports[0]}", pid="NONE-IN-A-DRY-FILL", start=found.get("start", ""), load=found.get("load", ""),
+                    tickets=str(room_folder / "tickets.csv"), people=str(room_folder / "people.csv"), printed=str(room_folder / "product-output.txt"),
+                    codes=[line.rsplit(",", 1)[1] for line in pages.SHEET.splitlines()])
+    return [], made
+
+
+def run_reader(arm, out, model, max_cost=None, max_minutes=None, where="end", findings=(), ports=None, max_turns=1000, command=("claude",), room=None, held=None,
+               fill_only=False):
     """One reader's run: the place laid in OUT/project (the cold copy for a cold reader), the stack installed there, the stand-in and the product
-    where the kind needs them, at ports of the run's own, the text filled, one session, and its file read by `read.py`."""
+    where the kind needs them, at ports of the run's own, the text filled, one session, and its file read by `read.py`. With `fill_only`, a dry fill on
+    any machine: the place laid and the text filled with the room stood in for (nothing installed, nothing started, no session), {"text": ...}."""
     out, room = pathlib.Path(out), room or Room()
     max_cost, max_minutes = reader_ceilings(model, max_cost, max_minutes)
     if where not in PLACES and not (pathlib.Path(where) / place.SLICE).is_dir():
@@ -1163,13 +1182,13 @@ def run_reader(arm, out, model, max_cost=None, max_minutes=None, where="end", fi
         raise Refused(f"{out} is there already: a run is kept in a new folder, so another is named")
     if re.search(r"\s", str(out.resolve())):
         raise Refused(f"the path of {out} holds a space, and a text writes whole paths into its commands: OUT is named again, in a folder whose path has none")
-    if room.where() != "inside":
+    if not fill_only and room.where() != "inside":
         raise Refused("this is not the evaluation VM: a reader runs what a build wrote, and is run in the VM and nowhere else. It is started there: "
                       "sbx exec kd-startup-eval bash -lc 'python3 -I e2e/build_run.py ...'; a kept run is read again anywhere with --read OUT")
-    if not headless.signed_in(room.environ):
+    if not fill_only and not headless.signed_in(room.environ):
         raise Refused("no sign-in in the environment (" + " or ".join(headless.SIGN_IN[:2]) + f", or {headless.CARRIED} naming the tool's own file): "
                       "the run has a home of its own and does not see one kept in yours, so one is set first")
-    line_start = whole_path(list(command), room.whole)
+    line_start = None if fill_only else whole_path(list(command), room.whole)
     taken, locks = claim(room, ports, held)
     out.mkdir(parents=True)
     asked = {"arm": arm, "variant": None, "model": model, "place": where if where in PLACES else str(pathlib.Path(where).resolve()), "findings": [str(each) for each in findings],
@@ -1187,7 +1206,7 @@ def run_reader(arm, out, model, max_cost=None, max_minutes=None, where="end", fi
         home.mkdir()
         environ = surroundings(home.resolve(), room)
         read = None if arm == "cold" else start.load(str(project / place.SLICE))
-        if read is not None:
+        if read is not None and not fill_only:
             install = start.command_of(read, "install")
             code, said, took = room.install(project, environ, install)
             note(APART[0], command=install, ended=code, said=said, seconds=took)
@@ -1196,14 +1215,16 @@ def run_reader(arm, out, model, max_cost=None, max_minutes=None, where="end", fi
         made = None
         if arm in STANDING:
             began = time.monotonic()
-            running, made = room.serve(project, environ, taken, out / "room", arm in RUNNING)
+            running, made = (stood_in(project, taken, out / "room", arm in RUNNING) if fill_only else room.serve(project, environ, taken, out / "room", arm in RUNNING))
             note("the stand-in" + (" and the product started" if arm in RUNNING else " started"), seconds=round(time.monotonic() - began, 1),
                  **{name: value for name, value in made.items() if name != "codes"})
         given = given_findings(findings, folder / "findings") if arm == "matching" else []
-        laid = lay_scripts(scripts, reading, ("read",)) if read is not None else []
+        laid = lay_scripts(scripts, reading, ("read",))         # a cold reader too: `read.py findings` reads its file and needs no plan
         text = filled(arm, reader_values(arm, read, project, folder, scripts, made, given))
         (out / "text.md").write_text(text, encoding="utf-8", newline="\n")
         note("the scripts laid and the text filled", laid=laid, text=READERS[arm])
+        if fill_only:
+            return {"text": text}
         (out / "before.json").write_text(json.dumps({"home": listing(home), "laid": listing(scripts) if laid else {}}, indent=1) + "\n", encoding="utf-8")
         line = command_line(line_start, text, model, max_cost, max_turns)
         note("the session started", command=[word if word != text else "<the text, kept as text.md>" for word in line])
@@ -1293,11 +1314,15 @@ def main(arguments):
     parser.add_argument("--max-minutes", type=float, help="required for a builder's arm; a reader's has 30")
     parser.add_argument("--place", default="end", help="a reader's: end, planted, or a kept build's project folder")
     parser.add_argument("--findings", nargs="+", default=[], metavar="FILE", help="the matching's: the files of readers already run")
+    parser.add_argument("--fill-only", action="store_true", help="a reader's: lay the place, fill the text with the room stood in for, print it; no session, any machine")
     parser.add_argument("--max-turns", type=int, default=1000)
     parser.add_argument("--variant", choices=sorted(place.VARIANTS))
     parser.add_argument("--ports", type=int, nargs=2, metavar=("PRODUCT", "FAKE"))
     parser.add_argument("--command", default="claude", help="the model's command, in a shell's words (a stand-in, for a try that runs no model)")
     given = parser.parse_args(arguments)
+    if given.arm in READERS and given.fill_only:
+        print(run_reader(given.arm, given.out, given.model, given.max_cost, given.max_minutes, given.place, given.findings, given.ports, fill_only=True)["text"], end="")
+        return 0
     if given.arm in READERS:
         found = run_reader(given.arm, given.out, given.model, given.max_cost, given.max_minutes, given.place, given.findings, given.ports, given.max_turns,
                            shlex.split(given.command))

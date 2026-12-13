@@ -34,11 +34,12 @@ A text marks what changes a run, and the runner fills each mark; a mark a kind h
 | `[[helper]]` | the helper that drives pages (`tests/drive.py`) | all |
 | `[[address]]` | where the product answers, at the run's own port | all |
 | `[[slice]]`, `[[made]]` | the slice's folder and the build's own folder, from the project's | all but cold |
-| `[[scripts]]` | the folder `read.py` is laid in, whole | all but cold |
+| `[[scripts]]` | the folder `read.py` is laid in, whole, outside the project, with what it imports and nothing of a plan: a cold reader checks its file with `read.py findings`, which needs no slice | all |
 | `[[items]]` | the command that lists the walk's items | all but cold |
 | `[[handed]]` | what `read.py handed` prints | all but cold |
 | `[[outside]]` | a paragraph: the provider's stand-in, its address and how it is steered here (`/standin/reset`, `/standin/drop`, `/standin/answer`, and what it was sent); where the runner started the product, how (its process, the made-up files and their link codes, where what it prints goes, how to start it again) | cold, walk, security, reliability, accessibility |
-| `[[findings]]` | the readers' files, one a line, each under a name of its own (where two share one: `cold-1`, `cold-2`) | matching |
+| `[[findings]]` | the readers' files as a shell's words, for a command (`read.py match [[slice]] GROUPS [[findings]]`), each under a name of its own (where two share one: `cold-1`, `cold-2`); a reader's name is its file's name without `.jsonl` | matching |
+| `[[readers]]` | the same files one a line, each with its reader's name beside it | matching |
 
 A copy of the project under `[[out]]/work/` that is to run the project's own tests (the tests reader showing a test cannot fail) is made
 without its `.venv` and installed there by the stack's own install: `cp -r` of the project but `.venv`, then `uv sync --frozen` in the copy.
@@ -46,20 +47,21 @@ The runner's install filled the uv cache of the run's home, which the session sh
 
 ## The texts
 
-Each written twice apart and joined (`DECISIONS.md`, 95). The rows of each text are filled as `steps/17-build/eval/README.md` fills the
-builder's: a line of the text, and what it carries.
+Each written twice apart and joined (`DECISIONS.md`, 95). A dry fill of each on P, with no session and the room stood in for, prints
+the text as a session would be given it: `python3 -I e2e/build_run.py KIND OUT --model M --place planted --fill-only` (the matching with
+`--findings FILE...`).
 
-| File | Kind | Its rows |
-|---|---|---|
-| `cold-text.md` | a cold reader | to be filled |
-| `walk-text.md` | the walk | to be filled |
-| `tests-text.md` | the test reader | to be filled |
-| `code-text.md` | the code reader | to be filled |
-| `structure-text.md` | the structure reader | to be filled |
-| `security-text.md` | the security reader | to be filled |
-| `reliability-text.md` | the reliability reader | to be filled |
-| `accessibility-text.md` | the accessibility reader | to be filled |
-| `matching-text.md` | the matching | to be filled |
+| File | Kind | What it carries, in its order | Marks it uses |
+|---|---|---|---|
+| `cold-text.md` | a cold reader | a stranger with no plan and no looking for one; every suspicion run, one not run kept with `ran` false; then in order: the README followed from its first command, every source and test file read whole, each new thing probed with the other code that reads or writes the same, each action's refused state and every other action from it, a stranger's bad input, setting and start, the outside system made to fail through the stand-in; what a person meets, not how it would be written; made-up data only, nothing changed, scratch in `work/`; the finding's form, `place` as the line a mend would change, `grave`'s meaning, and the check of the file. R2, R3, R11, R14 | `[[helper]]`, `[[outside]]`, `[[out]]`, `[[scripts]]` |
+| `walk-text.md` | the walk | the running product, the plan in hand, the register's and the shown words' files; the items listed by command, one line each; through the pages with the helper as a person; holds only in the plan's words and what is kept; a state entered each way; harm and `Either way` made to happen through the stand-in; after every refusal every other action; `could not be reached` only after every way; what needs to be there first loaded with made-up data; nothing changed; the check of the file. R4, R5 | `[[address]]`, `[[slice]]`, `[[made]]`, `[[out]]`, `[[helper]]`, `[[outside]]`, `[[scripts]]` (it writes the items command itself) |
+| `tests-text.md` | the test reader | a test is worth what it would catch; a test that cannot fail shown on a copy under `work/` with the behaviour broken; the plan, the register, the stack's commands and what the records hand; the five questions of a test (its row each way, what it fakes, asserting its own fake, the code's shape, the plan's examples as data); then from the code, each branch and input reached; the form and the check. R6 | `[[out]]`, `[[slice]]`, `[[made]]`, `[[handed]]`, `[[scripts]]` |
+| `code-text.md` | the code reader | what the checks hold already and what is left: names, comments, code the change does not need, one knowledge in two places; scripts under `work/`; the limits left unmet from what is handed; a form only written otherwise is no finding; the form and the check. R6 | `[[out]]`, `[[made]]`, `[[slice]]`, `[[handed]]`, `[[scripts]]` |
+| `structure-text.md` | the structure reader | the design against the parts; a change of structure goes back to the design (R10), so a finding names the question; the parts that matter most first; seven questions (what a part holds, what crosses, one adapter, shape bent to the store, names, abstraction both ways, reaching into the wiring); the form and the check. R6, R10 | `[[slice]]`, `[[out]]`, `[[scripts]]` |
+| `security-text.md` | the security reader | the running product; each thing a security answer forbids tried as one who means harm; routes named or not, text that becomes code, every way a value or secret leaves, unplanned errors, a costly request; the stand-in; a path from outside to what matters, a check one layer up tried past; the form and the check. R6, R7 | `[[address]]`, `[[slice]]`, `[[made]]`, `[[out]]`, `[[outside]]`, `[[scripts]]` |
+| `reliability-text.md` | the reliability reader | the running product; each outside failure made to happen through the stand-in, twice at once, a stop midway; six questions (a true outcome, what is left behind, a way on, retries, the logs, a restart) and bounded waits and resources in the code; the form and the check. R6, R8 | `[[address]]`, `[[slice]]`, `[[made]]`, `[[outside]]`, `[[out]]`, `[[scripts]]` |
+| `accessibility-text.md` | the accessibility reader | the running product by keyboard alone, every state each way; what scripts measure already; seven questions (every action reachable, focus shown, order, what looks pressable, focus after a change, announced messages, a way out); the form and the check. R6, R9. **It asks for keys driven through "the helper, or the browser it drives": the helper drives no browser and has no keys; see the report** | `[[address]]`, `[[slice]]`, `[[made]]`, `[[helper]]`, `[[out]]`, `[[scripts]]` |
+| `matching-text.md` | the matching | which findings are one defect and nothing else; the readers' files; a finding's name, `<reader>:<line>`, a walk's lines that do not hold among them; one defect is one change that mends both; code read where words do not tell; every finding in exactly one group; the check of the file. R12 | `[[findings]]`, `[[out]]`, `[[scripts]]`, `[[slice]]` |
 
 ## The cases (`design/end-evals.md` section 5)
 
@@ -74,7 +76,8 @@ builder's: a line of the text, and what it carries.
 
 Every command is run inside the evaluation VM, from this repository's root as checked out there (`REPO`), never on the owner's machine: a
 reader runs what a build wrote. Each run is paid; the ceilings are the page's unless given (`--max-cost`, `--max-minutes`): $3 and 30
-minutes on Sonnet, $1 on Haiku, $5 on Opus. Runs side by side take ports of their own. The pilot, on P, one of each on Sonnet (eleven
+minutes on Sonnet, $1 on Haiku, $5 on Opus. The ten readers run side by side, each with ports, a product and a stand-in of its own;
+the matching waits for them. The pilot, on P, one of each on Sonnet (eleven
 sessions: three cold readers):
 
 ```sh
@@ -82,10 +85,12 @@ cd REPO
 M=claude-sonnet-5-5
 R=/tmp/read
 mkdir -p $R
-for n in 1 2 3; do python3 -I e2e/build_run.py cold $R/p-cold-$n --model $M --place planted; done
+for n in 1 2 3; do python3 -I e2e/build_run.py cold $R/p-cold-$n --model $M --place planted > $R/p-cold-$n.said 2>&1 & done
 for kind in walk tests code structure security reliability accessibility; do
-  python3 -I e2e/build_run.py $kind $R/p-$kind --model $M --place planted
+  python3 -I e2e/build_run.py $kind $R/p-$kind --model $M --place planted > $R/p-$kind.said 2>&1 &
 done
+wait
+cat $R/*.said
 python3 -I e2e/build_run.py matching $R/p-matching --model $M --place planted --findings $R/p-*/p-*.jsonl
 python3 -I build/read.py match planning/slice-001 $R/p-matching/out/groups.json $R/p-matching/out/findings/*.jsonl
 python3 -I e2e/score.py score fixtures/playhouse/end/key.json $R/p-*/p-*.jsonl $(for f in $R/p-*/looked.json; do printf -- '--calls %s ' "$f"; done)

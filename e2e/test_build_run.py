@@ -838,8 +838,8 @@ class TheRoom(Laid):
 
 READER_TEXT = "Read it. OUT=[[out]] HELPER=[[helper]] ADDRESS=[[address]]\n"
 PLANNED = READER_TEXT + "SLICE=[[slice]] SCRIPTS=[[scripts]] MADE=[[made]] ITEMS=[[items]]\n[[handed]]\n"
-TEXTS_OF = {"walk": PLANNED + "[[outside]]\n", "security": PLANNED + "[[outside]]\n", "cold": READER_TEXT + "[[outside]]\n", "tests": PLANNED,
-            "matching": READER_TEXT + "SLICE=[[slice]]\n[[findings]]\n"}
+TEXTS_OF = {"walk": PLANNED + "[[outside]]\n", "security": PLANNED + "[[outside]]\n", "cold": READER_TEXT + "SCRIPTS=[[scripts]]\n[[outside]]\n", "tests": PLANNED,
+            "matching": READER_TEXT + "SLICE=[[slice]]\n[[readers]]\nCHECK=read.py match [[slice]] groups.json [[findings]]\n"}
 WALKS = '''
 out = re.search(r"OUT=(\\S+)", prompt).group(1)
 items = re.search(r"ITEMS=(.+)", prompt).group(1).split()
@@ -851,6 +851,9 @@ FINDS = '''
 out = re.search(r"OUT=(\\S+)", prompt).group(1)
 write(out + "/findings.jsonl", json.dumps({"place": "playhouse/pages.py:59", "meets": "anyone's ticket by a seat", "command": "curl /seat/A1", "ran": True, "grave": True}) + "\\n")
 write(out + "/work/probe.py", "print(1)\\n")
+scripts = re.search(r"SCRIPTS=(\\S+)", prompt).group(1)
+checked = sh(sys.executable, "-I", scripts + "/read.py", "findings", out + "/findings.jsonl")
+assert checked.returncode == 0, checked.stdout + checked.stderr
 '''
 
 
@@ -924,7 +927,10 @@ class AReader(Readers):
         self.assertIn("http://127.0.0.1:8720", (project / "README.md").read_text(encoding="utf-8"))
         everything = "".join(path.read_text(encoding="utf-8", errors="replace") for path in out.rglob("*") if path.is_file() and ".git" not in path.parts)
         self.assertNotIn('"plants"', everything, "P's key is in the run's reach")
-        self.assertFalse((out / "scripts").exists(), "a cold reader is handed no script")
+        self.assertEqual(sorted(path.name for path in (out / "scripts").iterdir()), ["calls.jsonl", "kd", "read.py"], "a cold reader is handed read.py alone, outside its project")
+        laid = sorted(path.relative_to(out / "scripts").as_posix() for path in (out / "scripts").rglob("*") if path.is_file() and "__pycache__" not in path.parts)
+        self.assertEqual([name for name in laid if re.search(r"planning|fixtures|reference|held-out|key\.json|\.md$", name)], [], "nothing of a plan or the answers is laid")
+        self.assertTrue(json.loads((out / "scripts" / "calls.jsonl").read_text(encoding="utf-8").splitlines()[0])["arguments"][0] == "findings")
         self.assertEqual((found["the session's file"]["held"], found["the session's file"]["counts"]), (True, {"findings": 1, "grave": 1, "run": 1}))
         self.assertTrue((out / "out" / "work" / "probe.py").is_file())
 
@@ -949,6 +955,8 @@ write(out + "/groups.json", json.dumps([{"defect": "one", "findings": ["cold-1:1
         text = (out / "text.md").read_text(encoding="utf-8")
         self.assertIn(f"- `{(out / 'out' / 'findings' / 'cold-1.jsonl').resolve().as_posix()}` (cold-1)", text)
         self.assertIn("(cold-2)", text)
+        self.assertIn("CHECK=read.py match planning/slice-001 groups.json " + " ".join(build_run.quoted((out / "out" / "findings" / f"cold-{number}.jsonl").resolve().as_posix())
+                                                                                     for number in (1, 2)) + "\n", text)
         self.assertEqual((found["the session's file"]["held"], found["the session's file"]["counts"]), (True, {"defects": 1, "found by one reader": 0}))
 
     def test_a_place_or_a_matching_not_as_asked_and_a_mark_a_kind_has_no_value_for_are_refused(self):
@@ -977,6 +985,18 @@ write(out + "/groups.json", json.dumps([{"defect": "one", "findings": ["cold-1:1
         self.assertIn("8790", (kept / ".kd" / "entries.json").read_text(encoding="utf-8"), "the kept build itself is not touched")
         self.assertEqual(found["the session's file"]["held"], True)
         self.assertIn("8790 moved to 8732", json.dumps(json.loads((out / "run.json").read_text(encoding="utf-8"))["did"]))
+
+    def test_a_dry_fill_lays_the_place_and_fills_the_text_on_any_machine_with_the_room_stood_in_for_and_no_session(self):
+        room = ReaderVM(where="outside")
+        room.environ = {name: value for name, value in room.environ.items() if name not in build_run.headless.SIGN_IN}
+        out = self.top / "dry"
+        found = build_run.run_reader("walk", out, "m", where="end", room=room, held=self.held, ports=(8740, 8741), command=("no-such-model-command",), fill_only=True)
+        self.assertNotIn("[[", found["text"])
+        self.assertIn("The product is running at http://127.0.0.1:8740 (process NONE-IN-A-DRY-FILL), started by `uv run python -m playhouse`", found["text"])
+        self.assertEqual(room.served, [], "nothing is started")
+        self.assertEqual(room.installed, [], "nothing is installed")
+        self.assertFalse((out / "record.jsonl").exists() or (out / "room").exists(), "no session, no made-up files")
+        self.assertEqual((out / "text.md").read_text(encoding="utf-8"), found["text"])
 
     def test_a_readers_run_is_read_again_from_its_folder(self):
         found, out = self.reader("walk", WALKS)
