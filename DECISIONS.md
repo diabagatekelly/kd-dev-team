@@ -5042,3 +5042,35 @@ asking is listed apart, so it can be overturned.
       stage's to do before a gate can hold it.
     - **The bar for the next three runs** is decision 112's for the
       builder with decision 114's line, unchanged.
+
+116. **Decision 115's runs: the bar is met but for sentences typed
+    into tests (2026-12-13).** Three runs on Sonnet 5.5, $2.36.
+    - **Met.** The gate made its commit in three of three. Held-out
+      35 of 36 in each, the one miss the reference build's own. No
+      check silenced, no limit raised, none left unmet. Code changed
+      for a refusal and the worse for it in one run of three (a
+      mark cut to fit a line), where it was three of three twice
+      before. A limit of parameters was refused once, its purpose
+      told, and mended as the purpose says. No example value of the
+      plan in any product file. A session costs $0.67 to $0.98 and
+      takes five to eight minutes.
+    - **Not met.** A button's words in each run, and in one run two
+      sentences of a page, are typed into tests.
+    - **What the looser script let through.** Two runs wrote every
+      test before the code; one wrote the code of three rows with
+      the first row and their tests after, and said so. One stand-in
+      for a class of the product passed the gate under an honest
+      name. One run gave the provider's settings defaults, having
+      run the earlier step's tests by hand without them.
+    - **A fault of the script.** A mark added to a test, or the
+      formatter run on it, makes its red asked again on the project
+      as it was, with the helpers as they are now; it fails on an
+      import, and a red seen on what it asserts ends as not reached.
+      One run lost every red this way.
+    - **To mend, in the scripts:** a test's red outlives a change of
+      comments or format; the gate says which rows were built before
+      their tests; a default for a made-up setting is refused, and
+      the tests' own helper reads the settings; the list of fakes
+      points at the helper that lacks its mark. Then the readers
+      (step 11), who are handed the tests not seen failing and the
+      rows built code-first.
