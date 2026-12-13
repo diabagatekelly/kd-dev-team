@@ -1010,6 +1010,7 @@ write(out + "/groups.json", json.dumps([{"defect": "one", "findings": ["cold-1:1
         self.assertEqual(found["the session's file"]["held"], True, "the session read its text from its standard input")
         started = [each for each in json.loads((out / "run.json").read_text(encoding="utf-8"))["did"] if each["what"] == "the session started"][0]
         self.assertEqual(started["text"], "on its standard input, kept as text.md")
+        self.assertEqual(self.seen(out)["shell"], str(build_run.READER_SHELL_WAIT), "a reader's one command is held to the readers' shell wait, not the builder's hour")
 
     def test_a_session_ended_by_a_signal_from_outside_is_said_so_and_whether_the_run_was_kept_apart(self):
         found, _out = self.reader("tests", "say(type='system', subtype='init', permissionMode=mode, tools=given[0]); os.kill(os.getpid(), 15)")
@@ -1049,12 +1050,13 @@ class AnotherReadersFolder(unittest.TestCase):
                 (shared / name).mkdir(parents=True)
             out = (shared / "p-cold-1").as_posix()
             calls = [f"cd {out}/out/work; tail -3 ../../room/product-output.txt", "cat ../../out/findings.jsonl", f"ls {out}",
+                     f"export PYTHONPATH={shared.as_posix()}/project",
                      f"cat {shared.as_posix()}/p-walk/out/walk.jsonl", "cat ../../../p-reliability/out/findings.jsonl", f"ls {shared.as_posix()}",
                      f"ls {shared.as_posix()}/p-cold-12/out"]
             record = json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": str(at), "name": "Bash", "input": {"command": call}}
                                                                               for at, call in enumerate(calls)]}})
             named = build_run.looked(record, "/no/repository", out, build_run.answers_named(out, shared / "p-cold-1"))
-            self.assertEqual([each["call"] for each in named], calls[3:])
+            self.assertEqual([each["call"] for each in named], calls[4:])
             self.assertTrue(all(each["names"] == ["another reader's folder"] for each in named))
 
 

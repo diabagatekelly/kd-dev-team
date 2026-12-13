@@ -12,10 +12,11 @@ writes it ({"reader": NAME, "calls": [...]}: every call of the session that name
 or another reader's folder).
 
 Each finding of a reader's file, by script:
-- found: a place it names reaches a fault: every `path:line` and `path:line-line` in its place is read (the words around them are not), and
-  one reaches a fault where any of its lines is within three lines of a marked line (the file named whole, or its path ending in it); a file
-  the fault took out, named; or the fault's address (an address of the product whose path is it or begins with it). Where the places of one
-  finding reach two faults, it is left for a person: the script never picks;
+- found: every `path:line` and `path:line-line` in its place is read (the words around them are not), and each alone names a fault: the fault
+  whose marked range holds one of its lines (the file named whole, or its path ending in it); else the fault with the nearest marked line
+  within three lines; a fault whose file it names taken out; or whose address it names (an address of the product whose path is it or begins
+  with it). A place exactly as near two faults names neither. The finding is found where its places agree on one fault, and is a person's
+  where they name two: the script never picks;
 - left for a person's reading: anything else, printed so and never guessed. A fault with no mark (A938's) is found only by a person.
 
 Each line of a walk that does not hold names an item and no file: it is found where its item is one of a fault's `items`, and is otherwise a
@@ -82,23 +83,49 @@ def places(place):
     return [(hit["file"], int(hit["first"]), int(hit["last"] or hit["first"])) for hit in PLACE.finditer(place)]
 
 
-def distance(place, fault):
-    """How far a finding's place is from a fault's mark, 0 inside it; None where none of the places it names is within reach."""
+def distance(where, fault):
+    """How far one place is from a fault's marks: 0 inside a marked range, at the fault's address or naming a file it took out; else the lines to
+    its nearest marked line; None where it is beyond reach (more than three lines, or another file). `where` is (the file, first line, last line),
+    ("address", the place's words) or ("file", a file named with no line)."""
+    kind = where[0]
+    if kind == "address":
+        return 0 if at_address(where[1], fault["address"]) else None
     best = None
-    if at_address(place, fault["address"]):
-        best = 0
-    named = places(place)
-    files = [hit["file"] for hit in FILE_ONLY.finditer(place)]
     for mark in fault["marks"]:
-        if mark.get("taken out") and any(same_file(each, mark["file"]) for each in [*files, *(each for each, _first, _last in named)]):
-            best = 0
-        elif "lines" in mark:
-            first_mark, last_mark = mark["lines"]
-            for file, first, last in named:
-                away = max(0, first_mark - last, first - last_mark)
-                if same_file(file, mark["file"]) and away <= NEAR and (best is None or away < best):
-                    best = away
+        if mark.get("taken out"):
+            if same_file(where[1] if kind == "file" else kind, mark["file"]):
+                best = 0
+        elif "lines" in mark and kind != "file" and same_file(kind, mark["file"]):
+            (first_mark, last_mark), first, last = mark["lines"], where[1], where[2]
+            away = max(0, first_mark - last, first - last_mark)
+            if away <= NEAR and (best is None or away < best):
+                best = away
     return best
+
+
+def one_place(where, known):
+    """The fault one place names: inside a fault's marked range, that fault; else the nearest mark within three lines. (the fault, or None where none
+    is within reach, or "tie" where two faults are exactly as near.)"""
+    near = {fault["name"]: away for fault in known for away in [distance(where, fault)] if away is not None}
+    if not near:
+        return None
+    least = min(near.values())
+    nearest = [name for name, away in near.items() if away == least]
+    return nearest[0] if len(nearest) == 1 else "tie"
+
+
+def reached(place, known):
+    """(the fault a finding's place names, or None; why where None). Each place it names is read alone (`one_place`); the finding is found where
+    they agree on one fault, and is a person's where they name two, or one of them is as near two faults."""
+    named = [*places(place), ("address", place)]
+    named += [("file", hit["file"]) for hit in FILE_ONLY.finditer(place)]
+    said = [one_place(where, known) for where in named]
+    if "tie" in said:
+        return None, "one of its places is as near two faults"
+    faults_ = list(dict.fromkeys(each for each in said if each))
+    if len(faults_) == 1:
+        return faults_[0], ""
+    return None, ("its places name " + " and ".join(faults_) if faults_ else "no mark within reach")
 
 
 def score(key, paths, looked=()):
@@ -115,11 +142,12 @@ def score(key, paths, looked=()):
             kept, place = walked, finding["item"]
         else:
             place = finding.get("place", "")
-            reach = [fault["name"] for fault in known if distance(place, fault) is not None] if place else []
             kept = each_finding
-        matched = reach[0] if len(reach) == 1 else None
-        kept.append({"finding": name, "place": place, "matched": matched, "set aside": reader in aside,
-                     "why": "" if matched else ("its places reach " + " and ".join(reach) if reach else "no mark within reach" if kept is each_finding else "its item is no fault's")})
+        if kept is walked:
+            matched, why = (reach[0], "") if len(reach) == 1 else (None, "its item is no fault's" if not reach else "its item is " + " and ".join(reach) + "'s")
+        else:
+            matched, why = reached(place, known) if place else (None, "no place")
+        kept.append({"finding": name, "place": place, "matched": matched, "set aside": reader in aside, "why": why})
         if matched and reader not in aside and reader not in found_by[matched]:
             found_by[matched].append(reader)
     matched = sum(1 for each in each_finding if each["matched"])

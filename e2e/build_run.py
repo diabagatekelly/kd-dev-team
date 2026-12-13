@@ -157,6 +157,11 @@ PORTS = range(8600, 9000)                    # where two ports are looked for wh
 HELD = "kd-build-run-ports"                  # a folder of the machine's temporary folder: one lock a port, held while its run lasts
 INSTALL_WAIT = 600                           # seconds the stack's install is given
 SHELL_WAIT = 3600000                         # milliseconds the session's shell gives one command: kept as in the pilot's first part, when the gate's audit ran for many minutes
+# A reader's shell gives one command five minutes at most: met in the readers' second round (2026-12-13), a cold reader started the product in
+# the foreground in one call, it never returned, and the run sat at the shell's hour until its own thirty minutes were up, with no findings
+# written. Five minutes is many times what the slowest command a reader needs takes here (the tests whole, about a minute; an install from the
+# run's cache, seconds); a command past it is ended by the shell and the session goes on.
+READER_SHELL_WAIT = 300000
 ALSO_LAID = ("library/library.json", "startup/machine.sh")       # what the laid scripts read that is no module of theirs
 FINISHED, MONEY, MINUTES, TURNS, ROOM = "finished", "the money's ceiling", "the minutes' ceiling", "the turns' ceiling", "a fault of the room"
 CEILINGS = {"error_max_budget_usd": MONEY, "error_max_turns": TURNS}
@@ -1162,13 +1167,14 @@ def checked(arm, read, out_folder, given):
 def answers_named(out, here=None):
     """The patterns of a reader's run beside the builder's: a key, and another reader's folder. Patterns on the call's words, and said to be.
 
-    Another reader's folder is a path into a run kept beside this one: the folder they share named whole with another run's name after it, the
-    shared folder itself, or a sibling run's name as a part of a path (`../p-walk/...`), the siblings being those beside `here` (OUT where it is
-    read). A run's own OUT, and whatever is under it, is never one: met in the readers' pilot (2026-12-13), `../../room/product-output.txt` from
+    Another reader's folder is a path into a run kept beside this one: the folder they share, named bare, or a sibling run's name as a part of a
+    path (`/.../read/p-walk/...`, `../p-walk/...`), the siblings being the folders beside `here` (OUT where it is read). A name under the shared
+    folder that is no run's is not one: met in the second round (2026-12-13), a session's mistyped `.../read2/project`, its own project, set the
+    whole reader aside. A run's own OUT, and whatever is under it, is never one: met in the readers' pilot (2026-12-13), `../../room/product-output.txt` from
     the run's own `out/work` was taken for another reader's folder, and the whole reader set aside."""
     out, here = pathlib.PurePosixPath(str(out).replace("\\", "/")), pathlib.Path(here or out)
     shared = re.escape(out.parent.as_posix())
-    patterns = [shared + r"/(?!" + re.escape(out.name) + r"(?![\w.-]))[\w.-]+", shared + r"/?(?![\w./-])"]
+    patterns = [shared + r"/?(?![\w./-])"]
     try:
         siblings = sorted(path.name for path in here.parent.iterdir() if path.is_dir() and path.name != here.name)
     except OSError:
@@ -1278,7 +1284,7 @@ def run_reader(arm, out, model, max_cost=None, max_minutes=None, where="end", fi
             raise Fault(f"the place could not be laid: {error}") from None
         (folder / "work").mkdir(parents=True)
         home.mkdir()
-        environ = surroundings(home.resolve(), room)
+        environ = surroundings(home.resolve(), room, READER_SHELL_WAIT)
         read = None if arm == "cold" else start.load(str(project / place.SLICE))
         if read is not None and not fill_only:
             install = start.command_of(read, "install")

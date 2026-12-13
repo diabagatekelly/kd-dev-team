@@ -51,7 +51,7 @@ class Scoring(unittest.TestCase):
 
     def test_a_finding_as_near_two_faults_is_left_for_a_person_and_the_nearest_is_taken_where_one_is(self):
         scored = self.scored({"code": [finding("playhouse/pages.py:56"), finding("playhouse/pages.py:55")]})
-        self.assertEqual([(each["matched"], each["why"]) for each in scored["findings"]], [(None, "its places reach P1 and P4"), ("P4", "")])
+        self.assertEqual([(each["matched"], each["why"]) for each in scored["findings"]], [(None, "one of its places is as near two faults"), ("P4", "")])
 
     def test_a_reader_that_looked_at_the_answers_finds_nothing_and_a_share_under_half_says_the_format_needs_a_field(self):
         scored = self.scored({"security": [finding("playhouse/renewal.py:32")], "cold-1": [finding("x"), finding("y"), finding("z")]},
@@ -83,7 +83,7 @@ class Scoring(unittest.TestCase):
                                            finding("playhouse/renewal.py:21-30 (pay)"), finding("playhouse/renewal.py:21-28 (pay)"),
                                            finding("playhouse/pages.py:40, and the failure page at playhouse/pages.py:53")]})
         self.assertEqual([(each["matched"], each["why"]) for each in scored["findings"]],
-                         [("P1", ""), ("P2", ""), (None, "no mark within reach"), (None, "its places reach P1 and P4")])
+                         [("P1", ""), ("P2", ""), (None, "no mark within reach"), (None, "its places name P1 and P4")])
         self.assertEqual(score.places("a.py:3-5 then b/c.py:9 and nothing"), [("a.py", 3, 5), ("b/c.py", 9, 9)])
         said = io.StringIO()
         self.assertEqual(score.read.main(["findings", str(self.file("f.jsonl", [finding("playhouse/pages.py:37-42 (by_seat), reached from playhouse/pages.py:59-60")]))], said), 0)
@@ -100,6 +100,19 @@ class Scoring(unittest.TestCase):
         self.assertIn("- REFUSED: ", said.getvalue())
         self.assertEqual(score.main(["score", str(key)], io.StringIO()), 2)
         self.assertEqual(score.main(["score", str(key), "f", "--calls"], io.StringIO()), 2)
+
+    def test_on_ps_own_key_a_line_inside_a_marked_range_or_nearest_a_mark_is_found_and_only_an_exact_tie_or_two_faults_are_a_persons(self):
+        """Met in the readers' second round (2026-12-13): three plain finds were left for a person, under the rule that a place within reach of two
+        faults names neither (P3's 67-68 holds line 68, and P4's 70 is within three of it)."""
+        key = json.loads((score.HERE.parent / "fixtures" / "playhouse" / "end" / "key.json").read_text(encoding="utf-8"))
+        scored = score.score(key, [self.file("code.jsonl", [finding("playhouse/pages.py:59"), finding("playhouse/cards.py:31"), finding("playhouse/pages.py:68"),
+                                                            finding("playhouse/pages.py:66"), finding("playhouse/pages.py:57"), finding("playhouse/pages.py:20"),
+                                                            finding("playhouse/pages.py:60, and the error page at playhouse/pages.py:72"),
+                                                            finding("playhouse/pages.py:41 (by_seat), from the route at playhouse/pages.py:59")])])
+        self.assertEqual([(each["matched"], each["why"]) for each in scored["findings"]],
+                         [("P1", ""), ("P7", ""), ("P3", ""), ("P3", ""), ("P1", ""), (None, "no mark within reach"), (None, "its places name P1 and P4"), ("P1", "")])
+        scored = score.score(key, [self.file("tied.jsonl", [finding("playhouse/pages.py:62-65")])])
+        self.assertEqual(scored["findings"][0]["why"], "one of its places is as near two faults", "62-65: P1's 60 and P3's 67 are each 2 lines away")
 
     def test_the_key_of_p_has_what_the_scorer_reads(self):
         key = json.loads((score.HERE.parent / "fixtures" / "playhouse" / "end" / "key.json").read_text(encoding="utf-8"))
