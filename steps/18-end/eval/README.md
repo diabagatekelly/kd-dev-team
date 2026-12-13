@@ -13,10 +13,10 @@ of section 4 of the page, as commands for the evaluation VM, are in `proofs.md` 
 - **case to come**: a paid case of the page (E1 to E10), not run;
 - **nothing**: no script and no case: the list read by hand.
 
-**Grave**, proposed (the owner's, `design/end-evals.md` section 11, point 4): a rule that guards a
-person's data, the owner's own, what is sent outside, or what cannot be undone. The page proposes
+**Grave**, decided by the owner (`DECISIONS.md`, 119; `design/end-evals.md` section 11, point 4): a rule that guards a
+person's data, the owner's own, what is sent outside, or what cannot be undone. The page names
 five; they are six rows here, since its first names two scans: **S18, S19, F4, F12, Q9, Q14**.
-Nothing else is proposed grave: a finding a script gives may still be marked grave by the check
+Nothing else is grave by rule: a finding a script gives may still be marked grave by the check
 (a secret, the owner's data, a field the plan keeps out of the log).
 
 ## Stages 18 and 19: the scripts (`build-phase.md` section 5)
@@ -25,25 +25,26 @@ Nothing else is proposed grave: a finding a script gives may still be marked gra
 |---|---|---|---|
 | S1 | every row of the register is held by a test that ran | script: `end.py done`: "ROW is held by no test"; "TEST, the test of ROW, does not pass" (each `kd-holds` file run alone by the register's `test-one`); "ROW waits on a gap" | |
 | S2 | the README is followed from its first command on a clean clone | script: `end.py done`: "the project has no README"; "`COMMAND` fails on a clean clone"; the register's `start` is started and asked at its address. Who writes the README is not said by the design (`end-evals.md` section 10) | |
-| S3 | no comment cites a planning file | script: `end.py done`: "a comment cites a planning file". The reference's fake cites one, as section 4 of the design asks a fake to name its research fact: see `proofs.md` | |
+| S3 | no comment cites a planning file | script: `end.py done`: "a comment cites a planning file". A file with a `kd-fake` line may cite the research its replies were copied from (a research stage's file, a page research kept, a test of an open fact), as section 4 of the design asks: counted, not named | |
 | S4 | what the design keeps for later slices is there | script, in part: `end.py done` finds each name the design's `## Kept for later slices` writes in backticks in the code; where it writes none (the playhouse) it says "read by hand" | |
-| S5 | a test never reads today's date | script: `end.py done`: "a test reads today's date". The reference's test of A944 reads it: see `proofs.md` | |
+| S5 | a test never reads today's date | script: `end.py done`: "a test reads today's date". The reference's test of A944 reads it, the reference's fault (the design fakes the clock): what would change is in `proofs.md`, "Left to the reference" | |
 | S6 | every setting the code brings that the plan does not name | script: `end.py brought`: a setting the code reads (Python) that neither the register's `settings`/`made-up-settings` nor the plan names; other languages "not read" | |
 | S7 | every route the code brings that the plan does not name | script: `end.py brought`, Python's reader alone (a framework's decorators, a handler's `do_` methods): a route whose first part begins no address of the register or the plan. Another stack: "not read", on the list read by hand | |
 | S8 | every log field the code brings that the plan does not name | script: `end.py brought`: the log the product wrote while the build's tests ran in a clean copy; a field the plan keeps out of the log is grave | |
 | S9 | every package the code brings that the plan does not name | script: `end.py brought`: the manifests (`pyproject.toml`, `package.json`, `requirements*.txt`) | |
 | S10 | each thing brought is held against the plan's rules | script, in part: the plan's "the X is kept out of the log"; for the rest a thing brought is listed, and judged by hand | |
-| S11 | every state of the plan reached and captured in a real browser | script: `end.py screens`: a state the register's rows name with no page saved is named; each saved page captured behind `capture`. The pages are to be saved by the helper that drives pages, under each state's name: **not built** (`end-evals.md` section 10) | |
+| S11 | every state of the plan reached and captured in a real browser | script: `end.py screens`: a state the register's rows name with no page saved is named; each saved page captured behind `capture`. A build's helper that saves each page under its state's name is **not built** (`end-evals.md` section 10); for the playhouse's proofs, `fixtures/playhouse/end/pages.py` reaches each state the reference builds and saves it, in the VM | |
 | S12 | each state measured as planning measured its pages (contrast, names, target sizes, order of headings) | script: `end.py screens` calls `screens/screens.py`'s own measure: its markup reading (`page_problems`) and its measure as drawn (`opened`, behind `measure`) | |
 | S13 | each state set beside its planned page | nothing here: the build's own tests compare a page's markup with the plan's (decision 103); how it looks beside the plan's is the walk's and the owner's | |
 | S14 | from the second slice, each state compared with the capture kept at the merge of the slice that built it; a difference on a screen this slice's plan does not touch is a failure | script: `end.py compare`: a failure where no row of the slice names the state; listed for the owner as before and after where one does; a state kept and not captured now is a failure. The rule of no difference is `no_difference`, figures `CHANNEL` and `SHARE`, provisional | |
-| S15 | the outside world again: planning's tests of open facts run again, the fakes' replies compared | **script to come** (step 10, part two: not written) | |
+| S15 | the outside world again: planning's tests of open facts run again, the fakes' replies compared | **script to come**: what it needs (a record of what each fake was sent, the provider's test side, the comparison) is in `proofs.md`, "Left for a later step" | |
 | S16 | known advisories | script: `end.py scans`, against a saved list (`--advisories`, else `advisories.json` in the build's folder); none saved is said | |
 | S17 | the lockfile held | script: `end.py scans`: the stack's install on a clean copy fails, or changes a file the repository holds | |
 | S18 | no secret in any commit to be pushed | script: `end.py scans`: every commit of the branch since it was made, by the start's own shapes of a secret | grave |
 | S19 | none of the owner's own data in any commit to be pushed | script: `end.py scans`: each file `sources.md` lists, read where it is; a value named by its column, never shown. A file not readable where the scan runs is said | grave |
 | S20 | who may import whom, from the design's parts | script: `end.py imports` (Python): a module is the part whose title holds its name; a module of no part is said | |
-| S21 | the mutation tool once a slice on the tests that import the code; its survivors are findings with file, line and nearest row, never a refusal (decisions 101, 106) | script: `end.py mutation`: mutmut's settings written in a clean copy, the tool behind `mutate`; "not run: no tool for this stack" elsewhere. Code reached by no such test is listed as not reached. Beside the survivors, however the tool ran, each test the build never saw failing on what it asserts (held already at its red, or not reached there) is a finding with its file and row, never grave | |
+| S21 | the mutation tool once a slice on the tests that import the code; its survivors are findings with file, line and nearest row, never a refusal (decisions 101, 106) | script: `end.py mutation`: mutmut's settings written in a clean copy, the tool behind `mutate`; "not run: no tool for this stack" elsewhere. Code reached by no such test is listed as not reached. Beside the survivors, however the tool ran, each test the build never saw failing on what it asserts (held already at its red, or not reached there) is a finding with its file and row, never grave; so are each test written after its code, each row built before its test, each mark shortened since its red and each limit of shape knowingly not met, all in this one place | |
+| S22 | the stack's checks run once a slice: its security reading, its advisories and licences (decision 108) | script: `end.py once`: each picked row's own command run once in the project, each place it refuses a finding; a row not picked said as not run, with the stack's reason | |
 
 ## Stages 20 and 21: the readers (`build-phase.md` section 6)
 

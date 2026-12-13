@@ -5138,3 +5138,51 @@ asking is listed apart, so it can be overturned.
       taken from a request's header, a price worked out through a
       fraction, every record read again at each page, the same
       words for a state written in three files).
+
+119. **The grave rules of the end of a slice (2026-12-13, the
+    owner's).** A rule is grave where it guards a person's data, the
+    owner's own, what is sent outside, or what cannot be undone;
+    something grave still standing reaches the owner before any pull
+    request. Six rows of the rules' table, as proposed: no secret in
+    a commit to be pushed (S18); none of the owner's own data in one
+    (S19); a plan wrong about the outside world goes back to
+    research and is never fixed on a guess (F4); what is grave and
+    still stands goes to the owner first (F12); the push is made
+    from the owner's machine, with no sign-in to the code host
+    inside the VM (Q9); merging is the owner's (Q14). A script may
+    still mark a single finding grave under another rule. Q14 is of
+    a build of the owner's own projects; it changes nothing of how
+    this repository's own pull requests are merged.
+    - **With it, step 10's leftovers** are built but for two: the
+      playhouse's reference reads today's date in one test, where
+      the design asks the clock faked, and is to be built again for
+      it; and the outside world tried again at a slice's end, which
+      needs a record of what each fake was sent, is placed with the
+      readers (step 11).
+
+120. **The end's free proofs, run (2026-12-13).** The commands of
+    `steps/18-end/eval/proofs.md` were run in the VM, at no model
+    cost; the whole end of a slice takes about half a minute on the
+    playhouse.
+    - **The planted build:** each of the six faults a script is
+      keyed to catch was caught (a row whose test is gone, a route
+      the plan does not name, a link's code in the log and marked
+      grave, a link without words, a screen of an earlier step
+      changed, an import the design forbids). The three others (an
+      outside fault shown as the product's own, a test that asserts
+      its own fake, a function copied whole) are the readers'.
+    - **The reference, clean but for two things.** The test that
+      reads today's date, as 119 says. And the security reading,
+      eight findings, most of them an `assert` in a test's helper:
+      the fixture's row for that reading is to leave the tests'
+      asserts out, changed with the reference when it is built
+      again. The stack's text is not changed for it until a stack
+      of a run shows the same.
+    - **A route the plan does not name stays an ordinary finding.**
+      The script cannot see whether a route shows a person's data;
+      a reader can, and marks it grave where it does. A script marks
+      grave only what it sees itself, as with the log.
+    - **Mutation,** on a build kept from the builder's fifth round:
+      thirteen seconds, ten changes to the code no test noticed, all
+      in the storage, and the tests not seen failing listed beside
+      them. They go to the readers as they are.

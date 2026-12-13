@@ -2,28 +2,35 @@
 """The scripts when a slice stands (stages 18 and 19): each check a command of its own, and one that runs them all and keeps one record.
 
     python3 -I end.py done SLICE          every row of the register held by a test that ran and passes; the README followed from its first
-                                          command on a clean clone; no comment citing a planning file; what the design keeps for later
-                                          slices is there; no test reads today's date
+                                          command on a clean clone; no comment citing a planning file (but a fake's naming the research its
+                                          replies were copied from, which the design asks of it); what the design keeps for later slices is
+                                          there; no test reads today's date
     python3 -I end.py brought SLICE       what the code brought that the plan does not name: packages (the manifest), settings (the register's
                                           entries, and the code where a reader is written for its language), log fields (the log the product
                                           wrote while the build's tests ran, in a clean copy), routes (a small reader for Python; "not read"
-                                          for a stack with none), and each limit of shape knowingly not met, with its file and why
-                                          (`builder.py unmet`)
+                                          for a stack with none)
     python3 -I end.py imports SLICE       who may import whom, from the design's parts and what each `Uses:`, and no import cycle when the
                                           code runs: the gate's own check at every step (`builder.py`), run again
     python3 -I end.py scans SLICE [--advisories FILE]
                                           a secret in any commit of the branch; a value of a file of the owner's that `sources.md` lists; the
                                           lockfile held by the install, in a clean copy; each pinned version against a saved advisory list
                                           (FILE, else `advisories.json` in the build's folder)
-    python3 -I end.py screens SLICE       each page the build's tests saved for a state (`building/SLICE-NAME/pages/STATE.html`), measured as
+    python3 -I end.py once SLICE          each check the stack runs once a slice, at its end (its security reading, its advisories and licences):
+                                          the row's own command run once in the project, and each place it refuses a finding; a row not picked
+                                          is said as not run, with the stack's reason
+    python3 -I end.py screens SLICE      each page the build's tests saved for a state (`building/SLICE-NAME/pages/STATE.html`), measured as
                                           planning measured its pages, captured in the browser (`captures/STATE.png`), and every state the
                                           register's rows name reached
     python3 -I end.py compare SLICE KEPT [--captures NOW]
                                           the captures kept at an earlier slice's merge (the folder KEPT) beside those of this one (NOW, else the
                                           build's `captures/`): a difference on a state no row of this slice names is a failure; on one a row
                                           names, it is listed for the owner as before and after
-    python3 -I end.py mutation SLICE      the mutation tool (mutmut) on the tests that import the code and start nothing, over the code the
-                                          slice's commits changed; its survivors are findings, each with its file, line and the nearest row
+    python3 -I end.py mutation SLICE      the mutation tool (mutmut) once, on the tests that import the code and start nothing (a criterion's or
+                                          a branch's), over the code the slice's commits changed; its survivors are findings, each with its file,
+                                          line and the nearest row. Beside them, what the builder's script recorded at each step's gate, each
+                                          with its file and row: the tests never seen failing on what they assert (held already and passing
+                                          without the step's code, failed by an error, not reached), those written after their code, the rows
+                                          built before their tests, the marks shortened since their red, the limits knowingly not met
     python3 -I end.py all SLICE [--kept KEPT] [--advisories FILE]
                                           each of these in that order (compare only where KEPT is given), and one record of them all,
                                           `building/SLICE-NAME/end.json`
@@ -86,7 +93,7 @@ source = _load("source", _HERE.parent / "startup" / "source.py")       # reads a
 Refused = builder.Refused
 
 RECORD, PAGES, CAPTURES, ADVISORIES = "end.json", "pages", "captures", "advisories.json"
-ORDER = ("done", "brought", "imports", "scans", "screens", "compare", "mutation")
+ORDER = ("done", "brought", "imports", "scans", "once", "screens", "compare", "mutation")
 # What passes as no difference between two captures of one state: a share of the pixels at most, each pixel told apart only where a channel
 # moves by more than CHANNEL. Provisional, to be settled on the reference's own pages (`design/end-evals.md`, section 4): written once, here.
 CHANNEL, SHARE = 2, 0.0005
@@ -96,6 +103,7 @@ README = re.compile(r"^readme(\.md|\.markdown|\.txt|\.rst)?$", re.I)
 TODAY = re.compile(r"\b(date\.today|datetime\.(now|utcnow|today)|time\.(localtime|gmtime)|Date\.now|new Date\(\s*\)|LocalDate\.now|Instant\.now|"
                    r"LocalDateTime\.now|time\.Now|Time\.now|DateTime\.(Now|Today|UtcNow))\b")
 OPENERS = ("#", "//", "/*", "<!--")
+RESEARCH = re.compile(r"(?:^|/)(?:\d{3}_research|pages|\d{3}_tests|\d{3}_tested\.md)(?:/|$)")      # what a fake may cite of the plan: its research
 LOG_IS_OUTPUT = re.compile(r"(standard )?(output|stdout|stderr)\b", re.I)
 KEPT_OUT = re.compile(r"\b(?:the|a|an|her|his|their|its)\s+([A-Za-z_][\w ]{0,40}?)\s+(?:is|are)\s+kept out of (?:the log|the logs|what the product logs)", re.I)
 SEGMENT = re.compile(r"/?[A-Za-z0-9][\w.~-]*(/[\w.~{}-]+)*/?")
@@ -279,26 +287,37 @@ def follow_readme(read, machine, kept, check):
     return [], [], f"{name}: its {len(commands)} commands followed in order on a clean clone, each passing"
 
 
+def research_cited(line, at):
+    """Whether what a line cites from `at` is research a fake's reply was copied from: a research stage's file, a page research kept, or the kept
+    output of a test of an open fact. Section 4 of the design asks each reply of a fake to name it."""
+    cited = re.match(r"[\w./-]*", line[at:]).group(0).rstrip(".")
+    return bool(RESEARCH.search(cited))
+
+
 def cites_planning(read, machine, check, changed=None):
-    """A comment of the code or the tests the branch changed that names a planning file: the cold copy holds none of them."""
+    """A comment of the code or the tests the branch changed that names a planning file: the cold copy holds none of them. A fake's file naming the
+    research its replies were copied from is not one: the design asks it to (met on the playhouse's reference build)."""
     folder = start.relative(read, read["planning"])
     cites = re.compile(rf"(?<![\w/]){re.escape(folder)}/|\b\d{{3}}_[a-z][\w-]*\.(md|html)\b")
-    findings, looked = [], 0
+    findings, looked, research = [], 0, 0
     for path in builder.code_files(read, machine) + builder.code_files(read, machine, tests=True):
-        if changed is not None and path not in changed:
-            continue
-        text = start.text_of(read, path)
+        text = start.text_of(read, path) if changed is None or path in changed else None
         if text is None:
             continue
         looked += 1
-        lines = text.splitlines()
+        lines, faking = text.splitlines(), any(mark["kind"] == "fake" for mark in builder.marks(text, []))
         comment, _known = builder.comments(path, lines)
         for at, line in enumerate(lines):
-            hit = cites.search(line)
-            if hit and (at in comment or any(opener in line[:hit.start()] for opener in OPENERS)):
+            for hit in cites.finditer(line):
+                if not (at in comment or any(opener in line[:hit.start()] for opener in OPENERS)):
+                    continue
+                if faking and research_cited(line, hit.start()):
+                    research += 1
+                    continue
                 findings.append(found(check, f"a comment cites a planning file ({hit.group(0).rstrip('/')}): the plan is no part of what a stranger is given, so it points at nothing",
                                       "a reader of the code is sent to a file that is not there", file=path, line=at + 1, command=ours(read, check)))
-    return findings, f"the comments of {looked} files of code and tests"
+                break
+    return findings, f"the comments of {looked} files of code and tests; {research} citations of the research by a fake, as the design asks of a fake"
 
 
 def kept_for_later(read, machine, check):
@@ -572,18 +591,7 @@ def brought(read, machine, kept):
     two, not_two, looked_two = settings(read, machine, kept, text, check)
     three, not_three, looked_three = routes(read, machine, kept, raw, check)
     four, not_four, looked_four = fields_of_log(read, machine, kept, raw, text, check)
-    five, looked_five = unmet(read, kept, check)
-    return result(check, one + two + three + four + five, "; ".join((looked_one, looked_two, looked_three, looked_four, looked_five)), not_two + not_three + not_four)
-
-
-def unmet(read, kept, check):
-    """Each limit of shape the build knowingly left unmet (`builder.py unmet`), with its file and why: the code brought it, and no plan asked for it,
-    so the slice's readers are handed each to judge whether no mend would have left the code clearer."""
-    listed = [found(check, f"{each['limit']}" + (f" ({', '.join(each['rules'])})" if each.get("rules") else "") + f" is knowingly not met in step {number}, "
-                    f"for {each['row']}: {each['why']}", "a reader meets code the stack's limit refused, kept as it is for the reason given",
-                    file=each["file"], command=ours(read, check))
-             for number, step in kept.get("steps", {}).items() for each in step.get("unmet", [])]
-    return listed, f"{len(listed)} limits knowingly not met, each recorded by the builder's script with why"
+    return result(check, one + two + three + four, "; ".join((looked_one, looked_two, looked_three, looked_four)), not_two + not_three + not_four)
 
 
 # --- the import rule ----------------------------------------------------------------------------------------------------
@@ -754,6 +762,46 @@ def scans(read, machine, kept, advisories=None, inside=True):
                     findings.append(found(check, f"{package} {version} is pinned, and the saved advisories list it ({number}: {says_}). Accepting it is the owner's",
                                           file=file, line=at, command=ours(read, check), run=True))
     return result(check, findings, f"{len(listed)} commits of the branch for a secret; {looked_owner}; {looked_lock}; {len(pinned)} pinned versions", not_run)
+
+
+# --- the stack's checks once a slice ----------------------------------------------------------------------------------------
+
+def once(read, machine, kept):
+    """Each check the stack runs once a slice, at its end, and not at every step (`stack.ONCE_A_SLICE`: the security reading, the advisories and
+    licences): its row's own command run once in the project, and what it refuses a finding; a row not picked said as not run, with the stack's reason."""
+    check, findings, not_run, ran = "once", [], [], []
+    rows = builder.stack.checks(read["stacked_"]) if read["stacked_"]["document"] else {}
+    for kind in builder.stack.ONCE_A_SLICE:
+        with_, command, limit = rows.get(kind, ("", "", ""))
+        if kind not in rows:
+            not_run.append(f"{kind}: not run: the stack has no row of it, and the stack stage gives every check a row or says why not")
+        elif re.match(r"not picked\b", with_, re.I):
+            not_run.append(f"{kind}: not run, as the stack says: {with_}")
+        elif not command:
+            not_run.append(f"{kind}: not run: its row names no command; the stack stage writes the command that runs it")
+        else:
+            code, said = machine.vm(command, timeout=1800)
+            ran.append(f"{kind}: `{command}` ended with {code}")
+            findings += [] if code == 0 else refused_by_tool(read, kind, command, limit, code, said, check)
+    return result(check, findings, "; ".join(ran) or "no check run", not_run)
+
+
+TOOL_SAYS = re.compile(r"^(?:\s*-->\s*)?(?P<file>[^\s:]+):(?P<line>\d+)(?::\d+)?(?::\s*(?P<says>\S.*))?$", re.M)
+
+
+def refused_by_tool(read, kind, command, limit, code, said, check):
+    """Each place a tool's words name as `FILE:LINE[:COLUMN]: WHAT` (or `--> FILE:LINE:COLUMN` under its words), in a file of the project, as a finding;
+    one finding with its last words where it names none."""
+    findings, before = [], ""
+    for line in said.splitlines():
+        hit = TOOL_SAYS.match(line)
+        if hit and (read["project"] / hit["file"]).is_file():
+            findings.append(found(check, f"{hit['says'] or before}: the stack's {kind} refuses it ({limit or 'its row gives no rule'})", file=hit["file"],
+                                  line=int(hit["line"]), command=command, run=True))
+        elif line.strip() and not line.startswith(" "):
+            before = line.strip()
+    return findings or [found(check, f"`{command}`, the stack's {kind}, ended with {code}: {last(said)}", "what the stack's tool refuses goes out with the slice",
+                              command=command, run=True)]
 
 
 # --- the built screens: measured, captured, compared ------------------------------------------------------------------------
@@ -993,20 +1041,34 @@ def nearest_row(read, machine, kept, function, module):
 
 
 def mutation(read, machine, kept):
-    """The mutation tool's run (`mutated`), and beside its survivors each test never seen failing on what it asserts: held already at its red, or not
-    reached there. Whether such a test can fail is what the tool's survivors near its row and the readers say."""
+    """The mutation tool's run (`mutated`), and beside its survivors what the builder's script recorded of each step for the tool and the readers
+    (`recorded`): whether a test can fail is what the tool's survivors near its row and the readers say, since the script no longer proves it."""
     each = mutated(read, machine, kept)
-    unseen = [found(each["check"], f"{one['test']} was never seen failing on what it asserts ({one['why']} at its red, step {number}, {one['row']}): whether it can "
-                    "fail is for the mutation tool's survivors near its row, and the readers", "a test that may pass whatever the code does",
-                    file=one["test"], row=one["row"], command=ours(read, each["check"]))
-              for number, step in kept.get("steps", {}).items() for one in step.get("not seen failing", [])]
-    unseen += [found(each["check"], f"{row} was built before its test: its own test was held already when first run (step {number})",
-                     "a row whose code no failing test asked for", row=row, command=ours(read, each["check"]))
-               for number, step in kept.get("steps", {}).items() for row in step.get("built before its test", [])]
-    unseen += [found(each["check"], f"{one['test']}: its mark kd-{one['kind']} was shortened after its red, from \"{one['was']}\" to \"{one['now']}\" (step {number})",
-                     "a test whose words say less than when it was seen red", file=one["test"], command=ours(read, each["check"]))
-               for number, step in kept.get("steps", {}).items() for one in step.get("marks shortened", [])]
-    return {**each, "findings": unseen + each["findings"], "not seen failing": len(unseen)}
+    listed = [one for number, step in kept.get("steps", {}).items() for one in recorded(read, kept, number, step, each["check"])]
+    return {**each, "findings": listed + each["findings"], "not seen failing": sum(len(step.get("not seen failing", [])) for step in kept.get("steps", {}).values())}
+
+
+def recorded(read, kept, number, step, check):
+    """What the builder's script recorded of one step, each a finding with its file and row, in one place: each test never seen failing on what it
+    asserts (held already at its red and passing without the step's code, failed by an error, or not reached), each written after its code, each row
+    built before its test, each mark shortened since its red, and each limit of shape knowingly not met."""
+    command, firsts, lasts = ours(read, check), builder.reds_of(kept, number, last=False), builder.reds_of(kept, number)
+    listed = [found(check, f"{one['test']} was never seen failing on what it asserts ({one['why']} at its red, step {number}, {one['row']}): whether it can fail is "
+                    "for the mutation tool's survivors near its row, and the readers", "a test that may pass whatever the code does",
+                    file=one["test"], row=one["row"], command=command) for one in step.get("not seen failing", [])]
+    listed += [found(check, f"{test} was written after its code: it passed at its red (step {number}, {row}) and fails on the project as the step found it "
+                     f"({red['without']}), so it tells the step's code from none, and nobody saw it fail on the code it holds",
+                     "a test shaped after the code it holds, which may follow its guards one for one", file=test, row=row, command=command)
+               for test, (red, row) in sorted(lasts.items()) if red.get("shown") == builder.HELD and builder.failed_without(red.get("without"))]
+    own = {row: test for test, (red, row) in sorted(firsts.items(), key=lambda item: -item[1][0].get("n", 0)) if red.get("kind") == "holds"}
+    listed += [found(check, f"{row} was built before its test: its own test" + (f", {own[row]}," if row in own else "") + f" was held already when first run (step {number})",
+                     "a row whose code no failing test asked for", file=own.get(row, ""), row=row, command=command) for row in step.get(builder.BUILT_BEFORE, [])]
+    listed += [found(check, f"{one['test']}: its mark kd-{one['kind']} was shortened after its red, from \"{one['was']}\" to \"{one['now']}\" (step {number})",
+                     "a test whose words say less than when it was seen red", file=one["test"], row=firsts.get(one["test"], ({}, ""))[1], command=command)
+               for one in step.get(builder.SHORTENED, [])]
+    return listed + [found(check, f"{each['limit']}" + (f" ({', '.join(each['rules'])})" if each.get("rules") else "") + f" is knowingly not met in step {number}, "
+                           f"for {each['row']}: {each['why']}", "a reader meets code the stack's limit refused, kept as it is for the reason given",
+                           file=each["file"], row=each["row"], command=command) for each in step.get("unmet", [])]
 
 
 def mutated(read, machine, kept):
@@ -1057,7 +1119,7 @@ def all_(read, machine, kept, kept_folder=None, advisories=None, out=sys.stdout)
             record["checks"].append(result(check, [], "nothing", ["not run: no captures kept at an earlier merge were named (--kept): a first slice has none"]))
             continue
         try:
-            done_ = {"done": done, "brought": brought, "imports": imports, "screens": screens, "mutation": mutation}.get(check)
+            done_ = {"done": done, "brought": brought, "imports": imports, "once": once, "screens": screens, "mutation": mutation}.get(check)
             each = (done_(read, machine, kept) if done_ else scans(read, machine, kept, advisories) if check == "scans"
                     else compare(read, machine, kept, kept_folder))
         except (Refused, start.Refused) as error:
@@ -1071,7 +1133,7 @@ def all_(read, machine, kept, kept_folder=None, advisories=None, out=sys.stdout)
     return 1 if count or stopped else 0
 
 
-COMMANDS = {"done": 2, "brought": 2, "imports": 2, "scans": 2, "screens": 2, "compare": 3, "mutation": 2, "all": 2}
+COMMANDS = {"done": 2, "brought": 2, "imports": 2, "scans": 2, "once": 2, "screens": 2, "compare": 3, "mutation": 2, "all": 2}
 OPTIONS = {"scans": ("--advisories",), "compare": ("--captures",), "all": ("--kept", "--advisories")}
 
 
@@ -1113,7 +1175,7 @@ def main(arguments, out=sys.stdout, machine=None):
         elif command == "compare":
             each = compare(read, machine, kept, plain_[0], given.get("--captures"))
         else:
-            each = {"done": done, "brought": brought, "imports": imports, "screens": screens, "mutation": mutation}[command](read, machine, kept)
+            each = {"done": done, "brought": brought, "imports": imports, "once": once, "screens": screens, "mutation": mutation}[command](read, machine, kept)
         say(each, out)
         return 1 if each["findings"] else 0
     except (Refused, start.Refused) as error:

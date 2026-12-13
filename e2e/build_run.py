@@ -555,10 +555,12 @@ def of_the_step(kept, number=str(STEP)):
     step = (kept.get("steps") or {}).get(number) or {}
     said = step.get("said", "")
     figure = lambda pattern: (lambda found: int(found.group(1)) if found else None)(re.search(pattern, said))   # noqa: E731
+    last_reds = [each for each, _row in builder.reds_of(kept, number).values()]       # a test's last red, as the gate counts them
     return {"opened": bool(step), "way": builder.way_of(step) if step else None, "rows": step.get("rows", []),
             "reds": sum(1 for each in reds if not each.get("again") and not each.get("on") and each.get("shown") != builder.HELD),
-            "held already": sum(1 for each in reds if each.get("shown") == builder.HELD), "reds by an error": sum(1 for each in reds if each.get("shown") in builder.BY_ERROR),
-            "written after their code": sum(1 for each in reds if each.get("shown") == builder.HELD and builder.failed_without(each.get("without"))),
+            "held already": sum(1 for each in last_reds if each.get("shown") == builder.HELD),
+            "reds by an error": sum(1 for each in last_reds if each.get("shown") in builder.BY_ERROR),
+            "written after their code": builder.written_after(kept, number), "tests of a file that passed at its red": builder.built_before(kept, number)[1],
             "reds made again": sum(1 for each in reds if each.get("again")),
             "reds on an audit's change": sum(1 for each in reds if each.get("on")),
             "reds by": {how: sum(1 for each in reds if each.get("shown") == how) for how in ("sign", "turned", "error", "unreached")},
@@ -920,7 +922,7 @@ def said_of(found):
                      + f"; `check` called {called('check')} times, {step['checks']} runs recorded, {step['checks refused']} refused"
                      + f"; the exit called {called('unmet')} times, {len(step['limits knowingly not met'])} limits knowingly not met"
                      + f"; {step['reds by an error']} reds by an error, {step['held already']} held already, {step['written after their code']} written after their code "
-                       "and failing without it")
+                       f"and failing without it, {step['tests of a file that passed at its red']} tests of a file passed at its red")
     if found.get("commands"):
         lines.append("  " + "; ".join(f"{name}: {each['called']} called, {each['refused']} refused" for name, each in sorted(found["commands"].items())))
     if "left" in found:

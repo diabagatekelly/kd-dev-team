@@ -78,13 +78,15 @@ BUILT = textwrap.dedent('''
                           "40 lines of test to 16 of code (2.5 to one: over two to one, which is said in the pull request), and 9 lines of helpers and stand-ins among the tests, "
                           "counted apart; 2 reds made again after a change to a test. Assertions a test are not counted"}
     rows = {row["name"]: row["stamps"] for row in kept["rows"]}
-    rows["A939"] += [{"what": "red", "step": "2", "test": "tests/test_cards.py", "shown": "sign", "n": 90}, {"what": "green", "step": "2", "test": "tests/test_cards.py", "n": 91},
+    rows["A939"] += [{"what": "red", "step": "2", "test": "tests/test_cards.py", "shown": "sign", "tests": {"ran": 3, "failed": ["test_it"], "passed": 2}, "n": 90},
+                     {"what": "green", "step": "2", "test": "tests/test_cards.py", "n": 91},
                      {"what": "red", "step": "2", "test": "tests/test_cards.py", "shown": "sign", "again": True, "n": 92},
                      {"what": "green", "step": "2", "test": "tests/test_cards.py", "carried": True, "n": 93},
                      {"what": "red", "step": "2", "test": "tests/test_cards_edge.py", "shown": "unreached", "n": 94}, {"what": "green", "step": "2", "test": "tests/test_cards_edge.py", "n": 95},
                      {"what": "red", "step": "2", "test": "tests/test_cards_edge.py", "on": "c1", "n": 96},
                      {"what": "red", "step": "2", "test": "tests/test_cards_held.py", "shown": "held already", "without": "on what it asserts", "n": 97},
-                     {"what": "green", "step": "2", "test": "tests/test_cards_held.py", "held": True, "n": 98}]
+                     {"what": "green", "step": "2", "test": "tests/test_cards_held.py", "held": True, "n": 98},
+                     {"what": "red", "step": "2", "test": "tests/test_cards_more.py", "shown": "error", "n": 99}]
     rows["renew-and-pay / 2"] += [{"what": "gap", "step": "2", "stage": "research", "missing": "how the card form is given the address to come back to", "at": "t"}]
     rows["A936"] += [{"what": "red", "step": "1", "test": "tests/old.py", "n": 1}]
     path.write_text(json.dumps(kept), encoding="utf-8")
@@ -451,10 +453,11 @@ class ARun(Laid):
         step, gate = found["step"], found["gate"]
         self.assertEqual((gate["committed"], gate["the branch is at the gate's commit"], gate["waits"], gate["rows held"]),
                          (True, True, ["renew-and-pay / 2"], ["renew-and-pay / 1", "A939", "A935"]))
-        self.assertEqual((step["reds"], step["reds made again"], step["reds on an audit's change"], step["greens"], step["greens carried over a red made again"]), (2, 1, 1, 2, 1))
-        self.assertEqual(step["reds by"], {"sign": 2, "turned": 0, "error": 0, "unreached": 1})
-        self.assertEqual((step["held already"], step["reds by an error"], step["written after their code"]), (1, 1, 1),
-                         "a test held already at its red is no red and its green no green; one failing without the step's code was written after it")
+        self.assertEqual((step["reds"], step["reds made again"], step["reds on an audit's change"], step["greens"], step["greens carried over a red made again"]), (3, 1, 1, 2, 1))
+        self.assertEqual(step["reds by"], {"sign": 2, "turned": 0, "error": 1, "unreached": 1})
+        self.assertEqual((step["held already"], step["reds by an error"], step["written after their code"], step["tests of a file that passed at its red"]), (1, 1, 1, 2),
+                         "counted by test as the gate counts them: a test's last red; a test held already at its red is no red and its green no green; one failing "
+                         "without the step's code was written after it; the edge's red by an error was made again on an audit's change")
         self.assertEqual((step["checks"], step["checks refused"]), (3, 2))
         self.assertEqual(step["limits knowingly not met"], [{"row": "A939", "limit": "parameters", "file": "playhouse/cards.py", "why": "four plain names read better than a type made for them"}])
         self.assertEqual(step["gaps"], [{"row": "renew-and-pay / 2", "stage": "research", "missing": "how the card form is given the address to come back to", "at": "t"}])
@@ -806,9 +809,9 @@ class TheRoom(Laid):
         said = build_run.said_of(found)
         self.assertEqual(said[0], "least (m): finished: the tool said the session ended of itself")
         self.assertRegex(said[1], r"^  \$1\.25, 0\.0 minutes, 7 turns; the stack's install: 0\.1 seconds; step 0 proven again: [0-9.]+ seconds$")
-        self.assertRegex(said[2], r"  the gate committed step 2 \([0-9a-f]{7}\): renew-and-pay / 1, A939, A935; waiting on a gap: renew-and-pay / 2; 2 reds, 1 made again, 2 greens, 1 gaps; "
+        self.assertRegex(said[2], r"  the gate committed step 2 \([0-9a-f]{7}\): renew-and-pay / 1, A939, A935; waiting on a gap: renew-and-pay / 2; 3 reds, 1 made again, 2 greens, 1 gaps; "
                          r"`check` called 0 times, 3 runs recorded, 2 refused; the exit called 0 times, 1 limits knowingly not met; "
-                         r"1 reds by an error, 1 held already, 1 written after their code and failing without it$")
+                         r"1 reds by an error, 1 held already, 1 written after their code and failing without it, 2 tests of a file passed at its red$")
         self.assertEqual(said[-2], "  4 files changed, 1 commits, 2 test files added")
         self.assertEqual(said[-1], "  0 calls that name the fixture, the reference build, the held-out tests or this repository")
 
