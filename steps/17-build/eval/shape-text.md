@@ -5,7 +5,7 @@ What you are handed, each a file of this folder:
 - `[[made]]/handover.md`: every document of the plan by its path, and the stack's commands.
 - `[[made]]/register.md`: the register, one row a criterion or an answer of the plan, and the build's own entries. `[[made]]/register.json` holds the same and is written only by the scripts.
 - `[[made]]/exists.md`: the exact words of every state of a screen, with a named place for each of the plan's examples, and the code and the test helpers already there.
-- `[[shown words]]`: what each state of a screen says, in its page's order: each sentence and the words of every button and link, with its `kind` (`heading`, `button`, `link` or `text`) and a place in braces for each example (`{the sheet's price}`). It is in every commit.
+- `[[shown words]]`: each state of a screen: how it is entered and each way out, and in its page's order each sentence and the words of every button and link, with its `kind` (`heading`, `button`, `link` or `text`) and a place in braces for each example (`{the sheet's price}`). It holds no example's value, and is in every commit.
 
 Step [[step]] holds these rows of the register: [[rows]].
 
@@ -13,7 +13,7 @@ The step is built through one script. Its commands, in their order (a TEST is a 
 
 1. `python3 -I [[scripts]]/builder.py step [[slice]] [[step]] [[row arguments]]` opens the step.
 2. For each row:
-   - the row is read whole, with every answer of the register it names: its tests assert each thing they say the product does or keeps, in each case and from each state they name;
+   - the row is read whole, with every answer of the register it names: its tests assert each thing they say the product does or keeps, in each case and from each state they name, and a state entered more than one way is reached each way;
    - one test file for the row, with this line in it, in a comment: `kd-holds: ROW`. Where a person meets the row, the test goes through the running product; where no person does, it imports the code;
    - `python3 -I [[scripts]]/builder.py red [[slice]] TEST` runs that file alone and records how it fails;
    - beneath it, a test that imports the code for each piece of logic and each edge the row needs: a file with the line `kd-branch: ROW: what it checks`, its `red`, the code that passes it, then `python3 -I [[scripts]]/builder.py green [[slice]] TEST`, which runs it again and records that it passes;
