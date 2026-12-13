@@ -5222,3 +5222,65 @@ asking is listed apart, so it can be overturned.
       product's code at the gate's end; tests first as before; and
       the gate's new refusal, where met, is right each time.
       Guessed cost: $6 and $2.50.
+
+122. **The example marks, as they came out of their paid passes
+    (2026-12-13; $28.75 where $8.50 was guessed).** 121's bar is met
+    on Sonnet, and on Haiku but for two cases that were unsteady
+    before it. What the passes changed on the way:
+    - **The screens' text says one sentence, not a paragraph.** With
+      the paragraph of 121 a session on a project that already has
+      pages read those pages in 2 runs of 6, where the text before
+      it did in 10 of 10: thirteen lines in the middle of the text
+      took from a rule near its top. The form of the mark was in
+      the command's help already, which a session reads for the
+      document's shape; the text now says only what no script can
+      see (which words are the product's data), and the help also
+      says where the design system's page goes. With that: the
+      case 5 of 5, every case 12 of 12 on Sonnet, and the case
+      that writes a slice's screens marks names, amounts, days and
+      references in 6 runs of 6 on Sonnet and 5 of 5 on Haiku, with
+      no refusal met and a number declared the page's own only
+      where it is (a provider's 90 days). Haiku passes 9 of 12
+      once: the owner's decision recorded (10b) fails 2 of 3 on the
+      text before the change too, behaviour nobody settled (05) was
+      Haiku's weak case before (decision 81), and the slice's
+      screens, missed once by a document written to another
+      folder, pass 3 of 3 again.
+    - **The sentences a test reads are in the commit.** Written
+      beside the register, which no commit holds, the file failed
+      the gate's check of a clean copy in 3 builds of 3, and each
+      went back to reading the plan's pages by a pattern of its
+      own. It is now `.kd/shown-words.json`, drawn by script beside
+      the entries, in every commit.
+    - **It says what a test needs and no more:** each sentence with
+      what holds it (a heading, a button, a link, other text), the
+      words of every button and link, how each state is entered and
+      left, and a place's name without the example's value, since 2
+      builds of 3 filled the place with the value beside it.
+    - **Script faults met on the way and mended:** a red asked again
+      on a test not changed took the place of the real one, and the
+      test was then counted as written after its code; the gate's
+      refusal of the clean copy quotes its first error; a
+      provider's test key is judged by its form and not by the
+      name beside it; a call that only printed the usage is counted
+      as that.
+    - **The builder's three rounds:** 36, 35, 35; then 33, 36, 33;
+      then 35, 35, 35 of 36 held-out tests. The second round's two
+      33s were an old gap and not the change: a state entered two
+      ways (Pay, from her link or from a lapsed ticket's Renew it
+      now) was driven one way, and two builds broke the other.
+      After the file carried how each state is entered, all three
+      builds pass it. The last round stands at the reference's own
+      count in each run; the fifth round's one 36 was a build
+      passing the test the reference fails. In the last round no
+      sentence of a page is typed into a test, no test reads the
+      plan's pages by a pattern, none was written after its code,
+      and the gate's refusal of an example in the product's code
+      never fired, wrongly or rightly.
+    - **Left for the readers (step 11),** seen by grep and by no
+      script: no build of the last round wrote a test that takes
+      the lapsed ticket's way to Pay, though all pass it; one build
+      of three still uses the plan's price as its tests' data. Both
+      are to be listed at a slice's end, as the tests not seen
+      failing are.
+    - **Released as 0.1.15:** the screens' script and text.
