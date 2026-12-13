@@ -41,7 +41,7 @@ start, register = builder.start, builder.register
 SAID = place.steps()
 STEPS = SAID["steps"]
 LAST = len(STEPS)          # the last starting place: every step of the reference build before it
-MADE = ["exists.md", "handover.md", "register.json", "register.md"]
+MADE = ["exists.md", "handover.md", "register.json", "register.md", "shown-words.json"]
 
 
 class Inside(start.Machine):

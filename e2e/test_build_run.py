@@ -296,7 +296,7 @@ class TheTexts(unittest.TestCase):
     def test_every_rule_is_one_row_held_one_of_the_five_ways_and_a_line_it_names_is_a_line_of_the_text(self):
         rows = re.findall(r"^\| ([BN]\d+) \| (.+?) \| (.+?) \|\s*(grave)?\s*\| (.+?) \|$", (TEXTS / "README.md").read_text(encoding="utf-8"), re.M)
         names = [name for name, *_rest in rows]
-        self.assertEqual(names, [f"B{number}" for number in range(1, 43)] + [f"N{number}" for number in range(1, 15)])
+        self.assertEqual(names, [f"B{number}" for number in range(1, 44)] + [f"N{number}" for number in range(1, 15)])
         lines = len(self.lines("least-text.md"))
         for name, _says, held, grave, text in rows:
             with self.subTest(rule=name):
@@ -312,7 +312,8 @@ class TheTexts(unittest.TestCase):
                       "the tests do not pass as the step stands", "marks, and a test names one thing", "which is no row of the register",
                       ": a step is one commit, and this script makes it", "documents of the plan are not as they were when the step began", "would be committed, and the stack says",
                       ": no secret is in the tree", "the build stopped at a gap (", "files are changed and in no commit", "is among the tests, carries no mark, and the tests pass without it",
-                      "and not proven as it stands", "step 0's proof of `start` no longer holds as the step stands", "already: a row is in one step"):
+                      "and not proven as it stands", "step 0's proof of `start` no longer holds as the step stands", "already: a row is in one step",
+                      "the plan's example of"):
             with self.subTest(words=words):
                 self.assertIn(words, source)
 

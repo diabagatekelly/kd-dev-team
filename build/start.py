@@ -47,7 +47,8 @@ What the start asks of the VM it asks from outside, as plain shell commands thro
 into the VM saying that the outside checks passed, and the start needs nothing of this plugin inside the VM. What it
 makes goes in building/SLICE-NAME of the VM's copy, beside the planning folder, and is kept out of every commit by a
 line of that copy's own `.git/info/exclude` (never the project's `.gitignore`): register.json (the record, written
-only by this script; see `register.py`), register.md (drawn from it, for reading), exists.md and handover.md. Nothing
+only by this script; see `register.py`), register.md (drawn from it, for reading), exists.md, shown-words.json (each
+state's sentences with a place for each example its page marks, for a test in any language) and handover.md. Nothing
 is written, switched or committed in the user's own folder.
 
 One file of the build's is in the commits: `.kd/entries.json`, the register's entries as they stand (each entry's value,
@@ -139,6 +140,7 @@ INSIDE_ONLY = ("this command reads and writes the build's own records and runs w
                "run it inside the VM, in its copy of the project")
 OUTSIDE, INSIDE = ("start",), ("set", "unset", "step0", "load", "register")
 ENTRIES = ".kd/entries.json"        # the register's entries as the commits hold them, drawn by this script and never written by hand
+SHOWN_WORDS = "shown-words.json"    # each state's sentences with a place for each example, for a test in any language: beside the register, in no commit
 REGISTER_AT = "KD_REGISTER"         # handed to every run this script and the builder's make: where the register is
 ZERO_COMMIT = register.ZERO_COMMIT  # where step 0's commit is kept while step 0 waits to be proven again
 MADE_UP = "made-up-settings"        # an entry of the builder's: NAME=VALUE for each setting the product needs to start, every value made up
@@ -892,16 +894,26 @@ def exists(read, files):
     lines = [f"# What exists: {plan_.title(read)}", "", STAMP % read["plan mark"], "",
              "Written by script at the start of the build, from the plan and from the files the repository holds. Nothing here is written by hand.", "", "## Shown words", ""]
     states = [block for block in screened["blocks"] if block["letter"] == "S"]
+    pages = screens.read_pages(screened) if states else {}
+    marked, placed = screens.examples(screened, pages), screens.templates(screened, pages) if states else {}
     if states:
         lines += [f"The exact words of every state of a screen, as `{relative(read, screened['document'])}` writes them. A word a person reads is never typed anew: "
                   "it is taken from here, held once and by name.", ""]
     else:
         lines += ["None: the slice has no screen."]
+    if marked:
+        lines += [f"Where a page shows the product's data and not its own words, the place is named in braces, `{{what it stands for}}`: the product puts its own data "
+                  f"there, and a test its own, so no built file holds the example. Each sentence with its places, for a test to read: `{made_in(read)}/{SHOWN_WORDS}`. "
+                  "The examples, as the pages have them:", "",
+                  *[f"- \"{value}\": {' / '.join(held['stands for'])}" for value, held in marked.items()], ""]
     for block in states:
         mockup = one(block, "Mockup")
         page = f", its page `{relative(read, screened['pages'] / mockup)}`" if mockup and screened["pages"] else ""
+        shapes = {sentence: shape for sentence, shape, _values in placed.get(block["name"], [])}
+        said = [re.sub(r'"([^"]+)"', lambda found: '"' + shapes.get(found.group(1), found.group(1)) + '"', screens.plain(line)) if marked else line
+                for line in block["fields"].get("Says", [])]
         lines += [f"### {block['name']}: {block['title']}", "", f"The screen \"{one(block, 'Screen')}\"{page}.", "",
-                  *([f"- {said}" for said in block["fields"].get("Says", [])] or ["- no `Says` line: the state says nothing of its own"]), ""]
+                  *([f"- {each}" for each in said] or ["- no `Says` line: the state says nothing of its own"]), ""]
     tests = [name for name in files if TESTS.search(name)]
     code = [name for name in files if name not in tests]
     lines += ["## Test files and helpers", "", *([f"- `{name}`" for name in tests] or ["None yet: nothing is built. The first step that needs a helper makes it, and it is listed here when the list is made again."]), "",
@@ -909,8 +921,17 @@ def exists(read, files):
     kept = [line for line in read["readiness"]["designed"]["sections"].get("kept for later slices", []) if line.strip()]
     if files and kept:
         lines += ["", "Read before writing anything like it: what is there is used, not written again."]
-    said = f"{len(states)} states of a screen with their exact words; " + (f"{len(tests)} test files and helpers and {len(code)} other files already there" if files else "no code yet")
+    said = f"{len(states)} states of a screen with their exact words" + (f", {len(marked)} examples named by what they stand for" if marked else "") + "; " + (f"{len(tests)} test files and helpers and {len(code)} other files already there" if files else "no code yet")
     return "\n".join(lines).rstrip("\n") + "\n", said
+
+
+def shown_words(read):
+    """The file a test in any language reads: for each state, each sentence it says with a place in braces for each example, and the example's value as
+    its page has it. A test puts its own data in the places and compares with what the product's page says."""
+    screened = read["readiness"]["screened"]
+    held = screens.templates(screened) if has_screens(read) else {}
+    found = {state: [{"says": shape, "examples": values} for _sentence, shape, values in each] for state, each in held.items()}
+    return json.dumps(found, ensure_ascii=False, indent=2) + "\n"
 
 
 def held_to(read):
@@ -955,7 +976,9 @@ def handover(read, rules=None):
              f"- `{made}/{register.PAGE}`: the same, drawn for reading",
              f"- `{ENTRIES}`: the entries alone, as each commit holds them, drawn by the script at every `set`: a test that reaches the product from outside reads "
              "`start` and `address` there, so that it runs in a clean copy and in the workflow, where there is no register", "",
-             "## What exists", "", f"- `{made}/exists.md`: the exact words of every state of a screen, and the code and test helpers already there", "",
+             "## What exists", "", f"- `{made}/exists.md`: the exact words of every state of a screen, and the code and test helpers already there",
+             f"- `{made}/{SHOWN_WORDS}`: for each state, each sentence it says with a place in braces for each example the page marks (`{{what it stands for}}`) "
+             "and the example's value: a test puts its own data in the places and compares with what the product's page says", "",
              "## The stack's commands", "", f"As `{relative(read, read['stacked_']['document'])}` writes them:" if read["stacked_"]["document"] else "The stack names none.",
              *[f"- {line.lstrip('-* ')}" for line in commands], "",
              "## The checks a step is held to", "", *held_to(read), "",
@@ -985,7 +1008,7 @@ def drawn(read, machine, branch, kept=None, said_at_start=None):
             *[f"not kept: {line}" for line in dropped],
             f"what exists: {folder}/exists.md: {about}",
             f"what a builder is handed: {folder}/handover.md"]
-    return {"handover.md": handover(read), "exists.md": listed, register.PAGE: register.drawing(made), register.NAME: register.text(made)}, said
+    return {"handover.md": handover(read), "exists.md": listed, SHOWN_WORDS: shown_words(read), register.PAGE: register.drawing(made), register.NAME: register.text(made)}, said
 
 
 # --- the start ------------------------------------------------------------------------------------------------
@@ -1678,7 +1701,7 @@ def make_again(read, machine, kept, out):
         print("The register cannot be made from the plan as it stands:\n" + "\n".join(f"- {line}" for line in said), file=out)
         return 1
     register.save(read["register"], json.loads(texts[register.NAME]))
-    for name in ("exists.md", "handover.md"):
+    for name in ("exists.md", "handover.md", SHOWN_WORDS):
         write(read["made"] / name, texts[name])
     print("\n".join(f"- {line}" for line in said), file=out)
     return 0

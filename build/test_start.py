@@ -116,7 +116,7 @@ INSTALL, CHECK, TEST = "uv sync --frozen", "sh check.sh", "uv run python -m unit
 START, ADDRESS = "uv run python -m playhouse", "http://127.0.0.1:8000"
 NAMES = ["renew-and-pay / 1", "renew-and-pay / 2", "refund-a-renewal / 1", "A931", "A932", "A913"]
 BUILT = ["A933", "A934", "A935", "A936", "A937", "A938", "A939", "A940", "A941", "A942", "A943", "A944"]      # answers with a home in the design and no criterion
-MADE = ["exists.md", "handover.md", "register.json", "register.md"]
+MADE = ["exists.md", "handover.md", "register.json", "register.md", "shown-words.json"]
 AT = "2026-01-01T00:00:00Z"
 NOTICE = "\n╭──────────────────────────────────╮\n│ Docker Sandboxes Update Available │\n├──────────────────────────────────┤\n│ v0.54.0  →  v0.54.1               │\n╰──────────────────────────────────╯\n"
 # What the start asks of the VM with nothing but git and a shell: run for real, in the VM's copy.
@@ -749,7 +749,7 @@ class Start(Project):
         self.assertIn("- the register: building/slice-001/register.json: 6 criteria (3 the slice's, 3 from the answers), each with its home and where it is shown, "
                       "and 12 answers the design gives a home, each a row under its own name with the answer's words; "
                       "the build's own entries: start (empty), address (empty), load (empty)", said)
-        self.assertIn("- what exists: building/slice-001/exists.md: 12 states of a screen with their exact words; no code yet", said)
+        self.assertIn("- what exists: building/slice-001/exists.md: 12 states of a screen with their exact words, 24 examples named by what they stand for; no code yet", said)
         self.assertIn("- what a builder is handed: building/slice-001/handover.md", said)
         self.assertIn("- all of it is in the VM's copy of the project and in no commit; nothing was written, switched or committed in this folder", said)
         self.assertIn("Next is step 0, inside the VM, by a builder handed building/slice-001/handover.md and nothing else", said)
@@ -761,7 +761,7 @@ class Start(Project):
         self.assertEqual((self.copy / ".git" / "info" / "exclude").read_text(encoding="utf-8").splitlines()[-1], "/building/")
         self.assertEqual((self.copy / ".gitignore").read_bytes(), (PLAN / ".gitignore").read_bytes())
         self.assertEqual([each for each in self.machine.asked if each.startswith("put ")],
-                         [f"put building/slice-001/{name}" for name in ("handover.md", "exists.md", "register.md", "register.json")])
+                         [f"put building/slice-001/{name}" for name in ("handover.md", "exists.md", "shown-words.json", "register.md", "register.json")])
         # In the user's own folder: nothing.
         self.untouched()
         self.assertNotIn("/building/", (self.owner / ".git" / "info" / "exclude").read_text(encoding="utf-8"))
@@ -1066,17 +1066,37 @@ class TheRegister(Project):
         listed = self.made("exists.md")
         self.assertEqual(listed.count("\n### S"), 12)
         self.assertIn('### S3: Card refused\n\nThe screen "Renew", its page `planning/slice-001/011_screens/refused.html`.\n\n- "Renew your season ticket"\n'
-                      '- "Your card was refused. Nothing was taken. You can pay with another card."\n- "Pay £180.00 and renew"\n', listed)
+                      '- "Your card was refused. Nothing was taken. You can pay with another card."\n- "Pay {the sheet\'s price} and renew"\n', listed)
         self.assertIn('- "being taken", "paid", "refused", "not yet known", "refunded", "disputed", "lost": one of these in each row\'s Payment column', listed)
         self.assertIn('- "Refund": only in a row that says paid', listed)
         screens = (self.folder / "011_screens.md").read_text(encoding="utf-8")
         said = [line[len("Says: "):] for line in screens.splitlines() if line.startswith("Says: ")]
         self.assertEqual(len(said), 27)
         for each in said:
-            self.assertIn(f"- {each}\n", listed)
+            self.assertIn(f"- {each}\n", listed.replace("{the sheet's price}", "£180.00").replace("{the subscriber's name}", "Ada Reyes").replace(
+                "{the named person's name}", "Jo Marsh").replace("{the season's last day}", "30 June 2026").replace("{the day the payment request was first sent}", "12 March 2026"))
         self.assertTrue((self.project / "planning/slice-001/011_screens/refused.html").is_file())
         self.assertIn("## Test files and helpers\n\nNone yet: nothing is built.", listed)
         self.assertIn("## Code already there\n\nNone yet: this is the first slice built.", listed)
+
+    def test_what_exists_names_each_examples_place_and_lists_the_examples_once(self):
+        # Builders typed a page's sentences into their tests: no one could tell a page's examples from its own words.
+        listed = self.made("exists.md")
+        self.assertIn('- "Refunded: {the sheet\'s price} was given back to {the subscriber\'s name}."\n', listed)
+        self.assertIn("Each sentence with its places, for a test to read: `building/slice-001/shown-words.json`.", listed)
+        self.assertEqual(listed.count('- "£180.00": the sheet\'s price\n'), 1)
+        self.assertIn('- "Subscriber 20": another subscriber\'s name\n', listed)
+        self.assertNotIn("£180.00", listed.split("### S1:")[1])
+
+    def test_a_test_in_any_language_reads_each_states_sentences_with_a_place_for_each_example(self):
+        held = json.loads(self.made("shown-words.json"))
+        self.assertEqual(len(held), 12)
+        self.assertEqual(held["S5"], [{"says": "Your season ticket", "examples": {}},
+                                      {"says": "Renewed for next season. Your payment of {the sheet's price} on {the day the payment request was first sent} has settled.",
+                                       "examples": {"the sheet's price": "£180.00", "the day the payment request was first sent": "12 March 2026"}}])
+        mine = held["S5"][1]["says"].replace("{the sheet's price}", "£42.50").replace("{the day the payment request was first sent}", "1 May 2027")
+        self.assertEqual(mine, "Renewed for next season. Your payment of £42.50 on 1 May 2027 has settled.")
+        self.assertIn("- `building/slice-001/shown-words.json`: for each state, each sentence it says with a place in braces", self.made("handover.md"))
 
     def test_a_builder_is_handed_every_document_of_the_plan_by_its_path_and_no_summary(self):
         handed = self.made("handover.md")

@@ -745,7 +745,8 @@ class TheGate(Cycled):
         base = self.git("rev-parse", "HEAD")
         (self.project / ".env").write_text("PAYRIGHT_ADDRESS=http://127.0.0.1:9\n", encoding="utf-8")       # ignored: it is in no commit and no clean copy
         said = self.ok("gate", "Renewing: she is shown her renewal is recorded")
-        self.assertEqual(said.count("- yes: "), 13, said)
+        self.assertEqual(said.count("- yes: "), 14, said)
+        self.assertIn("- yes: no line the step added to the product's code holds one of the 24 examples the plan's pages mark", said)
         self.assertNotIn("- NO", said)
         self.assertIn("- yes: each of the 2 tests the step added or changed has its recorded red, on the content it has now, and its green", said)
         self.assertIn(f"- yes: each of the step's 2 rows is named by one test, but {ROW2}, which waits on a gap", said)
@@ -795,7 +796,7 @@ class TheGate(Cycled):
     def test_a_check_that_fails_from_a_clean_state_refuses_and_nothing_is_committed(self):
         self.machine.told = [("sh check.sh", (1, "FAILED (failures=1)"))]
         said = self.no("- NO: the stack's check is not green from a clean state: `sh check.sh` fails there: FAILED (failures=1)")
-        self.assertEqual(said.count("- yes: "), 12)
+        self.assertEqual(said.count("- yes: "), 13)
         self.assertEqual(self.git("status", "--porcelain").count("\n"), 4, "the step's files are as they were, in no commit")
 
     def test_a_project_that_changed_while_the_gate_checked_it_is_refused(self):
@@ -805,7 +806,7 @@ class TheGate(Cycled):
     def test_tests_that_do_not_pass_as_the_step_stands_are_refused_before_any_commit_is_made(self):
         (self.project / "box.py").unlink()
         said = self.no("- NO: the tests do not pass as the step stands (`uv run python -m unittest`: FAILED (failures=2)): they are made to pass first")
-        self.assertEqual((said.count("- yes: "), self.runs()), (10, ["uv run python -m unittest"]))
+        self.assertEqual((said.count("- yes: "), self.runs()), (11, ["uv run python -m unittest"]))
 
     def test_a_test_changed_after_its_red_and_a_test_with_no_red_are_refused(self):
         self.lay({RENEW: A_TEST.replace("recorded.", "recorded and kept."), "tests/test_more.py": A_BRANCH.replace("the amount", "more of the amount"), "tests/test_bare.py": "import unittest\n"})
@@ -847,7 +848,7 @@ class TheGate(Cycled):
         self.lay({"tests/checks.py": hidden, "tests/support/__init__.py": "", "tests/support/unused.txt": "made up\n"})
         said = self.no("- NO: tests/checks.py is among the tests, carries no mark, and the tests pass without it", "where nothing needs it, it is taken out",
                        "- NO: tests/support/unused.txt is among the tests, carries no mark, and the tests pass without it")
-        self.assertEqual((said.count("- yes: "), said.count("- NO: ")), (10, 2), "an empty file holds no test, and is not tried")
+        self.assertEqual((said.count("- yes: "), said.count("- NO: ")), (11, 2), "an empty file holds no test, and is not tried")
         self.assertEqual(self.runs(), ["uv run python -m unittest"] * 3, "the tests as the step stands, and once without each")
         self.assertEqual((self.project / "tests" / "checks.py").read_text(encoding="utf-8"), hidden, "each is put back")
         for name in ("tests/checks.py", "tests/support/unused.txt", "tests/support/__init__.py"):
@@ -1446,7 +1447,7 @@ class StepZeroCommitted(Building):
         self.assertEqual(base, self.register()["from"], "nothing of step 0 is in a commit: the branch is where the start made it")
         before = len(self.runs())
         said = self.ok("gate", "Step 0: what it holds")
-        self.assertEqual(said.count("- yes: "), 8, said)
+        self.assertEqual(said.count("- yes: "), 9, said)
         self.assertNotIn("- NO", said)
         self.assertIn("- yes: 0 lines of the tests fake something", said)
         self.assertIn("- yes: the plan's documents are byte for byte as they were", said)
@@ -1923,6 +1924,25 @@ class Mends(Building):
         for at, name in ((9, "PAYRIGHT_ADDRESS"), (10, "OFFICE_KEY")):
             self.assertIn(f"- NO: till.py:{at} reads {name} with a default: a setting the product needs has no default", said)
         self.assertEqual(said.count("with a default"), 2, said)
+
+    def test_an_example_of_the_plans_pages_in_a_line_the_step_added_to_the_products_code_is_refused_and_a_test_a_comment_or_data_may_hold_one(self):
+        # Builders typed a page's sentences into their tests: no one could tell a page's examples from its own words.
+        self.cycle()
+        self.ok("gap", ROW2, "answers", "the plan does not say what she is shown when her card has run out")
+        self.lay({"till.py": TILL + 'NAME = "Ada Reyes"\n# shown as Ada Reyes on the page\nYEAR = 2026\nDAY = "12 March 2026"  # as 12 March 2026\nWHO = "Subscriber 12"\n',
+                  "tests/helpers.py": 'def a_subscriber():\n    return "Ada Reyes"\n', "made-up/tickets.csv": "subscriber,price\nAda Reyes,180.00\n"})
+        code, said = self.build("gate", "Renewing: her ticket renewed")
+        self.assertEqual(code, 1, said)
+        self.assertIn("- NO: till.py:8 holds 'Ada Reyes', the plan's example of the subscriber's name: the product shows its own data there, so that a test can put its "
+                      "own data in that place and no built file carries the example", said)
+        self.assertIn("- NO: till.py:11 holds '12 March 2026', the plan's example of the day the payment request was first sent", said)
+        self.assertIn("- NO: till.py:12 holds 'Subscriber 12', the plan's example of another subscriber's name", said)
+        self.assertEqual(said.count("the plan's example of"), 3, said)
+
+    def test_only_an_example_long_enough_to_stand_for_nothing_else_is_looked_for_in_code(self):
+        for value, looked in (("Ada Reyes", True), ("£18", True), ("Jo", False), ("12", False), ("2026", False), ("12:30", False), ("07700 900", True)):
+            with self.subTest(value=value):
+                self.assertEqual(builder.looked_for(value), looked)
 
     def test_any_command_is_run_with_the_made_up_settings_and_a_test_failing_for_want_of_one_is_told_how(self):
         self.assertEqual(self.go("set", "made-up-settings", "PAYRIGHT_ADDRESS=http://127.0.0.1:9")[0], 0)

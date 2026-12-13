@@ -2459,6 +2459,39 @@ def wanted_setting(kept, said):
             "by `builder.py run SLICE -- COMMAND`; the product keeps no default") if missing else ""
 
 
+FIGURES_ALONE = re.compile(r"[\d\s.,:/-]+")
+FIGURES_AT_LEAST = 5         # an example of figures alone is looked for from five figures: a lone 1, 12 or 2026 is in code for many reasons
+CHARACTERS_AT_LEAST = 3      # and any other from three characters
+
+
+def looked_for(value):
+    """Whether an example's value is one the gate looks for in the product's code: long enough that it stands there for nothing but the example."""
+    if len(value) < CHARACTERS_AT_LEAST:
+        return False
+    return not FIGURES_ALONE.fullmatch(value) or sum(each.isdigit() for each in value) >= FIGURES_AT_LEAST
+
+
+def gate_examples(read, machine, kept, number, held, moved, now):
+    """No example a page of the plan marks (`data-example`) is written in a line the step added to the product's code, but in a comment or a docstring.
+    Met in the builder's paid runs: no one could tell a page's examples from its own words, and sentences of the plan's pages were typed whole."""
+    screened = read["readiness"]["screened"]
+    marked = {value: held for value, held in start.screens.examples(screened).items() if looked_for(value)} if screened.get("files") else {}
+    wrong = []
+    for path, lines in (code_lines(read, machine, held["base"], now)[0] if marked else {}).items():
+        whole = lines_in(text_of(read, path) or "")
+        quiet = comments(path, whole)[0] | docstrings(path, whole)
+        for at, line in lines:
+            if at - 1 in quiet:
+                continue
+            said = without_comment(path, line)
+            for value, each in marked.items():
+                if start.screens.standing(value).search(said):
+                    wrong.append(f"{path}:{at} holds '{value}', the plan's example of {' / '.join(each['stands for'])}: the product shows its own data there, so that a test "
+                                 "can put its own data in that place and no built file carries the example")
+    return wrong, (f"no line the step added to the product's code holds one of the {len(marked)} examples the plan's pages mark" if marked
+                   else "the plan's pages mark no example to look for in the product's code")
+
+
 def gate_fakes(read, machine, kept, number, held, moved, now):
     found, allowed = fakes(read, machine, kept)
     return ([f"{where_(path, number, line)}: {why}" for path, number, line, _stands, why in found if why],
@@ -2523,7 +2556,7 @@ def idle(read, machine, kept, moved):
     return found
 
 
-CHECKS = (gate_tests, gate_names, gate_fakes, gate_plan, gate_secrets, gate_entries, gate_loosened, gate_comments, gate_imports, gate_defaults)
+CHECKS = (gate_tests, gate_names, gate_fakes, gate_plan, gate_secrets, gate_entries, gate_loosened, gate_comments, gate_imports, gate_defaults, gate_examples)
 
 
 def start_again(read, machine, kept):
@@ -2561,7 +2594,7 @@ def commit_of(read, machine, base, now, message, since):
     return commit, said
 
 
-ZERO_CHECKS = (gate_fakes, gate_plan, gate_secrets, gate_entries, gate_imports)
+ZERO_CHECKS = (gate_fakes, gate_plan, gate_secrets, gate_entries, gate_imports, gate_examples)
 WORDS_AT_LEAST = 3          # in a commit's message: fewer is no sentence. Met in the builder's paid runs: `gate SLICE "x"` called as a probe
 
 
