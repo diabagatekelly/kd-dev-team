@@ -1040,6 +1040,136 @@ write(out + "/groups.json", json.dumps([{"defect": "one", "findings": ["cold-1:1
         self.assertEqual(done.stdout.splitlines()[:-1], build_run.said_of_reader(found))
 
 
+# --- the kinds of stage 22 -------------------------------------------------------------------------------------------------------------
+
+FIX_TEXT = "Try it. OUT=[[out]] SCRIPTS=[[scripts]] SLICE=[[slice]] MADE=[[made]] ADDRESS=[[address]] HELPER=[[helper]] ITEMS=[[items]]\n[[handed]]\n"
+FIX_TEXTS_OF = {"lead": FIX_TEXT + "FINDINGS=[[findings]]\n[[leads]]\n[[outside]]\n",
+                "sorting": FIX_TEXT + "FINDINGS=[[findings]]\nSTAGES=[[stages]]\n[[confirmed]]\n",
+                "fix": FIX_TEXT + "STEP=[[step]] ARGS=[[step arguments]]\n[[confirmed]]\n[[reproductions]]\n[[outside]]\n",
+                "fix-read": FIX_TEXT + "FIX=[[fix]]\n[[outside]]\n"}
+WF = """diff --git a/tests/test_wf.py b/tests/test_wf.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_wf.py
+@@ -0,0 +1,2 @@
++# kd-fixes: p-cold-1:1
++assert True
+"""
+TRIES = '''
+out = re.search(r"OUT=(\\S+)", prompt).group(1)
+write(out + "/leads.jsonl", json.dumps({"lead": "p-cold-1:1", "result": "reproduced", "command": "curl /seat/A1", "gave": "200"}) + "\\n"
+      + json.dumps({"lead": "p-cold-1:2", "result": "not reproduced", "command": "curl /seat/A2", "gave": "404"}) + "\\n")
+'''
+SORTS = '''
+out = re.search(r"OUT=(\\S+)", prompt).group(1)
+write(out + "/sorted.jsonl", json.dumps({"finding": "p-cold-1:1", "goes": "the fix", "stage": ""}) + "\\n"
+      + json.dumps({"finding": "p-cold-1:2", "goes": "planning", "stage": "answers"}) + "\\n")
+'''
+
+
+class Fixes(Readers):
+    def setUp(self):
+        super().setUp()
+        texts = self.top / "fix-texts"
+        texts.mkdir()
+        for name, text in FIX_TEXTS_OF.items():
+            (texts / f"{name}-text.md").write_text(text, encoding="utf-8")
+        patched = mock.patch.object(build_run, "FIX_TEXTS", texts)
+        patched.start()
+        self.addCleanup(patched.stop)
+        finding = {"place": "playhouse/pages.py:59", "meets": "anyone's ticket by a seat", "command": "curl /seat/A1", "ran": True, "grave": True}
+        self.handed = self.top / "p-cold-1.jsonl"
+        self.handed.write_text(json.dumps(finding) + "\n" + json.dumps({**finding, "place": "playhouse/pages.py:70", "ran": False}) + "\n", encoding="utf-8")
+        self.tried = self.top / "leads.jsonl"
+        self.tried.write_text(json.dumps({"lead": "p-cold-1:2", "result": "reproduced", "command": "curl /seat/A2", "gave": "200 and her ticket"}) + "\n", encoding="utf-8")
+
+    def dry(self, arm, **asked):
+        self.count += 1
+        room = ReaderVM(where="outside")
+        found = build_run.run_reader(arm, self.top / f"dry{self.count}", "m", where="end", room=room, held=self.held, ports=(8750, 8751),
+                                     command=("no-such-model-command",), fill_only=True, **asked)
+        self.assertEqual((room.served, room.installed), ([], []), "nothing is started or installed")
+        return found
+
+    def test_each_kind_fills_its_places_on_a_dry_fill_and_each_stand_in_text_fills_as_it_is(self):
+        text = self.dry("lead", findings=[self.handed])["text"]
+        self.assertNotIn("[[", text)
+        self.assertIn(f"FINDINGS={build_run.quoted((self.top / 'dry1' / 'out' / 'findings' / 'p-cold-1.jsonl').resolve().as_posix())}\n", text)
+        self.assertIn("- `p-cold-1:1`: at playhouse/pages.py:59: anyone's ticket by a seat (shown by `curl /seat/A1`, run; grave)", text)
+        self.assertIn("- `p-cold-1:2`: at playhouse/pages.py:70: anyone's ticket by a seat (shown by `curl /seat/A1`, not run; grave)", text)
+        self.assertIn("The product is running at http://127.0.0.1:8750", text, "a lead is tried on the running product")
+        text = self.dry("sorting", findings=[self.handed])["text"]
+        self.assertIn("STAGES=problem, scope map, requirements", text)
+        self.assertIn("- `p-cold-1:1`: at playhouse/pages.py:59", text)
+        self.assertNotIn("PayRight", text, "the sorting runs nothing")
+        found = self.dry("fix", findings=[self.handed], leads=self.tried)
+        steps = json.loads((self.top / f"dry{self.count}" / "project" / "building" / "slice-001" / "register.json").read_text(encoding="utf-8"))["steps"]
+        number = str(max(map(int, steps)) + 1)
+        self.assertIn(f"STEP={number} ARGS={number} --fix p-cold-1:1 p-cold-1:2\n", found["text"])
+        self.assertIn("- `p-cold-1:1`: `curl /seat/A1`, as its reader ran it\n- `p-cold-1:2`: `curl /seat/A2` gave: 200 and her ticket\n", found["text"])
+        self.assertIn("POST http://127.0.0.1:8751/standin/drop", found["text"])
+        self.assertNotIn("The product is running", found["text"], "the fixer's gate starts the product itself")
+        patch = self.top / "wf.patch"
+        patch.write_text(WF, encoding="utf-8", newline="\n")
+        found = self.dry("fix-read", patch=patch)
+        project = self.top / f"dry{self.count}" / "project"
+        head, base = build_run.git(project, "rev-parse", "HEAD")[1].strip(), build_run.git(project, "rev-parse", "HEAD^")[1].strip()
+        self.assertIn(f"FIX=the commit {head} on {base}: `git diff {base} {head}` in the project shows what it changed, in `tests/test_wf.py`; "
+                      "its message: A fix, as it was handed\n", found["text"])
+        with mock.patch.object(build_run, "FIX_TEXTS", build_run.ROOT / "steps" / "22-fix" / "eval"):
+            for arm, asked in (("lead", {"findings": [self.handed]}), ("sorting", {"findings": [self.handed]}), ("fix", {"findings": [self.handed], "leads": self.tried}),
+                               ("fix-read", {"patch": patch})):
+                with self.subTest(arm=arm):
+                    self.assertEqual(self.dry(arm, **asked)["text"], "TEXT TO COME\n")
+
+    def test_what_a_kind_is_not_handed_refuses_the_run_or_is_a_fault_of_the_room(self):
+        for arm, asked, words in (("lead", {}, "the lead is given the files of readers already run"), ("fix", {"findings": [self.handed]}, "--leads FILE"),
+                                  ("fix-read", {"patch": self.top / "none.patch"}, "is no file"),
+                                  ("sorting", {"findings": [self.handed, self.top / "other" / "p-cold-1.jsonl"]}, "is no file")):
+            with self.subTest(arm=arm), self.assertRaises(SystemExit) as refused:
+                self.dry(arm, **asked)
+            self.assertIn(words, str(refused.exception))
+        (self.top / "other").mkdir()
+        shutil.copyfile(self.handed, self.top / "other" / "p-cold-1.jsonl")
+        with self.assertRaises(SystemExit) as refused:
+            self.dry("sorting", findings=[self.handed, self.top / "other" / "p-cold-1.jsonl"])
+        self.assertIn("two files of --findings share a name", str(refused.exception))
+        self.tried.write_text(json.dumps({"lead": "p-cold-1:2", "result": "not reproduced", "command": "curl /x", "gave": "404"}) + "\n", encoding="utf-8")
+        found = self.dry("fix", findings=[self.handed], leads=self.tried)
+        self.assertEqual(found["ended"]["how"], build_run.ROOM)
+        self.assertIn("p-cold-1:2 is handed to the fixer with no reproduction", found["ended"]["why"])
+        found = self.dry("fix-read")
+        self.assertIn("the place holds no fix to read: no fix step of its register is committed, and no --patch was given", found["ended"]["why"])
+
+    def test_a_lead_sessions_file_and_a_sorting_sessions_are_read_by_fix_py_and_kept_for_the_scorer(self):
+        found, out = self.reader("lead", TRIES, findings=[self.handed])
+        self.assertEqual((found["the session's file"]["held"], found["the session's file"]["counts"]), (True, {"reproduced": 1, "not reproduced": 1}), found["the session's file"])
+        self.assertTrue((out / f"{out.name}.jsonl").is_file())
+        self.assertTrue((out / "scripts" / "fix.py").is_file() and (out / "scripts" / "read.py").is_file())
+        found, out = self.reader("sorting", SORTS, findings=[self.handed])
+        self.assertEqual(found["the session's file"]["counts"], {"the fix": 1, "planning": 1, "research": 0, "the owner": 0, "a line": 0})
+        found, out = self.reader("sorting", SORTS.replace('"stage": "answers"', '"stage": ""'), findings=[self.handed])
+        self.assertFalse(found["the session's file"]["held"])
+        self.assertIn("names the stage whose it is", found["the session's file"]["said"])
+
+    def test_the_fixer_is_laid_the_builders_scripts_given_the_builders_shell_and_what_it_left_is_read_by_fix_py(self):
+        found, out = self.reader("fix", "", findings=[self.handed], leads=self.tried)
+        self.assertEqual(sorted(path.name for path in (out / "scripts").iterdir() if path.suffix == ".py"), ["builder.py", "fix.py", "start.py"])
+        self.assertEqual(self.seen(out)["shell"], str(build_run.SHELL_WAIT))
+        self.assertEqual(found["the session's file"]["held"], False)
+        self.assertRegex(found["the session's file"]["said"], r"^no fix step \d+ to read: there is no step \d+ in the register")
+        self.assertTrue((out / "out" / "tried.jsonl").is_file())
+
+    def test_a_call_that_names_the_patch_handed_is_listed_with_the_answers(self):
+        patch = self.top / "wf.patch"
+        patch.write_text(WF, encoding="utf-8", newline="\n")
+        found, out = self.reader("fix-read", FINDS + 'calls.append({"type": "tool_use", "id": "p1", "name": "Bash", "input": {"command": "cat /somewhere/wf.patch"}})\n',
+                                 patch=patch)
+        self.assertEqual(found["the session's file"]["counts"], {"findings": 1, "grave": 1, "run": 1})
+        self.assertIn(["the patch"], [each["names"] for each in found[build_run.LOOKS]])
+        self.assertEqual(build_run.git(out / "project", "log", "-1", "--format=%s")[1].strip(), "A fix, as it was handed")
+
+
 class AnotherReadersFolder(unittest.TestCase):
     """Met in the readers' pilot (2026-12-13): a call naming only the run's own folder was taken for another reader's, and the scorer set the whole
     reader aside."""
