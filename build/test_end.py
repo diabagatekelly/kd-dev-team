@@ -454,6 +454,10 @@ class TheMutationTool(Ending):
         kept["steps"]["1"]["built before its test"] = [ROW1]
         self.keep(kept)
         self.assertIn(f"{ROW1} was built before its test: its own test was held already when first run (step 1)", self.says(self.check("mutation")))
+        kept["steps"]["1"]["marks shortened"] = [{"test": tb.AMOUNT, "kind": "branch", "was": f"{ROW1}: the amount she paid is shown", "now": f"{ROW1}: amount"}]
+        self.keep(kept)
+        self.assertIn(f"{tb.AMOUNT}: its mark kd-branch was shortened after its red, from \"{ROW1}: the amount she paid is shown\" to \"{ROW1}: amount\" (step 1)",
+                      self.says(self.check("mutation")))
 
     def test_the_settings_name_the_code_the_tests_and_what_they_read_beside(self):
         self.assertEqual(end.settings_text(["playhouse/renewal.py"], ["tests/test_price.py"], [".kd", "tests"]),
