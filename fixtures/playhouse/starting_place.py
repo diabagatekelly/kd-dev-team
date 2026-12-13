@@ -6,7 +6,9 @@
 DEST becomes a new git repository that holds the plan as its first commit (on `main`), then, on `build/slice-001`,
 one commit for each step of the reference build before step N, and no more. In `building/slice-001/` of it, and in no
 commit, is what the build's scripts derive: the register with the entries and the steps that stood when step N began,
-the list of what exists and the hand-over. `builder.py step SLICE N ROW...` can be called there, inside a VM.
+the list of what exists and the hand-over. What they draw into the commits (`.kd/entries.json`, `.kd/shown-words.json`)
+is in each step's folder as they draw it; where nothing is built yet, each state's sentences are drawn in no commit, as
+the start puts them. `builder.py step SLICE N ROW...` can be called there, inside a VM.
 
 N is 0 (nothing built: the plan, and a register nothing is written in yet) up to the number of steps the reference
 build has. Nothing of step N or of a later one is in DEST: no file, no git object, no line of the register. The
@@ -217,6 +219,9 @@ def export(number, dest, variant=None, port=None):
         raise Refused("the build's own script cannot make the register from the fixture's plan: " + "; ".join(why))
     for name, text in texts.items():
         start.write(read["made"] / name, text)
+    # Each state's sentences, as the start puts them in the project: in every step's commit already (each step's folder holds them as the scripts draw
+    # them), and where nothing is built yet, in no commit, for step 0's gate to commit.
+    start.keep_shown_words(read)
     # Where the register names the folder the product keeps what it is given in (`data`, from step 1), git is told to pass it over, as it is the
     # build's folder: in the pilot, sessions added it to `.gitignore` in their step's commit so their store would not be committed, which the run
     # reads as an ignore added. Not in the plan's `.gitignore`: that is the plan's first commit, and every commit's name after it is held

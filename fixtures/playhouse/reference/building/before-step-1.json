@@ -389,9 +389,9 @@
     "how": "`uv sync --frozen` is held to the lockfile; `sh check.sh` passes, and fails when `tests/test_trivial.py` is broken; the product starts by `uv run python -m playhouse` and answers at http://127.0.0.1:8201.",
     "check": "sh check.sh",
     "test": "tests/test_trivial.py",
-    "head": "7b8d47c22faa65e47bcaaf00599f14335ba64447",
+    "head": "97daf8e14fa6a2189e5a2b782ad4c9c74838bf0a",
     "base": "d32e94b75311bdc59b17195d098e0ea41da61f8a",
-    "commit": "7b8d47c22faa65e47bcaaf00599f14335ba64447"
+    "commit": "97daf8e14fa6a2189e5a2b782ad4c9c74838bf0a"
   },
   "from": "d32e94b75311bdc59b17195d098e0ea41da61f8a"
 }

@@ -116,7 +116,7 @@ INSTALL, CHECK, TEST = "uv sync --frozen", "sh check.sh", "uv run python -m unit
 START, ADDRESS = "uv run python -m playhouse", "http://127.0.0.1:8000"
 NAMES = ["renew-and-pay / 1", "renew-and-pay / 2", "refund-a-renewal / 1", "A931", "A932", "A913"]
 BUILT = ["A933", "A934", "A935", "A936", "A937", "A938", "A939", "A940", "A941", "A942", "A943", "A944"]      # answers with a home in the design and no criterion
-MADE = ["exists.md", "handover.md", "register.json", "register.md", "shown-words.json"]
+MADE = ["exists.md", "handover.md", "register.json", "register.md"]
 AT = "2026-01-01T00:00:00Z"
 NOTICE = "\n╭──────────────────────────────────╮\n│ Docker Sandboxes Update Available │\n├──────────────────────────────────┤\n│ v0.54.0  →  v0.54.1               │\n╰──────────────────────────────────╯\n"
 # What the start asks of the VM with nothing but git and a shell: run for real, in the VM's copy.
@@ -751,17 +751,19 @@ class Start(Project):
                       "the build's own entries: start (empty), address (empty), load (empty)", said)
         self.assertIn("- what exists: building/slice-001/exists.md: 12 states of a screen with their exact words, 24 examples named by what they stand for; no code yet", said)
         self.assertIn("- what a builder is handed: building/slice-001/handover.md", said)
-        self.assertIn("- all of it is in the VM's copy of the project and in no commit; nothing was written, switched or committed in this folder", said)
+        self.assertIn("- what each state says: .kd/shown-words.json, which the next commit holds\n"
+                      "- all of it is in the VM's copy of the project and in no commit (.kd/shown-words.json goes in step 0's); nothing was written, switched or committed in this folder", said)
         self.assertIn("Next is step 0, inside the VM, by a builder handed building/slice-001/handover.md and nothing else", said)
         # In the VM's copy: the branch, from the default branch's commit; the four files, in no commit; its own exclude line, and the project's ignore file as it was.
         self.assertEqual(self.git("rev-parse", "--abbrev-ref", "HEAD", where=self.copy), "build/slice-001")
         self.assertEqual(self.git("rev-parse", "build/slice-001", where=self.copy), before)
         self.assertEqual(sorted(path.name for path in (self.copy / "building" / "slice-001").iterdir()), MADE)
-        self.assertEqual(self.git("status", "--porcelain", where=self.copy), "")
+        self.assertEqual(self.git("status", "--porcelain", "--untracked-files=all", where=self.copy), "?? .kd/shown-words.json")
+        self.assertEqual((self.copy / ".kd" / "shown-words.json").read_text(encoding="utf-8"), start.shown_words(self.read()))
         self.assertEqual((self.copy / ".git" / "info" / "exclude").read_text(encoding="utf-8").splitlines()[-1], "/building/")
         self.assertEqual((self.copy / ".gitignore").read_bytes(), (PLAN / ".gitignore").read_bytes())
         self.assertEqual([each for each in self.machine.asked if each.startswith("put ")],
-                         [f"put building/slice-001/{name}" for name in ("handover.md", "exists.md", "shown-words.json", "register.md", "register.json")])
+                         ["put .kd/shown-words.json", *(f"put building/slice-001/{name}" for name in ("handover.md", "exists.md", "register.md", "register.json"))])
         # In the user's own folder: nothing.
         self.untouched()
         self.assertNotIn("/building/", (self.owner / ".git" / "info" / "exclude").read_text(encoding="utf-8"))
@@ -899,11 +901,11 @@ class Start(Project):
         exclude.write_bytes(b"*.tmp")           # no end of line after it
         self.assertEqual(self.go("start")[0], 0)
         self.assertEqual(exclude.read_text(encoding="utf-8"), "*.tmp\n/building/\n")
-        shutil.rmtree(self.copy / "building")
+        shutil.rmtree(self.copy / "building"), shutil.rmtree(self.copy / ".kd")
         self.assertEqual(self.go("start")[0], 0)
         self.assertEqual(exclude.read_text(encoding="utf-8"), "*.tmp\n/building/\n")
         exclude.unlink()
-        shutil.rmtree(self.copy / "building")
+        shutil.rmtree(self.copy / "building"), shutil.rmtree(self.copy / ".kd")
         self.assertEqual(self.go("start")[0], 0)
         self.assertEqual(exclude.read_text(encoding="utf-8"), "/building/\n")
 
@@ -940,7 +942,7 @@ class Start(Project):
         self.machine.told = [("rm -rf building", (1, "Error: the sandbox did not start"))]
         code, said = self.go("start")
         self.assertEqual(code, 1, said)
-        self.assertIn("What was written of it is removed inside the VM (rm -rf building/slice-001), and the start is run again once the VM answers", said)
+        self.assertIn("What was written of it is removed inside the VM (rm -rf building/slice-001 .kd/shown-words.json), and the start is run again once the VM answers", said)
 
     def test_a_register_that_reads_back_out_of_the_vm_otherwise_than_written_refuses_the_start(self):
         self.machine.garbled = ["register.json"]
@@ -1083,20 +1085,29 @@ class TheRegister(Project):
         # Builders typed a page's sentences into their tests: no one could tell a page's examples from its own words.
         listed = self.made("exists.md")
         self.assertIn('- "Refunded: {the sheet\'s price} was given back to {the subscriber\'s name}."\n', listed)
-        self.assertIn("Each sentence with its places, for a test to read: `building/slice-001/shown-words.json`.", listed)
+        self.assertIn("Each sentence with its places, for a test to read: `.kd/shown-words.json`.", listed)
         self.assertEqual(listed.count('- "£180.00": the sheet\'s price\n'), 1)
         self.assertIn('- "Subscriber 20": another subscriber\'s name\n', listed)
         self.assertNotIn("£180.00", listed.split("### S1:")[1])
 
     def test_a_test_in_any_language_reads_each_states_sentences_with_a_place_for_each_example(self):
-        held = json.loads(self.made("shown-words.json"))
-        self.assertEqual(len(held), 12)
-        self.assertEqual(held["S5"], [{"says": "Your season ticket", "examples": {}},
-                                      {"says": "Renewed for next season. Your payment of {the sheet's price} on {the day the payment request was first sent} has settled.",
-                                       "examples": {"the sheet's price": "£180.00", "the day the payment request was first sent": "12 March 2026"}}])
-        mine = held["S5"][1]["says"].replace("{the sheet's price}", "£42.50").replace("{the day the payment request was first sent}", "1 May 2027")
+        # Met in the builder's paid runs: the file was in no commit, so the clean copy's check failed on it, and sessions parsed the plan's pages with
+        # patterns of their own; a test picked a button by its index; a link no `Says:` line gave was typed into a test.
+        held = json.loads((self.copy / ".kd" / "shown-words.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(held), {"drawn", "states"})
+        self.assertEqual(len(held["states"]), 12)
+        self.assertFalse((self.copy / "building" / "slice-001" / "shown-words.json").exists(), "one copy, the one the commits hold")
+        self.assertEqual(held["states"]["S1"], [{"kind": "heading", "says": "Renew your season ticket", "places": {}},
+                                                {"kind": "text", "says": "Your season ticket for this season runs until {the season's last day}.",
+                                                 "places": {"the season's last day": "30 June 2026"}},
+                                                {"kind": "button", "says": "Pay {the sheet's price} and renew", "places": {"the sheet's price": "£180.00"}}])
+        self.assertEqual(held["states"]["S2"][-1], {"kind": "link", "says": "See your season ticket", "places": {}}, "a link no `Says:` line gives")
+        one = held["states"]["S5"][1]
+        self.assertEqual(one["places"], {"the sheet's price": "£180.00", "the day the payment request was first sent": "12 March 2026"})
+        mine = one["says"].replace("{the sheet's price}", "£42.50").replace("{the day the payment request was first sent}", "1 May 2027")
         self.assertEqual(mine, "Renewed for next season. Your payment of £42.50 on 1 May 2027 has settled.")
-        self.assertIn("- `building/slice-001/shown-words.json`: for each state, each sentence it says with a place in braces", self.made("handover.md"))
+        self.assertEqual([each["kind"] for each in held["states"]["S7"]].count("button"), 1, "fourteen buttons of the same words, said once")
+        self.assertIn("- `.kd/shown-words.json`: for each state, in its page's order, each sentence it says and the words of every button and link of its page", self.made("handover.md"))
 
     def test_a_builder_is_handed_every_document_of_the_plan_by_its_path_and_no_summary(self):
         handed = self.made("handover.md")
@@ -1270,7 +1281,7 @@ class OddPlans(Project):
         self.changed("010_design.md", "Home of: A932\n", "Home of: A935\n")
         self.changed("010_design.md", "## No home\n", "## No home\n- A932: the key is read by the start-up wiring and nothing of the slice keeps it.\n")
         texts, said = self.drawn()
-        self.assertEqual(len(said), 3, said)
+        self.assertEqual(len(said), 4, said)
         row = register.row(json.loads(texts["register.json"]), "A932")
         self.assertEqual((row["homes"], row["no home"]), ([], "the key is read by the start-up wiring and nothing of the slice keeps it."))
         self.assertIn("| answer A932: ", texts["register.md"])
@@ -1352,7 +1363,7 @@ class Entries(Project):
         self.assertEqual((kept["entries"]["start"]["value"], kept["entries"]["address"]["value"]), (START, ADDRESS))
         self.assertIsNone(kept["entries"]["start"]["proven"])
         self.assertIn("| `start` | the command that starts the product, run from the project's folder | step 0 | step 0 | `uv run python -m playhouse` | no |", self.made("register.md"))
-        self.assertEqual(self.git("status", "--porcelain", "--untracked-files=all"), "?? .kd/entries.json")            # the register is in no commit, whatever is written in it: its entries are in one file that will be
+        self.assertEqual(self.git("status", "--porcelain", "--untracked-files=all"), "?? .kd/entries.json\n?? .kd/shown-words.json")            # the register is in no commit, whatever is written in it: its entries are in one file that will be
 
     def test_there_is_room_for_the_entries_a_projects_tests_from_outside_need(self):
         for name, value in (("load", "uv run python -m playhouse.load {tickets} {people}"), ("subscriber-link", "/ticket/{code}"), ("office-link", "/office/{code}"),

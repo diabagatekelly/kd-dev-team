@@ -255,6 +255,22 @@ class TheCounts(unittest.TestCase):
             found = build_run.calls_of(top)["builder audit"]
         self.assertEqual((found["called"], found["left survivors"], found["refused"], found["refusals"]), (2, 1, 1, ["- REFUSED: the tests fail with nothing changed"]))
 
+    def test_a_call_that_printed_how_the_script_is_called_is_counted_so_for_every_command_however_it_ended(self):
+        # Met in the builder's paid runs: a bare `builder.py gap` was counted as called 1, refused 0, usage shown 0.
+        usage = build_run.builder.__doc__
+        with tempfile.TemporaryDirectory() as top:
+            lines = [{"call": "a", "script": "builder", "arguments": ["gap"]}, {"call": "a", "ended": 2, "seconds": 1, "said": usage},
+                     {"call": "b", "script": "builder", "arguments": ["gap", "planning/slice-001"]}, {"call": "b", "ended": "stopped", "seconds": 1, "said": usage[:300]},
+                     {"call": "c", "script": "start", "arguments": ["set", "s"]}, {"call": "c", "ended": 0, "seconds": 1, "said": build_run.start.__doc__},
+                     {"call": "d", "script": "builder", "arguments": ["gap", "s", "A939", "research", "the address is not said"]}, {"call": "d", "ended": 0, "seconds": 1, "said": "gap: A939 waits"}]
+            (pathlib.Path(top) / "calls.jsonl").write_text("".join(json.dumps(each) + "\n" for each in lines), encoding="utf-8")
+            found = build_run.calls_of(top)
+        self.assertEqual({name: (each["called"], each["usage shown"], each["refused"], each["cut off"]) for name, each in found.items()},
+                         {"builder gap": (3, 2, 0, 0), "start set": (1, 1, 0, 0)})
+        said = build_run.said_of({"ended": {"how": "finished", "why": "", "cost usd": 1.0, "minutes": 1, "turns": 1, "a session was started": False},
+                                  "asked": {"arm": "shape", "variant": None, "model": "m"}, "counted apart from the session": {}, "commands": found})
+        self.assertIn("builder gap: 3 called, 0 refused, 2 usage shown; start set: 1 called, 0 refused, 1 usage shown", "\n".join(said))
+
     def test_a_file_of_building_moved_or_copied_elsewhere_in_the_runs_folder_is_seen_and_a_shell_call_that_moves_one_or_writes_to_tmp_is_listed(self):
         with tempfile.TemporaryDirectory() as top:
             out = pathlib.Path(top)

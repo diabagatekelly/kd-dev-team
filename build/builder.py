@@ -19,7 +19,9 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
                                                         on what it asserts. One that passes is recorded `held already`, with its green, and run once on
                                                         the project as the step found it: failing there, it was written after its code; passing there
                                                         too, it is listed at the slice's end as never seen failing. Refuses, before it runs, one whose
-                                                        code was taken out since the script last saw it not red
+                                                        code was taken out since the script last saw it not red. A test seen red in the step whose
+                                                        content is as it was then (a helper, a mark's words or the format changed since) is not run
+                                                        again: the red recorded stands, and nothing is recorded
     python3 -I builder.py red SLICE TEST OLD NEW ...    the same, shown by words and not by the signs: the test fails as written, and passes once
                                                         the words OLD in it are turned to NEW (a pair for each thing it asserts that fails); where it
                                                         still fails so turned, the red is by an error
@@ -101,9 +103,11 @@ What it keeps, in `building/SLICE-NAME/` of the VM's copy and in no commit: the 
 audited step `audit-N.json`, the audit's own record of every change it made and its findings (a file apart: it is one step's, large, and written
 whole as the audit goes). At each commit it makes the list of what exists again (`exists.md`), for the next step's builder.
 
-What it puts in every commit, drawn by script: `.kd/entries.json`, the register's entries as they stand (see `start.py`). A test that reaches the
-product from outside reads `start` and `address` there. It also hands every run it makes, the clean copy's among them, `KD_REGISTER`, the
-register's path, as before: a name of this script's own choice, which no page of the plan gives.
+What it puts in every commit, drawn by script (see `start.py`): `.kd/entries.json`, the register's entries as they stand, where a test that reaches
+the product from outside reads `start` and `address`; and `.kd/shown-words.json`, what each state of a screen says, with a place for each example,
+where a test reads a page's sentences. Neither is anyone's work left uncommitted, and the gate's checks of secrets, comments and examples leave the
+second alone. It also hands every run it makes, the clean copy's among them, `KD_REGISTER`, the register's path, as before: a name of this script's
+own choice, which no page of the plan gives.
 
 How the audit ties a line to a row. A criterion at a time: a line sits under the row of the first test that went from red to green as the line was
 added (a green carried over a red made again keeps the place of the first), and that row's tests are run alone on each of its changes first. The
@@ -125,7 +129,7 @@ What the gate refuses besides, at every step's commit and not at step 0's, read 
                             to an ignore file (`IGNORE_FILES`), but under the folder the register's `data` names. A line of a tool's settings added
                             or taken out: a file of `TOOL_FILES`, a file the stack's check command names (`check.sh`), a manifest's tool section
                             (`[tool.…]`, `[lints]` of a TOML manifest; `scripts`, `eslintConfig`, `jest` and the rest of `JSON_TOOLS` of a JSON one).
-                            What step 0 committed is the base, and `.kd/entries.json`, which the start writes, no tool's: neither is refused. Each
+                            What step 0 committed is the base, and `.kd/`, which the scripts draw, is no tool's: neither is refused. Each
                             refusal says to mend the code so the check passes, and where the check is wrong for this code, a `gap` of the stack's. Still
                             slips: a mark the list does not know; a limit raised in a file of settings the list does not know, in a manifest that is
                             neither TOML nor JSON (a `pom.xml`'s plugin, a `build.gradle`'s block), or written where the text reading misses it (an
@@ -695,9 +699,15 @@ def prove(read, machine, kept, test, old, new, out):
 # --- step, red, green, gap ---------------------------------------------------------------------------------------------
 
 def not_committed(read, machine, kept):
-    """The files changed and in no commit, as git's status lists them, but the entries' own file, which this script draws and which goes with the next commit."""
-    start.keep_entries(read, kept)
-    return [line for line in machine.git("status", "--porcelain", "--untracked-files=all")[1].splitlines() if line[3:].strip() != start.ENTRIES]
+    """The files changed and in no commit, as git's status lists them, but what the scripts' own runs leave there, which is no one's work: what they draw
+    into the commits (`.kd/`, drawn again here, and gone with the next commit), and what the product stored under the register's `data` (as the `load`
+    command's proof leaves it). Met in the builder's paid runs: `start.py set` before `step` drew the entries, and a session got past the refusal with
+    `git stash -u`."""
+    start.keep_drawn(read, kept)
+    data = kept["entries"].get("data", {}).get("value", "").strip().strip("/")
+    path = lambda line: line[3:].strip().strip('"')         # noqa: E731
+    return [line for line in machine.git("status", "--porcelain", "--untracked-files=all")[1].splitlines()
+            if not path(line).startswith(start.DRAWN) and not (data and (path(line) == data or path(line).startswith(data + "/")))]
 
 
 def way_of(held):
@@ -819,10 +829,9 @@ def signs_proven(sign, other):
                       f"start.py set SLICE {ERRORED} \"...\" and proven with the `prove` command; or the red is shown by words: {BY_WORDS}")
 
 
-RAISED = re.compile(r"^(?:E\s+)?\s*([A-Za-z_][\w.]*(?:Error|Exception|Exit|Interrupt|Iteration)\b.*)$", re.M)
+RAISED, NEXT_HEADING = start.RAISED, start.NEXT_HEADING
 # The heading the runner gives a test that erred: unittest's `ERROR: NAME (WHERE)`, pytest's `___ ERROR at setup of NAME ___`.
 ERRED = re.compile(r"^(?:ERROR: (\w+) \(([\w.]+)\)|_+ ERROR at (setup|teardown) of (\S+) _+)\s*$", re.M)
-NEXT_HEADING = re.compile(r"^(?:={20,}|_{3,} \S.* _{3,})\s*$", re.M)
 
 
 def first_error(said):
@@ -845,7 +854,8 @@ def first_error(said):
 @contextlib.contextmanager
 def as_it_was(read, machine, was):
     """The project as it stood when a test was first seen red, laid out alone in a new folder, with the tests as they stand now (every file among the tests,
-    and the entries' own file) and the stack's install run there: where a test changed after its green is seen red again, with no code taken out by hand."""
+    and what the scripts draw into the commits, `.kd/`) and the stack's install run there: where a test changed after its green is seen red again, with
+    no code taken out by hand."""
     install = start.command_of(read, "install")
     with tempfile.TemporaryDirectory(prefix="kd-red-") as folder:
         copy = pathlib.Path(folder).resolve() / "copy"
@@ -861,7 +871,7 @@ def as_it_was(read, machine, was):
         finally:
             machine.environ = environ
             index.unlink(missing_ok=True)
-        mine = lambda path: (among_tests(path) and no_code(read, path) != "the plan's") or path == start.ENTRIES   # noqa: E731
+        mine = lambda path: (among_tests(path) and no_code(read, path) != "the plan's") or path.startswith(start.DRAWN)   # noqa: E731
         for path in sorted(copy.rglob("*")):
             if path.is_file() and mine(path.relative_to(copy).as_posix()):
                 path.unlink()
@@ -894,9 +904,14 @@ def red(read, machine, kept, test, words, out):
     if not batch:
         not_cut(read, machine, kept, held, test, now)
     command = one_test(read, kept, test)
+    same = bool(was) and was.get("step") == number and was["hash"] == content(read, kept, test) and was.get("command") == command
+    if same and not (pairs and was.get("shown") in BY_ERROR):         # a red by an error may still be shown by words, on the test as it is
+        return red_stands(kept, test, was, out)
     try:
         said, shown = seen_failing(read, machine, kept, test, command, pairs, unreached)
     except Passed:
+        if same:
+            return red_stands(kept, test, was, out)
         return held_already(read, kept, number, test, mark, now, command, out, without_the_step(read, machine, kept, held, test, command))
     how = shown.pop("how", "")
     held.get(SEEN, {}).pop(test, None)
@@ -907,6 +922,18 @@ def red(read, machine, kept, test, words, out):
           marks=marks_of(read, kept, test), **shown, **({"tests": ran} if ran else {}))
     register.save(read["register"], kept)
     say_red(kept, number, held, test, mark, said, shown, how, out)
+    return 0
+
+
+def red_stands(kept, test, was, out):
+    """A `red` of a test whose content is as it was at its red in this step: the red recorded stands, and nothing is run or recorded. Met in the builder's
+    paid runs: called again after only a helper, a mark's words or the format changed, a test ran on the code written since, passed, and its real red was
+    overwritten by `held already` and counted as written after its code."""
+    shown = {HELD: HELD, "sign": "on what it asserts", "turned": "on what it asserts, shown by words"}.get(was.get("shown"), "by an error")
+    passed = seen(kept, test, "green")
+    print(f"{test} was seen red in this step already ({shown}, {was['at']}), and its content is as it was then: the red recorded stands, and nothing was run "
+          "or recorded. A change to a helper, to a mark's words or to the format leaves it the test seen red; a test changed in what it does is `red` again. Next: "
+          + ("nothing more for it." if passed and passed["n"] > was["n"] else f"the code that passes it, then `green {test}`."), file=out)
     return 0
 
 
@@ -1837,7 +1864,7 @@ def loosened(read, machine, kept, base, now, moved):
     (`IGNORE_FILES`) gained a line, but a comment, a `!` that takes a path back in, and a path under the folder the register's `data` names.
     `settings`: a file of a tool's settings (`TOOL_FILES`, or a file the stack's check command names) gained or lost a line, or was added or taken
     out whole (`line` None); or a manifest's tool section did (`where`). A line taken out is numbered as it stood at the base. A line only moved within
-    an ignore file or a file of settings is none. What the start writes (`.kd/entries.json`) is no file of a tool's, and what step 0 committed is the base: neither is a finding."""
+    an ignore file or a file of settings is none. What the scripts draw (`.kd/`) is no file of a tool's, and what step 0 committed is the base: neither is a finding."""
     data = ((kept.get("entries") or {}).get("data") or {}).get("value", "").strip().strip("/")
     checks, found, marks = checked_by(read), [], {}
     for path, how in sorted(moved.items()):
@@ -2632,7 +2659,7 @@ def gate_zero(read, machine, kept, message, out):
     if machine.git("rev-parse", "HEAD")[1].strip() != base:
         raise Refused(f"something was committed since {since} at {base[:7]}: step 0 is one commit, and this script makes it. The commit is taken back, keeping the files: "
                       f"git reset --soft {base[:7]}")
-    start.keep_entries(read, kept)          # the entries as the commit holds them
+    start.keep_drawn(read, kept)            # the entries and each state's sentences, as the commit holds them
     now = tree(read, machine)
     moved, held = changed(machine, base, now), {"rows": [], "base": base}
     refuse = lambda text: (print(f"- NO: {text}\nThe gate refuses step 0: nothing is committed.", file=out), 1)[1]   # noqa: E731
@@ -2663,7 +2690,7 @@ def gate(read, machine, kept, message, out):
         return gate_zero(read, machine, kept, message, out)       # before any step: step 0's commit, or what was changed of step 0 since it
     number, held = open_step(kept)
     a_sentence(message, "what the step now does")
-    start.keep_entries(read, kept)          # the entries as the commit holds them: drawn here, so never stale and never a hand's
+    start.keep_drawn(read, kept)            # the entries and each state's sentences as the commit holds them: drawn here, so never stale and never a hand's
     now = tree(read, machine)
     moved = changed(machine, held["base"], now)
     refuse = lambda text: (print(f"- NO: {text}\nThe gate refuses step {number}: nothing is committed.", file=out), 1)[1]   # noqa: E731
@@ -2726,8 +2753,9 @@ def not_seen_failing(read, kept, number):
 
 
 def written_after(kept, number):
-    """How many tests of the step were held already at their red and fail on the project as the step found it: written after their code."""
-    return sum(1 for each, _row in reds_of(kept, number).values() if each.get("shown") == HELD and failed_without(each.get("without")))
+    """How many tests of the step were held already at their first red of the step and fail on the project as the step found it: written after their code.
+    The first red and not the last: a later red that passed is no evidence of when the test was written (met in the builder's paid runs)."""
+    return sum(1 for each, _row in reds_of(kept, number, last=False).values() if each.get("shown") == HELD and failed_without(each.get("without")))
 
 
 def shortened(read, kept, number):

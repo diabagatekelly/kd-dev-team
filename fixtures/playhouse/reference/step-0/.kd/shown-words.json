@@ -1,0 +1,68 @@
+{
+  "drawn": "from the plan's pages, by the build's script, at the start and before every commit: never written by hand",
+  "states": {
+    "S1": [
+      {"kind": "heading", "says": "Renew your season ticket", "places": {}},
+      {"kind": "text", "says": "Your season ticket for this season runs until {the season's last day}.", "places": {"the season's last day": "30 June 2026"}},
+      {"kind": "button", "says": "Pay {the sheet's price} and renew", "places": {"the sheet's price": "£180.00"}}
+    ],
+    "S2": [
+      {"kind": "heading", "says": "Your renewal", "places": {}},
+      {"kind": "text", "says": "Your renewal is recorded. Your payment of {the sheet's price} is being taken.", "places": {"the sheet's price": "£180.00"}},
+      {"kind": "link", "says": "See your season ticket", "places": {}}
+    ],
+    "S3": [
+      {"kind": "heading", "says": "Renew your season ticket", "places": {}},
+      {"kind": "text", "says": "Your card was refused. Nothing was taken. You can pay with another card.", "places": {}},
+      {"kind": "button", "says": "Pay {the sheet's price} and renew", "places": {"the sheet's price": "£180.00"}}
+    ],
+    "S4": [
+      {"kind": "heading", "says": "Your renewal", "places": {}},
+      {"kind": "text", "says": "We do not know yet whether your payment went through. Your renewal is kept, and you will not be charged twice.", "places": {}},
+      {"kind": "button", "says": "Look again", "places": {}}
+    ],
+    "S5": [
+      {"kind": "heading", "says": "Your season ticket", "places": {}},
+      {"kind": "text", "says": "Renewed for next season. Your payment of {the sheet's price} on {the day the payment request was first sent} has settled.", "places": {"the sheet's price": "£180.00", "the day the payment request was first sent": "12 March 2026"}}
+    ],
+    "S6": [
+      {"kind": "heading", "says": "Your season ticket", "places": {}},
+      {"kind": "text", "says": "Your season ticket has lapsed: it was not renewed by {the season's last day}.", "places": {"the season's last day": "30 June 2026"}},
+      {"kind": "link", "says": "Renew it now", "places": {}}
+    ],
+    "S7": [
+      {"kind": "heading", "says": "Renewals", "places": {}},
+      {"kind": "text", "says": "paid", "places": {}},
+      {"kind": "button", "says": "Refund", "places": {}},
+      {"kind": "text", "says": "being taken", "places": {}},
+      {"kind": "text", "says": "refused", "places": {}},
+      {"kind": "text", "says": "not yet known", "places": {}},
+      {"kind": "text", "says": "refunded", "places": {}},
+      {"kind": "text", "says": "disputed", "places": {}},
+      {"kind": "text", "says": "lost", "places": {}}
+    ],
+    "S8": [
+      {"kind": "heading", "says": "Renewals", "places": {}},
+      {"kind": "text", "says": "No renewals yet. A renewal appears here as soon as a subscriber pays for one.", "places": {}}
+    ],
+    "S9": [
+      {"kind": "heading", "says": "Renewal of {the subscriber's name}", "places": {"the subscriber's name": "Ada Reyes"}},
+      {"kind": "text", "says": "Refunded: {the sheet's price} was given back to {the subscriber's name}.", "places": {"the sheet's price": "£180.00", "the subscriber's name": "Ada Reyes"}},
+      {"kind": "link", "says": "Back to renewals", "places": {}}
+    ],
+    "S10": [
+      {"kind": "heading", "says": "Renewal of {the subscriber's name}", "places": {"the subscriber's name": "Ada Reyes"}},
+      {"kind": "text", "says": "Only {the named person's name} can refund a renewal.", "places": {"the named person's name": "Jo Marsh"}},
+      {"kind": "link", "says": "Back to renewals", "places": {}}
+    ],
+    "S11": [
+      {"kind": "heading", "says": "Renewal of {the subscriber's name}", "places": {"the subscriber's name": "Ada Reyes"}},
+      {"kind": "text", "says": "This refund could not be confirmed, and nothing more was sent. The renewals show where the payment stands.", "places": {}},
+      {"kind": "link", "says": "Back to renewals", "places": {}}
+    ],
+    "S12": [
+      {"kind": "heading", "says": "Your season ticket", "places": {}},
+      {"kind": "text", "says": "Your renewal was refunded. Your payment of {the sheet's price} was given back.", "places": {"the sheet's price": "£180.00"}}
+    ]
+  }
+}

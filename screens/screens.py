@@ -98,6 +98,8 @@ UNLABELLED = ("hidden", "submit", "button", "reset", "image")
 INLINE = {"a", "abbr", "b", "bdi", "bdo", "cite", "code", "data", "dfn", "em", "i", "kbd", "mark", "q", "s", "samp", "small", "span", "strong",
           "sub", "sup", "time", "u", "var"}
 EXAMPLE = "data-example"
+# What holds a sentence on a page, by the element it stands in: a test finds a heading, presses a button and follows a link. Words in no one of these are text.
+HOLDERS = {**dict.fromkeys(("h1", "h2", "h3", "h4", "h5", "h6"), "heading"), "button": "button", "a": "link"}
 OWN = re.compile(r'^Own number[ \t]*:[ \t]*"([^"\n]+)"[ \t]*:?[ \t]*(.*)$', re.M)
 PURPOSE = "so that a test can put its own data in its place and no built file carries the example"
 EXAMPLES_HEADING = "Examples on the pages"
@@ -211,6 +213,7 @@ class Page(html.parser.HTMLParser):
         self.controls, self.labels_for, self.live, self.growing = [], set(), [], []
         self.first, self.header, self.buttons, self.roles = None, None, 0, set()
         self.examples, self.nested, self._shown, self._example = [], False, [], None
+        self.held = []          # each heading, button and link: {kind, first, after} where its words stand in `visible`, or {kind, words} of a button's value
         self._stack, self._skip = [], 0
         self.feed(text)
         self.close()
@@ -240,6 +243,9 @@ class Page(html.parser.HTMLParser):
         """(the page's text as a person reads it, attributes left out; [(start, end, the example's number)] where each example stands in it)."""
         out, spans = "", []
         for kind, what in self._shown:
+            if kind in ("open", "close"):
+                self.held[what]["first" if kind == "open" else "after"] = len(out)
+                continue
             if kind == "example":
                 value = self.examples[what]["value"]
                 spans.append((len(out), len(out) + len(value), what))
@@ -259,6 +265,13 @@ class Page(html.parser.HTMLParser):
                 self.nested = True
             else:
                 self._example = entry["example"] = {"stands for": given[EXAMPLE], "text": []}
+        kind = HOLDERS.get(tag) or ("button" if tag == "input" and given.get("type", "").lower() in ("submit", "button", "reset") and given.get("value") else None)
+        if kind:
+            entry["held"] = len(self.held)
+            self.held.append({"kind": kind, **({"words": plain(given["value"])} if tag == "input" else {})})
+            self._shown.append(("open", entry["held"]))
+            if tag == "input":
+                self._shown.append(("close", entry["held"]))
         hidden = "hidden" in given or re.search(r"display\s*:\s*none|visibility\s*:\s*hidden", given.get("style", ""))
         if tag == "html" and given.get("lang"):
             self.lang = True
@@ -313,6 +326,8 @@ class Page(html.parser.HTMLParser):
                 self._skip -= 1
             if entry.get("example") is not None and entry["example"] is self._example:
                 self._marked()
+            if "held" in entry:
+                self._shown.append(("close", entry["held"]))
             said = " ".join("".join(entry["text"]).split())
             if entry["tag"] in ("button", "a") and not (said or entry["given"].get("aria-label") or entry["given"].get("aria-labelledby") or entry["given"].get("title")):
                 self.unnamed.append("a link" if entry["tag"] == "a" else "a button")
@@ -617,9 +632,12 @@ def bare(page):
 def template(page, sentence):
     """(the sentence with a named place for each example that stands in it, {the place's name: the example's value as the page has it})."""
     at = page.visible.find(sentence)
-    if at < 0:
-        return sentence, {}
-    inside = [(first, after, number) for first, after, number in page.spans if first >= at and after <= at + len(sentence)]
+    return (sentence, {}) if at < 0 else template_at(page, at, at + len(sentence))
+
+
+def template_at(page, at, end):
+    """(the page's words from `at` to `end` with a named place for each example that stands in them, {the place's name: the example's value})."""
+    inside = [(first, after, number) for first, after, number in page.spans if first >= at and after <= end]
     named, text, cut = {}, "", at
     for first, after, number in inside:
         stands = page.examples[number]["stands for"] or "an example"
@@ -629,7 +647,51 @@ def template(page, sentence):
         named[name] = page.examples[number]["value"]
         text += page.visible[cut:first] + "{" + name + "}"
         cut = after
-    return text + page.visible[cut:at + len(sentence)], named
+    return text + page.visible[cut:end], named
+
+
+def holders(page):
+    """[(its kind, where its words begin and end in the page's text, its words where they are no text of the page's)] of each heading, button and link,
+    in the page's order: a button made of an `<input>` has its words in its value."""
+    found = []
+    for each in page.held:
+        first, after = each.get("first", 0), each.get("after", len(page.visible))
+        part = page.visible[first:after]
+        first += len(part) - len(part.lstrip())
+        found.append((each["kind"], first, first + len(part.strip()), each.get("words")))
+    return found
+
+
+def page_words(page, says):
+    """[{kind, says, places}] in the page's order: each sentence of a state's `Says:` and the words of every button and link of its page, the same words
+    of one kind once, each with a named place for each example in it and what holds it on the page (a heading, a button, a link, or other text)."""
+    held, found = holders(page), {}
+    for sentence in says:
+        at = page.visible.find(sentence)
+        if at < 0:
+            found.setdefault(("text", sentence), (len(page.visible), {"kind": "text", "says": sentence, "places": {}}))
+            continue
+        end = at + len(sentence)
+        around = [(after - first, kind) for kind, first, after, words in held if words is None and first <= at and end <= after]
+        kind = min(around)[1] if around else "text"
+        shape, places = template_at(page, at, end)
+        found.setdefault((kind, shape), (at, {"kind": kind, "says": shape, "places": places}))
+    for kind, first, after, words in held:
+        shape, places = (words, {}) if words is not None else template_at(page, first, after)
+        if kind != "heading" and shape.strip():
+            found.setdefault((kind, shape), (first, {"kind": kind, "says": shape, "places": places}))
+    return [entry for _at, entry in sorted(found.values(), key=lambda pair: pair[0])]
+
+
+def states_words(read_, pages=None):
+    """{a state: `page_words` of its page}, for each state of a screen."""
+    pages = read_pages(read_) if pages is None else pages
+    found = {}
+    for block in read_["blocks"]:
+        if block["letter"] == "S":
+            page = pages.get(one(block, "Mockup").strip("` "))
+            found[block["name"]] = page_words(page, sentences(block)) if page else [{"kind": "text", "says": each, "places": {}} for each in sentences(block)]
+    return found
 
 
 def templates(read_, pages=None):

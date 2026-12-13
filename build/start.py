@@ -47,13 +47,27 @@ What the start asks of the VM it asks from outside, as plain shell commands thro
 into the VM saying that the outside checks passed, and the start needs nothing of this plugin inside the VM. What it
 makes goes in building/SLICE-NAME of the VM's copy, beside the planning folder, and is kept out of every commit by a
 line of that copy's own `.git/info/exclude` (never the project's `.gitignore`): register.json (the record, written
-only by this script; see `register.py`), register.md (drawn from it, for reading), exists.md, shown-words.json (each
-state's sentences with a place for each example its page marks, for a test in any language) and handover.md. Nothing
+only by this script; see `register.py`), register.md (drawn from it, for reading), exists.md and handover.md. Nothing
 is written, switched or committed in the user's own folder.
 
-One file of the build's is in the commits: `.kd/entries.json`, the register's entries as they stand (each entry's value,
-and nothing else of the register), drawn by this script at every `set` and before every commit the builder's script makes. A test that reaches the product from outside reads `start` and `address` there, so that it finds them in a clean
-copy and in the project's own workflow, where there is no register. It is never written by hand: it is drawn over.
+Two files of the build's are in the commits, in `.kd/`, so that a test finds them in a clean copy, in a copy as a step
+found it, and in the project's own workflow, where there is no register. Neither is written by hand: each is drawn over,
+and neither is anyone's work left uncommitted.
+
+    .kd/entries.json        the register's entries as they stand (each entry's value, and nothing else of the register), drawn
+                            at every `set` and before every commit the builder's script makes. A test that reaches the product from
+                            outside reads `start` and `address` there
+    .kd/shown-words.json    what each state of a screen says, drawn from the plan's pages at the start, at `register` and before
+                            every commit, where the slice has a screen:
+                            {"drawn": "...", "states": {"S1": [{"kind": "heading", "says": "Renew your season ticket", "places": {}},
+                                                               {"kind": "button", "says": "Pay {the sheet's price} and renew",
+                                                                "places": {"the sheet's price": "£180.00"}}, ...], ...}}
+                            A state's entries are in its page's order: each sentence of its `Says:`, and the words of every button
+                            and link of its page, said or not, the same words of one kind once. `kind` is what holds the words on
+                            the page: a heading, a button, a link, or text (anything else). Each entry is one sentence, read alone: a
+                            name in braces is a place where the page shows an example of the product's data, and `places` gives each
+                            place's example as the page has it. A test takes the one sentence it needs, puts its own data in that
+                            sentence's places, and compares it with what the product's page says; no example goes in the product's code
 
 Not settled here: how this plugin's `build` folder comes to be inside the VM, for the commands that run there. That
 belongs with how a builder is launched, and is decided with it. The start does not need it.
@@ -139,8 +153,9 @@ OUTSIDE_ONLY = ("this session is inside a VM, and the VM's locks and the hosts i
 INSIDE_ONLY = ("this command reads and writes the build's own records and runs what a builder wrote, and that is done inside the project's VM and nowhere else: "
                "run it inside the VM, in its copy of the project")
 OUTSIDE, INSIDE = ("start",), ("set", "unset", "step0", "load", "register")
-ENTRIES = ".kd/entries.json"        # the register's entries as the commits hold them, drawn by this script and never written by hand
-SHOWN_WORDS = "shown-words.json"    # each state's sentences with a place for each example, for a test in any language: beside the register, in no commit
+DRAWN = ".kd/"                      # what the scripts draw into the commits, and nothing else: no one's work, and never written by hand
+ENTRIES = DRAWN + "entries.json"     # the register's entries as the commits hold them
+SHOWN_WORDS = DRAWN + "shown-words.json"     # each state's sentences with a place for each example, for a test in any language
 REGISTER_AT = "KD_REGISTER"         # handed to every run this script and the builder's make: where the register is
 ZERO_COMMIT = register.ZERO_COMMIT  # where step 0's commit is kept while step 0 waits to be proven again
 MADE_UP = "made-up-settings"        # an entry of the builder's: NAME=VALUE for each setting the product needs to start, every value made up
@@ -156,7 +171,13 @@ SECRETS = (("a private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
            ("a chat service's token", re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}")),
            ("a model service's key", re.compile(r"\bsk-(ant-)?[A-Za-z0-9_-]{32,}")),
            ("a signed token", re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}")),
-           ("a value written beside a secret's name", re.compile(r"(?i)\b\w*(passwd|password|secret|token|api[_-]?key|private[_-]?key)\w*[\"']?\s*[:=]\s*[\"'](?=[^\"'\s]*[0-9])(?=[^\"'\s]*[A-Za-z])[^\"'\s]{12,}[\"']")))
+           ("a value written beside a secret's name", re.compile(r"(?i)\b\w*(passwd|password|secret|token|api[_-]?key|private[_-]?key)\w*[\"']?\s*[:=]\s*[\"'](?![sr]k_test_)"
+                                                                 r"(?=[^\"'\s]*[0-9])(?=[^\"'\s]*[A-Za-z])[^\"'\s]{12,}[\"']")))
+# A payment provider's key for its test mode, where no money moves (the playhouse's provider's page: "A secret key that begins sk_test_ works in test
+# mode"). Read by its form and never by the name beside it: met in the builder's paid runs, `SECRET_KEY = "sk_test_..."` in a test's fake was refused and
+# `KEY = "sk_test_..."` in another passed. Among the tests and in the entries' file it is made up, a fake's own; anywhere else it is refused, since the
+# product reads its key from its settings.
+TEST_KEY = re.compile(r"\b[sr]k_test_[A-Za-z0-9]{8,}")
 
 
 class Refused(Exception):
@@ -368,9 +389,9 @@ def default_branch(read, machine):
 
 
 def built(read, machine, branch):
-    """The files the branch holds that are neither the plan's nor this script's: what earlier slices built."""
+    """The files the branch holds that are neither the plan's nor the scripts': what earlier slices built."""
     code, said = machine.git("ls-tree", "-r", "--name-only", branch)
-    apart = (relative(read, read["planning"]) + "/", BUILDING + "/")
+    apart = (relative(read, read["planning"]) + "/", BUILDING + "/", DRAWN)
     return [name for name in said.splitlines() if not name.startswith(apart) and name != ".gitignore"] if code == 0 else []
 
 
@@ -465,19 +486,47 @@ def secrets(read, machine, kept, base, now, moved):
     named = {each.strip(" `") for each in kept["entries"].get("settings", {}).get("value", "").split(",")}
     values = {name: value for name, value in machine.environ.items() if len(value) >= 8 and (name in named or SECRET_NAME.search(name))}
     for path, how in moved.items():
-        text = text_of(read, path) if how in ("A", "M") else None
+        text = text_of(read, path) if how in ("A", "M") and path != SHOWN_WORDS else None       # each state's sentences hold the plan's examples, by design
         lines = lines_in(text or "")
+        made_up = bool(TESTS.search(path)) or path == ENTRIES        # where a provider's test key is a fake's, or a made-up setting's
         for at in (added(machine, base, now, path) if text else []):
             line = lines[at - 1] if at <= len(lines) else ""
             kind = next((name for name, shape in SECRETS if shape.search(line)), None)
             if kind:
                 wrong.append(f"{path}:{at} holds what reads as {kind}: no secret is in the tree. A real one is taken out and made new by its owner; a made-up one is made at run time or read from the environment, "
                              "since no script can tell it from a real one")
+            elif TEST_KEY.search(line) and not made_up:
+                wrong.append(f"{path}:{at} holds a provider's test key ({TEST_KEY.search(line).group(0)[:8]}...) outside the tests: the product reads its key from its settings, "
+                             f"and a made-up one is written once in the register's `{MADE_UP}` (`start.py set SLICE {MADE_UP} \"NAME=VALUE ...\"`); a fake among the tests keeps its own")
             for name in (name for name, value in values.items() if value in line):
                 wrong.append(f"{path}:{at} holds the value this machine has for {name}: a secret is read from the settings where it is used and written in no file. It is taken out")
     return wrong, ("no file the stack says is never committed is in the tree (" + ", ".join(patterns) + "), and each of those lines is still in .gitignore; nothing under the register's `data`, "
-                   "and no file named as settings or a key; no added line reads as a secret or holds the value this machine has for a setting. "
+                   "and no file named as settings or a key; no added line reads as a secret or holds the value this machine has for a setting, and none outside the tests "
+                   "holds a provider's test key. "
                    "Not looked at, since no script can: whether a made-up file is made up")
+
+
+RAISED = re.compile(r"^(?:E\s+)?\s*([A-Za-z_][\w.]*(?:Error|Exception|Exit|Interrupt|Iteration)\b.*)$", re.M)
+# The heading a runner gives a test that failed or erred: unittest's `FAIL: NAME (WHERE)` and `ERROR: NAME (WHERE)`, pytest's `___ NAME ___`; and the
+# line of pytest's short summary, `FAILED FILE::NAME - WHY`. Where the next heading begins.
+FAILED = re.compile(r"^(?:(?:FAIL|ERROR): \w+ \([\w.]+\)|_{3,} (?:ERROR at (?:setup|teardown) of )?\S+ _{3,})\s*$", re.M)
+SUMMED = re.compile(r"^(?:FAILED|ERROR) (\S+::\S+)(?: - (.+))?$", re.M)
+NEXT_HEADING = re.compile(r"^(?:={20,}|_{3,} \S.* _{3,})\s*$", re.M)
+
+
+def first_failure(said):
+    """The first test a run says failed or erred, with the line that names why (`ERROR: test_x (tests.test_y.T.test_x): FileNotFoundError: ...`), or ''
+    where the runner names none. Met in the builder's paid runs: the gate's refusal of the clean copy said only `FAILED (errors=N)`, and sessions spent
+    calls finding which file the copy lacked."""
+    summed = SUMMED.search(said)
+    if summed:
+        return f"{summed.group(1)}" + (f": {summed.group(2).strip()}" if summed.group(2) else "")
+    heading = FAILED.search(said)
+    if not heading:
+        return ""
+    block = NEXT_HEADING.split(said[heading.end():], maxsplit=1)[0]
+    raised = RAISED.findall(block)
+    return f"{heading.group(0).strip().strip('_ ')}: {raised[-1].strip() if raised else last(block)}"[:300]
 
 
 def clean_check(read, machine, commit):
@@ -494,7 +543,8 @@ def clean_check(read, machine, commit):
             for command in (install, check):
                 code, said = machine.vm(command, at=copy)
                 if code != 0:
-                    return code, f"`{command}` fails there: {last(said)}"
+                    first = first_failure(said)
+                    return code, f"`{command}` fails there: {last(said)}" + (f"; the first: {first}" if first else "")
         finally:
             machine.git("worktree", "remove", "--force", str(copy))
             machine.git("worktree", "prune")
@@ -903,7 +953,7 @@ def exists(read, files):
         lines += ["None: the slice has no screen."]
     if marked:
         lines += [f"Where a page shows the product's data and not its own words, the place is named in braces, `{{what it stands for}}`: the product puts its own data "
-                  f"there, and a test its own, so no built file holds the example. Each sentence with its places, for a test to read: `{made_in(read)}/{SHOWN_WORDS}`. "
+                  f"there, and a test its own, so no built file holds the example. Each sentence with its places, for a test to read: `{SHOWN_WORDS}`. "
                   "The examples, as the pages have them:", "",
                   *[f"- \"{value}\": {' / '.join(held['stands for'])}" for value, held in marked.items()], ""]
     for block in states:
@@ -926,12 +976,32 @@ def exists(read, files):
 
 
 def shown_words(read):
-    """The file a test in any language reads: for each state, each sentence it says with a place in braces for each example, and the example's value as
-    its page has it. A test puts its own data in the places and compares with what the product's page says."""
-    screened = read["readiness"]["screened"]
-    held = screens.templates(screened) if has_screens(read) else {}
-    found = {state: [{"says": shape, "examples": values} for _sentence, shape, values in each] for state, each in held.items()}
-    return json.dumps(found, ensure_ascii=False, indent=2) + "\n"
+    """The file a test in any language reads (`SHOWN_WORDS`): for each state, in its page's order, each sentence it says and the words of every button
+    and link of its page, each with what holds it there (a heading, a button, a link, or other text), a place in braces for each example and the example's
+    value as the page has it. Each sentence is read alone: a test fills its places with its own data and compares it with what the product's page says."""
+    held = screens.states_words(read["readiness"]["screened"]) if has_screens(read) else {}
+    one_ = lambda value: json.dumps(value, ensure_ascii=False)    # noqa: E731
+    states = ",\n".join(f"    {one_(state)}: [\n" + ",\n".join(f"      {one_(each)}" for each in said) + "\n    ]" for state, said in held.items())
+    return ("{\n  \"drawn\": " + one_("from the plan's pages, by the build's script, at the start and before every commit: never written by hand")
+            + ",\n  \"states\": {\n" + states + ("\n" if held else "") + "  }\n}\n")
+
+
+def keep_shown_words(read):
+    """`.kd/shown-words.json` drawn again in the project from the plan as it stands, where the slice has a screen; whether the file changed."""
+    path = read["project"] / SHOWN_WORDS
+    if not has_screens(read):
+        return False
+    text = shown_words(read)
+    if path.is_file() and path.read_text(encoding="utf-8") == text:
+        return False
+    write(path, text)
+    return True
+
+
+def keep_drawn(read, kept):
+    """What the scripts draw into the commits (`DRAWN`), drawn again: the register's entries and each state's sentences."""
+    keep_entries(read, kept)
+    keep_shown_words(read)
 
 
 def held_to(read):
@@ -977,8 +1047,10 @@ def handover(read, rules=None):
              f"- `{ENTRIES}`: the entries alone, as each commit holds them, drawn by the script at every `set`: a test that reaches the product from outside reads "
              "`start` and `address` there, so that it runs in a clean copy and in the workflow, where there is no register", "",
              "## What exists", "", f"- `{made}/exists.md`: the exact words of every state of a screen, and the code and test helpers already there",
-             f"- `{made}/{SHOWN_WORDS}`: for each state, each sentence it says with a place in braces for each example the page marks (`{{what it stands for}}`) "
-             "and the example's value: a test puts its own data in the places and compares with what the product's page says", "",
+             f"- `{SHOWN_WORDS}`: for each state, in its page's order, each sentence it says and the words of every button and link of its page, each with what "
+             "holds it there (`heading`, `button`, `link` or `text`) and a place in braces for each example the page marks (`{what it stands for}`), with the "
+             "example's value: each sentence is read alone, a test puts its own data in its places and compares with what the product's page says. Drawn by the "
+             "script and in every commit, as the entries are", "",
              "## The stack's commands", "", f"As `{relative(read, read['stacked_']['document'])}` writes them:" if read["stacked_"]["document"] else "The stack names none.",
              *[f"- {line.lstrip('-* ')}" for line in commands], "",
              "## The checks a step is held to", "", *held_to(read), "",
@@ -1008,7 +1080,8 @@ def drawn(read, machine, branch, kept=None, said_at_start=None):
             *[f"not kept: {line}" for line in dropped],
             f"what exists: {folder}/exists.md: {about}",
             f"what a builder is handed: {folder}/handover.md"]
-    return {"handover.md": handover(read), "exists.md": listed, SHOWN_WORDS: shown_words(read), register.PAGE: register.drawing(made), register.NAME: register.text(made)}, said
+    said += [f"what each state says: {SHOWN_WORDS}, which the next commit holds"] if has_screens(read) else []
+    return {"handover.md": handover(read), "exists.md": listed, register.PAGE: register.drawing(made), register.NAME: register.text(made)}, said
 
 
 # --- the start ------------------------------------------------------------------------------------------------
@@ -1076,20 +1149,24 @@ def start(read, machine, kept, unasked, out):
     if code != 0:
         return refuse(f"the VM's copy could not be given the name and address to commit as ({last(answer)}): the start is run again once it can")
     print("- commits as: the name and address this folder's git commits as, set in the VM's copy for step 0's commit and every step's", file=out)
-    for name, text in texts.items():
-        code, answer = machine.put(f"{folder}/{name}", text)
-        if code == 0 and name == register.NAME:     # read back out of the VM: what a builder is given there is what was made here
+    # What goes in the commits first, then the build's own folder, the register last: a build is started once the register is there.
+    paths = {**({SHOWN_WORDS: shown_words(read)} if has_screens(read) else {}), **{f"{folder}/{name}": text for name, text in texts.items()}}
+    for path, text in paths.items():
+        code, answer = machine.put(path, text)
+        if code == 0 and path == f"{folder}/{register.NAME}":     # read back out of the VM: what a builder is given there is what was made here
             try:
                 code, answer = (0, "") if kept_register(read, machine) == json.loads(text) else (1, "read back out of the VM, it is not what was written")
             except (register.Unreadable, Unasked) as error:
                 code, answer = 1, f"read back out of the VM: {error}"
         if code != 0:
-            gone = machine.vm(f"rm -rf {shlex.quote(folder)}", timeout=120)[0] == 0
-            return refuse(f"{folder}/{name} could not be written in the VM's copy ({last(answer)}). "
-                          + ("What was written of the start is taken out again" if gone else f"What was written of it is removed inside the VM (rm -rf {folder})")
+            written = shlex.join([folder, *(each for each in paths if not each.startswith(folder + "/"))])
+            gone = machine.vm(f"rm -rf {written}", timeout=120)[0] == 0
+            return refuse(f"{path} could not be written in the VM's copy ({last(answer)}). "
+                          + ("What was written of the start is taken out again" if gone else f"What was written of it is removed inside the VM (rm -rf {written})")
                           + ", and the start is run again once the VM answers")
     print("\n".join(f"- {line}" for line in said), file=out)
-    print("- all of it is in the VM's copy of the project and in no commit; nothing was written, switched or committed in this folder", file=out)
+    print("- all of it is in the VM's copy of the project and in no commit" + (f" ({SHOWN_WORDS} goes in step 0's)" if has_screens(read) else "")
+          + "; nothing was written, switched or committed in this folder", file=out)
     print(f"\nNext is step 0, inside the VM, by a builder handed {folder}/handover.md and nothing else: the manifest and the lockfile from the stack as drawn, "
           "the checks behind the one check command, the workflow, one trivial test, and the register's `start` and `address`. Then the `step0` command proves it, "
           "and the builder's `gate` command makes its commit.", file=out)
@@ -1603,7 +1680,7 @@ def step0(read, machine, kept, test, old, new, out):
     kept["step 0"] = {"at": at, "how": f"`{install}` is held to the lockfile; `{check}` passes, and fails when `{test}` is broken; {limits_said(kept)}; "
                       f"the product starts by `{command}` and answers at {address}.", "check": check, "test": test, "head": head[1] if head[0] == 0 else "", **made}
     register.save(read["register"], kept)
-    keep_entries(read, kept)
+    keep_drawn(read, kept)
     print("Step 0 is proven, and the register says so." + ("" if made["commit"] else " Its commit is the gate's to make, after checking it alone in a new folder and looking "
           "through it for a secret: builder.py gate SLICE \"what step 0 holds, in a line\"."), file=out)
     return 0
@@ -1701,8 +1778,9 @@ def make_again(read, machine, kept, out):
         print("The register cannot be made from the plan as it stands:\n" + "\n".join(f"- {line}" for line in said), file=out)
         return 1
     register.save(read["register"], json.loads(texts[register.NAME]))
-    for name in ("exists.md", "handover.md", SHOWN_WORDS):
+    for name in ("exists.md", "handover.md"):
         write(read["made"] / name, texts[name])
+    keep_shown_words(read)
     print("\n".join(f"- {line}" for line in said), file=out)
     return 0
 

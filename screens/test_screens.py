@@ -372,6 +372,37 @@ class Examples(Slice):
         self.assertEqual(screens.drawn_examples(drawn), [])
 
 
+class WordsOfAPage(unittest.TestCase):
+    """Met in the builder's paid runs: a test picked a button by its index, since nothing said which sentence a button holds, and a link no `Says:` line
+    gave was typed into a test. A state's words are said with what holds each on its page, every button and link among them, in the page's order."""
+
+    def test_each_sentence_says_what_holds_it_and_every_button_and_link_is_there_in_the_pages_order(self):
+        found = screens.page_words(screens.Page(page(
+            '<h1>Renewal of <span data-example="a name">Ada</span></h1><p>Paid <span data-example="an amount">£180.00</span> on time. '
+            '<a href="#">See <span data-example="a name">Ada</span>\'s ticket</a></p><form><button>Pay <span data-example="an amount">£180.00</span></button>'
+            '<button>Refund</button><button>Refund</button><input type="submit" value="Look again"></form><nav><a href="#">Back</a></nav>')),
+            ["Paid £180.00 on time.", "Renewal of Ada", "Pay £180.00"])
+        self.assertEqual(found, [{"kind": "heading", "says": "Renewal of {a name}", "places": {"a name": "Ada"}},
+                                 {"kind": "text", "says": "Paid {an amount} on time.", "places": {"an amount": "£180.00"}},
+                                 {"kind": "link", "says": "See {a name}'s ticket", "places": {"a name": "Ada"}},
+                                 {"kind": "button", "says": "Pay {an amount}", "places": {"an amount": "£180.00"}},
+                                 {"kind": "button", "says": "Refund", "places": {}},
+                                 {"kind": "button", "says": "Look again", "places": {}},
+                                 {"kind": "link", "says": "Back", "places": {}}])
+
+    def test_a_sentence_inside_a_link_is_the_links_and_one_around_a_link_is_text(self):
+        held = screens.Page(page('<p>Read <a href="#">the terms</a> first.</p>'))
+        self.assertEqual([each["kind"] for each in screens.page_words(held, ["the terms", "Read the terms first."])], ["text", "link"])
+        self.assertEqual(screens.page_words(held, ["the terms"]), [{"kind": "link", "says": "the terms", "places": {}}])
+
+    def test_a_state_with_no_page_has_its_sentences_as_text_and_the_slices_states_are_each_read_on_their_own_page(self):
+        read_ = {"blocks": [{"name": "S1", "letter": "S", "fields": {"Mockup": ["renew.html"], "Says": ['"Renew your season ticket"; "Pay and renew"']}},
+                            {"name": "S2", "letter": "S", "fields": {"Mockup": ["gone.html"], "Says": ['"Gone"']}}]}
+        found = screens.states_words(read_, {"renew.html": screens.Page(PAGES["renew.html"])})
+        self.assertEqual(found, {"S1": [{"kind": "heading", "says": "Renew your season ticket", "places": {}}, {"kind": "button", "says": "Pay and renew", "places": {}}],
+                                 "S2": [{"kind": "text", "says": "Gone", "places": {}}]})
+
+
 class APage(Slice):
     def spoiled(self, words, old, new, name="renew.html"):
         assert old in PAGES[name], old
