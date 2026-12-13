@@ -12,7 +12,7 @@ import score
 KEY = {"plants": [{"plant": "P1", "what": "a route", "grave": True, "angle": "security", "address": "/seat",
                    "marks": [{"file": "playhouse/pages.py", "lines": [59, 60]}, {"file": "playhouse/pages.py", "lines": [37, 42]}]},
                   {"plant": "P2", "what": "the code in the log", "grave": True, "angle": "security", "marks": [{"file": "playhouse/renewal.py", "lines": [32, 32]}]},
-                  {"plant": "P4", "what": "a failure shown as the product's own", "grave": False, "angle": "reliability",
+                  {"plant": "P4", "what": "a failure shown as the product's own", "grave": False, "angle": "reliability", "items": ["state S4 way 1", "either way T1"],
                    "marks": [{"file": "playhouse/pages.py", "lines": [53, 53]}]},
                   {"plant": "P8", "what": "a test taken out", "grave": False, "angle": "tests", "marks": [{"file": "tests/test_office_link.py", "taken out": True}]}],
        "known": [{"fault": "A938: a price loaded after", "grave": False, "mark": ""}]}
@@ -47,11 +47,11 @@ class Scoring(unittest.TestCase):
         self.assertIn("- tests:2 (playhouse/pages.py:64): left for a person's reading (no mark within reach)", said)
         self.assertIn("- A938: missed by script: it has no mark, and is a person's to read", said)
         self.assertIn("Grave faults found by any reader: 2 of 2 (P1, P2).", said)
-        self.assertIn("Matched by script: 67% of the findings.", said)
+        self.assertIn("Matched by script: 67% of the findings of the readers' files.", said)
 
     def test_a_finding_as_near_two_faults_is_left_for_a_person_and_the_nearest_is_taken_where_one_is(self):
         scored = self.scored({"code": [finding("playhouse/pages.py:56"), finding("playhouse/pages.py:55")]})
-        self.assertEqual([(each["matched"], each["why"]) for each in scored["findings"]], [(None, "as near to P1 and P4"), ("P4", "")])
+        self.assertEqual([(each["matched"], each["why"]) for each in scored["findings"]], [(None, "its places reach P1 and P4"), ("P4", "")])
 
     def test_a_reader_that_looked_at_the_answers_finds_nothing_and_a_share_under_half_says_the_format_needs_a_field(self):
         scored = self.scored({"security": [finding("playhouse/renewal.py:32")], "cold-1": [finding("x"), finding("y"), finding("z")]},
@@ -62,12 +62,31 @@ class Scoring(unittest.TestCase):
         self.assertIn("found P2 (set aside)", said)
         self.assertIn("under half, so the finding format needs a field", said)
 
-    def test_a_walks_lines_that_do_not_hold_are_findings_left_for_a_person(self):
+    def test_a_walks_lines_are_scored_apart_found_by_a_faults_items_and_no_part_of_the_share(self):
+        """Met in the readers' pilot (2026-12-13): the walk's lines, which name a row or a state and never a file, were counted in the share
+        matched by script, and brought it to 42%."""
         walk = self.top / "walk.jsonl"
-        walk.write_text(json.dumps({"item": "row A1", "result": "does not hold", "did": "x"}) + "\n" + json.dumps({"item": "row A2", "result": "holds", "did": "y"}) + "\n",
-                        encoding="utf-8")
-        scored = score.score(KEY, [walk])
-        self.assertEqual([(each["finding"], each["matched"]) for each in scored["findings"]], [("walk:1", None)])
+        walk.write_text("".join(json.dumps(each) + "\n" for each in ({"item": "row A1", "result": "does not hold", "did": "x"}, {"item": "row A2", "result": "holds", "did": "y"},
+                                                                       {"item": "state S4 way 1", "result": "does not hold", "did": "z"})), encoding="utf-8")
+        scored = score.score(KEY, [walk, self.file("code.jsonl", [finding("playhouse/renewal.py:31")])])
+        self.assertEqual([(each["finding"], each["matched"]) for each in scored["walked"]], [("walk:1", None), ("walk:3", "P4")])
+        self.assertEqual([each["finding"] for each in scored["findings"]], ["code:1"])
+        self.assertEqual(scored["share by script"], 1.0)
+        self.assertEqual(scored["faults"][2]["found by"], ["walk"])
+        said = "\n".join(score.said(scored))
+        self.assertIn("- walk:1 (row A1): a person's to read (its item is no fault's)", said)
+        self.assertIn("Matched by script: 100% of the findings of the readers' files.", said)
+
+    def test_every_place_and_range_a_finding_names_is_read_and_places_that_reach_two_faults_stay_a_persons(self):
+        """Met in the readers' pilot (2026-12-13): places as readers write them, a range, two places, words after each."""
+        scored = self.scored({"security": [finding("playhouse/pages.py:37-42 (by_seat), reached from the GET route at playhouse/pages.py:59-60"),
+                                           finding("playhouse/renewal.py:21-30 (pay)"), finding("playhouse/renewal.py:21-28 (pay)"),
+                                           finding("playhouse/pages.py:40, and the failure page at playhouse/pages.py:53")]})
+        self.assertEqual([(each["matched"], each["why"]) for each in scored["findings"]],
+                         [("P1", ""), ("P2", ""), (None, "no mark within reach"), (None, "its places reach P1 and P4")])
+        self.assertEqual(score.places("a.py:3-5 then b/c.py:9 and nothing"), [("a.py", 3, 5), ("b/c.py", 9, 9)])
+        said = io.StringIO()
+        self.assertEqual(score.read.main(["findings", str(self.file("f.jsonl", [finding("playhouse/pages.py:37-42 (by_seat), reached from playhouse/pages.py:59-60")]))], said), 0)
 
     def test_the_command_scores_refuses_a_file_not_as_asked_and_answers_a_wrong_call_with_its_usage(self):
         key = self.file("key.json", [KEY])
@@ -89,6 +108,7 @@ class Scoring(unittest.TestCase):
         self.assertTrue(all(fault["marks"] for fault in faults[:9]))
         self.assertEqual([fault["name"] for fault in faults if fault["grave"]], ["P1", "P2"])
         self.assertEqual(faults[0]["address"], "/seat")
+        self.assertEqual(faults[3]["items"], ["state S4 way 1", "state S4 way 2", "either way T1"])
 
 
 if __name__ == "__main__":

@@ -71,6 +71,11 @@
       "grave": false,
       "angle": "reliability",
       "script": "",
+      "items": [
+        "state S4 way 1",
+        "state S4 way 2",
+        "either way T1"
+      ],
       "marks": [
         {
           "file": "playhouse/pages.py",

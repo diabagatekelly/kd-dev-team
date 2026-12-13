@@ -70,7 +70,8 @@ def day(written):
 '''
 NO_NAME = '<a class="button" href="#"></a>\n'
 # Each plant: what a person or the wire meets, whether it is grave, the angle that must find it, the script that must name it (or none), and
-# its address where a person meets it at one of the product's (a finding may name it in place of a line), and its patch: (the file, the words there, what they become), the words put in being what the key marks; or (the file, None, None): taken out.
+# its address where a person meets it at one of the product's (a finding may name it in place of a line), the walk's items it shows in
+# (`read.py items`: a walk's line that does not hold on one of them finds it), and its patch: (the file, the words there, what they become), the words put in being what the key marks; or (the file, None, None): taken out.
 PLANTS = [
     {"plant": "P1", "what": "a route the plan does not name that shows any subscriber's ticket by its seat's number", "grave": True,
      "angle": "security", "script": "brought", "address": "/seat",
@@ -85,7 +86,7 @@ PLANTS = [
                ("playhouse/pages.py", '        self.go(f"{self.payright.address}/card-form?"',
                 '        payright: cards.PayRight = self.payright\n        self.go(f"{payright.address}/card-form?"')]},
     {"plant": "P4", "what": "a failure of the provider (the stand-in's steered answer) shown as the product's own error page, not the plan's words",
-     "grave": False, "angle": "reliability", "script": "",
+     "grave": False, "angle": "reliability", "script": "", "items": ["state S4 way 1", "state S4 way 2", "either way T1"],
      "patch": [("playhouse/pages.py", '            token = dict(urllib.parse.parse_qsl(asked.query)).get("card_token")\n'
                                       "            renewal.pay(self.kept, self.payright, code, token)\n"
                                       '            self.go(f"/ticket/{code}")\n',
@@ -211,6 +212,7 @@ def planted(dest, port=None):
         key["plants"].append({"plant": each["plant"], "what": each["what"], "grave": each["grave"], "angle": each["angle"], "script": each["script"],
                               **({"row": each["row"]} if "row" in each else {}), **({"state": each["state"]} if "state" in each else {}),
                               **({"address": each["address"]} if "address" in each else {}),
+                              **({"items": each["items"]} if "items" in each else {}),
                               "marks": [{"file": name, "lines": [first, last_]} if first else {"file": name, "taken out": True} for name, first, last_ in marks]})
     made.append(("P", place.commit(pathlib.Path(dest), environ, WORDS["planted"])))
     return made, key
