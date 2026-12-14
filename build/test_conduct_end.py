@@ -478,7 +478,8 @@ class TheStops(Ending):
         self.assertIn("fix step 3 was never opened by its fixer", said)
         self.assertEqual(len(self.fixers), 2, "a fixer is never started again on its own")
 
-    def test_a_fixer_that_meets_a_gap_stops_the_end_for_its_planning_stage_whether_or_not_its_step_was_committed(self):
+    def test_a_finding_whose_fixer_meets_a_gap_is_left_as_an_issue_and_the_end_goes_on_in_the_same_run(self):
+        """Met on 2026-12-14: each gap a fixer met at the end sent the whole slice back to planning, four rounds, for findings that could wait."""
         self.found = {"security": [SECURITY], "cold-1": [COLD]}
         self.ways = {"security:1": ("the fix", ""), "cold-1:1": ("the fix", "")}
 
@@ -495,15 +496,27 @@ class TheStops(Ending):
 
         conduct.session = mends_one
         code, said = self.end()
-        self.assertEqual(code, 1, said)
-        self.assertIn("The end stops: cold-1:1 waits on a gap the fixer met, which goes to its planning stage", said)
-        self.assertEqual(self.end()[1].count("cold-1:1 waits on a gap"), 1, "run again, it stops at the same gap, and no fixer is started")
-        self.assertEqual(len(self.fixers), 1)
-        # Met on 2026-12-14: with the gap settled by planning and the register made again, the end run again stopped at the same gap for good.
+        self.assertEqual(code, 0, said)
+        self.assertIn("- cold-1:1: its fixer met a gap the answers stage of the plan would have to decide (\"the plan does not say what the number beside the "
+                      "price is for\"): it is not sent back to planning, and is left as a follow-up issue", said)
+        self.assertIn("fix-read-2", self.names(), "the end goes on in the same run: the fix is read")
+        self.assertEqual(conduct.builder.standing_gaps(self.register()), [])
+        read = start.load(self.folder)
+        held = tq.rq.findings_of(read, self.register())
+        self.assertEqual([each["finding"] for each in held["standing"] if each["left"]], ["cold-1:1"], "a finding the end left stands as any other")
+        self.assertNotIn("security:1", [each["finding"] for each in held["standing"]])
+        issue = next(each for each in tq.rq.issues_of(read, self.register()) if each["key"] == "cold-1:1")
+        self.assertIn("the answers stage of the plan has to, and the fixer said what is missing: \"the plan does not say what the number beside the price is for\"",
+                      issue["body"])
+        self.assertNotIn("went to the fix and no fix step", tq.rq.check_findings(read, self.machine, self.register())[1])
+        self.started.clear()
+        self.assertEqual(self.end()[0], 0)
+        self.assertEqual((self.started, len(self.fixers)), ([], 1), "run again, nothing is started again")
+        # The plan drawn again since the finding was left (the owner went back to that stage): one fixer more takes it up.
         data = self.register()
         for row in data["rows"]:
             for each in row["stamps"]:
-                if each.get("what") == "gap":
+                if each.get("what") == "left":
                     each["plan"] = "as it was drawn before"
         self.keep(data)
         conduct.session = lambda command, project, environ, folder=None, given=None, minutes=None: (
@@ -511,24 +524,20 @@ class TheStops(Ending):
         code, said = self.end()
         self.assertIn("The fix (the fix after planning, 1", said)
         self.assertEqual([(each[0], each[1]) for each in self.fixers[1:]], [("3", ["cold-1:1"])])
-        # And a finding whose fixer meets a gap again is not sent round a second time: it is left for the owner, and its open step taken out.
+        # Its fixer meets a gap again on the plan as it stands: it is left again, its open step taken out, and no fixer more is started.
         data = self.register()
         data["steps"]["3"] = {"rows": ["cold-1:1"], "way": "fix", "base": "a" * 40, "opened": "2026-12-14T00:00:00Z", "commit": ""}
         conduct.register.stamp(data, "cold-1:1", "gap", "2026-12-14T00:00:01Z", stage="answers", missing="the plan agrees with the code as it stands", plan=data["plan"], step="3")
         self.keep(data)
         code, said = self.end()
-        self.assertIn("- cold-1:1 met a gap again after planning settled its first: it is not sent round again, and is left for the owner", said)
+        self.assertEqual(code, 0, said)
+        self.assertIn("- cold-1:1: its fixer met a gap the answers stage of the plan would have to decide (\"the plan agrees with the code as it stands\")", said)
+        self.assertIn("- fix step 3 held nothing but findings left on a gap, and is taken out", said)
         self.assertNotIn("3", self.register()["steps"])
-        self.assertEqual(conduct.builder.standing_gaps(self.register()), [])
         self.assertEqual(len(self.fixers), 2, "no fixer more is started for it")
-        read = start.load(self.folder)
-        held = tq.rq.findings_of(read, self.register())
-        self.assertEqual([each["finding"] for each in held["standing"] if each["left"]], ["cold-1:1"], "a finding the end left stands as any other")
-        self.assertIn("cold-1:1", [each["key"] for each in tq.rq.issues_of(read, self.register())], "and is an issue as any other that stands")
-        self.assertNotIn("went to the fix and no fix step", tq.rq.check_findings(read, self.machine, self.register())[1])
 
-    def test_a_fix_whose_one_finding_waits_on_a_gap_has_nothing_to_commit_and_stops_for_the_gap(self):
-        self.found = {"security": [SECURITY]}
+    def test_a_fix_whose_only_finding_meets_a_gap_is_taken_out_and_a_grave_one_is_put_to_the_owner_with_the_stage_to_go_back_to(self):
+        self.found = {"security": [{**SECURITY, "grave": True}]}
         self.ways = {"security:1": ("the fix", "")}
 
         def gaps(command, project, environ, folder=None, given=None, minutes=None):
@@ -541,12 +550,45 @@ class TheStops(Ending):
         conduct.session = gaps
         code, said = self.end()
         self.assertEqual(code, 1, said)
-        self.assertIn("security:1 waits on a gap the fixer met, which goes to its planning stage", said)
-        self.assertIn("fix step 2 held nothing else to commit, and is left open", said)
+        self.assertIn("- fix step 2 held nothing but findings left on a gap, and is taken out", said)
+        self.assertNotIn("fix-read-2", self.names(), "nothing was changed, so nothing is read")
+        self.assertIn("The end stops: 1 grave defects still stand", said)
+        self.assertIn("Your choice: hold the slice and go back to the answers stage; or ship with it as an issue to be taken next.", said)
+        self.assertNotIn("2", self.register()["steps"])
         code, said = self.end()
-        self.assertIn("The end stops: security:1 waits on a gap that went to the answers stage", said)
+        self.assertIn("The end stops: 1 grave defects still stand", said, "run again, it is still the owner's, and no fixer is started")
         self.assertEqual(len(self.fixers), 1)
 
+    def test_a_further_fix_round_asked_for_alone_after_the_readers_is_handed_its_text_and_says_what_it_fixed_and_what_it_left(self):
+        self.found = {"security": [SECURITY], "cold-1": [COLD]}
+        self.ways = {"security:1": ("the owner", ""), "cold-1:1": ("planning", "answers")}
+        self.assertEqual(self.end()[0], 0)
+        said = io.StringIO()
+        self.assertEqual(conduct.main(["fix", str(self.folder), "no-such:1", "--command", "the session", "--audit"], said, self.machine), 1)
+        self.assertIn("no-such:1 is no finding the readers kept", said.getvalue())
+        said = io.StringIO()
+        code = conduct.main(["fix", str(self.folder), "security:1", "--command", "the session", "--audit"], said, self.machine)
+        self.assertEqual(code, 0, said.getvalue())
+        self.assertIn("The fix is committed and audited: step 2, fixing security:1.", said.getvalue())
+        self.assertIn("python3 -I " + str(HERE.as_posix()) + "/builder.py step planning/slice-001 2 --fix security:1", self.fixers[-1][3], "the fixer is handed its text")
+        self.assertTrue((self.made / "audit-2.json").is_file(), "its lines are audited")
+        held = tq.rq.findings_of(start.load(self.folder), self.register())
+        self.assertNotIn("security:1", [each["finding"] for each in held["standing"]], "fixed, wherever the sorting had sent it")
+
+        def gaps(command, project, environ, folder=None, given=None, minutes=None):
+            self.fixers.append((environ["KD_STEP"], environ["KD_ROWS"].split("\n"), environ["KD_MODEL"], given, minutes))
+            self.ok("step", environ["KD_STEP"], "--fix", "cold-1:1")
+            self.ok("gap", "cold-1:1", "screens", "the plan gives no words for a start that fails")
+            self.build("gate", "Nothing is mended: the plan does not say")
+            return 0, 10.0
+
+        conduct.session = gaps
+        said = io.StringIO()
+        code = conduct.main(["fix", str(self.folder), "cold-1:1", "--command", "the session", "--audit"], said, self.machine)
+        self.assertEqual(code, 0, said.getvalue())
+        self.assertIn("No fix step was committed: every finding met a gap. Left as follow-up issues, a gap of the plan each, opened with the pull request: cold-1:1.",
+                      said.getvalue())
+        self.assertEqual(conduct.builder.standing_gaps(self.register()), [], "nothing is sent back to planning")
 
 class TheCommand(Ending):
     def test_the_end_is_written_with_its_command_and_its_options_and_nothing_else(self):

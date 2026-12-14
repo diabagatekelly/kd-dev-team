@@ -176,9 +176,15 @@ def fixed_findings(kept):
 
 
 def left_findings(kept):
-    """The findings the end left for the owner (`conduct.py`, `TheEnd.left`): a fixer met a gap again after planning settled the first. Each stands as
-    any other finding does, and no fix step is asked of it any more."""
-    return {row["name"] for row in kept["rows"] if row.get("fix") and any(each.get("what") == "left" for each in row["stamps"])}
+    """{a finding the end left: the gap its fixer met, as the last `left` stamp keeps it (its stage and what is missing)} (`conduct.py`, `TheEnd.left`):
+    at the end a fixer's gap is not sent back to planning. Each stands as any other finding does, an issue that names the stage of the plan that has
+    to decide it, and no fix step is asked of it any more."""
+    found = {}
+    for row in kept["rows"]:
+        lefts = [each for each in row["stamps"] if each.get("what") == "left"]
+        if row.get("fix") and lefts:
+            found[row["name"]] = lefts[-1]
+    return found
 
 
 def findings_of(read, kept):
@@ -210,12 +216,12 @@ def findings_of(read, kept):
         if name in fixed:               # wherever the sorting sent it: a further round the owner asked for fixes what went to them or to planning
             continue
         standing.append({"finding": name, "goes": goes, "stage": sorted_[name]["stage"], "grave": grave, "place": found[name].get("place") or found[name].get("item", ""),
-                         "meets": found[name].get("meets") or found[name].get("did", ""), "said": owners.get(name, ""), "left": name in left})
+                         "meets": found[name].get("meets") or found[name].get("did", ""), "said": owners.get(name, ""), "left": name in left, "gap": left.get(name)})
     broke = fix_read(read)
     for name, each in broke.items():         # what a fix broke, as its reader ran it: it went to the fix, and stands until a fix step holds it
         if each["ran"] and name not in fixed:
             standing.append({"finding": name, "goes": "the fix", "stage": "", "grave": each["grave"], "place": each["place"], "meets": each["meets"],
-                             "said": owners.get(name, ""), "left": name in left})
+                             "said": owners.get(name, ""), "left": name in left, "gap": left.get(name)})
     late = late_found(read)
     for name, each in late.items():          # what a late walk found: walked after the fix rounds, it went to no fix of this slice
         standing.append({"finding": name, "goes": "the fix", "stage": "", "grave": False, "place": each["item"], "meets": each["did"],
@@ -277,7 +283,11 @@ def owners_defects(read, held):
 
 
 def sent_to(each):
-    """Where the sorting sent a finding, in words: the stage of the plan that has to decide it, research, the fix, or the owner."""
+    """Where the sorting sent a finding, in words: the stage of the plan that has to decide it, research, the fix, or the owner. One whose fixer met a
+    gap names the stage that has to decide it, in the fixer's words."""
+    if each.get("gap"):
+        return (f"a fix, whose fixer found the plan does not decide it: the {each['gap'].get('stage')} stage of the plan has to, and the fixer said what is "
+                f"missing: \"{each['gap'].get('missing')}\"")
     if each["goes"] == "planning":
         return f"the {each['stage']} stage of the plan, which has to decide it"
     if each["goes"] == "research":
@@ -286,8 +296,6 @@ def sent_to(each):
         return "the owner: a risk to accept, a cost, or shipping with something known"
     if each.get("late"):
         return "a fix in a later pull request: it was walked after this slice's fix rounds, once the plan drawn again had added what it walks"
-    if each.get("left"):
-        return "a fix, whose fixer met a gap again after planning had settled the first"
     return "a fix" + (", which did not mend it" if each["goes"] == "the fix" else f" ({each['goes']})")
 
 
@@ -295,7 +303,8 @@ def back_to(defect):
     """Where holding the slice goes back to, for a defect: the stage the sorting named, research, or the fix."""
     ways = []
     for each in defect["findings"]:
-        way = (f"the {each['stage']} stage" if each["goes"] == "planning" else "research" if each["goes"] == "research" else
+        way = (f"the {each['gap'].get('stage')} stage" if each.get("gap") else f"the {each['stage']} stage" if each["goes"] == "planning" else
+               "research" if each["goes"] == "research" else
                "the fix, a further round (`conduct.py fix SLICE FINDING --command COMMAND --audit`)")
         if way not in ways:
             ways.append(way)

@@ -24,7 +24,10 @@ builder after another, a step each; and the end of the slice, from the end's scr
                                                          the fix (stage 22): one fixer session (COMMAND, handed the next step's number and the FINDINGs
                                                          as `KD_STEP` and `KD_ROWS`), which opens that step with `builder.py step SLICE N --fix
                                                          FINDING ...`; its gate's result checked as a step's is, the step a fix holding the FINDINGs;
-                                                         with --audit, the audit then run on its commit, as on any step's
+                                                         with --audit, the audit then run on its commit, as on any step's. Once the end's
+                                                         readers have read (with --audit), a further round goes through the end's own fixer,
+                                                         handed its text, and says what it fixed and what it left as an issue: a finding whose
+                                                         fixer met a gap is left, as at the end (below), and its exit is 0
     python3 -I conduct.py end SLICE --command COMMAND [--light] [--kept KEPT] [--advisories FILE]
                                                          the end of a built slice (stages 18 to 22), each session through COMMAND, and it stops where
                                                          the pull request is to be written (below). Run again after any stop, it goes on from what its
@@ -51,8 +54,12 @@ The end, in its order (`design/build-phase.md`, sections 5 to 7):
    pass twice stops the end.
 5. What went to the fix: one fixer (`fix`, its text on its standard input), its gate's result checked and the audit run on its lines; the fix read
    once by a fresh reader (`fix-read-N.jsonl`); `end.py all` again. A second fix only for what the first broke, which the fix's reader ran; its
-   gate's result checked and its lines audited, `end.py all` again, and not read: then it stops. A fixer is never started again on its own: a
-   fix step left open, never opened, or holding a finding that waits on a gap stops the end, with what to do.
+   gate's result checked and its lines audited, `end.py all` again, and not read: then it stops. A finding whose fixer met a gap is not sent back
+   to planning: it is left (its gap kept as `left`, said with the fixer's words and the stage that would have to decide it), and stands as an issue
+   that names that stage, or goes to the owner where grave; a fix step left open holding only such findings is taken out, and the end goes on in
+   the same run. A gap a builder met during the steps still goes to planning. A fixer is never started again on its own: a fix step left open for
+   another reason, or never opened, stops the end, with what to do. Where the plan was drawn again since a finding was left (the owner held the
+   slice for it), one fixer more takes it up.
 6. A late walk: where the walks kept leave items of the register unlisted (the plan drawn again during the end added them, and fix steps built
    them), one walk more handed only those (`walk-2`, its file `read/walk-2.jsonl` beside the first, checked as a walk is). What it finds stands as a
    fix's reader's finding does. None where every item is listed.
@@ -1144,28 +1151,24 @@ class TheEnd:
                 "BASH_DEFAULT_TIMEOUT_MS": str(sessions.SHELL_WAIT), "BASH_MAX_TIMEOUT_MS": str(sessions.SHELL_WAIT)}
         self.say(f"The fix ({which}, {model}): {', '.join(names)}")
         if fix(read, self.machine, kept, list(names), self.command, self.out, audited=True, text=text, more=more, minutes=minutes, max_cost=max_cost) != 0:
-            self.gapped(step)
+            if step in self.left():
+                return None
             raise Stop(f"the {which} did not end in a commit of its gate, as said above: fix step {step} is put right by hand (`builder.py next SLICE` says what it "
                        "lacks), or its findings written down for the owner; a fixer is never started again on its own")
         return step
 
-    def gapped(self, step):
-        """Stop where a finding of fix step `step` waits on a gap the fixer met: committed with it (`waits`), or the step left open because the gap was all
-        there was to it, and its gate had nothing to commit."""
-        kept = self.kept()
-        held = (kept.get("steps") or {}).get(step) or {}
-        waits = [row for row, _each in builder.standing_gaps(kept) if row in (held.get("waits") or held.get("rows", []))]
-        if waits:
-            raise Stop(f"{', '.join(waits)} waits on a gap the fixer met, which goes to its planning stage; once it is settled there and the register made "
-                       "again, the end is run again" + ("" if held.get("commit") else f" (fix step {step} held nothing else to commit, and is left open: it is "
-                                                                                       "taken out of the register with the plan drawn again)"))
-
     def committed(self, step):
+        """The fix step as its gate committed it, each finding in it whose fixer met a gap left for an issue first (`left`); None where it held only such
+        findings and was taken out, or where no step was made. Stop where it was never opened, or is open and not committed."""
+        if step is None:
+            return None
+        self.left()
         held = (self.kept().get("steps") or {}).get(step) or {}
+        if not held and step in self.record.get("left steps", []):
+            return None
         if not held:
             raise Stop(f"fix step {step} was never opened by its fixer: its findings are fixed by hand in a step of that number (`conduct.py fix SLICE FINDING ... "
                        "--command COMMAND --audit`), or written down for the owner; a fixer is never started again on its own")
-        self.gapped(step)
         if not held.get("commit"):
             raise Stop(f"fix step {step} is open and not committed: its gate comes first (`builder.py next SLICE` says what it lacks); a fixer is never started "
                        "again on its own, and the end run again once it is committed")
@@ -1181,6 +1184,8 @@ class TheEnd:
         if path.is_file() or len(self.tries(name)) >= TRIES:
             return path
         held = self.committed(step)
+        if held is None:
+            return path
         fixed = {name_: each for name_, each in reading.leads(requesting.readers_files(read))[0].items() if name_ in held["rows"]}
         ok, said = self.one(name, "fix-read", {"confirmed": fixed, "fix": (held["base"], held["commit"])}, path)
         self.say(f"- the fix read once ({name}): " + (said if ok else f"its file did not pass twice ({said[:300]}); the end goes on without it"))
@@ -1200,8 +1205,10 @@ class TheEnd:
             step = self.fixer(names, found, tried, "the first fix")
         else:
             step = first["step"]
-        self.committed(step)
+        held = self.committed(step)
         self.after_planning(found, tried)
+        if held is None:            # every finding of the first fix met a gap: nothing was changed, so nothing is read
+            return
         path = self.fix_read(step)
         self.scripts()
         if fixes.get("the second fix") is None:
@@ -1209,24 +1216,29 @@ class TheEnd:
             broke = {name: each for name, each in broke.items() if name not in requesting.fixed_findings(self.kept())}
             if broke:
                 second = self.fixer(list(broke), broke, {}, "the second fix")
-                self.committed(second)
-                self.scripts()
-                self.say("- the second fix is committed and audited, and not read again: then it stops (`design/build-phase.md`, section 7)")
+                if self.committed(second) is not None:
+                    self.scripts()
+                    self.say("- the second fix is committed and audited, and not read again: then it stops (`design/build-phase.md`, section 7)")
         else:
             self.committed(fixes["the second fix"]["step"])
 
     def after_planning(self, found, tried):
-        """One fixer more for the findings that waited on a gap a fixer met, once planning has settled it and the register is made again (met on
-        2026-12-14: the end run again stopped at the gaps the plan had settled, and no fixer took the findings up)."""
+        """One fixer more for the findings left on a gap a fixer met, once the plan has been drawn again since they were left and the register made again:
+        the owner held the slice and went back to that stage for a grave one, and what the plan now says is built. A finding left again on the plan as it
+        stands is not taken up (met on 2026-12-14: the end run again after planning settled a gap stopped at it, and no fixer took the finding up)."""
         kept = self.kept()
         fixes = [held for _number, held in sorted((kept.get("steps") or {}).items(), key=lambda each: int(each[0])) if held.get("way") == "fix" and held.get("commit")]
-        done = {name for held in fixes for name in held["rows"] if name not in held.get("waits", [])}
+        done = requesting.fixed_findings(kept)
         standing = {row for row, _each in builder.standing_gaps(kept)}
-        done |= {row["name"] for row in kept["rows"] if any(each.get("what") == "left" for each in row["stamps"])}
-        left = [name for name in dict.fromkeys(name for held in fixes for name in held.get("waits", [])) if name not in done | standing and name in found]
+        settled = {row["name"] for row in kept["rows"] if row.get("fix") and [each for each in row["stamps"] if each.get("what") == "left"]
+                   and [each for each in row["stamps"] if each.get("what") == "left"][-1].get("plan") != kept["plan"]}
+        waited = {name for held in fixes for name in held.get("waits", []) if not any(each.get("what") == "left" for each in (register.row(kept, name) or {}).get("stamps", []))}
+        left = [name for name in dict.fromkeys([*sorted(waited), *sorted(settled)]) if name not in done | standing and name in found]
         if left:
             before = sum(each["for"].startswith("the fix after planning") for each in self.record["fixes"])
             self.committed(self.fixer(left, found, tried, f"the fix after planning, {before + 1}"))
+            return True
+        return False
 
     def walk_late(self):
         """Where the walks kept leave items of the register unlisted (the plan drawn again during the end added them, and fix steps built them), one walk
@@ -1317,28 +1329,38 @@ class TheEnd:
         raise Stop("\n".join(lines))
 
     def left(self):
-        """A finding whose gap planning settled once, and whose fixer met a gap again: it is not sent round again. Its gap is kept as `left`, for the
-        owner, and a fix step that held nothing else is taken out (met on 2026-12-14: the design drawn again agreed with the code, the finding asked
-        for the opposite, and each round the fixer could only record a gap)."""
+        """At the end, a finding whose fixer met a gap is not sent back to planning: what cannot be resolved in this slice without the plan is a follow-up
+        issue, opened with the pull request, and a grave one is the owner's (`owners`). Its gap is kept as `left`, said in a line with the fixer's words
+        and the stage that would have to decide it, and a fix step left open holding only such findings is taken out; the numbers of the steps taken out are returned (met on
+        2026-12-14: each gap a fixer met sent the slice back to planning, four rounds at the end, for findings that could wait for a later pull request).
+        A builder's gap during the steps is no finding's, and still goes to planning."""
         kept = self.kept()
         found = []
         for row in kept["rows"]:
-            gaps = [each for each in row["stamps"] if each.get("what") == "gap"]
-            if row.get("fix") and gaps and gaps[-1].get("plan") == kept["plan"] and any(each.get("plan") != kept["plan"] for each in gaps):
-                gaps[-1]["what"] = "left"
-                found.append((row["name"], gaps[-1]))
-        if not found:
-            return
-        names = {name for name, _each in found}
+            if not row.get("fix"):
+                continue
+            for each in row["stamps"]:
+                if each.get("what") == "gap" and each.get("plan") == kept["plan"]:
+                    each["what"] = "left"
+                    found.append((row["name"], each))
+        names = {row["name"] for row in kept["rows"] if row.get("fix") and any(each.get("what") == "left" for each in row["stamps"])}
+        removed = set()
         for number, held in list((kept.get("steps") or {}).items()):
-            if held.get("way") == "fix" and not held.get("commit") and set(held["rows"]) <= names:
+            if held.get("way") == "fix" and not held.get("commit") and held.get("rows") and set(held["rows"]) <= names:
                 del kept["steps"][number]
+                removed.add(number)
+        if not found and not removed:
+            return removed
         register.save(self.read["register"], kept)
         self.record.setdefault("left", []).extend({"finding": name, "stage": each.get("stage"), "missing": each.get("missing"), "at": start.now()} for name, each in found)
+        self.record.setdefault("left steps", []).extend(sorted(removed))
         self.keep()
         for name, each in found:
-            self.say(f"- {name} met a gap again after planning settled its first: it is not sent round again, and is left for the owner, in the fixer's words: "
-                     f"{each.get('missing')}")
+            self.say(f"- {name}: its fixer met a gap the {each.get('stage')} stage of the plan would have to decide (\"{each.get('missing')}\"): it is not sent back to "
+                     "planning, and is left as a follow-up issue, opened with the pull request")
+        for number in sorted(removed):
+            self.say(f"- fix step {number} held nothing but findings left on a gap, and is taken out")
+        return removed
 
     def conduct(self):
         self.left()
@@ -1400,7 +1422,8 @@ def conduct_end(read, machine, command, out, light=False, options=()):
 def conduct_fix(read, machine, kept, findings, command, out):
     """A further fix round asked for alone, once the end's readers have read: one fixer for the findings named, handed the fixer's text as the end
     fills it, its gate checked and its lines audited as the end's own fixes are (met on 2026-12-14: `fix` alone handed its session no text, so the
-    round the end tells the owner to ask for could start nothing that knew what to fix)."""
+    round the end tells the owner to ask for could start nothing that knew what to fix). A finding whose fixer met a gap is left as an issue, as at the end:
+    the round says what it fixed and what it left, and its exit is 0."""
     the_end = TheEnd(read, machine, command, out)
     try:
         held = requesting.findings_of(read, kept)
@@ -1409,11 +1432,14 @@ def conduct_fix(read, machine, kept, findings, command, out):
         if wrong:
             raise Refused(f"{', '.join(wrong)} is no finding the readers kept: a finding is named by its reader's file, a colon and its line (`cold-1:3`)")
         step = the_end.fixer(findings, found, held["tried"], "a further fix")
-        the_end.committed(step)
+        committed = the_end.committed(step)
     except (Stop, reading.Refused) as error:
         print(f"The fix stops: {error}", file=out)
         return 1
-    print(f"The fix is committed and audited: step {step}.", file=out)
+    left = [name for name in findings if name in requesting.left_findings(the_end.kept()) and name not in requesting.fixed_findings(the_end.kept())]
+    fixed = [name for name in findings if name not in left]
+    print((f"The fix is committed and audited: step {step}, fixing {', '.join(fixed)}." if committed is not None else "No fix step was committed: every finding met a gap.")
+          + (f" Left as follow-up issues, a gap of the plan each, opened with the pull request: {', '.join(left)}." if left else ""), file=out)
     return 0
 
 
