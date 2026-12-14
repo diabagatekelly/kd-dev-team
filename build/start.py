@@ -366,7 +366,7 @@ def load(folder):
     """The plan of the slice, read by planning's own readers, and where the build's own files go."""
     read = plan_.load(folder)
     folder = read["folder"]
-    project = folder.parent.parent
+    project = design.project_of(folder.parent)
     made = project / BUILDING / folder.name
     return {**read, "project": project, "planning": folder.parent, "made": made, "register": made / register.NAME, "branch": f"build/{folder.name}",
             "stacked_": read["readiness"]["stacked"], "plan mark": plan_mark(folder.parent, folder.name)}

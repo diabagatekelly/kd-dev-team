@@ -219,7 +219,7 @@ def load(folder):
     base = screens.load(folder)
     document, stacked = find(folder)
     blocks, sections, situation = read(document.read_text(encoding="utf-8")) if document else ([], {}, "")
-    project = folder.parent.parent
+    project = screens.design.project_of(folder.parent)
     drawn = [path for path in (base["designed"], base["screened"], document) if path is not None and path.is_file()]
     kept = page.pages_raw(folder / "pages") if (folder / "pages").is_dir() else {}
     if page.ELSEWHERE().is_dir() and not writable(folder):

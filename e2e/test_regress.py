@@ -77,7 +77,7 @@ class Plugin(unittest.TestCase):
             tmp = pathlib.Path(tmp).resolve()
             plugin = make_plugin.main(tmp / "plugin")
             commands = [hook["command"] for entry in json.loads((plugin / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]["SessionStart"]
-                        for hook in entry["hooks"]]
+                        if entry["matcher"] == "startup" for hook in entry["hooks"]]
             self.assertEqual(len(commands), 2)
             self.assertTrue(commands[0].endswith('hooks/report.sh" report') and commands[1].endswith('hooks/report.sh" table'), commands)
             (tmp / "home").mkdir(); (tmp / "project").mkdir()

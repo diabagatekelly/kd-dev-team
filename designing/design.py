@@ -183,15 +183,26 @@ CODE_FILES = {".py", ".js", ".jsx", ".ts", ".tsx", ".go", ".rs", ".java", ".kt",
 NOT_CODE = {"node_modules", "venv", "dist", "build", "target", "vendor", "__pycache__"}
 
 
+def project_of(planning):
+    """The project a planning folder is in: the nearest folder above it that holds a repository, since the owner may keep the planning
+    a folder or two down (`docs/planning`; met on 2026-12-14, when a build was laid in `docs`); its parent where none does."""
+    planning = pathlib.Path(planning)
+    for above in list(planning.parents)[:3]:
+        if (above / ".git").exists():
+            return above
+    return planning.parent
+
+
 def code(read, most=5):
     """Files of code the project already has beside its planning folder, the first few: a design that never read them names anew what is there."""
     planning = read["folder"].parent
+    project = project_of(planning)
     found = []
-    for top, folders, files in os.walk(planning.parent):
+    for top, folders, files in os.walk(project):
         folders[:] = sorted(each for each in folders if not each.startswith(".") and each not in NOT_CODE and pathlib.Path(top, each) != planning)
         for each in sorted(files):
             if pathlib.Path(each).suffix.lower() in CODE_FILES:
-                found.append(pathlib.Path(top, each).relative_to(planning.parent).as_posix())
+                found.append(pathlib.Path(top, each).relative_to(project).as_posix())
                 if len(found) == most:
                     return found
     return found

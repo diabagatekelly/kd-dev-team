@@ -1447,6 +1447,18 @@ class Entries(Project):
         self.assertEqual(self.go("set", "address", "http://localhost:8000")[0], 0)
 
 
+class KeptUnderDocs(unittest.TestCase):
+    def test_a_plan_kept_under_docs_is_built_at_the_repositorys_root(self):
+        # Met on 2026-12-14: the register, the helper and step 0 were laid in docs, beside the planning folder.
+        top = pathlib.Path(tempfile.mkdtemp(prefix="build-test-")).resolve()
+        self.addCleanup(shutil.rmtree, top, True)
+        shutil.copytree(PLAN, top / "docs")
+        (top / ".git").mkdir()
+        read = start.load(str(top / "docs" / "planning" / "slice-001"))
+        self.assertEqual((read["project"], read["made"]), (top, top / start.BUILDING / "slice-001"))
+        self.assertEqual(start.relative(read, read["folder"]), "docs/planning/slice-001")
+
+
 class Inside(Project):
     """Inside the project's VM, after the start: a builder has made step 0."""
     at = "step 0"
