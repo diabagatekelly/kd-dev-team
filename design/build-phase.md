@@ -636,8 +636,12 @@ holds is not opened again. Then the pull request, which links each.
 - the checks on two systems are watched to a settled result after
   every push. No result is never green, and nothing is called built
   while a check is red. A red check goes to one fresh fixer with the
-  failing lines, told no test is to be weakened; three rounds at most,
-  then it is the owner's;
+  failing lines, told no test is to be weakened, started in the VM
+  from the failing lines copied in. Its finding is held by the code
+  host's red where nothing in the VM shows it, and in that one step the
+  workflow may change, never losing the line that runs the check. What
+  the fix weakens is read and said before anything is sent again. Three
+  rounds at most, then it is the owner's;
 - an outside reviewer's comments, where the repository has one, are
   each given a verdict against the code as it stands: fix, decline
   with a reason that can be checked, later, or already done. A fix
