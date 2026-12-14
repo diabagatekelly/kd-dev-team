@@ -872,3 +872,72 @@ by hand.
   key's faults are known; a fault nobody has named is not counted.
 - Whether the owner would have wanted to be asked: they see what
   goes back, once, and may skip.
+
+## Each criterion walked as its test would be written (proposed 2026-12-14)
+
+**Why.** The real build of example 2 went back to planning nine
+times, for 28 gaps. Sixteen of them were the plan's own: a criterion
+whose starting situation nothing in the slice can make (a client
+with an address on record, where no part and no screen holds one),
+a refusal with no words in any state, words that tell the person to
+do what no screen lets them do (correct a walk's length, on a screen
+that only adds walks), two fields of one page under the same label,
+and two criteria that give one input two outcomes. Every check of
+the plan asked whether a criterion has a home and a state; none
+asked whether a test could be written from them. The builder asked
+first, a step at a time, and each time the whole build stopped.
+
+**What is added.** Readiness asks it of every criterion a state of a
+screen shows, before anything is built.
+
+    ## A28                      a block a criterion, under its own name (`A28`, `renew-and-pay / 1`); `next` lists them
+    Given: <how what it starts from comes to be there with what this slice takes in: the state and
+           the field where it is typed, or the part that holds it>
+           | cannot: <what it starts from, and nothing in the slice puts there>
+    Told: S8 "the state's own words that tell the person just this"
+           | nothing: <what the person must be told, and no state says>
+    Does: S34 "Correct"         a line for each thing those words tell the person to do: the state, and the
+                                button, link or field as its page names it
+           | nothing: <the words ask nothing of the person>
+           | cannot: <what the words tell the person to do, and no state lets them>
+
+The script holds what it can: a block for each such criterion; the
+state `Told:` names is one that shows the criterion, and its words
+are in that state's `Says:`; the state `Does:` names is drawn, and
+its words are a button, a link or a field's label on that state's
+page. `Given: cannot` goes back to the slice, `Told: nothing` and
+`Does: cannot` to the screens, by the drawing. Two criteria that
+give one input two outcomes go under `## Goes back` as before; the
+text now says to look for them while walking. The screens' own
+script refuses a page with two fields under one label. A slice with
+no screen, or whose screens were skipped, has no such block.
+
+**What is left out.** A criterion no state shows (an answer under
+`## Not shown`) is not walked: whether the design gives it a shape a
+test can name is the design's, and no check of it is added here.
+Words of a page that no `Says:` holds (a table's cells) are not
+looked for.
+
+**The bar, set before any run.**
+
+1. *The gaps the build found.* The plan of the real build as it
+   stood before its first step, kept privately, is read by one
+   session with the new text. Of the sixteen gaps above, eleven are
+   reachable by this walk (the five others are an answer no state
+   shows, the cells of a table, and three found only by the end's
+   readers). It names eight of the eleven or more, each at the
+   criterion the builder stopped on.
+2. *What it sends back wrongly.* Of what that session sends back
+   beyond the eleven, I read each against the plan: no more than
+   three are things the builder built without a gap.
+3. *The cases.* The stage's six cases pass as before with the new
+   text, five runs each on the model the stage is set to, and one
+   new case (a criterion whose words tell the person to do what no
+   state lets them) passes five of five.
+4. *The examples.* The four end-to-end examples pass readiness once
+   each from their kept documents, drawn `Ready` or with what goes
+   back read and found true.
+5. *The cost.* What the walk adds to a readiness session is told;
+   over $2 a slice, it is put to the owner before it is adopted.
+
+Nothing is released into `plugin/` before 1 to 4 hold.
