@@ -62,7 +62,7 @@ Nothing else is grave by rule: a finding a script gives may still be marked grav
 | R10 | a change of structure the structure reader proposes is never a fix: it goes back to the design stage | nothing | |
 | R11 | every finding is a lead until a run shows it | case to come: E5 | |
 | R12 | matching: one session says which findings are one defect; a script counts them and prints the estimate of what no reader found | script: `read.py match` refuses a finding in two groups or none, and prints the defects, the readers of each and Chao's lower bound of what no reader found; the runner's `matching` arm; case to come: E4 | |
-| R13 | each angle's yield is counted per slice | script to come (step 12, kept per slice) | |
+| R13 | each angle's yield is counted per slice | script: `fix.py kept`: each reader's findings, the defects it is in and those it alone found, from the readers' files and the matching's groups kept in the build's folder (`read/`); not recorded where they are not kept | |
 | R14 | the cold readers are never shown the plan; a blind finding that contradicts a criterion goes back to planning | script, the first half: the cold copy holds no plan (`build/test_read.py`), and the runner lays the place for a cold reader outside its run's folder and gives it no script and no `[[handed]]`; the second half: nothing | |
 
 ## Stage 22: a finding and its fix (`build-phase.md` section 7)
@@ -70,21 +70,21 @@ Nothing else is grave by rule: a finding a script gives may still be marked grav
 | Rule | Says | Held | Grave |
 |---|---|---|---|
 | F1 | a finding is fixed only once a run confirms it | case to come: E5 | |
-| F2 | a finding to verify, and every angle reader's, is tried once by a fresh session: reproduced, or listed as not reproduced and shown | case to come: E5 | |
-| F3 | each confirmed finding goes one of five ways (the fix; planning; research; the owner; a line in the pull request) | case to come: E6 | |
+| F2 | a finding to verify, and every angle reader's, is tried once by a fresh session: reproduced, or listed as not reproduced and shown | script: `fix.py leads` refuses a file of leads that leaves an angle reader's finding, or one its reader did not run, untried, and prints each not reproduced with its command and what it gave; the runner's `lead` arm; case to come: E5 | |
+| F3 | each confirmed finding goes one of five ways (the fix; planning; research; the owner; a line in the pull request) | script: `fix.py sort` refuses a sorting that leaves a confirmed finding out, sorts one not confirmed, or goes back to planning naming no stage; the runner's `sorting` arm; case to come: E6 | |
 | F4 | the plan wrong about the outside world goes back to research and the tests of open facts, and is never fixed on a guess | case to come: E6 (K2's fake reply) | grave |
 | F5 | one fresh fixer, each confirmed finding handed with its reproduction and no mechanism | case to come: E7 | |
-| F6 | the reproduction becomes a test seen red by the script, then the fix, then green | script to come (step 12: the builder's `red` and `green` on a fix step) | |
-| F7 | a criterion's test that should have caught it is corrected and keeps what it asserted | case to come: E7 (no assertion fewer) | |
+| F6 | the reproduction becomes a test seen red by the script, then the fix, then green | script: `builder.py step SLICE N --fix FINDING...` holds findings in place of rows; a test marked `kd-fixes: FINDING` is seen `red` and `green` as any step's; `fix.py fixed` records each red with the code changed before it (`build/test_fix.py`) | |
+| F7 | a criterion's test that should have caught it is corrected and keeps what it asserted | script: a fix step may correct, and see red, any criterion's test; the gate refuses, at every step, a test file that carried a mark and asserts less than when the step began (Python's syntax tree, else the usual words of an assertion); case to come: E7 | |
 | F8 | a change of structure is never a fix | nothing | |
-| F9 | the fix passes the same gate as a step | script to come (step 12) | |
-| F10 | the fix is read once by a fresh reader; every reproduction is run again; the audit runs on its lines | case to come: E8; the runs again, script to come | |
+| F9 | the fix passes the same gate as a step | script: a fix step's gate is `builder.py gate` with every one of its checks (`build/test_fix.py`, `test_a_fix_steps_gate_runs_every_check_a_steps_gate_runs_and_nothing_is_skipped`) | |
+| F10 | the fix is read once by a fresh reader; every reproduction is run again; the audit runs on its lines | the runner's `fix-read` arm; case to come: E8. The reproductions are the fix step's own tests, run again by its gate; the audit of its lines is `builder.py audit SLICE N` on the fix step, the conductor's to call | |
 | F11 | a second fix only for what the first broke; then it stops | nothing | |
 | F12 | what still stands is written down by harm; something grave still standing goes to the owner before any pull request | script to come (step 13, the checks before the pull request) | grave |
-| F13 | a fault found after the merge takes the small lane: a failing test, the fix, the gate, one reading, a small pull request | script to come (step 12, the small lane's script) | |
+| F13 | a fault found after the merge takes the small lane: a failing test, the fix, the gate, one reading, a small pull request | script: `fix.py lane` (a branch from the merged default and a fix step on it) and `fix.py request` (what its pull request of one commit holds; it is opened at stage 23); the reading is the `fix-read` arm on the lane's place | |
 | F14 | each confirmed defect is set beside planning's library of questions | nothing (read by one person at step 14) | |
 | F15 | each stop that was the plugin's own fault ends in a unit test of the script concerned | nothing (the rule of work: `e2e/README.md`'s table) | |
-| F16 | kept per slice by script: cost, time, tests to code, the audit, defects found and estimated, each angle's yield, fixes that broke something, the owner's stops | script to come (step 12) | |
+| F16 | kept per slice by script: cost, time, tests to code, the audit, defects found and estimated, each angle's yield, fixes that broke something, the owner's stops | script: `fix.py kept`, from the build's records; a session's cost and what a fix broke are said as not recorded, since no record holds them yet | |
 
 ## Stage 23: the pull request (`build-phase.md` section 8)
 

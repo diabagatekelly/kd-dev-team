@@ -24,6 +24,8 @@ def season_ticket(code, ticket, held, renewing):
         name = "recorded"
     elif held.get("stands") == "declined":
         name = "refused"
+    elif held.get("stands") == renewal.NOT_KNOWN:
+        name = "unknown"
     elif not renewal.lapsed(ticket, datetime.date.today()):
         name = "renew"
     elif renewing:

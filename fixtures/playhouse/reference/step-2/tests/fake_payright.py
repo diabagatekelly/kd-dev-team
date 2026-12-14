@@ -38,6 +38,9 @@ class FakePayRight(HTTPServer):
         self.address = ADDRESS
         self.key = "sk_test_" + secrets.token_hex(8)  # the testing page: "begins sk_test_"
         self.cards, self.answered, self.sent = {}, {}, []
+        # The design's Faked line: "a request with no reply". While it is False, each request is
+        # answered as below and its reply lost: the connection is closed with nothing sent back.
+        self.replying = True
         threading.Thread(target=self.serve_forever, daemon=True).start()
         later(self.server_close)
         later(self.shutdown)
@@ -103,7 +106,8 @@ class Wire(BaseHTTPRequestHandler):
             status, reply = 401, {"error": "unauthorized"}
         else:
             status, reply = self.server.take(body)
-        self.reply(status, "application/json", json.dumps(reply))
+        if self.server.replying:
+            self.reply(status, "application/json", json.dumps(reply))
 
     def reply(self, status, kind, text):
         self.send_response(status)

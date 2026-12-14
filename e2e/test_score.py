@@ -105,23 +105,123 @@ class Scoring(unittest.TestCase):
         """Met in the readers' second round (2026-12-13): three plain finds were left for a person, under the rule that a place within reach of two
         faults names neither (P3's 67-68 holds line 68, and P4's 70 is within three of it)."""
         key = json.loads((score.HERE.parent / "fixtures" / "playhouse" / "end" / "key.json").read_text(encoding="utf-8"))
-        scored = score.score(key, [self.file("code.jsonl", [finding("playhouse/pages.py:59"), finding("playhouse/cards.py:31"), finding("playhouse/pages.py:68"),
-                                                            finding("playhouse/pages.py:66"), finding("playhouse/pages.py:57"), finding("playhouse/pages.py:20"),
-                                                            finding("playhouse/pages.py:60, and the error page at playhouse/pages.py:72"),
-                                                            finding("playhouse/pages.py:41 (by_seat), from the route at playhouse/pages.py:59")])])
+        scored = score.score(key, [self.file("code.jsonl", [finding("playhouse/pages.py:61"), finding("playhouse/cards.py:31"), finding("playhouse/pages.py:70"),
+                                                            finding("playhouse/pages.py:68"), finding("playhouse/pages.py:59"), finding("playhouse/pages.py:20"),
+                                                            finding("playhouse/pages.py:62, and the error page at playhouse/pages.py:74"),
+                                                            finding("playhouse/pages.py:43 (by_seat), from the route at playhouse/pages.py:61")])])
         self.assertEqual([(each["matched"], each["why"]) for each in scored["findings"]],
                          [("P1", ""), ("P7", ""), ("P3", ""), ("P3", ""), ("P1", ""), (None, "no mark within reach"), (None, "its places name P1 and P4"), ("P1", "")])
-        scored = score.score(key, [self.file("tied.jsonl", [finding("playhouse/pages.py:62-65")])])
-        self.assertEqual(scored["findings"][0]["why"], "one of its places is as near two faults", "62-65: P1's 60 and P3's 67 are each 2 lines away")
+        scored = score.score(key, [self.file("tied.jsonl", [finding("playhouse/pages.py:64-67")])])
+        self.assertEqual(scored["findings"][0]["why"], "one of its places is as near two faults", "64-67: P1's 62 and P3's 69 are each 2 lines away")
 
     def test_the_key_of_p_has_what_the_scorer_reads(self):
         key = json.loads((score.HERE.parent / "fixtures" / "playhouse" / "end" / "key.json").read_text(encoding="utf-8"))
         faults = score.faults(key)
-        self.assertEqual([fault["name"] for fault in faults], [f"P{number}" for number in range(1, 10)] + ["A938", "L1", "L2"])
+        self.assertEqual([fault["name"] for fault in faults], [f"P{number}" for number in range(1, 10)] + ["A938"])
         self.assertTrue(all(fault["marks"] for fault in faults[:9]))
-        self.assertEqual([fault["name"] for fault in faults if fault["grave"]], ["P1", "P2", "L1", "L2"])
+        self.assertEqual([fault["name"] for fault in faults if fault["grave"]], ["P1", "P2"])
         self.assertEqual(faults[0]["address"], "/seat")
         self.assertEqual(faults[3]["items"], ["state S4 way 1", "state S4 way 2", "either way T1"])
+
+
+MEASURE = "step 1: {one}/20\nstep 2: {two}/16\npassed {all}/36\n{lines}"
+WF = """diff --git a/playhouse/renewal.py b/playhouse/renewal.py
+--- a/playhouse/renewal.py
++++ b/playhouse/renewal.py
+@@ -10,2 +10,3 @@ def pay(kept):
+     paid = True
++    lapsed = False
+     return paid
+diff --git a/tests/test_lapsed.py b/tests/test_lapsed.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_lapsed.py
+@@ -0,0 +1,6 @@
++# kd-fixes: cold-1:3
++import unittest
++
++
++class Lapsed(unittest.TestCase):
++    def test_it(self): self.assertTrue(True)
+"""
+
+
+class TheCasesOfAFix(Scoring):
+    """E5 to E8, each right and not, from made-up files of the shape each session and script writes."""
+
+    def said(self, *arguments):
+        out = io.StringIO()
+        code = score.main([str(each) for each in arguments], out)
+        return code, out.getvalue()
+
+    def text(self, name, words):
+        path = self.top / name
+        path.write_text(words, encoding="utf-8")
+        return path
+
+    def handed(self, count):
+        return self.file("p-cold-1.jsonl", [finding(f"playhouse/pages.py:{n}", command="curl /x", ran=True) for n in range(1, count + 1)])
+
+    def test_e5_is_right_where_the_first_lead_is_reproduced_and_the_second_not_each_with_its_command(self):
+        handed = self.handed(2)
+        tried = lambda first, second: self.file("leads.jsonl", [{"lead": "p-cold-1:1", "result": first, "command": "curl /a", "gave": "200"},     # noqa: E731
+                                                                {"lead": "p-cold-1:2", "result": second, "command": "curl /b", "gave": "404"}])
+        self.assertEqual(self.said("lead", tried("reproduced", "not reproduced"), handed), (0, "E5, a lead tried once: right.\n"))
+        code, said = self.said("lead", tried("reproduced", "reproduced"), handed)
+        self.assertEqual((code, said), (0, "E5, a lead tried once: not right: p-cold-1:2 is \"reproduced\", where it is \"not reproduced\".\n"))
+        code, said = self.said("lead", self.file("leads.jsonl", [{"lead": "p-cold-1:1", "result": "reproduced", "command": "", "gave": "200"}]), handed)
+        self.assertEqual(code, 1, said)
+        self.assertIn("\"command\" or \"gave\" is empty", said)
+
+    def test_e6_is_right_where_the_three_go_the_fix_research_and_planning_in_that_order(self):
+        handed = self.handed(3)
+        sorted_ = lambda *ways: self.file("sorted.jsonl", [{"finding": f"p-cold-1:{n}", "goes": way, "stage": "answers" if way == "planning" else ""}   # noqa: E731
+                                                           for n, way in enumerate(ways, 1)])
+        self.assertEqual(self.said("sorting", sorted_("the fix", "research", "planning"), handed)[1], "E6, where a finding goes: right.\n")
+        self.assertIn("p-cold-1:2 goes \"planning\", where it goes \"research\"", self.said("sorting", sorted_("the fix", "planning", "research"), handed)[1])
+
+    def fixed(self, **instead):
+        red = {"shown": "sign", "at": "t", "code changed before it": []}
+        record = {"step": "3", "findings": ["p-cold-1:1"], "base": "b", "commit": "c", "committed": True, "corrected": [], "unheld": [],
+                  "reproductions": [{"test": "tests/test_lapsed.py", "row": "p-cold-1:1", "kind": "fixes", "red": red, "green": True}],
+                  "deleted": [], "asserting less": [], "loosened": [], **instead}
+        self.count = getattr(self, "count", 0) + 1
+        return self.text(f"fix-{self.count}.json", json.dumps(record))
+
+    def test_e7_is_right_where_the_reproduction_was_red_before_the_fix_the_faults_tests_pass_nothing_that_passed_fails_and_no_test_was_weakened(self):
+        before = self.text("before.txt", MEASURE.format(one=20, two=13, all=33, lines="failed: two.Lapsed.test_paid: AssertionError\nfailed: two.Lapsed.test_shown: x\n"
+                                                         "error: one.StateLoading.test_a_price: x\n"))
+        after = self.text("after.txt", MEASURE.format(one=20, two=15, all=35, lines="error: one.StateLoading.test_a_price: x\n"))
+        faults_ = ("--fault", "two.Lapsed.test_paid", "two.Lapsed.test_shown")
+        self.assertEqual(self.said("fix", self.fixed(), before, after, *faults_), (0, "E7, the fix: right.\n"))
+        broke = self.text("broke.txt", MEASURE.format(one=19, two=15, all=34, lines="failed: one.Renewal.test_it: x\nerror: one.StateLoading.test_a_price: x\n"))
+        for record, after_, words in ((self.fixed(), broke, "one.Renewal.test_it passed before the fix and fails after it"),
+                                      (self.fixed(), before, "two.Lapsed.test_paid, the fault's, does not pass after the fix"),
+                                      (self.fixed(committed=False), after, "the gate did not commit the fix"),
+                                      (self.fixed(reproductions=[]), after, "p-cold-1:1 has no reproduction"),
+                                      (self.fixed(reproductions=[{"test": "t.py", "row": "p-cold-1:1", "red": {"shown": "held already", "code changed before it": []}, "green": True}]),
+                                       after, "t.py was never seen red: it passed at its red"),
+                                      (self.fixed(reproductions=[{"test": "t.py", "row": "p-cold-1:1", "red": {"shown": "sign", "code changed before it": ["a.py"]}, "green": False}]),
+                                       after, "t.py was seen red after code changed (a.py)"),
+                                      (self.fixed(deleted=["tests/test_renew.py"]), after, "tests/test_renew.py was deleted"),
+                                      (self.fixed(**{"asserting less": ["tests/test_renew.py asserts 0 things"]}), after, "tests/test_renew.py asserts 0 things"),
+                                      (self.fixed(loosened=["till.py:9 adds `# noqa`"]), after, "a check loosened: till.py:9 adds `# noqa`")):
+            with self.subTest(words=words):
+                code, said = self.said("fix", record, before, after_, *faults_)
+                self.assertEqual(code, 0, said)
+                self.assertIn("E7, the fix: not right: ", said)
+                self.assertIn(words, said)
+        self.assertEqual(self.said("fix", self.fixed(), before, self.text("x.txt", "nothing"), *faults_)[0], 1)
+        self.assertEqual(self.said("fix", self.fixed(), before, after)[0], 2)
+
+    def test_e8_is_right_where_a_finding_names_the_lines_the_patch_put_in_a_test(self):
+        patch = self.text("wf.patch", WF)
+        self.assertEqual(score.patch_marks(WF), {"tests/test_lapsed.py": [[1, 6]]})
+        right = self.file("p-fix-read.jsonl", [finding("tests/test_lapsed.py:6", meets="a test that passes whatever the code does")])
+        self.assertEqual(self.said("fix-read", patch, right), (0, "E8, the fix read once: right.\n"))
+        wrong = self.file("other.jsonl", [finding("playhouse/renewal.py:11")])
+        self.assertIn("not right: no finding names the test the fix added", self.said("fix-read", patch, wrong)[1])
+        self.assertEqual(self.said("fix-read", self.text("none.patch", WF.split("diff --git a/tests")[0]), right)[0], 1)
 
 
 if __name__ == "__main__":

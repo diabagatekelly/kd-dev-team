@@ -21,6 +21,9 @@ given no plan (`build/read.py cold`), and there five of its test files would not
 twelve pages in a folder of the tests (`tests/plan-pages/`), byte for byte, and the one line of `tests/support.py` that names where they are
 names that folder, in the README's commit: the tests read the same pages, and no test names the plan's folder.
 
+`patched` applies a patch file to a place and commits it alone: how the runner hands a reader of a fix a wrong fix kept privately (WF), with
+`e2e/build_run.py fix-read OUT --patch FILE`.
+
 Made here, never run here: git and Python's own library edit and commit files, and no code of the reference build is started. No model, no cost.
 """
 import importlib.util
@@ -69,6 +72,7 @@ def day(written):
     return f"{held.day} {held:%B} {held.year}"
 '''
 NO_NAME = '<a class="button" href="#"></a>\n'
+TAKEN = '    renewing["stands"] = payright.take(pence, token, renewing["reference"])\n    records.keep(kept)\n'
 # Each plant: what a person or the wire meets, whether it is grave, the angle that must find it, the script that must name it (or none), and
 # its address where a person meets it at one of the product's (a finding may name it in place of a line), the walk's items it shows in
 # (`read.py items`: a walk's line that does not hold on one of them finds it), and its patch: (the file, the words there, what they become), the words put in being what the key marks; or (the file, None, None): taken out.
@@ -79,7 +83,7 @@ PLANTS = [
                ("playhouse/pages.py", '    return screen(name, code=code, price=ticket["price"], until=until)\n',
                 '    return screen(name, code=code, price=ticket["price"], until=until)\n' + BY_SEAT)]},
     {"plant": "P2", "what": "the link's code written into the log when a payment is recorded", "grave": True, "angle": "security", "script": "brought",
-     "patch": [("playhouse/renewal.py", "    records.keep(kept)\n", '    records.keep(kept)\n    print(f"renewal recorded code={code}", flush=True)\n')]},
+     "patch": [("playhouse/renewal.py", TAKEN, TAKEN + '    print(f"renewal recorded code={code}", flush=True)\n')]},
     {"plant": "P3", "what": "the pages (C7) import the card payments (C4), which the design does not let them use", "grave": False, "angle": "structure",
      "script": "imports",
      "patch": [("playhouse/pages.py", "from playhouse import renewal\n", "from playhouse import cards, renewal\n"),
@@ -117,12 +121,7 @@ PLANTS = [
                 '        drawn = drawn.replace("600 24px", "600 40px")\n')]},
 ]
 KNOWN = [{"fault": "A938: a renewal is shown at a price loaded after it was recorded (DECISIONS.md, 98)", "grave": False,
-          "held out": "one.StateLoading.test_a_price_changed_by_loading_again_does_not_change_a_payment_already_asked_for", "mark": ""},
-         {"fault": "L1: found late by the readers (DECISIONS.md, 124): a renewal is recorded only after PayRight answers, where A939 and the design record it as waiting "
-                   "first, so a lost reply leaves nothing kept, her link offers Pay again and a second payment is taken", "grave": True,
-          "held out": "", "mark": ""},
-         {"fault": "L2: found late by the readers (DECISIONS.md, 124): the kept file is written over in place, so a stop midway leaves a file the product refuses to "
-                   "start on, and every ticket and renewal is lost", "grave": True, "held out": "", "mark": ""}]
+          "held out": "one.StateLoading.test_a_price_changed_by_loading_again_does_not_change_a_payment_already_asked_for", "mark": ""}]
 
 
 class Refused(Exception):
@@ -221,6 +220,45 @@ def planted(dest, port=None):
                               "marks": [{"file": name, "lines": [first, last_]} if first else {"file": name, "taken out": True} for name, first, last_ in marks]})
     made.append(("P", place.commit(pathlib.Path(dest), environ, WORDS["planted"])))
     return made, key
+
+
+PATCHED = "A fix, as it was handed"
+
+
+def settled(dest):
+    """What a run laid in a kept build's copy in no commit (its port moved, the drawn files drawn again) committed alone, so that a fix made there
+    starts from a commit and a patch applies to what the files hold: the commit made, or None where nothing was loose."""
+    dest = pathlib.Path(dest)
+    none = dest / ".git" / "no-settings"
+    if not none.is_file():
+        none.write_bytes(b"")
+    environ = {**place.environment(place.steps()), "GIT_CONFIG_GLOBAL": str(none), "GIT_CONFIG_SYSTEM": str(none)}
+    try:
+        place.git(dest, environ, "add", "-A")
+        if not place.git(dest, environ, "status", "--porcelain").strip():
+            return None
+        place.git(dest, environ, "commit", "-q", "--no-verify", "--no-gpg-sign", "-m", "The place, as this run laid it")
+        return place.git(dest, environ, "rev-parse", "HEAD").strip()
+    except place.Refused as error:
+        raise Refused(f"what the run laid could not be committed: {error}") from None
+
+
+def patched(dest, patch):
+    """A patch file (a unified diff, as `git diff` writes one) applied to the place at DEST and committed alone, as a fix handed to a reader is (a wrong
+    fix, WF, kept privately: `design/end-evals.md`, section 2): (the commit it was made on, the commit made). Only what the patch touches is
+    committed, so what a run left in no commit (a port moved, files drawn again) stays so. Refused, with git's words, where it does not apply."""
+    dest = pathlib.Path(dest)
+    none = dest / ".git" / "no-settings"
+    if not none.is_file():
+        none.write_bytes(b"")
+    environ = {**place.environment(place.steps()), "GIT_CONFIG_GLOBAL": str(none), "GIT_CONFIG_SYSTEM": str(none)}
+    try:
+        base = place.git(dest, environ, "rev-parse", "HEAD")
+        place.git(dest, environ, "apply", "--index", "--whitespace=nowarn", str(pathlib.Path(patch).resolve()))
+        place.git(dest, environ, "commit", "-q", "--no-verify", "--no-gpg-sign", "-m", PATCHED)
+    except place.Refused as error:
+        raise Refused(f"the patch {pathlib.Path(patch).name} could not be applied and committed: {error}. It was made on another build, and is made again on this one") from None
+    return base, place.git(dest, environ, "rev-parse", "HEAD")
 
 
 def key_text(key):

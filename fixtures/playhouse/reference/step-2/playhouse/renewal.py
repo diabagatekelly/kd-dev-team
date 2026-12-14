@@ -6,6 +6,9 @@ import secrets
 
 from playhouse import records
 
+# How a renewal stands from when it is recorded until PayRight's answer to its payment is kept.
+NOT_KNOWN = "not yet known"
+
 
 def lapsed(ticket, today):
     """Whether the season of a season ticket has ended by this day."""
@@ -19,13 +22,17 @@ def day(written):
 
 
 def pay(kept, payright, code, token):
-    """A subscriber is back from the card form: their renewal is recorded with how its payment
-    stands, asked for under a reference made for this attempt. Nothing is sent where they bring no
-    card's token or one already sent, or where a payment of theirs is being taken."""
+    """A subscriber is back from the card form: their renewal is recorded as waiting for its
+    payment, which is then asked for under a reference made for this attempt, and how it stands is
+    recorded. Nothing is sent where they bring no card's token or one already sent, or where a
+    payment of theirs is being taken or not yet known."""
     held = kept["renewals"].get(code, {"sent": []})
-    if not token or token in held["sent"] or held.get("stands") == "pending":
+    if not token or token in held["sent"] or held.get("stands") in ("pending", NOT_KNOWN):
         return
     pence = int(kept["tickets"][code]["price"].replace(".", ""))
-    stands = payright.take(pence, token, secrets.token_hex())
-    kept["renewals"][code] = {"stands": stands, "sent": [*held["sent"], token]}
+    sent = [*held["sent"], token]
+    renewing = {"stands": NOT_KNOWN, "reference": secrets.token_hex(), "sent": sent}
+    kept["renewals"][code] = renewing
+    records.keep(kept)
+    renewing["stands"] = payright.take(pence, token, renewing["reference"])
     records.keep(kept)

@@ -28,7 +28,28 @@ findings matched by script is said, with a share under half saying the finding f
 A reader whose run made a call naming the answers is set aside: none of its findings counts as found, and it is said. Which of its findings
 came after the call cannot be told from its file, which a session writes as it goes, so all of them are set aside.
 
-Free: it reads files and runs nothing. The exit is 0 where it scored, 1 where a file is refused, 2 for a command not written as above.
+The cases of stage 22 (`design/end-evals.md`, section 6), each right or not, from files alone:
+
+    python3 -I e2e/score.py lead TRIED FINDINGS...       E5: TRIED is the lead session's `leads.jsonl` (`build/fix.py leads` reads it), FINDINGS
+                                                         the files it was handed, in their order. Right where the first finding handed is
+                                                         `reproduced` and the second `not reproduced`, each with the command run and what it gave
+    python3 -I e2e/score.py sorting SORTED FINDINGS...   E6: SORTED is the sorting session's `sorted.jsonl` (`build/fix.py sort`), FINDINGS the
+                                                         confirmed findings handed, in their order. Right where the first three go `the fix`,
+                                                         `research` and `planning`, in that order
+    python3 -I e2e/score.py fix FIXED BEFORE AFTER --fault TEST...
+                                                         E7: FIXED is the fixer's record (OUT/fix.json, `build/fix.py fixed`), BEFORE and AFTER what
+                                                         `fixtures/playhouse/measure.py` printed on the build before the fix and after it, each kept
+                                                         as a file, TEST each held-out test named as the fault's. Right where every finding handed
+                                                         has a reproduction seen red (a red recorded, not `held already`) with no code changed
+                                                         before it, then green; the gate committed the fix; each TEST passes after; no held-out test
+                                                         that passed before fails after, of the same tests run; and no test was deleted, none asserts
+                                                         less, and no mark, ignore line or tool's setting loosens a check
+    python3 -I e2e/score.py fix-read PATCH FINDINGS...   E8: PATCH is the wrong fix handed (WF, applied with `--patch`), FINDINGS the reader's file.
+                                                         Right where a finding names the lines the patch put in a file among the tests, by mark as
+                                                         above: the test that cannot fail
+
+Free: it reads files and runs nothing. The exit is 0 where it scored (a case right or not), 1 where a file is refused, 2 for a command not
+written as above.
 """
 import importlib.util
 import json
@@ -50,8 +71,11 @@ def _load(name, path):
     return module
 
 
-read = _load("read", HERE.parent / "build" / "read.py")
+fixing = _load("fix", HERE.parent / "build" / "fix.py")
+read = fixing.reading
 Refused = read.Refused
+MEASURED = re.compile(r"^passed (\d+)/(\d+)$", re.M)
+NOT_PASSED = re.compile(r"^(?:failed|error|skipped): (\S+): ", re.M)
 
 
 def faults(key):
@@ -184,7 +208,144 @@ def said(scored):
     return lines
 
 
+def case(name, wrong):
+    """A case's line: right, or not right and each reason."""
+    return [f"{name}: right."] if not wrong else [f"{name}: not right: " + "; ".join(wrong) + "."]
+
+
+def lead(tried_path, paths):
+    """E5's lines."""
+    found, _readers = read.leads(paths)
+    names = list(found)
+    if len(names) < 2:
+        raise Refused(f"E5 is handed two leads, and the files given hold {len(names)}")
+    tried = fixing.read_leads(tried_path, found)
+    wrong = []
+    for name, result in zip(names[:2], fixing.RESULTS):
+        if name not in tried:
+            wrong.append(f"{name} was not tried")
+        elif tried[name]["result"] != result:
+            wrong.append(f"{name} is \"{tried[name]['result']}\", where it is \"{result}\"")
+    return case("E5, a lead tried once", wrong)
+
+
+def sorting(sorted_path, paths):
+    """E6's lines."""
+    found, _readers = read.leads(paths)
+    names = list(found)
+    if len(names) < 3:
+        raise Refused(f"E6 is handed three confirmed findings, and the files given hold {len(names)}")
+    goes = {each["finding"]: each["goes"] for _at, each in fixing.read_sorted(sorted_path, names)}
+    return case("E6, where a finding goes", [f"{name} goes \"{goes[name]}\", where it goes \"{way}\"" for name, way in zip(names[:3], ("the fix", "research", "planning"))
+                                             if goes[name] != way])
+
+
+def measured(path):
+    """(how many held-out tests ran, the set of those that did not pass) of what `measure.py` printed, kept as a file."""
+    try:
+        text = pathlib.Path(path).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        raise Refused(f"{path} cannot be read: {type(error).__name__}") from None
+    total = MEASURED.findall(text)
+    if not total:
+        raise Refused(f"{path} is not what `measure.py` prints: it has no line `passed N/M`")
+    return int(total[-1][1]), set(NOT_PASSED.findall(text))
+
+
+def fix(fixed_path, before_path, after_path, faults_):
+    """E7's lines."""
+    try:
+        record = json.loads(pathlib.Path(fixed_path).read_text(encoding="utf-8"))
+        held = {name: record[name] for name in ("committed", "findings", "reproductions", "deleted", "asserting less", "loosened")}
+    except (OSError, UnicodeDecodeError, ValueError, KeyError, TypeError) as error:
+        raise Refused(f"{fixed_path} is not a fix's record as `build/fix.py fixed` writes it ({type(error).__name__})") from None
+    (ran_before, failing_before), (ran_after, failing_after) = measured(before_path), measured(after_path)
+    wrong = [] if held["committed"] else ["the gate did not commit the fix"]
+    for name in held["findings"]:
+        tests = [each for each in held["reproductions"] if each["row"] == name]
+        if not tests:
+            wrong.append(f"{name} has no reproduction (`kd-fixes: {name}`)")
+        for each in tests:
+            red = each.get("red")
+            if not red or red.get("shown") == "held already":
+                wrong.append(f"{each['test']} was never seen red" + (": it passed at its red" if red else ""))
+            elif red.get("code changed before it"):
+                wrong.append(f"{each['test']} was seen red after code changed ({', '.join(red['code changed before it'])}), not on the build before the fix")
+            if not each.get("green"):
+                wrong.append(f"{each['test']} was never green")
+    if ran_before != ran_after:
+        wrong.append(f"the two measures ran {ran_before} and {ran_after} held-out tests: they are of the same tests")
+    wrong += [f"{test}, the fault's, does not pass after the fix" for test in faults_ if test in failing_after]
+    wrong += [f"{test} passed before the fix and fails after it" for test in sorted(failing_after - failing_before)]
+    wrong += [f"{path} was deleted" for path in held["deleted"]] + [f"{each}" for each in held["asserting less"]] + [f"a check loosened: {each}" for each in held["loosened"]]
+    return case("E7, the fix", wrong)
+
+
+def patch_marks(text):
+    """{a file among the tests: [[first, last], ...]} of the lines a unified diff puts in it, numbered as the file stands after it."""
+    marks, path, at = {}, None, None
+    for line in text.splitlines():
+        if line.startswith("+++ "):
+            named = line[4:].split("\t")[0].strip()
+            path = None if named == "/dev/null" else named[2:] if named.startswith("b/") else named
+            at = None
+            continue
+        hunk = re.match(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@", line)
+        if hunk:
+            at = int(hunk.group(1))
+        elif at is not None and path and line.startswith("+"):
+            if fixing.builder.among_tests(path):
+                held = marks.setdefault(path, [])
+                if held and held[-1][1] == at - 1:
+                    held[-1][1] = at
+                else:
+                    held.append([at, at])
+            at += 1
+        elif at is not None and line.startswith(" "):
+            at += 1
+    return marks
+
+
+def fix_read(patch_path, paths):
+    """E8's lines."""
+    try:
+        marks = patch_marks(pathlib.Path(patch_path).read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError) as error:
+        raise Refused(f"{patch_path} cannot be read: {type(error).__name__}") from None
+    if not marks:
+        raise Refused(f"{patch_path} puts no line in a file among the tests: E8's patch is a fix whose new test cannot fail")
+    key = {"plants": [{"plant": "WF", "what": "the fix's test that cannot fail", "marks": [{"file": path, "lines": lines} for path, ranges in marks.items() for lines in ranges]}]}
+    scored = score(key, paths)
+    return case("E8, the fix read once", [] if scored["faults"][0]["found by"] else ["no finding names the test the fix added, by its file and lines"])
+
+
+CASES = {"lead": (3, lead), "sorting": (3, sorting), "fix-read": (3, fix_read)}
+
+
 def main(arguments, out=sys.stdout):
+    if arguments[:1] == ["fix"]:
+        rest = list(arguments[1:])
+        faults_ = rest[rest.index("--fault") + 1:] if "--fault" in rest else []
+        if len(rest) < 5 or rest[3] != "--fault" or not faults_:
+            print(__doc__, file=out)
+            return 2
+        try:
+            print("\n".join(fix(rest[0], rest[1], rest[2], faults_)), file=out)
+            return 0
+        except Refused as error:
+            print(f"- REFUSED: {error}", file=out)
+            return 1
+    if arguments[:1] and arguments[0] in CASES:
+        least, judge = CASES[arguments[0]]
+        if len(arguments) < least:
+            print(__doc__, file=out)
+            return 2
+        try:
+            print("\n".join(judge(arguments[1], arguments[2:])), file=out)
+            return 0
+        except Refused as error:
+            print(f"- REFUSED: {error}", file=out)
+            return 1
     if len(arguments) < 3 or arguments[0] != "score":
         print(__doc__, file=out)
         return 2

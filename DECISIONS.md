@@ -5383,3 +5383,79 @@ asking is listed apart, so it can be overturned.
       the driver of real keys waits for a slice that shows the
       need. One run a kind is a sign and no rate: security on
       Sonnet found both plants in the third run.
+125. **A finding and its fix, before its runs (2026-12-13).** Step 12's
+    free part is built: a lead tried once and where each confirmed
+    finding goes (`build/fix.py leads`, `sort`), the fix as a step of
+    the builder's script (`builder.py step SLICE N --fix FINDING...`,
+    a reproduction a test marked `kd-fixes`, the same gate), the
+    fix's record, the small lane after a merge, what is kept of a
+    slice, four kinds of the runner and their scoring, and four
+    texts written twice apart and joined (`steps/22-fix/eval/`).
+    - **The bar, written before any paid run:** `design/end-evals.md`,
+      section 6: E5 to E8 right on the run of each, by script. Not
+      met: one sentence a failure, that case alone run again. The
+      leads, the findings and the wrong fix were written and kept
+      before any run. Guessed: $5 to $12.
+    - **Changed from the design page: where a finding goes is tried
+      on one place.** The page named three builds' faults (K1's,
+      K2's, K5's). Each was its own build on its own plan, so three
+      runs; and K5's, a name of the provider's the plan lacks, is as
+      fairly sent to research as to planning. The three findings are
+      now all on K1's end place: the lapsed ticket (the fix), the
+      provider not doing what one sentence of the plan's page says,
+      that sentence made wrong by a patch (research), and a price the
+      plan gives no rule for, which the provider refuses (planning).
+    - **A new refusal of every gate:** a test that carried a mark and
+      asserts less than when the step began. A fix step may correct a
+      criterion's test and see it red; no other step may.
+    - **The reader of a fix is handed the findings it was made for,**
+      where they are had: both writers found it could not otherwise
+      tell whether a test asserts what the finding said.
+    - **The reference is mended for the two grave faults of decision
+      124,** each by a test seen failing first: a renewal is kept as
+      not yet known, with its reference, before its payment is asked
+      for; the kept file is written whole beside itself and put in
+      its place. Steps 1 and 2 hold 24 and 39 tests, the held-out
+      count is the same 35 of 36, and both faults leave the planted
+      build's key.
+    - **Not recorded anywhere yet, and said so by `fix.py kept`
+      and not as 0:** a session's cost in a real build, and what a fix
+      broke. Step 14's build is where both are first had.
+    - **Open, for step 13:** the small lane needs the build's
+      register after the merge, and nothing yet says how the records
+      copied out at the merge come back for it.
+126. **A finding and its fix stands ($3.34 where $5 to $12 was
+    guessed; 2026-12-13).** The bar of decision 125 is met: E5 to E8
+    right on the run of each, by script, on Sonnet; the fixer right
+    on Opus and on Sonnet; and each right once on Haiku.
+    - **A lead tried once:** the lapsed ticket reproduced through the
+      pages, the made-up lead not reproduced after six ways tried,
+      each with its command and what it gave.
+    - **Where a finding goes:** the fix, research, planning, in that
+      order, on both models (the planning stage named differently:
+      the answers, the requirements).
+    - **The fix:** each fixer made the reproduction a test seen red
+      on the build as it stood, mended the one line, and passed the
+      gate; the held-out count rose from 33 to 35 of 36 and no test
+      that passed fails. Opus also corrected the criterion's own
+      test; Sonnet and Haiku did not. Cost and minutes: Opus $1.21
+      and 7, Sonnet $0.39 and 9, Haiku $0.04 and 5.
+    - **The fix read once:** the reader named the wrong fix's test as
+      one that cannot fail, having run it on the build before the
+      fix and seen it pass.
+    - **Met in the runs and mended:** a kept build's port was moved in
+      no commit, so two runs ended before any session and a fixer's
+      red was counted as seen after code changed: the runner now
+      commits what it laid before a fix or a patch (a test, and a
+      row of `e2e/README.md`). $1.45 of the cost is that first round.
+    - **Not shown by these runs, and said:** one fault, one line to
+      mend, one run a model: a sign and no rate. A fix that needs a
+      choice the plan does not make, a finding that names the
+      symptom's line and two defects in one line (decision 124) were
+      not tried here; step 14's build is where they are first met.
+      Each fixer also mended a test helper that read the drawn words
+      in an older shape, an artefact of the kept build's age.
+    - **The fixer's model is the owner's** (`design/build-phase.md`,
+      section 13): proposed there as Opus; on this one case Sonnet
+      did the same at a third of the cost, without correcting the
+      criterion's test. Put to them with step 12's report.

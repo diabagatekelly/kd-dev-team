@@ -33,6 +33,9 @@ Nobody writes either file by hand. Its form:
                 "not proved": ["<a limit or a kind: why>"]},     step 0's proof of the stack's limits, the last made (`start.py`)
      "steps": {"1": {"rows": ["renew-and-pay / 1"], "way": "one" | "batch", "base": "<the commit it started from>", "commit": "" | "<its own>", ...}}, "stamped": 12}
 
+A row with `"fix": "<the step>"` is a confirmed finding a fix step holds (`builder.py step SLICE N --fix FINDING`), and no criterion of the plan:
+it is kept as it is when the register is made again, and `criteria` leaves it out.
+
 `steps` and `stamped` are the builder's script's (`builder.py`): there once a step is opened, and kept when the register is made again, as are
 `from` and `kept by the owner`, which the start alone writes.
 
@@ -88,6 +91,9 @@ def new(slice_, title, plan, rows, old=None, parts=None):
         elif before is not None and before.get("stamps"):
             said.append(f"{row['name']}: the plan says it differently now, so its {len(before['stamps'])} stamps are dropped: its test is seen red again")
         drawn.append(row)
+    for name, before in list(kept.items()):
+        if before.get("fix"):          # a finding a fix step holds: the build's own, no row of the plan, and kept as it is
+            drawn.append(kept.pop(name))
     for name, before in kept.items():
         said.append(f"{name}: no longer a criterion of the plan, so its row is gone" + (f", with its {len(before['stamps'])} stamps" if before.get("stamps") else ""))
     entries = {name: {"holds": holds, "by": by, "value": "", "proven": None} for name, holds, by in OWN}
@@ -153,6 +159,11 @@ def set_aside(path):
 def row(data, name):
     """The row of that name, or None."""
     return next((each for each in data["rows"] if each["name"] == name), None)
+
+
+def criteria(data):
+    """The rows that are the plan's criteria: every row but the findings a fix step holds (`fix`)."""
+    return [each for each in data["rows"] if not each.get("fix")]
 
 
 def stamp(data, name, what, at, **said):
@@ -240,7 +251,8 @@ def drawing(data):
 
 def step_drawn(number, step):
     """A step's lines on the page: what it holds, its commit or that it is open, and each limit knowingly not met in it, with why."""
-    lines = ["", f"## Step {number}", "", f"Holds: {', '.join(step['rows'])}." + (" Built the batch way: every test red first, then the code in one pass." if step.get("way") == "batch" else ""), ""]
+    lines = ["", f"## Step {number}", "", f"Holds: {', '.join(step['rows'])}." + (" Built the batch way: every test red first, then the code in one pass." if step.get("way") == "batch" else
+                                                                             " A fix: each finding's reproduction made a test, seen red before the fix." if step.get("way") == "fix" else ""), ""]
     lines += ([f"Committed {step.get('at', '')}: {step['commit']}.", *([f"Waiting on a gap: {', '.join(step['waits'])}."] if step.get("waits") else []), step.get("said", "")]
               if step.get("commit") else [f"Open since {step.get('opened', '')}, from {step.get('base', '')}: not committed yet."])
     unmet, unseen = step.get("unmet", []), step.get("not seen failing", [])

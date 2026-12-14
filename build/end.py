@@ -340,7 +340,7 @@ def done(read, machine, kept):
     marked, _helpers = builder.tests(read, machine, kept)
     by_row = {}
     for path, mark in marked.items():
-        if isinstance(mark, dict) and mark["kind"] == "holds":
+        if isinstance(mark, dict) and mark["kind"] in builder.OWN:
             by_row.setdefault(mark["row"], []).append(path)
     waits = {row for row, _stamp in builder.standing_gaps(kept)}
     ran = 0
@@ -351,7 +351,7 @@ def done(read, machine, kept):
                                   row=name, command=ours(read, check)))
             continue
         if not by_row.get(name):
-            findings.append(found(check, f"{name} is held by no test (no file marked `kd-holds: {name}`)", f"nothing checks that {row['criterion'][:140]}",
+            findings.append(found(check, f"{name} is held by no test (no file marked `kd-{'fixes' if row.get('fix') else 'holds'}: {name}`)", f"nothing checks that {row['criterion'][:140]}",
                                   row=name, command=ours(read, check)))
         for test in by_row.get(name, []):
             try:

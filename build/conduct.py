@@ -64,7 +64,7 @@ def cut(read, kept, path, out):
     steps = given.get("steps") if isinstance(given, dict) else None
     if not isinstance(steps, list) or not all(isinstance(each, dict) and isinstance(each.get("rows"), list) and each["rows"] for each in steps):
         raise Refused("the cut is a list of steps under \"steps\", each with the rows it holds under \"rows\", at least one: {\"steps\": [{\"rows\": [\"ROW\", ...], \"ends with\": \"...\"}, ...]}")
-    names = [row["name"] for row in kept["rows"]]
+    names = [row["name"] for row in register.criteria(kept)]
     wrong = []
     if not FEWEST <= len(steps) <= MOST:
         wrong.append(f"the cut has {len(steps)} steps: a slice is cut into {FEWEST} to {MOST}, along the design's parts")

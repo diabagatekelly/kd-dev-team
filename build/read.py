@@ -154,11 +154,12 @@ def built(kept):
 
 
 def built_rows(kept):
-    """The register's rows that are built, in the register's order; Refused where no step is gated, for there is nothing built to read."""
+    """The register's rows that are built, in the register's order (the plan's criteria: a finding a fix step holds is none); Refused where no step is
+    gated, for there is nothing built to read."""
     if not gated(kept):
         raise Refused("no step of the build is committed by its gate (the register's `steps`): nothing is built yet to walk or to hand over")
     done = built(kept)
-    return [row for row in kept["rows"] if row["name"] in done]
+    return [row for row in start.register.criteria(kept) if row["name"] in done]
 
 
 def cut_away(read, kept):
