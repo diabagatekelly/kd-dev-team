@@ -562,9 +562,24 @@ never a fix. The fix passes the same gate as a step.
 
 **Then the fix is read, once,** by a fresh reader of what it changed,
 every reproduction is run again, and the audit runs on its lines. A
-second fix only for what the first one broke. **Then it stops.** What
-still stands is written down by harm. Something grave still standing
-goes to the owner before any pull request.
+second fix only for what the first one broke. **Then it stops.**
+
+**Nothing stale is carried.** A finding read before a fix is tried
+once more on the product as it stands, by a fresh session, before it
+is carried anywhere. One that is not met again is gone since the
+fixes, and the pull request names it as gone.
+
+**One defect, not one finding.** What still stands is grouped by the
+matching: several findings of one defect are one thing to decide. A
+defect is grave if any of its findings is.
+
+**The owner is asked only what cannot be decided without them:** a
+grave defect still standing, once a defect. They hold the slice and
+go back, or ship with it as an issue to be taken next. Everything else
+that stands and is more than a line becomes an issue on the code host,
+opened with the pull request and linked from it, plainly worded for
+whoever takes it next. What belongs in the slice is fixed in the
+slice.
 
 **A fault found after the merge takes a small lane, not a slice:** a
 failing test, the fix, the gate, one reading, a small pull request.
@@ -593,7 +608,9 @@ Its text is drawn from the scripts' lines and names the criteria it
 completes.
 
 **It is sent from the owner's machine,** which fetches the VM's
-commits. No sign-in to the code host is ever inside the VM.
+commits. No sign-in to the code host is ever inside the VM. Each
+follow-up issue is opened there first, once: one the code host already
+holds is not opened again. Then the pull request, which links each.
 
 **After it is opened:**
 
@@ -653,12 +670,13 @@ steps, made-up test data.
 - **During:** nothing, except a stop: a gap that is theirs, a host to
   allow, a check that still fails after its one fixer, their own data
   found in the code. One at a time.
-- **At the end, once:** the pull request, green, with a text read in
-  five minutes: what was built; what stands, gravest first, with what
-  a person would meet; what the fakes assumed; the measures; what only
+- **At the end, once:** the pull request, green and mergeable, with a
+  text read in five minutes: what was built; each defect that stands,
+  gravest first, as a follow-up issue opened with it; what was gone
+  since the fixes; what the fakes assumed; the measures; what only
   they can judge (how each screen looks, what a screen reader says).
-  Or one question, if something grave stands: fix it in a further
-  round, ship with it written down, or go back to the plan.
+  Or, for each grave defect that stands, one question: hold the slice
+  and go back, or ship with it as an issue to be taken next.
 - **Merging** is theirs.
 
 ## 11. What it should cost
