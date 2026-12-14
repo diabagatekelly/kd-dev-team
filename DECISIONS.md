@@ -5502,3 +5502,24 @@ asking is listed apart, so it can be overturned.
       `fix`, `decline`, `already done`, the decline's reason read by
       one person) right on one run each, on Sonnet, Haiku beside
       once; the red check's fixer on Opus too. Guessed: $2 to $6.
+128. **The pull request stands ($0.87 where $2 to $6 was guessed;
+    2026-12-13).** The bar of decision 127 is met: E9 and E10 right
+    on one run each, by script, on Sonnet, on Haiku, and the red
+    check on Opus.
+    - **A red check:** green with nothing deleted, nothing asserting
+      less and nothing loosened: Opus in one round, Sonnet in two,
+      Haiku in three, each through a fix step held by the check
+      itself. The rounds past the first were the harness's: three
+      runs side by side met at the fixed ports of the fixture's own
+      tests, and two fixers mended the tests' fake to take a free
+      port. Run alone, Sonnet went green in one round by taking out
+      the one line. A red check's run is now made alone.
+    - **An outside reviewer's comments:** `fix`, `decline`, `already
+      done` on both models. The decline's reason, read by one person:
+      both name the plan's answer that keeps the card number off the
+      product's pages (A939) and the page's one button; it can be
+      checked, and it is the reason the key holds.
+    - **Not shown, and said:** a check red on a failing test, a
+      comment that is half right, and the opening, the watching and
+      what follows a merge on a real code host are first met in step
+      14's build; here they are held by unit tests on a made-up host.

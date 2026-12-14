@@ -59,3 +59,6 @@ is never typed on a page of the product: decline. `c3` at `playhouse/records.py:
 
 By script: E9 and E10 right or not (above); E9's rounds; each session's cost and minutes (`read.json`, a red check's rounds summed). The bar is
 `design/end-evals.md` section 7's, written before any paid run: both right on one run each.
+
+A red check's run is made with no other run of the fixture's own tests beside it: those tests start their product and their fake at fixed ports,
+and a run is kept apart by its processes, not by its ports (met in step 13's runs: `e2e/README.md`).
