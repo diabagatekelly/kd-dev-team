@@ -1140,7 +1140,7 @@ class TheEnd:
         there was to it, and its gate had nothing to commit."""
         kept = self.kept()
         held = (kept.get("steps") or {}).get(step) or {}
-        waits = held.get("waits") or [row for row, _each in builder.standing_gaps(kept) if row in held.get("rows", [])]
+        waits = [row for row, _each in builder.standing_gaps(kept) if row in (held.get("waits") or held.get("rows", []))]
         if waits:
             raise Stop(f"{', '.join(waits)} waits on a gap the fixer met, which goes to its planning stage; once it is settled there and the register made "
                        "again, the end is run again" + ("" if held.get("commit") else f" (fix step {step} held nothing else to commit, and is left open: it is "
@@ -1187,6 +1187,7 @@ class TheEnd:
         else:
             step = first["step"]
         self.committed(step)
+        self.after_planning(found, tried)
         path = self.fix_read(step)
         self.scripts()
         if fixes.get("the second fix") is None:
@@ -1199,6 +1200,18 @@ class TheEnd:
                 self.say("- the second fix is committed and audited, and not read again: then it stops (`design/build-phase.md`, section 7)")
         else:
             self.committed(fixes["the second fix"]["step"])
+
+    def after_planning(self, found, tried):
+        """One fixer more for the findings that waited on a gap a fixer met, once planning has settled it and the register is made again (met on
+        2026-12-14: the end run again stopped at the gaps the plan had settled, and no fixer took the findings up)."""
+        kept = self.kept()
+        fixes = [held for _number, held in sorted((kept.get("steps") or {}).items(), key=lambda each: int(each[0])) if held.get("way") == "fix" and held.get("commit")]
+        done = {name for held in fixes for name in held["rows"] if name not in held.get("waits", [])}
+        standing = {row for row, _each in builder.standing_gaps(kept)}
+        left = [name for name in dict.fromkeys(name for held in fixes for name in held.get("waits", [])) if name not in done | standing and name in found]
+        if left:
+            before = sum(each["for"].startswith("the fix after planning") for each in self.record["fixes"])
+            self.committed(self.fixer(left, found, tried, f"the fix after planning, {before + 1}"))
 
     def owners(self):
         """What goes to planning, research or the owner, and anything grave still standing, without the owner's word kept: Stop with the list."""

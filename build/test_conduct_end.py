@@ -376,6 +376,18 @@ class TheStops(Ending):
         self.assertIn("The end stops: cold-1:1 waits on a gap the fixer met, which goes to its planning stage", said)
         self.assertEqual(self.end()[1].count("cold-1:1 waits on a gap"), 1, "run again, it stops at the same gap, and no fixer is started")
         self.assertEqual(len(self.fixers), 1)
+        # Met on 2026-12-14: with the gap settled by planning and the register made again, the end run again stopped at the same gap for good.
+        data = self.register()
+        for row in data["rows"]:
+            for each in row["stamps"]:
+                if each.get("what") == "gap":
+                    each["plan"] = "as it was drawn before"
+        self.keep(data)
+        conduct.session = lambda command, project, environ, folder=None, given=None, minutes=None: (
+            self.fixers.append((environ["KD_STEP"], environ["KD_ROWS"].split("\n"), environ["KD_MODEL"], given, minutes)), (0, 10.0))[1]
+        code, said = self.end()
+        self.assertIn("The fix (the fix after planning, 1", said)
+        self.assertEqual([(each[0], each[1]) for each in self.fixers[1:]], [("3", ["cold-1:1"])])
 
     def test_a_fix_whose_one_finding_waits_on_a_gap_has_nothing_to_commit_and_stops_for_the_gap(self):
         self.found = {"security": [SECURITY]}
