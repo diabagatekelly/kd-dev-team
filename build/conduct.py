@@ -1208,6 +1208,7 @@ class TheEnd:
         fixes = [held for _number, held in sorted((kept.get("steps") or {}).items(), key=lambda each: int(each[0])) if held.get("way") == "fix" and held.get("commit")]
         done = {name for held in fixes for name in held["rows"] if name not in held.get("waits", [])}
         standing = {row for row, _each in builder.standing_gaps(kept)}
+        done |= {row["name"] for row in kept["rows"] if any(each.get("what") == "left" for each in row["stamps"])}
         left = [name for name in dict.fromkeys(name for held in fixes for name in held.get("waits", [])) if name not in done | standing and name in found]
         if left:
             before = sum(each["for"].startswith("the fix after planning") for each in self.record["fixes"])
@@ -1227,7 +1228,32 @@ class TheEnd:
                      "run again goes on to the checks before the pull request.")
         raise Stop("\n".join(lines))
 
+    def left(self):
+        """A finding whose gap planning settled once, and whose fixer met a gap again: it is not sent round again. Its gap is kept as `left`, for the
+        owner, and a fix step that held nothing else is taken out (met on 2026-12-14: the design drawn again agreed with the code, the finding asked
+        for the opposite, and each round the fixer could only record a gap)."""
+        kept = self.kept()
+        found = []
+        for row in kept["rows"]:
+            gaps = [each for each in row["stamps"] if each.get("what") == "gap"]
+            if row.get("fix") and gaps and gaps[-1].get("plan") == kept["plan"] and any(each.get("plan") != kept["plan"] for each in gaps):
+                gaps[-1]["what"] = "left"
+                found.append((row["name"], gaps[-1]))
+        if not found:
+            return
+        names = {name for name, _each in found}
+        for number, held in list((kept.get("steps") or {}).items()):
+            if held.get("way") == "fix" and not held.get("commit") and set(held["rows"]) <= names:
+                del kept["steps"][number]
+        register.save(self.read["register"], kept)
+        self.record.setdefault("left", []).extend({"finding": name, "stage": each.get("stage"), "missing": each.get("missing"), "at": start.now()} for name, each in found)
+        self.keep()
+        for name, each in found:
+            self.say(f"- {name} met a gap again after planning settled its first: it is not sent round again, and is left for the owner, in the fixer's words: "
+                     f"{each.get('missing')}")
+
     def conduct(self):
+        self.left()
         kept = self.kept()
         steps = kept.get("steps") or {}
         open_ = [number for number, held in steps.items() if not held.get("commit")]

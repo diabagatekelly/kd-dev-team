@@ -388,6 +388,16 @@ class TheStops(Ending):
         code, said = self.end()
         self.assertIn("The fix (the fix after planning, 1", said)
         self.assertEqual([(each[0], each[1]) for each in self.fixers[1:]], [("3", ["cold-1:1"])])
+        # And a finding whose fixer meets a gap again is not sent round a second time: it is left for the owner, and its open step taken out.
+        data = self.register()
+        data["steps"]["3"] = {"rows": ["cold-1:1"], "way": "fix", "base": "a" * 40, "opened": "2026-12-14T00:00:00Z", "commit": ""}
+        conduct.register.stamp(data, "cold-1:1", "gap", "2026-12-14T00:00:01Z", stage="answers", missing="the plan agrees with the code as it stands", plan=data["plan"], step="3")
+        self.keep(data)
+        code, said = self.end()
+        self.assertIn("- cold-1:1 met a gap again after planning settled its first: it is not sent round again, and is left for the owner", said)
+        self.assertNotIn("3", self.register()["steps"])
+        self.assertEqual(conduct.builder.standing_gaps(self.register()), [])
+        self.assertEqual(len(self.fixers), 2, "no fixer more is started for it")
 
     def test_a_fix_whose_one_finding_waits_on_a_gap_has_nothing_to_commit_and_stops_for_the_gap(self):
         self.found = {"security": [SECURITY]}
