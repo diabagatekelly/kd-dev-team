@@ -40,8 +40,8 @@ A text marks what changes a run, and the runner fills each mark; a mark it has n
 (`run`), `step0-text.md` for step 0 (`step0`) and `cut-text.md` for the cut (`cut --command`). Each session is started in the project's folder
 with its text on its standard input, its model and ceilings from the one table (`build/sessions.py`, `MODELS`: each of the three on Sonnet), and
 its text, record and cost kept in `building/SLICE-NAME/sessions/NAME/K/` (NAME `step-N`, `step-0` or `cut`). A text that marks a place the script
-has no value for stops the command before any session is paid for. `step0-text.md` and `cut-text.md` are written later, by a writer who needs
-nothing but this section: each is now the one line `TEXT TO COME`.
+has no value for stops the command before any session is paid for. `step0-text.md` and `cut-text.md` were each written twice apart and joined
+(`DECISIONS.md`, 95), and are first run by a session at the first real build.
 
 Every place each text may mark, and what fills it (`build/test_conduct.py` fills a text holding every place of this table, and the texts as
 they are, and finds no place left):

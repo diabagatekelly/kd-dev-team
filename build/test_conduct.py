@@ -332,7 +332,7 @@ class ZeroAndTheCut(Handed):
         first = self.started[0]
         self.assertEqual((first["command"], first["environ"]["KD_KIND"], first["environ"]["KD_MODEL"], first["environ"]["KD_STEP"]),
                          ("step 0's session", "step0", "claude-sonnet-5-5", "0"))
-        self.assertEqual(first["given"], "TEXT TO COME\n")
+        self.assertIn("step 0", first["given"])
         self.assertNotIn("[[", first["given"])
         head = self.git("rev-parse", "HEAD")
         self.assertIn(f"Step 0 is proven and committed at {head[:7]}", said)
@@ -405,7 +405,8 @@ class ZeroAndTheCut(Handed):
         self.assertEqual(code, 0, said)
         self.assertIn("The cut is kept: 2 steps", said)
         last = self.started[-1]
-        self.assertEqual((last["environ"]["KD_KIND"], last["folder"], last["given"]), ("cut", self.made / "sessions" / "cut" / "2", "TEXT TO COME\n"))
+        self.assertEqual((last["environ"]["KD_KIND"], last["folder"]), ("cut", self.made / "sessions" / "cut" / "2"))
+        self.assertNotIn("[[", last["given"])
         record = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))
         self.assertEqual((record["cut"]["holds"], record["step 0"]["holds"]), (True, True))
         self.started.clear()
