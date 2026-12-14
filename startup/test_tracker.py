@@ -13,8 +13,9 @@ def pull(number, title="A change", branch="a-branch", draft="false", mergeable="
     return "\t".join(["pr", str(number), branch, draft, mergeable, review, checks, str(unresolved), str(later), title])
 
 
-def issue(number, title="A fault", labels="-"):
-    return "\t".join(["issue", str(number), labels, title])
+def issue(number, title="A fault", labels="-", built=None):
+    """An issue line as the filter gives it; with `built`, the slice a build left it for, as a fifth field before the title."""
+    return "\t".join(["issue", str(number), labels, *([] if built is None else [built]), title])
 
 
 def merged(number, names, title="A slice built"):
@@ -108,6 +109,40 @@ class Tracker(unittest.TestCase):
         self.assertIn('  - #11 "Stops the slice" [blocker]', out)
         self.assertIn('  - with no such label: #9 "A typo", #10 "An idea"', out)
 
+    # A finished build opens follow-up issues, each body ending in a line `kd-defect: SLICE/KEY`: an ordinary way to pick work up.
+    def test_the_follow_ups_a_build_left_are_shown_apart_by_their_slice(self):
+        out = self.read(issue(7, "Data lost", "critical", "slice-001"), issue(9, "A typo", built="-"),
+                        issue(20, "A title of two lines is cut", built="slice-001"), issue(21, "A slow list", built="slice-001"),
+                        issue(30, "The date is wrong", built="slice-002"))
+        self.assertIn("- open issues: 5, of which 1 is labelled critical, high or blocking", out)
+        self.assertIn('  - #7 "Data lost" [critical]', out)
+        self.assertIn('  - follow-ups the build of slice-001 left: #20 "A title of two lines is cut", #21 "A slow list"', out)
+        self.assertIn('  - follow-ups the build of slice-002 left: #30 "The date is wrong"', out)
+        self.assertIn('  - other issues: #9 "A typo"', out)
+        self.assertNotIn("with no such label", out)
+
+    def test_follow_ups_alone_are_said_with_no_other_line(self):
+        out = self.read(issue(20, "A slow list", built="slice-001"))
+        self.assertEqual(out.splitlines()[-2:], ["- open issues: 1", '  - follow-ups the build of slice-001 left: #20 "A slow list"'])
+
+    def test_issues_with_no_build_behind_them_read_as_they_did(self):
+        five = self.read(issue(7, "Data lost", "critical", "-"), issue(9, "A typo", built="-"))
+        self.machine.set("gh/lines", "\n".join(["ok\t0\t2", issue(7, "Data lost", "critical"), issue(9, "A typo")]))
+        self.assertEqual(five, self.machine.run("tracker.sh").stdout)
+        self.assertIn('  - with no such label: #9 "A typo"', five)
+
+    def test_the_stage_script_is_given_the_title_whatever_the_issue_line_holds(self):
+        self.read(issue(14, "Loans show twice", built="slice-001"), issue(15, "A typo"))
+        self.assertEqual(self.machine.run("tracker.sh", "work").stdout.splitlines(), ["issue\t14\tLoans show twice", "issue\t15\tA typo"])
+
+    def test_an_issue_line_of_six_fields_is_refused(self):
+        self.machine.repository(REMOTE)
+        self.machine.have("gh")
+        self.machine.set("gh/lines", "ok\t0\t1\n" + "\t".join(["issue", "7", "-", "slice-001", "extra", "A title"]))
+        done = self.machine.run("tracker.sh")
+        self.assertEqual(done.returncode, 3)
+        self.assertIn("REFUSED", done.stdout)
+
     def test_more_issues_than_were_fetched_is_said(self):
         self.assertIn("- open issues: 240 (the first 1 read)", self.read(issue(9), issues=240))
 
@@ -181,9 +216,11 @@ ANSWER = {"data": {"repository": {
         {"number": 3, "title": "Record a loan", "body": "What it does.\r\n\r\ncompletes:  slice 2: record-a-loan / 1,\trecord-a-loan / 2 \r\nMore."},
         {"number": 2, "title": "A tidy-up", "body": "Nothing named."},
         {"number": 1, "title": "No body", "body": None}]},
-    "issues": {"totalCount": 2, "nodes": [
-        {"number": 7, "title": "Data lost", "labels": {"nodes": [{"name": "bug"}, {"name": "critical"}]}},
-        {"number": 9, "title": "A typo", "labels": {"nodes": []}}]}}}}
+    "issues": {"totalCount": 4, "nodes": [
+        {"number": 7, "title": "Data lost", "body": None, "labels": {"nodes": [{"name": "bug"}, {"name": "critical"}]}},
+        {"number": 9, "title": "A typo", "body": "It says kd-defect: in passing.\nkd-defect: no slice here", "labels": {"nodes": []}},
+        {"number": 20, "title": "A slow list", "body": "Found by the cold read.\r\n\r\nkd-defect: slice-001/cold-1:2\r\n", "labels": {"nodes": []}},
+        {"number": 21, "title": "A defect", "body": "kd-defect: slice-002/smoke-1", "labels": {"nodes": [{"name": "high"}]}}]}}}}
 
 
 @unittest.skipUnless(shutil.which("jq"), "jq is not installed; the code host's tool carries its own")
@@ -193,11 +230,13 @@ class Filter(unittest.TestCase):
                               capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(done.stdout.splitlines(), [
-            "ok\t1\t2",
+            "ok\t1\t4",
             "pr\t4\ta-branch\tfalse\tMERGEABLE\t-\t-\t2\t2\tA change",
             "merged\t3\tslice 2: record-a-loan / 1, record-a-loan / 2\tRecord a loan",
-            "issue\t7\tbug,critical\tData lost",
-            "issue\t9\t-\tA typo"])
+            "issue\t7\tbug,critical\t-\tData lost",
+            "issue\t9\t-\t-\tA typo",
+            "issue\t20\t-\tslice-001\tA slow list",
+            "issue\t21\thigh\tslice-002\tA defect"])
 
 
 if __name__ == "__main__":
