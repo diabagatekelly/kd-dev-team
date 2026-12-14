@@ -8,19 +8,21 @@ Inside the project's VM, in its copy of the project (what a builder wrote is run
                                                    the tree clean and not the default branch; the stack's install and check on a clean copy of
                                                    the commit; the register complete; the end's scripts (stages 18 and 19) run on the slice as it
                                                    stands; the screens shown before and after; the readers (stages 20 and 21); the findings
-                                                   tried, sorted and fixed (stage 22), nothing grave standing without the owner's word; the plan
+                                                   tried, sorted and fixed (stage 22), no grave defect standing without the owner's word; the plan
                                                    unchanged since its merge; what it holds. For the small lane (a branch `fix/NAME` with its
                                                    `lane.json`), the lane's one commit in place of the stages. Then the sessions' cost and time,
                                                    as their records hold them, or not recorded
     python3 -I request.py write SLICE              refused on any no; else what is to be opened, in building/SLICE-NAME/: its text, drawn from
                                                    the scripts' lines (`request.md`), what it is (`request.json`: the branch, the branch it goes
-                                                   into, its head, its title) and the branch's commits as one file (`commits.bundle`), for the
-                                                   owner's machine to fetch. Nothing is sent from the VM
+                                                   into, its head, its title), the follow-up issues (`issues.json`: one for each defect that still
+                                                   stands and is more than a line, [{"key", "title", "body"}]) and the branch's commits as one
+                                                   file (`commits.bundle`), for the owner's machine to fetch. Nothing is sent from the VM
     python3 -I request.py owner SLICE FINDING WORDS
-                                                   the owner's word on a finding that stands and is theirs (one grave and not fixed, one the
-                                                   sorting sent to the owner, or one it sent back to planning or to research, which `conduct.py
-                                                   end` puts to them), kept as one line of building/SLICE-NAME/read/owner.jsonl. What a fix's reader
-                                                   ran and no later fix step holds (`fix-read-N.jsonl`, kept by `conduct.py end`) stands too
+                                                   the owner's word on a grave defect that still stands, given by one of its findings (the word on
+                                                   one finding is the word on its defect: hold the slice and go back, or ship with it as an issue),
+                                                   kept as one line of building/SLICE-NAME/read/owner.jsonl. Nothing else needs their word: `conduct.py
+                                                   end` puts only these to them. What a fix's reader ran and no later fix step holds
+                                                   (`fix-read-N.jsonl`, kept by `conduct.py end`) stands too
     python3 -I request.py back SLICE FROM          in a new VM after the merge: the build's folder copied out at the merge (FROM, as `out` wrote
                                                    it) laid back as building/SLICE-NAME in a copy of the merged default branch, kept out of its
                                                    commits, so that `fix.py lane` can open the small lane there. After a squash merge the slice's
@@ -32,8 +34,11 @@ On the owner's own machine, in the project's folder, and nowhere else (the code 
     python3 -I request.py out SLICE DEST           the VM's building/SLICE-NAME copied out to DEST, a new folder, through the VM tool, and every
                                                    file found there as the VM holds it (`out.json`: each file by git's hash of it)
     python3 -I request.py open SLICE DEST          the commits fetched from DEST's bundle into the branch of the same name here, that branch sent to
-                                                   the remote, and the pull request opened with its text (or its text brought up to date where
-                                                   one is open): the text names where the build's records are kept (DEST). Kept as `opened.json`
+                                                   the remote, each follow-up issue of `issues.json` opened (one the code host holds open already,
+                                                   by the marker line `kd-defect: SLICE/KEY` its body ends with, is taken as it is), and the pull
+                                                   request opened with its text, each issue's link in it (or its text brought up to date where one
+                                                   is open): the text names where the build's records are kept (DEST). Kept as `opened.json`, each
+                                                   issue's link as soon as it is opened, so that `open` run again opens nothing twice
     python3 -I request.py watch SLICE DEST [--minutes N]
                                                    the pull request's checks, waited on to a settled result (N minutes at most, 30 where none
                                                    is given): green where every check ran and passed. No check, or one still running, is never
@@ -58,9 +63,11 @@ SLICE is the slice's folder, for example planning/slice-001.
 
 What a pull request holds is the branch's commits: code, tests, the workflow, the README and `assumed.md`, and never the build's records
 (`building/`), which are copied out and named in its text. Its text says what was built (each row of the register), names the criteria it
-completes on a line `Completes: slice N: ...` (the line planning's coming-back reads from a merged pull request: `startup/tracker.sh`), what
-still stands by harm, the findings not reproduced and those that went to a line, the screens shown before and after, each check's line and the
-measures. The small lane's text is `fix.py`'s (`request`): there is one drawing of each.
+completes on a line `Completes: slice N: ...` (the line planning's coming-back reads from a merged pull request: `startup/tracker.sh`), the
+follow-up issues (each defect that still stands, a finding at a time grouped by the matching, gravest first, each linked once opened), what was
+gone since the fixes (a finding the leads tried again on the product as it stands did not meet), the findings not reproduced and those that went
+to a line, the screens shown before and after, each check's line and the measures. Nothing stands in the text that is not in an issue or a line,
+and no finding is in two issues. The small lane's text is `fix.py`'s (`request`): there is one drawing of each.
 
 The code host is asked through its own tool, `gh`, on the owner's machine only; the unit tests hand a made-up one. The VM is destroyed by its own
 tool (`sbx rm`); the command that destroys it is handed to `merged`, so that a test destroys nothing.
@@ -94,6 +101,8 @@ register = start.register
 YES, NO = start.YES, start.NO
 TEXT, WHAT, BUNDLE, OUT, OPENED, WATCHED, MERGED, OWNER = ("request.md", "request.json", "commits.bundle", "out.json", "opened.json", "watched.jsonl",
                                                           "merged.json", "owner.jsonl")
+MARKER = "kd-defect:"
+ISSUES, AGAIN = "issues.json", "leads-again.jsonl"          # what is opened as issues with the pull request; the leads tried again after the fixes
 COMMENTS, VERDICTS_FILE = "comments.jsonl", "verdicts.jsonl"
 VERDICTS = ("fix", "decline", "later", "already done")
 VERDICT = {"comment": str, "verdict": str, "why": str}
@@ -128,9 +137,10 @@ def load_json(path):
 
 
 def readers_files(read):
-    """The readers' files kept in the build's folder (`read/`), the walk's among them: every `.jsonl` but the leads, the sorting and the owner's words."""
+    """The readers' files kept in the build's folder (`read/`), the walk's among them: every `.jsonl` but the leads (tried once, and again after the
+    fixes), the sorting and the owner's words."""
     folder = read["made"] / fixing.READ
-    return sorted(path for path in folder.glob("*.jsonl") if path.stem not in ("leads", "sorted", "owner")) if folder.is_dir() else []
+    return sorted(path for path in folder.glob("*.jsonl") if path.stem not in ("leads", "leads-again", "sorted", "owner")) if folder.is_dir() else []
 
 
 def owner_words(read):
@@ -145,9 +155,17 @@ def fixed_findings(kept):
     return {row["name"] for row in kept["rows"] if row.get("fix") and (steps.get(row["fix"]) or {}).get("commit")}
 
 
+def left_findings(kept):
+    """The findings the end left for the owner (`conduct.py`, `TheEnd.left`): a fixer met a gap again after planning settled the first. Each stands as
+    any other finding does, and no fix step is asked of it any more."""
+    return {row["name"] for row in kept["rows"] if row.get("fix") and any(each.get("what") == "left" for each in row["stamps"])}
+
+
 def findings_of(read, kept):
-    """What stage 22 left, read by its own scripts: {found, tried, confirmed, sorted, fixed, standing, owners} where each part is there, and
-    Refused with what to do where a file is not as its script takes it."""
+    """What stage 22 left, read by its own scripts: {found, tried, confirmed, sorted, fixed, standing, gone, files} where each part is there, and
+    Refused with what to do where a file is not as its script takes it. A finding the leads tried again after the fixes did not reproduce
+    (`read/leads-again.jsonl`) stands no more: it is `gone`, mended by a later fix (met on 2026-12-14: one finding was carried to the owner that a
+    later fix had mended)."""
     files = readers_files(read)
     found, _readers = reading.leads(files) if files else ({}, [])
     folder = read["made"] / fixing.READ
@@ -164,6 +182,7 @@ def findings_of(read, kept):
     sorted_ = {each["finding"]: each for _at, each in fixing.read_sorted(sorted_path, sure)} if sorted_path.is_file() else {}
     fixed = fixed_findings(kept)
     owners = owner_words(read)
+    left = left_findings(kept)
     standing = []
     for name in sure:
         goes = sorted_[name]["goes"]
@@ -171,12 +190,90 @@ def findings_of(read, kept):
         if goes == "the fix" and name in fixed:
             continue
         standing.append({"finding": name, "goes": goes, "stage": sorted_[name]["stage"], "grave": grave, "place": found[name].get("place") or found[name].get("item", ""),
-                         "meets": found[name].get("meets") or found[name].get("did", ""), "theirs": grave or goes == "the owner", "said": owners.get(name, "")})
-    for name, each in fix_read(read).items():         # what a fix broke, as its reader ran it: it went to the fix, and stands until a fix step holds it
+                         "meets": found[name].get("meets") or found[name].get("did", ""), "said": owners.get(name, ""), "left": name in left})
+    broke = fix_read(read)
+    for name, each in broke.items():         # what a fix broke, as its reader ran it: it went to the fix, and stands until a fix step holds it
         if each["ran"] and name not in fixed:
             standing.append({"finding": name, "goes": "the fix", "stage": "", "grave": each["grave"], "place": each["place"], "meets": each["meets"],
-                             "theirs": each["grave"], "said": owners.get(name, "")})
-    return {"found": found, "tried": tried, "confirmed": sure, "sorted": sorted_, "fixed": fixed, "standing": standing, "files": files}
+                             "said": owners.get(name, ""), "left": name in left})
+    again = tried_again(read, {**found, **broke})
+    gone = [each for each in standing if (again.get(each["finding"]) or {}).get("result") == "not reproduced"]
+    standing = [each for each in standing if each not in gone]
+    return {"found": found, "tried": tried, "confirmed": sure, "sorted": sorted_, "fixed": fixed, "standing": standing, "gone": gone, "again": again, "files": files}
+
+
+def tried_again(read, known):
+    """{a finding: its line} of the leads tried again on the product as it stands after the fixes (`read/leads-again.jsonl`, kept by `conduct.py end`),
+    read as `fix.py leads` reads a file of leads, against the findings `known` the file names; {} where none is kept. The end checked it whole against
+    the findings it handed; a finding fixed since is no longer standing, and its line says nothing more."""
+    path = read["made"] / fixing.READ / AGAIN
+    if not path.is_file():
+        return {}
+    named = {held["lead"] for _at, held in reading.lines_of(path, fixing.LEAD)}
+    return fixing.read_leads(path, {name: each for name, each in known.items() if name in named})
+
+
+def is_line(each):
+    """Whether a standing finding stays a line in the pull request's text: the sorting sent it to a line, and it is not grave."""
+    return each["goes"] == "a line" and not each["grave"]
+
+
+def carried(held):
+    """The standing findings that are more than a line: each becomes a follow-up issue, and the owner is asked of those whose defect is grave."""
+    return [each for each in held["standing"] if not is_line(each)]
+
+
+def defects_of(read, standing):
+    """The standing findings as defects, in the order they are first met: [{key, defect, findings, grave, said}], grouped by the matching's groups
+    (`read/groups.json`), a finding in no group a defect of its own named by what it met: each finding in exactly one defect. A defect is grave where any of its findings is, and the
+    owner's word on any one of its findings is their word on the defect (met on 2026-12-14: 24 findings were put to the owner one by one, and they
+    were 9 defects)."""
+    groups = load_json(read["made"] / fixing.READ / "groups.json")
+    of = {}
+    for number, group in enumerate(groups if isinstance(groups, list) else []):
+        if isinstance(group, dict) and isinstance(group.get("findings"), list) and isinstance(group.get("defect"), str):
+            for name in group["findings"]:
+                if isinstance(name, str):
+                    of.setdefault(name, (number, group["defect"]))      # a finding named in two groups is the first one's: no finding is in two defects
+    defects = {}
+    for each in standing:
+        number, words = of.get(each["finding"], (None, ""))
+        key = ("a group", number) if number is not None else ("alone", each["finding"])
+        defect = defects.setdefault(key, {"key": each["finding"], "defect": short(words or each["meets"], 100), "findings": [], "grave": False, "said": ""})
+        defect["findings"].append(each)
+        defect["grave"] = defect["grave"] or each["grave"]
+        defect["said"] = defect["said"] or each["said"]
+    return list(defects.values())
+
+
+def owners_defects(read, held):
+    """The defects that are the owner's before any pull request: a grave one still standing whose owner's word is not kept. Nothing else is theirs: what
+    can wait is an issue, and what belongs in the slice is fixed in it."""
+    return [each for each in defects_of(read, carried(held)) if each["grave"] and not each["said"]]
+
+
+def sent_to(each):
+    """Where the sorting sent a finding, in words: the stage of the plan that has to decide it, research, the fix, or the owner."""
+    if each["goes"] == "planning":
+        return f"the {each['stage']} stage of the plan, which has to decide it"
+    if each["goes"] == "research":
+        return "research, which has to say what the outside system really does"
+    if each["goes"] == "the owner":
+        return "the owner: a risk to accept, a cost, or shipping with something known"
+    if each.get("left"):
+        return "a fix, whose fixer met a gap again after planning had settled the first"
+    return "a fix" + (", which did not mend it" if each["goes"] == "the fix" else f" ({each['goes']})")
+
+
+def back_to(defect):
+    """Where holding the slice goes back to, for a defect: the stage the sorting named, research, or the fix."""
+    ways = []
+    for each in defect["findings"]:
+        way = (f"the {each['stage']} stage" if each["goes"] == "planning" else "research" if each["goes"] == "research" else
+               "the fix, a further round (`conduct.py fix SLICE FINDING --command COMMAND --audit`)")
+        if way not in ways:
+            ways.append(way)
+    return " and ".join(ways)
 
 
 def fix_read(read):
@@ -312,13 +409,15 @@ def check_readers(read, machine, kept):
 
 def check_findings(read, machine, kept):
     held = findings_of(read, kept)
-    theirs = [each for each in held["standing"] if each["theirs"] and not each["said"]]
+    theirs = owners_defects(read, held)
     if theirs:
-        return NO, ("goes to the owner before any pull request, one at a time: " + "; ".join(
-            f"{each['finding']}{' (grave)' if each['grave'] else ''} ({each['place']}): {each['meets'][:160]}" for each in theirs[:5])
-            + ". They say: fix it in a further round, ship with it written down, or go back to the plan; their words are kept with "
-              "`request.py owner SLICE FINDING WORDS`, and a further round or the plan is followed where they say so")
-    unfixed = [name for name, each in held["sorted"].items() if each["goes"] == "the fix" and name not in held["fixed"]]
+        return NO, (f"{len(theirs)} grave defects stand, each the owner's before any pull request, one at a time: " + "; ".join(
+            f"{each['defect']} ({', '.join(one['finding'] + ' at ' + one['place'] for one in each['findings'][:3])})" for each in theirs[:5])
+            + ". They say: hold the slice and go back, or ship with it as an issue to be taken next; their word is kept with "
+              "`request.py owner SLICE FINDING WORDS`, and the slice goes back where they say so")
+    left = {each["finding"] for each in held["standing"] if each.get("left")}
+    unfixed = [name for name, each in held["sorted"].items() if each["goes"] == "the fix" and name not in held["fixed"] and name not in left
+               and name not in {one["finding"] for one in held["gone"]}]
     if unfixed:
         return NO, (f"{len(unfixed)} findings went to the fix and no fix step its gate committed holds them (the first: {unfixed[0]}): "
                     "`builder.py step SLICE N --fix FINDING ...`, its reproduction red, the fix, green, the gate")
@@ -327,7 +426,8 @@ def check_findings(read, machine, kept):
     return YES, (f"{len(held['tried'])} leads tried ({sum(1 for each in tried if each['result'] == 'reproduced')} reproduced, "
                  f"{sum(1 for each in tried if each['result'] == 'not reproduced')} not); {len(held['confirmed'])} confirmed: "
                  + ", ".join(f"{way} {count}" for way, count in ways.items()) + f"; {len(held['fixed'])} fixed by steps their gate committed; "
-                 f"{len(held['standing'])} still stand, none of them the owner's without their word")
+                 f"{len(held['gone'])} gone since the fixes; {len(held['standing'])} still stand, {len(defects_of(read, carried(held)))} defects of them follow-up "
+                 "issues, none grave without the owner's word")
 
 
 def check_plan(read, machine, kept):
@@ -444,16 +544,17 @@ def text_of_slice(read, machine, kept, found):
         lines += [completes(read, kept), ""]
     lines += ["## What was built", "", f"The register's {len(built)} rows, each held by a test that passed alone on the slice as it stands (`end.py done`):", ""]
     lines += [f"- **{row['name']}**: {short(row['criterion'])}" for row in built]
-    standing = sorted(held["standing"], key=lambda each: (not each["grave"], each["goes"] != "the owner"))
-    small = [each for each in standing if each["goes"] == "a line" and not each["grave"]]
-    lines += ["", "## What still stands, gravest first", ""]
-    lines += [f"- {each['finding']}{' (grave)' if each['grave'] else ''}, at {each['place']}: {short(each['meets'])} Went to {each['goes']}"
-              + (f" (the {each['stage']} stage)" if each["stage"] else "") + (f". Your word: \"{short(each['said'], 300)}\"" if each["said"] else "") + "."
-              for each in standing if each not in small] or ["- Nothing: each confirmed finding was fixed, each by a test seen failing first, or is a line below."]
+    small = [each for each in held["standing"] if is_line(each)]
+    defects = sorted(defects_of(read, carried(held)), key=lambda each: not each["grave"])
+    lines += ["", "## Follow-up issues", "", "Each defect that still stands is an issue of its own, opened with this pull request, to be taken next:", ""]
+    lines += [f"- {short(each['defect'], 160)}{' (grave)' if each['grave'] else ''}: {placeholder(each['key'])}" for each in defects] or [
+        "- None: each confirmed finding was fixed, each by a test seen failing first, or is a line below."]
     script_found = [(each["check"], one) for each in record.get("checks", []) for one in each.get("findings", [])]
     if script_found:
         lines += ["", "Found by the end's scripts on this commit, and standing:", ""]
         lines += [f"- {check}: {one['place']}: {short(one['says'])}" for check, one in script_found]
+    lines += ["", "## Gone since the fixes", "", "Read before a fix was made, tried again on the product as it stands, and not met again:", ""]
+    lines += [f"- {each['finding']}, at {each['place']}: {short(each['meets'])}" for each in held["gone"]] or ["- None."]
     lines += ["", "## True, small and not grave: a line each", ""]
     lines += [f"- {each['finding']}, at {each['place']}: {short(each['meets'])}" for each in small] or ["- None."]
     shown = [name for name, each in held["tried"].items() if each["result"] == "not reproduced"]
@@ -484,6 +585,34 @@ def text_of_slice(read, machine, kept, found):
     return lines
 
 
+def placeholder(key):
+    """What stands in the pull request's text for an issue's link until `open` has opened it."""
+    return "{issue:" + key + "}"
+
+
+def marker(read, key):
+    """The last line of an issue's body, by which `open` knows an issue the code host holds already: the slice and the defect's key."""
+    return f"{MARKER} {read['folder'].name}/{key}"
+
+
+def issues_of(read, kept):
+    """[{key, title, body}]: one issue for each defect that still stands and is more than a line, the grave ones with the owner's word among them,
+    written plainly for whoever takes it next (the owner, 2026-12-14: what can wait for a later pull request is an issue on the code host)."""
+    held = findings_of(read, kept)
+    title = kept.get("title") or start.plan_.title(read)
+    issues = []
+    for defect in defects_of(read, carried(held)):
+        first = defect["findings"][0]
+        body = [f"What a person meets: {first['meets']}", "", f"Grave: {'yes' if defect['grave'] else 'no'}.", "", "The findings, each where it was found:", ""]
+        body += [f"- `{each['finding']}`, at {each['place']}: {short(each['meets'], 400)}" + (" (grave)" if each["grave"] else "") for each in defect["findings"]]
+        body += ["", "Where it was sent: " + "; ".join(dict.fromkeys(sent_to(each) for each in defect["findings"])) + "."]
+        if defect["said"]:
+            body += ["", f"The owner's word: \"{defect['said']}\""]
+        body += ["", f"Found at the end of {read['folder'].name} ({title}), on its branch, and left standing in its pull request.", "", marker(read, defect["key"])]
+        issues.append({"key": defect["key"], "title": short(defect["defect"], 100), "body": "\n".join(body) + "\n"})
+    return issues
+
+
 def text_of_lane(read, machine, kept, found):
     lines = fixing.request(read, machine, kept)
     return lines + ["", "## The checks before it was opened", "", *[f"- {answer}: {name}: {said}" for name, answer, said in found], "", NOT_LINKED]
@@ -502,8 +631,9 @@ def write_request(read, machine, kept, found):
     if code != 0:
         raise Refused(f"the branch's commits could not be made one file (`git bundle create`: {start.last(said)}): it is put right in the VM's copy, and `write` run again")
     what = {"slice": read["folder"].name, "branch": branch, "into": into, "head": head, "title": lines[0][2:], "lane": bool(lane), "written": now(),
-            "text": TEXT, "bundle": BUNDLE}
+            "text": TEXT, "bundle": BUNDLE, "issues": ISSUES}
     start.write(read["made"] / TEXT, "\n".join(lines) + "\n")
+    start.write(read["made"] / ISSUES, json.dumps([] if lane else issues_of(read, kept), indent=2, ensure_ascii=False) + "\n")
     start.write(read["made"] / WHAT, json.dumps(what, indent=2, ensure_ascii=False) + "\n")
     return lines, what
 
@@ -511,12 +641,14 @@ def write_request(read, machine, kept, found):
 # --- the owner's word ------------------------------------------------------------------------------------------------------
 
 def keep_owner(read, kept, finding, words):
+    """The owner's word on a finding of a grave defect that stands, kept; it is their word on the whole defect. Nothing else needs it: what can wait is
+    an issue, opened with the pull request."""
     held = findings_of(read, kept)
-    theirs = {each["finding"]: each for each in held["standing"] if each["theirs"] or each["goes"] in ("planning", "research")}
+    theirs = {each["finding"]: each for defect in defects_of(read, carried(held)) if defect["grave"] for each in defect["findings"]}
     if finding not in theirs:
-        raise Refused(f"{finding} is no finding that stands and is the owner's (" + (", ".join(theirs) or "none stands that is theirs")
-                      + "): their word is kept for a grave finding not fixed, one the sorting sent to them, or one it sent back to planning or to research, "
-                        "which the script that conducts the end puts to them")
+        raise Refused(f"{finding} is no finding of a grave defect that stands (" + (", ".join(theirs) or "none stands")
+                      + "): the owner's word is kept only for a grave defect still standing, which the script that conducts the end puts to them; "
+                        "everything else that stands is an issue, opened with the pull request")
     if not words.strip():
         raise Refused("the owner's words are empty: they are kept as the owner said them")
     path = read["made"] / fixing.READ / OWNER
@@ -643,7 +775,7 @@ def outside_only(machine, what):
 
 def opened_of(dest):
     held = load_json(pathlib.Path(dest) / OPENED)
-    if not held:
+    if not held or not held.get("url"):
         raise Refused(f"{dest} holds no {OPENED}: the pull request is opened first, with `request.py open SLICE DEST`")
     return held
 
@@ -667,7 +799,10 @@ def open_request(read, machine, dest, gh):
     code, said = machine.git("push", "-q", "origin", f"refs/heads/{branch}:refs/heads/{branch}")
     if code != 0:
         raise Refused(f"the branch could not be sent to the remote ({start.last(said)}): the remote is reached from here, and this is run again")
+    made = open_issues(machine, dest, gh)
     body = (dest / TEXT).read_text(encoding="utf-8").replace(NOT_LINKED, RECORDS.format(dest=dest.as_posix()))
+    for key, url in made.items():
+        body = body.replace(placeholder(key), url)
     start.write(dest / "body.md", body)
     code, said = host(machine, gh, "pr", "list", "--head", branch, "--state", "open", "--json", "number,url")
     if code != 0:
@@ -681,9 +816,44 @@ def open_request(read, machine, dest, gh):
         url = start.last(said)
     if code != 0:
         raise Refused(f"the code host did not take the pull request ({start.last(said)}): the branch {branch} is on the remote, and this is run again")
-    held = {"url": url, "branch": branch, "into": what["into"], "head": head, "at": now(), "again": bool(listed)}
+    held = {"url": url, "branch": branch, "into": what["into"], "head": head, "at": now(), "again": bool(listed), "issues": made}
     start.write(dest / OPENED, json.dumps(held, indent=2) + "\n")
     return held
+
+
+def open_issues(machine, dest, gh):
+    """{an issue's key: its link}: each issue `write` set down (`issues.json`) opened on the code host, but one an earlier `open` opened already
+    (`opened.json` keeps each), so that `open` run again opens none twice. Each one opened is kept at once; Refused at the first the code host does not
+    take, those before it kept. One the code host holds open already, its body ending in the same marker line (`kd-defect: SLICE/KEY`), is taken as it is
+    and not opened again."""
+    issues = load_json(dest / ISSUES) or []
+    earlier = load_json(dest / OPENED) or {}
+    made = dict(earlier.get("issues") or {})
+    held = None
+    for number, each in enumerate(issues, 1):
+        if each["key"] in made:
+            continue
+        if held is None:
+            code, said = host(machine, gh, "issue", "list", "--state", "open", "--limit", "200", "--json", "number,url,body")
+            if code != 0:
+                raise Refused(f"the code host could not list its open issues ({start.last(said)}): no issue is opened before it is known which it holds; its tool is "
+                              "signed in here, and `open` is run again")
+            held = as_json(said, "which issues are open")
+        line = next((one for one in each["body"].splitlines() if one.startswith(MARKER)), None)
+        there = next((one.get("url", "") for one in held if line and line in str(one.get("body", "")).splitlines()), "")
+        if there:
+            made[each["key"]] = there
+            start.write(dest / OPENED, json.dumps({**earlier, "issues": made}, indent=2) + "\n")
+            continue
+        path = dest / f"issue-{number}.md"
+        start.write(path, each["body"])
+        code, said = host(machine, gh, "issue", "create", "--title", each["title"], "--body-file", str(path))
+        if code != 0:
+            raise Refused(f"the code host did not take the issue {each['key']} (\"{each['title']}\": {start.last(said)}): no pull request is opened yet; "
+                          f"{len(made)} issues opened before it are kept in {OPENED}, and `open` is run again, which opens none of them twice")
+        made[each["key"]] = start.last(said)
+        start.write(dest / OPENED, json.dumps({**earlier, "issues": made}, indent=2) + "\n")
+    return made
 
 
 def weakened(read, machine, kept, base):
@@ -909,7 +1079,7 @@ def main(arguments, out=sys.stdout, machine=None, gh=GH, destroying=None):
             machine.environ = {**machine.environ, builder.REGISTER_AT: str(read["register"])}
             if command == "owner":
                 each = keep_owner(read, kept, rest[1], rest[2])
-                print(f"The owner's word on {rest[1]} is kept ({start.made_in(read)}/{fixing.READ}/{OWNER}); it goes in the pull request's text beside the finding "
+                print(f"The owner's word on {rest[1]} is kept ({start.made_in(read)}/{fixing.READ}/{OWNER}); it goes in its defect's issue, opened with the pull request "
                       f"({each['place']}).", file=out)
                 return 0
             found = checks(read, machine, kept)
@@ -937,8 +1107,8 @@ def main(arguments, out=sys.stdout, machine=None, gh=GH, destroying=None):
             return 0
         if command == "open":
             held = open_request(read, machine, rest[1], gh)
-            print(f"{'Brought up to date' if held['again'] else 'Opened'}: {held['url']} ({held['branch']} at {held['head'][:7]} into {held['into']}). "
-                  f"Next: `request.py watch SLICE {rest[1]}`.", file=out)
+            print(f"{'Brought up to date' if held['again'] else 'Opened'}: {held['url']} ({held['branch']} at {held['head'][:7]} into {held['into']}), "
+                  f"with {len(held['issues'])} follow-up issues linked from it. Next: `request.py watch SLICE {rest[1]}`.", file=out)
             return 0
         if command == "watch":
             green, said = watch(read, machine, rest[1], gh, minutes)

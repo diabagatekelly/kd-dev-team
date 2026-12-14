@@ -56,7 +56,7 @@ SLICE is the slice's folder, for example planning/slice-001. A finding's name is
 from 1, as the matching names it.
 
 Where the end of a slice keeps its readers' files, for `kept`: building/SLICE-NAME/read/, each reader's file as NAME.jsonl (a walk's among them),
-the matching's `groups.json`, the leads tried as `leads.jsonl`, the sorting as `sorted.jsonl`. The sessions' cost and time are read from
+the matching's `groups.json`, the leads tried as `leads.jsonl` (and tried again after the fixes as `leads-again.jsonl`), the sorting as `sorted.jsonl`. The sessions' cost and time are read from
 `conducted.json` (the builders' and the fixers') and `end-conducted.json` (the end's other sessions), both kept by `conduct.py`. What is not there
 is said as not recorded.
 
@@ -455,7 +455,7 @@ def kept_of(read, kept):
                            "fix steps audited": len(fixes), "changes no test noticed in fix steps": sum(len(each.get("findings", [])) for each in fixes)}
                           if audits else not_recorded("no step was audited (no `audit-N.json` in the build's folder)"))
     folder = made / READ
-    files = sorted(path for path in folder.glob("*.jsonl") if path.stem not in ("leads", "sorted")) if folder.is_dir() else []
+    files = sorted(path for path in folder.glob("*.jsonl") if path.stem not in ("leads", "leads-again", "sorted", "owner")) if folder.is_dir() else []
     groups = folder / "groups.json"
     try:
         _lines, defects = reading.match(groups, files) if files and groups.is_file() else (None, None)
