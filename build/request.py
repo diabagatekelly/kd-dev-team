@@ -9,8 +9,9 @@ Inside the project's VM, in its copy of the project (what a builder wrote is run
                                                    the commit; the register complete; the end's scripts (stages 18 and 19) run on the slice as it
                                                    stands; the screens shown before and after; the readers (stages 20 and 21); the findings
                                                    tried, sorted and fixed (stage 22), no grave defect standing without the owner's word; the plan
-                                                   unchanged since its merge; what it holds. For the small lane (a branch `fix/NAME` with its
-                                                   `lane.json`), the lane's one commit in place of the stages. Then the sessions' cost and time,
+                                                   as the default branch holds it where the branch last took it in; what it
+                                                   holds. For the small lane (a branch `fix/NAME` with its `lane.json`),
+                                                   the lane's one commit in place of the stages. Then the sessions' cost and time,
                                                    as their records hold them, or not recorded
     python3 -I request.py write SLICE              refused on any no; else what is to be opened, in building/SLICE-NAME/: its text, drawn from
                                                    the scripts' lines (`request.md`), what it is (`request.json`: the branch, the branch it goes
@@ -136,11 +137,27 @@ def load_json(path):
         return None
 
 
-def readers_files(read):
+def readers_files(read, late=False):
     """The readers' files kept in the build's folder (`read/`), the walk's among them: every `.jsonl` but the leads (tried once, and again after the
-    fixes), the sorting and the owner's words."""
+    fixes), the sorting and the owner's words. A late walk's (`walk-2.jsonl`, walked after the fix rounds) only where `late` is asked: the matching,
+    the leads and the sorting were made of the others, and what a late walk finds stands as a fix's reader's does (`late_found`)."""
     folder = read["made"] / fixing.READ
-    return sorted(path for path in folder.glob("*.jsonl") if path.stem not in ("leads", "leads-again", "sorted", "owner")) if folder.is_dir() else []
+    return sorted(path for path in folder.glob("*.jsonl") if path.stem not in ("leads", "leads-again", "sorted", "owner")
+                  and (late or not reading.LATE_WALK.fullmatch(path.stem))) if folder.is_dir() else []
+
+
+def late_walks(read):
+    """The late walks' files (`read/walk-N.jsonl`), in their order."""
+    return sorted((path for path in readers_files(read, late=True) if reading.LATE_WALK.fullmatch(path.stem)), key=lambda path: int(path.stem.split("-")[1]))
+
+
+def late_found(read):
+    """{"walk-N:LINE": the line} of each late walk's lines that do not hold: found after the matching, the leads and the sorting were made, each stands as
+    a finding a fix's reader found does, and is carried as one (an issue, unless the leads tried again do not meet it)."""
+    found = {}
+    for path in late_walks(read):
+        found.update(reading.leads([path])[0])
+    return found
 
 
 def owner_words(read):
@@ -199,7 +216,11 @@ def findings_of(read, kept):
         if each["ran"] and name not in fixed:
             standing.append({"finding": name, "goes": "the fix", "stage": "", "grave": each["grave"], "place": each["place"], "meets": each["meets"],
                              "said": owners.get(name, ""), "left": name in left})
-    again = tried_again(read, {**found, **broke})
+    late = late_found(read)
+    for name, each in late.items():          # what a late walk found: walked after the fix rounds, it went to no fix of this slice
+        standing.append({"finding": name, "goes": "the fix", "stage": "", "grave": False, "place": each["item"], "meets": each["did"],
+                         "said": owners.get(name, ""), "left": False, "late": True})
+    again = tried_again(read, {**found, **broke, **late})
     gone = [each for each in standing if (again.get(each["finding"]) or {}).get("result") == "not reproduced"]
     standing = [each for each in standing if each not in gone]
     return {"found": found, "tried": tried, "confirmed": sure, "sorted": sorted_, "fixed": fixed, "standing": standing, "gone": gone, "again": again, "files": files}
@@ -263,6 +284,8 @@ def sent_to(each):
         return "research, which has to say what the outside system really does"
     if each["goes"] == "the owner":
         return "the owner: a risk to accept, a cost, or shipping with something known"
+    if each.get("late"):
+        return "a fix in a later pull request: it was walked after this slice's fix rounds, once the plan drawn again had added what it walks"
     if each.get("left"):
         return "a fix, whose fixer met a gap again after planning had settled the first"
     return "a fix" + (", which did not mend it" if each["goes"] == "the fix" else f" ({each['goes']})")
@@ -395,7 +418,7 @@ def check_screens(read, machine, kept):
 def check_readers(read, machine, kept):
     files = readers_files(read)
     folder = f"{start.made_in(read)}/{fixing.READ}/"
-    walks = [path for path in files if reading.is_walk(path)]
+    walks = [path for path in files if reading.is_walk(path)] + late_walks(read)
     if not files or not walks:
         return NO, (f"the readers' files are not kept in {folder}" + ("" if files else "") + (": no walk among them" if files else "")
                     + ": each reader's file is kept there as NAME.jsonl, the walk's among them, with the matching's groups.json")
@@ -403,10 +426,11 @@ def check_readers(read, machine, kept):
     if not groups.is_file():
         return NO, f"the matching's groups are not kept ({folder}groups.json): one session puts the readers' findings in groups, checked by `read.py match`"
     names = [name for name, _what in reading.items(read, kept)]
-    walked = [step for path in walks for _at, step in reading.read_walk(path, names)]
+    walked = [step for _path, _at, step in reading.read_walks(walks, names)]
     lines, defects = reading.match(groups, files)
     held = sum(1 for step in walked if step["result"] == "holds")
-    return YES, (f"{len(files)} readers' files ({', '.join(path.stem for path in files)}); the walk: {len(walked)} items, {held} hold; "
+    return YES, (f"{len(files)} readers' files ({', '.join(path.stem for path in files)}); the walk: {len(walked)} items, {held} hold"
+                 + (f" (walked late, after the plan was drawn again: {', '.join(path.stem for path in walks[1:])})" if len(walks) > 1 else "") + "; "
                  f"{len(defects)} defects; {lines[-1]}")
 
 
@@ -434,16 +458,22 @@ def check_findings(read, machine, kept):
 
 
 def check_plan(read, machine, kept):
+    """The plan's documents on the branch exactly as the default branch holds them where the branch last took it in (their merge base), and nothing of
+    them uncommitted. A plan drawn again during the build is merged into the default branch and the default branch into the build's, so the documents
+    rightly differ from the commit the branch was first made from (met on 2026-12-14: an end that went back to planning was told the branch had
+    changed the plan)."""
     if start.state(read, kept).startswith("stale"):
         return NO, "the plan changed after the register was made: a change to the plan is made at the stage whose it is, merged, and the register made again"
-    base = kept.get("from", "")
+    base = merge_base(read, machine)
     if not base:
-        return NO, "the register does not say which commit the build's branch was made from, so the plan's merge cannot be told: the build is started again from its plan"
+        return NO, "git could not say where the branch last took in the default branch, so the plan it holds cannot be compared: it is put right in the VM's copy, and this is run again"
     inside = start.relative(read, read["folder"])
     if machine.git("diff", "--quiet", base, "HEAD", "--", inside)[0] != 0 or machine.git("status", "--porcelain", "--", inside)[1].strip():
-        return NO, (f"the plan's documents changed on the branch since it was made from the merged plan ({base[:7]}): a change to the plan is made at the "
-                    "stage whose it is, drawn again and merged, never in a build; the branch's change to it is taken back")
-    return YES, f"the plan is as merged at {base[:7]}: no document of it changed on the branch, and the register is drawn from it as it stands"
+        return NO, (f"the plan's documents on the branch are not as the default branch holds them where the branch last took it in ({base[:7]}), or one is changed and in no commit: a change to the plan "
+                    "is made at the stage whose it is, drawn again and merged into the default branch, and the default branch merged into the build's, never "
+                    "written in a build; the branch's own change to it is taken back")
+    return YES, (f"the plan is as the default branch holds it where the branch last took it in ({base[:7]}): no commit of the branch changed a document of it, "
+                 "and the register is drawn from it as it stands")
 
 
 def merge_base(read, machine):

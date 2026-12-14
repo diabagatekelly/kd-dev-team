@@ -412,6 +412,33 @@ class BeforeItIsOpened(Requesting):
         self.commit("A change to the plan", "planning")
         self.assertIn("the plan changed after the register was made", self.check("the plan")[1])
 
+    def drawn_again(self):
+        kept = self.register()
+        kept["plan"] = start.load(self.folder)["plan mark"]        # the register made again from the plan as it stands
+        self.keep(kept)
+
+    def test_a_plan_drawn_again_and_merged_in_through_the_default_branch_is_a_yes_and_one_changed_by_the_branch_itself_a_no(self):
+        """Met on 2026-12-14: an end that went back to planning, each new plan merged into the default branch and that into the build's, was told the
+        branch had changed the plan."""
+        self.git("checkout", "-q", "main")
+        self.changed("014_plan.md", "# ", "#  ")
+        self.commit("The plan drawn again at its stage", "planning")
+        self.git("checkout", "-q", "build/slice-001")
+        self.git("merge", "-q", "--no-ff", "-m", "The plan drawn again, taken in", "main")
+        self.drawn_again()
+        answer, said = self.check("the plan")
+        self.assertEqual(answer, "yes", said)
+        self.assertIn("the plan is as the default branch holds it where the branch last took it in", said)
+        self.changed("014_plan.md", "#  ", "#   ")
+        self.commit("A change to the plan on the build's branch", "planning")
+        self.drawn_again()
+        self.no("the plan", "the plan's documents on the branch are not as the default branch holds them where the branch last took it in",
+                "the branch's own change to it is taken back")
+        self.git("reset", "-q", "--hard", "HEAD~1")
+        self.changed("014_plan.md", "#  ", "#   ")
+        self.drawn_again()
+        self.no("the plan", "or one is changed and in no commit")
+
     def test_the_builds_records_in_a_commit_or_no_readme_workflow_or_assumed_list_is_a_no(self):
         self.git("rm", "-q", "assumed.md")
         self.git("commit", "-q", "-m", "No list")

@@ -12,7 +12,8 @@
                                            `either way T1` for each open fact's `Either way:`. An answer an open fact names is walked by that
                                            fact's `Either way` and not listed again. All are cut to the rows built: a row of the plan not built
                                            is no item, nor an answer that is such a row, nor a state that only such rows name (a state no row
-                                           names stays)
+                                           names stays). Where the build's folder holds `walk-left.json` (laid by the end in the room of a
+                                           late walk alone, below), only the items it names are printed, and `walk` checks only those
     python3 -I read.py walk SLICE FILE     a walk's file read: one line of JSON an item, {"item": NAME, "result": "holds" | "does not hold" |
                                            "could not be reached", "did": "what was done"}. It is refused where a line is not of this form,
                                            names an item `items` does not print or one already listed, or where an item is left unlisted.
@@ -36,6 +37,11 @@
                                            slice holds the words of the link or button that leads in from another state
 
 SLICE is the slice's folder, for example planning/slice-001.
+
+A late walk. Where the plan is drawn again during the build's end and more items are built after the walk was read, the end starts one more walk
+handed only the items no walk lists, its file kept beside the first as `walk-2.jsonl` (then `walk-3`), so that the first walk's findings keep their
+names. The walks are read together (`read_walks`): each item listed by exactly one. A late walk is the walk's, one reader and not another, where
+readers are counted (`reader_of`).
 
 What is built is read from the register's own record of the steps (`steps`, written by the builder's script): a row is built where a step the
 gate has committed (its `commit` written) holds it and does not hold it as waiting on a gap (`waits`). A step opened and not committed, and a
@@ -262,8 +268,42 @@ def read_findings(path):
     return lines_of(path, FINDING, finding_wrong)
 
 
-def read_walk(path, names):
-    """[(line, step)] of a walk's file, refused where an item is unknown, listed twice or left unlisted."""
+LATE_WALK = re.compile(r"walk-\d+")          # a walk of the items the first walk could not list, as the build's end names it: walk-2, walk-3
+WALK_LEFT = "walk-left.json"                  # laid in a late walk's room alone: the items it walks, which `items` and `walk` keep to
+
+
+def reader_of(name):
+    """The reader a file's name is of: a late walk is the walk's, so that the walks count as one reader."""
+    return "walk" if LATE_WALK.fullmatch(name) else name
+
+
+def read_walks(paths, names):
+    """[(the file, line, step)] of the walks read together, the first and each late one: every item listed by exactly one of them. Refused where an
+    item is unknown, listed twice (in one file or two) or left unlisted by all."""
+    found, seen = [], {}
+    for path in paths:
+        for at, step in read_walk(path, names, whole=False):
+            if step["item"] in seen:
+                raise Refused(f"{path} lists \"{step['item']}\", which {seen[step['item']]} lists already: the walks list each item once between them")
+            seen[step["item"]] = path
+            found.append((path, at, step))
+    left = [name for name in names if name not in seen]
+    if left:
+        raise Refused(f"the walks ({', '.join(str(path) for path in paths)}) leave {len(left)} items unlisted: " + "; ".join(left[:20]) + (" ..." if len(left) > 20 else ""))
+    return found
+
+
+def walk_left(read):
+    """The items a late walk is to walk, where its room lays them (`WALK_LEFT` in the build's folder), or None: every item."""
+    path = read["made"] / WALK_LEFT
+    try:
+        return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+    except (OSError, ValueError):
+        raise Refused(f"{path} cannot be read as JSON: it is laid by the end for a late walk alone") from None
+
+
+def read_walk(path, names, whole=True):
+    """[(line, step)] of a walk's file, refused where an item is unknown, listed twice or (where `whole`) left unlisted."""
     seen = {}
 
     def wrong(held, at):
@@ -280,7 +320,7 @@ def read_walk(path, names):
 
     found = lines_of(path, STEP, wrong)
     left = [name for name in names if name not in seen]
-    if left:
+    if left and whole:
         raise Refused(f"{path} leaves {len(left)} items unlisted: " + "; ".join(left[:20]) + (" ..." if len(left) > 20 else ""))
     return found
 
@@ -307,7 +347,7 @@ def leads(paths):
         else:
             held = read_findings(path)
         found.update({f"{reader}:{at}": each for at, each in held})
-    return found, sorted(readers)
+    return found, sorted({reader_of(each) for each in readers})
 
 
 def unfound(counts, readers):
@@ -344,7 +384,7 @@ def match(groups_path, paths):
     wrong += [f"\"{each}\" is in no group" for each in found if each not in placed]
     if wrong:
         raise Refused(f"{groups_path} is not as asked ({len(wrong)}): " + " | ".join(wrong[:20]))
-    defects = [{"defect": group["defect"], "readers": sorted({each.rsplit(":", 1)[0] for each in group["findings"]})} for group in groups]
+    defects = [{"defect": group["defect"], "readers": sorted({reader_of(each.rsplit(":", 1)[0]) for each in group["findings"]})} for group in groups]
     estimate, why = unfound([len(each["readers"]) for each in defects], len(readers))
     lines = [f"{len(defects)} defects in {len(found)} findings of {len(readers)} readers ({', '.join(readers)}).", ""]
     lines += [f"- {each['defect']}: found by {len(each['readers'])} ({', '.join(each['readers'])})" for each in defects]
@@ -464,11 +504,12 @@ def main(arguments, out=sys.stdout):
                   f"no {start.BUILDING}/.", file=out)
             return 0
         kept = register_of(read)
+        only = walk_left(read)
         if command == "items":
-            print("\n".join(f"{name}: {what}" for name, what in items(read, kept)), file=out)
+            print("\n".join(f"{name}: {what}" for name, what in items(read, kept) if only is None or name in only), file=out)
             return 0
         if command == "walk":
-            names = [name for name, _what in items(read, kept)]
+            names = [name for name, _what in items(read, kept) if only is None or name in only]
             walked = read_walk(arguments[2], names)
             counts = {result: sum(1 for _at, step in walked if step["result"] == result) for result in RESULTS}
             print(f"The walk: {len(walked)} items, " + ", ".join(f"{count} {result}" for result, count in counts.items()) + ".", file=out)
