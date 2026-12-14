@@ -141,7 +141,7 @@ class Places(unittest.TestCase):
             self.assertEqual(on_disk(dest), files(dest) | {f"building/slice-001/{name}" for name in MADE} | (set() if number else {start.SHOWN_WORDS}))
             self.assertEqual(files(dest), files(self.whole, self.names[number]))
             wanted = {path.relative_to(HERE / "plan").as_posix(): path for path in (HERE / "plan").rglob("*") if path.is_file()}
-            wanted.update({f"tests/{name}": HERE / name for name in place.HELPER})
+            wanted.update({f"tests/{name}": place.HELPER_FROM / name for name in place.HELPER})
             for step in STEPS[:number][-1:]:        # a step's folder is the whole project at its commit, but for the plan and the helper
                 folder = place.REFERENCE / f"step-{step['step']}"
                 wanted.update({path.relative_to(folder).as_posix(): path for path in folder.rglob("*") if path.is_file()})
@@ -408,7 +408,7 @@ class TheFixture(unittest.TestCase):
 
     def test_the_helper_handed_to_a_builder_holds_no_line_the_fake_list_reads_as_a_fake(self):
         for name in place.HELPER:
-            lines = (HERE / name).read_text(encoding="utf-8").splitlines()
+            lines = (place.HELPER_FROM / name).read_text(encoding="utf-8").splitlines()
             self.assertEqual([line for line in lines if builder.FAKING.search(line)], [], name)
 
     def test_each_steps_tests_read_the_entries_from_the_file_its_commit_holds_and_no_settings_shut_the_helper_out(self):

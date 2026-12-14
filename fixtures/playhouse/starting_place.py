@@ -17,7 +17,8 @@ exporter never reads a later step's folder, and `test_starting_place.py` proves 
 Where each thing comes from:
 
     plan/                                   the first commit: `planning/` and `.gitignore`, with the helper's three files (`drive.py`,
-                                            `drive_page.py`, `drive_wire.py`) under `tests/`
+                                            `drive_page.py`, `drive_wire.py`) under `tests/`, laid from the build's own copy
+                                            (`build/helper/`): the one the start lays into a real project's tests
     reference/step-K/                       what the project holds at step K's commit besides that first commit's files
     reference/steps.json                    each step's rows, its commit's words and its commit's name, and who commits and when
     reference/building/before-step-N.json   the register as the build's scripts kept it when step N began: what they
@@ -53,6 +54,7 @@ STEPS = REFERENCE / "steps.json"
 SLICE = "planning/slice-001"
 MAIN = "main"
 HELPER = ("drive.py", "drive_page.py", "drive_wire.py")       # the helper that drives pages: three files, for their length, kept together
+HELPER_FROM = HERE.parents[1] / "build" / "helper"           # the build's own copy of it, and the only one
 PAYMENTS, RESEARCH = "planning/slice-001/pages/docs.payright.example-payments.txt", "planning/slice-001/006_research/payright.md"
 SENT_BACK = ("When she presses the button we send her browser to return_to with card_token added to its query.",
              "When she presses the button we send her browser back to that address with card_token added to its query.")
@@ -186,7 +188,7 @@ def export(number, dest, variant=None, port=None):
         vary(dest, variant)
     (dest / "tests").mkdir()
     for name in HELPER:
-        shutil.copyfile(HERE / name, dest / "tests" / name)
+        shutil.copyfile(HELPER_FROM / name, dest / "tests" / name)
     made = [("the plan", commit(dest, environ, said["plan"]["words"]))]
     start = load_start()
     read = start.load(str(dest / SLICE))
