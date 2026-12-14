@@ -498,7 +498,11 @@ a wrong setting, a bad start.
 every screen state on the running product, as a person would, and for
 each answer with real harm and each `Either way` of an open fact
 makes it happen and says: holds, does not hold, could not be reached.
-After every refusal it tries every other action.
+After every refusal it tries every other action. Where planning adds
+states or rows during the end, and fix steps build them, one walk more
+is handed only what no walk has listed. Its file is kept beside the
+first, so every finding keeps its name, and what it finds is carried
+as an issue.
 
 **The angles.** Each of kad's reviewing personas stood for a way of
 looking at the code. Each is kept, in three places: decided **before**
@@ -598,11 +602,15 @@ how often the owner was stopped.
 
 **Before it is opened,** by script: the tree clean and not the default
 branch; `install` and `check` from a clean clone; the register
-complete; sections 5 to 7 done, each with its line; the plan
-unchanged since its merge; cost and time from the sessions' own
-records.
+complete; sections 5 to 7 done, each with its line; the plan as the
+default branch holds it where the branch last took it in (a plan
+drawn again during the build reaches the branch only that way); cost
+and time from the sessions' own records.
 
 **It holds** code, tests, the workflow, the README and `assumed.md`.
+The gate of the step that builds the last row asks for the README and
+`assumed.md`, so a builder writes them, and not the checks after the
+end.
 Not the build's records: those are copied out of the VM and linked.
 Its text is drawn from the scripts' lines and names the criteria it
 completes.
