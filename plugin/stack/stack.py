@@ -33,8 +33,9 @@ Nothing is picked that the slice does not force.
 
     ## Checks               a table, a row a kind: | Check | With | Command | Limit or baseline |; the numbers of LIMITS unless stricter,
                             or looser with `looser: <why>`; `once a slice` on the rows of ONCE_A_SLICE and on no other; a picked row's
-                            command as typed, never a person; each size number with its rule in brackets, `depth 4 (PLR1702)`, or
-                            `(not held: <why>)`
+                            command as typed, never a person; each size number with its rule in brackets, `depth 4 (PLR1702)`, and
+                            each number of a test's time with the option, setting or plugin that holds it, `a test 5 seconds (--timeout 5)`,
+                            or `(not held: <why>)`; a runner with no such limit is `not picked: <why>`
     ## Commands             `- install: ...`, `- test: ...` and `- check: ...`, exactly as they are typed
     ## The VM               `Runtime: there already: ... | installed with: ...` and `Hosts: <what an install fetches from> | none: <why>`
     ## Repository           `Branch:`, `Remote:`, `Commits as:`, `Ignored:`, `Systems:`, `CI:`
@@ -95,7 +96,7 @@ ADDED = {"cognitive complexity": r"cognitive", "imports and cycles": r"import|cy
 CHECKS.update(ADDED)
 MATCHED = ("cognitive complexity", "imports and cycles", "security reading", "advisories and licences", "marks that silence a check", "tests that cannot fail",
            "code in comments and to-dos", "unused and undeclared packages", *[kind for kind in CHECKS if kind not in ADDED])
-NUMBERED = ("test timeouts and order",)   # a number of any name; the size limits are read one by one (LIMITS)
+NUMBERED = ("test timeouts and order",)   # a number of any name, each with what holds it; the size limits are read one by one (LIMITS)
 # The numbers a check is held to where the stack sets none stricter (decision 108), each read from the row's last cell as its name and
 # its number (`depth 4`) or its number and its name (`4 parameters`). Lower is stricter, but for coverage.
 LIMITS = {"size limits": (("complexity", r"(?<!cognitive )\bcomplexity", 10), ("depth", r"\bdepth", 4), ("parameters", r"\bparameters", 4),
@@ -330,10 +331,22 @@ def numbers(kind, limit):
     return found
 
 
+def _counted(kind, limit):
+    """{name: where the row's last cell gives its number, or None} for each number that names what holds it: the size limits' by their names, and
+    each number of a kind of NUMBERED by the words before it in its clause (`a test 5 seconds`: `a test`), read outside any brackets."""
+    if kind == "size limits":
+        return _said(kind, limit)
+    found, blank = {}, masked(limit)
+    for said in re.finditer(r"(?<![\w.])(\d+)", blank) if kind in NUMBERED else ():
+        found.setdefault(" ".join(re.sub(r"[(\[]~*[)\]]", " ", re.split(r"[,;:]", blank[:said.start()])[-1]).split()) or kind, said)
+    return found
+
+
 def holders(kind, limit):
-    """{name: what the brackets after its number say holds it (`PLR1702`, `not held: <why>`), or ""} for each number of the size limits the row gives."""
+    """{name: what the brackets after its number say holds it (`PLR1702`, `--timeout 5`, `not held: <why>`), or ""} for each number of the size limits
+    and of a kind of NUMBERED the row gives (a test's time, written "a test 5 seconds" beside a runner with no such limit, was held by nothing)."""
     blank, found = masked(limit), {}
-    for name, said in _said(kind, limit).items() if kind == "size limits" else ():
+    for name, said in _counted(kind, limit).items():
         if said:
             bracket = BRACKET.match(blank, said.end())
             words = limit[bracket.start(1):bracket.end(1)].strip() if bracket else ""
@@ -347,7 +360,7 @@ def not_held(read_):
     found = []
     for kind, (with_, _command, limit) in checks(read_).items():
         if not re.match(r"not picked\b", with_, re.I):
-            given = numbers(kind, limit)
+            given = {name: int(said.group(1)) for name, said in _counted(kind, limit).items() if said}
             found += [(kind, name, given[name], held.partition(":")[2].strip()) for name, held in holders(kind, limit).items() if NOT_HELD.match(held)]
     return found
 
@@ -560,15 +573,20 @@ def problems(read_):
         if looser and not LOOSER.search(row):
             found.append(f"the check of {kind} sets {'; '.join(looser)}: a looser number says why in its row, `looser: <why>`; a stricter one needs nothing")
         # Each number of the size limits names the rule or flag that holds it, or says it is not held (the paid pass of 2026-12-13: "depth 4"
-        # with no rule picked for depth). One named in brackets after the number is paired with it; the rules the second cell names are
-        # counted against the numbers with none, as many as there are, since the script cannot tell which of them holds which.
-        named = holders(kind, limit)
+        # with no rule picked for depth); so does each number of a test's time (a plan's "a test 5 seconds", beside a runner with no limit on a
+        # test's time, stopped the first build that read it). One named in brackets after the number is paired with it; the rules the second
+        # cell names are counted against the numbers with none, as many as there are, since the script cannot tell which of them holds which.
+        named, counted = holders(kind, limit), {name: int(said.group(1)) for name, said in _counted(kind, limit).items() if said}
         bare = [name for name, held in named.items() if not held]
         spare = [rule for rule in dict.fromkeys(HOLDER.findall(with_)) if not any(rule in held for held in named.values())]
         if len(bare) > len(spare):
             found.append(f"the check of {kind} names {len(spare)} rules or flags for {len(bare)} numbers with none beside them "
-                         f"({', '.join(f'{name} {given[name]}' for name in bare)}): each number is followed by the rule or flag of the tool that holds it, "
-                         "in brackets (`depth 4 (PLR1702)`), or by `(not held: <why no rule of the stack holds it>)`")
+                         f"({', '.join(f'{name} {counted[name]}' for name in bare)}): " + (
+                             "each number is followed by the option, setting or plugin of the row's tool that holds it, in brackets "
+                             "(`a test 5 seconds (--timeout 5)`), or by `(not held: <why no setting of the stack holds it>)`; a runner that has no "
+                             "such limit is `not picked: <why>`" if kind in NUMBERED else
+                             "each number is followed by the rule or flag of the tool that holds it, in brackets (`depth 4 (PLR1702)`), or by "
+                             "`(not held: <why no rule of the stack holds it>)`"))
     for rule, uses in rules_of(read_).items():
         if len({kind for kind, _numbers in uses}) > 1 and len({held for _kind, held in uses}) > 1:
             said = " and ".join(f"{kind} at {', '.join(f'{number:g}' for number in held)}" for kind, held in sorted(uses))
@@ -756,7 +774,9 @@ def main(arguments, out=sys.stdout):
         print("Their numbers where nothing asks another: " + ", ".join(f"{name} {default}" for each in LIMITS.values() for name, _pattern, default in each)
               + f", coverage of changed lines {COVERAGE}%; a stricter one freely, a looser one with `looser: <why>` in its row. "
               + f"Once a slice, at its end, and so marked in the row (`once a slice`): {' and '.join(ONCE_A_SLICE)}; every other at every step. "
-              + "Each number of the size limits followed by the rule or flag that holds it, in brackets (`depth 4 (PLR1702)`), or by `(not held: <why>)`", file=out)
+              + "Each number of the size limits followed by the rule or flag that holds it, in brackets (`depth 4 (PLR1702)`), and each number of "
+              + f"{' and '.join(NUMBERED)} by the option, setting or plugin of the row's tool that holds it (`a test 5 seconds (--timeout 5)`), "
+              + "or by `(not held: <why>)`; a runner with no such limit is `not picked: <why>`", file=out)
         if read_["document"] and not skipped:
             held = not_held(read_)
             print("Numbers no rule holds: " + ("; ".join(f"{kind}: {name} {number} ({why})" for kind, name, number, why in held) if held else "none said"), file=out)

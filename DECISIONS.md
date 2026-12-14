@@ -5611,3 +5611,26 @@ asking is listed apart, so it can be overturned.
     - **Money:** guessed at $50 to $105 for the build and $10 to $20
       for the plan. At $105 spent on the build it stops and the owner
       is told before any more.
+131. **The stack asks what holds a test's time; released as 0.1.16
+    on its paid pass ($4.47; 2026-12-14).** Decision 129's rehearsal
+    stopped on a stack row that asked "a test 5 seconds" of a runner
+    with no limit on a test's time. The stack's script let it
+    through: a picked row of that kind had to state a number, and
+    nothing asked what held it. Now each number of a test's time is
+    followed, in brackets, by the option, setting or plugin that
+    holds it, or by `(not held: <why>)`, as the size limits are
+    (decision 111); a runner with no such limit is `not picked:`.
+    One clause of the stack's text says so, and its example row
+    shows it.
+    - **The bar, set before the pass:** each touched case holds as
+      when last adopted; one failure is run three more times before
+      it counts.
+    - **The pass, on Sonnet:** the stack's four touched cases three
+      runs each, twelve of twelve whole; readiness's six and the
+      plan's six once each, which start from the changed stack,
+      twelve of twelve whole.
+    - **Haiku beside, on the stack's first case:** one of three
+      whole. Haiku was at twelve of sixteen on the stack before
+      (decision 111) and is not the model the stage is adopted on.
+    - **Seen by no script still:** that the option named does hold
+      the number.
