@@ -5634,3 +5634,56 @@ asking is listed apart, so it can be overturned.
       (decision 111) and is not the model the stage is adopted on.
     - **Seen by no script still:** that the option named does hold
       the number.
+132. **The real build's plan: planned twice over, held to Python, and
+    what it cost ($102.83 against $10 to $20 guessed); released as
+    0.1.17 (2026-12-14).** The owner was told each overrun as it
+    happened and chose, of three ways on, to plan slice 1 again held
+    to Python.
+    - **Four tries wasted, three through the driver and its user**
+      ($44.10): a brief of 2026-11 with no answer for what the stages
+      ask today; eight quiet turns counted as stuck at a requirements
+      stage that asks forty things; `--through merge`, whose user
+      says mid-plan that the slice is built and merged; and a slice
+      planned on from those documents, on a first slice no one had
+      built. The driver now keeps nothing from a run ended by the
+      merge, and `--quiet N` gives a run more turns.
+    - **Held to Python, at the owner's choice:** the made-up business
+      owner says their nephew keeps the product and knows only
+      Python. The first plan had picked Go, which the VM cannot
+      install and the build's helper and step-0 proofs do not cover.
+      It narrows what this build shows: nothing is learned of another
+      language.
+    - **The fifth try planned the right slice and stalled one stage
+      short ($51.10):** the session ran long enough to be cut down to
+      a summary, lost where the plugin's scripts are, searched the
+      disk and ran a copy of 2026-12-05 left in the VM. The shell
+      hook refused that copy at readiness, and the session stopped
+      and said so. The report and the routing table are now given
+      again after such a cut. Carried on from its screens (drawn
+      again by the plugin's own script), the plan was drawn for $2.47.
+    - **Planning one slice costs about $50 on Sonnet** from the first
+      message to the plan: 38 criteria, 33 states on 4 screens.
+    - **The plan could not be built as drawn:** an example's web is
+      made up, so no version of its stack was read, and step 0's
+      session stopped at once and said why ($0.13). The stack,
+      readiness and the plan were drawn again where the web is read
+      ($5.16) and merged as a second pull request of the plan.
+    - **A plan kept in `docs/planning` was built in `docs`:** three
+      scripts took the planning folder's parent for the project. The
+      project is now the nearest folder above the planning folder
+      that holds a repository.
+    - **Bar (1) is met with two things said:** the plan was opened by
+      the released plugin's own command and merged, and no document
+      was written by hand; but the screens were drawn again by one
+      person running the plugin's script, and the redrawn stack's
+      documents were carried from the VM into the project's folder by
+      hand, as files.
+    - **Released as 0.1.17** (the hook after a cut, the project's
+      root in the design's and the stack's scripts). Its paid pass is
+      the last drawing above: the stack, readiness and the plan on
+      the real example, with the changed stack script. Shown by no
+      run: that a session cut down to a summary now finds its
+      scripts, since that drawing was never cut.
+    - **Not held on this run, and said in the check's own line:** the
+      start's check of the VM. It asks for a VM made for the project
+      with every lock on; the build ran in the evaluation VM.
