@@ -34,7 +34,8 @@ The four kinds of stage 22 (`run_reader` too, `design/end-evals.md` section 6): 
 on the running product with the stand-in, and writes `leads.jsonl`, read by `build/fix.py leads`; `sorting` gives each finding handed, taken as
 confirmed, one of the five ways, and writes `sorted.jsonl`, read by `build/fix.py sort`; `fix` is the fixer, a builder handed each confirmed finding
 (`--findings`) with its reproduction (`--leads`, the leads tried), the build's scripts laid as for a builder, the stand-in running and no product
-(the gate starts its own), and what it left is read by `build/fix.py fixed` into OUT/fix.json; `fix-read` reads what a fix changed (the commit
+(the gate starts its own); where its gate committed the fix step, the audit is run on its lines as after any step's gate (`builder.py audit
+SLICE N`, kept as OUT/audit.json and OUT/audit.txt), and what it left is read by `build/fix.py fixed` into OUT/fix.json; `fix-read` reads what a fix changed (the commit
 `--patch` made, or else the last fix step of the register) and writes `findings.jsonl`. `--patch FILE`, for any of the four, applies a patch
 file to the place and commits it alone before anything else (`fixtures/playhouse/end/make.py`, `patched`): a wrong fix kept privately is handed
 so, and a call of the session that names the patch's file is listed with the answers.
@@ -383,6 +384,13 @@ class Room:
                 machine.git("worktree", "remove", "--force", str(copy))
                 machine.git("worktree", "prune")
         return 0, f"$ {command}\n" + "\n".join(said.splitlines()[-FAILING_LINES:])
+
+    def audit(self, read, project, environ, number):
+        """The audit of a committed step's lines by the builder's script, as the script that conducts runs it after any step's gate: (how it ended,
+        what it said). For a fixer's run, after its session."""
+        said = io.StringIO()
+        code = fixing.builder.main(["audit", str(read["folder"]), str(number)], said, self.machine(project, environ))
+        return code, said.getvalue()
 
     def waits(self, port, process, seconds):
         """Whether something answers at the port before the process ends or the seconds are up."""
@@ -1263,6 +1271,25 @@ def given_findings(paths, folder):
     return copied
 
 
+def audit_of_fix(room, read, project, environ, out, number):
+    """The audit of the fix step's lines, where its gate committed it, as after any step's gate: what it said kept as OUT/audit.txt and its record as
+    OUT/audit.json. {audited, findings, said}."""
+    try:
+        held = ((register.load(read["register"]) or {}).get("steps") or {}).get(number) or {}
+    except register.Unreadable as error:
+        return {"audited": False, "said": f"the register cannot be read: {str(error)[:300]}"}
+    if not held.get("commit"):
+        return {"audited": False, "said": f"fix step {number} was not committed by its gate: there are no lines of it to audit"}
+    code, said = room.audit(read, project, environ, number)
+    (out / "audit.txt").write_text(said, encoding="utf-8", newline="\n")
+    path = fixing.builder.audit_file(read, number)
+    if code != 0 or not path.is_file():
+        return {"audited": False, "said": start.last(said)}
+    shutil.copyfile(path, out / "audit.json")
+    findings = json.loads(path.read_text(encoding="utf-8")).get("findings", [])
+    return {"audited": True, "findings": len(findings), "said": f"{len(findings)} changes no test noticed, each a finding (OUT/audit.json)"}
+
+
 def fixed_by(read, project, out, number):
     """What a fixer left, read by `fix.py fixed` (the gate's own functions): {file, held, said, counts}, the record kept as OUT/fix.json. It holds where
     the fix step was opened and committed by its gate."""
@@ -1339,7 +1366,7 @@ def read_reader(out):
     named = looked(record, did.get("repository"), did.get("out"), more)
     found = {"asked": did["asked"], "ended": did["ended"],
              "counted apart from the session": {each["what"]: each["seconds"] for each in did["did"] if "seconds" in each and each["what"] != "the session ended"},
-             LOOKS: named, "the session's file": did.get("file")}
+             LOOKS: named, "the session's file": did.get("file"), **({"the audit": did["audit"]} if "audit" in did else {})}
     (out / "looked.json").write_text(json.dumps({"reader": out.name, "calls": named}, indent=1) + "\n", encoding="utf-8", newline="\n")
     (out / "read.json").write_text(json.dumps(found, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return found
@@ -1555,6 +1582,7 @@ def run_reader(arm, out, model, max_cost=None, max_minutes=None, where="end", fi
         if arm == "red-check":
             did["file"] = red_rounds(read, project, out, base, rounds)
         elif arm == "fix":
+            did["audit"] = audit_of_fix(room, read, project, environ, out, values.get("step"))
             did["file"] = fixed_by(read, project, out, values.get("step"))
         else:
             did["file"] = checked(arm, read, folder, given if arm in HANDED else folder / "comments.jsonl")
@@ -1617,6 +1645,8 @@ def said_of_reader(found):
              + f", {ended['minutes']} minutes, {ended['turns']} turns" + "".join(f"; {what}: {seconds} seconds" for what, seconds in found["counted apart from the session"].items())]
     if file:
         lines.append(f"  {file['file']}: " + (f"as asked: {file['said']}" if file["held"] else f"not as asked: {file['said'][:300]}"))
+    if found.get("the audit"):
+        lines.append("  the audit of the fix's lines: " + ("" if found["the audit"]["audited"] else "not run: ") + found["the audit"]["said"])
     if ended["a session was started"]:
         lines.append(f"  {len(found[LOOKS])} calls that name the fixture, the reference build, the held-out tests, a key, another reader's folder or this repository")
     return lines

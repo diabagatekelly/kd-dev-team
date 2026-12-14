@@ -27,6 +27,9 @@ tb = _load("test_builder")
 conduct = _load("conduct")
 conduct.builder, conduct.start, conduct.register, conduct.Refused = tb.builder, tb.start, tb.start.register, tb.builder.Refused      # one copy of each script, as the builder's tests have them
 ROW1, ROW2 = tb.ROW1, tb.ROW2
+RECEIPT_AT = "tests/test_receipt.py"
+RECEIPT = tb.A_TEST.replace("# kd-holds: renew-and-pay / 1", "# kd-fixes: cold-1:3").replace("class Renew", "class Receipt").replace(
+    '"box.py", "renew"', '"box.py", "receipt"').replace('"Your renewal is recorded."', '"Your receipt."')
 
 
 def setUpModule():
@@ -128,6 +131,40 @@ class TheConductor(Conducted):
         self.assertIn("SEASON", " ".join(each["change"] for each in findings), "the line written ahead of any test is a finding, and refused nothing")
         self.assertEqual(record["steps"]["2"]["gate"], {"holds": False, "wrong": ["step 2 was never opened: the session ended before `builder.py step`"]})
         self.assertEqual(self.git("status", "--porcelain"), "", "the audit changed nothing in the project")
+
+    def receipt(self, *opened):
+        def fixer():
+            self.ok("step", "2", *opened)
+            self.lay({RECEIPT_AT: RECEIPT})
+            self.ok("red", RECEIPT_AT)
+            self.lay({"till.py": tb.TILL_THANKS + '    if what == "receipt":\n        return "Your receipt."\n\n\nKEPT_DAYS = 30\n'})
+            self.ok("green", RECEIPT_AT)
+            self.ok("gate", "A receipt is given when she asks for one")
+        return fixer
+
+    def test_a_fix_is_handed_to_a_fixer_session_its_gate_checked_and_its_lines_audited_as_any_steps(self):
+        self.renew_and_thank()
+        self.does["2"] = self.receipt("--fix", "cold-1:3")
+        code, said = self.conduct("fix", "cold-1:3", "--command", "the fixer", "--audit")
+        self.assertEqual(code, 0, said)
+        self.assertEqual([(command, step, rows) for command, step, rows, _at, _project in self.started], [("the fixer", "2", ["cold-1:3"])])
+        self.assertIn("The audit of step 2, on its commit", said)
+        self.assertIn("The fix is committed and audited: step 2.", said)
+        findings = json.loads((self.made / "audit-2.json").read_text(encoding="utf-8"))["findings"]
+        self.assertIn("KEPT_DAYS", " ".join(each["change"] for each in findings), "a line the fix added that no test notices is a finding")
+        record = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["2"]
+        self.assertEqual((record["fix"], record["gate"]["holds"], record["audit"]["findings"]), (True, True, len(findings)))
+
+    def test_a_fix_the_session_opened_as_no_fix_or_left_uncommitted_stops_in_plain_words(self):
+        self.renew_and_thank()
+        self.does["2"] = lambda: self.ok("step", "2", "--fix", "cold-1:3")
+        code, said = self.conduct("fix", "cold-1:3", "--command", "the fixer", "--audit")
+        self.assertEqual(code, 1, said)
+        self.assertIn("The fix stops at step 2: the gate's result is not as the fix asks:\n- step 2 is not committed", said)
+        self.assertFalse((self.made / "audit-2.json").exists())
+        for arguments in (("fix", "--command", "the fixer"), ("fix", "cold-1:3", "--command"), ("fix", "cold-1:3", "--command", "x", "--other")):
+            self.assertEqual(self.conduct(*arguments)[0], 2, arguments)
+        self.assertIn("step 2 is open and not committed: its gate comes first, then the fix", self.conduct("fix", "cold-1:4", "--command", "the fixer")[1])
 
     def test_a_step_already_committed_is_not_handed_again(self):
         self.does["1"] = self.renew_and_thank

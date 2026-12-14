@@ -46,6 +46,8 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
     python3 -I builder.py audit SLICE N                 the audit of committed step N, for the script that conducts, after the step's gate, and never a
                                                         builder's: each line the step added changed in a copy of its commit, one small change at a time,
                                                         the tests of the line's row run alone first and all the tests only where none of them fails on it.
+                                                        A fix step's lines the same: its own tests run alone first (each finding's `kd-fixes` test, then
+                                                        each criterion's test it corrected), then all.
                                                         What no test noticed is a finding, kept in the step's record in the build's folder. It changes
                                                         nothing in the project and refuses nothing of the step
     python3 -I builder.py resolve SLICE CHANGE deleted  for whoever handles a finding: the line was not needed, and is deleted,
@@ -1478,13 +1480,15 @@ def laid(read, machine, commit):
 
 
 def tests_of(kept, held, number):
-    """The step's own tests that were seen red, in the order of its rows, a criterion's before its branches: [(the row, the test)]."""
-    found = {}
+    """The step's own tests that were seen red, in the order of its rows, a criterion's before its branches: [(the row, the test)]. A fix step's are each
+    finding's reproduction, then each criterion's test it corrected (whose row the fix does not hold)."""
+    found, fix = {}, way_of(held) == "fix"
     for row in kept["rows"]:
         for each in row["stamps"]:
-            if each.get("what") == "red" and each.get("step") == number and row["name"] in held["rows"] and each.get("test"):
+            if each.get("what") == "red" and each.get("step") == number and (row["name"] in held["rows"] or fix) and each.get("test"):
                 found.setdefault(each["test"], (row["name"], each.get("kind") not in OWN))
-    return [(row, test) for test, (row, _branch) in sorted(found.items(), key=lambda each: (held["rows"].index(each[1][0]), each[1][1], each[0]))]
+    order = lambda row: held["rows"].index(row) if row in held["rows"] else len(held["rows"])     # noqa: E731
+    return [(row, test) for test, (row, _branch) in sorted(found.items(), key=lambda each: (order(each[1][0]), each[1][1], each[0]))]
 
 
 def audit(read, machine, kept, number, out):
@@ -1500,8 +1504,9 @@ def audit(read, machine, kept, number, out):
     command = start.command_of(read, "test")
     if not command:
         raise Refused("the stack names no test command under `## Commands`: that goes back to the stack stage")
-    batch = way_of(held) == "batch"
-    record, tied = audited(read, number, held["commit"]), ({} if batch else rows_of(kept, number))      # the batch way: every red came before the code, so no line is tied by its green
+    batch, fix = way_of(held) == "batch", way_of(held) == "fix"
+    apart = batch or fix         # each change run against the step's own tests one at a time, and no line tied by a green
+    record, tied = audited(read, number, held["commit"]), ({} if apart else rows_of(kept, number))      # the batch way: every red came before the code, so no line is tied by its green
     sign, _other = signs(kept)
     proven = bool(sign.get("value") and sign.get("proven"))
     with laid(read, machine, held["commit"]) as there:
@@ -1514,21 +1519,23 @@ def audit(read, machine, kept, number, out):
             raise Refused(f"the tests fail on the step's commit with nothing changed (`{command}`: {last(said)}): the step is not as its gate found it")
         todo = [each for each in found if each["id"] not in record["changes"]]
         print(f"The audit of step {number}, on its commit {held['commit'][:7]}: {len(found)} small changes to the lines it added, {len(todo)} not yet made; the tests take "
-              f"{clean:.1f} seconds a run. Each change is run first against " + ("the step's own tests one at a time, in the order of its rows" if batch else
-              "the tests of the row its line sits under, one at a time") + ", then against all the tests where none of those fails on it.", file=out)
+              f"{clean:.1f} seconds a run. Each change is run first against " + (
+                  "the fix's own tests one at a time, each finding's reproduction, then each criterion's test it corrected" if fix else
+                  "the step's own tests one at a time, in the order of its rows" if batch else
+                  "the tests of the row its line sits under, one at a time") + ", then against all the tests where none of those fails on it.", file=out)
         for name in record["changes"]:
             record["changes"][name]["there"] = False
         for each in found:
             if each["id"] in record["changes"]:
                 record["changes"][each["id"]].update(there=True, line=each["line"])
                 continue
-            row, by = ("" if batch else tied.get(each["key"], "")), ""
+            row, by = ("" if apart else tied.get(each["key"], "")), ""
             began = time.monotonic()
             with Altered(there, each["path"], each["text"]):
                 # A test run alone notices a change where it fails on it on what it asserts (with the sign of a failed assertion where one is proven, and at all
                 # where the runner has none): a change that only stops the product starting is left to all the tests together. The batch way: a change sits under
                 # the first row of the step whose own test notices it.
-                for name, test, line in [each for each in alone if batch or each[0] == row]:
+                for name, test, line in [each for each in alone if apart or each[0] == row]:
                     code, said = machine.vm(line, timeout=WAIT, at=there["project"])
                     record["tie runs"] += 1
                     if code not in (0, 124, 127) and (not proven or asserted(kept, said)):
@@ -1547,21 +1554,27 @@ def audit(read, machine, kept, number, out):
 
 def say_audit(read, kept, held, record, left, unknown, out):
     there = {name: each for name, each in record["changes"].items() if each["there"]}
-    batch = way_of(held) == "batch"
+    batch, fix = way_of(held) == "batch", way_of(held) == "fix"
     waits = held.get("waits", [])
+    named = list(dict.fromkeys([*held["rows"], *(row for row, _test in tests_of(kept, held, record["step"]))])) if fix else held["rows"]
     if batch:
         print("- built the batch way, every red before the code: a change sits under the first row of the step whose own test, run alone, fails on it on what it asserts. "
               "Not said this way: which criterion a line was written for", file=out)
-    for row in [*held["rows"], ""]:
-        under = {name: each for name, each in there.items() if (each["row"] if each["row"] in held["rows"] else "") == row}
+    if fix:
+        print("- a fix: a change sits under the first finding, or the criterion whose test it corrected, whose test, run alone, fails on it on what it asserts", file=out)
+    for row in [*named, ""]:
+        under = {name: each for name, each in there.items() if (each["row"] if each["row"] in named else "") == row}
         missed = {name: each for name, each in under.items() if not each["noticed"]}
         if not row and not under:
             continue
-        title = row or ("under no criterion (no one test of the step fails on it alone, on what it asserts)" if batch else "under no criterion (lines added outside any red to green)")
+        title = row or ("under no finding (no test of the fix fails on it alone, on what it asserts)" if fix else
+                        "under no criterion (no one test of the step fails on it alone, on what it asserts)" if batch else "under no criterion (lines added outside any red to green)")
         if under and len(missed) == len(under):
             print(f"- {title}: nothing fails when its code is broken ({len(under)} changes, none noticed)", file=out)
         else:
             print(f"- {title}: {len(under)} changes, {len(under) - len(missed)} noticed" + ("" if under else ": it waits on a gap" if row in waits else
+                  ": held by the stack's check, which the audit does not run on each change" if fix and held_by_check(kept, row, record["step"]) else
+                  ": no test of the fix, run alone, is the first to fail on any change" if fix else
                   ": no line of code was added under it" if not batch else ": its own test, run alone, is the first to fail on what it asserts on no change: an earlier row's test "
                   "notices all that it does, or it holds nothing"), file=out)
         for name, each in missed.items():

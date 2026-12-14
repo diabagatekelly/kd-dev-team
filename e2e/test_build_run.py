@@ -873,6 +873,17 @@ class ReaderVM(VM):
                         tickets=str(room_folder / "tickets.csv"), people=str(room_folder / "people.csv"), printed=str(room_folder / "product-output.txt"), codes=["a", "b"])
         return [], made
 
+    def audit(self, read, project, environ, number):
+        """The builder's audit stood in for: its record written where the builder's script writes it, one change no test noticed."""
+        self.__dict__.setdefault("audited", []).append(number)
+        commit = json.loads((read["made"] / "register.json").read_text(encoding="utf-8"))["steps"][number]["commit"]
+        change = {"path": "playhouse/cards.py", "line": 2, "was": "KEPT = 30", "becomes": "KEPT = 31", "kind": "number", "key": 1, "row": "", "noticed": False, "there": True,
+                  "resolved": None, "by": ""}
+        (read["made"] / f"audit-{number}.json").write_text(json.dumps({"audit": 2, "step": number, "commit": commit, "changes": {"c1": change},
+                                                                     "findings": [{"id": "c1", "file": "playhouse/cards.py", "line": 2, "change": "`KEPT = 30` becomes `KEPT = 31`", "row": ""}]}),
+                                                         encoding="utf-8")
+        return 0, f"The audit of step {number}, on its commit {commit[:7]}"
+
 
 class Readers(Laid):
     def setUp(self):
@@ -1067,6 +1078,20 @@ write(out + "/sorted.jsonl", json.dumps({"finding": "p-cold-1:1", "goes": "the f
 '''
 
 
+FIX_COMMITTED = '''
+base = sh("git", "rev-parse", "HEAD").stdout.strip()
+write("playhouse/cards.py", pathlib.Path("playhouse/cards.py").read_text(encoding="utf-8") + "KEPT = 30\\n")
+sh("git", "commit", "-q", "-am", "A seat is no longer read by anyone")
+head = sh("git", "rev-parse", "HEAD").stdout.strip()
+path = pathlib.Path("building/slice-001/register.json")
+kept = json.loads(path.read_text(encoding="utf-8"))
+step = str(max(map(int, kept["steps"])) + 1)
+kept["steps"][step] = {"rows": ["p-cold-1:1", "p-cold-1:2"], "way": "fix", "base": base, "opened": "t", "commit": head, "at": "t"}
+kept["rows"] += [{"name": name, "fix": step, "stamps": []} for name in ("p-cold-1:1", "p-cold-1:2")]
+path.write_text(json.dumps(kept), encoding="utf-8")
+'''
+
+
 class Fixes(Readers):
     def setUp(self):
         super().setUp()
@@ -1172,6 +1197,20 @@ class Fixes(Readers):
         self.assertEqual(found["the session's file"]["held"], False)
         self.assertRegex(found["the session's file"]["said"], r"^no fix step \d+ to read: there is no step \d+ in the register")
         self.assertTrue((out / "out" / "tried.jsonl").is_file())
+
+    def test_the_fix_step_its_gate_committed_is_audited_on_its_lines_and_the_audit_kept_with_its_record(self):
+        room = ReaderVM()
+        found, out = self.reader("fix", FIX_COMMITTED, room=room, findings=[self.handed], leads=self.tried)
+        number = room.audited[0]
+        self.assertEqual(found["the audit"], {"audited": True, "findings": 1, "said": "1 changes no test noticed, each a finding (OUT/audit.json)"})
+        self.assertEqual(json.loads((out / "audit.json").read_text(encoding="utf-8"))["step"], number)
+        self.assertIn(f"The audit of step {number}", (out / "audit.txt").read_text(encoding="utf-8"))
+        fixed = json.loads((out / "fix.json").read_text(encoding="utf-8"))
+        self.assertEqual(fixed["audit"]["no test noticed"][0]["change"], "`KEPT = 30` becomes `KEPT = 31`", "the fix's record holds what the audit left")
+        found, out = self.reader("fix", "", room=room, findings=[self.handed], leads=self.tried)
+        self.assertEqual(found["the audit"]["audited"], False)
+        self.assertIn("was not committed by its gate: there are no lines of it to audit", found["the audit"]["said"])
+        self.assertEqual(len(room.audited), 1, "a fix not committed is not audited")
 
     def test_a_call_that_names_the_patch_handed_is_listed_with_the_answers(self):
         patch = self.top / "wf.patch"

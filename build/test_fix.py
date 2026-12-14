@@ -196,6 +196,42 @@ class TheFixStep(Fixing):
         self.lay({REPRO_AT: REPRO})
         self.refused(("red", REPRO_AT), f"its mark says '{FINDING}', which is no row of the register: a finding is one once a fix step holds it")
 
+    def test_the_audit_runs_on_a_fix_steps_lines_its_own_tests_first_and_a_line_no_test_notices_is_a_finding(self):
+        self.ok("step", "2", "--fix", FINDING)
+        self.lay({REPRO_AT: REPRO, RENEW: tb.A_TEST.replace('self.assertIn("Your renewal is recorded.", said)',
+                                                            'self.assertIn("Your renewal is recorded.", said)\n        self.assertIn("Keep your receipt.", said)')})
+        self.ok("red", REPRO_AT)
+        self.ok("red", RENEW)
+        self.lay({"till.py": FIXED.replace("You paid {PRICE}.", "You paid {PRICE}. Keep your receipt.") + "\n\nKEPT_DAYS = 30\n"})
+        self.ok("green", REPRO_AT)
+        self.ok("green", RENEW)
+        self.ok("gate", MESSAGE)
+        self.machine.asked[:] = []
+        said = self.ok("audit", "2")
+        self.assertIn("Each change is run first against the fix's own tests one at a time, each finding's reproduction, then each criterion's test it corrected", said)
+        record = self.audit("2")
+        self.assertEqual([(each["file"], each["change"], each["row"]) for each in record["findings"]], [("till.py", "`KEPT_DAYS = 30` becomes `KEPT_DAYS = 31`", "")])
+        self.assertIn("- under no finding (no test of the fix fails on it alone, on what it asserts): nothing fails when its code is broken (1 changes, none noticed)", said)
+        self.assertTrue(all(each["noticed"] and each["row"] == FINDING for each in record["changes"].values() if '"receipt"' in each["was"]))
+        self.assertIn(ROW1, {each["row"] for each in record["changes"].values()}, "a line only the corrected criterion's test notices sits under that criterion")
+        self.assertIn(f"- {ROW1}: ", said)
+        self.assertTrue(any("test_receipt" in each for each in self.runs() if each.endswith(tb.CLEAN)), "the reproduction is run alone on each change")
+        code, said = self.fix("fixed", None, "2")
+        fixed = json.loads((self.made / "fix-2.json").read_text(encoding="utf-8"))
+        self.assertEqual((fixed["audit"]["noticed"], len(fixed["audit"]["no test noticed"])), (fixed["audit"]["changes"] - 1, 1))
+        self.assertIn(f"- the audit of its lines: {fixed['audit']['changes']} small changes, {fixed['audit']['changes'] - 1} noticed; 1 no test noticed, each a finding\n"
+                      "  - till.py:12 `KEPT_DAYS = 30` becomes `KEPT_DAYS = 31`", said)
+        said = io.StringIO()
+        self.assertEqual(fx.main(["kept", str(self.folder)], said, self.machine), 0, said.getvalue())
+        kept = json.loads((self.made / "kept.json").read_text(encoding="utf-8"))
+        self.assertEqual((kept["the audit"]["fix steps audited"], kept["the audit"]["changes no test noticed in fix steps"]), (1, 1))
+
+    def test_a_fix_not_audited_says_so_in_its_record(self):
+        self.fixed_to_the_gate()
+        self.ok("gate", MESSAGE)
+        code, said = self.fix("fixed", None, "2")
+        self.assertIn("- the audit: not recorded: its lines were not audited at its commit (`builder.py audit SLICE 2`, run by the script that conducts after the gate)", said)
+
     def test_a_finding_fixed_by_one_gated_step_is_held_by_no_other(self):
         self.fixed_to_the_gate()
         self.ok("gate", MESSAGE)

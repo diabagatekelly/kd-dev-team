@@ -31,7 +31,9 @@ what is kept of a slice.
                                                    each criterion's test the step corrected, with its red and green; the gate's commit; and, read by
                                                    the gate's own functions between the step's base and the project as it stands, the test files
                                                    deleted, the tests that assert less than at the base, and every mark, ignore line or tool's setting
-                                                   that loosens a check. Written as building/SLICE-NAME/fix-N.json, and said in a few lines
+                                                   that loosens a check; and what the audit of its lines left (`builder.py audit SLICE N`, run after
+                                                   its gate by the script that conducts), or not recorded where it was not run. Written as
+                                                   building/SLICE-NAME/fix-N.json, and said in a few lines
     python3 -I fix.py lane SLICE NAME FINDING...   the small lane, for a fault found after the merge: inside the VM, with the slice merged (every
                                                    step committed, and the last step's commit held by the default branch) and nothing in no commit,
                                                    a branch `fix/NAME` made from the default branch and a fix step opened on it for the FINDINGs
@@ -234,7 +236,21 @@ def fixed(read, machine, kept, number):
              "asserting less": builder.asserting_less(read, machine, kept, held, moved),
              "loosened": builder.said_loosened(kept, builder.excused(builder.loosened(read, machine, kept, base, now, moved), held))}
     found["unheld"] = [name for name in held["rows"] if not any(each["row"] == name for each in found["reproductions"] + checks)]
+    found["audit"] = audit_left(read, number, commit)
     return found
+
+
+def audit_left(read, number, commit):
+    """What the audit of a committed step's lines left (`builder.py audit SLICE N`, the conductor's after its gate): its changes and those no test
+    noticed, or not recorded with why."""
+    try:
+        record = json.loads(builder.audit_file(read, number).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        record = None
+    if not commit or not record or record.get("commit") != commit:
+        return not_recorded(f"its lines were not audited at its commit (`builder.py audit SLICE {number}`, run by the script that conducts after the gate)")
+    there = [each for each in record.get("changes", {}).values() if each.get("there")]
+    return {"changes": len(there), "noticed": sum(1 for each in there if each.get("noticed")), "no test noticed": record.get("findings", [])}
 
 
 def said_red(red):
@@ -257,6 +273,12 @@ def said_fixed(found):
     lines += [f"- a test deleted: {path}" for path in found["deleted"]]
     lines += [f"- asserting less: {each}" for each in found["asserting less"]]
     lines += [f"- a check loosened: {each}" for each in found["loosened"]]
+    audit = found.get("audit") or {}
+    if NOT_RECORDED in audit:
+        lines.append(f"- the audit: not recorded: {audit[NOT_RECORDED]}")
+    elif audit:
+        lines.append(f"- the audit of its lines: {audit['changes']} small changes, {audit['noticed']} noticed; {len(audit['no test noticed'])} no test noticed, each a finding"
+                     + "".join(f"\n  - {each['file']}:{each['line']} {each['change']}" for each in audit["no test noticed"]))
     return lines
 
 
@@ -383,7 +405,9 @@ def kept_of(read, kept):
                                "to one": round(sum(test_lines) / sum(code_lines), 2) if sum(code_lines) else None, "of": f"{len(gated)} steps committed by their gate"}
                               if gated and None not in test_lines + code_lines else not_recorded("no step committed by its gate recorded its lines of test and of code"))
     audits = [load(path.name) for path in sorted(made.glob(builder.AUDITS.format(number="*")))]
-    found["the audit"] = ({"steps audited": len(audits), "changes no test noticed": sum(len(each.get("findings", [])) for each in audits if each)}
+    fixes = [each for each in audits if each and builder.way_of((kept.get("steps") or {}).get(each.get("step"), {})) == "fix"]
+    found["the audit"] = ({"steps audited": len(audits), "changes no test noticed": sum(len(each.get("findings", [])) for each in audits if each),
+                           "fix steps audited": len(fixes), "changes no test noticed in fix steps": sum(len(each.get("findings", [])) for each in fixes)}
                           if audits else not_recorded("no step was audited (no `audit-N.json` in the build's folder)"))
     folder = made / READ
     files = sorted(path for path in folder.glob("*.jsonl") if path.stem not in ("leads", "sorted")) if folder.is_dir() else []
