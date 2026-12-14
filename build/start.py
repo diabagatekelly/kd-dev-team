@@ -1567,6 +1567,16 @@ def language_of(read):
     return ""
 
 
+# A limit with no number of its own, as a row's words name it: the row may say of it too that no rule holds it.
+WORDS_OF = {"a to-do": r"\bto-?dos?\b", "an unused import": r"\bunused imports?\b", "duplication": r"\bduplicat", "cognitive complexity": r"\bcognitive\b"}
+
+
+def said_not_held(name, limit):
+    """Whether the part of a row's limit that names this one says `(not held: <why>)` (met on 2026-12-14: "to-dos (not held: no rule read)" was
+    proved all the same, and step 0 stopped on a rule the stack had said was not there)."""
+    return name in WORDS_OF and any(re.search(WORDS_OF[name], part, re.I) and re.search(r"\(not held\b", part, re.I) for part in limit.split(";"))
+
+
 def limits_of(read):
     """([(the kind, the limit's name, its number or None, the unit a function is counted in, the row's command, the rule its brackets name)] for each limit a
     file can be written to break; [what is not proved and why, a line each]), from the stack's table as its own script reads it. A row not picked says so itself."""
@@ -1587,7 +1597,7 @@ def limits_of(read):
             said = f"{name} {number}" + (f" {unit}" if name == "a function" else "") if number is not None else name
             if name in numbers and number is None:
                 not_proved.append(f"{name} ({kind}): the row gives it no number")
-            elif stack.NOT_HELD.match(holders.get(name, "")):
+            elif stack.NOT_HELD.match(holders.get(name, "")) or said_not_held(name, limit):
                 not_proved.append(f"{said} ({kind}): the stack says no rule holds it")
             else:
                 found.append((kind, name, number, unit, command, said, holders.get(name, "")))

@@ -1190,6 +1190,20 @@ class TheRegister(Project):
                 self.assertIn(f"test timeouts and order: {start.NOT_PROVED['test timeouts and order']}", not_proved)
         self.assertEqual(stack.not_held(stack.load(self.folder))[-1], ("test timeouts and order", "a test", 5, "nothing stops a test that runs on"))
 
+    def test_a_to_do_the_row_says_no_rule_holds_is_not_proved(self):
+        # Met on 2026-12-14: the real build's stack wrote "to-dos (not held: no rule read)", and step 0's proof asked for a rule all the same.
+        row = "commented-out code (ERA001); to-dos (not held: no rule read)"
+        self.assertTrue(start.said_not_held("a to-do", row))
+        self.assertFalse(start.said_not_held("a to-do", "commented-out code (not held: no rule read); to-dos (FIX002)"))
+        self.assertFalse(start.said_not_held("an unused import", row))
+        was = next(line for line in (self.folder / "012_stack.md").read_text(encoding="utf-8").splitlines() if line.startswith("| code in comments and to-dos |"))
+        cells = was.split("|")
+        cells[4] = " " + row + " "
+        self.changed("012_stack.md", was, "|".join(cells))
+        proven, not_proved = start.limits_of(self.read())
+        self.assertEqual([each for each in proven if each[1] == "a to-do"], [])
+        self.assertIn("a to-do (code in comments and to-dos): the stack says no rule holds it", not_proved)
+
     def test_a_stack_with_no_table_of_checks_tells_the_check_command_alone(self):
         stacked = self.folder / "012_stack.md"
         text = stacked.read_text(encoding="utf-8")
