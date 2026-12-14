@@ -79,8 +79,9 @@ owner's machine.
 5. **The end.** Checks by script, then fresh readers side by side
    (three cold readers with no plan, a walk of every criterion, and
    readers for tests, code, structure, security, reliability and
-   accessibility). Their findings are matched, tried once, sorted,
-   and fixed in one round.
+   accessibility). Their findings are matched into defects, tried
+   once, sorted, and fixed in one round. What still stands is tried
+   again, and only a grave defect is put to the owner.
 6. **The pull request.** Opened from the owner's machine with
    follow-up issues for what still stands. Its checks are watched, an
    outside reviewer's comments each get a verdict, and merging is the
@@ -104,9 +105,9 @@ The released plugin plans and stops. Asked to go past the plan, it
 says the build is not built in the plugin. A build is run today from a
 clone of this repository, with `python3 -I build/conduct.py next
 SLICE` saying where it stands and the exact next command. One slice
-of a made-up example has been taken this way through its steps and
-its end to the checks before its pull request (see
-[docs/evaluation.md](docs/evaluation.md)).
+of a made-up example has been taken this way from its first message
+to its pull request, opened with ten follow-up issues. Merging it is
+the owner's (see [docs/evaluation.md](docs/evaluation.md)).
 
 ## Install and start
 
@@ -189,7 +190,8 @@ What to expect while planning:
   as counts and costs. Nothing that quotes a real project is kept
   here.
 - Every script is tested by unit tests with no model. CI runs them on
-  Linux, macOS and Windows on every push. To run one folder's tests:
+  Linux, macOS and Windows on every pull request and every push to
+  the main branch. To run one folder's tests:
   `python3 -I -m unittest` inside it (`.github/workflows/tests.yml`
   lists the folders).
 - No stage text names a field of business. `judge/wording_check.py`

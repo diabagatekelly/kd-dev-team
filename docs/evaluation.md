@@ -12,8 +12,8 @@ test, bar and results are in `steps/NN-name/README.md`.
 
 Every planning and build script has unit tests, with stand-ins for
 the outside tools (the VM tool, the tracker, a browser, the code
-host). They run on every push and pull request, on Linux, macOS and
-Windows (`.github/workflows/tests.yml`). A change only to
+host). They run on every pull request and every push to the main
+branch, on Linux, macOS and Windows (`.github/workflows/tests.yml`). A change only to
 `DECISIONS.md` or `design/` runs nothing.
 
 A unit test also holds the released plugin to its pieces:
@@ -176,10 +176,25 @@ request's text.
 
 It is one run, with no held-out tests and no planted faults. It is no
 rate. What it can show is whether the stages hold together on a plan
-none of them was written against, and what a slice costs. The
-repository records it through its steps and its end to the checks
-before its pull request. The decision that closes it is not written
-yet.
+none of them was written against, and what a slice costs.
+
+**What it showed** (decision 135). The slice was taken from its first
+message to its pull request. Ten steps of the cut and six fix steps
+were committed by their gates, 53 rows of the register, each held by
+a test seen failing first. The cut was written by hand once, when its
+session could not hold the eight-step limit. At the end ten readers
+gave 80 confirmed findings: 51 were fixed in the slice, and 29 were
+left standing as 10 defects, each a follow-up issue. Two of the ten
+are grave, and the owner chose to ship with them as issues. The pull
+request was opened with its ten issues linked. Its first checks were
+red on a step of the workflow that nothing in the VM can show, and no
+route to that fixer existed, so one was built (`conduct.py red`). On
+the fixed commit three of four runs passed, and the fourth was a job
+the code host cancelled before it started, run again. Only the
+central criteria were walked by hand on the built product, not all
+53 rows. Merging is the owner's. The build's sessions cost $28.23 of
+the $105 limit, in 161 minutes of sessions, and the rounds in which
+the build sent a gap back to planning cost $8.02 more.
 
 **Planning it** (decision 132). Planning one slice from the first
 message to the plan costs about $50 on Sonnet (38 criteria, 33 screen
@@ -199,15 +214,18 @@ another language.
   0's proof of the limits caught a tool picked at a setting that never
   reports what its row says. Both cost a round back to the stack stage
   and nothing built on a guess.
-- **Gaps are expensive.** Every gap stops the whole build, including
-  steps that do not lean on the row that waits. One slice went back to
-  planning four times, each round a planning session,
-  a merged pull request of the plan, and the register and the cut made
-  again. That is as designed. What it costs is still to be weighed.
-- **The end went back to planning three times**, with fewer findings
-  each round (31, then 6, then 1). Whether the last few findings of a
-  slice are better written down for the owner than sent round again is
-  an open question.
+- **Gaps are expensive.** Every gap a builder meets stops the whole
+  build, including steps that do not lean on the row that waits. The
+  steps went back to planning four times, each round a planning
+  session, a merged pull request of the plan, and the register and the
+  cut made again. That is as designed. Many of those gaps a reader of
+  the plan could have named before any code, so readiness now walks
+  each row as its test would be written (decision 134). The walk
+  names some of them, not all.
+- **The end went back to planning too**, with fewer findings each
+  round (31, then 6, then 1). Now a fixer's gap at the end is left as
+  a follow-up issue naming the stage that has to decide it, and the
+  end goes on in the same run (decision 133).
 - **Findings are not defects.** The end first put 24 findings to the
   owner one at a time. Read together they were 9 defects, and only
   one was grave. Now the end works a defect at a time by the
@@ -229,7 +247,10 @@ another language.
   again dealt every row afresh, a later row could not correct an
   earlier step's test, rooms were left behind on Windows, and the plan
   was compared with where the branch started rather than where it last
-  took in the default branch.
+  took in the default branch, the pull request's text listed every
+  finding of the scripts and was too long for the code host (now three
+  a check are shown and the rest counted), and a further fix round
+  asked for alone was handed no text.
 
 **Not held yet**, as the same rows say:
 
@@ -244,7 +265,8 @@ another language.
   by changing the plan.
 - Whether a session cut down to a summary now finds its scripts: a
   hook gives it the report again, but no run has been cut since.
-- A fix round asked for on its own, after the end's readers, is run
-  on the real build and not yet held by a test.
-- What the rounds back to planning cost is to be counted in the
-  decision that closes the build, which is not written yet.
+- A job of the pull request's check that the code host cancelled
+  before any step ran is called red and sent to a fixer. It was run
+  again by hand.
+- That the pull request's whole text stays under the code host's
+  limit.

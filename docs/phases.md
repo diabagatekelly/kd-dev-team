@@ -225,7 +225,8 @@ are given again.
 - **The walk:** for each criterion, and each answer the design
   gives a home, the session writes what the row's test would stand
   on: how its starting situation comes to be there, the state whose
-  words tell the person the outcome, and the control on that state's
+  words tell the person the outcome (or, where nothing is shown, the
+  design's words a test reads), and the control on that state's
   page for each thing the words ask of them. The script checks each
   quote is where the session says it is. A start nothing in the
   slice can make goes back to the slice. An outcome with no words,
@@ -314,7 +315,9 @@ alone. The gate makes step 0's commit.
 One session (`conduct.py cut`) cuts the register along the design's
 parts into two to eight steps, each ending in something that runs.
 The script keeps the cut only where every row is in exactly one step.
-After a gap, a cut made again holds only the rows that are left.
+After a gap, a cut made again holds only the rows that are left, and
+the steps already committed stand. Where the built steps already fill
+the eight, the rows left go in one step more.
 
 ### The steps and their gate (stage 17)
 
@@ -350,8 +353,9 @@ silenced or a tool's settings loosened, too many comment lines, a
 test that asserts less than when the step began, an import the
 design's parts do not allow or an import cycle, a made-up setting read
 with a default, and `check` failing from a clean copy. The step that
-builds the last row is refused without a `README` and `assumed.md`
-(what the fakes assumed with no fact behind it).
+builds the last row, and every step after it, is refused without a
+`README` and `assumed.md` (what the fakes assumed with no fact behind
+it).
 
 A gap stops the build. It goes to its planning stage, the plan is
 drawn again and merged, the register is made again, and `run` goes on.
@@ -397,16 +401,24 @@ repeats no session that finished.
    a fix step: each finding's reproduction becomes a test seen red,
    then the fix, then the same gate as any step. The fix is read once
    by a fresh reader, and audited. A second fix only for what the
-   first broke. Then it stops.
+   first broke. Then it stops. A finding whose fixer meets a gap is
+   not sent back to planning: it is left as an issue naming the stage
+   that has to decide it, or put to the owner where grave, and the end
+   goes on in the same run.
 7. **A late walk.** Where planning added items during the end and fix
-   steps built them, one more walk is handed only those.
+   steps built them, one more walk (`walk-2`) is handed only those.
 8. **Tried again.** Where a fix was committed after the leads were
-   tried, every finding still standing is tried once more. One not met
-   again is gone since the fixes and is carried nowhere.
+   tried, every finding still standing, but those that went to a line,
+   is tried once more (`lead-again`). One not met again is gone since
+   the fixes, and the pull request names it so.
 9. **What reaches the owner.** Only a grave defect still standing,
    one defect at a time, with two choices: hold the slice and go
    back, or ship with it as an issue. Every other defect that stands
    and is more than a line becomes a **follow-up issue**.
+
+A further fix round can be asked for alone after the readers
+(`conduct.py fix`): it goes through the end's own fixer, handed its
+text, and says what it fixed and what it left as an issue.
 
 ### The pull request (stage 23)
 
@@ -418,15 +430,24 @@ repeats no session that finished.
   took it in from the default branch, and cost and time from the
   sessions' records.
 - `write` (in the VM): the text, drawn from the scripts' lines, the
-  follow-up issues, and the commits as a bundle. Nothing is sent from
-  the VM.
+  follow-up issues (`issues.json`, one a defect, gravest first), and
+  the commits as a bundle. The text says what was built, the issues,
+  what was gone since the fixes, the findings not reproduced and those
+  that went to a line, the screens before and after, and each check's
+  line, with three of a check's findings shown and the rest counted.
+  Nothing is sent from the VM.
 - `out` and `open` (on the owner's machine): the records copied out,
-  the commits fetched, each follow-up issue opened once, then the pull
-  request, which links them and names the criteria it completes on a
-  `Completes:` line.
+  the commits fetched, each follow-up issue opened once (one already
+  open is found again by the marker line `kd-defect: SLICE/KEY` its
+  body ends with), then the pull request, which links them and names
+  the criteria it completes on a `Completes:` line.
 - `watch`: the checks waited on to a settled result. No result is
-  never green. A red check goes to a fresh fixer, three rounds at
-  most, then to the owner.
+  never green. A red check's failing lines are kept as `red-R.txt`,
+  copied into the VM, and `conduct.py red` hands them to a fresh fixer
+  as one finding. Where nothing in the VM shows the red, the code
+  host's failing lines are recorded as it, and that step alone may
+  change the workflow's lines. Three rounds red, and it is the
+  owner's.
 - `comments` and `verdicts`: each outside reviewer's comment gets
   `fix`, `decline` (with a reason that can be checked), `later` or
   `already done`.

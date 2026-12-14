@@ -29,7 +29,8 @@ The repository's own words, each in a line or two.
 - **Step 0.** The first step of a build: the stack laid, one check
   command, one trivial test, a product that answers. Proven by script.
 - **Cut.** The register split into two to eight steps, each ending in
-  something that runs.
+  something that runs. Where gaps leave rows after the eighth, they go
+  in one step more.
 - **Gate.** The script that checks a step and makes its commit. A step
   is one commit, and only the gate makes it.
 - **Red, green.** A test seen failing before its code (red), then
@@ -38,12 +39,14 @@ The repository's own words, each in a line or two.
   recorded so and listed at the end.
 - **Gap.** What the plan does not say and a row needs. Recorded with
   the planning stage it belongs to, and nothing that needs it is
-  built.
+  built. A builder's gap goes back to planning. A fixer's gap at the
+  end is left as a follow-up issue.
 - **Audit.** Each line a step added, changed one small change at a
   time, with the tests run. A change no test notices is a finding.
 - **Walk.** A session that does every built criterion and screen state
   on the running product and says of each: holds, does not hold, or
-  could not be reached.
+  could not be reached. At readiness, the walk of each row is written
+  on the plan, as the row's test would be written.
 - **Cold reader.** A session given the code and no plan, which reads
   it, follows the README and probes by running it.
 - **Angle reader.** A session that reads the slice from one angle only:
@@ -51,7 +54,8 @@ The repository's own words, each in a line or two.
 - **Finding.** One thing a reader or a script reports, with its place,
   what a person would meet, and the command that showed it.
 - **Lead.** A finding not yet shown by a run. It is tried once before
-  anything is done with it.
+  anything is done with it. After the fixes, what still stands is
+  tried once more.
 - **Defect.** One fault, which several findings may describe. The
   matching groups findings into defects.
 - **Grave.** A finding or rule that touches a person's data, money,

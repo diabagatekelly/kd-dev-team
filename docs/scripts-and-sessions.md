@@ -82,13 +82,13 @@ its text on its standard input and what it needs in its environment
 | cut | cut the register into steps | Sonnet | `conduct.py cut SLICE FILE` |
 | builder | build one step, test first | Sonnet | the gate, then git and the register |
 | cold reader (three) | read and run the product with no plan | Sonnet | `read.py findings` |
-| walk | do every built criterion and state on the running product | Sonnet | `read.py walk` |
+| walk | do every built criterion and state on the running product, and a late walk only what was built after it | Sonnet | `read.py walk` |
 | angle readers | tests, code, structure, reliability, accessibility | Sonnet | `read.py findings` |
 | security reader | try what each security answer forbids | Opus | `read.py findings` |
 | matching | group findings into defects | Sonnet | `read.py match` |
-| lead | try each lead once on the running product | Sonnet | `fix.py leads` |
+| lead | try each lead once on the running product, and after the fixes what still stands | Sonnet | `fix.py leads` |
 | sorting | send each confirmed finding one of five ways | Sonnet | `fix.py sort` |
-| fixer | fix the confirmed findings in one fix step | Opus | the gate |
+| fixer | fix the confirmed findings in one fix step, or a red check of the pull request | Opus | the gate |
 | fix reader | read the fix once | Sonnet | `read.py findings` |
 
 The models come from one table, `MODELS` in `build/sessions.py`.
@@ -124,7 +124,8 @@ What the build's gates hold, in short:
 - **Each step:** every row named by a test with a recorded red, no fake
   for a part of the slice, the plan unchanged, no secret, no check
   silenced, no import the design forbids, a clean `check`.
-- **The cut:** two to eight steps, every row in exactly one.
+- **The cut:** two to eight steps (one more where gaps leave rows after
+  the eighth), every row in exactly one.
 - **The end:** each reader's file in its form, every item of the walk
   listed once, every finding in one group, every lead tried.
 - **The pull request:** `request.py ready`, a yes or a no per check.
@@ -152,6 +153,7 @@ Where a session can say "I cannot", and how:
 | design and stack | `unknown:` with an `Either way:` line, or `not read: why`, or `not picked: why` |
 | step 0 | the text says: where the stack does not give what is needed, say exactly what is missing and stop, with nothing committed |
 | a builder | `gap SLICE ROW STAGE WORDS`: the row goes back to its planning stage, and nothing that needs it is built |
+| a fixer at the end | the same `gap`: the finding is left as a follow-up issue naming the stage that has to decide it |
 | a limit of shape | `unmet`, only after `check` refused twice with the code changed between, with a reason, at most two a step |
 | a test that passes at once | recorded `held already`, and listed at the end, rather than code taken out to make it fail |
 | the walk | `could not be reached` for an item |
