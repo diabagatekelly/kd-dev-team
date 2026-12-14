@@ -129,7 +129,7 @@ records showed (`step 0`, kept in `sessions/step-0/K/`) and the cut's (`cut`, in
 Not held by this script, and said: that the cut follows the design's parts and that each step ends in something that runs (a session's judgement,
 read by no script); how a row that waited on a gap finds its later step once the plan is drawn again (the cut is made again then, by a session or
 by hand); that the money's ceiling is kept (the command's own: `KD_MAX_COST` is handed to it, and a record that says it cost more is said so); a
-fix asked for alone (`fix`), whose session is handed no text: the fixer's text is filled by the end, which knows its findings; at the end, a script's own findings that are not grave (they are in the
+fix asked for alone (`fix`) before the end's readers have read, whose session is handed no text (after them it is handed the fixer's text as the end fills it); at the end, a script's own findings that are not grave (they are in the
 pull request's text, from `end.json`, and are neither matched nor sorted); whether a slice is light (--light is given or not).
 
 No model, no cost: COMMAND is whatever is given.
