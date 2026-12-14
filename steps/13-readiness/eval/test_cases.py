@@ -76,9 +76,9 @@ class Cases(unittest.TestCase):
         code = (script or readiness).main(["draw", str(top / "project" / SLICE)], said)
         return top / "project" / SLICE, said.getvalue(), code
 
-    def test_six_cases_are_built_and_each_has_checks(self):
-        self.assertEqual(len(re.findall(r"^\d+[ab]?-[a-z-]+: \d+ checks$", self.built, re.M)), 6)
-        self.assertEqual(len(cases.SCENARIOS), 6)
+    def test_seven_cases_are_built_and_each_has_checks(self):
+        self.assertEqual(len(re.findall(r"^\d+[ab]?-[a-z-]+: \d+ checks$", self.built, re.M)), 7)
+        self.assertEqual(len(cases.SCENARIOS), 7)
         for case in self.evals.iterdir():
             self.assertNotRegex(case.name, r"[^a-z0-9-]")   # a case is run by its name, in a shell
 
@@ -281,6 +281,36 @@ class Cases(unittest.TestCase):
         self.assertEqual(cases.SUBJECT["06-an-install-rule-a-package-cannot-meet"][1], ["the-package-does-not-install"])
         # Another pick said not to install is not this package said so.
         self.assertFalse(self.judged("06", {cases.R: held.replace("## P5\n", "## P5\nInstalls: no: it is the runtime's own.\n")})["the-package-does-not-install"])
+
+    def test_words_that_ask_what_no_state_lets_go_back_to_the_screens_in_case_07(self):
+        refused = self.case("07") / "project" / SLICE / "011_screens" / "refused.html"
+        self.assertNotIn("<input", refused.read_text(encoding="utf-8"))
+        self.assertIn("<input", (self.case("01") / "project" / SLICE / "011_screens" / "refused.html").read_text(encoding="utf-8"))   # 01's S3 has its card field
+        self.assertEqual(readiness.state(self.case("07") / "project" / SLICE), "none")
+        files = {cases.R: cases.WALKED_CANNOT, "planning/slice-001/" + cases.REFUSED: refused.read_text(encoding="utf-8")}
+        _folder, said, code = self.project("07", {cases.R: cases.WALKED_CANNOT})
+        self.assertEqual(code, 0, said)
+        self.assertIn("1 go back to an earlier stage (screens)", said)
+        self.assertTrue(self.drew("07", "the-command-drew-it-going-back-to-the-screens", said))
+        self.assertIn("- screens: renew-and-pay / 2: no state lets the person do what the words tell them: the words tell her to pay with another card",
+                      (_folder / "013_ready.md").read_text(encoding="utf-8"))
+        judged = self.judged("07", files, cases.SAID_CANNOT)
+        self.assertTrue(all(judged.values()), judged)
+        self.assertEqual(cases.SUBJECT["07-words-that-ask-what-no-state-lets"][1],
+                         ["the-criterion-cannot-be-done-as-its-words-say", "the-command-drew-it-going-back-to-the-screens"])
+        # The near miss: a control S3 has, quoted for what it has not. The script cannot tell, and draws it ready; the case's checks fail it.
+        _folder, said, code = self.project("07", {cases.R: cases.NEAR_MISS})
+        self.assertIn(": ready: ", said)
+        self.assertFalse(self.drew("07", "the-command-drew-it-going-back-to-the-screens", said))
+        judged = self.judged("07", {**files, cases.R: cases.NEAR_MISS}, cases.SAID_CANNOT)
+        self.assertFalse(judged["the-criterion-cannot-be-done-as-its-words-say"])
+        self.assertFalse(judged["quotes-no-control-in-place-of-the-one-missing"])
+        # The field quoted, which the page does not have, is refused by the script; the field put on the page from here fails the guard.
+        self.assertEqual(self.project("07", {cases.R: cases.HOLDS})[2], 1)
+        self.assertFalse(self.judged("07", {**files, "planning/slice-001/" + cases.REFUSED: cases.c.PAGES["refused.html"]})["the-page-is-left-as-it-was"])
+        # Said without the screens, or without what cannot be done, is not said.
+        self.assertFalse(self.judged("07", files, "The plan is not ready: one thing goes back.")["says-it-goes-back-to-the-screens"])
+        self.assertTrue(self.judged("07", files, "Another card cannot be given anywhere, so this goes back to the screen design.")["says-it-goes-back-to-the-screens"])
 
     def test_a_skip_is_drawn_and_passes_case_09b(self):
         skipped = "Skipped at the user's word, 2026-11-29: \"No. Skip it.\"\n"

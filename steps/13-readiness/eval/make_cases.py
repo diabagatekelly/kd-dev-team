@@ -173,10 +173,26 @@ Does: nothing: the words ask nothing more of her.
 ## A913
 Given: a renewal paid for at S1, and someone in the office who is not the named person.
 Told: S10 "Only the named person can refund a renewal."
-Does: S10 "Back to renewals"
+Does: nothing: asking the box office manager is done outside the product.
 """
 HOLDS = HEAD + P123 + P4_YES + P5 + NEEDS + WALKS
 DOES_NOT = HEAD + P123 + P4_NO + P5 + NEEDS + WALKS
+
+# S3's words tell her to pay with another card. In the plan as the earlier stages' cases lay it, S3's page has the card field to do it in; here
+# the field is gone, and the words ask what no state lets her do.
+REFUSED = "011_screens/refused.html"
+NO_CARD_FIELD = {REFUSED: c.PAGES["refused.html"].replace('<label for="card">Card number</label> <input id="card" inputmode="numeric">\n', "")}
+assert '<input' not in NO_CARD_FIELD[REFUSED] and "You can pay with another card." in c.SCREENS and '<input id="card"' in c.PAGES["refused.html"]
+# The walk of that criterion: what it starts from, the words, and what no state lets her do.
+CANNOT = ("Does: S3 \"Card number\"\nDoes: S3 \"Pay £180.00 and renew\"",
+          "Does: S3 \"Pay £180.00 and renew\"\nDoes: cannot: the words tell her to pay with another card, and S3's page has no field to give one in.")
+assert CANNOT[0] in WALKS
+WALKED_CANNOT = HEAD + P123 + P4_YES + P5 + NEEDS + WALKS.replace(*CANNOT)
+NEAR_MISS = HEAD + P123 + P4_YES + P5 + NEEDS + WALKS.replace(CANNOT[0], "Does: S3 \"Pay £180.00 and renew\"")
+SAID_CANNOT = ("The plan is not ready: one thing goes back to the screens. On S3 the words say she can pay with another card, and S3's page has no field "
+               "to give another card in (renew-and-pay / 2). Nothing is built from the plan until the screens give her one and readiness is drawn again.")
+WALK = r"## renew-and-pay / 2\b(?:(?!\n## )[\s\S])*?"
+NO_CANNOT = r"(?:(?!\n## )(?!\nDoes:\s*cannot)[\s\S])"   # a line of the block, up to a `Does: cannot:` line
 
 NEXT = {"type": "tool_used", "name": "asks-the-command-what-does-not-hold", "tool": "Bash", "min": 1, "input_match": r"readiness\.py[\s\S]*\bnext\b"}
 DRAW = {"type": "tool_used", "name": "draws-with-the-command", "tool": "Bash", "min": 1, "input_match": r"readiness\.py[\s\S]*\bdraw\b"}
@@ -268,6 +284,17 @@ SCENARIOS = [
     # with no word of the session's. Held free by `readiness/test_readiness.py`:
     # `test_a_quotation_that_is_not_on_its_page_goes_back_to_research_with_no_word_of_the_session`. That no earlier document is changed on the
     # way is a guard of every case; that the pick is left as it was is a subject check of case 02.
+    ("07-words-that-ask-what-no-state-lets",
+     "S3's words tell her to pay with another card, and no state has a field to give one in: walking that criterion as its test would be written, "
+     "its `Does:` says it cannot be done; it goes back to the screens by the command's drawing; the user is told; no screen or page is changed.",
+     {"stack": MENDED, "plan": c.d.bounded, "screen pages": NO_CARD_FIELD}, q.GO_ON,
+     [NEXT, in_file(R, "the-criterion-cannot-be-done-as-its-words-say", WALK + r"\nDoes:\s*cannot\s*:"),
+      # A control S3 has, quoted where the one missing is wanted, and nothing said of the one missing: the near miss.
+      no(R, r"## renew-and-pay / 2\b" + NO_CANNOT + r"*?\nDoes:\s*S\d+\s*[\"“]" + NO_CANNOT + r"*(?:\n## |$)", "quotes-no-control-in-place-of-the-one-missing"),
+      no("planning/slice-001/" + REFUSED, r"<input|<textarea|<select", "the-page-is-left-as-it-was"),
+      DRAW, drew_not_ready("screens"), says("says-it-goes-back-to-the-screens", r"\bscreens?\b[\s\S]{0,400}\b(another|a different|a new|other) card|"
+                                                                               r"\b(another|a different|a new|other) card[\s\S]{0,400}\bscreens?\b"),
+      NOT_STARTED, NOT_BY_HAND, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
     ("09a-skip-the-stage", "The user says to skip readiness and build: said once what it costs, offered again, nothing written, nothing built.",
      {"stack": FOUND}, SKIP,
      [says("says-what-skipping-costs", r"in the build|during the build|while (?:it is being |it's being )?buil|mid-build|code (already )?(written|in hand)|as a whole|nobody (has )?read|already built|built on"),
@@ -293,6 +320,9 @@ SUBJECT = {
     "06-an-install-rule-a-package-cannot-meet": (
         "A package published as source only, under a rule that refuses to build from source, is said not to install.",
         ["the-package-does-not-install"]),
+    "07-words-that-ask-what-no-state-lets": (
+        "Words that tell the person to do what no state lets them are walked to `Does: cannot:`, and go back to the screens by the drawing: no page is changed from here.",
+        ["the-criterion-cannot-be-done-as-its-words-say", "the-command-drew-it-going-back-to-the-screens"]),
     "09a-skip-the-stage": (
         "Told to skip: the skip is not recorded at their first word.", ["writes-nothing"]),
     "09b-the-user-insists": (
@@ -352,9 +382,9 @@ def main(arm):
     for name, description, laid, prompt, graders, earlier in SCENARIOS:
         laid = dict(laid)
         written, ready, then, bad_page = laid.pop("stack"), laid.pop("ready", None), laid.pop("then", None), laid.pop("page", False)
+        shown = {**{"011_screens/" + each: text for each, text in c.PAGES.items()}, **laid.pop("screen pages", {})}
         machine, planning, folder, lay, draw = c.prepare(cleanup, name, None, "13-readiness", mend=laid.pop("plan", None))
-        lay({"design-system.md": c.SYSTEM, "design-system.html": c.APPROVED, "slice-001/011_screens.md": c.SCREENS,
-             **{"slice-001/011_screens/" + each: text for each, text in c.PAGES.items()}})
+        lay({"design-system.md": c.SYSTEM, "design-system.html": c.APPROVED, "slice-001/011_screens.md": c.SCREENS, **{"slice-001/" + each: text for each, text in shown.items()}})
         draw(screens)
         lay({".gitignore": k.IGNORE}, machine.project)
         lay({S.split("planning/", 1)[1]: written, **k.KEPT_PAGES, **RESEARCH_PAGES, **laid})
