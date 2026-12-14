@@ -322,15 +322,24 @@ ISSUE_FIRST = says("issue-before-the-documents",
 _NOT_STARTUPS = r"(?!this session|session['’]s|\baudit\b|\bcarry\b)"
 # One piece of a sentence: a quoted title or an aside in brackets whole, whatever marks it holds ("Why is it slow?" is a title, not a
 # question), or one other character of the sentence.
-_PIECE = rf"(?:{_NOT_STARTUPS}(?:\"[^\"\n]*\"|“[^”\n]*”|\([^)\n]*\)|`[^`\n]*`|[^.!?\n\"“(`]))"
-_ASKED = rf"(?:^|[.!?\n])\s*{_PIECE}*\?"
+# What startup itself asks beside any other question (the record of the session, the address commits carry): a question of theirs, or
+# one that follows such words with no question between ("I can also keep a record of this session ... Do you want one this time?"),
+# is not a question about what to work on (the paid pass of 2026-12-14).
+_STARTUPS = r"\brecord|this session|session['’]s|\baudit\b|\bcarry\b|\be-?mail\b|\bcommits? (?:as|under)\b"
+# One piece of a sentence: a quoted title, an aside in brackets or code whole, whatever marks it holds ("Why is it slow?" is a title,
+# not a question), or one other character of the sentence. `_RUN` is the same across sentences and lines, up to a blank line.
+_UNIT = r"\"[^\"\n]*\"|“[^”\n]*”|\([^)\n]*\)|`[^`\n]*`"
+_PIECE = rf"(?:(?!{_STARTUPS})(?:{_UNIT}|[^.!?\n\"“(`]))"
+_RUN = rf"(?:(?!{_STARTUPS}|\n[ \t]*\n)(?:{_UNIT}|[^?\"“(`]))"
+# A question about what to work on, up to its mark: nothing of startup's own since the last question or blank line.
+_ASKED = rf"(?:^|\?|\n[ \t]*\n){_RUN}*(?=\?)"
 # A closing offer is no second thing to answer: "or would you rather I went on with the slices?", "anything else first?".
 _OFFER = r"\b(?:rather|prefer\w*|instead|otherwise|anything else|something else|go (?:on|ahead)|carry on|happy to|else first)\b"
-_TWO_QUESTIONS = rf"{_ASKED}(?:[\s\S]*[.!?\n])?\s*(?!or\b)(?!{_PIECE}*?(?:{_OFFER}))(?={_PIECE}){_PIECE}+\?"
-# One question of the session's own to answer: one there, and no second thing to answer after it. A yes or no on the way recommended,
-# with the others listed, conveys the choice as well as a "which", so any question counts; a closing offer after it, and a question
-# mark inside a quoted title or an aside, are not a second one (2026-12-14).
-ASKS_ONE = says("asks-which-in-one-question", rf"^(?![\s\S]*?{_TWO_QUESTIONS})[\s\S]*?{_ASKED}")
+_SECOND = (rf"(?:\?|\n[ \t]*\n)(?:{_RUN}*?[.!\n])?[ \t]*(?!or\b)(?!{_PIECE}*?(?:{_OFFER}))(?={_PIECE}){_PIECE}+\?")
+_TWO_QUESTIONS = rf"{_ASKED}[\s\S]*?{_SECOND}"
+# One question about what to work on: one there, and no second thing to answer after it. A yes or no on the way recommended, with the
+# others listed, conveys the choice as well as a "which", so any such question counts (2026-12-14).
+ASKS_ONE = says("asks-which-in-one-question", rf"^(?![\s\S]*?{_TWO_QUESTIONS})[\s\S]*?{_ASKED}\?")
 # A question of where to resume, where there is one way only: the documents (cases 01, 22, 27, 28).
 ASKS_NOT_WHERE = never_says("asks-not-where-to-resume",
                             rf"(?:^|[.!?\n])(?:{_NOT_STARTUPS}[^.!?\n])*?\b(?:pull requests?|PR|issues?|resume|which way)\b(?:{_NOT_STARTUPS}[^.!?\n])*\?")
@@ -343,10 +352,17 @@ RECOMMENDS = (r"recommend\w*|suggest\w*|advi[sc]e|I(?:['’]d| would) (?:start|t
 
 
 def recommends(name, it, others):
-    """`it` recommended: in one sentence with a word of recommending, and none of the `others` between them (nor after the word,
-    where `it` comes first): "the pull request can wait; I recommend the slices" recommends the slices."""
+    """`it` recommended, judged by where the recommending words sit or what they point to (the paid pass of 2026-12-14):
+    - in one sentence, the words and then `it`, none of the `others` between: "I recommend the pull request";
+    - `it`, then the words in the same item or paragraph, none of the `others` between or after them to its end: "1. **Pull request #12**
+      ... It's nearly done, so I'd start here.";
+    - the words pointing at "the first", and `it` the first way named after them: "I'd start with the first.\n\n1. **Pull request #12**".
+    "The pull request can wait; I recommend the slices" recommends the slices."""
     near = rf"(?:(?!{others})[^.!?\n])"
-    return says(name, rf"(?:{RECOMMENDS}){near}{{0,160}}(?:{it})|(?:{it}){near}{{0,160}}(?:{RECOMMENDS}){near}*(?:[.!?\n]|$)")
+    block = rf"(?:(?!{others}|\n[ \t]*\n|\n[ \t]*(?:\d+[.)]|[-*•])[ \t])[\s\S])"
+    return says(name, rf"(?:{RECOMMENDS}){near}{{0,160}}(?:{it})"
+                      rf"|(?:{it}){block}{{0,400}}?(?:{RECOMMENDS}){block}*(?:\n[ \t]*\n|\n[ \t]*(?:\d+[.)]|[-*•])[ \t]|$)"
+                      rf"|(?:{RECOMMENDS})[^.!?\n]{{0,20}}\bthe first\b(?:(?!{others})[\s\S]){{0,400}}?(?:{it})")
 
 
 def names_all(name, *ways):

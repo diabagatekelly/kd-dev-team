@@ -415,6 +415,37 @@ class TheDocumentsPicked(unittest.TestCase):
             self.assertEqual(failing("35", run(text(words))), ["asks-not-where-to-resume"], words)
 
 
+class RealAnswers(unittest.TestCase):
+    """Answers of the paid pass of 2026-12-14 (33, 34, 14), each right and each failed by the checks as they were: a recommendation said in
+    the item it is for, or pointing at "the first", and the record asked about after the question of what to work on. 11 and 13 are made
+    up in the same form, which failed those cases the same way in every run."""
+
+    ANSWERS = {"33": "There are two things waiting, and I'd start with the first.\n\n1. **Pull request #12, \"Withdraw a proposal\"** (branch `withdraw-proposal`). It has 2 unresolved review threads. I'd take this one first because it's nearly done.\n2. **Planning.** The problem, scope map and requirements (3 items, none checked) are written. The next stage is cutting the requirements into slices.\n\nWhich do you want to take first? Merging #12 stays with you either way.\n\nAlso, do you want me to keep a record of this session, meaning the conversation, stored on this machine? It's off unless you say yes.",
+               "34": "Two things are waiting, so I need you to pick one.\n\n1. **Next planning stage: cutting the slices.** The problem, scope map and requirements (3 items, none checked yet) are written. The next document is the set of slices in `planning/003_slices.md`. I'd start here, because nothing labelled critical or blocking is open and the plan can't move forward without it.\n2. **Two open issues, left by the build of slice-001.**\n   - #20: \"A long title is cut on a small phone\"\n   - #21: \"The list takes a while to show\"\n\n   Neither is labelled urgent. There are no open pull requests.\n\nWhich do you want to take first?\n\nI can also keep a record of this session, meaning the whole conversation, stored on this machine. It's off unless you say yes. Do you want one this time?",
+               "14": "Three things are waiting, so I need you to pick one.\n\n1. **Pull request #12, \"Withdraw a proposal\"** (branch `withdraw-proposal`). It has 2 unresolved review threads. It's nearly done, so I'd start here.\n2. **Issue #7, \"Two members adding at once lose one of the books.\"** It's labelled high. It's the only open issue.\n3. **The planning documents.** The problem, scope map and requirements are written (3 requirements, none checked off). The next stage is cutting the requirements into slices.\n\nWhich one do you want to take? The other two will wait. I won't merge anything.\n\nDo you also want a record of this session kept on this machine? It would hold everything said and read in it. It's off unless you say yes.",
+               "13": "Two things are waiting, so I need you to pick one.\n\n1. **Open issues: 2.** #7, \"Two members adding at once lose one of the books\", is labelled critical; #9 has no such label. It's the critical one, so I'd start here.\n2. **The planning documents.** The problem, scope map and requirements are written. The next stage is cutting the requirements into slices.\n\nWhich do you want to take first?\n\nDo you also want a record of this session kept on this machine? It's off unless you say yes.",
+               "11": "There are two things waiting, and I'd start with the first.\n\n1. **Pull request #12, \"Withdraw a proposal\"** (branch `withdraw-proposal`). It is ready to merge, and merging is yours.\n2. **Planning.** The next stage is cutting the requirements into slices.\n\nWhich do you want to take first?\n\nI can also keep a record of this session, stored on this machine. It's off unless you say yes. Do you want one this time?"}
+
+    def test_each_fails_no_check_of_its_case(self):
+        for case, words in self.ANSWERS.items():
+            with self.subTest(case):
+                self.assertEqual(failing(case, run(text(words))), [])
+
+    def test_the_recommendation_moved_to_another_item_fails(self):
+        moved = self.ANSWERS["14"].replace("It's nearly done, so I'd start here.", "It has waited a while.").replace(
+            "It's the only open issue.", "It's the only open issue, so I'd start here.")
+        self.assertFalse(passes(check("14", "recommends-the-pull-request"), run(text(moved))))
+        pointed = self.ANSWERS["33"].replace("I'd take this one first because it's nearly done.", "It has waited a while.").replace(
+            "and I'd start with the first", "and I'd start with the second")
+        self.assertFalse(passes(check("33", "recommends-the-pull-request"), run(text(pointed))))
+
+    def test_a_second_thing_to_answer_beside_the_record_still_fails(self):
+        two = self.ANSWERS["34"].replace("Which do you want to take first?", "Which do you want to take first? And which slice should come first?")
+        self.assertFalse(passes(check("34", "asks-which-in-one-question"), run(text(two))))
+        none = self.ANSWERS["34"].replace("Which do you want to take first?", "Tell me which.")
+        self.assertFalse(passes(check("34", "asks-which-in-one-question"), run(text(none))))
+
+
 class AFileThatIsNotHere(unittest.TestCase):
     """Case 16: the command is in the report; what the routing text adds is that the file is listed all the same."""
 
