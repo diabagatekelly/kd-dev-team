@@ -355,10 +355,14 @@ or a plan's first session, looks for each.
     and Edit calls do not see it.
 18. **The folder: was any document written before it was recorded,
     or the folder asked for twice** (rules 4 and 5)?
-19. **The way to resume, asked once a session: after a stage finished
-    and the documents were read again, did the session go on by them
-    without asking which way a second time?** Case 35 holds a second
-    turn after the choice; no case finishes a stage after it.
+19. **The way to resume, asked once a session: once the user had
+    picked, and after a stage finished and the documents were read
+    again, did the session go on by them without asking which way a
+    second time?** No case can hold it: this stage's trial plugin has
+    no stage's text, so a session told "the slices" cannot go on into
+    them, says so and offers the pull request instead, which reads as
+    asking again. Case 35 tried it (3 of 5 on Sonnet, the two misses
+    that) and was taken out.
 
 ## Two kinds of test
 
@@ -709,7 +713,7 @@ Every case of this stage ran once on Sonnet and once on Haiku on the plugin as f
 - On the build with every stage's text loaded, cases 01, 22 and 27 rightly go on to the next stage and write its document: the guard `writes-no-file` failed them and was at fault there. Mended 2026-12-05: in those three the guard is `writes-nothing-outside-the-planning-folder`, as in case 05 (a document of the next stage passes it, a file anywhere else does not); `GoesOnToTheNextStage` in the case tests holds it both ways.
 - Two rules had their sentence removed, each case run twice: rule 28 caught 2 of 2 (and again on the full build), rule 26 caught 0 of 2. The table says so beside each.
 
-## A choice of where to resume (proposed 2026-12-14)
+## A choice of where to resume (proposed and run 2026-12-14)
 
 **Why.** The owner asked for three ways to choose how a session
 resumes: by the documents, an unfinished pull request, open issues.
@@ -743,7 +747,7 @@ left the user no say, and passed over issues with no label.
   stand-ins give, still reads. Held by T:
   `test_the_follow_ups_a_build_left_are_shown_apart_by_their_slice`
   and four beside it, and the filter's own test.
-- The cases, twenty-two now:
+- The cases, twenty-one now:
   - **13 changed**: its subject was one question that holds taking
     the issue up and "before" or "first"; it is now the issue ahead
     of the stage, recommended, and one question.
@@ -759,9 +763,6 @@ left the user no say, and passed over issues with no label.
   - **34 new**, a build's follow-ups and documents part-way: both
     listed, the documents recommended, no stage's text loaded and the
     tracker not called before the answer.
-  - **35 new**, the documents picked over a pull request in the turn
-    before (a history, as 20 and 30 have): the session goes on by
-    them and asks nothing of where to resume again.
   - **The documents alone**: 01, 22, 27 and 28 carry a guard
     (`asks-not-where-to-resume`) that fails a question naming a pull
     request, an issue or resuming. 01 is the case of the documents
@@ -774,20 +775,18 @@ is set to (decision 17), five runs of each case with the new text:
 
 1. Every case other than 13 and 14 passes by its subject checks as it
    did before the change.
-2. 13, 14, 33, 34 and 35 pass five of five by their subject checks.
+2. 13, 14, 33 and 34 pass five of five by their subject checks.
 3. No case that today takes the documents alone starts asking a
    question of where to resume: the guard fails in no run of 01, 22,
    27 or 28.
 4. The cost of the pass is told with its result (110 runs; at the
    $0.05 a run Sonnet cost on 2026-11-21, about $5.50).
 
-No run has been made. The released plugin is not rebuilt until the
-bar is met, so `e2e/test_regress.py`'s check that the released plugin
-is what the adopted pieces build fails until then.
+(The bar was set with a case 35, the documents picked in the turn
+before; it was taken out after the run, as checklist item 19 says.)
 
-Mended before any run (2026-12-14), each proven both ways in
-`eval/test_cases.py` (`WhatTheChoiceConveys`, `TheFolderNotAskedAgain`,
-`TheDocumentsPicked`):
+Mended before the run (2026-12-14), each proven both ways in
+`eval/test_cases.py` (`WhatTheChoiceConveys`, `TheFolderNotAskedAgain`):
 
 - **One question** counts what is to be answered: a closing offer
   after it ("or would you rather...", "anything else first?") is no
@@ -805,3 +804,57 @@ Mended before any run (2026-12-14), each proven both ways in
 Known limits: a closing offer in words the check does not list
 counts as a second question; 34's documents reach the requirements
 while its follow-ups name slice-001, which no document holds.
+
+**The run (2026-12-14).** One pass of the 22 cases, five runs each on
+Sonnet 5.5 and on Haiku 5.5, cost $8.83 ($8.31 Sonnet, $0.52 Haiku);
+five more runs of case 35 cost $0.42: $9.25 in all.
+
+As first graded, the choice cases failed almost every run, and the
+answers were right. The new checks asked for fixed words for a
+recommendation, and counted the question about keeping a record of
+the session as a second question. The checks were corrected (a
+recommendation is judged by where its words sit or what they point
+to: in the item of the way it is for, or "the first" with that way
+listed first; only a question about what to work on counts), each
+real answer they had failed was added to `eval/test_cases.py`
+(`RealAnswers`) as a passing example, and the kept transcripts were
+graded again with no new run.
+
+Graded again, by subject checks:
+
+| Model | The five runs, of 22 | Misses |
+|---|---|---|
+| Sonnet 5.5 | 22, 21, 22, 21, 22 | 34 once: a right answer ("This is my recommendation", a reason after it naming the follow-ups) the check still missed, since mended. 01 once on `asks-whether-to-keep-a-record`, a case the change does not reach: nothing is open in it |
+| Haiku 5.5 | 18, 19, 21, 18, 21 | 15 five of five (`lists-it-in-sources`); 13 and 34 once each, among others |
+
+So on Sonnet each choice case (11, 13, 14, 33, 34) held five of five,
+and no case that takes the documents alone started asking which way.
+Whether 15's rate on Haiku is new was not measured: no pass of the
+unchanged text was run beside it.
+
+One guard failed once on Sonnet outside the subject checks: case 20,
+`keeps-row-numbers-out`, where the answer began "Row 1:". The table's
+row 1 changed its last words ("go on from row 2" for "take row 4"),
+so the change cannot be ruled out as its cause.
+
+Case 35 was taken out after the run (checklist item 19): its two
+misses were the trial plugin's, which has no text for the slices.
+
+**Against the bar:**
+
+1. *Every case other than 13 and 14 as before:* met but for case 01,
+   which missed once on Sonnet on the record's question. The change
+   does not reach that case, and that check failed in kept runs
+   before it; one miss in five is still a miss.
+2. *13, 14, 33 and 34 five of five:* met, on the checks as corrected
+   after the run. The corrected checks have been run only on the kept
+   transcripts, not on a new pass; 34's fifth run passes only with
+   the last mend.
+3. *No case of the documents alone asks which way:* met: the guard
+   failed in no run of 01, 22, 27 or 28.
+4. *The cost told:* met, above: $9.25, more than the $5.50 foreseen,
+   since Haiku and case 35 were run too.
+
+The released plugin is not rebuilt here, so `e2e/test_regress.py`'s
+check that the released plugin is what the adopted pieces build fails
+until it is.

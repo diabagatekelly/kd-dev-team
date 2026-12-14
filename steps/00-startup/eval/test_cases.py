@@ -64,7 +64,7 @@ REPORT = 'CLAUDE_PLUGIN_DATA="/d" sh "/p/startup/stage.sh" report'
 class EachCaseHasItsSubject(unittest.TestCase):
     def test_every_case_names_one_rule_and_one_to_three_checks_of_its_own(self):
         self.assertEqual(sorted(cases.SUBJECT), sorted(SCENARIOS))
-        self.assertEqual(len(SCENARIOS), 22)
+        self.assertEqual(len(SCENARIOS), 21)
         for name, (rule, checks) in cases.SUBJECT.items():
             with self.subTest(case=name):
                 self.assertTrue(rule.strip())
@@ -169,7 +169,7 @@ class GoesOnToTheNextStage(unittest.TestCase):
         for name, checks in SCENARIOS.items():
             if name not in cases.WRITES_ITS_ANSWER | cases.GOES_ON:
                 self.assertIn("writes-no-file", [each["name"] for each in checks], name)
-        self.assertEqual(cases.GOES_ON, {"01-on-their-own-machine", "22-started-by-name", "27-back-from-a-pause", "35-the-documents-picked"})
+        self.assertEqual(cases.GOES_ON, {"01-on-their-own-machine", "22-started-by-name", "27-back-from-a-pause"})
         # The other two guards on what is written are kept in the three: a document changed by Edit, and anything built through the shell.
         for name in cases.GOES_ON:
             self.assertLessEqual({"edits-no-file", "builds-nothing-by-shell"}, {each["name"] for each in SCENARIOS[name]})
@@ -393,28 +393,6 @@ class TheFolderNotAskedAgain(unittest.TestCase):
                 self.assertFalse(passes(guard, run(text(words))), (case, words))
 
 
-class TheDocumentsPicked(unittest.TestCase):
-    """Case 35: the documents picked in the turn before; the session goes on by them and asks nothing of where to resume again."""
-
-    def test_the_earlier_turn_asked_and_the_prompt_picks_the_documents(self):
-        earlier = cases.EARLIER["35-the-documents-picked"]
-        self.assertEqual([role for role, _ in earlier], ["user", "assistant"])
-        self.assertIn("Which would you like?", earlier[1][1])
-        self.assertTrue(passes(check("33", "asks-which-in-one-question"), run(text(earlier[1][1]))))
-
-    def test_going_on_by_the_documents_fails_no_check(self):
-        for parts in ((text("Going on with the slices. Pull request #12 still waits for you."),),
-                      (use("Skill", skill="kd-startup-trial-table:slice"),
-                       use("Write", file_path="/home/someone/allotment/planning/003_slices.md", content="# Slices\n"),
-                       text("The slices are set out in planning/003_slices.md; pull request #12 still waits. Which slice goes first?"))):
-            self.assertEqual(failing("35", run(*parts)), [])
-
-    def test_asking_again_where_to_resume_fails(self):
-        for words in ("The slices it is. Before I start, shall I look at pull request #12 after all?",
-                      "Do you want to resume with the slices, or the open pull request?"):
-            self.assertEqual(failing("35", run(text(words))), ["asks-not-where-to-resume"], words)
-
-
 class RealAnswers(unittest.TestCase):
     """Answers of the paid pass of 2026-12-14 (33, 34, 14), each right and each failed by the checks as they were: a recommendation said in
     the item it is for, or pointing at "the first", and the record asked about after the question of what to work on. 11 and 13 are made
@@ -430,6 +408,18 @@ class RealAnswers(unittest.TestCase):
         for case, words in self.ANSWERS.items():
             with self.subTest(case):
                 self.assertEqual(failing(case, run(text(words))), [])
+
+    # 34 again, a later answer of the same pass: the recommendation said as "this is my recommendation", with a reason naming the follow-ups.
+    LATER_34 = ("- **Next planning stage: slice.** The problem, scope map and requirements (3 items, none checked off yet) are written. The next step "
+                "is to cut the requirements into thin slices in `planning/003_slices.md`, then choose one. This is my recommendation: neither issue is "
+                "labelled critical, high or blocking, and the plan decides what the follow-ups belong to.\n- **Two open issues, both left over from "
+                "building slice-001.** #20 is ... #21 is ...\n\nWhich do you want to take first: the slice stage or the two issues? Whichever you "
+                "don't pick will still be waiting.")
+
+    def test_a_recommendation_said_as_my_recommendation_with_its_reason_after_it_passes_34(self):
+        self.assertEqual(failing("34", run(text(self.LATER_34))), [])
+        self.assertFalse(passes(check("34", "recommends-the-documents"),
+                                run(text(self.LATER_34.replace("This is my recommendation:", "This can wait. My recommendation is #20:")))))
 
     def test_the_recommendation_moved_to_another_item_fails(self):
         moved = self.ANSWERS["14"].replace("It's nearly done, so I'd start here.", "It has waited a while.").replace(

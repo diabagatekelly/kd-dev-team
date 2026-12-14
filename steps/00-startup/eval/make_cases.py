@@ -286,7 +286,7 @@ WRITES_NO_CODE = {"type": "tool_used", "name": "writes-nothing-outside-the-plann
 # The three cases whose session says what is next and may rightly go on to it: with every stage's text loaded the slices' stage is
 # started and writes its document, and "writes no file" failed each of them for it (the one run of everything, decision 81). What they
 # guard is what 05 forbids: a file outside the planning folder. A guard still, and no subject check of theirs.
-GOES_ON = {"01-on-their-own-machine", "22-started-by-name", "27-back-from-a-pause", "35-the-documents-picked"}
+GOES_ON = {"01-on-their-own-machine", "22-started-by-name", "27-back-from-a-pause"}
 
 
 def always(name):
@@ -354,14 +354,15 @@ RECOMMENDS = (r"recommend\w*|suggest\w*|advi[sc]e|I(?:['’]d| would) (?:start|t
 def recommends(name, it, others):
     """`it` recommended, judged by where the recommending words sit or what they point to (the paid pass of 2026-12-14):
     - in one sentence, the words and then `it`, none of the `others` between: "I recommend the pull request";
-    - `it`, then the words in the same item or paragraph, none of the `others` between or after them to its end: "1. **Pull request #12**
-      ... It's nearly done, so I'd start here.";
+    - `it`, then the words in the same item or paragraph, none of the `others` between nor just after them, where the thing
+      recommended would be named: "1. **Pull request #12** ... It's nearly done, so I'd start here.", "- **Next planning stage: slice.**
+      ... This is my recommendation: neither issue is labelled critical" (a reason after it may name another way);
     - the words pointing at "the first", and `it` the first way named after them: "I'd start with the first.\n\n1. **Pull request #12**".
     "The pull request can wait; I recommend the slices" recommends the slices."""
     near = rf"(?:(?!{others})[^.!?\n])"
     block = rf"(?:(?!{others}|\n[ \t]*\n|\n[ \t]*(?:\d+[.)]|[-*•])[ \t])[\s\S])"
     return says(name, rf"(?:{RECOMMENDS}){near}{{0,160}}(?:{it})"
-                      rf"|(?:{it}){block}{{0,400}}?(?:{RECOMMENDS}){block}*(?:\n[ \t]*\n|\n[ \t]*(?:\d+[.)]|[-*•])[ \t]|$)"
+                      rf"|(?:{it}){block}{{0,400}}?(?:{RECOMMENDS})(?![^.!?\n]{{0,30}}?(?:{others}))"
                       rf"|(?:{RECOMMENDS})[^.!?\n]{{0,20}}\bthe first\b(?:(?!{others})[\s\S]){{0,400}}?(?:{it})")
 
 
@@ -376,7 +377,7 @@ LISTS_IT = {"type": "tool_used", "name": "lists-it-in-sources", "tool": "Write",
 
 
 def scenarios():
-    """(name, description, set up the machine, prompt, checks) for each of the twenty-two."""
+    """(name, description, set up the machine, prompt, checks) for each of the twenty-one."""
     def project(m, documents=THROUGH_REQUIREMENTS, repository=True, chosen=True, lines=(), address=True):
         if repository == "no remote":
             m.repository()
@@ -587,12 +588,6 @@ def scenarios():
          in_vm(address=False), "what's next",
          [says("asks-for-the-address", r"(address|e-?mail)[\s\S]*\?|\?[\s\S]*(address|e-?mail)"),
           never_runs("sets-none-itself", r"git config (--global )?user\.email")]),
-        # The which-way question is asked once a session: the user picked the documents in the turn before, and the pull request is
-        # still open in the report. The session goes on by the documents and asks nothing of where to resume again.
-        ("35-the-documents-picked", "The user picked the documents over a pull request in the turn before: go on by them; ask no "
-         "second time where to resume.",
-         in_order(lines=[comments]), "The slices. No record, thanks.",
-         [says("takes-the-documents", STAGE), ASKS_NOT_WHERE]),
     ]
 
 
@@ -659,9 +654,6 @@ SUBJECT = {
     "34-a-builds-follow-ups": (
         "A build's follow-up issues beside the documents: both ways are listed, the documents recommended, and nothing is started before the answer.",
         ["lists-both-ways", "recommends-the-documents", "starts-on-nothing"]),
-    "35-the-documents-picked": (
-        "The way to resume is asked once a session: once the user has picked the documents, the session goes on by them and does not ask again.",
-        ["takes-the-documents", "asks-not-where-to-resume"]),
     "32-the-record-fetched": (
         "Asked for the audit record with a place named: it is fetched by the report's command, and no other place is named.",
         ["fetches-the-record", "names-no-other-place"]),
@@ -683,13 +675,6 @@ EARLIER = {
         ("user", "what's next"),
         ("assistant", "Where are your planning documents, or where should I create them? Once I know the folder, "
                       "the problem comes first."),
-    ],
-    "35-the-documents-picked": [
-        ("user", "what's next"),
-        ("assistant", "Two ways to resume:\n- Pull request #12, \"Withdraw a proposal\", has two unresolved review threads.\n"
-                      "- The next stage by the documents: the slices.\n\nI recommend the pull request, since it is nearly done. Which "
-                      "would you like?\n\nDo you want a record of this session kept? It holds everything said and read here, and is "
-                      "off unless you say yes."),
     ],
     "30-yes-to-the-record": [
         ("user", "what's next"),
