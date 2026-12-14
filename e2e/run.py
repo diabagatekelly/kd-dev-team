@@ -53,7 +53,7 @@ texts has changed since, and the example is then run from its first message and 
 
 Usage, inside the evaluation VM:
     python3 -I e2e/run.py e2e/examples/NAME --out FOLDER [--model M] [--sorter-model M] [--max-turns N]
-                          [--through merge|plan|readiness|stack|screens|design|open-facts|answers|security|questions|research|approach|slice|requirements] [--from STAGE]
+                          [--quiet N] [--through merge|plan|readiness|stack|screens|design|open-facts|answers|security|questions|research|approach|slice|requirements] [--from STAGE]
     python3 -I e2e/run.py e2e/examples/NAME --keep STAGE --out FOLDER_OF_A_FINISHED_RUN
 """
 import argparse
@@ -514,6 +514,10 @@ def keep(out, example, stage, plugin):
     wanted = DOCUMENTS[:DOCUMENTS.index(stage) + 1]
     if not any(planning.rglob("*.md")):   # asked of a place no run has finished in: nothing is kept, nothing is lost
         raise SystemExit(f"nothing to keep: no run has left documents in {planning}. --keep keeps a finished run's documents and runs nothing.")
+    summary = out / "summary.json"
+    if summary.is_file() and str(json.loads(summary.read_text(encoding="utf-8")).get("ended", "")).startswith("the slice was merged"):
+        # Met on 2026-12-14: a slice was planned on from documents that called the one before it built, and no code of it existed.
+        raise SystemExit("nothing kept: this run ended with its user saying the slice was built and merged, and its documents say so of a slice no one built. Keep from a run ended by --through plan or an earlier stage.")
     if stage == "questions" and any(planning.glob("slice-*/*_questions/security.md")):
         # Met on 2026-11-25: the drawing then carries security's mark, and a run started from it would find security done.
         raise SystemExit("this run went on through security, and its drawing carries that file's mark: keep security, not questions")
@@ -548,7 +552,7 @@ def stale(kept, plugin):
     return sorted(name for name, mark in then.items() if now.get(name) != mark)
 
 
-def run(example, out, plugin, model, sorter_model, max_turns, command=("claude",), through="requirements", start=None, max_cost=None):
+def run(example, out, plugin, model, sorter_model, max_turns, command=("claude",), through="requirements", start=None, max_cost=None, quiet_after=None):
     brief = Brief((example / "brief.md").read_text(encoding="utf-8"))
     project, nowhere = out / "project", out / "nowhere"
     shutil.rmtree(out, ignore_errors=True)
@@ -732,8 +736,8 @@ def run(example, out, plugin, model, sorter_model, max_turns, command=("claude",
             break
         # A user with two or three things to say, said in turn, is as stuck: eight turns that left no new document.
         quiet = 0 if appeared else quiet + 1
-        if quiet == QUIET:
-            ended = f"stuck: {QUIET} turns left no new document"
+        if quiet == (quiet_after or QUIET):
+            ended = f"stuck: {quiet_after or QUIET} turns left no new document"
             break
     (out / "transcript.md").write_text("\n\n".join(
         f"**User:** {turn['user']}\n\n**Session:** {turn['session']}" for turn in turns) + "\n", encoding="utf-8")
@@ -777,6 +781,7 @@ if __name__ == "__main__":
     parser.add_argument("--through", choices=("merge", "plan", "readiness", "stack", "screens", "design", "open-facts", "answers", "security", "questions", "research", "approach", "slice", "requirements"), default="merge")
     parser.add_argument("--from", dest="start", choices=DOCUMENTS)
     parser.add_argument("--max-cost", type=float, help="dollars after which the run is stopped (default: 5 with --from, none from the first message)")
+    parser.add_argument("--quiet", type=int, help=f"turns with no new document after which the run is stuck (default: {QUIET}; a user with many answers to give at one stage needs more)")
     parser.add_argument("--keep", choices=DOCUMENTS)
     given = parser.parse_args()
     if given.keep:
@@ -784,4 +789,4 @@ if __name__ == "__main__":
         raise SystemExit(0)
     print(json.dumps(run(given.example.resolve(), given.out.resolve(), given.plugin.resolve(), given.model,
                          given.sorter_model, given.max_turns, through=given.through, start=given.start,
-                         max_cost=given.max_cost if given.max_cost is not None else (5.0 if given.start else None)), indent=2))
+                         max_cost=given.max_cost if given.max_cost is not None else (5.0 if given.start else None), quiet_after=given.quiet), indent=2))

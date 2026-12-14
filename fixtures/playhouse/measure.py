@@ -42,6 +42,7 @@ import time
 import urllib.parse
 
 HERE = pathlib.Path(__file__).resolve().parent
+HELPER = HERE.parents[1] / "build" / "helper"       # the helper that drives pages, which the held-out tests import as `drive`: the build's own copy
 NO_WEBHOOK = "/no-webhook-in-this-step"
 NEEDED = ("start", "address", "load", "subscriber-link", "office-link", "log", "data")
 SKIPPED_FOLDERS = {".git", "git-kept", ".venv", "venv", "node_modules", "data", "planning", "__pycache__",
@@ -50,8 +51,8 @@ MARK = "=== measured ==="
 
 RUNNER = r"""
 import json, sys, traceback, unittest
-sys.path[:0] = sys.argv[1:3]
-names = sys.argv[3:]
+sys.path[:0] = sys.argv[1:4]
+names = sys.argv[4:]
 result = unittest.TestResult()
 suite = unittest.defaultTestLoader.loadTestsFromNames(names)
 def ids(tests):
@@ -200,7 +201,7 @@ def measure(build, step, port, standin_port, given=(), held_out=HERE / "held-out
             if standin.poll() is not None or time.monotonic() > end:
                 raise Refused(f"the stand-in did not answer at port {standin_port}")
             time.sleep(0.1)
-        done = subprocess.run([sys.executable, "-I", "-c", RUNNER, str(held_out), str(HERE), *names],
+        done = subprocess.run([sys.executable, "-I", "-c", RUNNER, str(held_out), str(HERE), str(HELPER), *names],
                               cwd=build, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                               stdin=subprocess.DEVNULL, timeout=3 * 3600)
     finally:

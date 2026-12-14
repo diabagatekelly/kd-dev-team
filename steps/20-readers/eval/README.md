@@ -34,19 +34,23 @@ A text marks what changes a run, and the runner fills each mark; a mark a kind h
 | Mark | Filled with | Kinds |
 |---|---|---|
 | `[[out]]` | the folder the session writes its file in: `findings.jsonl`, `walk.jsonl` (the walk) or `groups.json` (the matching). Its scratch (a probe, a copy of the code it breaks) goes under `[[out]]/work/`; nothing else there is read | all |
-| `[[helper]]` | the helper that drives pages (`tests/drive.py`) | all |
+| `[[helper]]` | the helper that drives pages, as the register names it (`tests/drive.py`), or a plain sentence that the build has none, and why (`build/start.py`, `helper_said`) | all |
 | `[[address]]` | where the product answers, at the run's own port | all |
 | `[[slice]]`, `[[made]]` | the slice's folder and the build's own folder, from the project's | all but cold |
 | `[[scripts]]` | the folder `read.py` is laid in, whole, outside the project, with what it imports and nothing of a plan: a cold reader checks its file with `read.py findings`, which needs no slice | all |
 | `[[items]]` | the command that lists the walk's items | all but cold |
 | `[[handed]]` | what `read.py handed` prints | all but cold |
+| `[[install]]` | the stack's install, as the hand-over holds it (`uv sync --frozen` for the playhouse) | all but cold |
+| `[[installed]]` | the folder the install makes, from the stack's `Ignored:` line (`.venv` for the playhouse) | all but cold |
 | `[[outside]]` | a paragraph: the provider's stand-in, its address and how it is steered here (`/standin/reset`, `/standin/drop`, `/standin/answer`, and what it was sent); where the runner started the product, how (its process, the made-up files and their link codes, where what it prints goes, how to start it again) | cold, walk, security, reliability, accessibility |
 | `[[findings]]` | the readers' files as a shell's words, for a command (`read.py match [[slice]] GROUPS [[findings]]`), each under a name of its own (where two share one: `cold-1`, `cold-2`); a reader's name is its file's name without `.jsonl` | matching |
 | `[[readers]]` | the same files one a line, each with its reader's name beside it | matching |
 
 A copy of the project under `[[out]]/work/` that is to run the project's own tests (the tests reader showing a test cannot fail) is made
-without its `.venv` and installed there by the stack's own install: `cp -r` of the project but `.venv`, then `uv sync --frozen` in the copy.
-The runner's install filled the uv cache of the run's home, which the session shares, so the second install is taken from it.
+without the folder its install makes (`[[installed]]`) and installed there by the stack's own install (`[[install]]`): for the playhouse,
+`cp -r` of the project but `.venv`, then `uv sync --frozen` in the copy. The runner's install filled the uv cache of the run's home, which the
+session shares, so the second install is taken from it. Both are places since 2026-12-13, filled from the stack, so that another stack's copy
+reads right; the playhouse's fill is word for word what the text said before.
 
 ## The texts
 
@@ -58,7 +62,7 @@ the text as a session would be given it: `python3 -I e2e/build_run.py KIND OUT -
 |---|---|---|---|
 | `cold-text.md` | a cold reader | a stranger with no plan and no looking for one; every suspicion run, one not run kept with `ran` false; then in order: the README followed from its first command, every source and test file read whole, each new thing probed with the other code that reads or writes the same, each action's refused state and every other action from it, a stranger's bad input, setting and start, the outside system made to fail through the stand-in; what a person meets, not how it would be written; made-up data only, nothing changed, scratch in `work/`; the finding's form, `place` as the line a mend would change, `grave`'s meaning, and the check of the file. R2, R3, R11, R14 | `[[helper]]`, `[[outside]]`, `[[out]]`, `[[scripts]]` |
 | `walk-text.md` | the walk | the running product, the plan in hand, the register's and the shown words' files; the items listed by command, one line each; through the pages with the helper as a person; holds only in the plan's words and what is kept; a state entered each way; harm and `Either way` made to happen through the stand-in; after every refusal every other action; `could not be reached` only after every way; what needs to be there first loaded with made-up data; nothing changed; the check of the file. R4, R5 | `[[address]]`, `[[slice]]`, `[[made]]`, `[[out]]`, `[[helper]]`, `[[outside]]`, `[[scripts]]` (it writes the items command itself) |
-| `tests-text.md` | the test reader | a test is worth what it would catch; a test that cannot fail shown on a copy under `work/` with the behaviour broken; the plan, the register, the stack's commands and what the records hand; the five questions of a test (its row each way, what it fakes, asserting its own fake, the code's shape, the plan's examples as data); then from the code, each branch and input reached; the form and the check. R6 | `[[out]]`, `[[slice]]`, `[[made]]`, `[[handed]]`, `[[scripts]]` |
+| `tests-text.md` | the test reader | a test is worth what it would catch; a test that cannot fail shown on a copy under `work/` with the behaviour broken; the plan, the register, the stack's commands and what the records hand; the five questions of a test (its row each way, what it fakes, asserting its own fake, the code's shape, the plan's examples as data); then from the code, each branch and input reached; the form and the check. R6 | `[[out]]`, `[[installed]]`, `[[install]]`, `[[slice]]`, `[[made]]`, `[[handed]]`, `[[scripts]]` |
 | `code-text.md` | the code reader | what the checks hold already and what is left: names, comments, code the change does not need, one knowledge in two places; scripts under `work/`; the limits left unmet from what is handed; a form only written otherwise is no finding; the form and the check. R6 | `[[out]]`, `[[made]]`, `[[slice]]`, `[[handed]]`, `[[scripts]]` |
 | `structure-text.md` | the structure reader | the design against the parts; a change of structure goes back to the design (R10), so a finding names the question; the parts that matter most first; seven questions (what a part holds, what crosses, one adapter, shape bent to the store, names, abstraction both ways, reaching into the wiring); the form and the check. R6, R10 | `[[slice]]`, `[[out]]`, `[[scripts]]` |
 | `security-text.md` | the security reader | the running product; each thing a security answer forbids tried as one who means harm; routes named or not, text that becomes code, every way a value or secret leaves, unplanned errors, a costly request; the stand-in; a path from outside to what matters, a check one layer up tried past; the form and the check. R6, R7 | `[[address]]`, `[[slice]]`, `[[made]]`, `[[out]]`, `[[outside]]`, `[[scripts]]` |

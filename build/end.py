@@ -175,7 +175,8 @@ def clean_copy(machine, commit="HEAD"):
 
 def since(machine, kept):
     """The files the branch changed since it was made, committed or not; None where the register does not say where it was made.
-    What was there before (an earlier slice's, the helper the plan's own commit holds) is not this slice's to answer for."""
+    What was there before (an earlier slice's, the helper the plan's own commit holds) is not this slice's to answer for, and nor is the build's own
+    helper the start laid, while it is the build's copy byte for byte (`start.helper_of`)."""
     base = kept.get("from", "")
     if not base:
         return None
@@ -183,7 +184,9 @@ def since(machine, kept):
     others = machine.git("ls-files", "--others", "--exclude-standard")[1]
     if code != 0:
         raise Refused(f"git could not say what the branch changed since {base[:7]} ({last(said)}): it is put right in the VM's copy, and the command run again")
-    return set(said.splitlines()) | set(others.splitlines())
+    laid = {path for path in (kept.get("helper") or {}).get("laid", []) if (machine.project / path).is_file()
+            and (machine.project / path).read_bytes() == (start.HELPER_FROM / pathlib.PurePosixPath(path).name).read_bytes()}
+    return (set(said.splitlines()) | set(others.splitlines())) - laid
 
 
 def plan_text(read):

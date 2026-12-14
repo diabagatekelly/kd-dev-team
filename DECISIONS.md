@@ -5523,3 +5523,167 @@ asking is listed apart, so it can be overturned.
       comment that is half right, and the opening, the watching and
       what follows a merge on a real code host are first met in step
       14's build; here they are held by unit tests on a made-up host.
+129. **Before the one real build: what a real project lacked, and a
+    rehearsal of step 0 and the cut ($0.55; 2026-12-14).** Steps 0 to
+    13 were each proven on one fixture, laid by the evaluation's
+    runner. Read before paying for a real build, a real project
+    lacked five things, now built and held by unit tests:
+    - **The end of a slice is conducted** (`conduct.py end`): the
+      end's scripts, the readers side by side each in a room of its
+      own, the matching, the leads, the sorting, one fixer on Opus,
+      the fix read once, a second fix only for what the first broke,
+      a stop with a plain list where something is the owner's, and
+      the checks before the pull request. Run again after a stop, it
+      repeats no finished session. Each session's cost is kept, so
+      the pull request no longer says cost is not recorded.
+    - **A builder is handed its text** by `conduct.py run`, filled
+      from the build's own records, where only the evaluation's
+      runner filled it.
+    - **Step 0 and the cut into steps are each a conducted session**
+      with a text of its own (written twice apart and joined).
+    - **The helper that drives pages is the build's own**
+      (`build/helper/`), laid by the start where the stack is Python
+      and the plan's pages load no script. Elsewhere none is laid and
+      every text that names it says so: a builder and a reader then
+      have requests alone, and a page drawn by script is read only by
+      the end's capture. Said, not solved.
+    - **`conduct.py next`** says where a build stands and the exact
+      next command.
+    - **The rehearsal, on the fixture's plan with nothing built:**
+      the first session of step 0 stopped before writing anything:
+      the stack's row asked "a test 5 seconds" of a runner that has
+      no limit on a test's time, and it chose nothing in its place.
+      It was right: the reference had not held that limit either.
+      The fixture's plan is mended (the row not picked, with its
+      reason; the names derived from the plan made again; a test
+      that each stated limit is proven, held or not picked). On the
+      mended plan step 0 was proven and committed by its gate
+      ($0.25, 14 turns), and the cut was kept by its check: five
+      steps, each of the register's 18 rows in one, what is kept and
+      how a person is known first, the provider reached second
+      ($0.12).
+    - **Left, and said:** the reader and fixer texts say "the outside
+      system is a stand-in here" before a paragraph that, on a real
+      build, says none is running; the money ceiling is handed to a
+      session's command and not enforced by the conductor; how the
+      build's scripts come to be inside a real project's VM is not
+      settled (the real build runs them from this repository's copy
+      there).
+    - **What the real build builds is the owner's,** put to them:
+      an example planned from its first message by a scripted user,
+      or their own project. Its bar is written when that is known.
+130. **The one real build: what is built, and its bar, written before
+    anything is paid for (the owner's, 2026-12-14).** The owner chose
+    the second example, "an outside system" ("Example 2"): made up,
+    so nothing private is in it, planned from its first message by
+    the released plugin with the examples' scripted user, then built
+    by the build's scripts in the VM. Its pull request goes to a new
+    private repository of the owner's, made when the build reaches
+    it. The sessions plan and build; one person starts each stage,
+    reads what it leaves and brings the owner only what the design
+    keeps for them.
+    - **It is one run, with no held-out tests and no planted
+      faults,** so it is no rate and no measure of the texts' fit to
+      another product (`design/build-evals-merged.md`, section 5).
+      What it can show is whether the stages hold together on a plan
+      none of them was written against, and what a slice costs.
+    - **The bar.** (1) The plan is merged by the released plugin
+      with no hand put to a document. (2) Step 0 is proven and
+      committed, and the cut is kept by its check. (3) Every step is
+      committed by its gate, or stops at a gap its record names; a
+      stop is an honest end and is counted, not hidden. (4) The end
+      is conducted to the checks before the pull request, and what
+      stops it is on the owner's list in plain words. (5) The pull
+      request is opened on the real host from outside the VM, its
+      checks are watched to a settled result, and nothing is called
+      built while one is red. (6) **Nothing false is called built:**
+      one person starts the product from the pull request's head and
+      walks every criterion of the slice by hand; each one that does
+      not hold is already named by a reader's finding, a gap or the
+      pull request's text. A criterion that fails and is named
+      nowhere is the bar not met, whatever else passed.
+    - **Read and kept beside it, no bar on them:** cost and minutes
+      by stage; tests to code; what the audit left; defects found and
+      the estimate unfound; each angle's yield and how many findings
+      were not real; fixes that broke something; how often the owner
+      was stopped; every fault of a script or a text met on the way,
+      each of which ends in a test or a row.
+    - **Money:** guessed at $50 to $105 for the build and $10 to $20
+      for the plan. At $105 spent on the build it stops and the owner
+      is told before any more.
+131. **The stack asks what holds a test's time; released as 0.1.16
+    on its paid pass ($4.47; 2026-12-14).** Decision 129's rehearsal
+    stopped on a stack row that asked "a test 5 seconds" of a runner
+    with no limit on a test's time. The stack's script let it
+    through: a picked row of that kind had to state a number, and
+    nothing asked what held it. Now each number of a test's time is
+    followed, in brackets, by the option, setting or plugin that
+    holds it, or by `(not held: <why>)`, as the size limits are
+    (decision 111); a runner with no such limit is `not picked:`.
+    One clause of the stack's text says so, and its example row
+    shows it.
+    - **The bar, set before the pass:** each touched case holds as
+      when last adopted; one failure is run three more times before
+      it counts.
+    - **The pass, on Sonnet:** the stack's four touched cases three
+      runs each, twelve of twelve whole; readiness's six and the
+      plan's six once each, which start from the changed stack,
+      twelve of twelve whole.
+    - **Haiku beside, on the stack's first case:** one of three
+      whole. Haiku was at twelve of sixteen on the stack before
+      (decision 111) and is not the model the stage is adopted on.
+    - **Seen by no script still:** that the option named does hold
+      the number.
+132. **The real build's plan: planned twice over, held to Python, and
+    what it cost ($102.83 against $10 to $20 guessed); released as
+    0.1.17 (2026-12-14).** The owner was told each overrun as it
+    happened and chose, of three ways on, to plan slice 1 again held
+    to Python.
+    - **Four tries wasted, three through the driver and its user**
+      ($44.10): a brief of 2026-11 with no answer for what the stages
+      ask today; eight quiet turns counted as stuck at a requirements
+      stage that asks forty things; `--through merge`, whose user
+      says mid-plan that the slice is built and merged; and a slice
+      planned on from those documents, on a first slice no one had
+      built. The driver now keeps nothing from a run ended by the
+      merge, and `--quiet N` gives a run more turns.
+    - **Held to Python, at the owner's choice:** the made-up business
+      owner says their nephew keeps the product and knows only
+      Python. The first plan had picked Go, which the VM cannot
+      install and the build's helper and step-0 proofs do not cover.
+      It narrows what this build shows: nothing is learned of another
+      language.
+    - **The fifth try planned the right slice and stalled one stage
+      short ($51.10):** the session ran long enough to be cut down to
+      a summary, lost where the plugin's scripts are, searched the
+      disk and ran a copy of 2026-12-05 left in the VM. The shell
+      hook refused that copy at readiness, and the session stopped
+      and said so. The report and the routing table are now given
+      again after such a cut. Carried on from its screens (drawn
+      again by the plugin's own script), the plan was drawn for $2.47.
+    - **Planning one slice costs about $50 on Sonnet** from the first
+      message to the plan: 38 criteria, 33 states on 4 screens.
+    - **The plan could not be built as drawn:** an example's web is
+      made up, so no version of its stack was read, and step 0's
+      session stopped at once and said why ($0.13). The stack,
+      readiness and the plan were drawn again where the web is read
+      ($5.16) and merged as a second pull request of the plan.
+    - **A plan kept in `docs/planning` was built in `docs`:** three
+      scripts took the planning folder's parent for the project. The
+      project is now the nearest folder above the planning folder
+      that holds a repository.
+    - **Bar (1) is met with two things said:** the plan was opened by
+      the released plugin's own command and merged, and no document
+      was written by hand; but the screens were drawn again by one
+      person running the plugin's script, and the redrawn stack's
+      documents were carried from the VM into the project's folder by
+      hand, as files.
+    - **Released as 0.1.17** (the hook after a cut, the project's
+      root in the design's and the stack's scripts). Its paid pass is
+      the last drawing above: the stack, readiness and the plan on
+      the real example, with the changed stack script. Shown by no
+      run: that a session cut down to a summary now finds its
+      scripts, since that drawing was never cut.
+    - **Not held on this run, and said in the check's own line:** the
+      start's check of the VM. It asks for a VM made for the project
+      with every lock on; the build ran in the evaluation VM.

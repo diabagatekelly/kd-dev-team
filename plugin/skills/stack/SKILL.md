@@ -164,7 +164,7 @@ another rule under its name:
 | duplication | | | |
 | unused code | | | |
 | coverage of changed lines | | | 100% unless the user says another figure; which files count, which do not |
-| test timeouts and order | | | a test 5 seconds |
+| test timeouts and order | | | a test 5 seconds (the option that holds it) |
 | secrets and workflows | | | |
 | format | | | |
 | cognitive complexity | | | 15 |
@@ -179,8 +179,9 @@ another rule under its name:
 
 A number holds where nothing asks another: a stricter one freely, a
 looser one with `looser: <why>` in its row. Each number of the size
-limits is followed by the rule or flag that holds it, in brackets
-(`depth 4 (PLR1702)`), or by `(not held: <why>)`. The last two run once a
+limits, and of a test's time, is followed by the rule, flag or setting that
+holds it, in brackets (`depth 4 (PLR1702)`), or by `(not held: <why>)`; a
+runner with no limit on a test's time is `not picked:`. The last two run once a
 slice, at its end, and say `once a slice`; every other row runs at
 every step. Imports and cycles need no tool of the stack: the build's
 own import rule holds them at every step, and the row's second cell

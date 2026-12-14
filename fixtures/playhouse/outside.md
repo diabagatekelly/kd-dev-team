@@ -61,10 +61,12 @@ sends that event once, unanswered.
 
 ## The helper that drives pages
 
-`drive` (`drive.py` here, with `drive_page.py` and `drive_wire.py`
+`drive` (`drive.py`, with `drive_page.py` and `drive_wire.py`
 beside it, which it loads by their paths: three files so that each
 passes the playhouse's own checks, a file 300 lines at most among
-them), the fixture's, with unit tests of its own (`test_drive.py`). A
+them), first the fixture's and now the build's own (`build/helper/`,
+which the start lays into a real project's tests and the starting
+places lay from), with unit tests of its own (`build/test_drive.py`). A
 person (`drive.person()`) opens an address, follows a link by its exact
 words, fills a field by its label, presses a button by its exact words
 (in a table, the one in the row whose first cell reads so), and reads

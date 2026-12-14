@@ -1,6 +1,6 @@
 # Stacked
 
-<!-- drawn from: 557652543; waiting: 0; back: 0 -->
+<!-- drawn from: 1452456685; waiting: 0; back: 0 -->
 
 Drawn by script from the stack, the design and the screens. Nothing here is written by hand: change the stack and draw again.
 
@@ -66,7 +66,7 @@ Gives up: a router written by hand.
 | duplication | not picked: one module a part |  |  |
 | unused code | ruff F401, F841 | uv run ruff check | 0 |
 | coverage of changed lines | not picked: the tests reach the product from outside, in a process of its own they start, and the runtime has no tool that measures lines run there; a package for it, and its hook in every process, with the second slice |  |  |
-| test timeouts and order | the runner's own | uv run python -m unittest | a test 5 seconds |
+| test timeouts and order | not picked: unittest has no limit on a test's time and runs the tests in one order, by name; a limit and a shuffled order are each a plugin of pytest's, a package this slice takes for nothing else (P2); with pytest, when a slice takes it |  |  |
 | secrets and workflows | not picked: no workflow yet; with the first build |  |  |
 | format | ruff format | uv run ruff format --check | a line 100 |
 | cognitive complexity | not picked: ruff 0.14.1 has no rule for it, and a tool for it alone is a package this slice takes for nothing else; complexity 10 and depth 4 hold the branches |  |  |

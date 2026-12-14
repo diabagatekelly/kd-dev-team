@@ -3,11 +3,16 @@
 
     python3 -I -m unittest -q
 
+The helper is the build's own, `helper/` beside this file: the start lays it into a project's tests where the plan's stack serves pages a
+browser that runs no script can read (`start.py`), and the playhouse's starting places lay the same copy (`fixtures/playhouse/starting_place.py`).
+
 Every page here is made up and served by a small real server on 127.0.0.1
 that these tests start themselves; two of them, so that a redirect and a
 cookie can be seen crossing, or not crossing, from one address to another.
 """
 import http.server
+import importlib.util
+import pathlib
 import socket
 import socketserver
 import threading
@@ -15,7 +20,15 @@ import time
 import unittest
 import urllib.parse
 
-import drive
+
+def _load(path):
+    spec = importlib.util.spec_from_file_location("drive", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+drive = _load(pathlib.Path(__file__).resolve().parent / "helper" / "drive.py")
 
 DROP = object()     # a reply that closes the connection without a byte
 

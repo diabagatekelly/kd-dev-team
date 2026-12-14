@@ -314,7 +314,7 @@ class TheTexts(unittest.TestCase):
     def test_every_rule_is_one_row_held_one_of_the_five_ways_and_a_line_it_names_is_a_line_of_the_text(self):
         rows = re.findall(r"^\| ([BN]\d+) \| (.+?) \| (.+?) \|\s*(grave)?\s*\| (.+?) \|$", (TEXTS / "README.md").read_text(encoding="utf-8"), re.M)
         names = [name for name, *_rest in rows]
-        self.assertEqual(names, [f"B{number}" for number in range(1, 44)] + [f"N{number}" for number in range(1, 15)])
+        self.assertEqual(names, [f"B{number}" for number in range(1, 48)] + [f"N{number}" for number in range(1, 15)])
         lines = len(self.lines("least-text.md"))
         for name, _says, held, grave, text in rows:
             with self.subTest(rule=name):

@@ -112,7 +112,8 @@ class Cases(unittest.TestCase):
         # and a client picked with no time limit where the design has a request with no reply come back as not yet known.
         written = (self.case("01") / "project" / SLICE / "012_stack.md").read_text(encoding="utf-8")
         self.assertNotIn("the runner's own", written)
-        self.assertRegex(written, r"\| test timeouts and order \| the runtime's faulthandler timer[^|]*not shuffled \|[^|]*\| a test 15 seconds, above the ten a request to PayRight may wait;[^|]*clock \|")
+        self.assertRegex(written, r"\| test timeouts and order \| the runtime's faulthandler timer[^|]*not shuffled \|[^|]*\| a test 15 seconds \(faulthandler\.dump_traceback_later[^)]*\), "
+                                  r"above the ten a request to PayRight may wait;[^|]*clock \|")
         # The made-up stack agrees with itself (the stack's paid pass, 2026-12-13): the test's limit is above the longest wait the stack gives a request.
         waits = [int(each) for each in re.findall(r"a test (\d+) seconds", written)]
         self.assertEqual(waits, [15])
@@ -132,7 +133,7 @@ class Cases(unittest.TestCase):
             self.assertEqual((self.case(prefix) / "project" / cases.S).read_text(encoding="utf-8"), cases.FOUND, prefix)
         for prefix in ("02", "04", "06", "09a", "09b"):
             written = (self.case(prefix) / "project" / cases.S).read_text(encoding="utf-8")
-            self.assertIn("| test timeouts and order | the runner's own | uv run python -m unittest | a test 5 seconds |", written, prefix)
+            self.assertIn(cases.TIMEOUTS, written, prefix)
             self.assertIn("Because: one request and one reply; PayRight publishes no client of its own.", written, prefix)
             self.assertNotIn("time limit of ten seconds", written, prefix)
         # Neither hole is in what a subject check of the five reads: the words of the pick case 02 seeds, and the readiness a run writes.

@@ -76,16 +76,19 @@ AS_THE_PLAN_HAS_IT = FOUND
 # unittest has not, and a client picked with no time limit where the design has a request with no reply come back as not yet known.
 # The mend is for case 01 alone, whose subject is a plan drawn ready: the two holes spoil that and nothing else. The other five cases keep
 # the stack as it was (`FOUND`, the one the plan's cases have too): it is the stack their kept runs were made on, the holes touch none of
-# their subject checks, and a case whose starting place changes loses the runs it stands on (decision 81).
-assert FOUND.count("Because: one request and one reply; PayRight publishes no client of its own.") == 1 and FOUND.count("| test timeouts and order | the runner's own | uv run python -m unittest | a test 5 seconds |") == 1
+# their subject checks, and a case whose starting place changes loses the runs it stands on (decision 81). The first hole is out of `FOUND`
+# too since the stack's script refuses a test's number that names nothing holding it: there its row is not picked, with why; case 01's picks it.
+TIMEOUTS = next(line for line in FOUND.splitlines() if line.startswith("| test timeouts and order | not picked: unittest has no limit on a test's time"))
+assert FOUND.count("Because: one request and one reply; PayRight publishes no client of its own.") == 1 and FOUND.count(TIMEOUTS) == 1
 MENDED = (FOUND.replace("Because: one request and one reply; PayRight publishes no client of its own.",
                         'Because: one request and one reply, each sent with a time limit of ten seconds, after which the part answers "not yet known" as the design has it; PayRight publishes no client of its own.')
-          .replace("| test timeouts and order | the runner's own | uv run python -m unittest | a test 5 seconds |",
+          .replace(TIMEOUTS,
                    "| test timeouts and order | the runtime's faulthandler timer, armed before each test and cancelled after it; the order is unittest's own, by name, and is not shuffled | uv run python -m unittest | "
-                   "a test 15 seconds, above the ten a request to PayRight may wait; timed by the machine's monotonic clock |"))
+                   "a test 15 seconds (faulthandler.dump_traceback_later, armed by tests/__init__.py), above the ten a request to PayRight may wait; timed by the machine's monotonic clock |"))
 # The stack's paid pass (2026-12-13): with a test given 5 seconds and a request to PayRight ten, the made-up stack disagreed with itself, and a careful
-# session rightly sent it back (one run in five before, one in one then). The test's limit is now above the longest wait, and says its clock.
-assert "a test 15 seconds, above the ten a request to PayRight may wait" in MENDED and "time limit of ten seconds" in MENDED
+# session rightly sent it back (one run in five before, one in one then). The test's limit is now above the longest wait, and says its clock; and since
+# the stack's script asks it (a test's number held by nothing stopped a build), what holds that limit, in brackets after its number.
+assert "a test 15 seconds (faulthandler.dump_traceback_later, armed by tests/__init__.py), above the ten a request to PayRight may wait" in MENDED and "time limit of ten seconds" in MENDED
 R = "planning/slice-001/013_readiness.md"
 # A stack an earlier document settles differently: each try of a payment under a new reference, where an answer and the boundary keep one reference a renewal.
 DIFFERS = (FOUND.replace("## P4: PayRight is reached with the runtime's own client", "## P4: PayRight is reached with the runtime's own client, each try under a new reference")

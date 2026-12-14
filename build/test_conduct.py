@@ -9,6 +9,9 @@ import io
 import json
 import os
 import pathlib
+import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -99,7 +102,7 @@ class TheConductor(Conducted):
         self.addCleanup(setattr, conduct, "session", original)
         conduct.session = self.session
 
-    def session(self, command, project, environ):
+    def session(self, command, project, environ, **more):
         self.started.append((command, environ["KD_STEP"], environ["KD_ROWS"].split("\n"), environ.get("KD_REGISTER"), pathlib.Path(project)))
         self.does.get(environ["KD_STEP"], lambda: None)()
         return 0, 1.5
@@ -125,7 +128,9 @@ class TheConductor(Conducted):
         self.assertIn("The build stops at step 2: the gate's result is not as the cut says:\n- step 2 was never opened", said)
         record = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))
         first = record["steps"]["1"]
-        self.assertEqual((first["session"], first["gate"]["holds"], first["gate"]["commit"], first["gate"]["waits"]), ({"ended": 0, "seconds": 1.5}, True, head, []))
+        self.assertEqual((first["session"], first["gate"]["holds"], first["gate"]["commit"], first["gate"]["waits"]),
+                         ({"ended": 0, "seconds": 1.5, "cost usd": None, "turns": 0, "how": "finished", "why": "its command ended 0",
+                           "kept in": "building/slice-001/sessions/step-1/1"}, True, head, []))
         findings = json.loads((self.made / "audit-1.json").read_text(encoding="utf-8"))["findings"]
         self.assertEqual(first["audit"], {"findings": len(findings), "kept in": "building/slice-001/audit-1.json"})
         self.assertIn("SEASON", " ".join(each["change"] for each in findings), "the line written ahead of any test is a finding, and refused nothing")
@@ -224,6 +229,359 @@ class TheConductor(Conducted):
         self.machine.leave()
         for arguments in (("cut", "x"), ("run", "--command", "the builder")):
             self.assertEqual(self.conduct(*arguments), (1, f"- REFUSED: {conduct.start.INSIDE_ONLY}\n"))
+
+
+class Handed(Conducted):
+    """What each session is handed: its text filled from the build's records, on its standard input, and its model and ceilings in its environment."""
+
+    def setUp(self):
+        super().setUp()
+        self.started, self.does = [], {}
+        original = conduct.session
+        self.addCleanup(setattr, conduct, "session", original)
+        conduct.session = self.session
+
+    def session(self, command, project, environ, folder=None, given=None, minutes=None):
+        self.started.append({"command": command, "environ": environ, "folder": pathlib.Path(folder), "given": given, "minutes": minutes})
+        self.does.get(environ.get("KD_SESSION"), lambda: None)()
+        return 0, 2.0
+
+    def placed(self, kind, text):
+        """The text of `kind` stood in for by `text` while a test lasts."""
+        path = self.top / f"{kind}-text.md"
+        path.write_text(text, encoding="utf-8", newline="\n")
+        original = conduct.TEXT_OF[kind]
+        self.addCleanup(conduct.TEXT_OF.__setitem__, kind, original)
+        conduct.TEXT_OF[kind] = path
+
+
+class EachStep(Handed):
+    def test_each_builder_is_handed_the_adopted_text_with_every_place_filled_from_the_records_and_its_model_and_ceilings(self):
+        self.cut_in_two()
+        self.does["step-1"] = lambda: TheConductor.renew_and_thank(self)
+        code, said = self.conduct("run", "--command", "the builder")
+        self.assertEqual(code, 1, said)
+        first = self.started[0]
+        text, environ = first["given"], first["environ"]
+        self.assertNotIn("[[", text)
+        self.assertEqual(conduct.TEXT_OF["build"].name, "shape-text.md", "the builder's adopted text")
+        for words in ("You are building step 1 of a slice", f"rows of the register: `{ROW1}`, `{ROW2}`.", f"builder.py step planning/slice-001 1 '{ROW1}' '{ROW2}'",
+                      f"python3 -I {conduct._HERE.as_posix()}/builder.py red planning/slice-001 TEST", "`building/slice-001/handover.md`", "`.kd/shown-words.json`",
+                      "with the helper `tests/drive.py`", f"`http://127.0.0.1:{environ['KD_FAKE_PORT']}`"):
+            self.assertIn(words, text)
+        self.assertNotEqual(environ["KD_FAKE_PORT"], "8000", "never the product's own port")
+        self.assertEqual((first["folder"] / "text.md").read_text(encoding="utf-8"), text, "its text is kept beside its record")
+        self.assertEqual(first["folder"], self.made / "sessions" / "step-1" / "1")
+        self.assertEqual({name: environ[name] for name in ("KD_SESSION", "KD_KIND", "KD_MODEL", "KD_MAX_COST", "KD_MAX_MINUTES", "KD_STEP")},
+                         {"KD_SESSION": "step-1", "KD_KIND": "build", "KD_MODEL": "claude-sonnet-5-5", "KD_MAX_COST": "3", "KD_MAX_MINUTES": "30", "KD_STEP": "1"})
+        self.assertEqual(first["minutes"], 30)
+        self.assertEqual(environ["BASH_MAX_TIMEOUT_MS"], str(conduct.sessions.SHELL_WAIT), "a builder's one command may be its gate")
+        record = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"]
+        self.assertEqual((record["model"], record["ceilings"]), ("claude-sonnet-5-5", {"usd": 3.0, "minutes": 30}))
+        self.assertIn(f"builder.py step planning/slice-001 2 {' '.join(conduct.shlex.quote(row) for row in self.rest_of())}", self.started[1]["given"])
+
+    def rest_of(self):
+        return [row for row in json.loads((self.made / conduct.CUT).read_text(encoding="utf-8"))["steps"][1]["rows"]]
+
+    def test_a_text_that_marks_a_place_with_no_value_stops_the_build_before_any_session(self):
+        self.cut_in_two()
+        self.placed("build", "Build step [[step]] with [[the moon]].\n")
+        code, said = self.conduct("run", "--command", "the builder")
+        self.assertEqual(code, 1, said)
+        self.assertIn("The build stops at step 1: the text build-text.md marks a place this script has no value for ([[the moon]])", said)
+        self.assertEqual(self.started, [])
+
+
+PLACES = re.compile(r"^\| (`\[\[[a-z ]+\]\]`(?:, `\[\[[a-z ]+\]\]`)*) \|\s*(yes)?\s*\|\s*(yes)?\s*\|\s*(yes)?\s*\| (.+) \|$", re.M)
+
+
+def places(kind):
+    """The places `steps/17-build/eval/README.md` says a text of `kind` may mark (shape, step0 or cut)."""
+    at = ("shape", "step0", "cut").index(kind) + 1
+    return [name for found in PLACES.findall((conduct.TEXTS / "17-build" / "eval" / "README.md").read_text(encoding="utf-8"))
+            if found[at] for name in re.findall(r"\[\[([a-z ]+)\]\]", found[0])]
+
+
+class ZeroAndTheCut(Handed):
+    """From a build started and nothing more: step 0 by a session, then the cut by a session, each read from the records alone."""
+    at = "zero"
+
+    def lay_out(self):
+        tb.ts.Project.lay_out(self)            # the start, and nothing of step 0
+
+    def step_0(self):
+        """What a session of step 0 does, through the scripts, as `Building` lays it out."""
+        self.lay({"pyproject.toml": "[project]\nname = \"playhouse\"\n", "uv.lock": "version = 1\n", ".github/workflows/check.yml": tb.ts.WORKFLOW,
+                  tb.TRIVIAL: tb.ts.TRIVIAL, "check.sh": "uv run ruff check && uv run python -m unittest\n", "tests/__init__.py": ""})
+        for said in (self.go("set", "start", tb.ts.START), self.go("set", "address", tb.ts.ADDRESS), self.go("step0", tb.TRIVIAL, tb.OLD, tb.NEW),
+                     self.build("gate", "Step 0: a product that starts"), self.go("set", "test-one", tb.ONE), self.go("set", "asserted", tb.SIGN),
+                     self.go("set", "errored", tb.OTHER), self.build("prove", tb.TRIVIAL, tb.OLD, tb.NEW)):
+            self.assertEqual(said[0], 0, said[1])
+
+    def test_the_start_laid_the_helper_in_the_tests_in_no_commit_and_the_register_says_so(self):
+        for name in tb.start.HELPER:
+            self.assertEqual((self.project / "tests" / name).read_bytes(), (tb.start.HELPER_FROM / name).read_bytes())
+        self.assertEqual(self.register()["helper"], {"laid": ["tests/drive.py", "tests/drive_page.py", "tests/drive_wire.py"], "uses": "tests/drive.py",
+                                                     "how": "laid by the start in the VM's copy, in no commit: step 0's commit holds it"})
+        self.assertIn("?? tests/", self.git("status", "--porcelain"))
+
+    def test_step_0_is_one_session_its_text_filled_and_what_it_left_read_from_the_records_and_the_helper_committed_with_it(self):
+        self.does["step-0"] = self.step_0
+        code, said = self.conduct("step0", "--command", "step 0's session")
+        self.assertEqual(code, 0, said)
+        first = self.started[0]
+        self.assertEqual((first["command"], first["environ"]["KD_KIND"], first["environ"]["KD_MODEL"], first["environ"]["KD_STEP"]),
+                         ("step 0's session", "step0", "claude-sonnet-5-5", "0"))
+        self.assertIn("step 0", first["given"])
+        self.assertNotIn("[[", first["given"])
+        head = self.git("rev-parse", "HEAD")
+        self.assertIn(f"Step 0 is proven and committed at {head[:7]}", said)
+        self.assertIn("Next is the cut (`conduct.py cut SLICE --command COMMAND`)", said)
+        record = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["step 0"]
+        self.assertEqual((record["holds"], record["wrong"], record["commit"], record["session"]["kept in"], record["model"]),
+                         (True, [], head, "building/slice-001/sessions/step-0/1", "claude-sonnet-5-5"))
+        self.assertEqual(self.git("show", "--name-only", "--format=", "HEAD").count("tests/drive"), 3, "step 0's commit holds the helper the start laid")
+        self.started.clear()
+        self.assertEqual(self.conduct("step0", "--command", "step 0's session")[0], 0)
+        self.assertEqual(self.started, [], "step 0 committed and holding: no session is started again")
+
+    def test_a_step_0_session_that_leaves_it_unproven_or_uncommitted_or_without_test_one_is_said_a_line_each(self):
+        code, said = self.conduct("step0", "--command", "a session that does nothing")
+        self.assertEqual(code, 1, said)
+        self.assertIn("- the register's `start` and `address` is not written, and step 0 is not proven", said)
+        self.assertIn("No session is started again on its own", said)
+
+        def proven_only():
+            self.lay({"pyproject.toml": "[project]\nname = \"playhouse\"\n", "uv.lock": "version = 1\n", ".github/workflows/check.yml": tb.ts.WORKFLOW,
+                      tb.TRIVIAL: tb.ts.TRIVIAL, "tests/__init__.py": ""})
+            for said_ in (self.go("set", "start", tb.ts.START), self.go("set", "address", tb.ts.ADDRESS), self.go("step0", tb.TRIVIAL, tb.OLD, tb.NEW)):
+                self.assertEqual(said_[0], 0, said_[1])
+        self.does["step-0"] = proven_only
+        code, said = self.conduct("step0", "--command", "a session that proves and stops")
+        self.assertEqual(code, 1, said)
+        self.assertIn("- step 0 is proven and not committed: `builder.py gate SLICE MESSAGE` was not run to its end", said)
+        self.assertIn("- `test-one` is not written", said)
+        self.assertIn("files are changed and in no commit after step 0's gate", said)
+        self.assertEqual(json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["step 0"]["session"]["kept in"], "building/slice-001/sessions/step-0/2")
+
+    def test_every_place_the_readme_lists_for_step_0_and_the_cut_is_filled_and_the_texts_as_they_are_leave_none(self):
+        self.assertEqual(sorted(places("step0")), sorted(["slice", "made", "scripts", "helper", "entries", "shown words", "install", "installed", "check", "test",
+                                                          "port", "stack document"]))
+        self.assertIn("cut file", places("cut"))
+        for kind, values in (("step0", conduct.zero_values(self.read(), self.register(), 8123)),
+                             ("cut", conduct.cut_values(self.read(), self.register(), self.made / "sessions" / "cut" / "1")),
+                             ("build", conduct.builder_values(self.read(), self.register(), {"step": "1", "rows": [ROW1]}, 8124))):
+            with self.subTest(kind=kind):
+                self.assertNotIn("[[", conduct.filled(kind, values), "the text as it is")
+                every = " ".join(f"[[{name}]]" for name in places("shape" if kind == "build" else kind))
+                self.placed(kind, every)
+                filled = conduct.filled(kind, values)
+                self.assertNotIn("[[", filled, "every place the README lists")
+                self.assertNotIn("(none:", filled, "the playhouse's records fill every place")
+        cut = conduct.cut_values(self.read(), self.register(), self.made / "sessions" / "cut" / "1")
+        self.assertEqual(cut["cut file"], "building/slice-001/sessions/cut/1/cut-written.json")
+        self.assertIn(f"- `{ROW1}`: ", cut["rows"])
+        self.assertEqual(cut["cut check"], f"python3 -I {conduct._HERE.as_posix()}/conduct.py cut planning/slice-001 building/slice-001/sessions/cut/1/cut-written.json")
+        self.assertEqual((cut["install"], cut["installed"], cut["check"], cut["test"]), ("uv sync --frozen", ".venv", "sh check.sh", "uv run python -m unittest"))
+
+    def write_cut(self, steps):
+        def writing():
+            folder = pathlib.Path(self.started[-1]["environ"]["KD_OUT"])
+            (folder / conduct.CUT_WRITTEN).write_text(json.dumps({"steps": steps}), encoding="utf-8")
+        return writing
+
+    def test_the_cut_is_one_sessions_file_checked_and_kept_as_a_cut_written_by_hand_is_and_only_after_step_0(self):
+        self.assertIn("step 0 is not committed: the cut comes after it", self.conduct("cut", "--command", "the cut's session")[1])
+        self.does["step-0"] = self.step_0
+        self.assertEqual(self.conduct("step0", "--command", "step 0's session")[0], 0)
+        self.does["cut"] = self.write_cut([{"rows": [ROW1], "ends with": "x"}])
+        code, said = self.conduct("cut", "--command", "the cut's session")
+        self.assertEqual(code, 1, said)
+        self.assertIn("The cut is refused: nothing is kept.", said)
+        self.assertFalse((self.made / conduct.CUT).exists())
+        names = [row["name"] for row in tb.start.register.criteria(self.register())]
+        self.does["cut"] = self.write_cut([{"rows": names[:2], "ends with": "she renews"}, {"rows": names[2:], "ends with": "the rest"}])
+        code, said = self.conduct("cut", "--command", "the cut's session")
+        self.assertEqual(code, 0, said)
+        self.assertIn("The cut is kept: 2 steps", said)
+        last = self.started[-1]
+        self.assertEqual((last["environ"]["KD_KIND"], last["folder"]), ("cut", self.made / "sessions" / "cut" / "2"))
+        self.assertNotIn("[[", last["given"])
+        record = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))
+        self.assertEqual((record["cut"]["holds"], record["step 0"]["holds"]), (True, True))
+        self.started.clear()
+        self.assertIn("the cut is kept already, for the plan as it stands", self.conduct("cut", "--command", "the cut's session")[1])
+        self.assertEqual(self.started, [])
+
+    def test_a_cut_session_that_writes_nothing_is_said_and_nothing_is_kept(self):
+        self.does["step-0"] = self.step_0
+        self.conduct("step0", "--command", "step 0's session")
+        code, said = self.conduct("cut", "--command", "the cut's session")
+        self.assertEqual(code, 1, said)
+        self.assertIn("The cut stops: the session wrote no building/slice-001/sessions/cut/1/cut-written.json", said)
+        self.assertFalse((self.made / conduct.CUT).exists())
+        for arguments in (("cut", "--command"), ("cut", "a", "b"), ("step0",), ("step0", "--command"), ("step0", "x", "y"), ("next", "x")):
+            self.assertEqual(self.conduct(*arguments)[0], 2, arguments)
+
+
+class Next(Handed):
+    """Where a build stands and the command that comes next, from its records alone, at each stage from the start to the pull request."""
+    at = "zero"
+    lay_out = ZeroAndTheCut.lay_out
+    step_0 = ZeroAndTheCut.step_0
+
+    def next_(self):
+        code, said = self.conduct("next")
+        self.assertEqual(code, 0, said)
+        return said
+
+    def test_from_step_0_to_the_pull_request_each_stage_is_said_with_the_command_that_comes_next_and_nothing_is_run(self):
+        scripts, folder = conduct._HERE.as_posix(), "planning/slice-001"
+        said = self.next_()
+        self.assertEqual(self.started, [], "nothing is run")
+        self.assertIn("- the start: done: the register made from the plan as it stands; the helper: tests/drive.py", said)
+        self.assertIn(f"Next: `python3 -I {scripts}/conduct.py step0 {folder} --command COMMAND`", said)
+        self.assertEqual(self.started, [])
+        self.does["step-0"] = self.step_0
+        self.conduct("step0", "--command", "step 0's session")
+        self.started.clear()
+        self.assertIn(f"Next: `python3 -I {scripts}/conduct.py cut {folder} --command COMMAND` (or a cut written by hand", self.next_())
+        self.cut_in_two()
+        self.assertIn(f"- the steps: next: 0 of 2 committed; next: step 1\nNext: `python3 -I {scripts}/conduct.py run {folder} --command COMMAND --audit`", self.next_())
+        kept = self.register()
+        kept["steps"] = {"1": {"rows": [ROW1, ROW2], "commit": "1" * 40}, "2": {"rows": [], "commit": "2" * 40}}
+        self.keep(kept)
+        said = self.next_()
+        self.assertIn("- the steps: done: every step of the cut committed (2)\n- the end: next: not conducted", said)
+        self.assertIn(f"Next: `python3 -I {scripts}/conduct.py end {folder} --command COMMAND`", said)
+        ended = {"end": 1, "sessions": [{"name": "cold-1"}], "fixes": [], "stopped": {"at": "x", "why": "the register's address names no port"}}
+        tb.start.write(self.made / conduct.THE_END, json.dumps(ended))
+        self.assertIn("- the end: next: it stopped: the register's address names no port\nNext:", self.next_())
+        ended.pop("stopped")
+        ended["ready"] = {"at": "2026-12-13T00:00:00Z", "holds": True}
+        tb.start.write(self.made / conduct.THE_END, json.dumps(ended))
+        self.assertIn(f"- the pull request: next: not written\nNext: `python3 -I {scripts}/request.py write {folder}`", self.next_())
+        tb.start.write(self.made / conduct.requesting.WHAT, json.dumps({"head": self.git("rev-parse", "HEAD")}))
+        said = self.next_()
+        self.assertIn("- the pull request: done: written in building/slice-001/request.md", said)
+        self.assertIn(f"Next: on the owner's own machine: `python3 -I {scripts}/request.py out {folder} DEST`", said)
+        self.assertEqual(self.started, [], "nothing is run")
+
+    def test_a_gap_standing_and_a_plan_drawn_again_are_said_with_where_each_goes(self):
+        self.does["step-0"] = self.step_0
+        self.conduct("step0", "--command", "step 0's session")
+        self.cut_in_two()
+        kept = self.register()
+        tb.start.register.stamp(kept, ROW2, "gap", "2026-12-13T00:00:00Z", step="1", stage="answers", missing="what she is thanked with", plan=kept["plan"])
+        kept["steps"] = {"1": {"rows": [ROW1, ROW2], "commit": "1" * 40, "waits": [ROW2]}}
+        self.keep(kept)
+        said = self.next_()
+        self.assertIn(f"- the steps: next: {ROW2} waits on a gap that went to the answers stage", said)
+        self.plan_drawn_again()           # and the register made again: the gap is settled, and the cut is made again
+        said = self.next_()
+        self.assertIn("- the cut: next: the plan was drawn again after the cut was made", said)
+        self.assertIn("conduct.py cut planning/slice-001 --command COMMAND`", said)
+        kept = self.register()
+        kept["plan"] = "a plan older than the one merged"
+        self.keep(kept)
+        said = self.next_()
+        self.assertIn("- the start: next: the plan changed after the register was made", said)
+        self.assertIn("start.py register planning/slice-001` makes the register again", said)
+
+    def test_outside_the_vm_only_the_register_is_asked_for_and_the_rest_is_asked_inside(self):
+        self.machine.leave()
+        said = self.next_()
+        self.assertIn("The build of slice-001 has started (started, step 0 not proven): every record after the register is in the VM's copy", said)
+        self.assertIn("conduct.py next planning/slice-001`, inside the VM", said)
+
+    def test_before_the_start_it_says_the_start_is_next_inside_the_vm_and_outside(self):
+        shutil.rmtree(self.made)
+        for leave in (False, True):
+            if leave:
+                self.machine.leave()
+            said = self.next_()
+            self.assertIn("- the start: next: no register: the build has not started", said)
+            self.assertIn(f"`python3 -I {conduct._HERE.as_posix()}/start.py start planning/slice-001` starts the build", said)
+
+
+class AnotherStack(unittest.TestCase):
+    """Nothing of uv, Python or the playhouse is assumed: the playhouse's plan with its stack drawn for a made-up `npm` project, read by the start's
+    own functions, and every text the build fills filled from it."""
+
+    def setUp(self):
+        self.top = pathlib.Path(tempfile.mkdtemp(prefix="build-another-")).resolve()
+        self.addCleanup(shutil.rmtree, self.top, True)
+        self.project = self.top / "project"
+        shutil.copytree(tb.ts.PLAN, self.project)
+
+    def stack(self, *swaps):
+        path = self.project / "planning" / "slice-001" / "012_stack.md"
+        text = path.read_text(encoding="utf-8")
+        for old, new in swaps:
+            self.assertIn(old, text)
+            text = text.replace(old, new)
+        path.write_text(text, encoding="utf-8", newline="\n")
+
+    def made(self):
+        for arguments in (("init", "-q", "-b", "main"), ("config", "core.autocrlf", "false"), ("config", "user.email", "someone@example.org"),
+                          ("config", "user.name", "Someone"), ("add", "-A"), ("commit", "-q", "-m", "The plan")):
+            subprocess.run(["git", "-C", str(self.project), *arguments], check=True, capture_output=True)
+        read = tb.start.load(str(self.project / "planning" / "slice-001"))
+        machine = tb.start.Machine(self.project)
+        texts, why = tb.start.drawn(read, machine, "HEAD", None, {"from": "0" * 40})
+        self.assertIsNotNone(texts, why)
+        return read, machine, tb.start.register.parse(texts["register.json"], "the register"), why
+
+    NPM = (("Pick: Python\nVersion: 3.14", "Pick: JavaScript\nVersion: 22"), ("Pick: uv\nVersion: 0.13.9", "Pick: npm\nVersion: 10.9.0"),
+           ("- install: uv sync --frozen", "- install: npm ci"), ("- test: uv run python -m unittest", "- test: npm test"),
+           ("- check: sh check.sh, which runs", "- check: npm run check, which runs"), ("Ignored: .venv/, __pycache__/, .env", "Ignored: dist/, node_modules/, .env"))
+
+    def test_an_npm_stack_gets_no_helper_said_plainly_and_every_text_filled_with_its_own_commands(self):
+        self.stack(*self.NPM)
+        read, _machine, kept, said = self.made()
+        self.assertEqual(kept["helper"], {"laid": [], "why": "the build's helper is written in Python, and the stack's language is JavaScript: a test of this stack cannot load it"})
+        self.assertIn("no helper that drives pages: the build's helper is written in Python, and the stack's language is JavaScript", " ".join(said))
+        self.assertEqual(tb.start.stack_values(read), {"install": "npm ci", "installed": "node_modules"})
+        none = "(none: the build's helper is written in Python, and the stack's language is JavaScript: a test of this stack cannot load it; what helpers it has are among its tests)"
+        self.assertEqual(tb.start.helper_said(kept), none)
+        for kind, values in (("build", conduct.builder_values(read, kept, {"step": "1", "rows": ["renew-and-pay / 1"]}, 8125)),
+                             ("step0", conduct.zero_values(read, kept, 8126)), ("cut", conduct.cut_values(read, kept, self.project / "building" / "slice-001" / "sessions" / "cut" / "1"))):
+            with self.subTest(kind=kind):
+                text = conduct.filled(kind, values)
+                self.assertNotIn("[[", text)
+                self.assertEqual((values["install"], values["check"], values["test"]), ("npm ci", "npm run check", "npm test"))
+                for fixture_word in ("uv ", "uv sync", ".venv", "tests/drive.py", "sh check.sh", "playhouse"):
+                    self.assertNotIn(fixture_word, json.dumps(values) + text, fixture_word)
+        self.assertIn(f"with the helper `{none}`", conduct.filled("build", conduct.builder_values(read, kept, {"step": "1", "rows": ["A936"]}, 8127)))
+        copied = conduct.sessions.fill(conduct.TEXT_OF["tests"].read_text(encoding="utf-8"), tb.start.stack_values(read))[1]
+        self.assertIn("without its `node_modules`, run `npm ci` in the copy", copied)
+
+    def test_the_playhouses_fill_of_the_tests_text_is_word_for_word_what_it_said_before_its_places(self):
+        read, _machine, kept, _said = self.made()
+        text = conduct.TEXT_OF["tests"].read_text(encoding="utf-8")
+        before = "copy the project into `[[out]]/work` without its `.venv`, run `uv sync --frozen` in the copy, break there"
+        self.assertEqual(conduct.sessions.fill(text, tb.start.stack_values(read))[1], text.replace("[[installed]]", ".venv").replace("[[install]]", "uv sync --frozen"))
+        self.assertIn(before, conduct.sessions.fill(text, tb.start.stack_values(read))[1])
+        self.assertEqual(kept["helper"]["uses"], "tests/drive.py")
+
+    def test_a_page_of_the_plan_that_loads_a_script_gets_no_helper(self):
+        page = self.project / "planning" / "slice-001" / "011_screens" / "renew.html"
+        page.write_text(page.read_text(encoding="utf-8").replace("</body>", "<script src=\"app.js\"></script></body>"), encoding="utf-8", newline="\n")
+        _read, _machine, kept, _said = self.made()
+        self.assertEqual(kept["helper"], {"laid": [], "why": "the plan's pages load a script (renew.html), and the build's helper runs none: it would not see what a person sees"})
+
+    def test_a_file_of_the_helpers_name_the_project_holds_is_left_and_the_build_s_own_copy_there_already_is_taken(self):
+        (self.project / "tests").mkdir()
+        (self.project / "tests" / "drive.py").write_text("# the project's own\n", encoding="utf-8", newline="\n")
+        _read, _machine, kept, _said = self.made()
+        self.assertEqual(kept["helper"], {"laid": [], "why": "tests/drive.py is there already and is not the build's helper, and what the project holds is left as it is"})
+
+    def test_the_build_s_own_copy_there_already_is_taken_as_it_is(self):
+        (self.project / "tests").mkdir()
+        for name in tb.start.HELPER:
+            shutil.copyfile(tb.start.HELPER_FROM / name, self.project / "tests" / name)
+        _read, _machine, kept, _said = self.made()
+        self.assertEqual(kept["helper"]["how"], "there already, the build's copy byte for byte")
 
 
 class TheSeam(unittest.TestCase):

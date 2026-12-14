@@ -559,6 +559,31 @@ class Review(Slice):
         self.assertFalse((self.folder / "010_review.md").exists())
 
 
+class TheProject(unittest.TestCase):
+    # Met on 2026-12-14: an owner kept the planning in docs/planning, and a build was laid in docs.
+    def setUp(self):
+        self.top = pathlib.Path(tempfile.mkdtemp(prefix="design-test-")).resolve()
+        self.addCleanup(__import__("shutil").rmtree, self.top, True)
+
+    def test_the_project_is_the_repository_the_planning_folder_is_in_however_far_down_it_is_kept(self):
+        (self.top / ".git").mkdir()
+        for kept in ("planning", "docs/planning", "docs/team/planning"):
+            (self.top / kept / "slice-001").mkdir(parents=True)
+            self.assertEqual(design.project_of(self.top / kept), self.top, kept)
+
+    def test_with_no_repository_the_project_is_the_planning_folders_parent(self):
+        (self.top / "docs" / "planning").mkdir(parents=True)
+        self.assertEqual(design.project_of(self.top / "docs" / "planning"), self.top / "docs")
+
+    def test_code_at_the_projects_root_is_found_from_a_planning_folder_kept_under_docs(self):
+        (self.top / ".git").mkdir()
+        (self.top / "docs" / "planning" / "slice-001").mkdir(parents=True)
+        (self.top / "docs" / "planning" / "page.html").write_text("a plan's own page")
+        (self.top / "src").mkdir()
+        (self.top / "src" / "invoice.py").write_text("x = 1\n")
+        self.assertEqual(design.code({"folder": self.top / "docs" / "planning" / "slice-001"}), ["src/invoice.py"])
+
+
 class NoSuchFolder(unittest.TestCase):
     def test_a_slice_folder_that_is_not_there_is_said_and_no_stage_is_called_missing(self):
         # Met in a third of the runs of 2026-12-05: the shell had moved into the planning folder, the command was given from the

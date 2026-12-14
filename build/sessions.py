@@ -1,0 +1,338 @@
+#!/usr/bin/env python3
+"""How a session of a build is run, shared by the script that conducts a build (`conduct.py`: step 0, the cut, each step and the end) and the
+evaluation's runner (`e2e/build_run.py`): which model each kind runs on and its ceilings, the ports a run holds, a namespace of processes of its own, one session
+started and waited for with its text on its standard input, what it cost read from the tool's own result line, and the room a session is run in.
+
+    python3 -I sessions.py room SPEC      the room of one session, as `conduct.py` starts it (inside a namespace of processes of its own where the
+                                          machine can make one): SPEC, a file of JSON, names the session's folder and its command, and where there
+                                          is one, the product's start command, the settings it is started with, the port it answers at, the file
+                                          what it prints goes to and the file its process id is written to. The product is started and waited for
+                                          at its port; then the session's command is run in the folder, on this command's own standard input and
+                                          output; then the product is stopped, whatever ended the session. The exit is the session's, or 125 where
+                                          the product gave no answer at its port (said on the standard error)
+
+A session is any shell's line: what it is (the tool, its text, its model) is the line's and its environment's. Its record is what it printed, kept
+as `record.jsonl`; where that record holds the tool's own result line (`claude -p --output-format stream-json`), the session's cost and how it ended
+are read from it, and never from what the session said of itself.
+
+No model, no cost.
+"""
+import contextlib
+import json
+import os
+import pathlib
+import re
+import shlex
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
+# Which model each kind of session of the end runs on: one table, the owner's (`DECISIONS.md`, 124 and 127). The lead and the sorting ran on
+# Sonnet in their cases (126) and are put there.
+SONNET, OPUS = "claude-sonnet-5-5", "claude-opus-5-5"
+# The builder of a step is on Sonnet: its text was adopted there and its bar met there, five rounds (decisions 106 and 111 to 118). Step 0 and the cut
+# have no text yet and no decision of their own: they are put with the builder, whose work they are nearest, until their texts are tried.
+MODELS = {"cold": SONNET, "walk": SONNET, "tests": SONNET, "code": SONNET, "structure": SONNET, "security": OPUS, "reliability": SONNET,
+          "accessibility": SONNET, "matching": SONNET, "lead": SONNET, "sorting": SONNET, "fix": OPUS, "fix-read": SONNET,
+          "build": SONNET, "step0": SONNET, "cut": SONNET}
+READER_MINUTES = 30                                                 # the ceilings of `design/end-evals.md` section 5, by model
+READER_COST = {"haiku": 1.0, "opus": 5.0}
+READER_COST_ELSE = 3.0
+SHELL_WAIT = 3600000                         # milliseconds a builder's shell gives one command: its gate may run for many minutes
+# A reader's shell gives one command five minutes at most: met in the readers' second round (2026-12-13), a cold reader started the product in
+# the foreground in one call, it never returned, and the run sat at the shell's hour until its own thirty minutes were up, with no findings
+# written. Five minutes is many times what the slowest command a reader needs takes here (the tests whole, about a minute; an install from the
+# run's cache, seconds); a command past it is ended by the shell and the session goes on.
+READER_SHELL_WAIT = 300000
+# A run of the end runs inside a namespace of processes of its own: what its session ends by name (`pkill -f`) or by port (`fuser -k`) cannot be
+# another run's session, product, stand-in or the shell that started them. `--map-root-user` needs no right the user lacks where the kernel lets a
+# user make a namespace; `--kill-child` ends the run inside when this one ends.
+ON_ITS_OWN = ["unshare", "--user", "--map-root-user", "--pid", "--fork", "--kill-child", "--mount-proc"]
+PORTS = range(8600, 9000)                    # where ports are looked for when none is named
+HELD = "kd-build-run-ports"                  # a folder of the machine's temporary folder: one lock a port, held while its run lasts
+MARK = re.compile(r"\[\[([a-z ]+)\]\]")
+NO_ANSWER = 125                              # the room's exit where the product gave no answer at its port
+FINISHED, MONEY, MINUTES, TURNS = "finished", "the money's ceiling", "the minutes' ceiling", "the turns' ceiling"
+CEILINGS = {"error_max_budget_usd": MONEY, "error_max_turns": TURNS}
+SKIPPED = {".git", ".venv", "venv", "node_modules", "__pycache__"}       # never read for a port, never copied for a room
+
+
+class Taken(Exception):
+    """No port could be held: `port` is a port asked for that is not this run's to take, or None where too few are free among `among`."""
+
+    def __init__(self, port, among):
+        super().__init__(f"port {port} is not this run's to take" if port is not None else f"no free ports from {among[0]} to {among[-1]}")
+        self.port, self.among = port, among
+
+
+def ceilings(model, max_cost=None, max_minutes=None):
+    """(the money's ceiling in dollars, the minutes'): `design/end-evals.md` section 5's where none is given: $3 and 30 minutes a session, $1 on Haiku,
+    $5 on Opus."""
+    named = next((cost for word, cost in READER_COST.items() if word in model.lower()), READER_COST_ELSE)
+    return (named if max_cost is None else max_cost), (READER_MINUTES if max_minutes is None else max_minutes)
+
+
+def quoted(word):
+    """A word as a shell of this machine reads it whole."""
+    return subprocess.list2cmdline([word]) if os.name == "nt" else shlex.quote(word)
+
+
+def listed(found):
+    """The findings handed, one a line, each by its name with what its reader wrote: a text's `[[leads]]` and `[[confirmed]]`."""
+    lines = []
+    for name, each in found.items():
+        if "item" in each:
+            lines.append(f"- `{name}`: the walk's item {each['item']} does not hold: {each['did']}")
+        else:
+            shown = (f"shown by `{each['command']}`, " + ("run" if each["ran"] else "not run")) if each["command"].strip() else "no command given"
+            lines.append(f"- `{name}`: at {each['place']}: {each['meets']} ({shown}" + ("; grave" if each["grave"] else "") + ")")
+    return "\n".join(lines)
+
+
+def marks(text):
+    """The places a text marks, each once."""
+    return sorted(set(MARK.findall(text)))
+
+
+def fill(text, values):
+    """A text with each marked place filled; ([the marks it has no value for], the text)."""
+    unknown = [each for each in marks(text) if each not in values]
+    return unknown, MARK.sub(lambda found: values.get(found.group(1), found.group(0)), text)
+
+
+# --- the ports: two runs side by side share none ----------------------------------------------------------------------
+
+def answers(port):
+    """Whether anything answers at a port of this machine."""
+    try:
+        socket.create_connection(("127.0.0.1", int(port)), timeout=1).close()
+    except OSError:
+        return False
+    return True
+
+
+def hold(port, folder):
+    """A lock on one port, held while this run lasts and let go when its process ends, however it ends: the open file, or None where another run holds it."""
+    folder.mkdir(parents=True, exist_ok=True)
+    held = open(folder / f"{port}.lock", "a+b")       # noqa: SIM115 - kept open for the length of the run: the lock is the open file
+    try:
+        if os.name == "nt":
+            import msvcrt
+            held.seek(0)
+            msvcrt.locking(held.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(held.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        held.close()
+        return None
+    return held
+
+
+def claim(answering=answers, asked=None, folder=None, among=PORTS, never=(), count=2):
+    """(the run's ports, the locks that hold them). Named ports are held or Taken is raised; with none named, the first `count` that no run holds, that
+    nothing answers at and that are not among `never`."""
+    folder = pathlib.Path(folder or pathlib.Path(tempfile.gettempdir()) / HELD)
+    taken, locks = [], []
+    for port in (asked or among):
+        if len(taken) == count:
+            break
+        lock = None if str(port) in {str(each) for each in never} or port in taken else hold(port, folder)
+        if lock is not None and answering(port):
+            lock.close()
+            lock = None
+        if lock is None and asked:
+            for each in locks:
+                each.close()
+            raise Taken(port, among)
+        if lock is not None:
+            taken.append(int(port))
+            locks.append(lock)
+    if len(taken) < count:
+        for each in locks:
+            each.close()
+        raise Taken(None, among)
+    return taken, locks
+
+
+def own_number(number):
+    return re.compile(rf"(?<![0-9A-Za-z.]){number}(?![0-9A-Za-z.])")
+
+
+def move_port(folder, old, new, skipped=SKIPPED):
+    """The port `old` written as `new` in every text file under `folder` (but those `skipped` and a project's own data): [the files changed]."""
+    moved, pattern = [], own_number(old)
+    for where, inner, names in os.walk(folder):
+        inner[:] = [name for name in inner if name not in skipped]
+        for name in names:
+            path = pathlib.Path(where) / name
+            try:
+                text = path.read_bytes().decode("utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+            if pattern.search(text):
+                path.write_bytes(pattern.sub(str(new), text).encode("utf-8"))
+                moved.append(path)
+    return moved
+
+
+# --- a namespace of processes of its own -------------------------------------------------------------------------------
+
+def apart(environ=None, line=None):
+    """(whether this machine can keep a run apart, why not): a namespace of processes of its own, made by `unshare` without any right the user
+    lacks (a user namespace mapped to the user), so that what one run's session ends by name or by port cannot be another run's."""
+    line = ON_ITS_OWN if line is None else line
+    if not shutil.which(line[0]):
+        return False, f"`{line[0]}` is not on this machine"
+    try:
+        done = subprocess.run([*line, "true"], capture_output=True, timeout=30, env=environ, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError) as error:
+        return False, f"`{' '.join(line)}` could not be run: {error}"
+    said = (done.stdout + done.stderr).decode("utf-8", "replace").strip().splitlines()
+    return (done.returncode == 0), (said[-1] if said else f"it ended {done.returncode}") if done.returncode else ""
+
+
+# --- one session ---------------------------------------------------------------------------------------------------------
+
+def session(line, project, environ, out, minutes, given=None):
+    """One session, its record written as it comes: (how the command ended, or None where this script stopped it at the minutes' ceiling; the seconds it ran,
+    by a clock that stops when the machine does; the seconds by the wall clock). Whatever it started is stopped with it. `line` is a list of words, or a
+    shell's line where it is one string.
+
+    Two clocks, and both kept: met in the pilot, a VM that stood still for 12.8 minutes. The minutes' ceiling and `minutes` are the first, which
+    counts only the time the machine ran; the second is what a command's seconds are set beside.
+
+    `given`, where there is one, is the session's text, handed on its standard input: a reader's run keeps the text off the session's command line.
+    """
+    group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+    began, wall, late = time.monotonic(), time.time(), False
+    with open(out / "record.jsonl", "wb") as record, open(out / "stderr.txt", "wb") as errors:
+        process = subprocess.Popen(line, cwd=project, env=environ, stdin=subprocess.DEVNULL if given is None else subprocess.PIPE, stdout=record, stderr=errors,
+                                   shell=isinstance(line, str), **group)
+        if given is not None:
+            with contextlib.suppress(OSError):
+                process.stdin.write(given.encode("utf-8"))
+                process.stdin.close()
+        try:
+            code = process.wait(timeout=None if minutes is None else minutes * 60)
+        except subprocess.TimeoutExpired:
+            code, late = None, True
+        finally:
+            stop(process)
+    return (None if late else code), round(time.monotonic() - began, 1), round(time.time() - wall, 1)
+
+
+def stop(process):
+    """The session and everything it started stopped: a product left running would hold the run's port."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(process.pid)], capture_output=True)
+    else:
+        for sign in (signal.SIGTERM, signal.SIGKILL):
+            try:
+                os.killpg(process.pid, sign)
+            except OSError:
+                break
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                process.wait(5)
+            time.sleep(0.5)         # what the session started is given a moment to end at the first asking
+    try:
+        process.wait(10)
+    except subprocess.TimeoutExpired:
+        process.kill()
+
+
+# --- how it ended, and what it cost ---------------------------------------------------------------------------------------
+
+def events(record):
+    found = []
+    for line in record.splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(event, dict):
+            found.append(event)
+    return found
+
+
+def spent(record):
+    """(what the run cost, its turns, the tool's last word on how it ended or None), read from the record as `headless.py` reads them. The tool says
+    what a session cost only at its end: for one this script stopped, the cost is None.
+    A session that ended its turn on a background wait is called again, and its record then holds a result for each time it was called: each
+    says the turns of its own call, so the turns are their sum; the cost each says is the whole session's so far, so the cost is the last."""
+    cost, turns, result = None, 0, None
+    for event in events(record):
+        if isinstance(event.get("total_cost_usd"), (int, float)):
+            cost = event["total_cost_usd"]
+        if event.get("type") == "result":
+            turns, result = turns + (event.get("num_turns") or 0), event
+    if result is None:
+        turns = len({(event.get("message") or {}).get("id") or at for at, event in enumerate(events(record)) if event.get("type") == "assistant"})
+    return cost, turns, result
+
+
+def ended(code, record, max_cost=None):
+    """(how a session ended, in a few words), from how its command ended and the tool's result line where its record holds one; never from what the
+    session said."""
+    cost, _turns, result = spent(record)
+    if code is None:
+        return MINUTES, "ended by the script that conducts at its minutes' ceiling"
+    if code == NO_ANSWER and result is None:
+        return "a fault of the room", "the product gave no answer at its port, so no session was started"
+    if result is not None and result.get("subtype") in CEILINGS:
+        return CEILINGS[result["subtype"]], f"the tool ended it: {result['subtype']}"
+    if cost is not None and max_cost is not None and cost > max_cost:
+        return MONEY, f"it cost ${cost:.2f}, past its ceiling of ${max_cost:.2f}"
+    if code != 0:
+        return "ended otherwise", f"its command ended {code}" + (f", the tool's result says {result.get('subtype')}" if result else "")
+    return FINISHED, "its command ended 0" + (", and the tool said the session ended of itself" if result else "")
+
+
+# --- the room -------------------------------------------------------------------------------------------------------------
+
+def waits(port, process, seconds):
+    """Whether something answers at the port before the process ends or the seconds are up."""
+    end = time.monotonic() + seconds
+    while not answers(port):
+        if process.poll() is not None or time.monotonic() > end:
+            return False
+        time.sleep(0.2)
+    return True
+
+
+def room(spec_path):
+    """The room of one session, as the page's head says: the session's exit."""
+    spec = json.loads(pathlib.Path(spec_path).read_text(encoding="utf-8"))
+    if os.name != "nt":
+        signal.signal(signal.SIGTERM, lambda *_ignored: sys.exit(143))      # ended from outside: the product is still stopped, below
+    product = None
+    try:
+        if spec.get("start"):
+            group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+            with open(spec["printed"], "wb") as printed:
+                product = subprocess.Popen(spec["start"], cwd=spec["folder"], env={**os.environ, **spec.get("settings", {})}, shell=True, stdin=subprocess.DEVNULL,
+                                           stdout=printed, stderr=subprocess.STDOUT, **group)
+            pathlib.Path(spec["pid"]).write_text(f"{product.pid}\n", encoding="utf-8")
+            if not waits(spec["port"], product, spec.get("wait", 60)):
+                said = pathlib.Path(spec["printed"]).read_text(encoding="utf-8", errors="replace").strip().splitlines()
+                print(f"the product, started by `{spec['start']}`, gave no answer at port {spec['port']}: {said[-1] if said else 'it printed nothing'}", file=sys.stderr)
+                return NO_ANSWER
+        return subprocess.run(spec["command"], shell=True, cwd=spec["folder"]).returncode
+    finally:
+        if product is not None:
+            stop(product)
+
+
+def main(arguments):
+    if len(arguments) != 2 or arguments[0] != "room":
+        print(__doc__)
+        return 2
+    return room(arguments[1])
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

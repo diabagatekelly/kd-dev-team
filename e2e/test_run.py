@@ -681,7 +681,10 @@ class Run(unittest.TestCase):
         from unittest import mock
         with mock.patch.object(run, "ask", ask):
             summary = run.run(self.example, self.folder / "out", self.folder / "plugin", "m", "s", 30, command=(sys.executable, str(fake)))
+            longer = run.run(self.example, self.folder / "out-longer", self.folder / "plugin", "m", "s", 30, command=(sys.executable, str(fake)), quiet_after=12)
         self.assertEqual(summary["ended"], "stuck: 8 turns left no new document")
+        # Met on 2026-12-14: a user with forty answers to give at one stage was stopped at eight; a run may be given more.
+        self.assertEqual(longer["ended"], "stuck: 12 turns left no new document")
 
     def test_a_run_is_stopped_once_more_than_its_ceiling_was_spent(self):
         fake = self.folder / "fake.py"
@@ -768,6 +771,16 @@ class Run(unittest.TestCase):
             run.keep(self.folder / "done", self.example, "questions", self.folder / "plugin")
         self.assertIn("keep security", str(refused.exception))
         self.assertTrue((run.keep(self.folder / "done", self.example, "security", self.folder / "plugin") / "slice-002" / "007_questions" / "security.md").exists())
+
+    def test_a_run_ended_by_the_merge_is_never_kept_from(self):
+        # Met on 2026-12-14: its documents call the slice built, and the next slice was planned on a first no one had built.
+        self.kept()
+        (self.folder / "done" / "summary.json").write_text(json.dumps({"ended": "the slice was merged and the session came back to the set"}))
+        with self.assertRaises(SystemExit) as refused:
+            run.keep(self.folder / "done", self.example, "approach", self.folder / "plugin")
+        self.assertIn("built and merged", str(refused.exception))
+        (self.folder / "done" / "summary.json").write_text(json.dumps({"ended": "the plan was drawn"}))
+        self.assertTrue(run.keep(self.folder / "done", self.example, "approach", self.folder / "plugin").is_dir())
 
     def test_keeping_a_place_no_run_finished_in_keeps_nothing_and_loses_nothing(self):
         # Found before the stage was put to the owner: --keep given with a run's options ran nothing and emptied what was kept.

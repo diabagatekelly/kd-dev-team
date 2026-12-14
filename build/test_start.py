@@ -78,7 +78,8 @@ def said(path, text):
         if deepest(node) > int(held.get("depth", 10**6)): found.append("PLR1702")
         if cognitive(node) > int(held.get("cognitive", 10**6)): found.append("CC001")
     return [f"{path}: {code}" for code in found]
-paths = [path for path in sorted(pathlib.Path(".").rglob("*.py")) if not {".git", "building", "planning"} & set(path.parts)]
+paths = [path for path in sorted(pathlib.Path(".").rglob("*.py")) if not {".git", "building", "planning"} & set(path.parts)
+         and not (path.parts[:1] == ("tests",) and path.name in ("drive.py", "drive_page.py", "drive_wire.py"))]     # the build's helper, written to pass the playhouse's own checks
 found = [line for path in paths for line in said(path, path.read_text(encoding="utf-8"))]
 texts = [path.read_text(encoding="utf-8") for path in paths]
 if "twins" in held and len(set(texts)) < len(texts): found.append("DUP001: two files are the same")
@@ -752,18 +753,18 @@ class Start(Project):
         self.assertIn("- what exists: building/slice-001/exists.md: 12 states of a screen with their exact words, 24 examples named by what they stand for; no code yet", said)
         self.assertIn("- what a builder is handed: building/slice-001/handover.md", said)
         self.assertIn("- what each state says: .kd/shown-words.json, which the next commit holds\n"
-                      "- all of it is in the VM's copy of the project and in no commit (.kd/shown-words.json goes in step 0's); nothing was written, switched or committed in this folder", said)
+                      "- the helper that drives pages: tests/drive.py, tests/drive_page.py, tests/drive_wire.py, laid by the start in the VM's copy, in no commit: step 0's commit holds it\n- all of it is in the VM's copy of the project and in no commit (.kd/shown-words.json, tests/drive.py, tests/drive_page.py, tests/drive_wire.py go in step 0's); nothing was written, switched or committed in this folder", said)
         self.assertIn("Next is step 0, inside the VM, by a builder handed building/slice-001/handover.md and nothing else", said)
         # In the VM's copy: the branch, from the default branch's commit; the four files, in no commit; its own exclude line, and the project's ignore file as it was.
         self.assertEqual(self.git("rev-parse", "--abbrev-ref", "HEAD", where=self.copy), "build/slice-001")
         self.assertEqual(self.git("rev-parse", "build/slice-001", where=self.copy), before)
         self.assertEqual(sorted(path.name for path in (self.copy / "building" / "slice-001").iterdir()), MADE)
-        self.assertEqual(self.git("status", "--porcelain", "--untracked-files=all", where=self.copy), "?? .kd/shown-words.json")
+        self.assertEqual(self.git("status", "--porcelain", "--untracked-files=all", where=self.copy), "?? .kd/shown-words.json\n?? tests/drive.py\n?? tests/drive_page.py\n?? tests/drive_wire.py")
         self.assertEqual((self.copy / ".kd" / "shown-words.json").read_text(encoding="utf-8"), start.shown_words(self.read()))
         self.assertEqual((self.copy / ".git" / "info" / "exclude").read_text(encoding="utf-8").splitlines()[-1], "/building/")
         self.assertEqual((self.copy / ".gitignore").read_bytes(), (PLAN / ".gitignore").read_bytes())
         self.assertEqual([each for each in self.machine.asked if each.startswith("put ")],
-                         ["put .kd/shown-words.json", *(f"put building/slice-001/{name}" for name in ("handover.md", "exists.md", "register.md", "register.json"))])
+                         ["put .kd/shown-words.json", *(f"put tests/{name}" for name in start.HELPER), *(f"put building/slice-001/{name}" for name in ("handover.md", "exists.md", "register.md", "register.json"))])
         # In the user's own folder: nothing.
         self.untouched()
         self.assertNotIn("/building/", (self.owner / ".git" / "info" / "exclude").read_text(encoding="utf-8"))
@@ -901,11 +902,11 @@ class Start(Project):
         exclude.write_bytes(b"*.tmp")           # no end of line after it
         self.assertEqual(self.go("start")[0], 0)
         self.assertEqual(exclude.read_text(encoding="utf-8"), "*.tmp\n/building/\n")
-        shutil.rmtree(self.copy / "building"), shutil.rmtree(self.copy / ".kd")
+        shutil.rmtree(self.copy / "building"), shutil.rmtree(self.copy / ".kd"), shutil.rmtree(self.copy / "tests")      # what the start made, the helper among it
         self.assertEqual(self.go("start")[0], 0)
         self.assertEqual(exclude.read_text(encoding="utf-8"), "*.tmp\n/building/\n")
         exclude.unlink()
-        shutil.rmtree(self.copy / "building"), shutil.rmtree(self.copy / ".kd")
+        shutil.rmtree(self.copy / "building"), shutil.rmtree(self.copy / ".kd"), shutil.rmtree(self.copy / "tests")      # what the start made, the helper among it
         self.assertEqual(self.go("start")[0], 0)
         self.assertEqual(exclude.read_text(encoding="utf-8"), "/building/\n")
 
@@ -942,7 +943,7 @@ class Start(Project):
         self.machine.told = [("rm -rf building", (1, "Error: the sandbox did not start"))]
         code, said = self.go("start")
         self.assertEqual(code, 1, said)
-        self.assertIn("What was written of it is removed inside the VM (rm -rf building/slice-001 .kd/shown-words.json), and the start is run again once the VM answers", said)
+        self.assertIn("What was written of it is removed inside the VM (rm -rf building/slice-001 .kd/shown-words.json tests/drive.py tests/drive_page.py tests/drive_wire.py), and the start is run again once the VM answers", said)
 
     def test_a_register_that_reads_back_out_of_the_vm_otherwise_than_written_refuses_the_start(self):
         self.machine.garbled = ["register.json"]
@@ -1170,6 +1171,25 @@ class TheRegister(Project):
         handed = start.handover(self.read())
         self.assertIn("depth 4 (not held: no rule of this tool counts depth), parameters 4", handed)
 
+    def test_a_tests_time_is_told_with_what_holds_it_or_that_nothing_does_and_no_file_is_written_to_break_it(self):
+        # A plan's "a test 5 seconds" beside unittest, which has no limit on a test's time, stopped the first build that read it: the stack's script
+        # asks what holds the number, in brackets after it, and each reader of the row takes it with its brackets.
+        was = next(line for line in (self.folder / "012_stack.md").read_text(encoding="utf-8").splitlines() if line.startswith("| test timeouts and order |"))
+        held = "| test timeouts and order | pytest-timeout 2.4.0, a development dependency held in the lockfile | uv run pytest -p timeout | a test 5 seconds (--timeout 5) |"
+        unheld = "| test timeouts and order | the runtime's faulthandler timer | uv run python -m unittest | a test 5 seconds (not held: nothing stops a test that runs on) |"
+        for old, new, told in ((was, held, "\n- test timeouts and order: a test 5 seconds (--timeout 5); with pytest-timeout 2.4.0, a development dependency held "
+                                            "in the lockfile: `uv run pytest -p timeout`\n"),
+                               (held, unheld, "\n- test timeouts and order: a test 5 seconds (not held: nothing stops a test that runs on); with the runtime's "
+                                              "faulthandler timer: `uv run python -m unittest`\n")):
+            with self.subTest(new=new):
+                self.changed("012_stack.md", old, new)
+                self.assertEqual([each for each in stack.problems(stack.load(self.folder))[0] if "test timeouts" in each], [])
+                self.assertIn(told, start.handover(self.read()))
+                proven, not_proved = start.limits_of(self.read())
+                self.assertEqual([each for each in proven if each[0] == "test timeouts and order"], [])
+                self.assertIn(f"test timeouts and order: {start.NOT_PROVED['test timeouts and order']}", not_proved)
+        self.assertEqual(stack.not_held(stack.load(self.folder))[-1], ("test timeouts and order", "a test", 5, "nothing stops a test that runs on"))
+
     def test_a_stack_with_no_table_of_checks_tells_the_check_command_alone(self):
         stacked = self.folder / "012_stack.md"
         text = stacked.read_text(encoding="utf-8")
@@ -1206,9 +1226,9 @@ class TheRegister(Project):
         self.commit("Step 1")
         code, said = self.go("register")
         self.assertEqual(code, 0, said)
-        self.assertIn("2 test files and helpers and 2 other files already there", said)
+        self.assertIn("5 test files and helpers and 2 other files already there", said)
         listed = self.made("exists.md")
-        self.assertIn("## Test files and helpers\n\n- `tests/helpers.py`\n- `tests/test_renewal.py`\n", listed)
+        self.assertIn("## Test files and helpers\n\n- `tests/drive.py`\n- `tests/drive_page.py`\n- `tests/drive_wire.py`\n- `tests/helpers.py`\n- `tests/test_renewal.py`\n", listed)
         self.assertIn("## Code already there\n\n- `check.sh`\n- `playhouse/renewal.py`\n", listed)
         self.assertNotIn("building/", listed.split("## Code already there")[1])
 
@@ -1250,9 +1270,20 @@ class TheRegister(Project):
         self.assertEqual(self.go("state"), (0, "started, step 0 not proven\n"))
 
     def redraw(self):
-        for stage in (start.answers, start.readiness.openfacts, start.design, start.screens, start.stack, start.readiness, start.plan_):
-            said = io.StringIO()
-            assert stage.main(["draw", str(self.folder)], said) == 0, said.getvalue()
+        """The plan drawn again, as planning draws it in the owner's own folder: the helper the start laid in the VM's copy is not there, and the design
+        stage would ask what of it the slice touches, as it asks of a later slice whose default branch holds it."""
+        aside = self.top / "helper-aside"
+        laid = [path for path in (self.project / "tests").glob("drive*.py")]
+        aside.mkdir()
+        for path in laid:
+            path.rename(aside / path.name)
+        try:
+            for stage in (start.answers, start.readiness.openfacts, start.design, start.screens, start.stack, start.readiness, start.plan_):
+                said = io.StringIO()
+                assert stage.main(["draw", str(self.folder)], said) == 0, said.getvalue()
+        finally:
+            for path in laid:
+                (aside / path.name).rename(path)
 
     def test_a_register_made_again_from_a_plan_that_does_not_hold_is_refused(self):
         self.changed("010_design.md", "## C2: Refund", "## C2: Refunds")
@@ -1303,7 +1334,7 @@ class OddPlans(Project):
         self.changed("010_design.md", "Home of: A932\n", "Home of: A935\n")
         self.changed("010_design.md", "## No home\n", "## No home\n- A932: the key is read by the start-up wiring and nothing of the slice keeps it.\n")
         texts, said = self.drawn()
-        self.assertEqual(len(said), 4, said)
+        self.assertEqual(len(said), 5, said)       # the helper's line among them
         row = register.row(json.loads(texts["register.json"]), "A932")
         self.assertEqual((row["homes"], row["no home"]), ([], "the key is read by the start-up wiring and nothing of the slice keeps it."))
         self.assertIn("| answer A932: ", texts["register.md"])
@@ -1385,7 +1416,7 @@ class Entries(Project):
         self.assertEqual((kept["entries"]["start"]["value"], kept["entries"]["address"]["value"]), (START, ADDRESS))
         self.assertIsNone(kept["entries"]["start"]["proven"])
         self.assertIn("| `start` | the command that starts the product, run from the project's folder | step 0 | step 0 | `uv run python -m playhouse` | no |", self.made("register.md"))
-        self.assertEqual(self.git("status", "--porcelain", "--untracked-files=all"), "?? .kd/entries.json\n?? .kd/shown-words.json")            # the register is in no commit, whatever is written in it: its entries are in one file that will be
+        self.assertEqual(self.git("status", "--porcelain", "--untracked-files=all"), "?? .kd/entries.json\n?? .kd/shown-words.json\n?? tests/drive.py\n?? tests/drive_page.py\n?? tests/drive_wire.py")            # the register is in no commit, whatever is written in it: its entries are in one file that will be
 
     def test_there_is_room_for_the_entries_a_projects_tests_from_outside_need(self):
         for name, value in (("load", "uv run python -m playhouse.load {tickets} {people}"), ("subscriber-link", "/ticket/{code}"), ("office-link", "/office/{code}"),
@@ -1414,6 +1445,18 @@ class Entries(Project):
             self.assertIn(words, said)
         self.assertEqual(self.register()["entries"]["address"]["value"], "")
         self.assertEqual(self.go("set", "address", "http://localhost:8000")[0], 0)
+
+
+class KeptUnderDocs(unittest.TestCase):
+    def test_a_plan_kept_under_docs_is_built_at_the_repositorys_root(self):
+        # Met on 2026-12-14: the register, the helper and step 0 were laid in docs, beside the planning folder.
+        top = pathlib.Path(tempfile.mkdtemp(prefix="build-test-")).resolve()
+        self.addCleanup(shutil.rmtree, top, True)
+        shutil.copytree(PLAN, top / "docs")
+        (top / ".git").mkdir()
+        read = start.load(str(top / "docs" / "planning" / "slice-001"))
+        self.assertEqual((read["project"], read["made"]), (top, top / start.BUILDING / "slice-001"))
+        self.assertEqual(start.relative(read, read["folder"]), "docs/planning/slice-001")
 
 
 class Inside(Project):
@@ -1462,7 +1505,7 @@ class StepZero(Inside):
         self.assertEqual(head, self.git("rev-parse", "main"), "nothing is committed: step 0's commit is the gate's")
         lines = said.splitlines(keepends=True)
         proof = [line for line in lines if line.startswith(("- yes: complexity", "- yes: depth", "- yes: parameters", "- yes: a ", "- yes: an ", "- not proved: "))]
-        self.assertEqual(len(proof), 9 + 5, "nine limits proved, and the five kinds or parts of kinds the stack picks that are not, each said")
+        self.assertEqual(len(proof), 9 + 4, "nine limits proved, and the four kinds or parts of kinds the stack picks that are not, each said")
         said = "".join(line for line in lines if line not in proof)
         self.assertEqual(said, "- yes: the stack's install (`uv sync --frozen`) works, and changes no file the repository holds: it is held to the lockfile\n"
                                "- yes: `sh check.sh` passes\n"
@@ -1479,7 +1522,7 @@ class StepZero(Inside):
         self.assertFalse((self.project / "building" / "slice-001" / "test-as-it-was").exists())
         kept = self.register()
         self.assertEqual(kept["step 0"], {"at": AT, "how": f"`uv sync --frozen` is held to the lockfile; `sh check.sh` passes, and fails when `tests/test_trivial.py` is broken; "
-                                                           "9 of the stack's limits each refused a file written to break it, and passed one within it (5 not proved, each said); "
+                                                           "9 of the stack's limits each refused a file written to break it, and passed one within it (4 not proved, each said); "
                                                            f"the product starts by `{START}` and answers at {ADDRESS}.",
                                           "check": "sh check.sh", "test": "tests/test_trivial.py", "head": head, "base": "", "commit": ""})
         self.assertEqual(kept["entries"]["start"]["proven"], {"at": AT, "how": f"started by it, the product answered at {ADDRESS}"})
@@ -1853,7 +1896,7 @@ class TheStacksLimits(Project):
         for each in ("- yes: complexity 10 (size limits): ", "- yes: depth 4 (size limits): ", "- yes: parameters 4 (size limits): ", "- yes: a function 40 statements (size limits): ",
                      "- yes: a file 300 (size limits): ", "- yes: a line 100 (size limits): ", "- yes: an unused import (unused code): ", "- yes: a to-do (code in comments and to-dos): ",
                      "- yes: a file the formatter would change (format): ", "refused a file written to break it",
-                     "- not proved: type-aware lint: ", "- not proved: test timeouts and order: ", "- not proved: code left in a comment (code in comments and to-dos): ",
+                     "- not proved: type-aware lint: ", "- not proved: code left in a comment (code in comments and to-dos): ",
                      "- not proved: marks that silence a check: ", "- not proved: security reading: "):
             self.assertIn(each, said)
         self.assertNotIn("- NO: ", said)

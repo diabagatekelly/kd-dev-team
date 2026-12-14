@@ -28,6 +28,8 @@ Nobody writes either file by hand. Its form:
      "entries": {"start": {"holds": "...", "by": "step 0", "value": "", "proven": null | {"at": "...", "how": "..."}, "step": "<the step it was written in>"}},
      "step 0": null | {"at": "...", "base": "<the commit its own was made on: the plan's>", "commit": "<its own, made by the gate, or '' until then>", ...},
      "from": "<the commit the build's branch was made from>", "kept by the owner": ["<a file of their folder they said stays>"],
+     "helper": {"laid": ["tests/drive.py", ...], "uses": "tests/drive.py", "how": "..."} | {"laid": [], "why": "..."},     the helper that drives pages,
+                                                         decided at the start (`start.py`) and kept when the register is made again
      "step 0 commit": {"base": "...", "commit": "..."},     only while "step 0" is null after it was committed: its commit stands, and is put back when it is proven again
      "limits": {"at": "...", "plan": "...", "proved": ["<a limit (its kind)>"], "gaps": [{"what": "gap", "stage": "stack", "kind": "...", "limit": "...", "missing": "...", "plan": "..."}],
                 "not proved": ["<a limit or a kind: why>"]},     step 0's proof of the stack's limits, the last made (`start.py`)
@@ -242,6 +244,10 @@ def drawing(data):
         lines += ["", "## The stack's limits, proven at step 0", "", f"Proven {limits['at']}: each shown to refuse a file written to break it, and to pass one within it.", "",
                   *[f"- refused: {each}" for each in limits["proved"]], *[f"- a gap of the {gap['stage']} stage: {gap['limit']} ({gap['kind']}): {gap['missing']}" for gap in limits["gaps"]],
                   *[f"- not proved: {each}" for each in limits["not proved"]]]
+    helper = data.get("helper")
+    if helper:
+        lines += ["", "## The helper that drives pages", "", (f"{', '.join(helper['laid'])}: {helper.get('how', '')}. A test loads `{helper.get('uses', '')}`."
+                                                          if helper.get("laid") else f"None: {helper.get('why', '')}.")]
     if data.get("kept by the owner"):
         lines += ["", f"Kept in the owner's own folder at their word, asked before the start, and never opened: {', '.join(data['kept by the owner'])}."]
     for number, step in data.get("steps", {}).items():

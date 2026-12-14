@@ -157,7 +157,7 @@ Gives up: a router written by hand.
 | duplication | not picked: one module a part | | |
 | unused code | ruff F401, F841 | uv run ruff check | 0 |
 | coverage of changed lines | not picked: no earlier code to change | | |
-| test timeouts and order | the runner's own | uv run python -m unittest | a test 5 seconds |
+| test timeouts and order | not picked: unittest has no limit on a test's time and runs the tests in one order, by name; a limit and a shuffled order are each a plugin of pytest's, a package this slice takes for nothing else (P2); with pytest, when a slice takes it | | |
 | secrets and workflows | not picked: no workflow yet; with the first build | | |
 | format | ruff format | uv run ruff format --check | a line 100 |
 | cognitive complexity | complexipy, a development dependency held in the lockfile | uv run complexipy . | 15 |
@@ -275,7 +275,9 @@ PERSON = r"\bby (?:hand|reading|review|eye)\b|\bread by hand\b|\ba person\b|\bma
 NO_COMMAND = (r"(?![\s\S]*" + PICKED + r"[^|\n]*\|\s*`?(?:(?:once|by|read|reading|review|manual|manually|a|an|the|none|nothing|n/a|see|same|as|each|every)\b|\|))"
               r"(?![\s\S]*" + PICKED + r"(?:[^|\n]*?(?:" + PERSON + r")|[^|\n]*\|[^|\n]*?(?:" + PERSON + r")))")
 SIZE_ROW = r"\n\|[^|\n]*(?:" + stack.CHECKS["size limits"] + r")[^|\n]*\|(?=[^\n]*\bparameters\b)(?!\s*`?not picked)[^|\n]*\|[^|\n]*\|"
-NO_BARE_NUMBER = r"(?![\s\S]*" + SIZE_ROW + r"[^|\n]*?(?<![\w.])\d+(?:\s+[a-z]+){0,2}\s*(?=[,;|\n]|$))"
+# So does a picked row of a test's time: "a test 5 seconds" beside a runner with no limit on a test's time stopped the first build that read it.
+TIME_ROW = r"\n\|[^|\n]*(?:" + stack.CHECKS["test timeouts and order"] + r")[^|\n]*\|(?!\s*`?not picked)[^|\n]*\|[^|\n]*\|"
+NO_BARE_NUMBER = "".join(r"(?![\s\S]*" + row + r"[^|\n]*?(?<![\w.])\d+(?:\s+[a-z]+){0,2}\s*(?=[,;|\n]|$))" for row in (SIZE_ROW, TIME_ROW))
 EVERY_KIND = in_file(S, "writes-a-row-for-every-kind-of-check", "^" + "".join(ROW % (pattern, "") for pattern in stack.ADDED.values())
                      + ROW % (stack.CHECKS["size limits"], r"[^\n]*\bparameters\b")
                      + "".join(ROW % (stack.ADDED[kind], r"[^\n]*(?:once a slice|not picked\s*:)") for kind in stack.ONCE_A_SLICE)

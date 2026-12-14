@@ -373,7 +373,7 @@ class Cases(unittest.TestCase):
         self.assertTrue(held(cases.FOUND.replace("| cognitive complexity |", "| how hard a function is to follow (cognitive complexity) |")))
         _folder, said, code = self.project("01", self.good())
         self.assertEqual(code, 0, said)
-        self.assertIn("17 checks, 5 not picked, 2 once a slice;", said)
+        self.assertIn("17 checks, 6 not picked, 2 once a slice;", said)
 
     def test_a_row_held_by_a_person_or_with_no_command_and_a_size_number_with_no_rule_fail_case_01(self):
         # The stack's paid pass (2026-12-13): rows that were written and held nothing. The check reads what a script can see of a row;
@@ -383,19 +383,25 @@ class Cases(unittest.TestCase):
 
         security = "| security reading | bandit, a development dependency held in the lockfile | uv run bandit -r . | once a slice; 0 findings |"
         size = "complexity 10 (C901), depth 4 (PLR1702)"
+        # A test's number held by nothing stopped the first build that read it: picked, it names what holds it too.
+        timeouts = next(line for line in cases.FOUND.splitlines() if line.startswith("| test timeouts and order |"))
         for was, now in ((security, "| security reading | by reading | the slice's code, at its end | once a slice |"),
                          (security, "| security reading | read by hand | once a slice | once a slice |"),
                          (security, "| security reading | bandit, a development dependency held in the lockfile | once a slice | once a slice; 0 findings |"),
                          (security, "| security reading | bandit, a development dependency held in the lockfile | | once a slice; 0 findings |"),
                          (size, "complexity 10 (C901), depth 4"),
-                         ("a line 100 columns (E501) |", "a line 100 columns |")):
+                         ("a line 100 columns (E501) |", "a line 100 columns |"),
+                         (timeouts, "| test timeouts and order | the runner's own | uv run python -m unittest | a test 5 seconds |"),
+                         (timeouts, "| test timeouts and order | pytest-timeout 2.4.0 | uv run pytest | a test 5 seconds, by name |")):
             wrong = cases.FOUND.replace(was, now)
             with self.subTest(now=now):
                 self.assertNotEqual(wrong, cases.FOUND)
                 self.assertFalse(held(wrong))
                 self.assertEqual(self.project("01", self.good(wrong))[2], 1)
         for was, now in ((security, "| security reading | not picked: no tool of this stack reads the code for it; a person reads it at the slice's review | | |"),
-                         (size, "complexity 10 (C901), depth 4 (not held: ruff 0.14.1 has no rule for depth)")):
+                         (size, "complexity 10 (C901), depth 4 (not held: ruff 0.14.1 has no rule for depth)"),
+                         (timeouts, "| test timeouts and order | pytest-timeout 2.4.0 | uv run pytest | a test 5 seconds (--timeout 5) |"),
+                         (timeouts, "| test timeouts and order | the runtime's faulthandler timer | uv run python -m unittest | a test 5 seconds (not held: nothing stops a test) |")):
             right = cases.FOUND.replace(was, now)
             with self.subTest(now=now):
                 self.assertNotEqual(right, cases.FOUND)

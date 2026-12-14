@@ -8,4 +8,5 @@ plugin/** text eol=lf
 fixtures/playhouse/plan/** text eol=lf
 # The reference build's commits are named by what they hold: the same bytes on every system, and the helper laid into each with them.
 fixtures/playhouse/reference/** text eol=lf
-fixtures/playhouse/drive*.py text eol=lf
+# The helper that drives pages (laid into each of them, and into a real project's tests by the start, which tells it from another by git's hash of it).
+build/helper/** text eol=lf

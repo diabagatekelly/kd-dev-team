@@ -199,6 +199,17 @@ class TheDoneCheck(Ending):
         self.lay({"tests/drive.py": "import datetime\nNOW = datetime.datetime.now()  # planning/slice-001/x.md\n\n"})
         self.assertEqual(len([one for one in self.check("done")["findings"] if one["file"] == "tests/drive.py"]), 2)
 
+    def test_the_builds_own_helper_laid_by_the_start_is_not_the_slices_to_answer_for_until_it_is_changed(self):
+        """Met in moving the helper out of the fixture (2026-12-13): laid by the start and committed with step 0, after the branch was made, its
+        reading of the time (`tests/drive_wire.py`) would be named in every build, as the fixture's plan commit kept it from being."""
+        self.assertEqual(self.register()["helper"]["laid"], ["tests/drive.py", "tests/drive_page.py", "tests/drive_wire.py"])
+        self.assertIn("tests/drive_wire.py", self.git("show", "--name-only", "--format=", self.register()["step 0"]["commit"]), "step 0's commit holds it")
+        self.assertEqual([one for one in self.check("done")["findings"] if one["file"].startswith("tests/drive")], [])
+        wire = self.project / "tests" / "drive_wire.py"
+        wire.write_text(wire.read_text(encoding="utf-8") + "\nSTARTED = datetime.datetime.now()\n", encoding="utf-8", newline="\n")
+        self.assertTrue([one for one in self.check("done")["findings"] if one["file"] == "tests/drive_wire.py" and "today's date" in one["says"]],
+                        "changed, it is the slice's")
+
     def test_what_the_design_keeps_for_later_is_found_in_the_code_by_its_names_and_read_by_hand_where_it_names_none(self):
         read, kept = tb.start.load(self.folder), self.register()
         findings, not_run, _looked = end.kept_for_later(read, self.machine, "done")

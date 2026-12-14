@@ -76,6 +76,14 @@ and neither is anyone's work left uncommitted.
                             since a product that held it would pass. A test takes the one sentence it needs, puts its own data in that
                             sentence's places, and compares it with what the product's page says
 
+The helper that drives pages (a person at a browser that runs no script: `helper/drive.py` beside this file, with the two files it loads) is the
+build's own, one copy. The start lays it into the VM's copy as `tests/drive.py`, `tests/drive_page.py` and `tests/drive_wire.py`, in no commit (step
+0's commit holds it, as it holds `.kd/shown-words.json`), where the plan's stack serves pages such a browser can read: the slice has a screen, the
+stack's language is Python (the helper's own: a test of another language cannot load it), and no page of the plan loads a script. A file of one of
+those names the project holds already is left as it is, and then none is laid. The register says which (`helper`: the files laid and the one a test
+loads, or why there is none), and every text that names the helper is filled from there (`helper_said`): where none is laid, the place says so
+plainly, and why.
+
 Not settled here: how this plugin's `build` folder comes to be inside the VM, for the commands that run there. That
 belongs with how a builder is launched, and is decided with it. The start does not need it.
 
@@ -100,6 +108,7 @@ import base64
 import contextlib
 import datetime
 import fnmatch
+import hashlib
 import html
 import importlib.util
 import json
@@ -185,6 +194,16 @@ SECRETS = (("a private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
 # `KEY = "sk_test_..."` in another passed. Among the tests and in the entries' file it is made up, a fake's own; anywhere else it is refused, since the
 # product reads its key from its settings.
 TEST_KEY = re.compile(r"\b[sr]k_test_[A-Za-z0-9]{8,}")
+# The helper that drives pages: a person at a browser that runs no script, Python's standard library alone. The build's own copy, the one there is;
+# the start lays it into the project's tests (`HELPER_AT`) where the plan's stack serves pages such a browser can read, and the register says so.
+HELPER_FROM = _HERE / "helper"
+HELPER = ("drive.py", "drive_page.py", "drive_wire.py")
+HELPER_AT = "tests"
+HELPER_LANGUAGE = "python"
+SCRIPT = re.compile(r"<script\b", re.I)
+NO_HELPER = "(none: {why}; what helpers it has are among its tests)"
+# The folders an install makes, by their usual names: copied out of a copy of the project, a stack's install makes them again there.
+INSTALLED = (".venv", "venv", "node_modules", "vendor", ".bundle")
 
 
 class Refused(Exception):
@@ -347,7 +366,7 @@ def load(folder):
     """The plan of the slice, read by planning's own readers, and where the build's own files go."""
     read = plan_.load(folder)
     folder = read["folder"]
-    project = folder.parent.parent
+    project = design.project_of(folder.parent)
     made = project / BUILDING / folder.name
     return {**read, "project": project, "planning": folder.parent, "made": made, "register": made / register.NAME, "branch": f"build/{folder.name}",
             "stacked_": read["readiness"]["stacked"], "plan mark": plan_mark(folder.parent, folder.name)}
@@ -383,6 +402,62 @@ def has_screens(read):
     screened = read["readiness"]["screened"]
     return bool(screened["document"] and not screens.NO_SCREEN.search(screened["document"].read_text(encoding="utf-8"))
                 and any(block["letter"] == "S" for block in screened["blocks"]))
+
+
+def blob_of(data):
+    """git's name for a file's bytes, as `git hash-object` gives it."""
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def helper_of(read, machine, branch):
+    """What the register says of the helper that drives pages, from the plan and from what `branch` holds: {"laid": [its files, as paths from the
+    project's folder], "uses": the one a test loads, "how": where it came from}, or {"laid": [], "why": why there is none, in a plain sentence}.
+
+    It is laid where the slice has a screen, the stack's language is the helper's own (Python: a test of another language cannot load it) and no page
+    of the plan loads a script (the helper runs none, so a page drawn by script would show it nothing a person sees). A file of that name the branch
+    holds already is left as it is, and the helper is laid only where each is absent or is the build's copy byte for byte."""
+    if not has_screens(read):
+        return {"laid": [], "why": "the slice has no screen, so there is no page to drive"}
+    language = language_of(read)
+    if not language.strip().lower().startswith(HELPER_LANGUAGE):
+        return {"laid": [], "why": f"the build's helper is written in Python, and the stack's language is {language.strip() or 'not named'}: a test of this stack cannot load it"}
+    scripted = sorted(name for name, path in (read["readiness"]["screened"].get("files") or {}).items()
+                      if SCRIPT.search(pathlib.Path(path).read_text(encoding="utf-8", errors="replace")))
+    if scripted:
+        return {"laid": [], "why": f"the plan's pages load a script ({', '.join(scripted[:3])}), and the build's helper runs none: it would not see what a person sees"}
+    held = {}
+    for name in HELPER:
+        code, said = machine.git("rev-parse", "-q", "--verify", f"{branch}:{HELPER_AT}/{name}")
+        held[name] = said.strip() if code == 0 and said.strip() else None
+    other = [name for name, blob in held.items() if blob and blob != blob_of((HELPER_FROM / name).read_bytes())]
+    if other:
+        return {"laid": [], "why": f"{HELPER_AT}/{other[0]} is there already and is not the build's helper, and what the project holds is left as it is"}
+    paths = [f"{HELPER_AT}/{name}" for name in HELPER]
+    return {"laid": paths, "uses": paths[0], "how": "there already, the build's copy byte for byte" if all(held.values())
+            else "laid by the start in the VM's copy, in no commit: step 0's commit holds it"}
+
+
+def helper_said(kept):
+    """The register's helper, as a text names it (`[[helper]]`): the file a test loads, or a plain sentence that there is none, and why."""
+    held = (kept or {}).get("helper") or {}
+    if held.get("uses"):
+        return held["uses"]
+    return NO_HELPER.format(why=held.get("why") or "the register says nothing of a helper, as it was made before the start laid one")
+
+
+def installed_folder(read):
+    """The folder the stack's install makes, as its `Ignored:` line names it (a folder an install makes by its usual name, else the first folder named),
+    or '' where it names none."""
+    named = [each.strip().strip("`").strip() for each in repository(read, "Ignored").split(",")]
+    folders = [each.rstrip("/") for each in named if each.endswith("/") and each.rstrip("/")]
+    return next((each for each in folders if each in INSTALLED), folders[0] if folders else "")
+
+
+def stack_values(read):
+    """The stack's install as the hand-over holds it (`[[install]]`), and the folder it makes, which a copy of the project is made without
+    (`[[installed]]`), for a text that copies the project and installs it again: no text names one stack's words."""
+    return {"install": command_of(read, "install") or "(none: the stack names no `install` command)",
+            "installed": installed_folder(read) or "(none: the stack's `Ignored:` line names no folder an install makes)"}
 
 
 def default_branch(read, machine):
@@ -1081,6 +1156,7 @@ def drawn(read, machine, branch, kept=None, said_at_start=None):
         return None, wrong
     made, dropped = register.new(read["folder"].name, plan_.title(read), read["plan mark"], found, kept, parts(read))
     made.update(said_at_start or {})        # at the start alone: the commit the branch was made from, and what the owner said stays in their folder
+    made["helper"] = (kept or {}).get("helper") or helper_of(read, machine, branch)     # decided once, at the start, and kept when made again
     listed, about = exists(read, built(read, machine, branch))
     own = sum(1 for row in found if row["from"] == "the slice")
     bare = {answer["name"] for answer in read["readiness"]["facts"]["answers"] if not answer["fields"].get("Criterion")}
@@ -1093,6 +1169,8 @@ def drawn(read, machine, branch, kept=None, said_at_start=None):
             f"what exists: {folder}/exists.md: {about}",
             f"what a builder is handed: {folder}/handover.md"]
     said += [f"what each state says: {SHOWN_WORDS}, which the next commit holds"] if has_screens(read) else []
+    helper = made["helper"]
+    said.append(f"the helper that drives pages: {', '.join(helper['laid'])}, {helper['how']}" if helper["laid"] else f"no helper that drives pages: {helper['why']}")
     return {"handover.md": handover(read), "exists.md": listed, register.PAGE: register.drawing(made), register.NAME: register.text(made)}, said
 
 
@@ -1161,8 +1239,11 @@ def start(read, machine, kept, unasked, out):
     if code != 0:
         return refuse(f"the VM's copy could not be given the name and address to commit as ({last(answer)}): the start is run again once it can")
     print("- commits as: the name and address this folder's git commits as, set in the VM's copy for step 0's commit and every step's", file=out)
-    # What goes in the commits first, then the build's own folder, the register last: a build is started once the register is there.
-    paths = {**({SHOWN_WORDS: shown_words(read)} if has_screens(read) else {}), **{f"{folder}/{name}": text for name, text in texts.items()}}
+    # What goes in the commits first (each state's sentences, and the helper where the start lays it), then the build's own folder, the register
+    # last: a build is started once the register is there.
+    helper = json.loads(texts[register.NAME])["helper"]
+    laid = {path: (HELPER_FROM / pathlib.PurePosixPath(path).name).read_bytes().decode("utf-8") for path in helper["laid"]} if helper.get("how", "").startswith("laid") else {}
+    paths = {**({SHOWN_WORDS: shown_words(read)} if has_screens(read) else {}), **laid, **{f"{folder}/{name}": text for name, text in texts.items()}}
     for path, text in paths.items():
         code, answer = machine.put(path, text)
         if code == 0 and path == f"{folder}/{register.NAME}":     # read back out of the VM: what a builder is given there is what was made here
@@ -1177,7 +1258,8 @@ def start(read, machine, kept, unasked, out):
                           + ("What was written of the start is taken out again" if gone else f"What was written of it is removed inside the VM (rm -rf {written})")
                           + ", and the start is run again once the VM answers")
     print("\n".join(f"- {line}" for line in said), file=out)
-    print("- all of it is in the VM's copy of the project and in no commit" + (f" ({SHOWN_WORDS} goes in step 0's)" if has_screens(read) else "")
+    in_zero = [SHOWN_WORDS] * has_screens(read) + list(laid)
+    print("- all of it is in the VM's copy of the project and in no commit" + (f" ({', '.join(in_zero)} go{'es' if len(in_zero) == 1 else ''} in step 0's)" if in_zero else "")
           + "; nothing was written, switched or committed in this folder", file=out)
     print(f"\nNext is step 0, inside the VM, by a builder handed {folder}/handover.md and nothing else: the manifest and the lockfile from the stack as drawn, "
           "the checks behind the one check command, the workflow, one trivial test, and the register's `start` and `address`. Then the `step0` command proves it, "

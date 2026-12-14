@@ -2123,6 +2123,19 @@ class ThePlayhousesLimits(Building):
                          {"complexity": "C901", "depth": "PLR1702", "parameters": "PLR0913", "a function": "PLR0915", "a file": "check.sh", "a line": "E501",
                           "an unused import": "", "a to-do": "", "a file the formatter would change": ""})
 
+    def test_a_tests_time_picked_with_what_holds_it_in_brackets_is_no_limit_a_file_is_written_to_break(self):
+        # The stack's script asks a test's number what holds it (`a test 5 seconds (--timeout 5)`); the builder's limits read the row as before.
+        read = start.load(self.folder)
+        checks = read["stacked_"]["sections"]["checks"]
+        at = next(index for index, line in enumerate(checks) if line.startswith("| test timeouts and order |"))
+        before = builder.stack_limits(read)
+        for row in ("| test timeouts and order | pytest-timeout 2.4.0 | uv run pytest -p timeout | a test 5 seconds (--timeout 5) |",
+                    "| test timeouts and order | the runtime's faulthandler timer | uv run python -m unittest | a test 5 seconds (not held: nothing stops a test) |"):
+            with self.subTest(row=row):
+                checks[at] = row
+                self.assertEqual(builder.stack_limits(read), before)
+                self.assertNotIn("test timeouts and order", {each[0] for each in start.limits_of(read)[0]})
+
 
 class Bracketed(Building):
     """A step open on the playhouse's stack, whose size limits each name their rule in brackets, but a file's lines, which its check script holds."""

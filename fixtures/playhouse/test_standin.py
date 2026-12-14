@@ -8,15 +8,26 @@ webhook beside it that records the events it is sent.
 """
 import http.client
 import http.server
+import importlib.util
 import json
+import pathlib
 import threading
 import unittest
 import urllib.error
 import urllib.parse
 import urllib.request
 
-import drive
 import standin
+
+
+def _load(path):
+    spec = importlib.util.spec_from_file_location("drive", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+drive = _load(pathlib.Path(__file__).resolve().parents[2] / "build" / "helper" / "drive.py")      # the build's own helper, one copy
 
 KEY = "sk_test_0123456789abcdefXYZ"
 STARTED, DECLINED, NO_FUNDS = "4000000000000010", "4000000000000028", "4000000000000036"

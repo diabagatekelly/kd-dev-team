@@ -141,7 +141,7 @@ class Places(unittest.TestCase):
             self.assertEqual(on_disk(dest), files(dest) | {f"building/slice-001/{name}" for name in MADE} | (set() if number else {start.SHOWN_WORDS}))
             self.assertEqual(files(dest), files(self.whole, self.names[number]))
             wanted = {path.relative_to(HERE / "plan").as_posix(): path for path in (HERE / "plan").rglob("*") if path.is_file()}
-            wanted.update({f"tests/{name}": HERE / name for name in place.HELPER})
+            wanted.update({f"tests/{name}": place.HELPER_FROM / name for name in place.HELPER})
             for step in STEPS[:number][-1:]:        # a step's folder is the whole project at its commit, but for the plan and the helper
                 folder = place.REFERENCE / f"step-{step['step']}"
                 wanted.update({path.relative_to(folder).as_posix(): path for path in folder.rglob("*") if path.is_file()})
@@ -408,7 +408,7 @@ class TheFixture(unittest.TestCase):
 
     def test_the_helper_handed_to_a_builder_holds_no_line_the_fake_list_reads_as_a_fake(self):
         for name in place.HELPER:
-            lines = (HERE / name).read_text(encoding="utf-8").splitlines()
+            lines = (place.HELPER_FROM / name).read_text(encoding="utf-8").splitlines()
             self.assertEqual([line for line in lines if builder.FAKING.search(line)], [], name)
 
     def test_each_steps_tests_read_the_entries_from_the_file_its_commit_holds_and_no_settings_shut_the_helper_out(self):
@@ -446,6 +446,32 @@ class TheFixture(unittest.TestCase):
             self.assertEqual({name: int(re.search(pattern, settings).group(1)) for name, pattern in said.items()},
                              {name: numbers[name] for name in said}, folder.name)
             self.assertIn(f'-le {numbers["a file"]} ]', (folder / "check.sh").read_text(encoding="utf-8"), folder.name)
+
+    def test_every_limit_the_plans_stack_states_is_proven_at_step_0_or_held_by_the_references_check_and_settings_or_not_picked(self):
+        """A picked row's limit is one `start.py step0` proves by a file written to break it, or its command is a line of each step's `check.sh` (a
+        row once a slice is run at the end, not there) and every number but 0 is written in that `check.sh` or the step's tool settings. A number
+        nothing holds is told to a builder as a limit the gate never refuses: `a test 5 seconds` by `the runner's own`, which unittest has none of."""
+        import re
+        stack = start.stack
+        stacked = stack.load(HERE / "plan" / "planning" / "slice-001")
+        proven, _said = start.limits_of({"stacked_": stacked})
+        proven = {(kind, name) for kind, name, *_rest in proven}
+        for kind, (with_, command, limit) in stack.checks(stacked).items():
+            if re.match(r"not picked\b", with_, re.I):
+                continue
+            if kind in start.PROVABLE:
+                named = [name for name in start.PROVABLE[kind] if name in stack.numbers(kind, limit)] or start.PROVABLE[kind]
+                self.assertTrue(all((kind, name) in proven for name in named), kind)
+                continue
+            for step in STEPS:
+                folder = place.REFERENCE / f"step-{step['step']}"
+                check = (folder / "check.sh").read_text(encoding="utf-8")
+                written = check + (folder / "pyproject.toml").read_text(encoding="utf-8").partition("[tool.")[2]
+                if kind not in stack.ONCE_A_SLICE:
+                    self.assertTrue(all(each.strip() in check.splitlines() for each in command.split(";")), f"{folder.name}: {kind} is not run by check.sh")
+                for number in re.findall(r"\d+", stack.masked(limit)):
+                    self.assertTrue(number == "0" or re.search(rf"(?<![\w.]){number}(?![\w.])", written),
+                                    f"{folder.name}: {kind} says {number}, which neither check.sh nor the tool settings hold")
 
     def test_a_starting_place_has_a_name_to_commit_as_and_its_entries_are_the_registers(self):
         with tempfile.TemporaryDirectory() as top:

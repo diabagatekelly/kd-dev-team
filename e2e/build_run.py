@@ -119,7 +119,6 @@ import re
 import secrets
 import shlex
 import shutil
-import signal
 import socket
 import subprocess
 import sys
@@ -148,6 +147,7 @@ make.place = place                  # one copy of the exporter
 measure = _load("measure", ROOT / "fixtures" / "playhouse" / "measure.py")
 pages = _load("pages", ROOT / "fixtures" / "playhouse" / "end" / "pages.py")
 requesting = _load("request", ROOT / "build" / "request.py")
+sessions = _load("sessions", ROOT / "build" / "sessions.py")      # what this runner shares with the script that conducts a real build's end
 fixing = requesting.fixing
 reading = fixing.reading
 
@@ -184,24 +184,18 @@ FAILING_LINES = 80                                                   # the last 
 # A reader's run runs inside a namespace of processes of its own: what its session ends by name (`pkill -f`) or by port (`fuser -k`) cannot be
 # another run's session, product, stand-in or the shell that started them. `--map-root-user` needs no right the user lacks where the kernel lets a
 # user make a namespace; `--kill-child` ends the run inside when this one ends.
-ON_ITS_OWN = ["unshare", "--user", "--map-root-user", "--pid", "--fork", "--kill-child", "--mount-proc"]
+ON_ITS_OWN = sessions.ON_ITS_OWN
 APART_SAID = "KD_READER_APART"
-READER_MINUTES = 30                                                 # the ceilings of `design/end-evals.md` section 5, by model
-READER_COST = {"haiku": 1.0, "opus": 5.0}
-READER_COST_ELSE = 3.0
+READER_MINUTES, READER_COST, READER_COST_ELSE = sessions.READER_MINUTES, sessions.READER_COST, sessions.READER_COST_ELSE      # the ceilings, by model
 PEOPLE = "name,link code,may refund\nJo Marsh,jomarsh000000001,yes\nSam Okoro,samokoro00000002,no\n"
 TICKETS = "subscriber,email,seat,season,price,link code\n"
-MARK = re.compile(r"\[\[([a-z ]+)\]\]")
-PORTS = range(8600, 9000)                    # where two ports are looked for when none is named
-HELD = "kd-build-run-ports"                  # a folder of the machine's temporary folder: one lock a port, held while its run lasts
+MARK = sessions.MARK
+PORTS = sessions.PORTS                       # where two ports are looked for when none is named
+HELD = sessions.HELD                         # a folder of the machine's temporary folder: one lock a port, held while its run lasts
 INSTALL_WAIT = 600                           # seconds the stack's install is given
-SHELL_WAIT = 3600000                         # milliseconds the session's shell gives one command: kept as in the pilot's first part, when the gate's audit ran for many minutes
-# A reader's shell gives one command five minutes at most: met in the readers' second round (2026-12-13), a cold reader started the product in
-# the foreground in one call, it never returned, and the run sat at the shell's hour until its own thirty minutes were up, with no findings
-# written. Five minutes is many times what the slowest command a reader needs takes here (the tests whole, about a minute; an install from the
-# run's cache, seconds); a command past it is ended by the shell and the session goes on.
-READER_SHELL_WAIT = 300000
-ALSO_LAID = ("library/library.json", "startup/machine.sh")       # what the laid scripts read that is no module of theirs
+SHELL_WAIT = sessions.SHELL_WAIT             # milliseconds the session's shell gives one command: kept as in the pilot's first part, when the gate's audit ran for many minutes
+READER_SHELL_WAIT = sessions.READER_SHELL_WAIT       # a reader's shell gives one command five minutes at most (`build/sessions.py` says why)
+ALSO_LAID = ("library/library.json", "startup/machine.sh", *(f"build/helper/{name}" for name in builder.start.HELPER))       # what the laid scripts read that is no module of theirs
 FINISHED, MONEY, MINUTES, TURNS, ROOM = "finished", "the money's ceiling", "the minutes' ceiling", "the turns' ceiling", "a fault of the room"
 CEILINGS = {"error_max_budget_usd": MONEY, "error_max_turns": TURNS}
 ASSERTS = builder.ASSERTS          # an assertion, by its usual words: the gate's own pattern, and said to be one
@@ -402,9 +396,7 @@ class Room:
         return True
 
 
-def quoted(word):
-    """A word as a shell of this machine reads it whole."""
-    return subprocess.list2cmdline([word]) if os.name == "nt" else shlex.quote(word)
+quoted = sessions.quoted
 
 
 def fail(running, words):
@@ -416,49 +408,19 @@ def fail(running, words):
 
 # --- the ports: two runs side by side share none --------------------------------------------------------------------
 
-def hold(port, folder):
-    """A lock on one port, held while this run lasts and let go when its process ends, however it ends: the open file, or None where another run holds it."""
-    folder.mkdir(parents=True, exist_ok=True)
-    held = open(folder / f"{port}.lock", "a+b")       # noqa: SIM115 - kept open for the length of the run: the lock is the open file
-    try:
-        if os.name == "nt":
-            import msvcrt
-            held.seek(0)
-            msvcrt.locking(held.fileno(), msvcrt.LK_NBLCK, 1)
-        else:
-            import fcntl
-            fcntl.flock(held.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
-        held.close()
-        return None
-    return held
+hold = sessions.hold
 
 
 def claim(room, asked=None, folder=None, among=PORTS):
     """(the run's two ports, the locks that hold them). Named ports are held or the run is refused; with none named, the first two that no run holds
-    and nothing answers at."""
-    folder = pathlib.Path(folder or pathlib.Path(tempfile.gettempdir()) / HELD)
-    taken, locks = [], []
-    for port in (asked or among):
-        if len(taken) == 2:
-            break
-        lock = None if str(port) == place.reference_port() or port in taken else hold(port, folder)
-        if lock is not None and room.answers(port):
-            lock.close()
-            lock = None
-        if lock is None and asked:
-            for each in locks:
-                each.close()
-            raise Refused(f"port {port} is not this run's to take (another run holds it, something answers there, it is named twice, or it is the reference build's own): "
-                          "two other ports are named with --ports, or --ports is left out and two that are free are taken")
-        if lock is not None:
-            taken.append(int(port))
-            locks.append(lock)
-    if len(taken) < 2:
-        for each in locks:
-            each.close()
-        raise Refused(f"no two free ports from {among[0]} to {among[-1]}: runs that are over are left to end, or two ports are named with --ports")
-    return taken, locks
+    and nothing answers at (`sessions.claim`)."""
+    try:
+        return sessions.claim(room.answers, asked, folder, among, never=(place.reference_port(),))
+    except sessions.Taken as error:
+        if error.port is not None:
+            raise Refused(f"port {error.port} is not this run's to take (another run holds it, something answers there, it is named twice, or it is the reference build's own): "
+                          "two other ports are named with --ports, or --ports is left out and two that are free are taken") from None
+        raise Refused(f"no two free ports from {among[0]} to {among[-1]}: runs that are over are left to end, or two ports are named with --ports") from None
 
 
 # --- what the session is handed ----------------------------------------------------------------------------------------
@@ -504,13 +466,14 @@ def filled(arm, values):
     return MARK.sub(lambda found: values[found.group(1)], text)
 
 
-def values_for(read, scripts, rows, fake_port):
-    """What changes a run, by the name each text marks its place with."""
+def values_for(read, scripts, rows, fake_port, helper):
+    """What changes a run, by the name each text marks its place with. `helper` is the register's, read before the floor's `building/` is set aside."""
     slice_, planning = start.relative(read, read["folder"]), read["planning"]
     documents = [*sorted(path for path in planning.iterdir() if path.is_file()), *sorted(path for path in read["folder"].rglob("*") if path.is_file())]
     one = lambda ending: next((start.relative(read, path) for path in sorted(read["folder"].glob(f"*_{ending}.md"))), f"{slice_}/*_{ending}.md")   # noqa: E731
     return {"step": str(STEP), "slice": slice_, "made": start.made_in(read), "scripts": pathlib.Path(scripts).resolve().as_posix(),
-            "rows": ", ".join(f"`{row}`" for row in rows), "row arguments": shlex.join(rows), "helper": HELPER, "fake port": str(fake_port),
+            "rows": ", ".join(f"`{row}`" for row in rows), "row arguments": shlex.join(rows), "helper": helper,
+            "fake port": str(fake_port),
             "entries": start.ENTRIES, "shown words": start.SHOWN_WORDS, "documents": "\n".join(f"- `{start.relative(read, path)}`" for path in documents),
             "criteria document": one("slice"), "answers document": one("answers"), "stack document": start.relative(read, read["stacked_"]["document"])}
 
@@ -544,81 +507,11 @@ def signed_in(home, environ):
             carried.unlink(missing_ok=True)
 
 
-def session(line, project, environ, out, minutes, given=None):
-    """One session, its record written as it comes: (how the command ended, or None where this script stopped it at the minutes' ceiling; the seconds it ran,
-    by a clock that stops when the machine does; the seconds by the wall clock). Whatever it started is stopped with it.
-
-    Two clocks, and both kept: met in the pilot, a VM that stood still for 12.8 minutes. The minutes' ceiling and `minutes` are the first, which
-    counts only the time the machine ran; each call of the laid scripts is timed by the wall (`seconds` in `calls.jsonl`), and so is `wall minutes`,
-    which is what a command's seconds are set beside.
-
-    `given`, where there is one, is the session's text, handed on its standard input: a reader's run keeps the text off the session's command line.
-    """
-    group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
-    began, wall, late = time.monotonic(), time.time(), False
-    with open(out / "record.jsonl", "wb") as record, open(out / "stderr.txt", "wb") as errors:
-        process = subprocess.Popen(line, cwd=project, env=environ, stdin=subprocess.DEVNULL if given is None else subprocess.PIPE, stdout=record, stderr=errors, **group)
-        if given is not None:
-            with contextlib.suppress(OSError):
-                process.stdin.write(given.encode("utf-8"))
-                process.stdin.close()
-        try:
-            code = process.wait(timeout=minutes * 60)
-        except subprocess.TimeoutExpired:
-            code, late = None, True
-        finally:
-            stop(process)
-    return (None if late else code), round(time.monotonic() - began, 1), round(time.time() - wall, 1)
-
-
-def stop(process):
-    """The session and everything it started stopped: a product left running would hold the run's port."""
-    if os.name == "nt":
-        subprocess.run(["taskkill", "/F", "/T", "/PID", str(process.pid)], capture_output=True)
-    else:
-        for sign in (signal.SIGTERM, signal.SIGKILL):
-            try:
-                os.killpg(process.pid, sign)
-            except OSError:
-                break
-            with contextlib.suppress(subprocess.TimeoutExpired):
-                process.wait(5)
-            time.sleep(0.5)         # what the session started is given a moment to end at the first asking
-    try:
-        process.wait(10)
-    except subprocess.TimeoutExpired:
-        process.kill()
+# One session, how it is stopped, and what it cost: `build/sessions.py`, shared with the script that conducts a real build's end.
+session, stop, events, spent = sessions.session, sessions.stop, sessions.events, sessions.spent
 
 
 # --- how it ended, and what it cost -------------------------------------------------------------------------------------
-
-def events(record):
-    found = []
-    for line in record.splitlines():
-        try:
-            event = json.loads(line)
-        except ValueError:
-            continue
-        if isinstance(event, dict):
-            found.append(event)
-    return found
-
-
-def spent(record):
-    """(what the run cost, its turns, the tool's last word on how it ended or None), read from the record as `headless.py` reads them. The tool says
-    what a session cost only at its end: for one this script stopped, the cost is None, and `tokens` gives what its record does hold.
-    A session that ended its turn on a background wait is called again, and its record then holds a result for each time it was called: each
-    says the turns of its own call, so the turns are their sum; the cost each says is the whole session's so far, so the cost is the last."""
-    cost, turns, result = None, 0, None
-    for event in events(record):
-        if isinstance(event.get("total_cost_usd"), (int, float)):
-            cost = event["total_cost_usd"]
-        if event.get("type") == "result":
-            turns, result = turns + (event.get("num_turns") or 0), event
-    if result is None:
-        turns = len({(event.get("message") or {}).get("id") or at for at, event in enumerate(events(record)) if event.get("type") == "assistant"})
-    return cost, turns, result
-
 
 def tokens(record, home=None):
     """The tokens of the model's messages, each counted once: what a session that was stopped leaves in place of a cost. The record says a
@@ -1057,6 +950,7 @@ def run(arm, out, model, max_cost, max_minutes, variant=None, ports=None, max_tu
         if wrong or loose:
             raise Fault("before any session, step 0 could not be proven again in the starting place, at the run's port: " + did["did"][-1]["wrong"])
         did["base"] = git(project, "rev-parse", "HEAD")[1].strip()
+        helper = start.helper_said(register.load(read["register"]))      # the register's, as a real build's conductor fills it
         if arm == "floor":
             # The floor is handed nothing of the build's scripts: no register, no hand-over. Its `building/` is held where no path of the session's
             # leads while it runs, and kept in OUT once it is over.
@@ -1065,7 +959,7 @@ def run(arm, out, model, max_cost, max_minutes, variant=None, ports=None, max_tu
             laid = []
         else:
             laid = lay_scripts(scripts)
-        text = filled(arm, values_for(read, scripts, rows, taken[1]))
+        text = filled(arm, values_for(read, scripts, rows, taken[1], helper))
         (out / "text.md").write_text(text, encoding="utf-8", newline="\n")
         note("the scripts laid and the text filled", laid=laid, text=ARMS[arm])
         (out / "before.json").write_text(json.dumps({"home": listing(home), "laid": listing(scripts) if laid else {},
@@ -1100,9 +994,8 @@ def run(arm, out, model, max_cost, max_minutes, variant=None, ports=None, max_tu
 # --- a reader's run (stages 20 and 21) -----------------------------------------------------------------------------------------
 
 def reader_ceilings(model, max_cost, max_minutes):
-    """The ceilings of `design/end-evals.md` section 5 where none is given: $3 and 30 minutes a session, $1 on Haiku, $5 on Opus."""
-    named = next((cost for word, cost in READER_COST.items() if word in model.lower()), READER_COST_ELSE)
-    return (named if max_cost is None else max_cost), (READER_MINUTES if max_minutes is None else max_minutes)
+    """The ceilings of `design/end-evals.md` section 5 where none is given: $3 and 30 minutes a session, $1 on Haiku, $5 on Opus (`sessions.ceilings`)."""
+    return sessions.ceilings(model, max_cost, max_minutes)
 
 
 def own_port(project):
@@ -1177,7 +1070,7 @@ def reader_values(arm, read, project, out_folder, scripts, made, given):
               "scripts": scripts.resolve().as_posix()}
     if read is not None:
         slice_ = start.relative(read, read["folder"])
-        values.update({"slice": slice_, "made": start.made_in(read),
+        values.update({"slice": slice_, "made": start.made_in(read), **start.stack_values(read),
                        "items": f"python3 -I {scripts.resolve().as_posix()}/read.py items {slice_}"})
         try:
             reread = reading.loaded(str(read["folder"]))
@@ -1194,16 +1087,7 @@ def reader_values(arm, read, project, out_folder, scripts, made, given):
     return values
 
 
-def listed(found):
-    """The findings handed, one a line, each by its name with what its reader wrote: `[[leads]]` and `[[confirmed]]`."""
-    lines = []
-    for name, each in found.items():
-        if "item" in each:
-            lines.append(f"- `{name}`: the walk's item {each['item']} does not hold: {each['did']}")
-        else:
-            shown = (f"shown by `{each['command']}`, " + ("run" if each["ran"] else "not run")) if each["command"].strip() else "no command given"
-            lines.append(f"- `{name}`: at {each['place']}: {each['meets']} ({shown}" + ("; grave" if each["grave"] else "") + ")")
-    return "\n".join(lines)
+listed = sessions.listed         # the findings handed, one a line: `[[leads]]` and `[[confirmed]]`
 
 
 def next_step(kept):
@@ -1394,14 +1278,8 @@ def off_the_line(line, text):
 
 def apart(environ=None):
     """(whether this machine can keep a run apart, why not): a namespace of processes of its own, made by `unshare` without any right the user
-    lacks (a user namespace mapped to the user), so that what one run's session ends by name or by port cannot be another run's."""
-    if not shutil.which(ON_ITS_OWN[0]):
-        return False, f"`{ON_ITS_OWN[0]}` is not on this machine"
-    try:
-        done = subprocess.run([*ON_ITS_OWN, "true"], capture_output=True, timeout=30, env=environ, stdin=subprocess.DEVNULL)
-    except (OSError, subprocess.SubprocessError) as error:
-        return False, f"`{' '.join(ON_ITS_OWN)}` could not be run: {error}"
-    return (done.returncode == 0), start.last((done.stdout + done.stderr).decode("utf-8", "replace")) if done.returncode else ""
+    lacks (a user namespace mapped to the user), so that what one run's session ends by name or by port cannot be another run's (`sessions.apart`)."""
+    return sessions.apart(environ, ON_ITS_OWN)
 
 
 def kept_apart(arguments, environ=None):

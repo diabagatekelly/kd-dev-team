@@ -56,7 +56,9 @@ SLICE is the slice's folder, for example planning/slice-001. A finding's name is
 from 1, as the matching names it.
 
 Where the end of a slice keeps its readers' files, for `kept`: building/SLICE-NAME/read/, each reader's file as NAME.jsonl (a walk's among them),
-the matching's `groups.json`, the leads tried as `leads.jsonl`, the sorting as `sorted.jsonl`. What is not there is said as not recorded.
+the matching's `groups.json`, the leads tried as `leads.jsonl`, the sorting as `sorted.jsonl`. The sessions' cost and time are read from
+`conducted.json` (the builders' and the fixers') and `end-conducted.json` (the end's other sessions), both kept by `conduct.py`. What is not there
+is said as not recorded.
 
 The exit is 0 where the file or the record read holds (whatever it says), 1 where it is refused, 2 for a command not written as above. `lane` runs
 git and the builder's script inside the VM; every other command reads files and git, and runs nothing a build wrote. No model, no cost.
@@ -87,6 +89,7 @@ SORTED = {"finding": str, "goes": str, "stage": str}
 WAYS = ("the fix", "planning", "research", "the owner", "a line")
 ANGLES = ("tests", "code", "structure", "security", "reliability", "accessibility")
 LANE, REQUEST, KEPT, READ = "lane.json", "lane-request.md", "kept.json", "read"
+END_CONDUCTED = "end-conducted.json"         # the end's sessions, as `conduct.py end` keeps them: each reader's, the matching's, the leads', the sorting's, the fix's reader's
 NOT_RECORDED = "not recorded"
 Refused = reading.Refused
 
@@ -425,13 +428,20 @@ def kept_of(read, kept):
     made = read["made"]
     load = lambda name: json.loads((made / name).read_text(encoding="utf-8")) if (made / name).is_file() else None    # noqa: E731
     conducted = load("conducted.json")
-    sessions = [each.get("session") or {} for each in ((conducted or {}).get("steps") or {}).values()]
+    builders = [each.get("session") or {} for each in ((conducted or {}).get("steps") or {}).values()]
+    ended = (load(END_CONDUCTED) or {}).get("sessions") or []           # the end's sessions but its fixers, which are steps of `conducted.json`
+    sessions = builders + ended
     found = {"slice": read["folder"].name}
     costs = [each["cost usd"] for each in sessions if isinstance(each.get("cost usd"), (int, float))]
-    found["cost"] = ({"usd": round(sum(costs), 2), "of": f"{len(costs)} builder sessions"} if costs and len(costs) == len(sessions) else
-                     not_recorded("no record of the build holds what a session cost: the conductor keeps each builder session's seconds, and no one's cost"))
+    found["cost"] = ({"usd": round(sum(costs), 2), "of": f"{len(costs)} of {len(sessions)} sessions"
+                      + ("" if len(costs) == len(sessions) else f"; the other {len(sessions) - len(costs)} said no cost (ended before the tool said it, or by a "
+                                                                "command whose record holds no result line), so this is less than what was spent")}
+                     if costs else
+                     not_recorded("no record of the build holds what a session cost: the conductor keeps each session's seconds, and a cost only where the "
+                                  "session's own record ends in the tool's result line"))
     seconds = [each["seconds"] for each in sessions if isinstance(each.get("seconds"), (int, float))]
-    found["time"] = ({"minutes": round(sum(seconds) / 60, 1), "of": f"{len(seconds)} builder sessions (`conducted.json`); the readers' and the fixer's are not recorded"}
+    found["time"] = ({"minutes": round(sum(seconds) / 60, 1), "of": f"{len(seconds)} sessions: {len(builders)} builders' and fixers' (`conducted.json`), "
+                      f"{len(ended)} of the end's (`{END_CONDUCTED}`)"}
                      if seconds else not_recorded("no builder session's time is recorded (`conducted.json`, written by the conductor, is not there)"))
     gated = [held for held in (kept.get("steps") or {}).values() if held.get("commit") and held.get("said")]
     test_lines = [figure(held["said"], r"(\d+) lines of test to") for held in gated]
