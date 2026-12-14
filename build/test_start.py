@@ -1474,7 +1474,7 @@ class StepZero(Inside):
         self.assertEqual(head, self.git("rev-parse", "main"), "nothing is committed: step 0's commit is the gate's")
         lines = said.splitlines(keepends=True)
         proof = [line for line in lines if line.startswith(("- yes: complexity", "- yes: depth", "- yes: parameters", "- yes: a ", "- yes: an ", "- not proved: "))]
-        self.assertEqual(len(proof), 9 + 5, "nine limits proved, and the five kinds or parts of kinds the stack picks that are not, each said")
+        self.assertEqual(len(proof), 9 + 4, "nine limits proved, and the four kinds or parts of kinds the stack picks that are not, each said")
         said = "".join(line for line in lines if line not in proof)
         self.assertEqual(said, "- yes: the stack's install (`uv sync --frozen`) works, and changes no file the repository holds: it is held to the lockfile\n"
                                "- yes: `sh check.sh` passes\n"
@@ -1491,7 +1491,7 @@ class StepZero(Inside):
         self.assertFalse((self.project / "building" / "slice-001" / "test-as-it-was").exists())
         kept = self.register()
         self.assertEqual(kept["step 0"], {"at": AT, "how": f"`uv sync --frozen` is held to the lockfile; `sh check.sh` passes, and fails when `tests/test_trivial.py` is broken; "
-                                                           "9 of the stack's limits each refused a file written to break it, and passed one within it (5 not proved, each said); "
+                                                           "9 of the stack's limits each refused a file written to break it, and passed one within it (4 not proved, each said); "
                                                            f"the product starts by `{START}` and answers at {ADDRESS}.",
                                           "check": "sh check.sh", "test": "tests/test_trivial.py", "head": head, "base": "", "commit": ""})
         self.assertEqual(kept["entries"]["start"]["proven"], {"at": AT, "how": f"started by it, the product answered at {ADDRESS}"})
@@ -1865,7 +1865,7 @@ class TheStacksLimits(Project):
         for each in ("- yes: complexity 10 (size limits): ", "- yes: depth 4 (size limits): ", "- yes: parameters 4 (size limits): ", "- yes: a function 40 statements (size limits): ",
                      "- yes: a file 300 (size limits): ", "- yes: a line 100 (size limits): ", "- yes: an unused import (unused code): ", "- yes: a to-do (code in comments and to-dos): ",
                      "- yes: a file the formatter would change (format): ", "refused a file written to break it",
-                     "- not proved: type-aware lint: ", "- not proved: test timeouts and order: ", "- not proved: code left in a comment (code in comments and to-dos): ",
+                     "- not proved: type-aware lint: ", "- not proved: code left in a comment (code in comments and to-dos): ",
                      "- not proved: marks that silence a check: ", "- not proved: security reading: "):
             self.assertIn(each, said)
         self.assertNotIn("- NO: ", said)

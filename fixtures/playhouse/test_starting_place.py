@@ -447,6 +447,32 @@ class TheFixture(unittest.TestCase):
                              {name: numbers[name] for name in said}, folder.name)
             self.assertIn(f'-le {numbers["a file"]} ]', (folder / "check.sh").read_text(encoding="utf-8"), folder.name)
 
+    def test_every_limit_the_plans_stack_states_is_proven_at_step_0_or_held_by_the_references_check_and_settings_or_not_picked(self):
+        """A picked row's limit is one `start.py step0` proves by a file written to break it, or its command is a line of each step's `check.sh` (a
+        row once a slice is run at the end, not there) and every number but 0 is written in that `check.sh` or the step's tool settings. A number
+        nothing holds is told to a builder as a limit the gate never refuses: `a test 5 seconds` by `the runner's own`, which unittest has none of."""
+        import re
+        stack = start.stack
+        stacked = stack.load(HERE / "plan" / "planning" / "slice-001")
+        proven, _said = start.limits_of({"stacked_": stacked})
+        proven = {(kind, name) for kind, name, *_rest in proven}
+        for kind, (with_, command, limit) in stack.checks(stacked).items():
+            if re.match(r"not picked\b", with_, re.I):
+                continue
+            if kind in start.PROVABLE:
+                named = [name for name in start.PROVABLE[kind] if name in stack.numbers(kind, limit)] or start.PROVABLE[kind]
+                self.assertTrue(all((kind, name) in proven for name in named), kind)
+                continue
+            for step in STEPS:
+                folder = place.REFERENCE / f"step-{step['step']}"
+                check = (folder / "check.sh").read_text(encoding="utf-8")
+                written = check + (folder / "pyproject.toml").read_text(encoding="utf-8").partition("[tool.")[2]
+                if kind not in stack.ONCE_A_SLICE:
+                    self.assertTrue(all(each.strip() in check.splitlines() for each in command.split(";")), f"{folder.name}: {kind} is not run by check.sh")
+                for number in re.findall(r"\d+", stack.masked(limit)):
+                    self.assertTrue(number == "0" or re.search(rf"(?<![\w.]){number}(?![\w.])", written),
+                                    f"{folder.name}: {kind} says {number}, which neither check.sh nor the tool settings hold")
+
     def test_a_starting_place_has_a_name_to_commit_as_and_its_entries_are_the_registers(self):
         with tempfile.TemporaryDirectory() as top:
             dest = pathlib.Path(top) / "place"
