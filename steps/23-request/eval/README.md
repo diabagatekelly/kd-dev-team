@@ -28,7 +28,7 @@ The rules of this stage are rows Q1 to Q17 of the one table for stages 18 to 23,
 
 ## The texts, and their places
 
-Neither text is written yet: each is `TEXT TO COME`, to be written twice apart and joined (`DECISIONS.md`, 95). A dry fill prints the text as a
+Each text was written twice apart and joined (`DECISIONS.md`, 95). A dry fill prints the text as a
 session would be given it, on any machine, with nothing started:
 `python3 -I e2e/build_run.py KIND OUT --model M --place PLACE [--comments FILE] --fill-only`. A mark a kind has no value for refuses the run.
 
