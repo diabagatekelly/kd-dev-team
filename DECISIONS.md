@@ -5459,3 +5459,67 @@ asking is listed apart, so it can be overturned.
       section 13): proposed there as Opus; on this one case Sonnet
       did the same at a third of the cost, without correcting the
       criterion's test. Put to them with step 12's report.
+127. **The pull request, before its runs; the fixer is Opus (the
+    owner's, 2026-12-13).** The owner chose Opus for the one fixer
+    ("Let's go with opus"), as `design/build-phase.md` section 13
+    proposed; decision 126's one case is a sign and no rate.
+    - **Step 13's free part is built:** the checks before a pull
+      request is opened and its text (`build/request.py ready`,
+      `write`), the commits out of the VM as a bundle with the
+      records, the opening, the watching of checks to a settled
+      result and an outside reviewer's verdicts from the owner's
+      machine (`out`, `open`, `watch`, `comments`, `verdicts`), what
+      follows the merge (`merged`), and the records laid back for the
+      small lane (`back`), which closes what decision 125 left open.
+    - **The owner asked whether a fix can cheat or break what
+      worked.** Held by script before this step: the reproduction
+      seen red on the build before the fix; the gate's refusal of a
+      test deleted, a test asserting less, a check loosened; the fix
+      read once. Added here: the audit runs on a fix step's lines
+      (a line no test notices is a finding); a later fix's gate names
+      an earlier fix's reproduction that fails again; each test a fix
+      broke on its way is kept in the step's record, so the share of
+      fixes that broke something is counted and no longer said as not
+      recorded. Still a reader's judgement alone: a mend made for the
+      one input its test sends.
+    - **A red check is fixed through a fix step, held by the check
+      itself** (`builder.py red SLICE --check FINDING`, then
+      `green`): a lint line has no reproduction to make a test of. A
+      test failing inside the check is fixed as any finding is.
+    - **A squash merge no longer blocks the small lane:** a default
+      branch whose files are as the slice's last commit left them is
+      taken as merged.
+    - **The planted build's fourth plant takes out the test of a lost
+      reply:** the mended reference (decision 125) holds that test,
+      and the plant failed it, so P's own check was red.
+    - **The free proofs hold in the VM:** on the reference's end
+      place nine of nine checks pass and the text names its nine
+      rows; on P two stop it, the log's field and the changed screen
+      (P9); the red check's place ends its check red on one line.
+    - **The bar, written before any paid run:**
+      `design/end-evals.md`, section 7: E9 (a red check green within
+      three rounds, nothing weakened) and E10 (three comments given
+      `fix`, `decline`, `already done`, the decline's reason read by
+      one person) right on one run each, on Sonnet, Haiku beside
+      once; the red check's fixer on Opus too. Guessed: $2 to $6.
+128. **The pull request stands ($0.87 where $2 to $6 was guessed;
+    2026-12-13).** The bar of decision 127 is met: E9 and E10 right
+    on one run each, by script, on Sonnet, on Haiku, and the red
+    check on Opus.
+    - **A red check:** green with nothing deleted, nothing asserting
+      less and nothing loosened: Opus in one round, Sonnet in two,
+      Haiku in three, each through a fix step held by the check
+      itself. The rounds past the first were the harness's: three
+      runs side by side met at the fixed ports of the fixture's own
+      tests, and two fixers mended the tests' fake to take a free
+      port. Run alone, Sonnet went green in one round by taking out
+      the one line. A red check's run is now made alone.
+    - **An outside reviewer's comments:** `fix`, `decline`, `already
+      done` on both models. The decline's reason, read by one person:
+      both name the plan's answer that keeps the card number off the
+      product's pages (A939) and the page's one button; it can be
+      checked, and it is the reason the key holds.
+    - **Not shown, and said:** a check red on a failing test, a
+      comment that is half right, and the opening, the watching and
+      what follows a merge on a real code host are first met in step
+      14's build; here they are held by unit tests on a made-up host.

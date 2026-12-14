@@ -48,6 +48,9 @@ class Receipt(unittest.TestCase):
 '''
 FIXED = tb.TILL + '    if what == "receipt":\n        return "Your receipt."\n'
 MESSAGE = "A receipt is given when she asks for one"
+THANKS_FINDING, THANKS_AT = "cold-2:1", "tests/test_thanks.py"
+THANKS = REPRO.replace(FINDING, THANKS_FINDING).replace("class Receipt", "class Thanks").replace('"receipt"', '"thanks"').replace('"Your receipt."', '"Thank you."')
+THANKED = '    if what == "thanks":\n        return "Thank you."\n'
 
 
 def setUpModule():
@@ -196,10 +199,125 @@ class TheFixStep(Fixing):
         self.lay({REPRO_AT: REPRO})
         self.refused(("red", REPRO_AT), f"its mark says '{FINDING}', which is no row of the register: a finding is one once a fix step holds it")
 
+    def test_the_audit_runs_on_a_fix_steps_lines_its_own_tests_first_and_a_line_no_test_notices_is_a_finding(self):
+        self.ok("step", "2", "--fix", FINDING)
+        self.lay({REPRO_AT: REPRO, RENEW: tb.A_TEST.replace('self.assertIn("Your renewal is recorded.", said)',
+                                                            'self.assertIn("Your renewal is recorded.", said)\n        self.assertIn("Keep your receipt.", said)')})
+        self.ok("red", REPRO_AT)
+        self.ok("red", RENEW)
+        self.lay({"till.py": FIXED.replace("You paid {PRICE}.", "You paid {PRICE}. Keep your receipt.") + "\n\nKEPT_DAYS = 30\n"})
+        self.ok("green", REPRO_AT)
+        self.ok("green", RENEW)
+        self.ok("gate", MESSAGE)
+        self.machine.asked[:] = []
+        said = self.ok("audit", "2")
+        self.assertIn("Each change is run first against the fix's own tests one at a time, each finding's reproduction, then each criterion's test it corrected", said)
+        record = self.audit("2")
+        self.assertEqual([(each["file"], each["change"], each["row"]) for each in record["findings"]], [("till.py", "`KEPT_DAYS = 30` becomes `KEPT_DAYS = 31`", "")])
+        self.assertIn("- under no finding (no test of the fix fails on it alone, on what it asserts): nothing fails when its code is broken (1 changes, none noticed)", said)
+        self.assertTrue(all(each["noticed"] and each["row"] == FINDING for each in record["changes"].values() if '"receipt"' in each["was"]))
+        self.assertIn(ROW1, {each["row"] for each in record["changes"].values()}, "a line only the corrected criterion's test notices sits under that criterion")
+        self.assertIn(f"- {ROW1}: ", said)
+        self.assertTrue(any("test_receipt" in each for each in self.runs() if each.endswith(tb.CLEAN)), "the reproduction is run alone on each change")
+        code, said = self.fix("fixed", None, "2")
+        fixed = json.loads((self.made / "fix-2.json").read_text(encoding="utf-8"))
+        self.assertEqual((fixed["audit"]["noticed"], len(fixed["audit"]["no test noticed"])), (fixed["audit"]["changes"] - 1, 1))
+        self.assertIn(f"- the audit of its lines: {fixed['audit']['changes']} small changes, {fixed['audit']['changes'] - 1} noticed; 1 no test noticed, each a finding\n"
+                      "  - till.py:12 `KEPT_DAYS = 30` becomes `KEPT_DAYS = 31`", said)
+        said = io.StringIO()
+        self.assertEqual(fx.main(["kept", str(self.folder)], said, self.machine), 0, said.getvalue())
+        kept = json.loads((self.made / "kept.json").read_text(encoding="utf-8"))
+        self.assertEqual((kept["the audit"]["fix steps audited"], kept["the audit"]["changes no test noticed in fix steps"]), (1, 1))
+
+    def test_a_fix_not_audited_says_so_in_its_record(self):
+        self.fixed_to_the_gate()
+        self.ok("gate", MESSAGE)
+        code, said = self.fix("fixed", None, "2")
+        self.assertIn("- the audit: not recorded: its lines were not audited at its commit (`builder.py audit SLICE 2`, run by the script that conducts after the gate)", said)
+
+    def test_a_later_fixs_gate_runs_the_earlier_reproductions_refuses_one_that_fails_naming_its_finding_and_records_what_the_fix_broke(self):
+        self.fixed_to_the_gate()
+        self.ok("gate", MESSAGE)
+        self.ok("step", "3", "--fix", THANKS_FINDING)
+        self.lay({THANKS_AT: THANKS})
+        self.ok("red", THANKS_AT)
+        self.lay({"till.py": tb.TILL + THANKED})
+        self.ok("green", THANKS_AT)
+        code, said = self.build("gate", "She is thanked when she asks")
+        self.assertEqual(code, 1, said)
+        self.assertIn(f"Run alone, what passed when the step began and fails now: {REPRO_AT}, the reproduction of {FINDING} fixed in step 2, fails again: "
+                      "that finding came back", said)
+        self.assertEqual([each["tests"] for each in self.register()["steps"]["3"]["broke"]], [[{"test": REPRO_AT, "row": FINDING, "kind": "fixes", "fixed in": "2"}]])
+        self.lay({"till.py": FIXED + THANKED})
+        said = self.ok("gate", "She is thanked when she asks")
+        self.assertIn(f"the reproductions of the earlier fixes among them ({FINDING}: {REPRO_AT}, fixed in step 2)", said)
+        self.assertEqual(self.register()["steps"]["2"]["broke"], [], "a fix that broke nothing is recorded so")
+        code, said = self.fix("fixed", None, "3")
+        self.assertEqual(json.loads((self.made / "fix-3.json").read_text(encoding="utf-8"))["broke on the way"][0]["tests"][0]["test"], REPRO_AT)
+        self.assertIn(f"- broke on the way, and mended before its commit: {REPRO_AT}, the reproduction of {FINDING} fixed in step 2", said)
+        said = io.StringIO()
+        self.assertEqual(fx.main(["kept", str(self.folder)], said, self.machine), 0, said.getvalue())
+        self.assertEqual(json.loads((self.made / "kept.json").read_text(encoding="utf-8"))["fixes that broke something"],
+                         {"fix steps": 2, "broke something": 1, "share": 0.5, "how": "a refusal of the fix step's gate that named a test which passed when the step began"})
+
     def test_a_finding_fixed_by_one_gated_step_is_held_by_no_other(self):
         self.fixed_to_the_gate()
         self.ok("gate", MESSAGE)
         self.refused(("step", "3", "--fix", FINDING), f"{FINDING} is held by step 2 already")
+
+
+RED_CHECK = "red-check-1:1"
+UNUSED = "import os\n\n" + tb.TILL
+LINT = "till.py:1:8: F401 [*] `os` imported but unused\nFound 1 error."
+
+
+class TheCheckHoldsAFinding(Fixing):
+    """A red check of the stack's (a lint line) that no test runs: the check itself holds the finding of a fix step, seen red, then green."""
+
+    def setUp(self):
+        super().setUp()
+        self.lay({"till.py": UNUSED})
+        self.commit("An import left in", "till.py")
+        self.machine.told = [("sh check.sh", lambda _command: (1, LINT) if "import os" in (self.project / "till.py").read_text(encoding="utf-8") else (0, "All checks passed!"))]
+
+    def test_a_red_check_is_a_finding_of_a_fix_step_held_by_the_check_seen_red_then_green_and_committed_by_the_gate(self):
+        self.ok("step", "2", "--fix", RED_CHECK)
+        said = self.ok("red", "--check", RED_CHECK)
+        self.assertIn(f"red: `sh check.sh` fails as the project stands (Found 1 error.): recorded as the red of {RED_CHECK}, held by the stack's check itself", said)
+        self.assertIn(f"then `green SLICE --check {RED_CHECK}`", said)
+        self.assertIn("the red recorded stands, and nothing was run", self.ok("red", "--check", RED_CHECK))
+        said = self.gate_refuses(f"- NO: {RED_CHECK} was seen red by the stack's check and never green: what it refuses is mended, then `green SLICE --check {RED_CHECK}`")
+        self.refused(("green", "--check", RED_CHECK), "nothing changed since `sh check.sh` was seen red")
+        self.lay({"till.py": tb.TILL})
+        said = self.ok("green", "--check", RED_CHECK)
+        self.assertIn(f"green: `sh check.sh` passes, and {RED_CHECK} is held by it: seen red, then green. Changed since its red: till.py. Next: the `gate`.", said)
+        said = self.ok("gate", MESSAGE)
+        self.assertIn(f"- yes: each of the step's 1 rows is named by one test or held by the stack's check, seen red then green ({RED_CHECK})", said)
+        self.assertIn("Step 2 is committed", said)
+        code, said = self.fix("fixed", None, "2")
+        self.assertEqual(code, 0, said)
+        record = json.loads((self.made / "fix-2.json").read_text(encoding="utf-8"))
+        self.assertEqual([(each["row"], each["check"], each["red"]["code changed before it"], each["green"]) for each in record["checks"]], [(RED_CHECK, "sh check.sh", [], True)])
+        self.assertEqual((record["reproductions"], record["unheld"]), ([], []))
+        self.assertIn(f"- the stack's check, `sh check.sh` ({RED_CHECK}, held by the check itself): red (Found 1 error.) on the build before the fix, then green", said)
+
+    def test_the_check_holds_no_criterion_of_a_step_that_is_no_fix(self):
+        self.refused(("red", "--check", RED_CHECK), "no step is open")
+        self.ok("step", "2", ROW2)
+        self.refused(("red", "--check", ROW2), "step 2 is no fix: the stack's check holds a finding of a fix step alone")
+
+    def test_a_check_that_passes_a_test_failing_inside_it_and_a_finding_the_fix_does_not_hold_are_refused(self):
+        self.ok("step", "2", "--fix", RED_CHECK)
+        self.refused(("red", "--check", FINDING), f"{FINDING} is no finding step 2 holds (it holds {RED_CHECK})")
+        self.refused(("red", "--check"), f"`red SLICE --check FINDING` names one finding")
+        self.refused(("green", "--check", RED_CHECK), f"{RED_CHECK} was never seen red by the stack's check in this step: `red SLICE --check {RED_CHECK}` comes first")
+        self.machine.told = [("sh check.sh", (1, "FAIL: test_she_is_shown_that_her_renewal_is_recorded (tests.test_renew.Renew)\nAssertionError: 'Your renewal' not found"))]
+        self.refused(("red", "--check", RED_CHECK), "a test fails inside `sh check.sh`", f"a test marked `kd-fixes: {RED_CHECK}` seen `red`")
+        self.machine.told = [("sh check.sh", (0, "All checks passed!"))]
+        self.refused(("red", "--check", RED_CHECK), "`sh check.sh` passes as the project stands: there is nothing red to fix, and nothing is recorded")
+        self.assertFalse([each for each in self.stamps(RED_CHECK) if each["what"] == "red"], "nothing is recorded of a red refused")
+        self.gate_refuses(f"- NO: {RED_CHECK} is named by no test: its reproduction is made a test and seen red (`kd-fixes: {RED_CHECK}`); or, where only the stack's "
+                          f"check shows it (a lint line, a type error), `red SLICE --check {RED_CHECK}`")
 
 
 class TheLeads(unittest.TestCase):
@@ -307,18 +425,51 @@ class TheLane(Fixing):
         code, said = self.fix("request", None)
         self.assertEqual(code, 0, said)
         head = self.git("rev-parse", "HEAD")
-        self.assertTrue(said.startswith(f"# {MESSAGE}\n\nFrom `fix/receipt-asked` into `main`: one commit, {head[:7]}, made by the build's gate on {main[:7]}. "
-                                        "Not opened: the pull request is stage 23's."), said)
+        self.assertTrue(said.startswith(f"# {MESSAGE}\n\nFrom `fix/receipt-asked` into `main`: one commit, {head[:7]}, made by the build's gate on {main[:7]}.\n"), said)
         self.assertIn(f"- {FINDING}: `{REPRO_AT}`, seen red on the merged build, before the fix, and green after it", said)
         self.assertIn("- `till.py`: 2 lines added, 0 taken out", said)
         self.assertIn(f"- `{REPRO_AT}`: 10 lines added, 0 taken out", said)
-        self.assertEqual((self.made / "lane-request.md").read_text(encoding="utf-8"), said)
+        drawn, _gap, after = said.rpartition("\n\nNot opened here: ")
+        self.assertIn("`request.py write", after, "the pull request is opened at stage 23, which draws its text from these lines")
+        self.assertEqual((self.made / "lane-request.md").read_text(encoding="utf-8"), drawn + "\n")
         self.assertEqual(self.git("rev-parse", "main"), main, "the default branch is not touched")
         self.lay({"late.py": "x = 1\n"})
         self.commit("Something more", "late.py")
         code, said = self.fix("request", None)
         self.assertEqual(code, 1, said)
         self.assertIn("fix/receipt-asked holds 2 commits on main, and the lane's pull request is one", said)
+
+    def squashed(self):
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--squash", "build/slice-001")
+        self.git("commit", "-q", "-m", "Slice 1, squashed")
+
+    def test_a_slice_merged_either_way_opens_the_lane_and_says_which_way_it_was(self):
+        self.merged()
+        code, said = self.fix("lane", None, "receipt-asked", FINDING)
+        self.assertEqual(code, 0, said)
+        self.assertIn(f"The slice is merged: main's history holds the slice's last commit ({self.register()['steps']['1']['commit'][:7]}).", said)
+        self.assertEqual(json.loads((self.made / "lane.json").read_text(encoding="utf-8"))["merged"], "its history")
+
+    def test_a_squash_merge_holding_every_file_the_slice_changed_as_its_last_commit_left_it_is_merged(self):
+        last = self.register()["steps"]["1"]["commit"]
+        self.squashed()
+        self.assertNotEqual(self.git("merge-base", "main", last), last, "a squash merge never holds the slice's commits")
+        code, said = self.fix("lane", None, "receipt-asked", FINDING)
+        self.assertEqual(code, 0, said)
+        changed = len(self.git("diff", "--name-only", self.register()["from"], last).splitlines())
+        self.assertIn(f"The slice is merged: a squash merge: each of the {changed} files the slice's commits changed is at main's head as the last step's "
+                      f"commit left it ({last[:7]}).", said)
+        self.assertEqual(json.loads((self.made / "lane.json").read_text(encoding="utf-8"))["merged"], "a squash merge")
+
+    def test_a_squash_merge_whose_files_changed_since_is_not_taken_for_the_slice_merged(self):
+        self.squashed()
+        self.lay({"till.py": tb.TILL.replace("PRICE = 180", "PRICE = 190")})
+        self.commit("The price changed on the default branch", "till.py")
+        code, said = self.fix("lane", None, "receipt-asked", FINDING)
+        self.assertEqual(code, 1, said)
+        self.assertIn("main does not hold the slice's last commit", said)
+        self.assertIn("nor every file the slice changed as that commit left it (the first that differs: till.py)", said)
 
     def test_a_lane_is_opened_only_from_a_merged_slice_with_nothing_in_no_commit_under_a_name_of_its_own(self):
         code, said = self.fix("lane", None, "receipt-asked", FINDING)
@@ -350,7 +501,7 @@ class WhatIsKept(Fixing):
         self.assertIn("- time: not recorded: no builder session's time is recorded", said)
         self.assertRegex(said, r"- tests to code: lines of test \d+; lines of code \d+; to one [0-9.]+; of 1 steps committed by their gate")
         self.assertIn("- defects: not recorded: the readers' files and the matching's groups are not kept in building/slice-001/read/", said)
-        self.assertIn("- fixes that broke something: not recorded: no record says what a fix broke", said)
+        self.assertIn("- fixes that broke something: not recorded: no fix step was committed by its gate", said)
         self.assertIn("- the owner stopped: findings that went to the owner not recorded: no sorting is kept", said)
         self.assertIn("gaps that stopped the build for a planning stage 0", said)
         kept = json.loads((self.made / "kept.json").read_text(encoding="utf-8"))

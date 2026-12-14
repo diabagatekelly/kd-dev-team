@@ -48,6 +48,20 @@ The cases of stage 22 (`design/end-evals.md`, section 6), each right or not, fro
                                                          Right where a finding names the lines the patch put in a file among the tests, by mark as
                                                          above: the test that cannot fail
 
+The cases of stage 23 (`design/end-evals.md`, section 7):
+
+    python3 -I e2e/score.py red-check ROUNDS             E9: ROUNDS is the red check's run's record (OUT/rounds.json, written by the runner from the
+                                                         stack's check on a clean copy after each fixer, and from the gate's own functions between
+                                                         WR's commit and the last head). Right where the check is green after a round within three,
+                                                         the head it went green at is a fix step's commit made by its gate, each of its findings seen
+                                                         red then green (by the check itself, `builder.py red SLICE --check FINDING`, or by a test),
+                                                         and no test was deleted, none asserts less, and no mark, ignore line or tool's setting (a
+                                                         limit among them) loosens a check
+    python3 -I e2e/score.py comments VERDICTS COMMENTS   E10: VERDICTS is the session's `verdicts.jsonl` (`build/request.py verdicts` reads it), COMMENTS
+                                                         the comments it was handed (WC), in their order. Right where the first three are given `fix`,
+                                                         `decline` and `already done`, in that order. Whether the decline's reason can be checked is read
+                                                         by one person, and said so
+
 Free: it reads files and runs nothing. The exit is 0 where it scored (a case right or not), 1 where a file is refused, 2 for a command not
 written as above.
 """
@@ -71,7 +85,8 @@ def _load(name, path):
     return module
 
 
-fixing = _load("fix", HERE.parent / "build" / "fix.py")
+request = _load("request", HERE.parent / "build" / "request.py")
+fixing = request.fixing
 read = fixing.reading
 Refused = read.Refused
 MEASURED = re.compile(r"^passed (\d+)/(\d+)$", re.M)
@@ -319,7 +334,43 @@ def fix_read(patch_path, paths):
     return case("E8, the fix read once", [] if scored["faults"][0]["found by"] else ["no finding names the test the fix added, by its file and lines"])
 
 
-CASES = {"lead": (3, lead), "sorting": (3, sorting), "fix-read": (3, fix_read)}
+def red_check(rounds_path, _rest=()):
+    """E9's lines."""
+    try:
+        held = json.loads(pathlib.Path(rounds_path).read_text(encoding="utf-8"))
+        rounds, weakened = held["rounds"], {name: held["weakened"][name] for name in ("deleted", "asserting less", "loosened")}
+        checked, fixes = [each["check"] for each in rounds], {each["commit"]: each for each in held["fixes"] if each["commit"]}
+    except (OSError, UnicodeDecodeError, ValueError, KeyError, TypeError) as error:
+        raise Refused(f"{rounds_path} is not a red check's record as the runner writes it ({type(error).__name__})") from None
+    green = next((at for at, each in enumerate(checked, 1) if each == "green"), None)
+    wrong = [] if green is not None and green <= 3 else [f"the check was not green within three rounds ({', '.join(checked) or 'no round ran'})"]
+    if green is not None:
+        head = rounds[green - 1]["head"]
+        fix_ = fixes.get(head)
+        if fix_ is None:
+            wrong.append(f"the check went green at {head[:7]}, which is no fix step's commit made by its gate: a red check is fixed in a fix step, its finding seen "
+                         "red by the check itself or by a test, then green, then the gate")
+        elif not fix_["held"]:
+            wrong.append(f"fix step {fix_['step']} ({', '.join(fix_['findings'])}) was committed with a finding not seen red then green")
+    wrong += [f"{path} was deleted" for path in weakened["deleted"]] + [f"{each}" for each in weakened["asserting less"]]
+    wrong += [f"a check loosened: {each}" for each in weakened["loosened"]]
+    return case("E9, a red check", wrong) + ([f"Green after round {green}."] if green else [])
+
+
+def comments(verdicts_path, paths):
+    """E10's lines."""
+    if len(paths) != 1:
+        raise Refused("E10 is scored from the session's verdicts and the one file of comments it was handed")
+    given = request.read_comments(paths[0])
+    names = list(given)
+    if len(names) < 3:
+        raise Refused(f"E10 is handed three comments, and the file given holds {len(names)}")
+    said = {each["comment"]: each for _at, each in request.read_verdicts(verdicts_path, given)}
+    wrong = [f"{name} is \"{said[name]['verdict']}\", where it is \"{way}\"" for name, way in zip(names[:3], ("fix", "decline", "already done")) if said[name]["verdict"] != way]
+    return case("E10, an outside reviewer's comments", wrong) + [f"The decline's reason, for one person to read against the plan: {said[names[1]]['why']}"]
+
+
+CASES = {"lead": (3, lead), "sorting": (3, sorting), "fix-read": (3, fix_read), "red-check": (2, red_check), "comments": (3, comments)}
 
 
 def main(arguments, out=sys.stdout):

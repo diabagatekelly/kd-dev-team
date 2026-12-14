@@ -26,12 +26,18 @@ what is kept of a slice.
     python3 -I fix.py fixed SLICE N                the record of fix step N (`builder.py step SLICE N --fix`), read from the register and from git:
                                                    each finding's reproduction (its `kd-fixes` test), its red with the code files changed between the
                                                    step's base and that red (none: it was seen red on the build before the fix), and its green after;
+                                                   a finding held by the stack's check itself (`builder.py red SLICE --check FINDING`): the check seen
+                                                   red, the code changed before it, and green after;
                                                    each criterion's test the step corrected, with its red and green; the gate's commit; and, read by
                                                    the gate's own functions between the step's base and the project as it stands, the test files
                                                    deleted, the tests that assert less than at the base, and every mark, ignore line or tool's setting
-                                                   that loosens a check. Written as building/SLICE-NAME/fix-N.json, and said in a few lines
+                                                   that loosens a check; and what the audit of its lines left (`builder.py audit SLICE N`, run after
+                                                   its gate by the script that conducts), or not recorded where it was not run. Written as
+                                                   building/SLICE-NAME/fix-N.json, and said in a few lines
     python3 -I fix.py lane SLICE NAME FINDING...   the small lane, for a fault found after the merge: inside the VM, with the slice merged (every
-                                                   step committed, and the last step's commit held by the default branch) and nothing in no commit,
+                                                   step committed, and the last step's commit held by the default branch's history, or, after a
+                                                   squash merge, every file the slice's commits changed, the build's records aside, at the default's
+                                                   head as the last step's commit left it; which of the two is said) and nothing in no commit,
                                                    a branch `fix/NAME` made from the default branch and a fix step opened on it for the FINDINGs
                                                    (`builder.py step SLICE N --fix FINDING...`, N the next step's number); kept as
                                                    building/SLICE-NAME/lane.json. Then the failing test, the fix and the gate, by the builder's script
@@ -39,7 +45,7 @@ what is kept of a slice.
                                                    is the branch's one commit on the default branch: its title (the commit's message), the branch and
                                                    the default it goes into, each finding with its reproduction's red and green, the files changed,
                                                    the gate's commit. Written as building/SLICE-NAME/lane-request.md, and printed. Nothing is opened:
-                                                   the pull request is stage 23's
+                                                   `request.py write SLICE` checks the lane and draws its text from these lines (stage 23)
     python3 -I fix.py kept SLICE                   what is kept of the slice, from the build's records: the sessions' cost and time, lines of test to
                                                    lines of code, what the audit left, the defects found and the estimate of those no reader found,
                                                    each reader's yield, the share of fixes that broke something, how often the owner was stopped.
@@ -215,14 +221,45 @@ def fixed(read, machine, kept, number):
             one["red"] = {"shown": each.get("shown", ""), "at": each.get("at", ""), "code changed before it": code_before(each["tree"]) if each.get("tree") else None}
         elif each["what"] == "green" and one["red"] is not None:
             one["green"] = True
+    checks = []
+    for row in held["rows"]:
+        seen = sorted((each for each in register.row(kept, row)["stamps"] if each.get("kind") == builder.BY_CHECK and each.get("step") == number), key=lambda each: each.get("n", 0))
+        reds = [each for each in seen if each["what"] == "red"]
+        if reds:
+            red = reds[0]
+            checks.append({"row": row, "check": red.get("check", ""), "red": {"said": red.get("said", ""), "at": red.get("at", ""),
+                                                                              "code changed before it": code_before(red["tree"]) if red.get("tree") else None},
+                           "green": any(each["what"] == "green" and each.get("n", 0) > red.get("n", 0) for each in seen)})
     found = {"step": number, "findings": held["rows"], "base": base, "commit": commit, "committed": bool(commit),
              "reproductions": [each for each in tests.values() if each["kind"] == "fixes"],
+             "checks": checks,
              "corrected": [each for each in tests.values() if each["kind"] != "fixes"],
              "deleted": deleted(read, machine, kept, base, moved),
              "asserting less": builder.asserting_less(read, machine, kept, held, moved),
              "loosened": builder.said_loosened(kept, builder.excused(builder.loosened(read, machine, kept, base, now, moved), held))}
-    found["unheld"] = [name for name in held["rows"] if not any(each["row"] == name for each in found["reproductions"])]
+    found["unheld"] = [name for name in held["rows"] if not any(each["row"] == name for each in found["reproductions"] + checks)]
+    found["audit"] = audit_left(read, number, commit)
+    found["broke on the way"] = held.get(builder.BROKE, []) if builder.BROKE in held or not commit else not_recorded("committed before its gate recorded what a fix broke")
     return found
+
+
+def audit_left(read, number, commit):
+    """What the audit of a committed step's lines left (`builder.py audit SLICE N`, the conductor's after its gate): its changes and those no test
+    noticed, or not recorded with why."""
+    try:
+        record = json.loads(builder.audit_file(read, number).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        record = None
+    if not commit or not record or record.get("commit") != commit:
+        return not_recorded(f"its lines were not audited at its commit (`builder.py audit SLICE {number}`, run by the script that conducts after the gate)")
+    there = [each for each in record.get("changes", {}).values() if each.get("there")]
+    return {"changes": len(there), "noticed": sum(1 for each in there if each.get("noticed")), "no test noticed": record.get("findings", [])}
+
+
+def said_red(red):
+    """A red of the fix's record, in words: what it showed, and whether code changed before it."""
+    changed_ = red["code changed before it"]
+    return (f" after code changed ({', '.join(changed_)})" if changed_ else " on the build before the fix" if changed_ is not None else "")
 
 
 def said_fixed(found):
@@ -230,20 +267,56 @@ def said_fixed(found):
     for each in found["reproductions"] + found["corrected"]:
         red = each["red"]
         lines.append(f"- {each['test']} ({'the reproduction of' if each['kind'] == 'fixes' else 'corrected, of'} {each['row']}): "
-                     + ("no red" if red is None else f"red ({red['shown']})" + (f" after code changed ({', '.join(red['code changed before it'])})" if red["code changed before it"]
-                                                                                 else " on the build before the fix" if red["code changed before it"] is not None else ""))
+                     + ("no red" if red is None else f"red ({red['shown']})" + said_red(red))
+                     + (", then green" if each["green"] else ", never green"))
+    for each in found.get("checks", []):
+        lines.append(f"- the stack's check, `{each['check']}` ({each['row']}, held by the check itself): red ({each['red']['said'][:160]})" + said_red(each["red"])
                      + (", then green" if each["green"] else ", never green"))
     lines += [f"- no reproduction: {name}" for name in found["unheld"]]
     lines += [f"- a test deleted: {path}" for path in found["deleted"]]
     lines += [f"- asserting less: {each}" for each in found["asserting less"]]
     lines += [f"- a check loosened: {each}" for each in found["loosened"]]
+    broke = found.get("broke on the way")
+    if isinstance(broke, list):
+        lines += [f"- broke on the way, and mended before its commit: {builder.said_broken(each['tests'])}" for each in broke]
+    audit = found.get("audit") or {}
+    if NOT_RECORDED in audit:
+        lines.append(f"- the audit: not recorded: {audit[NOT_RECORDED]}")
+    elif audit:
+        lines.append(f"- the audit of its lines: {audit['changes']} small changes, {audit['noticed']} noticed; {len(audit['no test noticed'])} no test noticed, each a finding"
+                     + "".join(f"\n  - {each['file']}:{each['line']} {each['change']}" for each in audit["no test noticed"]))
     return lines
 
 
 # --- the small lane -----------------------------------------------------------------------------------------------------------------
 
+HISTORY, SQUASHED = "its history", "a squash merge"
+
+
+def squash_merged(machine, kept, last, default):
+    """(how many paths the slice's commits changed, the first of them that differs at the default's head): every path changed between the commit the
+    build's branch was made from and the last step's commit, the build's records aside, compared with the default's head. (0, why) where it cannot be told."""
+    base = kept.get("from", "")
+    if not base:
+        return 0, "the register does not say which commit the build's branch was made from"
+    if machine.git("cat-file", "-e", f"{last}^{{commit}}")[0] != 0:
+        return 0, (f"the slice's last commit ({last[:7]}) is not in this copy, as after a squash merge: the build's records copied out hold it in `commits.bundle`, "
+                   "which `request.py back SLICE FROM` lays in")
+    code, said = machine.git("diff", "--name-only", "--no-renames", "-z", base, last)
+    paths = [path for path in said.split("\0") if path.strip() and path.split("/")[0] != start.BUILDING] if code == 0 else []
+    if not paths:
+        return 0, f"git could not say what the slice's commits changed ({start.last(said)})" if code else "the slice's commits changed nothing"
+    code, said = machine.git("diff", "--name-only", "--no-renames", "-z", last, default)
+    if code != 0:
+        return 0, f"git could not compare {default} with the slice's last commit ({start.last(said)})"
+    differ = set(filter(None, said.split("\0")))
+    return len(paths), next((path for path in paths if path in differ), "")
+
+
 def merged_at(read, machine, kept):
-    """(the default branch, the last step's commit), where the slice is merged: every step committed, the default holding the last. Refused otherwise."""
+    """(the default branch, the last step's commit, how it is merged: `its history` or `a squash merge`, said in words), where the slice is merged: every step
+    committed, and the default's history holding the last, or every file the slice's commits changed byte-equal at the default's head as the last left it
+    (a squash merge, which never holds the slice's commits). Refused otherwise."""
     default = start.default_branch(read, machine)
     if default is None:
         raise Refused("no default branch is known here (the remote's, the stack's, `main` or `master`): the lane starts from the merged default branch, fetched first")
@@ -253,10 +326,14 @@ def merged_at(read, machine, kept):
         raise Refused((f"step {open_[0]} is open" if open_ else "no step is committed") + ": the slice is not merged, and a fault met before the merge is a finding of "
                       "the slice's own, fixed on its branch (`builder.py step SLICE N --fix FINDING ...`)")
     last = steps[max(steps, key=int)]["commit"]
-    if machine.git("merge-base", "--is-ancestor", last, default)[0] != 0:
-        raise Refused(f"{default} does not hold the slice's last commit ({last[:7]}): the slice is not merged yet, and a fault met before the merge is fixed on the "
-                      "slice's branch (`builder.py step SLICE N --fix FINDING ...`)")
-    return default, last
+    if machine.git("merge-base", "--is-ancestor", last, default)[0] == 0:
+        return default, last, HISTORY, f"{default}'s history holds the slice's last commit ({last[:7]})"
+    count, differs = squash_merged(machine, kept, last, default)
+    if count and not differs:
+        return default, last, SQUASHED, f"a squash merge: each of the {count} files the slice's commits changed is at {default}'s head as the last step's commit left it ({last[:7]})"
+    raise Refused(f"{default} does not hold the slice's last commit ({last[:7]}), nor every file the slice changed as that commit left it ("
+                  + (f"the first that differs: {differs}" if count else differs) + "): the slice is not merged yet, and a fault met before the merge is fixed on the "
+                  "slice's branch (`builder.py step SLICE N --fix FINDING ...`); where it was merged and the default changed since, the fault is fixed in a slice of its own")
 
 
 def lane(read, machine, kept, name, findings, out, folder):
@@ -268,7 +345,7 @@ def lane(read, machine, kept, name, findings, out, folder):
     if loose:
         raise Refused(f"{len(loose)} files are changed and in no commit (the first: {loose[0][3:]}): the lane starts from the merged default branch as it is. "
                       "They are committed where they belong, or removed")
-    default, _last = merged_at(read, machine, kept)
+    default, _last, way, how = merged_at(read, machine, kept)
     branch = f"fix/{name}"
     if machine.git("rev-parse", "-q", "--verify", f"refs/heads/{branch}")[0] == 0:
         raise Refused(f"the branch {branch} is there already: a lane is named again, or its pull request (`fix.py request SLICE`) is made from it")
@@ -283,9 +360,9 @@ def lane(read, machine, kept, name, findings, out, folder):
         machine.git("branch", "-q", "-D", branch)
         print(f"The lane is not opened: the fix step was refused as said above, and {branch} is taken away again.", file=out)
         return 1
-    start.write(read["made"] / LANE, json.dumps({"lane": name, "branch": branch, "from": default, "base": base, "step": number, "findings": list(findings),
+    start.write(read["made"] / LANE, json.dumps({"lane": name, "branch": branch, "from": default, "base": base, "merged": way, "step": number, "findings": list(findings),
                                                   "opened": start.now()}, indent=2) + "\n")
-    print(f"The lane is open: {branch}, from {default} at {base[:7]}, and fix step {number} on it. Next, by the builder's script: each finding's failing test "
+    print(f"The lane is open: {branch}, from {default} at {base[:7]}, and fix step {number} on it. The slice is merged: {how}. Next, by the builder's script: each finding's failing test "
           "(`kd-fixes: FINDING`) and its `red`, the fix, `green`, the `gate`; then `fix.py request SLICE` says what its pull request holds.", file=out)
     return 0
 
@@ -313,12 +390,13 @@ def request(read, machine, kept):
     record = fixed(read, machine, kept, held["step"])
     title = machine.git("log", "-1", "--format=%s", head)[1].strip()
     stat = machine.git("diff", "--numstat", "--no-renames", held["base"], head)[1].splitlines()
-    lines = [f"# {title}", "", f"From `{held['branch']}` into `{held['from']}`: one commit, {head[:7]}, made by the build's gate on {held['base'][:7]}. "
-             "Not opened: the pull request is stage 23's.", "", "## The fault, and its test", ""]
+    lines = [f"# {title}", "", f"From `{held['branch']}` into `{held['from']}`: one commit, {head[:7]}, made by the build's gate on {held['base'][:7]}.",
+             "", "## The fault, and its test", ""]
     for name in held["findings"]:
-        tests = [each for each in record["reproductions"] if each["row"] == name]
-        lines.append(f"- {name}: " + ("; ".join(f"`{each['test']}`, " + ("seen red on the merged build, before the fix" if each["red"] and not each["red"]["code changed before it"]
-                                                                          else "seen red after code changed" if each["red"] else "never seen red")
+        tests = [each for each in record["reproductions"] + record["checks"] if each["row"] == name]
+        lines.append(f"- {name}: " + ("; ".join((f"`{each['test']}`, " if "test" in each else f"the stack's check (`{each['check']}`), ")
+                                               + ("seen red on the merged build, before the fix" if each["red"] and not each["red"]["code changed before it"]
+                                                  else "seen red after code changed" if each["red"] else "never seen red")
                                                + (", and green after it" if each["green"] else ", never green") for each in tests) or "no test holds it"))
     lines += [f"- corrected, and keeping what it asserted: `{each['test']}` ({each['row']})" for each in record["corrected"]]
     lines += ["", "## What it changes", ""]
@@ -362,7 +440,9 @@ def kept_of(read, kept):
                                "to one": round(sum(test_lines) / sum(code_lines), 2) if sum(code_lines) else None, "of": f"{len(gated)} steps committed by their gate"}
                               if gated and None not in test_lines + code_lines else not_recorded("no step committed by its gate recorded its lines of test and of code"))
     audits = [load(path.name) for path in sorted(made.glob(builder.AUDITS.format(number="*")))]
-    found["the audit"] = ({"steps audited": len(audits), "changes no test noticed": sum(len(each.get("findings", [])) for each in audits if each)}
+    fixes = [each for each in audits if each and builder.way_of((kept.get("steps") or {}).get(each.get("step"), {})) == "fix"]
+    found["the audit"] = ({"steps audited": len(audits), "changes no test noticed": sum(len(each.get("findings", [])) for each in audits if each),
+                           "fix steps audited": len(fixes), "changes no test noticed in fix steps": sum(len(each.get("findings", [])) for each in fixes)}
                           if audits else not_recorded("no step was audited (no `audit-N.json` in the build's folder)"))
     folder = made / READ
     files = sorted(path for path in folder.glob("*.jsonl") if path.stem not in ("leads", "sorted")) if folder.is_dir() else []
@@ -384,8 +464,14 @@ def kept_of(read, kept):
                                                     **({"angle": angle(path.stem)} if angle(path.stem) else {})} for path in files}
     else:
         found["defects"], found["unfound, estimated"], found["each reader's yield"] = not_recorded(why_not), not_recorded(why_not), not_recorded(why_not)
-    found["fixes that broke something"] = not_recorded("no record says what a fix broke: the fix's reading and the held-out tests show it in a run, and no script "
-                                                       "of the build keeps it yet")
+    fixes = [held for held in (kept.get("steps") or {}).values() if builder.way_of(held) == "fix" and held.get("commit")]
+    before = sum(1 for held in fixes if builder.BROKE not in held)
+    broke = sum(1 for held in fixes if held.get(builder.BROKE))
+    found["fixes that broke something"] = (
+        not_recorded("no fix step was committed by its gate") if not fixes else
+        not_recorded(f"{before} of the {len(fixes)} fix steps were committed before their gate recorded what a fix broke") if before else
+        {"fix steps": len(fixes), "broke something": broke, "share": round(broke / len(fixes), 2),
+         "how": "a refusal of the fix step's gate that named a test which passed when the step began"})
     sorted_ = folder / "sorted.jsonl"
     gaps = sum(1 for row in kept["rows"] for each in row["stamps"] if each.get("what") == "gap")
     try:
@@ -450,6 +536,7 @@ def main(arguments, out=sys.stdout, machine=None):
             lines = request(read, machine, kept)
             start.write(read["made"] / REQUEST, "\n".join(lines) + "\n")
             print("\n".join(lines), file=out)
+            print(f"\nNot opened here: `request.py write {arguments[1]}` checks the lane and writes what is to be opened, with these lines as its text.", file=out)
             return 0
         found = kept_of(read, kept)
         start.write(read["made"] / KEPT, json.dumps(found, indent=2, ensure_ascii=False) + "\n")

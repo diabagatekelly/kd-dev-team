@@ -12,9 +12,13 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
     python3 -I builder.py step SLICE N --fix FINDING... a fix (stage 22): step N holds confirmed findings in place of rows, each named as the matching
                                                         names one (`READER:LINE`) and kept as a row of the register marked `fix` (no plan's row, and
                                                         kept when the register is made again). Each finding's reproduction is a test marked
-                                                        `kd-fixes: FINDING`, seen `red` on the build before the fix, then the fix, then `green`; a
+                                                        `kd-fixes: FINDING`, seen `red` on the build before the fix, then the fix, then `green`, or,
+                                                        for what only the stack's check shows, the check itself (`red SLICE --check FINDING`); a
                                                         criterion's own test that should have caught it may be corrected in the step and seen `red`
-                                                        too. The step's gate is every step's gate, with nothing left out
+                                                        too. The step's gate is every step's gate, with nothing left out; it names the
+                                                        earlier fixes' reproductions its tests ran again, and where the tests fail, each test that
+                                                        passed when the step began is run alone and named (an earlier fix's reproduction as its
+                                                        finding come back), and kept in the step's record (`broke`) as what the fix broke on the way
     python3 -I builder.py prove SLICE TEST OLD NEW      prove `test-one` (how one test file is run alone) and, where the register has them, `asserted`
                                                         and `errored` (what the runner prints when a test fails on what it asserts, and when it fails
                                                         otherwise). TEST is step 0's trivial test, OLD the words in it to change and NEW what they
@@ -33,6 +37,11 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
                                                         still fails so turned, the red is by an error
     python3 -I builder.py red SLICE TEST --unreached    the older word for a red by an error, still taken: the run's failure is recorded as by an error
     python3 -I builder.py green SLICE TEST              run it again; record that it passes and what changed. Refuses one no longer the one seen red
+    python3 -I builder.py red SLICE --check FINDING     in a fix step, a finding the stack's check shows and no test runs (a lint line, a type error): the
+                                                        stack's `check` run from the project and recorded as the finding's red, which holds it in place of a
+                                                        `kd-fixes` test. Refused where the check passes (there is nothing red to fix), and where a test fails
+                                                        inside it (a failing test is fixed the ordinary way: a `kd-fixes` test, or the criterion's test corrected)
+    python3 -I builder.py green SLICE --check FINDING   the check run again after the mend: it passes, and what changed since its red is recorded
     python3 -I builder.py gap SLICE ROW STAGE WORDS     record that the plan does not say what this row needs, and the planning stage whose it is
                                                         (in a fix step, ROW is the finding's name, and `design` the stage of a mend that would move a part).
                                                         Met after the row's red, the row's tests are taken out: it holds up no other row's red,
@@ -40,6 +49,8 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
     python3 -I builder.py audit SLICE N                 the audit of committed step N, for the script that conducts, after the step's gate, and never a
                                                         builder's: each line the step added changed in a copy of its commit, one small change at a time,
                                                         the tests of the line's row run alone first and all the tests only where none of them fails on it.
+                                                        A fix step's lines the same: its own tests run alone first (each finding's `kd-fixes` test, then
+                                                        each criterion's test it corrected), then all.
                                                         What no test noticed is a finding, kept in the step's record in the build's folder. It changes
                                                         nothing in the project and refuses nothing of the step
     python3 -I builder.py resolve SLICE CHANGE deleted  for whoever handles a finding: the line was not needed, and is deleted,
@@ -204,8 +215,10 @@ register, stack, last = start.register, start.stack, start.last
 AUDIT, AUDITS, FORM = "audit.json", "audit-{number}.json", 2      # the audit's record of a step: `audit.json` was its name while a builder ran it, in the pilot's first part
 ONE, ASSERTED, ERRORED = "test-one", "asserted", "errored"
 REGISTER_AT = start.REGISTER_AT    # handed to every run this script makes: where the register is
-BATCH, UNREACHED, FIX = "--batch", "--unreached", "--fix"
-OWN = ("holds", "fixes")           # the marks of a test that is a row's own: a criterion's, or a finding's reproduction in a fix step
+BATCH, UNREACHED, FIX, CHECKED = "--batch", "--unreached", "--fix", "--check"
+BY_CHECK = "check"                 # the kind of a red and a green the stack's check shows, for a finding of a fix step that no test runs (a lint line, a type error)
+BROKE = "broke"                    # a fix step's record of each gate refusal that named a test which passed when the step began: what the fix broke on the way
+OWN =("holds", "fixes")           # the marks of a test that is a row's own: a criterion's, or a finding's reproduction in a fix step
 FINDING = re.compile(r"[^\s:]+:[1-9]\d*")     # a finding's name, as the matching names it: its reader's file's name, a colon, its line
 ASSERTS = re.compile(r"\bassert\w*\b|\bexpect\(|\.should\b")       # an assertion, by its usual words: a pattern, and said to be one
 ALLOWED = 3                        # the most lines of code that may go, net, between a test seen not red and its red: lines merged, a guard or a print dropped while its
@@ -1207,6 +1220,94 @@ def green(read, machine, kept, test, out):
     return 0
 
 
+def check_seen(kept, row, number):
+    """(the last red, the last green) the stack's check was recorded for a finding in this step, each None where there is none."""
+    found = [each for each in (register.row(kept, row) or {"stamps": []})["stamps"] if each.get("kind") == BY_CHECK and each.get("step") == number]
+    last_of = lambda what: max((each for each in found if each.get("what") == what), key=lambda each: each.get("n", 0), default=None)    # noqa: E731
+    return last_of("red"), last_of("green")
+
+
+def held_by_check(kept, row, number):
+    """Whether the stack's check was seen red for this finding in this step and green after it."""
+    red_, green_ = check_seen(kept, row, number)
+    return bool(red_ and green_ and green_["n"] > red_["n"])
+
+
+def a_test_failed(kept, said):
+    """Whether what a check printed says a test failed in it, by the register's signs (a failed assertion, a test that failed otherwise)."""
+    return any(each.get("value") and re.search(each["value"], said, re.M) for each in signs(kept))
+
+
+def by_check(read, kept, words, what):
+    """(the step's number, its record, the finding, the stack's check command) for `red` or `green` with --check, or the refusal that says what to do."""
+    number, held = open_step(kept)
+    if len(words) != 1:
+        raise Refused(f"`{what} SLICE {CHECKED} FINDING` names one finding, the one the stack's check shows: {what} SLICE {CHECKED} " + (held["rows"][0] if held["rows"] else "FINDING"))
+    finding = words[0]
+    if way_of(held) != "fix":
+        raise Refused(f"step {number} is no fix: the stack's check holds a finding of a fix step alone (`step SLICE N {FIX} FINDING`); a criterion is held by its test")
+    if finding not in held["rows"]:
+        raise Refused(f"{finding} is no finding step {number} holds (it holds {', '.join(held['rows'])}): `{what} SLICE {CHECKED} FINDING` names one of them")
+    command = start.command_of(read, "check")
+    if not command:
+        raise Refused("the stack names no check command under `## Commands`: that goes back to the stack stage")
+    return number, held, finding, command
+
+
+def red_check(read, machine, kept, words, out):
+    """A finding of a fix step held by the stack's check itself, where no test runs what the check refuses (a lint line, a type error): the check run from
+    the project and seen failing, and recorded as the finding's red. Refused where it passes, and where a test fails inside it (that is fixed with a test)."""
+    number, _held, finding, command = by_check(read, kept, words, "red")
+    red_, green_ = check_seen(kept, finding, number)
+    if red_ and not (green_ and green_["n"] > red_["n"]):
+        print(f"{finding} was seen red by `{command}` in this step already ({red_['at']}): the red recorded stands, and nothing was run. Next: the least change that "
+              f"mends what it refuses, then `green SLICE {CHECKED} {finding}`.", file=out)
+        return 0
+    now = tree(read, machine)
+    code, said = machine.vm(command, timeout=WAIT)
+    if code == 0:
+        raise Refused(f"`{command}` passes as the project stands: there is nothing red to fix, and nothing is recorded. Where the pull request's check is red and "
+                      "this one is not, its failing lines name what differs (a setting, a version, a file the commit does not hold); a fault only a test shows "
+                      f"is made a test (`kd-fixes: {finding}`)")
+    if code in (124, 127):
+        raise Refused(f"`{command}` could not be run or gave no answer ({last(said)}): what it waits on is put right, and `red SLICE {CHECKED} {finding}` again")
+    if a_test_failed(kept, said):
+        raise Refused(f"a test fails inside `{command}` ({first_error(said)}): a failing test is fixed the ordinary way, a test marked `kd-fixes: {finding}` seen `red` "
+                      "on the build as it stands (or the criterion's own test corrected and seen `red`), the fix, then `green`. The stack's check holds only "
+                      "what it refuses that no test runs: a lint line, a type error, a format")
+    stamp(kept, finding, "red", kind=BY_CHECK, check=command, step=number, tree=now, said=last(said), shown=BY_CHECK)
+    register.save(read["register"], kept)
+    unsure = "" if any(each.get("value") for each in signs(kept)) else (" The register has no sign of a failed test, so a test failing inside the check cannot be "
+                                                                         "told from what it printed: where one fails there, it is made a test instead.")
+    print(f"red: `{command}` fails as the project stands ({last(said, 120)}): recorded as the red of {finding}, held by the stack's check itself.{unsure} Next: the "
+          f"least change that mends what it refuses (no mark, ignore line or tool's setting that loosens it: the gate refuses each), then "
+          f"`green SLICE {CHECKED} {finding}`.", file=out)
+    return 0
+
+
+def green_check(read, machine, kept, words, out):
+    """The stack's check run again for a finding it was seen red for in this step: it passes, and what changed since its red is recorded."""
+    number, _held, finding, command = by_check(read, kept, words, "green")
+    red_, green_ = check_seen(kept, finding, number)
+    if red_ is None:
+        raise Refused(f"{finding} was never seen red by the stack's check in this step: `red SLICE {CHECKED} {finding}` comes first, before the mend")
+    if green_ and green_["n"] > red_["n"]:
+        print(f"{finding} was seen green by `{command}` already ({green_['at']}): nothing more is needed for it. Next: the `gate`.", file=out)
+        return 0
+    now = tree(read, machine)
+    moved = sorted(changed(machine, red_["tree"], now))
+    if not moved:
+        raise Refused(f"nothing changed since `{command}` was seen red for {finding}: the least change that mends what it refuses is made, then `green` again")
+    code, said = machine.vm(command, timeout=WAIT)
+    if code != 0:
+        raise Refused(f"`{command}` does not pass yet ({last(said)}): what it refuses is mended, never loosened, then `green SLICE {CHECKED} {finding}` again")
+    lines = sorted({key(path, line) for path, held_ in code_lines(read, machine, red_["tree"], now)[0].items() for _number, line in held_})
+    stamp(kept, finding, "green", kind=BY_CHECK, check=command, step=number, changed=moved, lines=lines)
+    register.save(read["register"], kept)
+    print(f"green: `{command}` passes, and {finding} is held by it: seen red, then green. Changed since its red: {', '.join(moved)}. Next: the `gate`.", file=out)
+    return 0
+
+
 def gap(read, machine, kept, row, stage, words, out):
     number, held = open_step(kept)
     names = [each["name"] for each in kept["rows"]]
@@ -1383,13 +1484,15 @@ def laid(read, machine, commit):
 
 
 def tests_of(kept, held, number):
-    """The step's own tests that were seen red, in the order of its rows, a criterion's before its branches: [(the row, the test)]."""
-    found = {}
+    """The step's own tests that were seen red, in the order of its rows, a criterion's before its branches: [(the row, the test)]. A fix step's are each
+    finding's reproduction, then each criterion's test it corrected (whose row the fix does not hold)."""
+    found, fix = {}, way_of(held) == "fix"
     for row in kept["rows"]:
         for each in row["stamps"]:
-            if each.get("what") == "red" and each.get("step") == number and row["name"] in held["rows"] and each.get("test"):
+            if each.get("what") == "red" and each.get("step") == number and (row["name"] in held["rows"] or fix) and each.get("test"):
                 found.setdefault(each["test"], (row["name"], each.get("kind") not in OWN))
-    return [(row, test) for test, (row, _branch) in sorted(found.items(), key=lambda each: (held["rows"].index(each[1][0]), each[1][1], each[0]))]
+    order = lambda row: held["rows"].index(row) if row in held["rows"] else len(held["rows"])     # noqa: E731
+    return [(row, test) for test, (row, _branch) in sorted(found.items(), key=lambda each: (order(each[1][0]), each[1][1], each[0]))]
 
 
 def audit(read, machine, kept, number, out):
@@ -1405,8 +1508,9 @@ def audit(read, machine, kept, number, out):
     command = start.command_of(read, "test")
     if not command:
         raise Refused("the stack names no test command under `## Commands`: that goes back to the stack stage")
-    batch = way_of(held) == "batch"
-    record, tied = audited(read, number, held["commit"]), ({} if batch else rows_of(kept, number))      # the batch way: every red came before the code, so no line is tied by its green
+    batch, fix = way_of(held) == "batch", way_of(held) == "fix"
+    apart = batch or fix         # each change run against the step's own tests one at a time, and no line tied by a green
+    record, tied = audited(read, number, held["commit"]), ({} if apart else rows_of(kept, number))      # the batch way: every red came before the code, so no line is tied by its green
     sign, _other = signs(kept)
     proven = bool(sign.get("value") and sign.get("proven"))
     with laid(read, machine, held["commit"]) as there:
@@ -1419,21 +1523,23 @@ def audit(read, machine, kept, number, out):
             raise Refused(f"the tests fail on the step's commit with nothing changed (`{command}`: {last(said)}): the step is not as its gate found it")
         todo = [each for each in found if each["id"] not in record["changes"]]
         print(f"The audit of step {number}, on its commit {held['commit'][:7]}: {len(found)} small changes to the lines it added, {len(todo)} not yet made; the tests take "
-              f"{clean:.1f} seconds a run. Each change is run first against " + ("the step's own tests one at a time, in the order of its rows" if batch else
-              "the tests of the row its line sits under, one at a time") + ", then against all the tests where none of those fails on it.", file=out)
+              f"{clean:.1f} seconds a run. Each change is run first against " + (
+                  "the fix's own tests one at a time, each finding's reproduction, then each criterion's test it corrected" if fix else
+                  "the step's own tests one at a time, in the order of its rows" if batch else
+                  "the tests of the row its line sits under, one at a time") + ", then against all the tests where none of those fails on it.", file=out)
         for name in record["changes"]:
             record["changes"][name]["there"] = False
         for each in found:
             if each["id"] in record["changes"]:
                 record["changes"][each["id"]].update(there=True, line=each["line"])
                 continue
-            row, by = ("" if batch else tied.get(each["key"], "")), ""
+            row, by = ("" if apart else tied.get(each["key"], "")), ""
             began = time.monotonic()
             with Altered(there, each["path"], each["text"]):
                 # A test run alone notices a change where it fails on it on what it asserts (with the sign of a failed assertion where one is proven, and at all
                 # where the runner has none): a change that only stops the product starting is left to all the tests together. The batch way: a change sits under
                 # the first row of the step whose own test notices it.
-                for name, test, line in [each for each in alone if batch or each[0] == row]:
+                for name, test, line in [each for each in alone if apart or each[0] == row]:
                     code, said = machine.vm(line, timeout=WAIT, at=there["project"])
                     record["tie runs"] += 1
                     if code not in (0, 124, 127) and (not proven or asserted(kept, said)):
@@ -1452,21 +1558,27 @@ def audit(read, machine, kept, number, out):
 
 def say_audit(read, kept, held, record, left, unknown, out):
     there = {name: each for name, each in record["changes"].items() if each["there"]}
-    batch = way_of(held) == "batch"
+    batch, fix = way_of(held) == "batch", way_of(held) == "fix"
     waits = held.get("waits", [])
+    named = list(dict.fromkeys([*held["rows"], *(row for row, _test in tests_of(kept, held, record["step"]))])) if fix else held["rows"]
     if batch:
         print("- built the batch way, every red before the code: a change sits under the first row of the step whose own test, run alone, fails on it on what it asserts. "
               "Not said this way: which criterion a line was written for", file=out)
-    for row in [*held["rows"], ""]:
-        under = {name: each for name, each in there.items() if (each["row"] if each["row"] in held["rows"] else "") == row}
+    if fix:
+        print("- a fix: a change sits under the first finding, or the criterion whose test it corrected, whose test, run alone, fails on it on what it asserts", file=out)
+    for row in [*named, ""]:
+        under = {name: each for name, each in there.items() if (each["row"] if each["row"] in named else "") == row}
         missed = {name: each for name, each in under.items() if not each["noticed"]}
         if not row and not under:
             continue
-        title = row or ("under no criterion (no one test of the step fails on it alone, on what it asserts)" if batch else "under no criterion (lines added outside any red to green)")
+        title = row or ("under no finding (no test of the fix fails on it alone, on what it asserts)" if fix else
+                        "under no criterion (no one test of the step fails on it alone, on what it asserts)" if batch else "under no criterion (lines added outside any red to green)")
         if under and len(missed) == len(under):
             print(f"- {title}: nothing fails when its code is broken ({len(under)} changes, none noticed)", file=out)
         else:
             print(f"- {title}: {len(under)} changes, {len(under) - len(missed)} noticed" + ("" if under else ": it waits on a gap" if row in waits else
+                  ": held by the stack's check, which the audit does not run on each change" if fix and held_by_check(kept, row, record["step"]) else
+                  ": no test of the fix, run alone, is the first to fail on any change" if fix else
                   ": no line of code was added under it" if not batch else ": its own test, run alone, is the first to fail on what it asserts on no change: an earlier row's test "
                   "notices all that it does, or it holds nothing"), file=out)
         for name, each in missed.items():
@@ -2538,12 +2650,20 @@ def gate_names(read, machine, kept, number, held, moved, now):
             holds.setdefault(mark["row"], []).append(path)
         if isinstance(mark, dict) and path in moved and not may_name(kept, held, mark["row"]):
             wrong.append(f"{path} names {mark['row']}, which step {number} does not hold: it names a row of this step, or is left for the step that holds that row")
+    checked = []
     for row in held["rows"]:
-        if not holds.get(row) and row not in waits:
-            wrong.append(f"{row} is named by no test: its reproduction is made a test and seen red (`kd-fixes: {row}`)" if way_of(held) == "fix" else
+        red_, _green = check_seen(kept, row, number)
+        if red_ and not held_by_check(kept, row, number):
+            wrong.append(f"{row} was seen red by the stack's check and never green: what it refuses is mended, then `green SLICE {CHECKED} {row}`")
+        elif red_:
+            checked.append(row)
+        elif not holds.get(row) and row not in waits:
+            wrong.append(f"{row} is named by no test: its reproduction is made a test and seen red (`kd-fixes: {row}`); or, where only the stack's check shows it "
+                         f"(a lint line, a type error), `red SLICE {CHECKED} {row}`, the mend, and `green SLICE {CHECKED} {row}`" if way_of(held) == "fix" else
                          f"{row} is named by no test: its test is written and seen red (`kd-holds: {row}`), or what the plan lacks for it is recorded with the `gap` command")
     mine = [path for path in helpers if path in moved]
     return wrong, (f"each of the step's {len(held['rows'])} rows is named by one test" + (f", but {', '.join(waits)}, which waits on a gap" if waits else "")
+                   + (f" or held by the stack's check, seen red then green ({', '.join(checked)})" if checked else "")
                    + ", and every test names a row of the step or a branch of one" + (f"; taken as helpers, since they carry no mark and their names do not say test: {', '.join(mine)}" if mine else ""))
 
 
@@ -2785,15 +2905,25 @@ def gate(read, machine, kept, message, out):
     wrong = refused_by(read, machine, kept, number, held, moved, now, CHECKS, out)
     if wrong:
         return refuse(wrong)
+    fix = way_of(held) == "fix"
     command, code, said = tests_run(read, machine)
     if code != 0:
         hint = wanted_setting(kept, said)
-        return refuse(f"the tests do not pass as the step stands (`{command}`: {last(said)}): they are made to pass first, then the `gate` again" + (f"; {hint}" if hint else ""))
+        broke = broken(read, machine, kept, number, held) if fix else []
+        if broke:
+            held.setdefault(BROKE, []).append({"at": start.now(), "tests": broke})
+            register.save(read["register"], kept)
+        return refuse(f"the tests do not pass as the step stands (`{command}`: {last(said)}): they are made to pass first, then the `gate` again"
+                      + (f". Run alone, what passed when the step began and fails now: {said_broken(broke)}. What the fix broke is mended, and it is kept in the step's "
+                         "record as broken on the way" if broke else "") + (f"; {hint}" if hint else ""))
     lazy = idle(read, machine, kept, moved)
     if lazy:
         return refuse("\n- NO: ".join(f"{path} is among the tests, carries no mark, and the tests pass without it: where it holds a test, the test is put in a file whose name says test, "
                                       "marked `kd-holds: ROW` or `kd-branch: ROW: what the branch is`, and seen red; where nothing needs it, it is taken out" for path in lazy))
-    print(f"- yes: the tests pass as the step stands (`{command}`), and no file the step added among the tests is one they pass without", file=out)
+    earlier = earlier_reproductions(read, kept, number) if fix else []
+    print(f"- yes: the tests pass as the step stands (`{command}`)" + (", the reproductions of the earlier fixes among them ("
+                                                                      + "; ".join(f"{name}: {test}, fixed in step {step_}" for name, test, step_ in earlier) + ")" if earlier else "")
+          + ", and no file the step added among the tests is one they pass without", file=out)
     wrong = start_again(read, machine, kept)
     if wrong:
         return refuse(f"step 0's proof of `start` no longer holds as the step stands: {wrong}")
@@ -2806,11 +2936,47 @@ def gate(read, machine, kept, message, out):
     held.update(commit=commit, at=start.now(), waits=waits, said=counts(read, machine, kept, number, held, moved, now),       # the figures are recorded, and not said to a builder
                 fakes=[{"file": path, "line": line, "says": says, "stands for": stands} for path, line, says, stands, _why in fakes(read, machine, kept)[0]],
                 **dict(zip(("not seen failing", BUILT_BEFORE, PASSED_AT_RED), (not_seen_failing(read, kept, number), *built_before(kept, number)))),
-                **{WRITTEN_AFTER: written_after(kept, number), SHORTENED: shortened(read, kept, number)})
+                **{WRITTEN_AFTER: written_after(kept, number), SHORTENED: shortened(read, kept, number)}, **({BROKE: held.get(BROKE, [])} if fix else {}))
     register.save(read["register"], kept)
     start.write(read["made"] / "exists.md", start.exists(read, start.built(read, machine, "HEAD"))[0])       # the next step's builder is handed what this step made
     print(said_committed(number, commit, message, waits, held), file=out)
     return 0
+
+
+def earlier_reproductions(read, kept, number):
+    """[(the finding, its test, the fix step that held it)] of each reproduction of an earlier fix its gate committed, still in the project."""
+    steps, found = kept.get("steps") or {}, {}
+    for row in kept["rows"]:
+        if not row.get("fix") or row["fix"] == number or not (steps.get(row["fix"]) or {}).get("commit"):
+            continue
+        for each in row["stamps"]:
+            if each.get("what") == "red" and each.get("kind") == "fixes" and each.get("test") and (read["project"] / each["test"]).is_file():
+                found.setdefault(each["test"], (row["name"], each["test"], row["fix"]))
+    return list(found.values())
+
+
+def broken(read, machine, kept, number, held):
+    """Each test that passed when the step began and fails now, run alone: [{test, row, kind, fixed in}]. A test passed at the step's base where the base
+    holds it (every test there passed its gate) and the step did not see it red (a test the fix corrects is the step's own). An earlier fix's reproduction
+    among them is its finding come back. [] where one test cannot be run alone (`test-one` not proven): the refusal then names none."""
+    mine, found = set(reds_of(kept, number)), []
+    try:
+        for path, mark in sorted(tests(read, machine, kept)[0].items()):
+            if isinstance(mark, str) or path in mine or machine.git("cat-file", "-e", f"{held['base']}:{path}")[0] != 0:
+                continue
+            code, _said = machine.vm(one_test(read, kept, path), timeout=WAIT)
+            if code != 0:
+                fixed_in = (register.row(kept, mark["row"]) or {}).get("fix") if mark["kind"] == "fixes" else None
+                found.append({"test": path, "row": mark["row"], "kind": mark["kind"], **({"fixed in": fixed_in} if fixed_in else {})})
+    except (Refused, start.Refused):
+        return []
+    return found
+
+
+def said_broken(found):
+    return "; ".join(f"{each['test']}, the reproduction of {each['row']} fixed in step {each['fixed in']}, fails again: that finding came back" if each.get("fixed in") else
+                     f"{each['test']} ({'the criterion' if each['kind'] == 'holds' else 'a branch of'} {each['row']}) passed when the step began and fails now"
+                     for each in found)
 
 
 def tests_run(read, machine):
@@ -2926,8 +3092,8 @@ def next_(read, machine, kept, out):
 COMMANDS = {"step": 4, "prove": 5, "red": 3, "green": 3, "gap": 5, "audit": 3, "resolve": 4, "fakes": 2, "next": 2, "gate": 3, "check": 2, "unmet": 6, "run": 3}
 RUN = {"step": lambda read, machine, kept, rest, out: step(read, machine, kept, rest[0], rest[1:], out),
        "prove": lambda read, machine, kept, rest, out: prove(read, machine, kept, rest[0], rest[1], rest[2], out),
-       "red": lambda read, machine, kept, rest, out: red(read, machine, kept, rest[0], rest[1:], out),
-       "green": lambda read, machine, kept, rest, out: green(read, machine, kept, rest[0], out),
+       "red": lambda read, machine, kept, rest, out: (red_check(read, machine, kept, rest[1:], out) if rest[0] == CHECKED else red(read, machine, kept, rest[0], rest[1:], out)),
+       "green": lambda read, machine, kept, rest, out: (green_check(read, machine, kept, rest[1:], out) if rest[0] == CHECKED else green(read, machine, kept, rest[0], out)),
        "gap": lambda read, machine, kept, rest, out: gap(read, machine, kept, rest[0], rest[1], " ".join(rest[2:]), out),
        "audit": lambda read, machine, kept, rest, out: audit(read, machine, kept, rest[0], out),
        "resolve": lambda read, machine, kept, rest, out: resolve(read, machine, kept, rest[0], rest[1], rest[2] if len(rest) > 2 else "", out),

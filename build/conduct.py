@@ -8,6 +8,11 @@
                                                          line, run in the project's folder), wait for it to end, and see that the step's gate committed it
                                                          as the cut says. With --audit, the audit is then run on that commit. Stops at the first thing it
                                                          cannot handle, and says it in plain words, for the owner's session
+    python3 -I conduct.py fix SLICE FINDING... --command COMMAND [--audit]
+                                                         the fix (stage 22): one fixer session (COMMAND, handed the next step's number and the FINDINGs
+                                                         as `KD_STEP` and `KD_ROWS`), which opens that step with `builder.py step SLICE N --fix
+                                                         FINDING ...`; its gate's result checked as a step's is, the step a fix holding the FINDINGs;
+                                                         with --audit, the audit then run on its commit, as on any step's
 
 SLICE is the slice's folder, for example planning/slice-001.
 
@@ -134,6 +139,63 @@ def keep(read, record):
     start.write(read["made"] / CONDUCTED, json.dumps(record, indent=2, ensure_ascii=False) + "\n")
 
 
+def conducted(read, machine, step, command, said, audited, out):
+    """One session for one step, its gate's result checked, and the audit run on its commit where it is asked for: (the register as the session left it,
+    why the build stops, or '' where it goes on). What was done is kept in `said`."""
+    environ = {**machine.environ, "KD_SLICE": start.relative(read, read["folder"]), "KD_STEP": step["step"], "KD_ROWS": "\n".join(step["rows"]),
+               builder.REGISTER_AT: str(read["register"])}
+    code, seconds = session(command, read["project"], environ)
+    said.update(ended=start.now(), session={"ended": code, "seconds": seconds})
+    try:
+        kept = register.load(read["register"])
+    except register.Unreadable as error:
+        return None, f"the register is not as the builder's script wrote it ({error}): what the session did cannot be read"
+    wrong = as_committed(read, machine, kept, step)
+    held = kept.get("steps", {}).get(step["step"])
+    if held and step.get("fix") and builder.way_of(held) != "fix":
+        wrong.append(f"step {step['step']} was opened as no fix: a fix is opened with `builder.py step SLICE {step['step']} --fix FINDING ...`")
+    said["gate"] = {"holds": not wrong, "wrong": wrong}
+    if wrong:
+        return kept, "the gate's result is not as " + ("the fix asks" if step.get("fix") else "the cut says") + ":\n" + "\n".join(f"- {each}" for each in wrong)
+    said["gate"].update(commit=held["commit"], waits=held.get("waits", []))
+    print(f"- the gate committed step {step['step']} at {held['commit'][:7]}" + (f"; waiting on a gap: {', '.join(held['waits'])}" if held.get("waits") else ""), file=out)
+    if audited:
+        try:
+            builder.audit(read, machine, kept, step["step"], out)
+        except Refused as error:
+            said["audit"] = {"refused": str(error)}
+            return kept, f"the audit of its commit could not be run: {error}"
+        findings = json.loads(builder.audit_file(read, step["step"]).read_text(encoding="utf-8"))["findings"]
+        said["audit"] = {"findings": len(findings), "kept in": start.relative(read, builder.audit_file(read, step["step"]))}
+    return kept, ""
+
+
+def fix(read, machine, kept, findings, command, out, audited=False):
+    """One fixer session for the findings that go to the fix (stage 22): the next step, opened by the session with `builder.py step SLICE N --fix
+    FINDING ...`, checked as a step's gate is, and audited on its commit where it is asked for, as any step is."""
+    if not command.strip():
+        raise Refused("no fixer session is named: fix SLICE FINDING ... --command COMMAND, COMMAND the shell's line that starts one")
+    wrong = [name for name in findings if not builder.FINDING.fullmatch(name)]
+    if wrong or not findings:
+        raise Refused(f"{', '.join(wrong) or 'no finding'} is not a confirmed finding's name: its reader's file's name, a colon and its line (`fix SLICE cold-1:3 --command ...`)")
+    steps = kept.get("steps") or {}
+    open_ = [number for number, held in steps.items() if not held.get("commit")]
+    if open_:
+        raise Refused(f"step {open_[0]} is open and not committed: its gate comes first, then the fix")
+    number = str(max(map(int, steps or {"0": None})) + 1)
+    path = read["made"] / CONDUCTED
+    record = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"conducted": 1, "steps": {}}
+    said = record["steps"][number] = {"rows": list(findings), "fix": True, "began": start.now()}
+    print(f"step {number}, a fix ({', '.join(findings)}): a fixer session is started", file=out)
+    _kept, why = conducted(read, machine, {"step": number, "rows": list(findings), "fix": True}, command, said, audited, out)
+    keep(read, record)
+    if why:
+        print(f"The fix stops at step {number}: {why}", file=out)
+        return 1
+    print(f"The fix is committed{' and audited' if audited else ''}: step {number}.", file=out)
+    return 0
+
+
 def run(read, machine, kept, command, out, audited=False):
     if not command.strip():
         raise Refused("no builder session is named: run SLICE --command COMMAND, COMMAND the shell's line that starts one")
@@ -147,31 +209,12 @@ def run(read, machine, kept, command, out, audited=False):
         held = kept.get("steps", {}).get(step["step"])
         if held and held.get("commit"):
             continue
-        environ = {**machine.environ, "KD_SLICE": start.relative(read, read["folder"]), "KD_STEP": step["step"], "KD_ROWS": "\n".join(step["rows"]),
-                   builder.REGISTER_AT: str(read["register"])}
         said = record["steps"][step["step"]] = {"rows": step["rows"], "began": start.now()}
         print(f"step {step['step']} ({', '.join(step['rows'])}): a builder session is started", file=out)
-        code, seconds = session(command, read["project"], environ)
-        said.update(ended=start.now(), session={"ended": code, "seconds": seconds})
-        try:
-            kept = register.load(read["register"])
-        except register.Unreadable as error:
-            return stop(f"the register is not as the builder's script wrote it ({error}): what the session did cannot be read")
-        wrong = as_committed(read, machine, kept, step)
-        said["gate"] = {"holds": not wrong, "wrong": wrong}
+        kept, wrong = conducted(read, machine, step, command, said, audited, out)
         if wrong:
-            return stop("the gate's result is not as the cut says:\n" + "\n".join(f"- {each}" for each in wrong))
+            return stop(wrong)
         held = kept["steps"][step["step"]]
-        said["gate"].update(commit=held["commit"], waits=held.get("waits", []))
-        print(f"- the gate committed step {step['step']} at {held['commit'][:7]}" + (f"; waiting on a gap: {', '.join(held['waits'])}" if held.get("waits") else ""), file=out)
-        if audited:
-            try:
-                builder.audit(read, machine, kept, step["step"], out)
-            except Refused as error:
-                said["audit"] = {"refused": str(error)}
-                return stop(f"the audit of its commit could not be run: {error}")
-            findings = json.loads(builder.audit_file(read, step["step"]).read_text(encoding="utf-8"))["findings"]
-            said["audit"] = {"findings": len(findings), "kept in": start.relative(read, builder.audit_file(read, step["step"]))}
         keep(read, record)
         if held.get("waits"):
             return stop(f"{', '.join(held['waits'])} waits on a gap, which goes to its planning stage; once it is settled there, the register is made again, "
@@ -181,7 +224,7 @@ def run(read, machine, kept, command, out, audited=False):
     return 0
 
 
-COMMANDS = {"cut": 3, "run": 2}
+COMMANDS = {"cut": 3, "run": 2, "fix": 5}
 
 
 def main(arguments, out=sys.stdout, machine=None):
@@ -189,7 +232,10 @@ def main(arguments, out=sys.stdout, machine=None):
         print(__doc__, file=out)
         return 2
     command, folder, rest = arguments[0], arguments[1], arguments[2:]
-    if command == "run" and (rest[:1] != ["--command"] or len(rest) < 2 or rest[2:] not in ([], ["--audit"])):
+    findings = rest[:rest.index("--command")] if command == "fix" and "--command" in rest else []
+    if command == "fix":
+        rest = rest[len(findings):]
+    if (command in ("run", "fix") and (rest[:1] != ["--command"] or len(rest) < 2 or rest[2:] not in ([], ["--audit"]))) or (command == "fix" and not findings):
         print(__doc__, file=out)
         return 2
     if start.questions.absent(folder):
@@ -211,6 +257,8 @@ def main(arguments, out=sys.stdout, machine=None):
         machine.environ = {**machine.environ, builder.REGISTER_AT: str(read["register"])}
         if command == "cut":
             return cut(read, kept, rest[0], out)
+        if command == "fix":
+            return fix(read, machine, kept, findings, rest[1], out, audited=rest[2:] == ["--audit"])
         return run(read, machine, kept, rest[1], out, audited=rest[2:] == ["--audit"])
     except (Refused, start.Refused) as error:
         print(f"- REFUSED: {error}", file=out)
