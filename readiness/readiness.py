@@ -22,8 +22,9 @@ What no script can tell is the session's, written in `NNN_readiness.md` in the s
     Given: <how what it starts from comes to be there with what this slice takes in: the state and the field where it is
            typed, or the part that holds it> | cannot: <what it starts from, and nothing in the slice puts there>
     Told: S8 "the state's own words that tell the person just this"     a line each thing the person is told or refused; a state
-                                                 that shows the row, where one does; or `not shown: <how a test sees it without a
-                                                 screen: the part asked and what it answers, as the design writes it>`; or
+                                                 that shows the row, where one does; or `not shown: B2 "the design's own words that
+                                                 say what a test asks and what it gets back"` (a part, a boundary, a decision, an
+                                                 answer or an open fact, its words quoted as written there); or
                                                  `nothing: <what a person must be told, or a test must see, and nothing in the plan says>`
     Does: S34 "Correct"                          a line for each thing those words tell the person to do: the state, and the
                                                  button, link or field as its page names it; or `nothing: <the words ask nothing
@@ -342,10 +343,27 @@ def said(line):
 
 
 TOLD = ("`Told:` is a line for each thing the person is told or refused: the state and its own words that tell them just this (`S8 \"...\"`); "
-        "or `not shown: <how a test sees it without a screen: the part asked and what it answers, as the design writes it>`; "
+        "or `not shown: B2 \"...\"`, where the design says how a test sees it, its own words quoted; "
         "or `nothing: <what a person must be told, or a test must see, and nothing in the plan says>`")
 DOES = ("`Does:` is a line for each thing those words tell the person to do: the state, and the button, link or field as its page names it (`S34 \"Correct\"`); "
         "or `nothing: <the words ask nothing of the person>`; or `cannot: <what the words tell the person to do, and no state lets them>`")
+
+
+NOT_SHOWN = ("`Told: not shown:` names where the design says how a test sees it (a part `C4`, a boundary `B2`, a decision `D3`, an answer or an open fact) "
+             "and quotes its own words, twelve letters or more: `not shown: B2 \"...\"`. Where the design says nothing of how a test sees it, the line is "
+             "`nothing: <what a test must see, and nothing in the plan says>`")
+
+
+def unseen(read_, words):
+    """Every reason a `Told: not shown:` line, given the words after its colon, does not hold: [] where it names a block of the plan and quotes it."""
+    known, rest = texts(read_), words.strip("`* ")
+    name = NAMED.match(rest)
+    thing = re.sub(r"\s*/\s*", " / ", name.group(1)) if name else None
+    if thing is None or not quoted(rest):
+        return [f"{NOT_SHOWN}; it says '{words[:60]}'"]
+    if thing not in known:
+        return [f"`Told: not shown:` names {thing}, and the plan has nothing of that name"]
+    return [f"\"{quote[:50]}\" is not in {thing} as written: quote its own words" for quote in quoted(rest) if quote not in answers.plain(known[thing])]
 
 
 def walk_problems(read_):
@@ -373,7 +391,11 @@ def walk_problems(read_):
         for line in told:
             state = said(line)
             if state is None:
-                if not re.match(r"(nothing|not shown)\s*:\s*\S", line, re.I):
+                hidden = re.match(r"not shown\s*:\s*(.*)$", line, re.I)
+                if hidden:
+                    for each in unseen(read_, hidden.group(1)):
+                        say(each)
+                elif not re.match(r"nothing\s*:\s*\S", line, re.I):
                     say(f"{TOLD}; it says '{line[:60]}'")
             elif state[0] not in drawn:
                 say(f"`Told:` names {state[0]}, and the screens have no such state")

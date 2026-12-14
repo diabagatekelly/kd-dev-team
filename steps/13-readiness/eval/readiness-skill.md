@@ -126,8 +126,8 @@ Does: S5 "Use another card"
   `Says:`, the words that tell the person just this outcome. An
   answer that says several things (three ways a name is refused)
   has a line for each. A row no person sees (a record kept, a file
-  left whole) is `Told: not shown: <the part a test asks, and what
-  it answers, as the design writes it>`.
+  left whole) is `Told: not shown: B2 "<the design's own words for
+  what a test asks, and what it gets back>"`.
 - **Does** is a line for each thing those words tell the person to
   do: the state where it is done, and the button, link or field as
   its page names it. `Does: nothing: <why>` where the words ask
@@ -137,8 +137,9 @@ Does: S5 "Use another card"
 - Where the plan does not have it, say so, not the nearest thing
   it has. Words for a neighbouring case (the monthly renewal
   refused, where the criterion is the yearly one) are `Told:
-  nothing: <what the person must be told>`; so is a record whose
-  entry the design gives no shape and no way to read. Words that tell the
+  nothing: <what the person must be told>`; so is a record the design
+  says is kept and never says how it is read: do not supply the
+  shape yourself. Words that tell the
   person to change their card, on a screen that only adds one, are
   `Does: cannot: <what>`. A subscriber with a card already on file,
   where no part and no screen of the slice keeps one, is `Given:

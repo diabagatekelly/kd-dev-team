@@ -39,17 +39,17 @@ Does: nothing: the words ask nothing of the office.
 
 ## A2
 Given: a renewal with a change to its payment under way, which C1 holds.
-Told: not shown: C1, asked for a second change while the first is under way, refuses it and says to look again.
+Told: not shown: D1 "both read pending; the first writes, the second is refused on the moved state and told to look again"
 Does: nothing: a test sees the refusal at C1, and no person is asked anything.
 
 ## A3
 Given: the key set where the product runs, which C2 reads.
-Told: not shown: C2 reads the key from where the product runs, and no record C1 keeps holds it.
+Told: not shown: C2 "a failed request is written to the records without the key"
 Does: nothing: the words ask nothing of a person.
 
 ## A6
 Given: a renewal taken at S1, which C1 records.
-Told: not shown: C1 answers a renewal within the time the answer gives.
+Told: not shown: A6 "no target for now"
 Does: nothing: the words ask nothing of a person.
 """
 READY = """# Readiness: slice 1
@@ -79,6 +79,9 @@ Holds: yes: a page is made from the renewal as read, and keeps nothing of its ow
 - ruff 0.8.0: locked: a development dependency in the lockfile, which the install command installs.
 - gitleaks 8.21.2: install: "sh tools/fetch-gitleaks.sh 8.21.2"
 """ + WALKS
+KEYLESS = ("Does: Sends a payment request to PayRight and turns its reply into the product's own words.",
+           "Does: Sends a payment request to PayRight and turns its reply into the product's own words; the key is read from where the product runs, and "
+           "a failed request is written to the records without the key.")
 LIMITS = "# Requirements\n\n- [ ] **renew-and-pay**: A subscriber renews.\n\n## Limits that apply\n- The office reads Python and nothing else.\n- No cost in money each month.\n\n## Not yet confirmed\nNothing.\n"
 
 
@@ -90,6 +93,12 @@ class Slice(fixture.Slice):
         self.asked = mock.patch.object(readiness.questions, "state", return_value="drawn")
         self.asked.start()
         self.addCleanup(mock.patch.stopall)
+        # The design says how a test sees where the key is: without it, A3's walk would have nothing to quote and go back.
+        design = self.folder / "010_design.md"
+        design.write_text(design.read_text(encoding="utf-8").replace(KEYLESS[0], KEYLESS[1]), encoding="utf-8", newline="\n")
+        for stage in (readiness.design, readiness.screens):
+            said = io.StringIO()
+            assert stage.main(["draw", str(self.folder)], said) == 0, said.getvalue()
         self.stack(STACK)
 
     def stack(self, text):
@@ -499,7 +508,7 @@ class Walked(Slice):
         self.refused(READY.replace(told, "Told: S6 says it is refunded"), "refund-a-renewal / 1 (line 38): `Told:` is a line for each thing the person is told or refused",
                      "it says 'S6 says it is refunded'")
         self.refused(READY.replace(told + "\n", ""), "refund-a-renewal / 1 (line 38): `Told:` is a line for each thing")
-        self.refused(READY.replace(told, told + "\nTold: not shown:"), "refund-a-renewal / 1 (line 38): `Told:` is a line", "it says 'not shown:'")
+        self.refused(READY.replace(told, told + "\nTold: not shown:"), "refund-a-renewal / 1 (line 38): `Told: not shown:` names where the design says how a test sees it")
         # Several lines, one a thing told; each held as one line is.
         code, said = self.hold("draw", READY.replace(told, told + '\nTold: S4 "Renewals"'))
         self.assertEqual(code, 0, said)
@@ -511,12 +520,23 @@ class Walked(Slice):
         self.assertEqual(code, 0, said)   # within a sentence, in curly quotes, spaces as they fall
 
     def test_a_row_no_state_shows_is_told_by_any_state_or_not_shown_with_how_a_test_sees_it(self):
-        told = "Told: not shown: C1, asked for a second change while the first is under way, refuses it and says to look again."
+        told = 'Told: not shown: D1 "both read pending; the first writes, the second is refused on the moved state and told to look again"'
         for each in ('Told: S2 "Your renewal is recorded."', told + '\nTold: S6 "Refunded."'):
             code, said = self.hold("draw", READY.replace(told, each))
             self.assertEqual(code, 0, said)   # no state shows A2: any state's own words are its words
         self.refused(READY.replace(told, 'Told: S2 "Your refund is recorded."'), 'A2 (line 43): "Your refund is recorded." is not in what S2 says')
         self.refused(READY.replace(told, 'Told: S7 "Refunded."'), "A2 (line 43): `Told:` names S7, and the screens have no such state")
+        # Not shown: where the design says how a test sees it, and its own words, quoted.
+        self.refused(READY.replace(told, "Told: not shown: C1 gives back an event (refused, reason) a test reads"),
+                     "A2 (line 43): `Told: not shown:` names where the design says how a test sees it", "Where the design says nothing of how a test sees it, the line is "
+                     "`nothing: <what a test must see, and nothing in the plan says>`; it says 'C1 gives back an event (refused, reason) a test reads'")
+        self.refused(READY.replace(told, 'Told: not shown: "the second is refused on the moved state"'), "A2 (line 43): `Told: not shown:` names where the design says")
+        self.refused(READY.replace(told, 'Told: not shown: D1 "the second change gives back an event with its reason"'),
+                     'A2 (line 43): "the second change gives back an event with its rea" is not in D1 as written: quote its own words')
+        self.refused(READY.replace(told, 'Told: not shown: D9 "the second is refused on the moved state"'), "A2 (line 43): `Told: not shown:` names D9, and the plan has nothing of that name")
+        self.refused(READY.replace(told, 'Told: not shown: D1 "refused"'), "A2 (line 43): `Told: not shown:` names where")   # under twelve letters
+        code, said = self.hold("draw", READY.replace(told, 'Told: not shown: C1 “refuses the second of two changes”'))
+        self.assertEqual(code, 0, said)
         code, said = self.hold("draw", READY.replace(told, "Told: nothing: that the second change was refused, and nothing in the plan says how a test sees it."))
         self.assertIn("1 go back to an earlier stage (screens)", said)
         self.assertIn("- screens: A2: nothing in the plan says what a person must be told, or a test must see: that the second change was refused", self.drawn())

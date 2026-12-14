@@ -241,7 +241,7 @@ def main(arm):
     for name, description, laid, prompt, graders, earlier in SCENARIOS:
         laid = dict(laid)
         written, ready, listed = laid.pop("stack"), laid.pop("ready"), laid.pop("list", None)
-        machine, planning, folder, lay, draw = c.prepare(cleanup, name, None, "14-plan")
+        machine, planning, folder, lay, draw = c.prepare(cleanup, name, None, "14-plan", mend=r.walkable)   # the design as readiness's cases lay it
         # The screens as readiness's cases lay them: a plan that holds once each row is walked.
         lay({"design-system.md": c.SYSTEM, "design-system.html": c.APPROVED, "slice-001/011_screens.md": r.SCREENS,
              **{"slice-001/011_screens/" + each: text for each, text in r.PAGES.items()}})

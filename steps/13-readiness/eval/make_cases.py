@@ -177,12 +177,12 @@ Does: nothing: asking the box office manager is done outside the product.
 
 ## A932
 Given: a payment request that failed, which C4 records.
-Told: not shown: the record C4 keeps of the failed request, which the office reads, holds nothing of the secret key.
+Told: not shown: C4 "a request that fails is written to the product's log without the secret key, and the office reads it there"
 Does: nothing: the words ask nothing of a person.
 
 ## A933
 Given: a change of a renewal payment PayRight tells, which C3 receives.
-Told: not shown: C3, told the same change again, changes nothing; told one older than the state held, sets it aside and records it as set aside.
+Told: not shown: C3 "applies it once, and sets aside one older than the state already held, recording that it did"
 Does: nothing: the words ask nothing of a person.
 
 ## A934
@@ -193,7 +193,7 @@ Does: nothing: the words ask nothing more of her, or of the office.
 
 ## A935
 Given: stored renewals that C5 cannot read, there when the product starts.
-Told: not shown: C5, at start, says which stored renewals could not be read, and nothing is changed.
+Told: not shown: C5 "At start it refuses records it cannot read, says which, and changes nothing"
 Does: nothing: the words ask nothing of a person.
 """
 HOLDS = HEAD + P123 + P4_YES + P5 + NEEDS + WALKS
@@ -226,6 +226,18 @@ Leaves by: nothing: the payment waits until a renewal is recorded for it
 PAGES = {**c.PAGES, "checking.html": c.marked(c.page('<h1>Your renewal</h1>\n<p role="status">Your payment is being checked. You will not be charged twice.</p>')),
          "office-unmatched.html": c.marked(c.page("<h1>Renewals</h1>\n<p>A payment of £180.00 has no renewal yet.</p>\n" + c.TABLE % c.ROWS))}
 assert SCREENS != c.SCREENS
+
+# The design as the earlier stages' cases lay it says nothing of how the record of a failed request is read (A932, a criterion no state shows):
+# walked as its test would be written, it would have nothing to quote and go back to the design. Every readiness case lays the design with it said.
+LOGGED = ("A request with no reply comes back as not yet known.",
+          "A request with no reply comes back as not yet known. A request that fails is written to the product's log without the secret key, and the office reads it there.")
+assert c.d.PARTS.count(LOGGED[0]) == 1
+
+
+def walkable(text):
+    """A document of the made-up plan with how the record of a failed request is read said in the design; any other comes back as it was."""
+    return text.replace(*LOGGED)
+
 
 # S3's words tell her to pay with another card. In the plan as the earlier stages' cases lay it, S3's page has the card field to do it in; here
 # the field is gone, and the words ask what no state lets her do.
@@ -432,7 +444,8 @@ def main(arm):
         laid = dict(laid)
         written, ready, then, bad_page = laid.pop("stack"), laid.pop("ready", None), laid.pop("then", None), laid.pop("page", False)
         shown = {**{"011_screens/" + each: text for each, text in PAGES.items()}, **laid.pop("screen pages", {})}
-        machine, planning, folder, lay, draw = c.prepare(cleanup, name, None, "13-readiness", mend=laid.pop("plan", None))
+        mend = laid.pop("plan", None) or (lambda text: text)
+        machine, planning, folder, lay, draw = c.prepare(cleanup, name, None, "13-readiness", mend=lambda text, mend=mend: walkable(mend(text)))
         lay({"design-system.md": c.SYSTEM, "design-system.html": c.APPROVED, "slice-001/011_screens.md": SCREENS, **{"slice-001/" + each: text for each, text in shown.items()}})
         draw(screens)
         lay({".gitignore": k.IGNORE}, machine.project)

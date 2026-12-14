@@ -64,57 +64,57 @@ Does: nothing: the words name who can, and ask nothing more of the one who asked
 
 ## A932
 Given: a payment request that failed, which C4 records.
-Told: not shown: the record C4 keeps of the failed request, which the office reads, holds nothing of the secret key.
+Told: not shown: A932 "The record of a failed payment request is one line in the product's log"
 Does: nothing: the words ask nothing of a person.
 
 ## A933
 Given: a change of a renewal payment PayRight tells, which C3 receives.
-Told: not shown: C3, told the same change again, changes nothing; told one older than the state held, sets it aside and records it as set aside.
+Told: not shown: C3 "applies it once, and sets aside one older than the state already held, recording that it did"
 Does: nothing: the words ask nothing of a person.
 
 ## A934
 Given: a renewal recorded at S1, whose payment's reply C1 cannot record.
-Told: not shown: C1 keeps the renewal as it was recorded, and no payment is left with no renewal.
+Told: not shown: C1 "When the payment was taken and its reply cannot be recorded, the renewal stays not yet known"
 Does: nothing: the words ask nothing of a person.
 
 ## A935
 Given: stored renewals that C5 cannot read, there when the product starts.
-Told: not shown: C5, at start, says which stored renewals could not be read, and nothing is changed.
+Told: not shown: C5 "At start it refuses records it cannot read, says which, and changes nothing"
 Does: nothing: the words ask nothing of a person.
 
 ## A936
 Given: a season ticket loaded from the office's sheet by C5, with its link code.
-Told: not shown: C7, opened at her link, shows her season ticket and no one else's.
+Told: not shown: C7 "Knows the subscriber, and each person of the office, by the link they opened"
 Does: nothing: the words ask nothing of her.
 
 ## A937
 Given: a person of the office in the office's file, with the link code of their row.
-Told: not shown: C7, opened at their link, shows the office's renewals.
+Told: not shown: C7 "shows the office each renewal with its payment, and who may refund"
 Does: nothing: the words ask nothing of them.
 
 ## A938
 Given: the office's sheet of season tickets, a file of comma-separated values, loaded by C5's one command.
-Told: not shown: C5 loads each row of the sheet into a season ticket, its columns in the order the answer gives.
+Told: not shown: C5 "Loads the office's sheet of season tickets and its list of the office's people by one command"
 Does: nothing: the words ask nothing of a person.
 
 ## A939
 Given: a season ticket for this season, at S1.
-Told: not shown: C1, on Pay £180.00 and renew, sends her browser to PayRight's page, and no page of the product loads a script.
+Told: not shown: C1 "It sends her to the provider's card form and takes her back with the card's token"
 Does: S1 "Pay £180.00 and renew"
 
 ## A940
 Given: a season ticket loaded by C5, in each of the states the answer lists.
-Told: not shown: C7 shows at her link the state the answer names first of those that are true.
+Told: not shown: C7 "Shows the subscriber her season ticket, by where it stands"
 Does: nothing: the words ask nothing of her.
 
 ## A941
 Given: a payment request C4 sends to PayRight.
-Told: not shown: C1 waits 10 seconds for the reply and sends nothing again by itself; a declined card is a refusal.
+Told: not shown: C1 "counts a request as not answered after 10 seconds, and sends one again only when she asks"
 Does: nothing: the words ask nothing of a person.
 
 ## A942
 Given: a payment.updated event PayRight posts to the product's address.
-Told: not shown: C3 takes the change from the event as the answer writes it.
+Told: not shown: C4 "receives its events and asks PayRight for the payment each one names"
 Does: nothing: the words ask nothing of a person.
 
 ## A943
@@ -124,7 +124,7 @@ Does: S11 "Back to renewals"
 
 ## A944
 Given: a season ticket loaded by C5, with the last day of its season.
-Told: not shown: C1 reads today from the machine's own date and time zone, and holds the ticket for this season up to its last day.
+Told: not shown: C1 "It knows this season from the season ticket's last day and the machine's date"
 Does: nothing: the words ask nothing of a person.
 """
 SH = standin_machine.SH
