@@ -753,7 +753,15 @@ def is_fix(kept, name):
 def may_name(kept, held, row):
     """Whether a test of the open step may name this row: a row the step holds; in a fix step also any criterion of the plan, whose test the fix
     corrects where it should have caught the finding."""
-    return row in held["rows"] or (way_of(held) == "fix" and not is_fix(kept, row))
+    return row in held["rows"] or (way_of(held) == "fix" and not is_fix(kept, row)) or row in built_earlier(kept)
+
+
+def built_earlier(kept):
+    """The rows a committed step built (not one that waited on a gap there). A later step may correct the test of one, where a row of its own makes what
+    that test sets up no longer allowed (met on 2026-12-14: an earlier test asked for an invoice of a client no sheet has, to show a failed save; a later
+    row refuses such a client, and three rows could not be built). The test keeps what it asserted (`asserting_less`), is seen again as it stands
+    (`red`), and the gate names it in its answer."""
+    return {row for held in (kept.get("steps") or {}).values() if held.get("commit") for row in held["rows"] if row not in held.get("waits", [])}
 
 
 def found_rows(kept, number, findings):
@@ -2662,7 +2670,11 @@ def gate_names(read, machine, kept, number, held, moved, now):
                          f"(a lint line, a type error), `red SLICE {CHECKED} {row}`, the mend, and `green SLICE {CHECKED} {row}`" if way_of(held) == "fix" else
                          f"{row} is named by no test: its test is written and seen red (`kd-holds: {row}`), or what the plan lacks for it is recorded with the `gap` command")
     mine = [path for path in helpers if path in moved]
-    return wrong, (f"each of the step's {len(held['rows'])} rows is named by one test" + (f", but {', '.join(waits)}, which waits on a gap" if waits else "")
+    corrected = sorted(path for path, mark in found.items() if isinstance(mark, dict) and path in moved and mark["row"] not in held["rows"] and mark["row"] in built_earlier(kept))
+    if corrected and way_of(held) != "fix":
+        held["corrected"] = corrected
+    return wrong, ((f"CORRECTED in this step, tests of rows an earlier step built, for the slice's end to read: {', '.join(corrected)}; " if corrected and way_of(held) != "fix" else "")
+                   + f"each of the step's {len(held['rows'])} rows is named by one test" + (f", but {', '.join(waits)}, which waits on a gap" if waits else "")
                    + (f" or held by the stack's check, seen red then green ({', '.join(checked)})" if checked else "")
                    + ", and every test names a row of the step or a branch of one" + (f"; taken as helpers, since they carry no mark and their names do not say test: {', '.join(mine)}" if mine else ""))
 

@@ -2513,5 +2513,21 @@ class Words(unittest.TestCase):
         self.assertEqual(builder.LIMITS.count("\n- "), 8)
 
 
+class AnEarlierRowsTest(unittest.TestCase):
+    # Met on 2026-12-14: an earlier test asked for an invoice of a client no sheet has; a later row refuses such a client, and could not be built.
+    KEPT = {"rows": [], "steps": {"1": {"rows": ["a / 1", "a / 2"], "commit": "c" * 40, "waits": ["a / 2"]}, "2": {"rows": ["b / 1"], "commit": ""}}}
+
+    def test_a_later_step_may_correct_the_test_of_a_row_a_committed_step_built(self):
+        held = self.KEPT["steps"]["2"]
+        self.assertEqual(builder.built_earlier(self.KEPT), {"a / 1"})
+        self.assertTrue(builder.may_name(self.KEPT, held, "a / 1"))
+        self.assertTrue(builder.may_name(self.KEPT, held, "b / 1"))
+
+    def test_but_not_of_a_row_that_waited_there_or_that_no_step_has_built(self):
+        held = self.KEPT["steps"]["2"]
+        self.assertFalse(builder.may_name(self.KEPT, held, "a / 2"))
+        self.assertFalse(builder.may_name(self.KEPT, held, "c / 1"))
+
+
 if __name__ == "__main__":
     unittest.main()
