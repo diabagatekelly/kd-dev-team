@@ -34,6 +34,99 @@ register = start.register
 stack = start.stack
 
 PLAN = ROOT / "fixtures" / "playhouse" / "plan"
+# The fixture's readiness was written before each criterion a state shows was walked as its test would be written: a plan drawn again now
+# walks them, and the fixture, from which the reference build was made, is left as it was.
+WALKS = """
+## renew-and-pay / 1
+Given: S1, where she presses "Pay £180.00 and renew"; C1 holds her season ticket for this season.
+Told: S2 "Your renewal is recorded. Your payment of £180.00 is being taken."
+Does: nothing: the words ask nothing more of her.
+
+## renew-and-pay / 2
+Given: S1, where she presses "Pay £180.00 and renew", and PayRight's reply refuses the card.
+Told: S3 "Your card was refused. Nothing was taken. You can pay with another card."
+Does: S3 "Pay £180.00 and renew"
+
+## refund-a-renewal / 1
+Given: a renewal paid for from S1, which C1 keeps and S7 lists.
+Told: S9 "Refunded: £180.00 was given back to Ada Reyes."
+Does: nothing: the words ask nothing more of the office.
+
+## A931
+Given: a renewal whose payment request was sent from S1, which C1 keeps with its reference.
+Told: S2 "Your payment of £180.00 is being taken."
+Does: nothing: the words ask nothing more of her.
+
+## A913
+Given: a renewal paid for from S1, and someone in the office who is not the named person, at S7.
+Told: S10 "Only Jo Marsh can refund a renewal."
+Does: nothing: the words name who can, and ask nothing more of the one who asked.
+
+## A932
+Given: a payment request that failed, which C4 records.
+Told: not shown: A932 "The record of a failed payment request is one line in the product's log"
+Does: nothing: the words ask nothing of a person.
+
+## A933
+Given: a change of a renewal payment PayRight tells, which C3 receives.
+Told: not shown: C3 "applies it once, and sets aside one older than the state already held, recording that it did"
+Does: nothing: the words ask nothing of a person.
+
+## A934
+Given: a renewal recorded at S1, whose payment's reply C1 cannot record.
+Told: not shown: C1 "When the payment was taken and its reply cannot be recorded, the renewal stays not yet known"
+Does: nothing: the words ask nothing of a person.
+
+## A935
+Given: stored renewals that C5 cannot read, there when the product starts.
+Told: not shown: C5 "At start it refuses records it cannot read, says which, and changes nothing"
+Does: nothing: the words ask nothing of a person.
+
+## A936
+Given: a season ticket loaded from the office's sheet by C5, with its link code.
+Told: not shown: C7 "Knows the subscriber, and each person of the office, by the link they opened"
+Does: nothing: the words ask nothing of her.
+
+## A937
+Given: a person of the office in the office's file, with the link code of their row.
+Told: not shown: C7 "shows the office each renewal with its payment, and who may refund"
+Does: nothing: the words ask nothing of them.
+
+## A938
+Given: the office's sheet of season tickets, a file of comma-separated values, loaded by C5's one command.
+Told: not shown: C5 "Loads the office's sheet of season tickets and its list of the office's people by one command"
+Does: nothing: the words ask nothing of a person.
+
+## A939
+Given: a season ticket for this season, at S1.
+Told: not shown: C1 "It sends her to the provider's card form and takes her back with the card's token"
+Does: S1 "Pay £180.00 and renew"
+
+## A940
+Given: a season ticket loaded by C5, in each of the states the answer lists.
+Told: not shown: C7 "Shows the subscriber her season ticket, by where it stands"
+Does: nothing: the words ask nothing of her.
+
+## A941
+Given: a payment request C4 sends to PayRight.
+Told: not shown: C1 "counts a request as not answered after 10 seconds, and sends one again only when she asks"
+Does: nothing: the words ask nothing of a person.
+
+## A942
+Given: a payment.updated event PayRight posts to the product's address.
+Told: not shown: C4 "receives its events and asks PayRight for the payment each one names"
+Does: nothing: the words ask nothing of a person.
+
+## A943
+Given: renewals recorded at S1, which C2 lists.
+Told: S11 "The renewals show where the payment stands."
+Does: S11 "Back to renewals"
+
+## A944
+Given: a season ticket loaded by C5, with the last day of its season.
+Told: not shown: C1 "It knows this season from the season ticket's last day and the machine's date"
+Does: nothing: the words ask nothing of a person.
+"""
 SH = standin_machine.SH
 PY = f'"{sys.executable}"' if " " in sys.executable else sys.executable
 VM = "kd-project-4242"
@@ -1286,6 +1379,9 @@ class TheRegister(Project):
     def redraw(self):
         """The plan drawn again, as planning draws it in the owner's own folder: the helper the start laid in the VM's copy is not there, and the design
         stage would ask what of it the slice touches, as it asks of a later slice whose default branch holds it."""
+        readiness = self.folder / "013_readiness.md"
+        if WALKS not in readiness.read_text(encoding="utf-8"):
+            readiness.write_text(readiness.read_text(encoding="utf-8") + WALKS, encoding="utf-8", newline="\n")
         aside = self.top / "helper-aside"
         laid = [path for path in (self.project / "tests").glob("drive*.py")]
         aside.mkdir()

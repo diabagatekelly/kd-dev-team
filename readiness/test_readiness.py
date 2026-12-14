@@ -20,6 +20,38 @@ STACK = (fixture.STACK.replace("Harm: medium\n", fixture.LEFT)
          .replace("- install: uv sync --frozen", "- install: uv sync --frozen && sh tools/fetch-gitleaks.sh 8.21.2"))
 PAGE = {"slice-001/pages/payright.txt": "URL: https://docs.payright.example/payments\nTo take a payment, send POST /v1/payments\n"
                                         "Sending the same reference again within 24 hours returns the first payment.\n"}
+# Each row the build is handed, walked as its test would be written (the criteria, and the answers the design gives a home, A2, A3 and A6, which no state shows): after `## Check needs`, so that the picks' lines stand where they did.
+WALKS = """
+## renew-and-pay / 1
+Given: S1, where the card is typed in "Card number"; C1 holds the season ticket she renews.
+Told: S2 "Your renewal is recorded."
+Does: nothing: the words ask nothing more of her.
+
+## A1
+Given: a renewal whose payment request was sent from S1, the card typed in "Card number".
+Told: S2 "Your renewal is recorded"
+Does: S2 "Back to your tickets"
+
+## refund-a-renewal / 1
+Given: a renewal paid for at S1, which C1 keeps.
+Told: S6 "Refunded."
+Does: nothing: the words ask nothing of the office.
+
+## A2
+Given: a renewal with a change to its payment under way, which C1 holds.
+Told: not shown: D1 "both read pending; the first writes, the second is refused on the moved state and told to look again"
+Does: nothing: a test sees the refusal at C1, and no person is asked anything.
+
+## A3
+Given: the key set where the product runs, which C2 reads.
+Told: not shown: C2 "a failed request is written to the records without the key"
+Does: nothing: the words ask nothing of a person.
+
+## A6
+Given: a renewal taken at S1, which C1 records.
+Told: not shown: A6 "no target for now"
+Does: nothing: the words ask nothing of a person.
+"""
 READY = """# Readiness: slice 1
 
 ## P1
@@ -46,7 +78,10 @@ Holds: yes: a page is made from the renewal as read, and keeps nothing of its ow
 ## Check needs
 - ruff 0.8.0: locked: a development dependency in the lockfile, which the install command installs.
 - gitleaks 8.21.2: install: "sh tools/fetch-gitleaks.sh 8.21.2"
-"""
+""" + WALKS
+KEYLESS = ("Does: Sends a payment request to PayRight and turns its reply into the product's own words.",
+           "Does: Sends a payment request to PayRight and turns its reply into the product's own words; the key is read from where the product runs, and "
+           "a failed request is written to the records without the key.")
 LIMITS = "# Requirements\n\n- [ ] **renew-and-pay**: A subscriber renews.\n\n## Limits that apply\n- The office reads Python and nothing else.\n- No cost in money each month.\n\n## Not yet confirmed\nNothing.\n"
 
 
@@ -58,6 +93,12 @@ class Slice(fixture.Slice):
         self.asked = mock.patch.object(readiness.questions, "state", return_value="drawn")
         self.asked.start()
         self.addCleanup(mock.patch.stopall)
+        # The design says how a test sees where the key is: without it, A3's walk would have nothing to quote and go back.
+        design = self.folder / "010_design.md"
+        design.write_text(design.read_text(encoding="utf-8").replace(KEYLESS[0], KEYLESS[1]), encoding="utf-8", newline="\n")
+        for stage in (readiness.design, readiness.screens):
+            said = io.StringIO()
+            assert stage.main(["draw", str(self.folder)], said) == 0, said.getvalue()
         self.stack(STACK)
 
     def stack(self, text):
@@ -198,8 +239,8 @@ class Draw(Slice):
     def test_a_plan_that_holds_is_drawn_ready_with_its_mark(self):
         code, said = self.hold()
         self.assertEqual(code, 0, said)
-        self.assertIn("013_ready.md: ready: 6 stages drawn as they stand, 0 skipped; 6 questions settled by 6 answers; 3 criteria, each with its home and where it is shown; "
-                      "5 picks held against what was settled before, 0 not holding; 2 things the check command needs; 0 go back to an earlier stage", said)
+        self.assertIn("013_ready.md: ready: 6 stages drawn as they stand, 0 skipped; 6 questions settled by 6 answers; 3 criteria, each with its home and where it is shown, "
+                      "6 rows walked as their test would be written; 5 picks held against what was settled before, 0 not holding; 2 things the check command needs; 0 go back to an earlier stage", said)
         drawn = self.drawn()
         self.assertTrue(drawn.startswith("# Ready\n\n<!-- drawn from: "))
         self.assertIn("; back: 0 -->", drawn)
@@ -219,7 +260,7 @@ class Draw(Slice):
         self.assertEqual(code, 1)
         self.assertIn("no readiness yet: write NNN_readiness.md", said)
         self.lay({"slice-001/013_readiness.md": READY.split("## P3")[0]})
-        self.assertEqual(readiness.state(self.folder), "written 2 of 5")
+        self.assertEqual(readiness.state(self.folder), "written 2 of 13")   # five picks, six rows, two tools of the checks
 
     def test_a_drawing_is_stale_once_a_stage_is_drawn_again_or_the_readiness_changes(self):
         self.hold()
@@ -418,6 +459,134 @@ class Refused(Slice):
         self.refused(self.changed('install: "sh tools/fetch-gitleaks.sh 8.21.2"', 'vm: "gitleaks from its release page"'), "is said installed by `## The VM`")
 
 
+class Walked(Slice):
+    """Each row the build is handed, walked as its test would be written: where it starts from, the words that tell the person (or how a test sees it), what they do then."""
+
+    UNWALKED = READY.replace(WALKS, "")
+
+    def test_next_lists_each_row_with_its_home_and_the_states_that_show_it(self):
+        code, said = self.hold("next", self.UNWALKED)
+        self.assertEqual(code, 0)
+        for each in ("0 of 6 rows the build is handed (each criterion, and each answer the design gives a home) are walked as their test would be written; 6 are left.",
+                     "- renew-and-pay / 1: Given Ada Reyes holds a season ticket, when she renews it and pays by card, then she is shown that her renewal is recorded.\n"
+                     "    home: C1, C3\n",
+                     '    shown by S1 (Ready to renew): says "Renew your season ticket"; on its page: "Card number"; "Pay and renew"',
+                     '    shown by S5 (No renewals yet): says "No renewals yet."; on its page: nothing to press or fill',
+                     '- A1: Given a renewal whose payment request was sent, when it is sent again within 24 hours, then one payment is shown.',
+                     # An answer the design gives a home, with no criterion of its own and no state: its words are what it says.
+                     "- A3: The key is read from where the product runs and is in no record.\n    home: C2\n    no state shows it\n"):
+            self.assertIn(each, said)
+        self.assertNotIn("- renew-and-pay / 1:", self.hold("next", self.UNWALKED + WALKS.split("## A1")[0])[1])
+        self.assertIn("1 of 6 rows the build is handed", self.hold("next", self.UNWALKED + WALKS.split("## A1")[0])[1])
+        self.lay({"slice-001/013_readiness.md": self.UNWALKED})
+        said = io.StringIO()
+        readiness.main(["next", str(self.folder), "1"], said)
+        self.assertIn("and 5 more rows: walk these, then ask again.", said.getvalue())
+
+    def test_draw_refuses_while_a_row_is_not_walked_and_the_state_counts_it(self):
+        self.refused(self.UNWALKED, "6 rows the build is handed are walked by no block yet (renew-and-pay / 1, refund-a-renewal / 1, A1, A2, A3, A6)")
+        self.assertEqual(readiness.state(self.folder), "written 7 of 13")   # every pick and tool, and no row
+        # An answer the design gives a home, which no state shows and which has no criterion, is a row as much as a criterion is.
+        self.refused(READY.split("\n## A2\n")[0], "3 rows the build is handed are walked by no block yet (A2, A3, A6)")
+        self.lay({"slice-001/013_readiness.md": READY})
+        self.assertEqual(readiness.state(self.folder), "written 13 of 13")
+
+    def test_a_block_for_no_row_and_a_name_used_twice(self):
+        self.refused(READY + "\n## A4\nGiven: x.\nTold: nothing: y.\nDoes: nothing: z.\n",
+                     "A4 (line 58): no criterion or answer of that name is a row the build is handed (renew-and-pay / 1, refund-a-renewal / 1, A1, A2, A3, A6)")
+        self.refused(READY + "\n## A1\nGiven: x.\nTold: nothing: y.\nDoes: nothing: z.\n", "A1 (line 58): this name is used twice: one block a row")
+        code, said = self.hold("draw", READY.replace("## refund-a-renewal / 1", "## refund-a-renewal/1"))
+        self.assertEqual(code, 0, said)
+
+    def test_given_missing_or_cannot_with_no_reason(self):
+        self.refused(READY.replace("Given: a renewal paid for at S1, which C1 keeps.\n", ""), "refund-a-renewal / 1 (line 38): `Given:` says how what it starts from")
+        self.refused(READY.replace("Given: a renewal paid for at S1, which C1 keeps.", "Given:"), "refund-a-renewal / 1 (line 38): `Given:` says how")
+        self.refused(READY.replace("Given: a renewal paid for at S1, which C1 keeps.", "Given: cannot:"), "refund-a-renewal / 1 (line 38): `Given: cannot:` says what it starts from")
+
+    def test_told_names_a_state_that_shows_the_row_and_quotes_its_words(self):
+        told = 'Told: S6 "Refunded."'
+        self.refused(READY.replace(told, "Told: S6 says it is refunded"), "refund-a-renewal / 1 (line 38): `Told:` is a line for each thing the person is told or refused",
+                     "it says 'S6 says it is refunded'")
+        self.refused(READY.replace(told + "\n", ""), "refund-a-renewal / 1 (line 38): `Told:` is a line for each thing")
+        self.refused(READY.replace(told, told + "\nTold: not shown:"), "refund-a-renewal / 1 (line 38): `Told: not shown:` names where the design says how a test sees it")
+        # Several lines, one a thing told; each held as one line is.
+        code, said = self.hold("draw", READY.replace(told, told + '\nTold: S4 "Renewals"'))
+        self.assertEqual(code, 0, said)
+        self.refused(READY.replace(told, told + '\nTold: S2 "Your renewal is recorded."'), "`Told:` names S2, which does not show refund-a-renewal / 1 (shown by S4, S5, S6)")
+        self.refused(READY.replace(told, 'Told: S9 "Refunded."'), "`Told:` names S9, and the screens have no such state")
+        self.refused(READY.replace(told, 'Told: S2 "Your renewal is recorded."'), "`Told:` names S2, which does not show refund-a-renewal / 1 (shown by S4, S5, S6)")
+        self.refused(READY.replace(told, 'Told: S6 "Refund made."'), '"Refund made." is not in what S6 says (its `Says:`): quote the state\'s own words')
+        code, said = self.hold("draw", READY.replace('Told: S2 "Your renewal is recorded"', "Told: S2 “Your   renewal is”"))
+        self.assertEqual(code, 0, said)   # within a sentence, in curly quotes, spaces as they fall
+
+    def test_a_row_no_state_shows_is_told_by_any_state_or_not_shown_with_how_a_test_sees_it(self):
+        told = 'Told: not shown: D1 "both read pending; the first writes, the second is refused on the moved state and told to look again"'
+        for each in ('Told: S2 "Your renewal is recorded."', told + '\nTold: S6 "Refunded."'):
+            code, said = self.hold("draw", READY.replace(told, each))
+            self.assertEqual(code, 0, said)   # no state shows A2: any state's own words are its words
+        self.refused(READY.replace(told, 'Told: S2 "Your refund is recorded."'), 'A2 (line 43): "Your refund is recorded." is not in what S2 says')
+        self.refused(READY.replace(told, 'Told: S7 "Refunded."'), "A2 (line 43): `Told:` names S7, and the screens have no such state")
+        # Not shown: where the design says how a test sees it, and its own words, quoted.
+        self.refused(READY.replace(told, "Told: not shown: C1 gives back an event (refused, reason) a test reads"),
+                     "A2 (line 43): `Told: not shown:` names where the design says how a test sees it", "Where the design says nothing of how a test sees it, the line is "
+                     "`nothing: <what a test must see, and nothing in the plan says>`; it says 'C1 gives back an event (refused, reason) a test reads'")
+        self.refused(READY.replace(told, 'Told: not shown: "the second is refused on the moved state"'), "A2 (line 43): `Told: not shown:` names where the design says")
+        self.refused(READY.replace(told, 'Told: not shown: D1 "the second change gives back an event with its reason"'),
+                     'A2 (line 43): "the second change gives back an event with its rea" is not in D1 as written: quote its own words')
+        self.refused(READY.replace(told, 'Told: not shown: D9 "the second is refused on the moved state"'), "A2 (line 43): `Told: not shown:` names D9, and the plan has nothing of that name")
+        self.refused(READY.replace(told, 'Told: not shown: D1 "refused"'), "A2 (line 43): `Told: not shown:` names where")   # under twelve letters
+        code, said = self.hold("draw", READY.replace(told, 'Told: not shown: C1 “refuses the second of two changes”'))
+        self.assertEqual(code, 0, said)
+        code, said = self.hold("draw", READY.replace(told, "Told: nothing: that the second change was refused, and nothing in the plan says how a test sees it."))
+        self.assertIn("1 go back to an earlier stage (screens)", said)
+        self.assertIn("- screens: A2: nothing in the plan says what a person must be told, or a test must see: that the second change was refused", self.drawn())
+
+    def test_does_names_a_drawn_state_and_a_button_a_link_or_a_fields_label_of_its_page(self):
+        does = 'Does: S2 "Back to your tickets"'
+        self.refused(READY.replace(does + "\n", ""), "A1 (line 33): `Does:` is a line for each thing those words tell the person to do")
+        self.refused(READY.replace(does, "Does: goes back to the tickets"), "A1 (line 33): `Does:` is a line", "it says 'goes back to the tickets'")
+        self.refused(READY.replace(does, "Does: nothing:"), "A1 (line 33): `Does:` is a line")
+        self.refused(READY.replace(does, 'Does: S9 "Back"'), "`Does:` names S9, and the screens have no such state")
+        self.refused(READY.replace(does, 'Does: S2 "Back to tickets"'), '"Back to tickets" is no button, link or field\'s label on the page of S2: name it as the page does (Back to your tickets)')
+        self.refused(READY.replace(does, 'Does: S2 "Your renewal is recorded."'), "is no button, link or field's label on the page of S2")
+        code, said = self.hold("draw", READY.replace(does, does + '\nDoes: S1 "Card number"\nDoes: S4 "Refund"\nDoes: S1 "Pay and renew"'))
+        self.assertEqual(code, 0, said)
+        page = readiness.screens.Page('<button aria-label="Close the message">x</button><a href="#">Help</a><input type="submit" value="Send"><h2>Heading</h2>')
+        self.assertEqual(readiness.actions(page), ["Close the message", "Help", "Send", "x"])
+        read_ = readiness.load(self.folder)
+        read_["screened"] = {**read_["screened"], "files": {name: path for name, path in read_["screened"]["files"].items() if name != "recorded.html"}}
+        self.assertIn("A1 (line 33): `Does:` names S2, and it has no page drawn", readiness.walk_problems(read_)[0])
+
+    def test_what_cannot_be_walked_goes_back_to_the_slice_and_to_the_screens(self):
+        walked = (READY.replace("Given: a renewal paid for at S1, which C1 keeps.", "Given: cannot: a paid renewal; no state takes a payment the office can see.")
+                  .replace('Told: S2 "Your renewal is recorded"', "Told: nothing: that the repeat took no second payment.")
+                  .replace('Does: S2 "Back to your tickets"', 'Does: S2 "Back to your tickets"\nDoes: cannot: the words say to look again, and no state lets her.'))
+        code, said = self.hold("draw", walked + "\n## Goes back\n- screens: A1 has no words for a repeat.\n")
+        self.assertEqual(code, 0, said)
+        self.assertIn("3 go back to an earlier stage (screens, slice)", said)
+        drawn = self.drawn()
+        self.assertIn("; back: 3 -->", drawn)
+        self.assertEqual(readiness.state(self.folder), "drawn, 3 back")
+        self.assertIn("## Goes back\n\n- screens: A1: nothing in the plan says what a person must be told, or a test must see: that the repeat took no second payment. Written besides: A1 has no words for a repeat.\n"
+                      "- screens: A1: no state lets the person do what the words tell them: the words say to look again, and no state lets her.\n"
+                      "- slice: refund-a-renewal / 1: what it starts from, nothing in the slice puts there: a paid renewal; no state takes a payment the office can see.\n", drawn)
+        self.assertIn("| A1 | a renewal whose payment request was sent from S1, the card typed in \"Card number\". | nothing: that the repeat took no second payment. | "
+                      "S2 \"Back to your tickets\"; cannot: the words say to look again, and no state lets her. |", drawn)
+
+    def test_a_slice_with_no_screen_or_whose_screens_were_skipped_walks_nothing(self):
+        for text in ("No screen: the slice runs at night and nobody sees it.\n", "Skipped at the user's word, 2026-12-14: \"No screens.\"\n"):
+            self.lay({"slice-001/011_screens.md": text, "slice-001/013_readiness.md": READY})
+            read_ = readiness.load(self.folder)
+            self.assertEqual(readiness.walked(read_), {})
+            found, left = readiness.walk_problems(read_)
+            self.assertEqual(left, [])
+            self.assertIn("A1 (line 33): no criterion or answer of that name is a row the build is handed (none is walked: the slice has no screen): a block is headed "
+                          "by the name of a criterion, or of an answer the design gives a home", found)
+            read_["walks"] = []
+            self.assertEqual(readiness.walk_problems(read_), ([], []))
+            self.assertIn("None walked: the slice has no screen, or its screens were skipped.", readiness.drawing(read_)[0])
+
+
 class Skipped(Slice):
     def test_a_skip_at_the_users_word_is_drawn_with_what_the_script_finds_as_known(self):
         self.lay({"slice-001/pages/payright.txt": fixture.PAGES["slice-001/pages/payright.txt"]})
@@ -450,7 +619,7 @@ class Skipped(Slice):
         code, said = self.hold("next", None)
         self.assertIn("Skipped at the user's word, and not read here: stack", said)
         self.assertIn("0 of 0 picks of the stack are held", said)
-        code, said = self.hold("draw", "# Readiness: slice 1\n\nThe stack was skipped: there is no pick to hold.\n")
+        code, said = self.hold("draw", "# Readiness: slice 1\n\nThe stack was skipped: there is no pick to hold.\n" + WALKS)
         self.assertEqual(code, 0, said)
         self.assertIn("ready: 6 stages drawn as they stand, 1 skipped;", said)
         self.assertIn("- skipped at the user's word: stack", self.drawn())

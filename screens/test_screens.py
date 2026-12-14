@@ -435,6 +435,19 @@ class APage(Slice):
         code, said = self.ask(**{"renew.html": PAGES["renew.html"].replace('<label for="card">Card number</label><input id="card">', '<label>Card number <input id="card"></label>')})
         self.assertEqual(code, 0, said)
 
+    def test_two_fields_under_one_label_are_refused(self):
+        # Met in the build of example 2: two fields of one page were both labelled "Client", and no test could name the one it meant.
+        two = "two fields are labelled 'Card number': a person and a test cannot tell them apart; each has its own label"
+        self.spoiled(two, '<input id="card">', '<input id="card"><label for="other">Card  number</label><input id="other">')
+        self.spoiled(two, '<input id="card">', '<input id="card"><label>Card number <select name="kind"><option>Visa</option></select></label>')
+        self.spoiled(two, '<input id="card">', '<input id="card"><textarea aria-label="Card number"></textarea>')
+        for apart in ('<input id="card"><label for="name">Name on the card</label><input id="name">',
+                      '<input id="card"><fieldset><legend>Second card</legend><label for="second">Card number</label><input id="second"></fieldset>'):
+            code, said = self.ask(**{"renew.html": PAGES["renew.html"].replace('<input id="card">', apart)})
+            self.assertEqual(code, 0, said)
+        labels = [control["label"] for control in screens.Page('<label>Kind <select name="kind"><option>Visa</option></select></label><label for="a">Card</label><input id="a">').controls]
+        self.assertEqual(labels, ["Kind", "Card"])
+
     def test_a_button_with_no_words_is_refused(self):
         self.spoiled("a button has no words", "<button>Pay and renew</button>", "<button><svg></svg></button><p>Pay and renew</p>")
 

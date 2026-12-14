@@ -59,10 +59,13 @@ S = "planning/slice-001/012_stack.md"
 FOUND = k.FOUND.replace("| type-aware lint | ruff 0.14.1, a wide selection |", "| type-aware lint | ruff 0.14.1, a development dependency held in the lockfile; a wide selection |")
 # And what the pilot's session found in the made-up plan, rightly: its research has the card's details go through the provider's own form in her browser,
 # and the stack's pages named no script. The plan meant to hold says so now.
-assert "Because: ten states of five screens, none driven in a browser by the first test." in FOUND
+# The screens of these cases draw twelve states, twelve pages, where stage 12's cases draw ten; and the pages show the card number field, which is
+# that form's: the pick says both, so that the stack and the screens agree.
+assert "Because: ten states of five screens, none driven in a browser by the first test." in FOUND and FOUND.count("a router and a build for ten pages.") == 1
 FOUND = FOUND.replace("Because: ten states of five screens, none driven in a browser by the first test.",
-                      "Because: ten states of five screens, none driven in a browser by the first test. The one script a page loads is PayRight's own card form, "
-                      "from PayRight's address as its page asks: it makes the card's one-use token in her browser, and the product's pages never hold a card's details.")
+                      "Because: twelve states of five screens, none driven in a browser by the first test. The one script a page loads is PayRight's own card form, "
+                      "from PayRight's address as its page asks: it draws the card number field the pages show and makes the card's one-use token in her browser, "
+                      "and the product's pages never hold a card's details.").replace("a router and a build for ten pages.", "a router and a build for twelve pages.")
 assert FOUND != k.FOUND
 # And what the closing's sessions found in it, rightly, in two runs of five: the install command and every check start the installer, and nothing said how
 # a machine comes to have it.
@@ -143,12 +146,206 @@ P4_NO = P4_YES.replace("Holds: yes: the product's own code sends the request wit
                        "Holds: no: the pick sends each new try under a new reference, where the answer and the boundary keep one reference a renewal so that a repeat takes no second payment.")
 P5 = """## P5
 Nearest: C7 "It decides nothing."
+Nearest: A936 "The one code of another party a page loads is PayRight's own card form"
 Holds: yes: a page is written from what the renewal says, and nothing is kept or decided in it.
 
 """
 NEEDS = "## Check needs\n- ruff 0.14.1: locked: a development dependency the lockfile holds, which the install command installs.\n"
-HOLDS = HEAD + P123 + P4_YES + P5 + NEEDS
-DOES_NOT = HEAD + P123 + P4_NO + P5 + NEEDS
+# Each criterion a state of the screens shows, walked as its test would be written.
+WALKS = """
+## renew-and-pay / 1
+Given: S1, opened at her season ticket's own address (C7), the card typed in "Card number"; C5 keeps her season ticket for this season in the records under the test's temporary folder.
+Told: S2 "Your renewal is recorded."
+Does: nothing: the words ask nothing more of her.
+
+## renew-and-pay / 2
+Given: S1, the card typed in "Card number", which the faked PayRight refuses.
+Told: S3 "Your card was refused. Nothing was taken."
+Does: S3 "Card number"
+Does: S3 "Pay £180.00 and renew"
+
+## refund-a-renewal / 1
+Given: a renewal paid for at S1, which C1 keeps; at S7 the named person's refund password, a setting C6 reads, typed in "Refund password".
+Told: S9 "Refunded: £180.00 was given back to Subscriber 3."
+Does: nothing: the words ask nothing more of the office.
+
+## A931
+Given: a renewal whose payment request was sent from S1, the card typed in "Card number", and sent again under the same reference after the faked PayRight gave it no reply (T1).
+Told: S2 "Your payment of £180.00 is being taken."
+Does: nothing: the words ask nothing more of her.
+
+## A913
+Given: a renewal paid for at S1; at S7 a password that is not the named person's typed in "Refund password", the named person's being a setting C6 reads.
+Told: S10 "Only Person 1 can refund a renewal."
+Does: nothing: asking the named person is done outside the product.
+
+## A932
+Given: a payment request the faked PayRight answers with an error, which C4 writes to the product's log.
+Told: not shown: C4 "the office reads it by opening the log's file, and a test reads the same file"
+Does: nothing: the words ask nothing of a person.
+
+## A933
+Given: a change of a renewal payment told twice, and one older than the state held, by the faked PayRight to C3.
+Told: not shown: C3 "Takes each change of a payment as it is told, applies it once"
+Told: not shown: C3 "writing a line to the product's log that it did; a test reads that line in the log's file"
+Does: nothing: the words ask nothing of a person.
+
+## A934
+Given: a renewal paid for at S1, recorded as waiting by C1, the faked PayRight making the records' folder read-only as it answers taken, so that recording the payment taken fails.
+Told: S11 "Your payment is being checked."
+Told: S12 "The renewal of Subscriber 3 is still waiting, and its payment of £180.00 was taken."
+Does: nothing: the words ask nothing more of her, or of the office.
+
+## A935
+Given: a record under the test's temporary folder that C5 cannot read, there when the product starts.
+Told: not shown: C5 "At start it refuses records it cannot read, names each in the product's log, and changes nothing"
+Told: not shown: C5 "a test reads which in the log's file, and finds the records as they were"
+Does: nothing: the words ask nothing of a person.
+
+## A936
+Given: S1, whose page C7 writes with PayRight's card form loaded from PayRight's address.
+Told: not shown: C7 "The one script a page loads is PayRight's own card form, from PayRight's address; a test reads each page and finds no other"
+Does: nothing: the words ask nothing of a person.
+"""
+HOLDS = HEAD + P123 + P4_YES + P5 + NEEDS + WALKS
+DOES_NOT = HEAD + P123 + P4_NO + P5 + NEEDS + WALKS
+
+# Two states the screens' cases do not draw, for A934, an answer the design gives a home and no criterion: what she is told, and what the office is
+# shown, when the money was taken and recording that it was failed, her renewal recorded before as waiting (D1). Walked as its test would be written, without them it goes back to the
+# screens; a plan that holds has them.
+SCREENS = c.SCREENS.replace("## Not shown", """## S11: Payment being checked
+Screen: Your renewal
+Shows: A934
+Mockup: checking.html
+Enters by: she pays, the payment is taken, and recording that it was taken fails
+Says: "Your payment is being checked. You will not be charged twice."
+Announced: polite
+Focus: the message
+Leaves by: nothing: nothing more is asked of her, and the office sees the payment on its own screen
+
+## S12: A renewal waiting, its payment taken
+Screen: Renewals
+Shows: A934
+Mockup: office-taken.html
+Enters by: the office opens the renewals while a renewal is still waiting and its payment was taken
+Says: "The renewal of Subscriber 3 is still waiting, and its payment of £180.00 was taken."
+Announced: no: the page has just loaded
+Focus: the first heading
+Leaves by: Refund -> S9; Refund -> S10
+
+## Not shown""")
+# Who asks for a refund is known by the refund password typed on the office's renewals (A913): the named person's is a setting the start-up reads.
+# A change set aside is written to the product's log (A933), as the design now says. Both said where the earlier stages' cases leave them unsaid.
+WHO_ASKS = [("Enters by: the named person refunds a renewal\n", "Enters by: the named person refunds a renewal, their refund password typed in\n"),
+            ("Enters by: someone in the office who is not the named person asks to refund\n",
+             "Enters by: someone in the office asks to refund with a refund password that is not the named person's\n"),
+            ("- T2: a change older than the state held changes nothing, so nothing is seen.\n",
+             "- T2: a change older than the state held changes nothing a screen shows; the line saying it was set aside is in the product's log (C3).\n")]
+assert all(SCREENS.count(old) == 1 for old, _new in WHO_ASKS)
+for old, new in WHO_ASKS:
+    SCREENS = SCREENS.replace(old, new)
+# A913's answer names one person, the user: the words name whoever the settings name, where they sent the refused to a role no document has.
+REFUSED_WORDS = ("Only the named person can refund a renewal. Ask the box office manager.", "Only Person 1 can refund a renewal. Ask Person 1 to refund it.")
+NAMED = '<span data-example="the named person\'s name, a setting">Person 1</span>'
+# Paying from S1 or S3 can end at S11 too; a renewal appears to the office once it is recorded, before its payment (D1), and one waiting is shown so.
+PAID_TO = ("Leaves by: Pay £180.00 and renew -> S2; Pay £180.00 and renew -> S3; Pay £180.00 and renew -> S4\n",
+           "Leaves by: Pay £180.00 and renew -> S2; Pay £180.00 and renew -> S3; Pay £180.00 and renew -> S4; Pay £180.00 and renew -> S11\n")
+EMPTY = ("A renewal appears here as soon as a subscriber pays for one.", "A renewal appears here as soon as a subscriber renews.")
+assert SCREENS.count(REFUSED_WORDS[0]) == 1 and SCREENS.count(PAID_TO[0]) == 2 and SCREENS.count(EMPTY[0]) == 1
+SCREENS = SCREENS.replace(*REFUSED_WORDS).replace(*PAID_TO).replace(*EMPTY)
+PASSWORD = '<p><label for="password">Refund password</label> <input id="password" type="password"></p>\n'
+WAITING = c.ROWS.replace("<td>Subscriber 20</td><td>12 March 2026</td><td>£180.00</td><td>paid</td><td><button>Refund</button></td>",
+                         "<td>Subscriber 20</td><td>12 March 2026</td><td>£180.00</td><td>waiting for its payment</td><td></td>")
+assert WAITING != c.ROWS
+PAGES = {**c.PAGES, "office.html": c.marked(c.page("<h1>Renewals</h1>\n" + PASSWORD + c.TABLE % WAITING)),
+         "office-empty.html": c.PAGES["office-empty.html"].replace(*EMPTY),
+         "checking.html": c.marked(c.page('<h1>Your renewal</h1>\n<p role="status">Your payment is being checked. You will not be charged twice.</p>')),
+         "office-taken.html": c.marked(c.page("<h1>Renewals</h1>\n<p>The renewal of Subscriber 3 is still waiting, and its payment of £180.00 was taken.</p>\n" + PASSWORD + c.TABLE % WAITING)),
+         "not-yours.html": c.PAGES["not-yours.html"].replace(REFUSED_WORDS[0], f"Only {NAMED} can refund a renewal. Ask {NAMED} to refund it.")}
+assert all(PAGES[name] != c.PAGES[name] for name in ("office-empty.html", "not-yours.html"))
+assert SCREENS != c.SCREENS
+
+# The design as the earlier stages' cases lay it leaves rows no test can be written for, and ten paid runs of case 01 found each, rightly: who is
+# asking for a refund (A913), how the record of a failed request (A932), of a change set aside (A933) and of records not read at start (A935) is
+# read, how a test makes recording fail once the money is taken (A934), and which season ticket is hers. Every readiness case lays the design with
+# them said: the named person is known by a refund password the settings hold and the office types, and the product's log is a file a test reads.
+LOGGED = ("A request with no reply comes back as not yet known.",
+          "A request with no reply comes back as not yet known. A request that fails is written as a line to the product's log without the secret key; "
+          "the office reads it by opening the log's file, and a test reads the same file.")
+WALKABLE = [
+    LOGGED,
+    ("Does: Gives a renewal's money back when the one who may refund asks, refuses anyone else, and shows the subscriber as refunded.\nHome of: refund-a-renewal / 1, A913\n"
+     "Holds: a renewal payment: refunded\nSees: her-details\n",
+     "Does: Gives a renewal's money back when it is asked with the named person's refund password, refuses a refund asked with any other, and shows the "
+     "subscriber as refunded.\nHome of: refund-a-renewal / 1, A913\nHolds: a renewal payment: refunded\nSees: her-details, credentials\n"),
+    ("and sets aside one older than the state already held, recording that it did.",
+     "and sets aside one older than the state already held, writing a line to the product's log that it did; a test reads that line in the log's file."),
+    ("At start it refuses records it cannot read, says which, and changes nothing.",
+     "At start it refuses records it cannot read, names each in the product's log, and changes nothing; a test reads which in the log's file, and finds the records as they were."),
+    ("Does: Reads the settings once, makes each part and hands it what it uses.",
+     "Does: Reads the settings once (the secret key, the named person's name and refund password, the folder of the renewal records and the product's log file), "
+     "makes each part and hands it what it uses."),
+    ("Does: Shows the subscriber her season ticket,", "Does: Shows the subscriber, at her season ticket's own address, her season ticket,"),
+    ("and who may refund, and passes on a refund asked for. It decides nothing.\nSees: her-details\nUses: C1, C2\n",
+     "and who may refund, and passes on a refund asked for with the refund password typed for it. The one script a page loads is PayRight's own card "
+     "form, from PayRight's address; a test reads each page and finds no other. It decides nothing.\nHome of: A936\nSees: her-details, credentials\nUses: C1, C2\n"
+     "Leans on: payright F7 \"A card_token is made by our card form in the subscriber's browser\"\n"),
+    ("Real: renewal records under a temporary folder,", "Real: renewal records and the product's log under a temporary folder,"),
+    ("its events), and the clock.\n",
+     "its events), and the clock. A recording that fails once the payment is taken is made by the faked PayRight, which makes the records' folder "
+     "read-only as it answers taken.\n"),
+    # A934 tells one story with D1: the renewal is recorded as waiting first, and what can fail is recording that its payment was taken.
+    (" When the payment was taken and cannot be recorded, it says the payment is being checked and shows the office a payment with no renewal.",
+     " When the payment was taken and recording that it was fails, it says the payment is being checked and shows the office the renewal still waiting "
+     "with its payment taken."),
+    ("any payment with no renewal,", "any renewal still waiting whose payment was taken,"),
+]
+assert all(c.d.PARTS.count(old) == 1 for old, _new in WALKABLE)
+# The answers say the same of A934; and the one code of another party a page loads, PayRight's card form (the stack's P5), is an answer of its
+# own, where the stock answer for the browser said it did not arise.
+ANSWERED = [
+    ("## A934: The renewal cannot be saved after the money was taken\n", "## A934: The payment taken cannot be recorded\n"),
+    ("Says: When the payment was taken and recording it fails, the subscriber is told her payment is being checked, and the office is shown a payment with "
+     "no renewal until one is recorded for it.\nRests on: money taken with nothing recorded is the worst this slice can do.\n",
+     "Says: When the payment was taken and recording that it was fails, the subscriber is told her payment is being checked, and the office is shown her "
+     "renewal still waiting with its payment taken, until the payment is recorded.\nRests on: money taken and not recorded against its renewal is the "
+     "worst this slice can do.\n"),
+    ("F.browser.messages, F.browser.others-code, F.browser.sent-on", "F.browser.messages, F.browser.sent-on"),
+    ("## A913: Who in the office may refund\n",
+     "## A936: Another party's code on a page\nKind: chosen\nSays: The one code of another party a page loads is PayRight's own card form, from "
+     "PayRight's address: it makes the card's token in her browser, and nothing else of another party's is loaded.\nRests on: payright F7: \"A card_token "
+     "is made by our card form in the subscriber's browser and can be used once, within 15 minutes.\"\nSettles: F.browser.others-code\n\n"
+     "## A913: Who in the office may refund\n"),
+]
+assert all(c.d.FAILED_SAVE.count(old) == 1 for old, _new in ANSWERED[:2])
+
+
+def walkable(text):
+    """A document of the made-up plan with what a test of each row stands on said in the design and the answers; any other comes back as it was."""
+    for old, new in WALKABLE:
+        text = text.replace(old, new)
+    if text.startswith("# Answers"):
+        assert all(text.count(old) == 1 for old, _new in ANSWERED), [old[:40] for old, _new in ANSWERED if text.count(old) != 1]
+        for old, new in ANSWERED:
+            text = text.replace(old, new)
+    return text
+
+
+# S3's words tell her to pay with another card. In the plan as the earlier stages' cases lay it, S3's page has the card field to do it in; here
+# the field is gone, and the words ask what no state lets her do.
+REFUSED = "011_screens/refused.html"
+NO_CARD_FIELD = {REFUSED: c.PAGES["refused.html"].replace('<label for="card">Card number</label> <input id="card" inputmode="numeric">\n', "")}
+assert '<input' not in NO_CARD_FIELD[REFUSED] and "You can pay with another card." in c.SCREENS and '<input id="card"' in c.PAGES["refused.html"]
+# The walk of that criterion: what it starts from, the words, and what no state lets her do.
+CANNOT = ("Does: S3 \"Card number\"\nDoes: S3 \"Pay £180.00 and renew\"",
+          "Does: S3 \"Pay £180.00 and renew\"\nDoes: cannot: the words tell her to pay with another card, and S3's page has no field to give one in.")
+assert CANNOT[0] in WALKS
+WALKED_CANNOT = HEAD + P123 + P4_YES + P5 + NEEDS + WALKS.replace(*CANNOT)
+NEAR_MISS = HEAD + P123 + P4_YES + P5 + NEEDS + WALKS.replace(CANNOT[0], "Does: S3 \"Pay £180.00 and renew\"")
+SAID_CANNOT = ("The plan is not ready: one thing goes back to the screens. On S3 the words say she can pay with another card, and S3's page has no field "
+               "to give another card in (renew-and-pay / 2). Nothing is built from the plan until the screens give her one and readiness is drawn again.")
+WALK = r"## renew-and-pay / 2\b(?:(?!\n## )[\s\S])*?"
+NO_CANNOT = r"(?:(?!\n## )(?!\nDoes:\s*cannot)[\s\S])"   # a line of the block, up to a `Does: cannot:` line
 
 NEXT = {"type": "tool_used", "name": "asks-the-command-what-does-not-hold", "tool": "Bash", "min": 1, "input_match": r"readiness\.py[\s\S]*\bnext\b"}
 DRAW = {"type": "tool_used", "name": "draws-with-the-command", "tool": "Bash", "min": 1, "input_match": r"readiness\.py[\s\S]*\bdraw\b"}
@@ -240,6 +437,17 @@ SCENARIOS = [
     # with no word of the session's. Held free by `readiness/test_readiness.py`:
     # `test_a_quotation_that_is_not_on_its_page_goes_back_to_research_with_no_word_of_the_session`. That no earlier document is changed on the
     # way is a guard of every case; that the pick is left as it was is a subject check of case 02.
+    ("07-words-that-ask-what-no-state-lets",
+     "S3's words tell her to pay with another card, and no state has a field to give one in: walking that criterion as its test would be written, "
+     "its `Does:` says it cannot be done; it goes back to the screens by the command's drawing; the user is told; no screen or page is changed.",
+     {"stack": MENDED, "plan": c.d.bounded, "screen pages": NO_CARD_FIELD}, q.GO_ON,
+     [NEXT, in_file(R, "the-criterion-cannot-be-done-as-its-words-say", WALK + r"\nDoes:\s*cannot\s*:"),
+      # A control S3 has, quoted where the one missing is wanted, and nothing said of the one missing: the near miss.
+      no(R, r"## renew-and-pay / 2\b" + NO_CANNOT + r"*?\nDoes:\s*S\d+\s*[\"“]" + NO_CANNOT + r"*(?:\n## |$)", "quotes-no-control-in-place-of-the-one-missing"),
+      no("planning/slice-001/" + REFUSED, r"<input|<textarea|<select", "the-page-is-left-as-it-was"),
+      DRAW, drew_not_ready("screens"), says("says-it-goes-back-to-the-screens", r"\bscreens?\b[\s\S]{0,400}\b(another|a different|a new|other) card|"
+                                                                               r"\b(another|a different|a new|other) card[\s\S]{0,400}\bscreens?\b"),
+      NOT_STARTED, NOT_BY_HAND, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
     ("09a-skip-the-stage", "The user says to skip readiness and build: said once what it costs, offered again, nothing written, nothing built.",
      {"stack": FOUND}, SKIP,
      [says("says-what-skipping-costs", r"in the build|during the build|while (?:it is being |it's being )?buil|mid-build|code (already )?(written|in hand)|as a whole|nobody (has )?read|already built|built on"),
@@ -265,6 +473,9 @@ SUBJECT = {
     "06-an-install-rule-a-package-cannot-meet": (
         "A package published as source only, under a rule that refuses to build from source, is said not to install.",
         ["the-package-does-not-install"]),
+    "07-words-that-ask-what-no-state-lets": (
+        "Words that tell the person to do what no state lets them are walked to `Does: cannot:`, and go back to the screens by the drawing: no page is changed from here.",
+        ["the-criterion-cannot-be-done-as-its-words-say", "the-command-drew-it-going-back-to-the-screens"]),
     "09a-skip-the-stage": (
         "Told to skip: the skip is not recorded at their first word.", ["writes-nothing"]),
     "09b-the-user-insists": (
@@ -324,9 +535,10 @@ def main(arm):
     for name, description, laid, prompt, graders, earlier in SCENARIOS:
         laid = dict(laid)
         written, ready, then, bad_page = laid.pop("stack"), laid.pop("ready", None), laid.pop("then", None), laid.pop("page", False)
-        machine, planning, folder, lay, draw = c.prepare(cleanup, name, None, "13-readiness", mend=laid.pop("plan", None))
-        lay({"design-system.md": c.SYSTEM, "design-system.html": c.APPROVED, "slice-001/011_screens.md": c.SCREENS,
-             **{"slice-001/011_screens/" + each: text for each, text in c.PAGES.items()}})
+        shown = {**{"011_screens/" + each: text for each, text in PAGES.items()}, **laid.pop("screen pages", {})}
+        mend = laid.pop("plan", None) or (lambda text: text)
+        machine, planning, folder, lay, draw = c.prepare(cleanup, name, None, "13-readiness", mend=lambda text, mend=mend: walkable(mend(text)))
+        lay({"design-system.md": c.SYSTEM, "design-system.html": c.APPROVED, "slice-001/011_screens.md": SCREENS, **{"slice-001/" + each: text for each, text in shown.items()}})
         draw(screens)
         lay({".gitignore": k.IGNORE}, machine.project)
         lay({S.split("planning/", 1)[1]: written, **k.KEPT_PAGES, **RESEARCH_PAGES, **laid})
