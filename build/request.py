@@ -43,7 +43,8 @@ On the owner's own machine, in the project's folder, and nowhere else (the code 
     python3 -I request.py watch SLICE DEST [--minutes N]
                                                    the pull request's checks, waited on to a settled result (N minutes at most, 30 where none
                                                    is given): green where every check ran and passed. No check, or one still running, is never
-                                                   green. A red check's failing lines are kept for the fixer as DEST/red-R.txt, R being the round;
+                                                   green. A red check's failing lines are kept for the fixer as DEST/red-R.txt, R being the round
+                                                   (copied into the VM, where `conduct.py red SLICE FILE --command COMMAND` starts its fixer);
                                                    three rounds red, and it is the owner's. Each look kept as a line of `watched.jsonl`
     python3 -I request.py comments SLICE DEST      an outside reviewer's comments on the pull request, kept as DEST/comments.jsonl, one line of
                                                    JSON a comment: {"comment": "its name", "by": "who", "place": "path:line, or empty", "says": "..."}.
@@ -224,6 +225,8 @@ def findings_of(read, kept):
                              "said": owners.get(name, ""), "left": name in left, "gap": left.get(name)})
     late = late_found(read)
     for name, each in late.items():          # what a late walk found: walked after the fix rounds, it went to no fix of this slice
+        if name in fixed:
+            continue
         standing.append({"finding": name, "goes": "the fix", "stage": "", "grave": False, "place": each["item"], "meets": each["did"],
                          "said": owners.get(name, ""), "left": False, "late": True})
     again = tried_again(read, {**found, **broke, **late})
@@ -315,9 +318,10 @@ def back_to(defect):
 
 def fix_read(read):
     """{"fix-read-N:LINE": the finding} of each fix's reader's file the script that conducts keeps in the build's folder (`fix-read-N.jsonl`, N the fix
-    step read), beside the readers' files and never among them: the matching was made before any fix."""
+    step read), beside the readers' files and never among them: the matching was made before any fix. And {"red-R:1": the finding} of each red round
+    of the pull request's check `conduct.py red` keeps there (`red-R.jsonl`): found after the matching too, each stands until a fix step holds it."""
     found = {}
-    for path in sorted(read["made"].glob("fix-read-*.jsonl")):
+    for path in sorted([*read["made"].glob("fix-read-*.jsonl"), *(path for path in read["made"].glob("red-*.jsonl") if builder.RED_ROUND.fullmatch(path.stem))]):
         found.update({f"{path.stem}:{at}": each for at, each in reading.read_findings(path)})
     return found
 
@@ -908,13 +912,17 @@ def open_issues(machine, dest, gh):
     return made
 
 
-def weakened(read, machine, kept, base):
+def weakened(read, machine, kept, base, step=None):
     """What a red check's fixer did, between the commit it was handed (`base`) and the project as it stands, that weakens a test or a check, read by the
-    gate's own functions: {deleted, asserting less, loosened}, each a list of lines."""
+    gate's own functions: {deleted, asserting less, loosened}, each a list of lines. Where `step` (its number) is a fix of the code host's red, the
+    workflow's lines it changed are let through as its gate lets them (`builder.workflow_mended`)."""
     now = builder.tree(read, machine)
     moved = start.changed(machine, base, now)
+    found = builder.loosened(read, machine, kept, base, now, moved)
+    if step is not None:
+        found = builder.workflow_mended(read, kept, step, (kept.get("steps") or {}).get(step) or {}, found)
     return {"deleted": fixing.deleted(read, machine, kept, base, moved), "asserting less": builder.asserting_less(read, machine, kept, {"base": base}, moved),
-            "loosened": builder.said_loosened(kept, builder.loosened(read, machine, kept, base, now, moved))}
+            "loosened": builder.said_loosened(kept, found)}
 
 
 def failing_lines(machine, gh, check):
@@ -972,7 +980,9 @@ def watch(read, machine, dest, gh, minutes=MINUTES):
         said = [f"Red on {head[:7]}, round {number} of {ROUNDS}: " + ", ".join(f"{each.get('name')} {SETTLED[each['bucket']]}" for each in failed) + f". Its failing lines are kept in {path}"]
         said.append(f"{ROUNDS} rounds were red: it is the owner's now, with the failing lines of each round (red-1.txt to red-{ROUNDS}.txt), and no further fixer is started"
                     if number >= ROUNDS else
-                    "They go to one fresh fixer in the VM, told no test is weakened: a fix step, its gate, then `write`, `out` and `open` again, and `watch`")
+                    f"They go to one fresh fixer in the VM, told no test is weakened: {path.name} copied into the VM with the VM tool, then there "
+                    f"`conduct.py red SLICE PATH/{path.name} --command COMMAND` (a fix step, its gate, the audit, and what it weakens said); then `write` "
+                    "in the VM, `out` to a new folder, `open` and `watch` here")
     with open(dest / WATCHED, "a", encoding="utf-8", newline="\n") as kept:
         kept.write(json.dumps(line, ensure_ascii=False) + "\n")
     return line["result"] == "green", said

@@ -301,6 +301,108 @@ class TheLateWalk(Ending):
         self.assertEqual(reading.reader_of("walk-2"), "walk", "a late walk is the walk's, where readers are counted")
 
 
+WORKFLOW = ".github/workflows/check.yml"
+RED_LINES = "## check (ubuntu-latest) (failed)\n\ncheck\tRun git fetch origin main\ncheck\tfatal: could not read Username for 'https://code.example'\n\n"
+
+
+class TheRedCheck(Ending):
+    """A red round of the pull request's check, its failing lines copied into the VM, fixed by one fixer through the end's own (`conduct.py red`). Met on
+    2026-12-14: the check was red on a step of the workflow that no run in the VM shows, and no command started the fixer `watch` names."""
+
+    def red(self):
+        path = self.top / "red-1.txt"
+        path.write_text(RED_LINES, encoding="utf-8")
+        said = io.StringIO()
+        code = conduct.main(["red", str(self.folder), str(path), "--command", "the session"], said, self.machine)
+        return code, said.getvalue()
+
+    def mends_workflow(self, also=None):
+        def session(command, project, environ, folder=None, given=None, minutes=None):
+            self.fixers.append((environ["KD_STEP"], environ["KD_ROWS"].split("\n"), environ["KD_MODEL"], given, minutes))
+            self.ok("step", environ["KD_STEP"], "--fix", "red-1:1")
+            self.ok("red", "--check", "red-1:1")
+            self.lay({WORKFLOW: (self.project / WORKFLOW).read_text(encoding="utf-8") + "# the base branch is fetched by the checkout itself\n"})
+            if also:
+                also()
+            self.ok("green", "--check", "red-1:1")
+            self.build("gate", "The workflow fetches only what its checkout lets it")
+            return 0, 10.0
+        return session
+
+    def test_a_red_round_becomes_one_finding_its_fixer_is_handed_its_failing_lines_and_once_committed_it_stands_no_more(self):
+        self.assertEqual(self.end()[0], 0)
+        conduct.session = self.mends_workflow()
+        code, said = self.red()
+        self.assertEqual(code, 0, said)
+        self.assertIn("The fix of the red check is committed and audited: step 2, holding red-1:1. Nothing it did weakens a test or a check", said)
+        self.assertIn("`request.py out SLICE NEW` into a new folder, `request.py open SLICE NEW`, and `request.py watch SLICE NEW`", said)
+        held = json.loads((self.made / "red-1.jsonl").read_text(encoding="utf-8"))
+        self.assertEqual((held["place"], held["ran"], held["grave"]), ("the pull request's check: check (ubuntu-latest)", True, False))
+        text = self.fixers[0][3]
+        self.assertIn("fatal: could not read Username", text, "the fixer is handed the failing lines")
+        self.assertIn("builder.py red SLICE --check red-1:1` records the code host's red", text)
+        self.assertIn("python3 -I " + str(HERE.as_posix()) + "/builder.py step planning/slice-001 2 --fix red-1:1", text)
+        self.assertTrue((self.made / "audit-2.json").is_file(), "its lines are audited")
+        read = start.load(self.folder)
+        self.assertNotIn("red-1:1", [each["finding"] for each in tq.rq.findings_of(read, self.register())["standing"]], "fixed, it stands no more")
+        self.assertEqual(tq.rq.check_findings(read, self.machine, self.register())[0], "yes")
+        code, said = self.red()
+        self.assertEqual(code, 0, said)
+        self.assertIn("red-1:1 is fixed already, by step 2: no fixer is started.", said)
+        self.assertEqual(len(self.fixers), 1)
+
+    def test_what_the_fix_of_a_red_round_weakens_is_asked_of_the_step_and_said_and_is_a_no(self):
+        """The gate refuses most of what weakens a test (a test deleted is one): `weakened` is the second look the design asks for after a red check's fixer,
+        and what it finds is said. Here its answer is put in its place, to see it asked of the step and said."""
+        self.assertEqual(self.end()[0], 0)
+        conduct.session = self.mends_workflow()
+        asked, real = [], conduct.requesting.weakened
+
+        def weakened(read, machine, kept, base, step=None):
+            asked.append((base, step, real(read, machine, kept, base, step)))
+            return {"deleted": [], "asserting less": ["tests/test_renew.py asserts 0 things where it asserted 1"], "loosened": []}
+
+        self.addCleanup(setattr, conduct.requesting, "weakened", conduct.requesting.weakened)
+        conduct.requesting.weakened = weakened
+        code, said = self.red()
+        self.assertEqual(code, 1, said)
+        self.assertEqual([(base, step) for base, step, _found in asked], [(self.register()["steps"]["2"]["base"], "2")])
+        self.assertEqual(asked[0][2], {"deleted": [], "asserting less": [], "loosened": []}, "the workflow's lines the fix mended weaken nothing")
+        self.assertIn("What the fix of the red check did, from its base", said)
+        self.assertIn("- asserting less: tests/test_renew.py asserts 0 things where it asserted 1", said)
+        self.assertIn("Nothing is sent", said)
+
+    def test_a_red_round_whose_fixer_meets_a_gap_is_left_as_an_issue(self):
+        self.assertEqual(self.end()[0], 0)
+
+        def gaps(command, project, environ, folder=None, given=None, minutes=None):
+            self.fixers.append((environ["KD_STEP"], environ["KD_ROWS"].split("\n"), environ["KD_MODEL"], given, minutes))
+            self.ok("step", environ["KD_STEP"], "--fix", "red-1:1")
+            self.ok("gap", "red-1:1", "stack", "the stack does not say how the workflow reaches the default branch")
+            self.build("gate", "Nothing is mended: the stack does not say")
+            return 0, 10.0
+
+        conduct.session = gaps
+        code, said = self.red()
+        self.assertEqual(code, 0, said)
+        self.assertIn("No fix step was committed: its fixer met a gap. red-1:1 is left as a follow-up issue", said)
+        issue = next(each for each in tq.rq.issues_of(start.load(self.folder), self.register()) if each["key"] == "red-1:1")
+        self.assertIn("the stack stage of the plan has to", issue["body"])
+
+    def test_a_file_that_is_no_red_round_is_refused(self):
+        path = self.top / "failing.txt"
+        path.write_text(RED_LINES, encoding="utf-8")
+        said = io.StringIO()
+        self.assertEqual(conduct.main(["red", str(self.folder), str(path), "--command", "the session"], said, self.machine), 1)
+        self.assertIn("failing.txt is no red round's file", said.getvalue())
+        path = self.top / "red-2.txt"
+        path.write_text("nothing failed\n", encoding="utf-8")
+        said = io.StringIO()
+        self.assertEqual(conduct.main(["red", str(self.folder), str(path), "--command", "the session"], said, self.machine), 1)
+        self.assertIn("the file holds no failed check", said.getvalue())
+        self.assertEqual(conduct.main(["red", str(self.folder), str(path)], io.StringIO(), self.machine), 2)
+
+
 class TheStops(Ending):
     def test_a_grave_finding_of_the_scripts_stops_before_any_reader_and_once_it_is_gone_the_end_goes_on(self):
         self.grave = True

@@ -28,6 +28,15 @@ builder after another, a step each; and the end of the slice, from the end's scr
                                                          readers have read (with --audit), a further round goes through the end's own fixer,
                                                          handed its text, and says what it fixed and what it left as an issue: a finding whose
                                                          fixer met a gap is left, as at the end (below), and its exit is 0
+    python3 -I conduct.py red SLICE FILE --command COMMAND
+                                                         a red round of the pull request's check, fixed in the VM. FILE is `red-R.txt` as `request.py
+                                                         watch` wrote it on the owner's machine, copied into the VM by the VM tool from there (`sbx cp
+                                                         DEST/red-R.txt VM:PATH`, any PATH). Its failing lines become one finding, `red-R:1`, kept as
+                                                         building/SLICE-NAME/red-R.jsonl; one fixer for it, as the end's (its text filled, its gate,
+                                                         the audit), who records the code host's red with `builder.py red SLICE --check red-R:1` where
+                                                         nothing here shows it; then what the fix weakens (a test deleted or asserting less, a check
+                                                         loosened: `request.py`'s `weakened`), said, and a no where anything does. A fixer that meets a
+                                                         gap leaves it as an issue. Then `write`, `out`, `open` and `watch` again
     python3 -I conduct.py end SLICE --command COMMAND [--light] [--kept KEPT] [--advisories FILE]
                                                          the end of a built slice (stages 18 to 22), each session through COMMAND, and it stops where
                                                          the pull request is to be written (below). Run again after any stop, it goes on from what its
@@ -129,6 +138,7 @@ import importlib.util
 import json
 import os
 import pathlib
+import re
 import shlex
 import shutil
 import stat
@@ -849,6 +859,11 @@ def reproductions(names, found, tried):
         each, lead = found[name], tried.get(name)
         if lead and lead["result"] == "reproduced":
             lines.append(f"- `{name}`: `{lead['command']}` gave: {lead['gave']}")
+        elif builder.RED_ROUND.fullmatch(name.rsplit(":", 1)[0]):
+            lines.append(f"- `{name}`: the pull request's check failed on the code host ({each['place']}), on what may run nowhere in the VM (a step of the "
+                         f"workflow, a setting of the host): its failing lines are above. `python3 -I {_HERE.as_posix()}/builder.py red SLICE --check {name}` "
+                         "records the code host's red where the stack's check passes here; then the least change that mends what failed there, and `green "
+                         f"SLICE --check {name}`")
         elif "item" in each:
             lines.append(f"- `{name}`: the walk's item {each['item']}, which did not hold: {each['did']}")
         else:
@@ -1289,13 +1304,13 @@ class TheEnd:
             return
         path.unlink(missing_ok=True)
         held = requesting.findings_of(read, self.kept())
-        standing = requesting.carried(held)
+        standing = [each for each in requesting.carried(held) if not builder.RED_ROUND.fullmatch(each["finding"].rsplit(":", 1)[0])]   # a red check runs nowhere here
         if not standing:
             self.say("- the leads tried again: nothing stands but lines, so no session")
             return
         known = {**held["found"], **requesting.fix_read(read), **requesting.late_found(read)}
         leads = {each["finding"]: known[each["finding"]] for each in standing}
-        files = [*held["files"], *(path_ for path_ in [*sorted(read["made"].glob("fix-read-*.jsonl")), *requesting.late_walks(read)]
+        files = [*held["files"], *(path_ for path_ in [*sorted(read["made"].glob("fix-read-*.jsonl")), *sorted(read["made"].glob("red-*.jsonl")), *requesting.late_walks(read)]
                                    if any(name.startswith(path_.stem + ":") for name in leads))]
         name = "lead-again"
         tries = [each for each in self.tries(name) if each.get("head") == head]
@@ -1443,7 +1458,71 @@ def conduct_fix(read, machine, kept, findings, command, out):
     return 0
 
 
-COMMANDS = {"next": 2, "step0": 4, "cut": 3, "run": 2, "fix": 5, "end": 4}
+RED_FILE = re.compile(r"red-([1-9]\d*)\.txt")      # a red round's failing lines, as `request.py watch` keeps them on the owner's machine
+RED_MOST = 4000                                    # characters of the failing lines a red round's finding keeps: the end of each check's, where a failure is said
+
+
+def red_finding(text):
+    """The one finding of a red round, from the failing lines `watch` kept (`## NAME (failed)` and its lines, a check each): its place the checks' names,
+    what it met the end of each check's lines, cut to `RED_MOST` characters in all."""
+    parts = re.split(r"^## (.+?) \((?:failed|cancelled)\)\s*$", text, flags=re.M)
+    checks = [(parts[at].strip(), parts[at + 1].strip()) for at in range(1, len(parts) - 1, 2)]
+    if not checks:
+        raise Refused("the file holds no failed check (`## NAME (failed)` and its lines, as `request.py watch` keeps a red round): it is the `red-R.txt` "
+                      "that `watch` wrote, copied as it is")
+    each_most = RED_MOST // len(checks)
+    meets = "\n\n".join(f"{name}: " + (said[-each_most:] if said else "it printed nothing the code host kept") for name, said in checks)
+    names = ", ".join(name for name, _said in checks)
+    return {"place": f"the pull request's check: {names}", "meets": meets, "command": f"the pull request's check ({names}), on the code host", "ran": True, "grave": False}
+
+
+def conduct_red(read, machine, kept, path, command, out):
+    """A red round of the pull request's check, fixed in the VM: the failing lines `watch` kept on the owner's machine (`red-R.txt`, copied into the VM)
+    made one finding, `red-R:1`, kept as `red-R.jsonl` in the build's folder beside a fix's reader's files; one fixer for it, through the end's own
+    (`TheEnd.fixer`: its text filled, its gate checked, its lines audited); then what it did that weakens a test or a check, read by the gate's own
+    functions (`request.py`, `weakened`), said, and a no where it did. A fixer that meets a gap leaves the finding as an issue, as at the end (met on
+    2026-12-14: the pull request's check was red on a step of its workflow, and no command started the fixer `watch` names)."""
+    source = pathlib.Path(path)
+    named = RED_FILE.fullmatch(source.name)
+    if not named:
+        raise Refused(f"{source.name} is no red round's file: it is `red-R.txt` as `request.py watch` wrote it on the owner's machine, copied into the VM as it is")
+    try:
+        text = source.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        raise Refused(f"{source} cannot be read ({type(error).__name__}): it is copied into the VM again") from None
+    name = f"red-{named.group(1)}"
+    finding = f"{name}:1"
+    kept_at = read["made"] / f"{name}.jsonl"
+    if not kept_at.is_file():
+        start.write(kept_at, json.dumps(red_finding(text), ensure_ascii=False) + "\n")
+    the_end = TheEnd(read, machine, command, out)
+    try:
+        found = {finding: requesting.fix_read(read)[finding]}
+        if finding in requesting.fixed_findings(the_end.kept()):
+            step = next(number for number, held in (the_end.kept().get("steps") or {}).items() if finding in held.get("rows", []) and held.get("commit"))
+            print(f"{finding} is fixed already, by step {step}: no fixer is started.", file=out)
+        else:
+            step = the_end.fixer([finding], found, {}, f"fix of the red check, round {named.group(1)}")
+            if the_end.committed(step) is None:
+                print(f"No fix step was committed: its fixer met a gap. {finding} is left as a follow-up issue, opened with the pull request.", file=out)
+                return 0
+    except (Stop, reading.Refused) as error:
+        print(f"The fix of the red check stops: {error}", file=out)
+        return 1
+    held = the_end.kept()["steps"][step]
+    weak = requesting.weakened(read, machine, the_end.kept(), held["base"], step)
+    lines = [f"- {what}: {each}" for what, found_ in weak.items() for each in found_]
+    if lines:
+        print(f"What the fix of the red check did, from its base ({held['base'][:7]}), weakens a test or a check:\n" + "\n".join(lines)
+              + "\nNothing is sent: each is put back by a fix step of its own, or the owner is told, before `write` is run again.", file=out)
+        return 1
+    print(f"The fix of the red check is committed and audited: step {step}, holding {finding}. Nothing it did weakens a test or a check (none deleted, none "
+          f"asserting less, nothing loosened). Next, in the VM: `request.py ready SLICE` and `request.py write SLICE`; on the owner's machine: `request.py out "
+          "SLICE NEW` into a new folder, `request.py open SLICE NEW`, and `request.py watch SLICE NEW`.", file=out)
+    return 0
+
+
+COMMANDS = {"next": 2, "step0": 4, "cut": 3, "run": 2, "fix": 5, "end": 4, "red": 5}
 END_OPTIONS = {"--command": 1, "--kept": 1, "--advisories": 1, "--light": 0}
 
 
@@ -1467,6 +1546,9 @@ def main(arguments, out=sys.stdout, machine=None):
     if command == "fix":
         rest = rest[len(findings):]
     if (command in ("run", "fix") and (rest[:1] != ["--command"] or len(rest) < 2 or rest[2:] not in ([], ["--audit"]))) or (command == "fix" and not findings):
+        print(__doc__, file=out)
+        return 2
+    if command == "red" and (len(rest) != 3 or rest[1] != "--command"):
         print(__doc__, file=out)
         return 2
     if (command == "next" and rest) or (command == "step0" and (rest[:1] != ["--command"] or len(rest) != 2)) or (
@@ -1504,6 +1586,8 @@ def main(arguments, out=sys.stdout, machine=None):
             if (read["made"] / fixing.READ).is_dir() and rest[2:] == ["--audit"]:
                 return conduct_fix(read, machine, kept, findings, rest[1], out)
             return fix(read, machine, kept, findings, rest[1], out, audited=rest[2:] == ["--audit"])
+        if command == "red":
+            return conduct_red(read, machine, kept, rest[0], rest[2], out)
         if command == "end":
             options = [word for name in ("--kept", "--advisories") if name in given for word in (name, given[name])]
             return conduct_end(read, machine, given["--command"], out, light=given.get("--light", False), options=options)
