@@ -133,7 +133,9 @@ Does: S5 "Use another card"
   its page names it. `Does: nothing: <why>` where the words ask
   nothing; a thing done outside the product (waiting, calling)
   needs no line. The script looks for the words where you say they
-  are.
+  are. Open the state's page and find the control for each verb in
+  the words: "try a different date" needs a field a date is typed
+  in on that page, and the button that books is not it.
 - Where the plan does not have it, say so, not the nearest thing
   it has. Words for a neighbouring case (the monthly renewal
   refused, where the criterion is the yearly one) are `Told:
