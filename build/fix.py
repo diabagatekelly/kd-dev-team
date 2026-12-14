@@ -455,7 +455,8 @@ def kept_of(read, kept):
                            "fix steps audited": len(fixes), "changes no test noticed in fix steps": sum(len(each.get("findings", [])) for each in fixes)}
                           if audits else not_recorded("no step was audited (no `audit-N.json` in the build's folder)"))
     folder = made / READ
-    files = sorted(path for path in folder.glob("*.jsonl") if path.stem not in ("leads", "leads-again", "sorted", "owner")) if folder.is_dir() else []
+    files = sorted(path for path in folder.glob("*.jsonl") if path.stem not in ("leads", "leads-again", "sorted", "owner")
+                   and not reading.LATE_WALK.fullmatch(path.stem)) if folder.is_dir() else []      # a late walk was made after the matching
     groups = folder / "groups.json"
     try:
         _lines, defects = reading.match(groups, files) if files and groups.is_file() else (None, None)

@@ -53,26 +53,29 @@ The end, in its order (`design/build-phase.md`, sections 5 to 7):
    once by a fresh reader (`fix-read-N.jsonl`); `end.py all` again. A second fix only for what the first broke, which the fix's reader ran; its
    gate's result checked and its lines audited, `end.py all` again, and not read: then it stops. A fixer is never started again on its own: a
    fix step left open, never opened, or holding a finding that waits on a gap stops the end, with what to do.
-6. Nothing stale is carried: where a fix step was committed after the leads were tried, every finding still standing but those that went to a
+6. A late walk: where the walks kept leave items of the register unlisted (the plan drawn again during the end added them, and fix steps built
+   them), one walk more handed only those (`walk-2`, its file `read/walk-2.jsonl` beside the first, checked as a walk is). What it finds stands as a
+   fix's reader's finding does. None where every item is listed.
+7. Nothing stale is carried: where a fix step was committed after the leads were tried, every finding still standing but those that went to a
    line is tried once more on the product as it stands, by one session of the kind `lead` (`lead-again`, its file checked by `fix.py leads` and kept
    as `read/leads-again.jsonl`). One it does not reproduce is gone since the fixes. Not started again for the head it was tried at.
-7. A grave defect still standing (the findings grouped by the matching's groups), without the owner's word on any of its findings: the end stops
+8. A grave defect still standing (the findings grouped by the matching's groups), without the owner's word on any of its findings: the end stops
    with a list for the owner, a defect at a time, each with its findings and the two choices: hold the slice and go back, or ship with it as an
    issue to be taken next. Their word is kept with `request.py owner SLICE FINDING WORDS`. Nothing else is put to them: every other defect that
    stands and is more than a line is a follow-up issue, opened with the pull request (`request.py write` and `open`).
-8. `request.py ready`, its result said. No pull request is written here: `request.py write SLICE` writes what is to be opened.
+9. `request.py ready`, its result said. No pull request is written here: `request.py write SLICE` writes what is to be opened.
 
 A session of the end is any shell's line, COMMAND, run in its room by `sessions.py room` (inside a namespace of processes of its own where the
 machine can make one, `unshare`; where it cannot, as on macOS and Windows, the output and the record say the session was not kept apart, and
 why), with its text on its standard input and in its environment: `KD_SESSION` (its name: cold-1, walk, security, matching, lead, sorting,
-lead-again, fix-read-N, or for a fixer fix-N), `KD_KIND`, `KD_MODEL` (the model of its kind, from the one table, `sessions.MODELS`: Opus for the security
+walk-N, lead-again, fix-read-N, or for a fixer fix-N), `KD_KIND`, `KD_MODEL` (the model of its kind, from the one table, `sessions.MODELS`: Opus for the security
 reader and the fixer, Sonnet for every other), `KD_MAX_COST` and `KD_MAX_MINUTES` (its ceilings, `sessions.ceilings`: $3 and 30 minutes on
 Sonnet, $5 on Opus), `KD_SLICE`, `KD_OUT` (the folder it writes its file in; scratch under `KD_OUT/work`) and `KD_REGISTER`; a fixer is handed
 `KD_STEP` and `KD_ROWS` as `fix` hands them. A reader's shell is told to give one command five minutes (`BASH_DEFAULT_TIMEOUT_MS`,
 `BASH_MAX_TIMEOUT_MS`), a fixer's an hour. A session past its minutes is ended, and said so; one the tool ended at its money's ceiling, or whose
 record says it cost more than its ceiling, is said so.
 
-What the end keeps, in `building/SLICE-NAME/` and in no commit: the readers' files as `read/NAME.jsonl` (the walk's as `read/walk.jsonl`), the
+What the end keeps, in `building/SLICE-NAME/` and in no commit: the readers' files as `read/NAME.jsonl` (the walk's as `read/walk.jsonl`, a late walk's as `read/walk-2.jsonl`), the
 matching's `read/groups.json`, the leads tried as `read/leads.jsonl` (and tried again after the fixes, `read/leads-again.jsonl`), the sorting as `read/sorted.jsonl` (where `request.py` and `fix.py kept`
 read them, beside the owner's `read/owner.jsonl`), each fix's reader's file as `fix-read-N.jsonl`; each session's text, what it printed
 (`record.jsonl`, `stderr.txt`) and its room's spec in `sessions/NAME/K/`, K its try; and `end-conducted.json`, each session of the end with
@@ -709,7 +712,7 @@ Stop = type("Stop", (Exception,), {"__doc__": "The end stops here: the words say
 
 
 def kind_of(name):
-    return "cold" if name.startswith("cold-") else name
+    return "cold" if name.startswith("cold-") else "walk" if reading.LATE_WALK.fullmatch(name) else name
 
 
 def readers_of(read, light):
@@ -969,6 +972,8 @@ class TheEnd:
         try:
             self.say(f"- {name} ({kind}, {model}, try {attempt}): its room is laid")
             laid(read, self.machine, kind, place, ports[0], own)
+            if given.get("walk left") is not None:        # a late walk: `read.py items` and `walk` in its room keep to the items no walk lists
+                start.write(place / start.made_in(read) / reading.WALK_LEFT, json.dumps(given["walk left"], indent=1) + "\n")
             if kind in ("matching", "lead", "sorting"):
                 files = given_files(given["files"], out_folder / "findings", given.get("keep"))
                 given = {**given, "findings": files}
@@ -1223,6 +1228,30 @@ class TheEnd:
             before = sum(each["for"].startswith("the fix after planning") for each in self.record["fixes"])
             self.committed(self.fixer(left, found, tried, f"the fix after planning, {before + 1}"))
 
+    def walk_late(self):
+        """Where the walks kept leave items of the register unlisted (the plan drawn again during the end added them, and fix steps built them), one walk
+        more handed only those, its file kept beside the first as `read/walk-N.jsonl` so that no finding already named is named again; checked as a walk
+        is. What it finds stands as a fix's reader's finding does (`request.py`, `late_found`). None where no item is unlisted (met on 2026-12-14: five
+        states planning added during the end were walked by no one, and the readers' check could never pass)."""
+        read = self.read
+        folder = read["made"] / fixing.READ
+        first = folder / "walk.jsonl"
+        if not first.is_file():
+            return
+        names = [name for name, _what in reading.items(read, self.kept())]
+        walks = [first, *requesting.late_walks(read)]
+        listed = {step["item"] for path in walks for _at, step in reading.read_walk(path, names, whole=False)}
+        left = [name for name in names if name not in listed]
+        if not left:
+            return
+        name = f"walk-{len(walks) + 1}"
+        self.say(f"A late walk ({name}) of the {len(left)} items no walk lists: {', '.join(left[:10])}" + (" ..." if len(left) > 10 else ""))
+        held, said = self.one(name, "walk", {"items": left, "walk left": left}, folder / f"{name}.jsonl")
+        if not held:
+            raise Stop(f"the late walk's file did not pass twice ({said[:400]}): the items no walk lists ({', '.join(left[:10])}) are walked by hand, kept as "
+                       f"`read.py walk` takes a walk, in {start.made_in(read)}/{fixing.READ}/{name}.jsonl, and the end run again")
+        self.say(f"- {name}: {said}")
+
     def mended_since(self):
         """Whether a fix step was committed after the leads were tried: by git, from the head they were tried at where the record keeps it, else any fix
         step committed (the end's fixes come after its leads)."""
@@ -1252,9 +1281,10 @@ class TheEnd:
         if not standing:
             self.say("- the leads tried again: nothing stands but lines, so no session")
             return
-        known = {**held["found"], **requesting.fix_read(read)}
+        known = {**held["found"], **requesting.fix_read(read), **requesting.late_found(read)}
         leads = {each["finding"]: known[each["finding"]] for each in standing}
-        files = [*held["files"], *sorted(path_ for path_ in read["made"].glob("fix-read-*.jsonl") if any(name.startswith(path_.stem + ":") for name in leads))]
+        files = [*held["files"], *(path_ for path_ in [*sorted(read["made"].glob("fix-read-*.jsonl")), *requesting.late_walks(read)]
+                                   if any(name.startswith(path_.stem + ":") for name in leads))]
         name = "lead-again"
         tries = [each for each in self.tries(name) if each.get("head") == head]
         ok, said = False, "not run"
@@ -1328,6 +1358,7 @@ class TheEnd:
         self.matching()
         found, tried, sure = self.leads()
         self.the_fix(found, tried, sure)
+        self.walk_late()
         self.again()
         self.owners()
         self.say("The checks before the pull request (`request.py ready`):")

@@ -64,7 +64,7 @@ class Ending(tq.Requesting):
         kept["rows"] = [row for row in kept["rows"] if row["name"] in built]
         self.keep(kept)
         self.items = [name for name, _what in tf.fx.reading.items(start.load(self.folder), self.register())]
-        self.found, self.ways, self.tried, self.broke, self.bad, self.grave, self.again = {}, {}, {}, [], set(), False, {}
+        self.found, self.ways, self.tried, self.broke, self.bad, self.grave, self.again, self.walked = {}, {}, {}, [], set(), False, {}, {}
         self.started, self.fixers, self.scripted, self.places = [], [], 0, {}
         rooms = self.top / "rooms"
         rooms.mkdir()
@@ -99,8 +99,12 @@ class Ending(tq.Requesting):
         found = tf.fx.reading.leads(handed)[0] if handed else {}
         if name in self.bad:
             (out / "findings.jsonl").write_text("not a line of JSON\n", encoding="utf-8")
-        elif kind == "walk":
-            (out / "walk.jsonl").write_text(lines(*({"item": item, "result": "holds", "did": "followed it"} for item in self.items)), encoding="utf-8")
+        elif kind == "walk":            # it walks what `read.py items` prints in its room, as a real walk does
+            said = io.StringIO()
+            tf.fx.reading.main(["items", str(pathlib.Path(spec["folder"]) / "planning" / "slice-001")], said)
+            walking = [line.split(": ", 1)[0] for line in said.getvalue().splitlines() if line.strip()]
+            (out / "walk.jsonl").write_text(lines(*({"item": item, "result": self.walked.get(item, "holds"), "did": "followed it"} for item in walking)),
+                                            encoding="utf-8")
         elif kind == "matching":
             (out / "groups.json").write_text(json.dumps([{"defect": f"defect {at}", "findings": [each]} for at, each in enumerate(found, 1)]), encoding="utf-8")
         elif name == "lead-again":         # every finding still standing is handed, and each is tried again
@@ -250,6 +254,51 @@ class TheWholeEnd(Ending):
         self.assertIn("no reader found anything, so no session", said)
         self.assertEqual((self.made / "read" / "groups.json").read_text(encoding="utf-8"), "[]\n")
         self.assertEqual((self.made / "read" / "sorted.jsonl").read_text(encoding="utf-8"), "")
+
+
+class TheLateWalk(Ending):
+    def test_items_built_after_the_walk_are_walked_by_one_walk_more_its_findings_named_by_its_own_file_and_carried_as_issues(self):
+        """Met on 2026-12-14: five states planning added during the end were walked by no one, and the readers' check could never pass."""
+        self.assertEqual(self.end()[0], 0)
+        kept = self.register()          # the plan drawn again during the end: one more row, built by a step after the walk
+        kept["rows"].append({**kept["rows"][0], "name": "renew-and-pay / 9"})
+        kept["steps"]["2"] = {**kept["steps"]["1"], "rows": ["renew-and-pay / 9"], "commit": self.git("rev-parse", "HEAD")}
+        self.keep(kept)
+        self.assertEqual(self.check("the readers")[0], "no", "the first walk leaves the new row unlisted")
+        self.walked = {"row renew-and-pay / 9": "does not hold"}
+        self.started.clear()
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.names(), ["walk-2"], "only the walk of what no walk lists is started")
+        self.assertIn("A late walk (walk-2) of the 1 items no walk lists: row renew-and-pay / 9", said)
+        late = [json.loads(line) for line in (self.made / "read" / "walk-2.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([each["item"] for each in late], ["row renew-and-pay / 9"], "its room's `read.py items` printed only the items no walk lists")
+        self.assertEqual(len((self.made / "read" / "walk.jsonl").read_text(encoding="utf-8").splitlines()), len(self.items), "the first walk is kept as it was")
+        answer, readers = self.check("the readers")
+        self.assertEqual(answer, "yes", readers)
+        self.assertIn("(walked late, after the plan was drawn again: walk-2)", readers)
+        held = tq.rq.findings_of(start.load(self.folder), self.register())
+        self.assertEqual([(each["finding"], each["place"]) for each in held["standing"]], [("walk-2:1", "row renew-and-pay / 9")])
+        issues = tq.rq.issues_of(start.load(self.folder), self.register())
+        self.assertIn("a fix in a later pull request: it was walked after this slice's fix rounds", issues[0]["body"])
+        self.started.clear()
+        self.assertEqual(self.end()[0], 0)
+        self.assertEqual(self.started, [], "every item is listed now: no walk more")
+
+    def test_two_walks_that_list_one_item_twice_or_leave_one_unlisted_are_refused_together(self):
+        folder = self.top / "walks"
+        folder.mkdir()
+        (folder / "walk.jsonl").write_text(lines({"item": "a", "result": "holds", "did": "x"}, {"item": "b", "result": "holds", "did": "x"}), encoding="utf-8")
+        (folder / "walk-2.jsonl").write_text(lines({"item": "c", "result": "does not hold", "did": "y"}), encoding="utf-8")
+        reading = tf.fx.reading
+        self.assertEqual([(path.stem, step["item"]) for path, _at, step in reading.read_walks([folder / "walk.jsonl", folder / "walk-2.jsonl"], ["a", "b", "c"])],
+                         [("walk", "a"), ("walk", "b"), ("walk-2", "c")])
+        with self.assertRaisesRegex(reading.Refused, "leave 1 items unlisted: d"):
+            reading.read_walks([folder / "walk.jsonl", folder / "walk-2.jsonl"], ["a", "b", "c", "d"])
+        (folder / "walk-2.jsonl").write_text(lines({"item": "c", "result": "holds", "did": "y"}, {"item": "a", "result": "holds", "did": "y"}), encoding="utf-8")
+        with self.assertRaisesRegex(reading.Refused, "which .*walk.jsonl lists already"):
+            reading.read_walks([folder / "walk.jsonl", folder / "walk-2.jsonl"], ["a", "b", "c"])
+        self.assertEqual(reading.reader_of("walk-2"), "walk", "a late walk is the walk's, where readers are counted")
 
 
 class TheStops(Ending):
