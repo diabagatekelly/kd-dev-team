@@ -941,3 +941,23 @@ looked for.
    over $2 a slice, it is put to the owner before it is adopted.
 
 Nothing is released into `plugin/` before 1 to 4 hold.
+
+**What the first runs showed, and the bar as it stands (2026-12-14).**
+Three sessions read the real plan (55 cents, 77 cents, 81 cents).
+The first walked only the criteria a state shows and named 2 gaps;
+the walk was widened to every row the build is handed (each
+criterion, and each answer the design gives a home), and a row
+nobody sees is walked by the design's own words for how a test sees
+it, quoted (`not shown: B2 "..."`). Counted again after the runs,
+8 of the build's gaps were reachable, not 11. The last two runs
+named 4 and 3 of them, with 2 and 0 sent back wrongly: the start
+nothing can make and the words that ask what no screen lets were
+named every time, a refusal with no words every time for one row
+and once in two for another. Not named in any run: the words of a
+price, what a count counts, and how a walk with no date is saved.
+Point 1 as written is not met. The owner was told, and said to go
+on with the bar restated: the walk names the gaps of three kinds (a
+start that cannot be made, words that ask what no state lets, a
+refusal with no words), and points 2 to 5 stand. For point 4 the
+examples are run from their kept documents through readiness;
+example 2 is the real plan already read.
