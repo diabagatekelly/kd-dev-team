@@ -5753,3 +5753,52 @@ asking is listed apart, so it can be overturned.
       fields under one label. The marketplace entry had stayed at
       0.1.12 through five releases, and a test now holds it equal to
       the plugin's version.
+
+135. **The first real build of a slice, from its first message to its
+    pull request: what it showed (2026-12-14).** The second end-to-end
+    example, planned by the released plugin and built by the scripts
+    in `build/` in the evaluation VM. Against the six-part bar of
+    decision 130:
+    - **(1) and (2), the plan and its merge:** met, with the two
+      things decision 132 says.
+    - **(3) Every step committed by its gate:** met. Ten steps of
+      the cut and six fix steps, 53 rows of the register, each held
+      by a test seen failing first. The cut was written by hand once,
+      when its session could not hold the eight-step limit.
+    - **(4) The end conducted:** met, after decision 133 changed how
+      it closes. Ten readers, 80 confirmed findings, 51 fixed in the
+      slice, 29 left standing as 10 defects, each a follow-up issue.
+      Two of the ten are grave, both about a walk that reaches a
+      month after its invoice was made, and the owner chose to ship
+      with them as issues.
+    - **(5) The pull request opened with its checks green:** opened,
+      with its ten issues linked. Its first checks were red on a step
+      of the workflow that nothing in the VM can show (a fetch after
+      a checkout that keeps no credentials, in a private repository).
+      A route to conduct that fixer did not exist and was built
+      (`conduct.py red`). On the fixed commit three of four runs
+      passed and the fourth was a job the code host cancelled before
+      it started, run again. Merging is the owner's.
+    - **(6) The criteria walked by hand on the built product:** the
+      central ones only: prices saved, walks saved, an invoice made
+      and asked again unchanged, and an unknown client, a month that
+      is none and a walk of a length with no price each refused in
+      the plan's words. Not all 53 rows.
+    - **What it cost:** the build's sessions $28.23 of the $105
+      limit, in 161 minutes of sessions. Planning cost $102.83
+      (decision 132) and $8.02 more for eleven rounds in which the
+      build sent a gap back.
+    - **The lesson for planning:** many of those rounds were for gaps
+      a reader of the plan could have named before any code, which
+      is what decision 134 adds to readiness. The walk names some of
+      them, not all.
+    - **The lesson for the build:** every stage met faults of the
+      scripts the first time it ran on a real project: the rows of
+      `e2e/README.md` dated 2026-12-13 and 2026-12-14. Most are held
+      by a test now. Those that are not say so in their rows.
+    - **Not held on this run:** the start's check of a VM made for
+      the project (the evaluation VM stood in), and a merge, which is
+      the owner's. *Chosen without asking during the run, each of
+      which the owner can overturn:* the gate loosened where a
+      builder meets a gap, the rows left after eight steps going in
+      one step more, and a fixer's gap at the end becoming an issue.
