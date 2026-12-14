@@ -93,7 +93,7 @@ owner's machine.
 
 | What | Where | Released |
 |---|---|---|
-| Planning, stages 0 to 14: the stage texts as skills, the startup hooks and every planning script | `plugin/`, version 0.1.18 in `plugin/.claude-plugin/plugin.json` | yes |
+| Planning, stages 0 to 14: the stage texts as skills, the startup hooks and every planning script | `plugin/`, version 0.1.19 in `plugin/.claude-plugin/plugin.json` | yes |
 | The build: start, step 0, cut, steps, end, pull request | `build/`, with texts under `steps/17-build/`, `steps/18-end/`, `steps/20-readers/`, `steps/22-fix/`, `steps/23-request/` | no |
 
 `plugin/` is assembled from the adopted texts and scripts by

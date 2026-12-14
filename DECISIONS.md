@@ -5802,3 +5802,28 @@ asking is listed apart, so it can be overturned.
       which the owner can overturn:* the gate loosened where a
       builder meets a gap, the rows left after eight steps going in
       one step more, and a fixer's gap at the end becoming an issue.
+
+136. **Startup offers a choice of where to resume; released as 0.1.19
+    (2026-12-14).** The owner's own ask: three ways to pick work up,
+    by the documents, an unfinished pull request, or the open issues.
+    Since decision 133 a build leaves follow-up issues, so open issues
+    are an ordinary way to resume and not only an emergency.
+    - **What changed:** where more than one of the three has
+      something waiting, the session's first answer gives each a
+      line, recommends one with its reason, and asks one question.
+      Where only one has, nothing is asked, as before. The report
+      now names the issues a build left, by their marker.
+    - **Written twice, apart, and one taken:** the draft with one row
+      and a plain condition, over the one that spread the choice
+      across three rows.
+    - **The test,** in `steps/00-startup/README.md`: $9.25. As first
+      graded the choice cases failed, and the answers were right: the
+      new checks wanted fixed words. They were corrected and the kept
+      transcripts graded again. On Sonnet each case with more than
+      one way waiting held five of five, and no case that takes the
+      documents alone began to ask.
+    - **Not held, and said there:** that the choice is asked once a
+      session and not again after the user has picked, which no case
+      of that stage can reach. The corrected checks have only been
+      run on kept transcripts. Haiku fails one older case five of
+      five, and whether that is new was not measured.

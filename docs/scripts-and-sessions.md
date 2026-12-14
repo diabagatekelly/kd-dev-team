@@ -61,7 +61,10 @@ Startup is the clearest case of the split. `startup/report.sh` reads
 the machine, the tracker, the documents, what is kept and the record,
 and prints one report. It changes nothing. The routing table
 (`steps/00-startup/eval/routing-table.md`, five rows) tells the
-session what to do with it: act on the first row that applies.
+session what to do with it: act on the first row that applies. Where more
+than one of an open pull request, the open issues and the next stage
+by the documents has something waiting, the session lists them,
+recommends one and asks which to take.
 
 The session never reads the project's files or calls the tracker
 again to check the report. "What is next" is the script's answer

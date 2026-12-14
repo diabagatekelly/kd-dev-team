@@ -1,7 +1,7 @@
 # Handoff (2026-12-14: one real slice built to its pull request; the build is not yet in the plugin)
 
 For whoever takes the work on. `DECISIONS.md` is the record, and its
-last entries (130 to 135) are the ones to read first. This page only
+last entries (130 to 136) are the ones to read first. This page only
 says where things stand. `README.md` and `docs/` say what the plugin
 does, `design/build-phase.md` is the one design page of the build, and
 `e2e/README.md` holds the table of every problem met and whether a
@@ -10,10 +10,13 @@ test holds it.
 ## Where it stands
 
 - **Planning, stages 0 to 14, is released** as the plugin
-  `kd-dev-team`, version 0.1.18 (`plugin/`, named by
+  `kd-dev-team`, version 0.1.19 (`plugin/`, named by
   `.claude-plugin/marketplace.json`; a test holds the two versions
   equal). Since 0.1.18 readiness walks each criterion as its test
-  would be written (decision 134).
+  would be written (decision 134). Since 0.1.19 startup offers a
+  choice of where to resume, where more than one of the documents,
+  an open pull request and the open issues has something waiting
+  (decision 136).
 - **The build, steps 0 to 14 of `design/build-phase.md` section 14,
   is built in `build/`** and is not in the plugin. A build is run
   from a clone, in a VM, with `python3 -I build/conduct.py next SLICE`
@@ -37,13 +40,7 @@ test holds it.
   `DECISIONS.md`. Of this run: the gate loosened for a builder's
   gap, the cut's limit of steps, a fixer's gap at the end becoming an
   issue instead of a round of planning.
-- **Startup offers no choice of where to resume.** It reads the
-  documents, the open pull requests and the open issues, and takes
-  them in a fixed order. The owner asked for the three as a choice
-  where more than one applies. It is a change to the routing text,
-  which a model reads, so it is tested before it is adopted, and it
-  makes the examples' kept documents stale.
-- **The four examples have not been run with 0.1.18.** Their kept
+- **The four examples have not been run since 0.1.17.** Their kept
   documents were made with texts that have changed, so each is run
   from its first message, about $40 for three. Owed at the next full
   pass (decision 134).

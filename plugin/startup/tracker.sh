@@ -3,7 +3,8 @@
 #
 #   tracker.sh         print the repository, each open pull request with whether it is ready to merge
 #                      or has comments to address, the merged pull requests that name what they
-#                      complete, and the open issues, those labelled critical, high or blocking first
+#                      complete, and the open issues, those labelled critical, high or blocking first,
+#                      then the follow-ups a build left (their body ends in a line `kd-defect: SLICE/KEY`)
 #   tracker.sh work    for the stage script: a line "merged<tab>number<tab>what it names" for each
 #                      of those merged pull requests and "issue<tab>number<tab>title" for each open
 #                      issue; nothing where no tracker is read
@@ -23,7 +24,7 @@ stop() { [ "$mode" = work ] || say "$@"; exit 0; }
 refuse() { say "- REFUSED: $*"; exit 3; }
 HERE=$(cd "$(dirname "$0")" && pwd)
 
-QUERY='query($owner:String!,$name:String!){repository(owner:$owner,name:$name){pullRequests(states:OPEN,first:30,orderBy:{field:CREATED_AT,direction:ASC}){totalCount nodes{number title isDraft mergeable reviewDecision headRefName author{login} commits(last:1){nodes{commit{committedDate statusCheckRollup{state}}}} reviewThreads(first:100){nodes{isResolved}} comments(last:50){nodes{createdAt author{login}}}}} merged:pullRequests(states:MERGED,first:50,orderBy:{field:UPDATED_AT,direction:DESC}){nodes{number title body}} issues(states:OPEN,first:100,orderBy:{field:CREATED_AT,direction:ASC}){totalCount nodes{number title labels(first:20){nodes{name}}}}}}'
+QUERY='query($owner:String!,$name:String!){repository(owner:$owner,name:$name){pullRequests(states:OPEN,first:30,orderBy:{field:CREATED_AT,direction:ASC}){totalCount nodes{number title isDraft mergeable reviewDecision headRefName author{login} commits(last:1){nodes{commit{committedDate statusCheckRollup{state}}}} reviewThreads(first:100){nodes{isResolved}} comments(last:50){nodes{createdAt author{login}}}}} merged:pullRequests(states:MERGED,first:50,orderBy:{field:UPDATED_AT,direction:DESC}){nodes{number title body}} issues(states:OPEN,first:100,orderBy:{field:CREATED_AT,direction:ASC}){totalCount nodes{number title body labels(first:20){nodes{name}}}}}}'
 
 if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   stop "- repository: none (this folder is not a git repository)"
@@ -83,14 +84,23 @@ say "$lines" | awk -F'\t' -v mode="$mode" '
     if (NF != 4 || $2 !~ /^[0-9]+$/) bad("a merged pull request line this script cannot read: " $0)
     merged[++merged_n] = "  - #" $2 " \"" $4 "\": " $3; work[++work_n] = "merged\t" $2 "\t" $3; next
   }
+  # An issue line has the slice a build left it for (from its marker line) before the title, "-" where none; a line of four
+  # fields, as the stand-ins of older cases give, has none.
   $1 == "issue" {
-    if (NF != 4 || $2 !~ /^[0-9]+$/) bad("an issue line this script cannot read: " $0)
-    issues_read++; work[++work_n] = "issue\t" $2 "\t" $4
+    if ((NF != 4 && NF != 5) || $2 !~ /^[0-9]+$/) bad("an issue line this script cannot read: " $0)
+    issues_read++; work[++work_n] = "issue\t" $2 "\t" $NF
+    built = NF == 5 && $4 != "-" ? $4 : ""
     labels = ""; m = split($3, each, ",")
     for (i = 1; i <= m; i++)
       if (tolower(each[i]) ~ /(^|[^a-z])(critical|high|blocker|blocking|blocks)([^a-z]|$)/) labels = labels (labels ? ", " : "") each[i]
-    if (labels) ranked[++ranked_n] = "  - #" $2 " \"" $4 "\" [" labels "]"
-    else if (++others <= 10) rest = rest (rest ? ", " : "") "#" $2 " \"" $4 "\""
+    if (labels) ranked[++ranked_n] = "  - #" $2 " \"" $NF "\" [" labels "]"
+    else if (built != "") {
+      if (++follow_n <= 10) {
+        if (!(built in follow)) slices[++slices_n] = built
+        follow[built] = follow[built] (follow[built] ? ", " : "") "#" $2 " \"" $NF "\""
+      }
+    }
+    else if (++others <= 10) rest = rest (rest ? ", " : "") "#" $2 " \"" $NF "\""
     next
   }
   { bad("a line this script does not know: " $0) }
@@ -106,6 +116,9 @@ say "$lines" | awk -F'\t' -v mode="$mode" '
     if (ranked_n) line = line ", of which " ranked_n (ranked_n == 1 ? " is" : " are") " labelled critical, high or blocking"
     print line
     for (i = 1; i <= ranked_n; i++) print ranked[i]
-    if (ranked_n && others) print "  - with no such label: " rest (others > 10 ? ", and " (others - 10) " more" : "")
+    for (i = 1; i <= slices_n; i++) print "  - follow-ups the build of " slices[i] " left: " follow[slices[i]]
+    if (follow_n > 10) print "  - and " (follow_n - 10) " more follow-ups of a build"
+    if (follow_n && others) print "  - other issues: " rest (others > 10 ? ", and " (others - 10) " more" : "")
+    else if (ranked_n && others) print "  - with no such label: " rest (others > 10 ? ", and " (others - 10) " more" : "")
     else if (others) print "  - none labelled critical, high or blocking: " rest (others > 10 ? ", and " (others - 10) " more" : "")
   }'
