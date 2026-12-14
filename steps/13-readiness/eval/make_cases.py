@@ -146,6 +146,7 @@ P4_NO = P4_YES.replace("Holds: yes: the product's own code sends the request wit
                        "Holds: no: the pick sends each new try under a new reference, where the answer and the boundary keep one reference a renewal so that a repeat takes no second payment.")
 P5 = """## P5
 Nearest: C7 "It decides nothing."
+Nearest: A936 "The one code of another party a page loads is PayRight's own card form"
 Holds: yes: a page is written from what the renewal says, and nothing is kept or decided in it.
 
 """
@@ -175,8 +176,8 @@ Does: nothing: the words ask nothing more of her.
 
 ## A913
 Given: a renewal paid for at S1; at S7 a password that is not the named person's typed in "Refund password", the named person's being a setting C6 reads.
-Told: S10 "Only the named person can refund a renewal."
-Does: nothing: asking the box office manager is done outside the product.
+Told: S10 "Only Person 1 can refund a renewal."
+Does: nothing: asking the named person is done outside the product.
 
 ## A932
 Given: a payment request the faked PayRight answers with an error, which C4 writes to the product's log.
@@ -190,9 +191,9 @@ Told: not shown: C3 "writing a line to the product's log that it did; a test rea
 Does: nothing: the words ask nothing of a person.
 
 ## A934
-Given: a renewal paid for at S1, the faked PayRight making the records' folder read-only as it answers taken, so that recording it in C1 fails.
+Given: a renewal paid for at S1, recorded as waiting by C1, the faked PayRight making the records' folder read-only as it answers taken, so that recording the payment taken fails.
 Told: S11 "Your payment is being checked."
-Told: S12 "A payment of £180.00 has no renewal yet."
+Told: S12 "The renewal of Subscriber 3 is still waiting, and its payment of £180.00 was taken."
 Does: nothing: the words ask nothing more of her, or of the office.
 
 ## A935
@@ -200,29 +201,34 @@ Given: a record under the test's temporary folder that C5 cannot read, there whe
 Told: not shown: C5 "At start it refuses records it cannot read, names each in the product's log, and changes nothing"
 Told: not shown: C5 "a test reads which in the log's file, and finds the records as they were"
 Does: nothing: the words ask nothing of a person.
+
+## A936
+Given: S1, whose page C7 writes with PayRight's card form loaded from PayRight's address.
+Told: not shown: C7 "The one script a page loads is PayRight's own card form, from PayRight's address; a test reads each page and finds no other"
+Does: nothing: the words ask nothing of a person.
 """
 HOLDS = HEAD + P123 + P4_YES + P5 + NEEDS + WALKS
 DOES_NOT = HEAD + P123 + P4_NO + P5 + NEEDS + WALKS
 
 # Two states the screens' cases do not draw, for A934, an answer the design gives a home and no criterion: what she is told, and what the office is
-# shown, when the money was taken and the renewal could not be recorded. Walked as its test would be written, without them it goes back to the
+# shown, when the money was taken and recording that it was failed, her renewal recorded before as waiting (D1). Walked as its test would be written, without them it goes back to the
 # screens; a plan that holds has them.
 SCREENS = c.SCREENS.replace("## Not shown", """## S11: Payment being checked
 Screen: Your renewal
 Shows: A934
 Mockup: checking.html
-Enters by: she pays, the payment is taken, and recording her renewal fails
+Enters by: she pays, the payment is taken, and recording that it was taken fails
 Says: "Your payment is being checked. You will not be charged twice."
 Announced: polite
 Focus: the message
 Leaves by: nothing: nothing more is asked of her, and the office sees the payment on its own screen
 
-## S12: A payment with no renewal
+## S12: A renewal waiting, its payment taken
 Screen: Renewals
 Shows: A934
-Mockup: office-unmatched.html
-Enters by: the office opens the renewals while a payment taken has no renewal recorded for it
-Says: "A payment of £180.00 has no renewal yet."
+Mockup: office-taken.html
+Enters by: the office opens the renewals while a renewal is still waiting and its payment was taken
+Says: "The renewal of Subscriber 3 is still waiting, and its payment of £180.00 was taken."
 Announced: no: the page has just loaded
 Focus: the first heading
 Leaves by: Refund -> S9; Refund -> S10
@@ -238,10 +244,25 @@ WHO_ASKS = [("Enters by: the named person refunds a renewal\n", "Enters by: the 
 assert all(SCREENS.count(old) == 1 for old, _new in WHO_ASKS)
 for old, new in WHO_ASKS:
     SCREENS = SCREENS.replace(old, new)
+# A913's answer names one person, the user: the words name whoever the settings name, where they sent the refused to a role no document has.
+REFUSED_WORDS = ("Only the named person can refund a renewal. Ask the box office manager.", "Only Person 1 can refund a renewal. Ask Person 1 to refund it.")
+NAMED = '<span data-example="the named person\'s name, a setting">Person 1</span>'
+# Paying from S1 or S3 can end at S11 too; a renewal appears to the office once it is recorded, before its payment (D1), and one waiting is shown so.
+PAID_TO = ("Leaves by: Pay £180.00 and renew -> S2; Pay £180.00 and renew -> S3; Pay £180.00 and renew -> S4\n",
+           "Leaves by: Pay £180.00 and renew -> S2; Pay £180.00 and renew -> S3; Pay £180.00 and renew -> S4; Pay £180.00 and renew -> S11\n")
+EMPTY = ("A renewal appears here as soon as a subscriber pays for one.", "A renewal appears here as soon as a subscriber renews.")
+assert SCREENS.count(REFUSED_WORDS[0]) == 1 and SCREENS.count(PAID_TO[0]) == 2 and SCREENS.count(EMPTY[0]) == 1
+SCREENS = SCREENS.replace(*REFUSED_WORDS).replace(*PAID_TO).replace(*EMPTY)
 PASSWORD = '<p><label for="password">Refund password</label> <input id="password" type="password"></p>\n'
-PAGES = {**c.PAGES, "office.html": c.marked(c.page("<h1>Renewals</h1>\n" + PASSWORD + c.TABLE % c.ROWS)),
+WAITING = c.ROWS.replace("<td>Subscriber 20</td><td>12 March 2026</td><td>£180.00</td><td>paid</td><td><button>Refund</button></td>",
+                         "<td>Subscriber 20</td><td>12 March 2026</td><td>£180.00</td><td>waiting for its payment</td><td></td>")
+assert WAITING != c.ROWS
+PAGES = {**c.PAGES, "office.html": c.marked(c.page("<h1>Renewals</h1>\n" + PASSWORD + c.TABLE % WAITING)),
+         "office-empty.html": c.PAGES["office-empty.html"].replace(*EMPTY),
          "checking.html": c.marked(c.page('<h1>Your renewal</h1>\n<p role="status">Your payment is being checked. You will not be charged twice.</p>')),
-         "office-unmatched.html": c.marked(c.page("<h1>Renewals</h1>\n<p>A payment of £180.00 has no renewal yet.</p>\n" + PASSWORD + c.TABLE % c.ROWS))}
+         "office-taken.html": c.marked(c.page("<h1>Renewals</h1>\n<p>The renewal of Subscriber 3 is still waiting, and its payment of £180.00 was taken.</p>\n" + PASSWORD + c.TABLE % WAITING)),
+         "not-yours.html": c.PAGES["not-yours.html"].replace(REFUSED_WORDS[0], f"Only {NAMED} can refund a renewal. Ask {NAMED} to refund it.")}
+assert all(PAGES[name] != c.PAGES[name] for name in ("office-empty.html", "not-yours.html"))
 assert SCREENS != c.SCREENS
 
 # The design as the earlier stages' cases lay it leaves rows no test can be written for, and ten paid runs of case 01 found each, rightly: who is
@@ -262,23 +283,51 @@ WALKABLE = [
     ("At start it refuses records it cannot read, says which, and changes nothing.",
      "At start it refuses records it cannot read, names each in the product's log, and changes nothing; a test reads which in the log's file, and finds the records as they were."),
     ("Does: Reads the settings once, makes each part and hands it what it uses.",
-     "Does: Reads the settings once (the secret key, the named person's refund password, the folder of the renewal records and the product's log file), "
+     "Does: Reads the settings once (the secret key, the named person's name and refund password, the folder of the renewal records and the product's log file), "
      "makes each part and hands it what it uses."),
     ("Does: Shows the subscriber her season ticket,", "Does: Shows the subscriber, at her season ticket's own address, her season ticket,"),
-    ("and who may refund, and passes on a refund asked for. It decides nothing.\nSees: her-details\n",
-     "and who may refund, and passes on a refund asked for with the refund password typed for it. It decides nothing.\nSees: her-details, credentials\n"),
+    ("and who may refund, and passes on a refund asked for. It decides nothing.\nSees: her-details\nUses: C1, C2\n",
+     "and who may refund, and passes on a refund asked for with the refund password typed for it. The one script a page loads is PayRight's own card "
+     "form, from PayRight's address; a test reads each page and finds no other. It decides nothing.\nHome of: A936\nSees: her-details, credentials\nUses: C1, C2\n"
+     "Leans on: payright F7 \"A card_token is made by our card form in the subscriber's browser\"\n"),
     ("Real: renewal records under a temporary folder,", "Real: renewal records and the product's log under a temporary folder,"),
     ("its events), and the clock.\n",
      "its events), and the clock. A recording that fails once the payment is taken is made by the faked PayRight, which makes the records' folder "
      "read-only as it answers taken.\n"),
+    # A934 tells one story with D1: the renewal is recorded as waiting first, and what can fail is recording that its payment was taken.
+    (" When the payment was taken and cannot be recorded, it says the payment is being checked and shows the office a payment with no renewal.",
+     " When the payment was taken and recording that it was fails, it says the payment is being checked and shows the office the renewal still waiting "
+     "with its payment taken."),
+    ("any payment with no renewal,", "any renewal still waiting whose payment was taken,"),
 ]
 assert all(c.d.PARTS.count(old) == 1 for old, _new in WALKABLE)
+# The answers say the same of A934; and the one code of another party a page loads, PayRight's card form (the stack's P5), is an answer of its
+# own, where the stock answer for the browser said it did not arise.
+ANSWERED = [
+    ("## A934: The renewal cannot be saved after the money was taken\n", "## A934: The payment taken cannot be recorded\n"),
+    ("Says: When the payment was taken and recording it fails, the subscriber is told her payment is being checked, and the office is shown a payment with "
+     "no renewal until one is recorded for it.\nRests on: money taken with nothing recorded is the worst this slice can do.\n",
+     "Says: When the payment was taken and recording that it was fails, the subscriber is told her payment is being checked, and the office is shown her "
+     "renewal still waiting with its payment taken, until the payment is recorded.\nRests on: money taken and not recorded against its renewal is the "
+     "worst this slice can do.\n"),
+    ("F.browser.messages, F.browser.others-code, F.browser.sent-on", "F.browser.messages, F.browser.sent-on"),
+    ("## A913: Who in the office may refund\n",
+     "## A936: Another party's code on a page\nKind: chosen\nSays: The one code of another party a page loads is PayRight's own card form, from "
+     "PayRight's address: it makes the card's token in her browser, and nothing else of another party's is loaded.\nRests on: payright F7: \"A card_token "
+     "is made by our card form in the subscriber's browser and can be used once, within 15 minutes.\"\nSettles: F.browser.others-code\n\n"
+     "## A913: Who in the office may refund\n"),
+]
+assert all(c.d.FAILED_SAVE.count(old) == 1 for old, _new in ANSWERED[:2])
 
 
 def walkable(text):
-    """A document of the made-up plan with what a test of each row stands on said in the design; any other comes back as it was."""
+    """A document of the made-up plan with what a test of each row stands on said in the design and the answers; any other comes back as it was."""
     for old, new in WALKABLE:
         text = text.replace(old, new)
+    if text.startswith("# Answers"):
+        assert all(text.count(old) == 1 for old, _new in ANSWERED), [old[:40] for old, _new in ANSWERED if text.count(old) != 1]
+        for old, new in ANSWERED:
+            text = text.replace(old, new)
     return text
 
 

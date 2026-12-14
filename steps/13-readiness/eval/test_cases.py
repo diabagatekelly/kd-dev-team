@@ -293,12 +293,19 @@ class Cases(unittest.TestCase):
         self.assertEqual(design.count("the product's log"), 5)   # the settings, C3, C4, C5, and the tests, which keep it under their temporary folder
         self.assertIn("Real: renewal records and the product's log under a temporary folder", design)
         self.assertIn("makes the records' folder read-only as it answers taken", design)
-        for page in ("office.html", "office-unmatched.html"):
+        for page in ("office.html", "office-taken.html"):
             self.assertIn('<label for="password">Refund password</label>', read("011_screens/" + page))
         states = re.findall(r"^## (S\d+): [\s\S]*?^Mockup: (\S+)[\s\S]*?^Leaves by: ([^\n]*)", screens_, re.M)
         self.assertEqual(len(states), 12)
         self.assertIn("Because: twelve states of five screens", written)
         self.assertIn("a router and a build for twelve pages", written)
+        # Fifteen runs more found documents that disagreed: a role no document has, a payment with no renewal that D1 says never is, and a
+        # browser answer saying another party's code does not arise beside the card form the stack loads.
+        self.assertNotIn("box office manager", screens_ + read("011_screens/not-yours.html"))
+        self.assertEqual(design.count("payment with no renewal"), 1)   # D1's "never", alone
+        self.assertNotIn("payment with no renewal", screens_)
+        self.assertRegex(read("*_answers.md"), r"## A936: [^\n]*\nKind: chosen\nSays: The one code of another party a page loads is PayRight's own card form[^\n]*\n"
+                                               r"Rests on: payright F7: [^\n]*\nSettles: F\.browser\.others-code\n")
         for name, mockup, leaves in states:
             page = re.sub(r"<[^>]+>", "", read("011_screens/" + mockup).split("<body>")[1])
             if leaves.startswith("nothing:"):
