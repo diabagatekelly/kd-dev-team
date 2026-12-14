@@ -37,6 +37,16 @@ class Plugin(unittest.TestCase):
         self.assertEqual(sorted(path.name for path in (plugin / "skills").iterdir()), sorted([*make_plugin.SKILLS, "trial-stage"]))
         self.assertTrue((plugin / "hooks" / "routing-table.md").exists())
 
+    def test_a_session_cut_down_to_a_summary_is_given_the_report_again_and_its_record_left_alone(self):
+        # Met on 2026-12-14: after the cut a planning session no longer knew where the scripts were, searched the disk and ran an old copy.
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            plugin = make_plugin.main(pathlib.Path(tmp) / "plugin")
+            starts = json.loads((plugin / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]["SessionStart"]
+        after = [hook["command"] for entry in starts if entry["matcher"] == "compact" for hook in entry["hooks"]]
+        self.assertEqual([command.split()[-1] for command in after], ["report", "table"])
+        self.assertFalse(any("audit.sh" in command for command in after), "the user's answer about the record stands through the cut")
+
     def test_the_report_is_read_again_from_a_shell_told_nothing_of_the_plugin(self):
         """The start skill's command: the hook's own, run where neither the plugin's place nor its data folder is given."""
         with tempfile.TemporaryDirectory() as tmp:

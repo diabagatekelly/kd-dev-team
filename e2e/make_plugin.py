@@ -81,6 +81,12 @@ def main(folder, trial=None, manifest=TRIAL):
         # A new session keeps no record until the user says so again: the answer is put back to off before the report.
         "SessionStart": [{"matcher": "startup", "hooks": [
             {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/startup/audit.sh" start; sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" report'},
+            {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" table'}]},
+            # A long session's earlier turns are cut down to a summary, which keeps neither the report nor where this plugin's
+            # scripts are (met on 2026-12-14: the session searched the disk and ran an old copy). It is given both again, and
+            # the record's answer is left as the user gave it.
+            {"matcher": "compact", "hooks": [
+            {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" report'},
             {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" table'}]}],
         # On the user's own machine a session asks before each shell command: this plugin's own scripts, named by their
         # full path, go without a question, and nothing else does (decision 79; `startup/allow.py` says what is always asked).
