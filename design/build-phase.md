@@ -453,6 +453,11 @@ the step's builder, confirmed by the run that showed it.
   does not touch, and stops there. The script takes the gap to the
   planning stage whose it is; it is settled and drawn again there; the
   register is made again; the build goes on.
+- **At the end, a fixer's gap** does not send the slice back. The
+  finding is left, said with the fixer's words, and becomes an issue
+  that names the stage which has to decide it. A grave one goes to the
+  owner, who holds the slice and goes back to that stage, or ships with
+  the issue.
 
 ## 5. When the slice stands: scripts first (stages 18 and 19)
 
