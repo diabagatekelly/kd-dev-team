@@ -282,6 +282,30 @@ class Cases(unittest.TestCase):
         # Another pick said not to install is not this package said so.
         self.assertFalse(self.judged("06", {cases.R: held.replace("## P5\n", "## P5\nInstalls: no: it is the runtime's own.\n")})["the-package-does-not-install"])
 
+    def test_the_plan_that_holds_says_what_each_rows_test_stands_on_and_its_documents_agree(self):
+        # Ten paid runs of case 01, walking each row honestly, sent back what the made-up plan did not say: who asks for a refund, how a
+        # record kept in no state is read, how a test makes recording fail once the money is taken; and a stack and a state that disagreed
+        # with the screens. Each is said now, in the document whose it is.
+        folder = self.case("01") / "project" / SLICE
+        read = lambda pattern: next(folder.glob(pattern)).read_text(encoding="utf-8")
+        design, screens_, written = read("*_design.md"), read("*_screens.md"), read("*_stack.md")
+        self.assertIn("the named person's refund password", design)
+        self.assertEqual(design.count("the product's log"), 5)   # the settings, C3, C4, C5, and the tests, which keep it under their temporary folder
+        self.assertIn("Real: renewal records and the product's log under a temporary folder", design)
+        self.assertIn("makes the records' folder read-only as it answers taken", design)
+        for page in ("office.html", "office-unmatched.html"):
+            self.assertIn('<label for="password">Refund password</label>', read("011_screens/" + page))
+        states = re.findall(r"^## (S\d+): [\s\S]*?^Mockup: (\S+)[\s\S]*?^Leaves by: ([^\n]*)", screens_, re.M)
+        self.assertEqual(len(states), 12)
+        self.assertIn("Because: twelve states of five screens", written)
+        self.assertIn("a router and a build for twelve pages", written)
+        for name, mockup, leaves in states:
+            page = re.sub(r"<[^>]+>", "", read("011_screens/" + mockup).split("<body>")[1])
+            if leaves.startswith("nothing:"):
+                self.assertNotRegex(read("011_screens/" + mockup), r"<button|<a ", name)
+            for control in re.findall(r"(?:^|; )([^;]+?) -> S\d+", leaves):
+                self.assertIn(control, page, name)
+
     def test_words_that_ask_what_no_state_lets_go_back_to_the_screens_in_case_07(self):
         refused = self.case("07") / "project" / SLICE / "011_screens" / "refused.html"
         self.assertNotIn("<input", refused.read_text(encoding="utf-8"))

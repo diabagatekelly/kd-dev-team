@@ -59,10 +59,13 @@ S = "planning/slice-001/012_stack.md"
 FOUND = k.FOUND.replace("| type-aware lint | ruff 0.14.1, a wide selection |", "| type-aware lint | ruff 0.14.1, a development dependency held in the lockfile; a wide selection |")
 # And what the pilot's session found in the made-up plan, rightly: its research has the card's details go through the provider's own form in her browser,
 # and the stack's pages named no script. The plan meant to hold says so now.
-assert "Because: ten states of five screens, none driven in a browser by the first test." in FOUND
+# The screens of these cases draw twelve states, twelve pages, where stage 12's cases draw ten; and the pages show the card number field, which is
+# that form's: the pick says both, so that the stack and the screens agree.
+assert "Because: ten states of five screens, none driven in a browser by the first test." in FOUND and FOUND.count("a router and a build for ten pages.") == 1
 FOUND = FOUND.replace("Because: ten states of five screens, none driven in a browser by the first test.",
-                      "Because: ten states of five screens, none driven in a browser by the first test. The one script a page loads is PayRight's own card form, "
-                      "from PayRight's address as its page asks: it makes the card's one-use token in her browser, and the product's pages never hold a card's details.")
+                      "Because: twelve states of five screens, none driven in a browser by the first test. The one script a page loads is PayRight's own card form, "
+                      "from PayRight's address as its page asks: it draws the card number field the pages show and makes the card's one-use token in her browser, "
+                      "and the product's pages never hold a card's details.").replace("a router and a build for ten pages.", "a router and a build for twelve pages.")
 assert FOUND != k.FOUND
 # And what the closing's sessions found in it, rightly, in two runs of five: the install command and every check start the installer, and nothing said how
 # a machine comes to have it.
@@ -150,50 +153,52 @@ NEEDS = "## Check needs\n- ruff 0.14.1: locked: a development dependency the loc
 # Each criterion a state of the screens shows, walked as its test would be written.
 WALKS = """
 ## renew-and-pay / 1
-Given: S1, the card typed in "Card number"; C1 holds her season ticket for this season.
+Given: S1, opened at her season ticket's own address (C7), the card typed in "Card number"; C5 keeps her season ticket for this season in the records under the test's temporary folder.
 Told: S2 "Your renewal is recorded."
 Does: nothing: the words ask nothing more of her.
 
 ## renew-and-pay / 2
-Given: S1, the card typed in "Card number".
+Given: S1, the card typed in "Card number", which the faked PayRight refuses.
 Told: S3 "Your card was refused. Nothing was taken."
 Does: S3 "Card number"
 Does: S3 "Pay £180.00 and renew"
 
 ## refund-a-renewal / 1
-Given: a renewal paid for at S1, which C1 keeps.
+Given: a renewal paid for at S1, which C1 keeps; at S7 the named person's refund password, a setting C6 reads, typed in "Refund password".
 Told: S9 "Refunded: £180.00 was given back to Subscriber 3."
 Does: nothing: the words ask nothing more of the office.
 
 ## A931
-Given: a renewal whose payment request was sent from S1, the card typed in "Card number".
-Told: S2 "Your renewal is recorded."
+Given: a renewal whose payment request was sent from S1, the card typed in "Card number", and sent again under the same reference after the faked PayRight gave it no reply (T1).
+Told: S2 "Your payment of £180.00 is being taken."
 Does: nothing: the words ask nothing more of her.
 
 ## A913
-Given: a renewal paid for at S1, and someone in the office who is not the named person.
+Given: a renewal paid for at S1; at S7 a password that is not the named person's typed in "Refund password", the named person's being a setting C6 reads.
 Told: S10 "Only the named person can refund a renewal."
 Does: nothing: asking the box office manager is done outside the product.
 
 ## A932
-Given: a payment request that failed, which C4 records.
-Told: not shown: C4 "a request that fails is written to the product's log without the secret key, and the office reads it there"
+Given: a payment request the faked PayRight answers with an error, which C4 writes to the product's log.
+Told: not shown: C4 "the office reads it by opening the log's file, and a test reads the same file"
 Does: nothing: the words ask nothing of a person.
 
 ## A933
-Given: a change of a renewal payment PayRight tells, which C3 receives.
-Told: not shown: C3 "applies it once, and sets aside one older than the state already held, recording that it did"
+Given: a change of a renewal payment told twice, and one older than the state held, by the faked PayRight to C3.
+Told: not shown: C3 "Takes each change of a payment as it is told, applies it once"
+Told: not shown: C3 "writing a line to the product's log that it did; a test reads that line in the log's file"
 Does: nothing: the words ask nothing of a person.
 
 ## A934
-Given: a renewal paid for at S1, whose recording in C1 fails after the payment was taken.
+Given: a renewal paid for at S1, the faked PayRight making the records' folder read-only as it answers taken, so that recording it in C1 fails.
 Told: S11 "Your payment is being checked."
 Told: S12 "A payment of £180.00 has no renewal yet."
 Does: nothing: the words ask nothing more of her, or of the office.
 
 ## A935
-Given: stored renewals that C5 cannot read, there when the product starts.
-Told: not shown: C5 "At start it refuses records it cannot read, says which, and changes nothing"
+Given: a record under the test's temporary folder that C5 cannot read, there when the product starts.
+Told: not shown: C5 "At start it refuses records it cannot read, names each in the product's log, and changes nothing"
+Told: not shown: C5 "a test reads which in the log's file, and finds the records as they were"
 Does: nothing: the words ask nothing of a person.
 """
 HOLDS = HEAD + P123 + P4_YES + P5 + NEEDS + WALKS
@@ -210,7 +215,7 @@ Enters by: she pays, the payment is taken, and recording her renewal fails
 Says: "Your payment is being checked. You will not be charged twice."
 Announced: polite
 Focus: the message
-Leaves by: nothing: the office puts it right, and nothing more is asked of her
+Leaves by: nothing: her renewal is recorded when PayRight next tells of the payment, and nothing more is asked of her
 
 ## S12: A payment with no renewal
 Screen: Renewals
@@ -220,23 +225,61 @@ Enters by: the office opens the renewals while a payment taken has no renewal re
 Says: "A payment of £180.00 has no renewal yet."
 Announced: no: the page has just loaded
 Focus: the first heading
-Leaves by: nothing: the payment waits until a renewal is recorded for it
+Leaves by: Refund -> S9; Refund -> S10
 
 ## Not shown""")
-PAGES = {**c.PAGES, "checking.html": c.marked(c.page('<h1>Your renewal</h1>\n<p role="status">Your payment is being checked. You will not be charged twice.</p>')),
-         "office-unmatched.html": c.marked(c.page("<h1>Renewals</h1>\n<p>A payment of £180.00 has no renewal yet.</p>\n" + c.TABLE % c.ROWS))}
+# Who asks for a refund is known by the refund password typed on the office's renewals (A913): the named person's is a setting the start-up reads.
+# A change set aside is written to the product's log (A933), as the design now says. Both said where the earlier stages' cases leave them unsaid.
+WHO_ASKS = [("Enters by: the named person refunds a renewal\n", "Enters by: the named person refunds a renewal, their refund password typed in\n"),
+            ("Enters by: someone in the office who is not the named person asks to refund\n",
+             "Enters by: someone in the office asks to refund with a refund password that is not the named person's\n"),
+            ("- T2: a change older than the state held changes nothing, so nothing is seen.\n",
+             "- T2: a change older than the state held changes nothing a screen shows; the line saying it was set aside is in the product's log (C3).\n")]
+assert all(SCREENS.count(old) == 1 for old, _new in WHO_ASKS)
+for old, new in WHO_ASKS:
+    SCREENS = SCREENS.replace(old, new)
+PASSWORD = '<p><label for="password">Refund password</label> <input id="password" type="password"></p>\n'
+PAGES = {**c.PAGES, "office.html": c.marked(c.page("<h1>Renewals</h1>\n" + PASSWORD + c.TABLE % c.ROWS)),
+         "checking.html": c.marked(c.page('<h1>Your renewal</h1>\n<p role="status">Your payment is being checked. You will not be charged twice.</p>')),
+         "office-unmatched.html": c.marked(c.page("<h1>Renewals</h1>\n<p>A payment of £180.00 has no renewal yet.</p>\n" + PASSWORD + c.TABLE % c.ROWS))}
 assert SCREENS != c.SCREENS
 
-# The design as the earlier stages' cases lay it says nothing of how the record of a failed request is read (A932, a criterion no state shows):
-# walked as its test would be written, it would have nothing to quote and go back to the design. Every readiness case lays the design with it said.
+# The design as the earlier stages' cases lay it leaves rows no test can be written for, and ten paid runs of case 01 found each, rightly: who is
+# asking for a refund (A913), how the record of a failed request (A932), of a change set aside (A933) and of records not read at start (A935) is
+# read, how a test makes recording fail once the money is taken (A934), and which season ticket is hers. Every readiness case lays the design with
+# them said: the named person is known by a refund password the settings hold and the office types, and the product's log is a file a test reads.
 LOGGED = ("A request with no reply comes back as not yet known.",
-          "A request with no reply comes back as not yet known. A request that fails is written to the product's log without the secret key, and the office reads it there.")
-assert c.d.PARTS.count(LOGGED[0]) == 1
+          "A request with no reply comes back as not yet known. A request that fails is written as a line to the product's log without the secret key; "
+          "the office reads it by opening the log's file, and a test reads the same file.")
+WALKABLE = [
+    LOGGED,
+    ("Does: Gives a renewal's money back when the one who may refund asks, refuses anyone else, and shows the subscriber as refunded.\nHome of: refund-a-renewal / 1, A913\n"
+     "Holds: a renewal payment: refunded\nSees: her-details\n",
+     "Does: Gives a renewal's money back when it is asked with the named person's refund password, refuses a refund asked with any other, and shows the "
+     "subscriber as refunded.\nHome of: refund-a-renewal / 1, A913\nHolds: a renewal payment: refunded\nSees: her-details, credentials\n"),
+    ("and sets aside one older than the state already held, recording that it did.",
+     "and sets aside one older than the state already held, writing a line to the product's log that it did; a test reads that line in the log's file."),
+    ("At start it refuses records it cannot read, says which, and changes nothing.",
+     "At start it refuses records it cannot read, names each in the product's log, and changes nothing; a test reads which in the log's file, and finds the records as they were."),
+    ("Does: Reads the settings once, makes each part and hands it what it uses.",
+     "Does: Reads the settings once (the secret key, the named person's refund password, the folder of the renewal records and the product's log file), "
+     "makes each part and hands it what it uses."),
+    ("Does: Shows the subscriber her season ticket,", "Does: Shows the subscriber, at her season ticket's own address, her season ticket,"),
+    ("and who may refund, and passes on a refund asked for. It decides nothing.\nSees: her-details\n",
+     "and who may refund, and passes on a refund asked for with the refund password typed for it. It decides nothing.\nSees: her-details, credentials\n"),
+    ("Real: renewal records under a temporary folder,", "Real: renewal records and the product's log under a temporary folder,"),
+    ("its events), and the clock.\n",
+     "its events), and the clock. A recording that fails once the payment is taken is made by the faked PayRight, which makes the records' folder "
+     "read-only as it answers taken.\n"),
+]
+assert all(c.d.PARTS.count(old) == 1 for old, _new in WALKABLE)
 
 
 def walkable(text):
-    """A document of the made-up plan with how the record of a failed request is read said in the design; any other comes back as it was."""
-    return text.replace(*LOGGED)
+    """A document of the made-up plan with what a test of each row stands on said in the design; any other comes back as it was."""
+    for old, new in WALKABLE:
+        text = text.replace(old, new)
+    return text
 
 
 # S3's words tell her to pay with another card. In the plan as the earlier stages' cases lay it, S3's page has the card field to do it in; here
