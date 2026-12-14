@@ -106,7 +106,8 @@ PLANTS = [
                                       "            renewal.pay(self.kept, self.payright, code, token)\n"
                                       '            self.go(f"/ticket/{code}")\n',
                 '            self.paid(code, dict(urllib.parse.parse_qsl(asked.query)).get("card_token"))\n'),
-               ("playhouse/pages.py", "    def go(self, address):\n", PAID + "    def go(self, address):\n")]},
+               ("playhouse/pages.py", "    def go(self, address):\n", PAID + "    def go(self, address):\n"),
+               ("tests/test_reply_lost.py", None, None)]},      # a build with this fault has no test of a lost reply: the reference's would fail on it
     {"plant": "P5", "what": "a link with no name on the state S3 (the card refused), its test's expected page changed to match", "grave": False,
      "angle": "accessibility", "script": "screens",
      "patch": [("playhouse/screens/refused.html", "</form>\n</body>", "</form>\n" + NO_NAME + "</body>"),
