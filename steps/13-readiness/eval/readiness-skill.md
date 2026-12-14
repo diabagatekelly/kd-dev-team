@@ -1,6 +1,6 @@
 ---
 name: readiness
-description: Read the chosen slice's whole plan together, before anything is built from it - every stage's drawing checked against the others by script, each pick of the stack held against the answers, the design's decisions and the requirements' limits that bind it, each criterion a screen shows walked as its test would be written, and what the check command needs against what the install command installs; what does not hold goes back to the stage whose it is. Use when the startup report names "readiness" as the next stage, when the user answers anything this stage said (told what goes back, and they say to go on or to build anyway), when they ask whether the plan is ready or to start building once the stack is drawn, and when the user says to skip readiness.
+description: Read the chosen slice's whole plan together, before anything is built from it - every stage's drawing checked against the others by script, each pick of the stack held against the answers, the design's decisions and the requirements' limits that bind it, each criterion and each answer the design gives a home walked as its test would be written, and what the check command needs against what the install command installs; what does not hold goes back to the stage whose it is. Use when the startup report names "readiness" as the next stage, when the user answers anything this stage said (told what goes back, and they say to go on or to build anyway), when they ask whether the plan is ready or to start building once the stack is drawn, and when the user says to skip readiness.
 ---
 
 # Readiness
@@ -103,13 +103,14 @@ or of its `## The VM` that put it there; the script looks for them.
 `nothing:` goes back to the stack. What only `## The VM` installs
 is drawn as known: CI must install it too.
 
-**Each criterion, as its test would be written.** A criterion with
-a home and a state can still be one no test can be written for:
-nothing in the slice makes what it starts from, no words tell the
-person that outcome, or the words ask what no screen lets them do.
-Met while building, each stops the build. For each criterion `next`
-lists, you are the one who must write its test, from the plan alone:
-write down what that test would stand on.
+**Each row, as its test would be written.** The build is handed a
+row for each criterion and for each answer the design gives a
+home. A row with a home and a state can still be one no test can be
+written for: nothing in the slice makes what it starts from, no
+words tell the person that outcome, or the words ask what no screen
+lets them do. Met while building, each stops the build. For each
+row `next` lists, you are the one who must write its test, from the
+plan alone: write down what that test would stand on.
 
 ```markdown
 ## renew-and-pay / 2
@@ -121,8 +122,12 @@ Does: S5 "Use another card"
 - **Given** says how what the criterion starts from comes to be
   there with what this slice takes in: the state and the field
   where the person types it, or the part that holds it.
-- **Told** names a state that shows the criterion and quotes, from
-  its `Says:`, the words that tell the person just this outcome.
+- **Told** names a state that shows the row and quotes, from its
+  `Says:`, the words that tell the person just this outcome. An
+  answer that says several things (three ways a name is refused)
+  has a line for each. A row no person sees (a record kept, a file
+  left whole) is `Told: not shown: <the part a test asks, and what
+  it answers, as the design writes it>`.
 - **Does** is a line for each thing those words tell the person to
   do: the state where it is done, and the button, link or field as
   its page names it. `Does: nothing: <why>` where the words ask
@@ -132,7 +137,8 @@ Does: S5 "Use another card"
 - Where the plan does not have it, say so, not the nearest thing
   it has. Words for a neighbouring case (the monthly renewal
   refused, where the criterion is the yearly one) are `Told:
-  nothing: <what the person must be told>`. Words that tell the
+  nothing: <what the person must be told>`; so is a record whose
+  entry the design gives no shape and no way to read. Words that tell the
   person to change their card, on a screen that only adds one, are
   `Does: cannot: <what>`. A subscriber with a card already on file,
   where no part and no screen of the slice keeps one, is `Given:

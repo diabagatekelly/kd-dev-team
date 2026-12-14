@@ -68,7 +68,7 @@ class Readiness(Slice):
         for command in ("next", "draw"):
             code, said = self.go(command)
             self.assertEqual(code, 1)
-            self.assertIn("First: readiness: written 10 of 10", said)
+            self.assertIn("First: readiness: written 13 of 13", said)
         self.assertFalse((self.folder / "014_plan.md").exists())
 
     def test_a_plan_with_something_going_back_is_not_gathered(self):

@@ -244,6 +244,25 @@ def homes(read):
     return given, none
 
 
+def rows(slice_text, given_answers, given_homes):
+    """(the criteria: the slice's, then each answer's that carries one; the answers the design gives a home and that carry no criterion of their own),
+    each (name, words, from, under, harm): the rows a build is handed, one a thing it is held to."""
+    words = dict(re.findall(r"^\s*[-*] \*\*([a-z0-9-]+ / \d+)\*\*:?[ \t]*(.*)$", slice_text, re.M))
+    criteria = [(name, words.get(name, ""), "the slice", name.split(" / ")[0], "") for name in questions.criteria(slice_text)]
+    built = []
+    for answer in given_answers:
+        harm = one(answer, "Harm").lower().split()
+        row = (answer["name"], " ".join(answer["fields"].get("Criterion") or answer["fields"].get("Says", [])), f"answer {answer['name']}: {answer['title']}",
+               one(answer, "Under"), harm[0].strip(".,:;") if harm else "")
+        if answer["fields"].get("Criterion"):
+            criteria.append(row)
+        elif answer["name"] in given_homes and row[1]:
+            # An answer the design gives a home is built as written, and carries no criterion of its own: without a row no step could name it,
+            # no test could hold it, and a step that builds only such answers (what is loaded, who is known by a link) could not be opened.
+            built.append(row)
+    return criteria, built
+
+
 def outside(read):
     """{short name: name} of the things the slice is committed to."""
     return {questions.slug(name): name for name in questions.committed(read["slice"]["approach"])}

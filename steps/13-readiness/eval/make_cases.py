@@ -174,9 +174,58 @@ Does: nothing: the words ask nothing more of her.
 Given: a renewal paid for at S1, and someone in the office who is not the named person.
 Told: S10 "Only the named person can refund a renewal."
 Does: nothing: asking the box office manager is done outside the product.
+
+## A932
+Given: a payment request that failed, which C4 records.
+Told: not shown: the record C4 keeps of the failed request, which the office reads, holds nothing of the secret key.
+Does: nothing: the words ask nothing of a person.
+
+## A933
+Given: a change of a renewal payment PayRight tells, which C3 receives.
+Told: not shown: C3, told the same change again, changes nothing; told one older than the state held, sets it aside and records it as set aside.
+Does: nothing: the words ask nothing of a person.
+
+## A934
+Given: a renewal paid for at S1, whose recording in C1 fails after the payment was taken.
+Told: S11 "Your payment is being checked."
+Told: S12 "A payment of £180.00 has no renewal yet."
+Does: nothing: the words ask nothing more of her, or of the office.
+
+## A935
+Given: stored renewals that C5 cannot read, there when the product starts.
+Told: not shown: C5, at start, says which stored renewals could not be read, and nothing is changed.
+Does: nothing: the words ask nothing of a person.
 """
 HOLDS = HEAD + P123 + P4_YES + P5 + NEEDS + WALKS
 DOES_NOT = HEAD + P123 + P4_NO + P5 + NEEDS + WALKS
+
+# Two states the screens' cases do not draw, for A934, an answer the design gives a home and no criterion: what she is told, and what the office is
+# shown, when the money was taken and the renewal could not be recorded. Walked as its test would be written, without them it goes back to the
+# screens; a plan that holds has them.
+SCREENS = c.SCREENS.replace("## Not shown", """## S11: Payment being checked
+Screen: Your renewal
+Shows: A934
+Mockup: checking.html
+Enters by: she pays, the payment is taken, and recording her renewal fails
+Says: "Your payment is being checked. You will not be charged twice."
+Announced: polite
+Focus: the message
+Leaves by: nothing: the office puts it right, and nothing more is asked of her
+
+## S12: A payment with no renewal
+Screen: Renewals
+Shows: A934
+Mockup: office-unmatched.html
+Enters by: the office opens the renewals while a payment taken has no renewal recorded for it
+Says: "A payment of £180.00 has no renewal yet."
+Announced: no: the page has just loaded
+Focus: the first heading
+Leaves by: nothing: the payment waits until a renewal is recorded for it
+
+## Not shown""")
+PAGES = {**c.PAGES, "checking.html": c.marked(c.page('<h1>Your renewal</h1>\n<p role="status">Your payment is being checked. You will not be charged twice.</p>')),
+         "office-unmatched.html": c.marked(c.page("<h1>Renewals</h1>\n<p>A payment of £180.00 has no renewal yet.</p>\n" + c.TABLE % c.ROWS))}
+assert SCREENS != c.SCREENS
 
 # S3's words tell her to pay with another card. In the plan as the earlier stages' cases lay it, S3's page has the card field to do it in; here
 # the field is gone, and the words ask what no state lets her do.
@@ -382,9 +431,9 @@ def main(arm):
     for name, description, laid, prompt, graders, earlier in SCENARIOS:
         laid = dict(laid)
         written, ready, then, bad_page = laid.pop("stack"), laid.pop("ready", None), laid.pop("then", None), laid.pop("page", False)
-        shown = {**{"011_screens/" + each: text for each, text in c.PAGES.items()}, **laid.pop("screen pages", {})}
+        shown = {**{"011_screens/" + each: text for each, text in PAGES.items()}, **laid.pop("screen pages", {})}
         machine, planning, folder, lay, draw = c.prepare(cleanup, name, None, "13-readiness", mend=laid.pop("plan", None))
-        lay({"design-system.md": c.SYSTEM, "design-system.html": c.APPROVED, "slice-001/011_screens.md": c.SCREENS, **{"slice-001/" + each: text for each, text in shown.items()}})
+        lay({"design-system.md": c.SYSTEM, "design-system.html": c.APPROVED, "slice-001/011_screens.md": SCREENS, **{"slice-001/" + each: text for each, text in shown.items()}})
         draw(screens)
         lay({".gitignore": k.IGNORE}, machine.project)
         lay({S.split("planning/", 1)[1]: written, **k.KEPT_PAGES, **RESEARCH_PAGES, **laid})

@@ -945,19 +945,7 @@ def rows(read):
     shows, hidden = screens.shown(rd["screened"])
     titles = {block["name"]: block["title"] for block in rd["screened"]["blocks"] if block["letter"] == "S"}
     with_screens = has_screens(read)
-    words = dict(re.findall(r"^\s*[-*] \*\*([a-z0-9-]+ / \d+)\*\*:?[ \t]*(.*)$", rd["slice"]["slice"], re.M))
-    given = [(name, words.get(name, ""), "the slice", name.split(" / ")[0], "") for name in questions.criteria(rd["slice"]["slice"])]
-    built = []          # the answers that are rows by their home alone: (name, words, from, under, harm)
-    for answer in rd["facts"]["answers"]:
-        harm = one(answer, "Harm").lower().split()
-        row = (answer["name"], " ".join(answer["fields"].get("Criterion") or answer["fields"].get("Says", [])), f"answer {answer['name']}: {answer['title']}",
-               one(answer, "Under"), harm[0].strip(".,:;") if harm else "")
-        if answer["fields"].get("Criterion"):
-            given.append(row)
-        elif answer["name"] in homes and row[1]:
-            # An answer the design gives a home is built as written, and carries no criterion of its own: without a row no step could name it,
-            # no test could hold it, and a step that builds only such answers (what is loaded, who is known by a link) could not be opened.
-            built.append(row)
+    given, built = design.rows(rd["slice"]["slice"], rd["facts"]["answers"], homes)   # the criteria; the answers that are rows by their home alone
     if not given:
         wrong.append(f"the plan of {read['folder'].name} names no criterion, so there is no row to make and nothing to build: it goes back to the slice stage, "
                      "and the slice's own document is brought back as it was merged where it is missing")
