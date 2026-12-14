@@ -551,7 +551,7 @@ class TheLaneAfterTheMerge(AfterItIsWritten):
         self.assertEqual(code, 0, said)
         self.git("push", "-q", str(self.remote), "build/slice-001:refs/heads/main", where=self.copy)        # merged: the default holds the slice's last commit
         fresh = self.top / "fresh"
-        subprocess.run(["git", "clone", "-q", str(self.remote), str(fresh)], check=True, capture_output=True)
+        subprocess.run(["git", "clone", "-q", "-c", "core.autocrlf=false", str(self.remote), str(fresh)], check=True, capture_output=True)       # set at the clone: set after, Windows has already written the files with its own line ends
         for name, value in (("user.email", "someone@example.org"), ("user.name", "Someone"), ("core.autocrlf", "false")):
             self.git("config", name, value, where=fresh)
         vm = Host(self.owner, fresh)
@@ -576,7 +576,7 @@ class TheLaneAfterTheMerge(AfterItIsWritten):
         squash = self.git("commit-tree", "build/slice-001^{tree}", "-p", "main", "-m", "Slice 1, squashed", where=self.copy)
         self.git("push", "-q", str(self.remote), f"{squash}:refs/heads/main", where=self.copy)
         fresh = self.top / "fresh"
-        subprocess.run(["git", "clone", "-q", str(self.remote), str(fresh)], check=True, capture_output=True)
+        subprocess.run(["git", "clone", "-q", "-c", "core.autocrlf=false", str(self.remote), str(fresh)], check=True, capture_output=True)       # set at the clone: set after, Windows has already written the files with its own line ends
         vm = Host(self.owner, fresh)
         vm.enter()
         said = io.StringIO()
@@ -590,7 +590,7 @@ class TheLaneAfterTheMerge(AfterItIsWritten):
     def test_records_not_copied_out_whole_or_a_default_that_does_not_hold_the_slice_are_refused(self):
         self.request("out", None, self.dest)
         fresh = self.top / "fresh"
-        subprocess.run(["git", "clone", "-q", str(self.remote), str(fresh)], check=True, capture_output=True)
+        subprocess.run(["git", "clone", "-q", "-c", "core.autocrlf=false", str(self.remote), str(fresh)], check=True, capture_output=True)       # set at the clone: set after, Windows has already written the files with its own line ends
         vm = Host(self.owner, fresh)
         vm.enter()
         folder = fresh / "planning" / "slice-001"
