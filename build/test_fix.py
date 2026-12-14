@@ -48,6 +48,9 @@ class Receipt(unittest.TestCase):
 '''
 FIXED = tb.TILL + '    if what == "receipt":\n        return "Your receipt."\n'
 MESSAGE = "A receipt is given when she asks for one"
+THANKS_FINDING, THANKS_AT = "cold-2:1", "tests/test_thanks.py"
+THANKS = REPRO.replace(FINDING, THANKS_FINDING).replace("class Receipt", "class Thanks").replace('"receipt"', '"thanks"').replace('"Your receipt."', '"Thank you."')
+THANKED = '    if what == "thanks":\n        return "Thank you."\n'
 
 
 def setUpModule():
@@ -231,6 +234,31 @@ class TheFixStep(Fixing):
         self.ok("gate", MESSAGE)
         code, said = self.fix("fixed", None, "2")
         self.assertIn("- the audit: not recorded: its lines were not audited at its commit (`builder.py audit SLICE 2`, run by the script that conducts after the gate)", said)
+
+    def test_a_later_fixs_gate_runs_the_earlier_reproductions_refuses_one_that_fails_naming_its_finding_and_records_what_the_fix_broke(self):
+        self.fixed_to_the_gate()
+        self.ok("gate", MESSAGE)
+        self.ok("step", "3", "--fix", THANKS_FINDING)
+        self.lay({THANKS_AT: THANKS})
+        self.ok("red", THANKS_AT)
+        self.lay({"till.py": tb.TILL + THANKED})
+        self.ok("green", THANKS_AT)
+        code, said = self.build("gate", "She is thanked when she asks")
+        self.assertEqual(code, 1, said)
+        self.assertIn(f"Run alone, what passed when the step began and fails now: {REPRO_AT}, the reproduction of {FINDING} fixed in step 2, fails again: "
+                      "that finding came back", said)
+        self.assertEqual([each["tests"] for each in self.register()["steps"]["3"]["broke"]], [[{"test": REPRO_AT, "row": FINDING, "kind": "fixes", "fixed in": "2"}]])
+        self.lay({"till.py": FIXED + THANKED})
+        said = self.ok("gate", "She is thanked when she asks")
+        self.assertIn(f"the reproductions of the earlier fixes among them ({FINDING}: {REPRO_AT}, fixed in step 2)", said)
+        self.assertEqual(self.register()["steps"]["2"]["broke"], [], "a fix that broke nothing is recorded so")
+        code, said = self.fix("fixed", None, "3")
+        self.assertEqual(json.loads((self.made / "fix-3.json").read_text(encoding="utf-8"))["broke on the way"][0]["tests"][0]["test"], REPRO_AT)
+        self.assertIn(f"- broke on the way, and mended before its commit: {REPRO_AT}, the reproduction of {FINDING} fixed in step 2", said)
+        said = io.StringIO()
+        self.assertEqual(fx.main(["kept", str(self.folder)], said, self.machine), 0, said.getvalue())
+        self.assertEqual(json.loads((self.made / "kept.json").read_text(encoding="utf-8"))["fixes that broke something"],
+                         {"fix steps": 2, "broke something": 1, "share": 0.5, "how": "a refusal of the fix step's gate that named a test which passed when the step began"})
 
     def test_a_finding_fixed_by_one_gated_step_is_held_by_no_other(self):
         self.fixed_to_the_gate()
@@ -441,7 +469,7 @@ class WhatIsKept(Fixing):
         self.assertIn("- time: not recorded: no builder session's time is recorded", said)
         self.assertRegex(said, r"- tests to code: lines of test \d+; lines of code \d+; to one [0-9.]+; of 1 steps committed by their gate")
         self.assertIn("- defects: not recorded: the readers' files and the matching's groups are not kept in building/slice-001/read/", said)
-        self.assertIn("- fixes that broke something: not recorded: no record says what a fix broke", said)
+        self.assertIn("- fixes that broke something: not recorded: no fix step was committed by its gate", said)
         self.assertIn("- the owner stopped: findings that went to the owner not recorded: no sorting is kept", said)
         self.assertIn("gaps that stopped the build for a planning stage 0", said)
         kept = json.loads((self.made / "kept.json").read_text(encoding="utf-8"))

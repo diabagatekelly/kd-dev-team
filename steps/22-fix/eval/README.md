@@ -21,7 +21,8 @@ cases are scored by `e2e/score.py`.
 | the fix's record: each reproduction's red with the code changed before it (none), its green, a finding held by the check seen red then green, the gate's commit, tests deleted, asserting less, checks loosened, what the audit of its lines left | `fix.py fixed SLICE N`, written as `building/SLICE/fix-N.json`; the runner keeps it as OUT/fix.json |
 | the audit runs on the fix's lines after its gate, as on any step's: each line it added changed in a copy, the fix's own tests run alone first (each finding's `kd-fixes` test, then each criterion's test it corrected), then all; what no test noticed is a finding | `builder.py audit SLICE N` on the fix step, called by `conduct.py fix SLICE FINDING... --command COMMAND --audit` and by the runner's `fix` kind (OUT/audit.json); `fix.py fixed` and `fix.py kept` show what it left (`build/test_fix.py`, `test_the_audit_runs_on_a_fix_steps_lines_its_own_tests_first_and_a_line_no_test_notices_is_a_finding`) |
 | the small lane: a branch `fix/NAME` from the merged default, a fix step on it, then the builder's test, fix and gate; what its pull request holds, one commit | `fix.py lane SLICE NAME FINDING...` and `fix.py request SLICE` (it opens nothing: stage 23 does) |
-| what is kept of a slice; a figure no record holds said as not recorded | `fix.py kept SLICE`, written as `building/SLICE/kept.json` |
+| a later fix's gate runs every earlier fix's reproduction again; where the tests fail there, each test that passed when the step began is run alone and named (an earlier reproduction as its finding come back), and kept in the fix step's record as what the fix broke on the way | `builder.py gate` on a fix step (`build/test_fix.py`, `test_a_later_fixs_gate_runs_the_earlier_reproductions_refuses_one_that_fails_naming_its_finding_and_records_what_the_fix_broke`) |
+| what is kept of a slice, the share of fixes that broke something among it; a figure no record holds said as not recorded | `fix.py kept SLICE`, written as `building/SLICE/kept.json` |
 | how to try a lead, how to tell the five ways apart, how to fix with no mechanism handed, how to read a fix | the texts |
 
 ## The texts, and their places
@@ -55,5 +56,5 @@ Every kind has a reader's places (`steps/20-readers/eval/README.md`): `[[out]]` 
 ## The measures
 
 By script: E5 to E8 right or not (above); the share of fixes that broke something, from E7's two measures (a held-out test that passed and
-fails after); each session's cost and minutes (`read.json`). What is kept of a slice afterwards: `fix.py kept`, by its unit tests. The bar is
+fails after), and in a build from each fix step's record of its gate's refusals (`fix.py kept`); each session's cost and minutes (`read.json`). What is kept of a slice afterwards: `fix.py kept`, by its unit tests. The bar is
 `design/end-evals.md` section 6's, written before any paid run: E5 to E8 right on the run of each.

@@ -237,6 +237,7 @@ def fixed(read, machine, kept, number):
              "loosened": builder.said_loosened(kept, builder.excused(builder.loosened(read, machine, kept, base, now, moved), held))}
     found["unheld"] = [name for name in held["rows"] if not any(each["row"] == name for each in found["reproductions"] + checks)]
     found["audit"] = audit_left(read, number, commit)
+    found["broke on the way"] = held.get(builder.BROKE, []) if builder.BROKE in held or not commit else not_recorded("committed before its gate recorded what a fix broke")
     return found
 
 
@@ -273,6 +274,9 @@ def said_fixed(found):
     lines += [f"- a test deleted: {path}" for path in found["deleted"]]
     lines += [f"- asserting less: {each}" for each in found["asserting less"]]
     lines += [f"- a check loosened: {each}" for each in found["loosened"]]
+    broke = found.get("broke on the way")
+    if isinstance(broke, list):
+        lines += [f"- broke on the way, and mended before its commit: {builder.said_broken(each['tests'])}" for each in broke]
     audit = found.get("audit") or {}
     if NOT_RECORDED in audit:
         lines.append(f"- the audit: not recorded: {audit[NOT_RECORDED]}")
@@ -429,8 +433,14 @@ def kept_of(read, kept):
                                                     **({"angle": angle(path.stem)} if angle(path.stem) else {})} for path in files}
     else:
         found["defects"], found["unfound, estimated"], found["each reader's yield"] = not_recorded(why_not), not_recorded(why_not), not_recorded(why_not)
-    found["fixes that broke something"] = not_recorded("no record says what a fix broke: the fix's reading and the held-out tests show it in a run, and no script "
-                                                       "of the build keeps it yet")
+    fixes = [held for held in (kept.get("steps") or {}).values() if builder.way_of(held) == "fix" and held.get("commit")]
+    before = sum(1 for held in fixes if builder.BROKE not in held)
+    broke = sum(1 for held in fixes if held.get(builder.BROKE))
+    found["fixes that broke something"] = (
+        not_recorded("no fix step was committed by its gate") if not fixes else
+        not_recorded(f"{before} of the {len(fixes)} fix steps were committed before their gate recorded what a fix broke") if before else
+        {"fix steps": len(fixes), "broke something": broke, "share": round(broke / len(fixes), 2),
+         "how": "a refusal of the fix step's gate that named a test which passed when the step began"})
     sorted_ = folder / "sorted.jsonl"
     gaps = sum(1 for row in kept["rows"] for each in row["stamps"] if each.get("what") == "gap")
     try:
