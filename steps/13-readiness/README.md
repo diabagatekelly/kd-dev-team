@@ -961,3 +961,26 @@ start that cannot be made, words that ask what no state lets, a
 refusal with no words), and points 2 to 5 stand. For point 4 the
 examples are run from their kept documents through readiness;
 example 2 is the real plan already read.
+
+**The cases with the walk (2026-12-14, $23.20).** The first pass of
+the seven cases failed the plan that holds ten times of ten, and
+rightly: the made-up plan, written before the walk, had a criterion
+that starts from someone nothing in it can tell apart, a record kept
+and never read, a log with no place, and a count the stack and the
+screens disagreed on. Read row by row it did not hold. It was mended
+until it does, three rounds, each for contradictions a session
+reported and I found true. Two sentences were added to the text
+after the runs: the control for each verb of the words is found on
+the state's page, and what a part of the slice keeps, a test puts
+there through that part. With those, on Sonnet, the plan that holds
+is drawn ready 5 of 5, the new case passes 5 of 5, and the five
+other cases pass as before but for one run of the skip case. Haiku
+passes the new case 4 of 5 and the plan that holds 0 of 5, as it
+did when the stage was adopted. A readiness session with the walk
+costs about 32 cents a case, against 14 before.
+
+Point 4 is not met as written: the examples' kept documents were
+made with texts that have changed since, so each would be run from
+its first message, about $40 for three. Example 2 is the real plan,
+read three times. Whether the walk is released before the examples
+are run again is put to the owner.
