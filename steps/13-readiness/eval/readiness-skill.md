@@ -121,7 +121,10 @@ Does: S5 "Use another card"
 
 - **Given** says how what the criterion starts from comes to be
   there with what this slice takes in: the state and the field
-  where the person types it, or the part that holds it.
+  where the person types it, or the part that keeps it. What a part
+  of the slice keeps, a test puts there through that part, whether
+  or not a screen enters it: `cannot` is for what no part keeps and
+  no screen takes in.
 - **Told** names a state that shows the row and quotes, from its
   `Says:`, the words that tell the person just this outcome. An
   answer that says several things (three ways a name is refused)

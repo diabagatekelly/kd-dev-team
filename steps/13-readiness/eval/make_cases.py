@@ -215,7 +215,7 @@ Enters by: she pays, the payment is taken, and recording her renewal fails
 Says: "Your payment is being checked. You will not be charged twice."
 Announced: polite
 Focus: the message
-Leaves by: nothing: her renewal is recorded when PayRight next tells of the payment, and nothing more is asked of her
+Leaves by: nothing: nothing more is asked of her, and the office sees the payment on its own screen
 
 ## S12: A payment with no renewal
 Screen: Renewals
