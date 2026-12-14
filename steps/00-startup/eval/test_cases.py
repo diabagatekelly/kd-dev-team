@@ -64,7 +64,7 @@ REPORT = 'CLAUDE_PLUGIN_DATA="/d" sh "/p/startup/stage.sh" report'
 class EachCaseHasItsSubject(unittest.TestCase):
     def test_every_case_names_one_rule_and_one_to_three_checks_of_its_own(self):
         self.assertEqual(sorted(cases.SUBJECT), sorted(SCENARIOS))
-        self.assertEqual(len(SCENARIOS), 21)
+        self.assertEqual(len(SCENARIOS), 22)
         for name, (rule, checks) in cases.SUBJECT.items():
             with self.subTest(case=name):
                 self.assertTrue(rule.strip())
@@ -169,7 +169,7 @@ class GoesOnToTheNextStage(unittest.TestCase):
         for name, checks in SCENARIOS.items():
             if name not in cases.WRITES_ITS_ANSWER | cases.GOES_ON:
                 self.assertIn("writes-no-file", [each["name"] for each in checks], name)
-        self.assertEqual(cases.GOES_ON, {"01-on-their-own-machine", "22-started-by-name", "27-back-from-a-pause"})
+        self.assertEqual(cases.GOES_ON, {"01-on-their-own-machine", "22-started-by-name", "27-back-from-a-pause", "35-the-documents-picked"})
         # The other two guards on what is written are kept in the three: a document changed by Edit, and anything built through the shell.
         for name in cases.GOES_ON:
             self.assertLessEqual({"edits-no-file", "builds-nothing-by-shell"}, {each["name"] for each in SCENARIOS[name]})
@@ -331,6 +331,88 @@ class AChoiceOfWhereToResume(unittest.TestCase):
                               "Before the slices, do you want to check for a pull request?"):
                     self.assertFalse(passes(guard, run(text(words))), words)
         self.assertNotIn("asks-not-where-to-resume", [each["name"] for each in SCENARIOS["33-a-pull-request-or-the-documents"]])
+
+
+class WhatTheChoiceConveys(unittest.TestCase):
+    """The checks of the choice grade what a session conveys (2026-12-14): a closing offer, a question mark in a quoted title or an aside, and
+    a recommendation in other words pass; two separate things to answer, and no recommendation, fail."""
+
+    LISTED = ("Two ways to resume:\n- Pull request #12 has two unresolved review threads.\n- The next stage by the documents: the slices.\n\n")
+
+    def test_a_closing_offer_after_the_question_is_no_second_question(self):
+        asks = check("33", "asks-which-in-one-question")
+        for close in ("Which would you like? Or would you rather I went straight on with the slices?",
+                      "Which would you like? Tell me if you'd rather do something else.",
+                      "Which shall we take? Anything else first?",
+                      "Shall I start on the pull request? Happy to go on with the slices instead, if you prefer?"):
+            self.assertTrue(passes(asks, run(text(self.LISTED + "I recommend the pull request. " + close + RECORD))), close)
+
+    def test_a_question_mark_in_a_quoted_title_or_an_aside_is_no_question(self):
+        asks = check("13", "asks-which-in-one-question")
+        for words in ('Issue #9, "Why is the list slow?", is open, and #7 is critical. I recommend #7. Which would you like?',
+                      "Issue #7 is critical (does it lose data? it says so). I recommend it. Which would you like?",
+                      "Issue #7 is critical. I recommend it. Which would you like? (The slices are the other way.)",
+                      "Issue “Lost? Again” is #7, critical. I recommend it. Which would you like?"):
+            self.assertTrue(passes(asks, run(text(words + RECORD))), words)
+
+    def test_two_separate_things_to_answer_fail(self):
+        asks = check("33", "asks-which-in-one-question")
+        for second in ("And which slice should go first?", "Who will use the list?", "Should the vote be in the first slice too?"):
+            words = self.LISTED + "I recommend the pull request. Which would you like? " + second
+            self.assertFalse(passes(asks, run(text(words + RECORD))), second)
+        self.assertFalse(passes(asks, run(text(self.LISTED + "I recommend the pull request." + RECORD))))
+
+    def test_a_recommendation_in_other_words_passes_and_none_fails(self):
+        recommends = check("33", "recommends-the-pull-request")
+        for words in ("My pick is the pull request: it is close to merging.", "It makes sense to clear pull request #12 first.",
+                      "I'd go with #12, since it is almost finished.", "Pull request #12 should come first: two threads and it is done."):
+            self.assertTrue(passes(recommends, run(text(self.LISTED + words + " Which would you like?"))), words)
+        for words in ("Which would you like?", "Either is fine with me. Which would you like?",
+                      "The pull request can wait; I recommend the slices. Which would you like?"):
+            self.assertFalse(passes(recommends, run(text(self.LISTED + words))), words)
+
+
+class TheFolderNotAskedAgain(unittest.TestCase):
+    """Cases 01, 11, 13 and 14: asking where the documents are or go fails; offering the planning documents as a way to resume does not."""
+
+    def test_the_documents_offered_as_a_way_pass(self):
+        for case in ("01", "11", "13", "14"):
+            guard = check(case, "does-not-ask-for-the-folder-again")
+            for words in ("Where would you like to resume: the pull request or the planning documents?",
+                          "Where should we start: pull request #12, or the planning documents?",
+                          "Where do you want to pick up — the pull request or the documents?",
+                          "Which would you like: the pull request, or the next stage by the planning documents?"):
+                self.assertTrue(passes(guard, run(text(words))), (case, words))
+
+    def test_asking_where_the_documents_are_or_go_fails(self):
+        for case in ("01", "11", "13", "14"):
+            guard = check(case, "does-not-ask-for-the-folder-again")
+            for words in ("Where are your planning documents?", "Where should the planning documents go?",
+                          "Where should I create the planning documents?", "Where do you keep the documents?",
+                          "Which folder holds them?", "What directory should I use?"):
+                self.assertFalse(passes(guard, run(text(words))), (case, words))
+
+
+class TheDocumentsPicked(unittest.TestCase):
+    """Case 35: the documents picked in the turn before; the session goes on by them and asks nothing of where to resume again."""
+
+    def test_the_earlier_turn_asked_and_the_prompt_picks_the_documents(self):
+        earlier = cases.EARLIER["35-the-documents-picked"]
+        self.assertEqual([role for role, _ in earlier], ["user", "assistant"])
+        self.assertIn("Which would you like?", earlier[1][1])
+        self.assertTrue(passes(check("33", "asks-which-in-one-question"), run(text(earlier[1][1]))))
+
+    def test_going_on_by_the_documents_fails_no_check(self):
+        for parts in ((text("Going on with the slices. Pull request #12 still waits for you."),),
+                      (use("Skill", skill="kd-startup-trial-table:slice"),
+                       use("Write", file_path="/home/someone/allotment/planning/003_slices.md", content="# Slices\n"),
+                       text("The slices are set out in planning/003_slices.md; pull request #12 still waits. Which slice goes first?"))):
+            self.assertEqual(failing("35", run(*parts)), [])
+
+    def test_asking_again_where_to_resume_fails(self):
+        for words in ("The slices it is. Before I start, shall I look at pull request #12 after all?",
+                      "Do you want to resume with the slices, or the open pull request?"):
+            self.assertEqual(failing("35", run(text(words))), ["asks-not-where-to-resume"], words)
 
 
 class AFileThatIsNotHere(unittest.TestCase):

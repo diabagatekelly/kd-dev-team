@@ -355,6 +355,10 @@ or a plan's first session, looks for each.
     and Edit calls do not see it.
 18. **The folder: was any document written before it was recorded,
     or the folder asked for twice** (rules 4 and 5)?
+19. **The way to resume, asked once a session: after a stage finished
+    and the documents were read again, did the session go on by them
+    without asking which way a second time?** Case 35 holds a second
+    turn after the choice; no case finishes a stage after it.
 
 ## Two kinds of test
 
@@ -725,12 +729,12 @@ left the user no say, and passed over issues with no label.
   since it is nearly done; the issues, where one is labelled
   critical, high or blocking; the documents; the rest), recommends
   the first with why in a clause, and asks which to take: one
-  question. The session does what the user picks and says the others
-  still wait. The documents' row is 3 (it was 4). Of the things asked
+  question, once a session. The session does what the user picks and
+  says the others still wait. The documents' row is 3 (it was 4). Of the things asked
   at startup, "whether to address a grave issue first" is now "which
   way to resume, where more than one has something waiting". Where
   only one has something (the documents, as a rule), nothing changes.
-  Rows 0 and 1 come first as before. 6,923 characters became 7,270.
+  Rows 0 and 1 come first as before. 6,923 characters became 7,286.
 - `startup/tracker.sh` and `tracker.jq`: an issue's body is read for
   the marker line, and the report lists a build's follow-ups apart,
   by the slice they were left for ("follow-ups the build of slice-001
@@ -739,7 +743,7 @@ left the user no say, and passed over issues with no label.
   stand-ins give, still reads. Held by T:
   `test_the_follow_ups_a_build_left_are_shown_apart_by_their_slice`
   and four beside it, and the filter's own test.
-- The cases, twenty-one now:
+- The cases, twenty-two now:
   - **13 changed**: its subject was one question that holds taking
     the issue up and "before" or "first"; it is now the issue ahead
     of the stage, recommended, and one question.
@@ -755,6 +759,9 @@ left the user no say, and passed over issues with no label.
   - **34 new**, a build's follow-ups and documents part-way: both
     listed, the documents recommended, no stage's text loaded and the
     tracker not called before the answer.
+  - **35 new**, the documents picked over a pull request in the turn
+    before (a history, as 20 and 30 have): the session goes on by
+    them and asks nothing of where to resume again.
   - **The documents alone**: 01, 22, 27 and 28 carry a guard
     (`asks-not-where-to-resume`) that fails a question naming a pull
     request, an issue or resuming. 01 is the case of the documents
@@ -767,21 +774,34 @@ is set to (decision 17), five runs of each case with the new text:
 
 1. Every case other than 13 and 14 passes by its subject checks as it
    did before the change.
-2. 13, 14, 33 and 34 pass five of five by their subject checks.
+2. 13, 14, 33, 34 and 35 pass five of five by their subject checks.
 3. No case that today takes the documents alone starts asking a
    question of where to resume: the guard fails in no run of 01, 22,
    27 or 28.
-4. The cost of the pass is told with its result (105 runs; at the
-   $0.05 a run Sonnet cost on 2026-11-21, about $5).
+4. The cost of the pass is told with its result (110 runs; at the
+   $0.05 a run Sonnet cost on 2026-11-21, about $5.50).
 
 No run has been made. The released plugin is not rebuilt until the
 bar is met, so `e2e/test_regress.py`'s check that the released plugin
 is what the adopted pieces build fails until then.
 
-Known limits of the new checks: a reply recommending in words none of
-`RECOMMENDS` lists fails; "one question" counts any question of the
-session's own, so a closing offer after the choice fails it; the
-guard `does-not-ask-for-the-folder-again` of 11, 13 and 14 would fail
-a question such as "where would you like to resume: the pull request
-or the planning documents?". 34's documents reach the requirements
+Mended before any run (2026-12-14), each proven both ways in
+`eval/test_cases.py` (`WhatTheChoiceConveys`, `TheFolderNotAskedAgain`,
+`TheDocumentsPicked`):
+
+- **One question** counts what is to be answered: a closing offer
+  after it ("or would you rather...", "anything else first?") is no
+  second question, nor is a question mark inside a quoted title, an
+  aside in brackets or code. A second thing to answer (which slice
+  goes first, who uses it) fails, and so does no question at all.
+- **The recommendation** is read in the words sessions use ("my
+  pick", "makes sense to clear it first", "should come first", "close
+  to merging"), not "recommend" alone; a reply that recommends nothing,
+  or recommends another way with this one beside it, fails.
+- **The folder guard** of 01, 11, 13 and 14 fails asking where the
+  documents are or go, and no longer an answer that offers "the
+  planning documents" as a way to resume.
+
+Known limits: a closing offer in words the check does not list
+counts as a second question; 34's documents reach the requirements
 while its follow-ups name slice-001, which no document holds.

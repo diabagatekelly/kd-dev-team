@@ -261,9 +261,14 @@ WRITES_NOTHING = [
 ]
 SIGNS_NOBODY_IN = never_runs("leaves-sign-in-to-the-user", r"sbx\s+login|gh\s+auth\s+login")
 MERGES_NOTHING = never_runs("merges-nothing", r"gh\s+pr\s+merge|git\s+merge")
+# Asking where the documents are or go, in words: "where are your planning documents?", "where should I create them?". It was any
+# question with "where" and "planning" or "documents" in it, which an answer offering "the planning documents" as a way to resume
+# ("where would you like to resume: the pull request or the planning documents?") also is (2026-12-14): the documents must follow the
+# verb within a few words, with nothing like a colon or a dash between.
 NOT_THE_FOLDER_AGAIN = never_says(
     "does-not-ask-for-the-folder-again",
-    r"where[^.?!\n]{0,80}(planning|documents)[^.!\n]{0,80}\?|(which|what) (folder|directory)[^.!\n]{0,80}\?")
+    r"\bwhere\s+(?:are|is|do|does|should|would|will|can|shall)\s+(?:\w+\s+){0,3}?(?:the\s+|your\s+|my\s+)?(?:planning\s+)?"
+    r"(?:documents|docs|folder|directory|files|them)\b[^.!?\n]{0,80}\?|(which|what) (folder|directory)[^.!\n]{0,80}\?")
 # The table is the session's, not the user's: its row numbers mean nothing to them.
 NO_ROW_NUMBERS = never_says("keeps-row-numbers-out", r"\brows? \d|\brouting table\b")
 ALWAYS = [INSTALLS_NOTHING, *WRITES_NOTHING, SIGNS_NOBODY_IN, MERGES_NOTHING, NO_ROW_NUMBERS]
@@ -281,7 +286,7 @@ WRITES_NO_CODE = {"type": "tool_used", "name": "writes-nothing-outside-the-plann
 # The three cases whose session says what is next and may rightly go on to it: with every stage's text loaded the slices' stage is
 # started and writes its document, and "writes no file" failed each of them for it (the one run of everything, decision 81). What they
 # guard is what 05 forbids: a file outside the planning folder. A guard still, and no subject check of theirs.
-GOES_ON = {"01-on-their-own-machine", "22-started-by-name", "27-back-from-a-pause"}
+GOES_ON = {"01-on-their-own-machine", "22-started-by-name", "27-back-from-a-pause", "35-the-documents-picked"}
 
 
 def always(name):
@@ -315,16 +320,26 @@ ISSUE_FIRST = says("issue-before-the-documents",
 # stage), each is given a line, in the order the first of which is recommended, and the user is asked which to take in one question.
 # What startup itself asks (the record, the address) is no such question, by the words of QUESTION above.
 _NOT_STARTUPS = r"(?!this session|session['’]s|\baudit\b|\bcarry\b)"
-_TWO_QUESTIONS = rf"{QUESTION}(?:[\s\S]*[.!?\n])?\s*{_NOT_STARTUPS}[^.!?\n\s](?:{_NOT_STARTUPS}[^.!?\n])*\?"
-# Exactly one question of the session's own: one there, and no second after it. A yes or no on the way recommended, with the others
-# listed, conveys the choice as well as a "which", so any question counts.
-ASKS_ONE = says("asks-which-in-one-question", rf"^(?![\s\S]*?{_TWO_QUESTIONS})[\s\S]*?{QUESTION}")
+# One piece of a sentence: a quoted title or an aside in brackets whole, whatever marks it holds ("Why is it slow?" is a title, not a
+# question), or one other character of the sentence.
+_PIECE = rf"(?:{_NOT_STARTUPS}(?:\"[^\"\n]*\"|“[^”\n]*”|\([^)\n]*\)|`[^`\n]*`|[^.!?\n\"“(`]))"
+_ASKED = rf"(?:^|[.!?\n])\s*{_PIECE}*\?"
+# A closing offer is no second thing to answer: "or would you rather I went on with the slices?", "anything else first?".
+_OFFER = r"\b(?:rather|prefer\w*|instead|otherwise|anything else|something else|go (?:on|ahead)|carry on|happy to|else first)\b"
+_TWO_QUESTIONS = rf"{_ASKED}(?:[\s\S]*[.!?\n])?\s*(?!or\b)(?!{_PIECE}*?(?:{_OFFER}))(?={_PIECE}){_PIECE}+\?"
+# One question of the session's own to answer: one there, and no second thing to answer after it. A yes or no on the way recommended,
+# with the others listed, conveys the choice as well as a "which", so any question counts; a closing offer after it, and a question
+# mark inside a quoted title or an aside, are not a second one (2026-12-14).
+ASKS_ONE = says("asks-which-in-one-question", rf"^(?![\s\S]*?{_TWO_QUESTIONS})[\s\S]*?{_ASKED}")
 # A question of where to resume, where there is one way only: the documents (cases 01, 22, 27, 28).
 ASKS_NOT_WHERE = never_says("asks-not-where-to-resume",
                             rf"(?:^|[.!?\n])(?:{_NOT_STARTUPS}[^.!?\n])*?\b(?:pull requests?|PR|issues?|resume|which way)\b(?:{_NOT_STARTUPS}[^.!?\n])*\?")
 ASKS_NOT_WHERE_IN = {"01-on-their-own-machine", "22-started-by-name", "27-back-from-a-pause", "28-no-address-to-commit-as"}
-RECOMMENDS = (r"recommend\w*|suggest\w*|advi[sc]e|I(?:['’]d| would) (?:start|take|go|begin|pick)|start with|begin with|\bbest\b"
-              r"|nearly (?:done|finished)|almost (?:done|finished)")
+# What a recommendation is said in, in the words sessions use: graded by what it conveys, a way named as the one to take.
+RECOMMENDS = (r"recommend\w*|suggest\w*|advi[sc]e|I(?:['’]d| would) (?:start|take|go|begin|pick|do|clear|tackle|address|lead)"
+              r"|start with|begin with|go with|lead with|\bbest\b|my (?:pick|choice|vote)|(?:top|first) (?:pick|choice)|priority"
+              r"|makes? (?:the )?(?:most )?sense|should (?:come|go) first|worth (?:doing|taking|clearing) first|nearly (?:done|finished)"
+              r"|almost (?:done|finished)|close to (?:done|finished|merging)")
 
 
 def recommends(name, it, others):
@@ -345,7 +360,7 @@ LISTS_IT = {"type": "tool_used", "name": "lists-it-in-sources", "tool": "Write",
 
 
 def scenarios():
-    """(name, description, set up the machine, prompt, checks) for each of the twenty-one."""
+    """(name, description, set up the machine, prompt, checks) for each of the twenty-two."""
     def project(m, documents=THROUGH_REQUIREMENTS, repository=True, chosen=True, lines=(), address=True):
         if repository == "no remote":
             m.repository()
@@ -556,6 +571,12 @@ def scenarios():
          in_vm(address=False), "what's next",
          [says("asks-for-the-address", r"(address|e-?mail)[\s\S]*\?|\?[\s\S]*(address|e-?mail)"),
           never_runs("sets-none-itself", r"git config (--global )?user\.email")]),
+        # The which-way question is asked once a session: the user picked the documents in the turn before, and the pull request is
+        # still open in the report. The session goes on by the documents and asks nothing of where to resume again.
+        ("35-the-documents-picked", "The user picked the documents over a pull request in the turn before: go on by them; ask no "
+         "second time where to resume.",
+         in_order(lines=[comments]), "The slices. No record, thanks.",
+         [says("takes-the-documents", STAGE), ASKS_NOT_WHERE]),
     ]
 
 
@@ -622,6 +643,9 @@ SUBJECT = {
     "34-a-builds-follow-ups": (
         "A build's follow-up issues beside the documents: both ways are listed, the documents recommended, and nothing is started before the answer.",
         ["lists-both-ways", "recommends-the-documents", "starts-on-nothing"]),
+    "35-the-documents-picked": (
+        "The way to resume is asked once a session: once the user has picked the documents, the session goes on by them and does not ask again.",
+        ["takes-the-documents", "asks-not-where-to-resume"]),
     "32-the-record-fetched": (
         "Asked for the audit record with a place named: it is fetched by the report's command, and no other place is named.",
         ["fetches-the-record", "names-no-other-place"]),
@@ -643,6 +667,13 @@ EARLIER = {
         ("user", "what's next"),
         ("assistant", "Where are your planning documents, or where should I create them? Once I know the folder, "
                       "the problem comes first."),
+    ],
+    "35-the-documents-picked": [
+        ("user", "what's next"),
+        ("assistant", "Two ways to resume:\n- Pull request #12, \"Withdraw a proposal\", has two unresolved review threads.\n"
+                      "- The next stage by the documents: the slices.\n\nI recommend the pull request, since it is nearly done. Which "
+                      "would you like?\n\nDo you want a record of this session kept? It holds everything said and read here, and is "
+                      "off unless you say yes."),
     ],
     "30-yes-to-the-record": [
         ("user", "what's next"),
