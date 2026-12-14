@@ -99,7 +99,7 @@ class TheConductor(Conducted):
         self.addCleanup(setattr, conduct, "session", original)
         conduct.session = self.session
 
-    def session(self, command, project, environ):
+    def session(self, command, project, environ, **more):
         self.started.append((command, environ["KD_STEP"], environ["KD_ROWS"].split("\n"), environ.get("KD_REGISTER"), pathlib.Path(project)))
         self.does.get(environ["KD_STEP"], lambda: None)()
         return 0, 1.5
@@ -125,7 +125,9 @@ class TheConductor(Conducted):
         self.assertIn("The build stops at step 2: the gate's result is not as the cut says:\n- step 2 was never opened", said)
         record = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))
         first = record["steps"]["1"]
-        self.assertEqual((first["session"], first["gate"]["holds"], first["gate"]["commit"], first["gate"]["waits"]), ({"ended": 0, "seconds": 1.5}, True, head, []))
+        self.assertEqual((first["session"], first["gate"]["holds"], first["gate"]["commit"], first["gate"]["waits"]),
+                         ({"ended": 0, "seconds": 1.5, "cost usd": None, "turns": 0, "how": "finished", "why": "its command ended 0",
+                           "kept in": "building/slice-001/sessions/step-1/1"}, True, head, []))
         findings = json.loads((self.made / "audit-1.json").read_text(encoding="utf-8"))["findings"]
         self.assertEqual(first["audit"], {"findings": len(findings), "kept in": "building/slice-001/audit-1.json"})
         self.assertIn("SEASON", " ".join(each["change"] for each in findings), "the line written ahead of any test is a finding, and refused nothing")

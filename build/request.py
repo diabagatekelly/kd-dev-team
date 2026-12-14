@@ -17,8 +17,10 @@ Inside the project's VM, in its copy of the project (what a builder wrote is run
                                                    into, its head, its title) and the branch's commits as one file (`commits.bundle`), for the
                                                    owner's machine to fetch. Nothing is sent from the VM
     python3 -I request.py owner SLICE FINDING WORDS
-                                                   the owner's word on a finding that stands and is theirs (one grave and not fixed, or one the
-                                                   sorting sent to the owner), kept as one line of building/SLICE-NAME/read/owner.jsonl
+                                                   the owner's word on a finding that stands and is theirs (one grave and not fixed, one the
+                                                   sorting sent to the owner, or one it sent back to planning or to research, which `conduct.py
+                                                   end` puts to them), kept as one line of building/SLICE-NAME/read/owner.jsonl. What a fix's reader
+                                                   ran and no later fix step holds (`fix-read-N.jsonl`, kept by `conduct.py end`) stands too
     python3 -I request.py back SLICE FROM          in a new VM after the merge: the build's folder copied out at the merge (FROM, as `out` wrote
                                                    it) laid back as building/SLICE-NAME in a copy of the merged default branch, kept out of its
                                                    commits, so that `fix.py lane` can open the small lane there. After a squash merge the slice's
@@ -170,7 +172,20 @@ def findings_of(read, kept):
             continue
         standing.append({"finding": name, "goes": goes, "stage": sorted_[name]["stage"], "grave": grave, "place": found[name].get("place") or found[name].get("item", ""),
                          "meets": found[name].get("meets") or found[name].get("did", ""), "theirs": grave or goes == "the owner", "said": owners.get(name, "")})
+    for name, each in fix_read(read).items():         # what a fix broke, as its reader ran it: it went to the fix, and stands until a fix step holds it
+        if each["ran"] and name not in fixed:
+            standing.append({"finding": name, "goes": "the fix", "stage": "", "grave": each["grave"], "place": each["place"], "meets": each["meets"],
+                             "theirs": each["grave"], "said": owners.get(name, "")})
     return {"found": found, "tried": tried, "confirmed": sure, "sorted": sorted_, "fixed": fixed, "standing": standing, "files": files}
+
+
+def fix_read(read):
+    """{"fix-read-N:LINE": the finding} of each fix's reader's file the script that conducts keeps in the build's folder (`fix-read-N.jsonl`, N the fix
+    step read), beside the readers' files and never among them: the matching was made before any fix."""
+    found = {}
+    for path in sorted(read["made"].glob("fix-read-*.jsonl")):
+        found.update({f"{path.stem}:{at}": each for at, each in reading.read_findings(path)})
+    return found
 
 
 def end_record(read):
@@ -497,10 +512,11 @@ def write_request(read, machine, kept, found):
 
 def keep_owner(read, kept, finding, words):
     held = findings_of(read, kept)
-    theirs = {each["finding"]: each for each in held["standing"] if each["theirs"]}
+    theirs = {each["finding"]: each for each in held["standing"] if each["theirs"] or each["goes"] in ("planning", "research")}
     if finding not in theirs:
         raise Refused(f"{finding} is no finding that stands and is the owner's (" + (", ".join(theirs) or "none stands that is theirs")
-                      + "): their word is kept for a grave finding not fixed, or one the sorting sent to them")
+                      + "): their word is kept for a grave finding not fixed, one the sorting sent to them, or one it sent back to planning or to research, "
+                        "which the script that conducts the end puts to them")
     if not words.strip():
         raise Refused("the owner's words are empty: they are kept as the owner said them")
     path = read["made"] / fixing.READ / OWNER

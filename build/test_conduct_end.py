@@ -1,0 +1,522 @@
+"""The end of a slice conducted (`conduct.py end`): the end's scripts, then the readers side by side, the matching, the leads tried, the sorting, one
+fixer, the fix read once, the scripts again, a second fix only for what the first broke, the owner's list, and `request.py ready`; resumed after
+every stop without a session repeated. Each session is a stand-in put at its seam that writes the file a real one would; the fixer's stand-in
+calls the builder's own script as a fixer would. The project and the machine are the request's tests' own (`test_request.py`): real git, the
+playhouse's plan, real runs of Python's own test runner on a small made-up product. The room a session is run in (`sessions.py room`) is tried for
+real on a product of a few lines and a session that is a script of Python. No model, no cost.
+
+    python3 -I -m unittest -q
+"""
+import importlib.util
+import io
+import json
+import os
+import pathlib
+import shutil
+import sys
+import tempfile
+import unittest
+
+HERE = pathlib.Path(__file__).resolve().parent
+
+
+def _load(name):
+    spec = importlib.util.spec_from_file_location(name, HERE / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+tq = _load("test_request")
+tf, tb, te = tq.tf, tq.tb, tq.te
+conduct = _load("conduct")
+conduct.builder, conduct.start, conduct.register, conduct.Refused = tb.builder, tb.start, tb.start.register, tb.builder.Refused     # one copy of each script
+conduct.requesting, conduct.fixing, conduct.reading, conduct.ending = tq.rq, tf.fx, tf.fx.reading, te.end
+sessions = conduct.sessions
+start = tb.start
+COLD = tq.COLD
+SECURITY = {"place": "box.py:5", "meets": "she asks for a receipt and is given none", "command": "", "ran": False, "grave": False}
+BROKE = {"place": "till.py:6", "meets": "she is no longer thanked once a receipt is given", "command": "python3 box.py thanks", "ran": True, "grave": False}
+RESULT = {"type": "result", "subtype": "success", "is_error": False, "num_turns": 4, "total_cost_usd": 0.25}
+
+
+def setUpModule():
+    tb.setUpModule()
+
+
+def tearDownModule():
+    tb.tearDownModule()
+
+
+def lines(*held):
+    return "".join(json.dumps(each) + "\n" for each in held)
+
+
+class Ending(tq.Requesting):
+    """Step 1 built and committed by its gate, with its README and `assumed.md`, and nothing of the end done yet. Every session is a stand-in: `found`
+    says what each reader writes, `ways` where the sorting sends each finding, `tried` what the lead session gives, `broke` what the fix's reader finds."""
+
+    def setUp(self):
+        tf.Fixing.setUp(self)
+        kept = self.register()
+        built = {row for step in kept["steps"].values() for row in step["rows"]}
+        kept["rows"] = [row for row in kept["rows"] if row["name"] in built]
+        self.keep(kept)
+        self.items = [name for name, _what in tf.fx.reading.items(start.load(self.folder), self.register())]
+        self.found, self.ways, self.tried, self.broke, self.bad, self.grave = {}, {}, {}, [], set(), False
+        self.started, self.fixers, self.scripted, self.places = [], [], 0, {}
+        rooms = self.top / "rooms"
+        rooms.mkdir()
+        for name, value in (("reading_session", self.reading), ("scripts_run", self.scripts), ("session", self.fixer), ("ROOMS", str(rooms))):
+            self.addCleanup(setattr, conduct, name, getattr(conduct, name))
+            setattr(conduct, name, value)
+        self.addCleanup(conduct.APART.clear)
+        conduct.APART[:] = [False, "`unshare` is not on this machine"]
+
+    # --- the stand-ins ---------------------------------------------------------------------------------------------------------
+
+    def scripts(self, folder, options, out, machine):
+        """`end.py all`, as it leaves its record: at the head, a grave finding where `grave` says so."""
+        self.scripted += 1
+        self.started.append(("scripts", self.git("rev-parse", "HEAD")))
+        self.records_end(grave=self.grave)
+        print("the end's scripts ran", file=out)
+        return 1 if self.grave else 0
+
+    def records_end(self, grave=False):
+        checks = [{"check": name, "findings": [], "looked at": "something", "not run": []} for name in te.end.ORDER]
+        if grave:
+            checks[te.end.ORDER.index("scans")]["findings"] = [te.end.found("scans", "till.py:1 holds what reads as a private key", grave=True, file="till.py", line=1)]
+        (self.made / "end.json").write_text(json.dumps({"end": 1, "at": "t", "commit": self.git("rev-parse", "HEAD"), "checks": checks}), encoding="utf-8")
+
+    def reading(self, spec, environ, given, minutes, folder):
+        """A session of the end: it writes in its folder what a real one of its kind would, and a record that ends in the tool's result line."""
+        name, kind, out = environ["KD_SESSION"], environ["KD_KIND"], pathlib.Path(environ["KD_OUT"])
+        self.started.append((name, kind, environ["KD_MODEL"], given, spec, minutes))
+        self.places[name] = sorted(os.listdir(spec["folder"]))
+        handed = sorted((out / "findings").glob("*.jsonl")) if (out / "findings").is_dir() else []
+        found = tf.fx.reading.leads(handed)[0] if handed else {}
+        if name in self.bad:
+            (out / "findings.jsonl").write_text("not a line of JSON\n", encoding="utf-8")
+        elif kind == "walk":
+            (out / "walk.jsonl").write_text(lines(*({"item": item, "result": "holds", "did": "followed it"} for item in self.items)), encoding="utf-8")
+        elif kind == "matching":
+            (out / "groups.json").write_text(json.dumps([{"defect": f"defect {at}", "findings": [each]} for at, each in enumerate(found, 1)]), encoding="utf-8")
+        elif kind == "lead":
+            (out / "leads.jsonl").write_text(lines(*({"lead": each, "result": self.tried.get(each, "reproduced"), "command": "python3 box.py receipt", "gave": "None"}
+                                                     for each, finding in found.items() if tf.fx.to_try(each, finding))), encoding="utf-8")
+        elif kind == "sorting":
+            (out / "sorted.jsonl").write_text(lines(*({"finding": each, "goes": self.ways.get(each, ("a line", ""))[0], "stage": self.ways.get(each, ("a line", ""))[1]}
+                                                      for each in found)), encoding="utf-8")
+        elif kind == "fix-read":
+            (out / "findings.jsonl").write_text(lines(*self.broke), encoding="utf-8")
+        else:
+            (out / "findings.jsonl").write_text(lines(*self.found.get(name, [])), encoding="utf-8")
+        (folder / "record.jsonl").write_text(lines({"type": "system", "subtype": "init"}, RESULT), encoding="utf-8")
+        return 0, 60.0
+
+    def fixer(self, command, project, environ, folder=None, given=None, minutes=None):
+        """A fixer: the fix step opened, each finding's reproduction seen red on the build as it stands, the mend, green, and the gate."""
+        step, names = environ["KD_STEP"], environ["KD_ROWS"].split("\n")
+        self.fixers.append((step, names, environ["KD_MODEL"], given, minutes))
+        self.started.append((f"fix-{step}", "fix"))
+        self.ok("step", step, "--fix", *names)
+        for name in names:
+            second = name.startswith("fix-read-")
+            test = tf.THANKS_AT if second else tf.REPRO_AT
+            self.lay({test: (tf.THANKS.replace(tf.THANKS_FINDING, name) if second else tf.REPRO.replace(tf.FINDING, name))})
+            self.ok("red", test)
+            self.lay({"till.py": tf.FIXED + (tf.THANKED if second else "")})
+            self.ok("green", test)
+        self.ok("gate", "A receipt is given when she asks for one" if step == "2" else "She is thanked again")
+        pathlib.Path(folder).mkdir(parents=True, exist_ok=True)
+        (pathlib.Path(folder) / "record.jsonl").write_text(lines(RESULT | {"total_cost_usd": 1.5}), encoding="utf-8")
+        return 0, 300.0
+
+    # --- the conducting ----------------------------------------------------------------------------------------------------------
+
+    def end(self, *more):
+        said = io.StringIO()
+        code = conduct.main(["end", str(self.folder), "--command", "the session", *more], said, self.machine)
+        return code, said.getvalue()
+
+    def names(self, kind=None):
+        return [each[0] for each in self.started if kind is None or (len(each) > 1 and each[1] == kind)]
+
+    def record(self):
+        return json.loads((self.made / conduct.THE_END).read_text(encoding="utf-8"))
+
+    def readers(self):
+        return ["cold-1", "cold-2", "cold-3", "walk", "tests", "code", "structure", "security", "reliability", "accessibility"]
+
+
+class TheWholeEnd(Ending):
+    def test_the_whole_order_once_through_from_the_scripts_to_the_checks_before_the_pull_request(self):
+        self.found = {"cold-1": [COLD], "security": [SECURITY]}
+        self.ways = {"security:1": ("the fix", "")}
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        order = [each[0] for each in self.started]
+        self.assertEqual(order[0], "scripts", "the end's scripts run before any reader is paid for")
+        self.assertEqual(sorted(order[1:11]), sorted(self.readers()))
+        self.assertEqual(order[11:], ["matching", "lead", "sorting", "fix-2", "fix-read-2", "scripts"])
+        models = {each[0]: each[2] for each in self.started if len(each) > 2}
+        self.assertEqual({name for name, model in models.items() if model == sessions.OPUS}, {"security"})
+        self.assertEqual({model for name, model in models.items() if name != "security"}, {sessions.SONNET})
+        self.assertEqual([(step, names, model) for step, names, model, _text, _minutes in self.fixers], [("2", ["security:1"], sessions.OPUS)])
+        for name, kind, _model, text, spec, minutes in (each for each in self.started if len(each) == 6):
+            self.assertNotIn("[[", text, f"{name}'s text is filled whole")
+            self.assertEqual(minutes, 30)
+            self.assertEqual(spec["command"], "the session")
+            self.assertEqual("start" in spec, kind in conduct.RUNNING, f"{name}: the product is started for the kinds that need it running, and no other")
+        walk = next(each for each in self.started if each[0] == "walk")
+        self.assertIn("No stand-in of an outside system is running here, and there is none to steer", walk[3])
+        self.assertIn(f"Its process id is in `", walk[3])
+        self.assertNotEqual(walk[4]["port"], 8000, "a reader's product is at a port of its own, never the project's")
+        cold = next(each for each in self.started if each[0] == "cold-1")
+        self.assertNotIn("planning", self.places["cold-1"], "a cold reader's copy holds no plan")
+        self.assertNotIn("building", self.places["cold-1"])
+        self.assertIn("planning", self.places["walk"])
+        self.assertNotIn("planning/slice-001", cold[3], "a cold reader's text names no plan")
+        self.assertFalse(list((self.top / "rooms").iterdir()), "each room is taken away once its session is over")
+        fixer_text = self.fixers[0][3]
+        self.assertIn("python3 -I " + str(HERE.as_posix()) + "/builder.py step planning/slice-001 2 --fix security:1", fixer_text)
+        self.assertIn("- `security:1`: `python3 box.py receipt` gave: None", fixer_text)
+        read = self.made / "read"
+        self.assertEqual(sorted(path.name for path in read.iterdir()),
+                         sorted([f"{name}.jsonl" for name in self.readers()] + ["groups.json", "leads.jsonl", "sorted.jsonl"]))
+        self.assertTrue((self.made / "fix-read-2.jsonl").is_file())
+        self.assertEqual(self.scripted, 2, "the scripts run again on the fix")
+        self.assertIn("- yes: the findings:", said)
+        self.assertIn("every check holds: `python3 -I", said)
+        self.assertIn("not kept apart from each other here: `unshare` is not on this machine", said)
+        self.assertEqual(json.loads((self.made / "conducted.json").read_text(encoding="utf-8"))["steps"]["2"]["audit"]["kept in"], "building/slice-001/audit-2.json",
+                         "the audit is run on the fix's lines")
+
+    def test_costs_and_minutes_are_kept_for_every_session_and_counted_by_what_is_kept(self):
+        self.found = {"security": [SECURITY]}
+        self.ways = {"security:1": ("the fix", "")}
+        self.assertEqual(self.end()[0], 0)
+        record = self.record()
+        self.assertEqual(len(record["sessions"]), 14, [each["name"] for each in record["sessions"]])
+        for each in record["sessions"]:
+            self.assertEqual((each["cost usd"], each["seconds"], each["how"], each["try"]), (0.25, 60.0, "finished", 1), each["name"])
+            self.assertEqual(each["ceilings"], {"usd": 5.0 if each["name"] == "security" else 3.0, "minutes": 30})
+            self.assertTrue(each["apart"].startswith("no: "))
+            self.assertTrue((self.top / "copy" / each["kept in"] / "text.md").is_file())
+        fixed = json.loads((self.made / "conducted.json").read_text(encoding="utf-8"))["steps"]["2"]["session"]
+        self.assertEqual((fixed["cost usd"], fixed["seconds"], fixed["how"]), (1.5, 300.0, "finished"))
+        said = io.StringIO()
+        self.assertEqual(tf.fx.main(["kept", str(self.folder)], said, self.machine), 0, said.getvalue())
+        kept = json.loads((self.made / "kept.json").read_text(encoding="utf-8"))
+        self.assertEqual(kept["cost"], {"usd": round(14 * 0.25 + 1.5, 2), "of": "15 of 15 sessions"})
+        self.assertEqual(kept["time"]["minutes"], round((14 * 60 + 300) / 60, 1))
+
+    def test_run_again_it_repeats_no_session_and_no_script_on_a_head_they_have_read(self):
+        self.found = {"security": [SECURITY]}
+        self.ways = {"security:1": ("the fix", "")}
+        self.assertEqual(self.end()[0], 0)
+        self.started.clear()
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.started, [], said)
+        self.assertEqual(len(self.record()["sessions"]), 14)
+
+    def test_outside_says_no_stand_in_is_there_and_names_the_made_up_settings_the_fakes_and_how_the_product_was_started(self):
+        read, kept = start.load(self.folder), self.register()
+        said = conduct.outside_said(read, self.machine, kept)
+        self.assertIn("No stand-in of an outside system is running here, and there is none to steer", said)
+        self.assertIn("its tests use none.", said)
+        self.assertIn("The build records no setting that reaches outside", said)
+        kept["entries"]["made-up-settings"] = {"value": "PAYRIGHT_ADDRESS=http://127.0.0.1:9 PAYRIGHT_SECRET_KEY=made-up"}
+        kept["entries"]["load"] = {"value": "uv run python -m playhouse.load {tickets}"}
+        kept["entries"]["data"] = {"value": "data/"}
+        self.lay({"tests/fake_payright.py": "# kd-fake: PayRight, the provider, at its wire\nclass FakePayRight:\n    pass\n"})
+        said = conduct.outside_said(read, self.machine, kept, {"pid": "/room/product.pid", "printed": "/room/product-output.txt"})
+        self.assertIn("the only fakes of an outside system are those its own tests use: PayRight, the provider, at its wire (`tests/fake_payright.py:2`).", said)
+        self.assertIn("`PAYRIGHT_ADDRESS=http://127.0.0.1:9`, `PAYRIGHT_SECRET_KEY=made-up`: nothing real answers at a made-up address", said)
+        self.assertIn("started in this folder by `uv run python -m playhouse` with those settings, after what it keeps (`data/`) was taken away", said)
+        self.assertIn("Its process id is in `/room/product.pid`, and what it prints goes to `/room/product-output.txt`", said)
+        self.assertIn("loaded by the register's `load` command, `uv run python -m playhouse.load {tickets}`, on made-up files of your own", said)
+
+    def test_a_slice_whose_readers_find_nothing_has_no_matching_lead_sorting_or_fix_session(self):
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertEqual(sorted(self.names()[1:]), sorted(self.readers()))
+        self.assertIn("no reader found anything, so no session", said)
+        self.assertEqual((self.made / "read" / "groups.json").read_text(encoding="utf-8"), "[]\n")
+        self.assertEqual((self.made / "read" / "sorted.jsonl").read_text(encoding="utf-8"), "")
+
+
+class TheStops(Ending):
+    def test_a_grave_finding_of_the_scripts_stops_before_any_reader_and_once_it_is_gone_the_end_goes_on(self):
+        self.grave = True
+        code, said = self.end()
+        self.assertEqual(code, 1, said)
+        self.assertIn("The end stops: before any session is paid for, the end's scripts stand in the way:\n- grave: scans: till.py:1", said)
+        self.assertEqual(self.names(), ["scripts"])
+        self.assertIn("before any session is paid for", self.record()["stopped"]["why"])
+        self.grave = False
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.names()[:2], ["scripts", "scripts"], "the scripts run again first, since their record stopped the end")
+        self.assertNotIn("stopped", self.record())
+
+    def test_a_reader_whose_file_fails_twice_is_said_failed_the_end_goes_on_without_it_and_it_is_not_run_a_third_time(self):
+        self.bad = {"structure"}
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.names().count("structure"), 2)
+        self.assertIn("- structure failed: its file did not pass twice", said)
+        self.assertIn("the readers: 9 of 10 kept", said)
+        self.assertFalse((self.made / "read" / "structure.jsonl").exists())
+        self.assertEqual([each["file"]["held"] for each in self.record()["sessions"] if each["name"] == "structure"], [False, False])
+        self.started.clear()
+        self.assertEqual(self.end()[0], 0)
+        self.assertNotIn("structure", self.names())
+
+    def test_a_reader_that_fails_once_is_run_once_more_and_kept(self):
+        tries = []
+
+        def once_bad(spec, environ, given, minutes, folder):
+            if environ["KD_SESSION"] == "code" and not tries:
+                tries.append(1)
+                self.bad = {"code"}
+            elif environ["KD_SESSION"] == "code":
+                self.bad = set()
+            return self.reading(spec, environ, given, minutes, folder)
+
+        conduct.reading_session = once_bad
+        self.assertEqual(self.end()[0], 0)
+        self.assertEqual(self.names().count("code"), 2)
+        self.assertTrue((self.made / "read" / "code.jsonl").is_file())
+
+    def test_what_goes_to_planning_research_or_the_owner_stops_the_end_with_a_list_and_their_word_on_each_lets_it_go_on(self):
+        self.found = {"cold-1": [COLD, {**COLD, "place": "till.py:3"}, {**COLD, "place": "box.py:2", "grave": True}]}
+        self.ways = {"cold-1:1": ("planning", "answers"), "cold-1:2": ("research", ""), "cold-1:3": ("a line", "")}
+        code, said = self.end()
+        self.assertEqual(code, 1, said)
+        self.assertIn("The end stops: 3 findings are the owner's to decide, one at a time, before the pull request:", said)
+        self.assertIn("1. cold-1:1, at till.py:2: a number no one reads is kept beside the price", said)
+        self.assertIn("Why it is theirs: the plan does not decide it, or two parts of it disagree: a choice of the answers stage", said)
+        self.assertIn("What each choice leads to: back to the answers stage", said)
+        self.assertIn("2. cold-1:2, at till.py:3", said)
+        self.assertIn("back to research and its tests of open facts", said)
+        self.assertIn("3. cold-1:3 (grave), at box.py:2", said)
+        self.assertIn("it is grave and still stands (it went to a line)", said)
+        self.assertNotIn("`request.py ready`", said, "the checks before the pull request wait for the owner's word")
+        for name, words in (("cold-1:1", "Ship with it written down; the answers stage takes it in the next slice."), ("cold-1:2", "Ship with it written down."),
+                            ("cold-1:3", "Ship with it written down: the number is made up.")):
+            code, words_said = self.request("owner", None, name, words)
+            self.assertEqual(code, 0, words_said)
+        before = len(self.started)
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertEqual(len(self.started), before, "no session is run again once the owner has spoken")
+        self.request("write", None)
+        self.assertIn("Went to planning (the answers stage). Your word: \"Ship with it written down; the answers stage takes it", (self.made / "request.md").read_text(encoding="utf-8"))
+
+    def test_a_fix_that_breaks_something_gets_its_one_second_fix_and_no_third_and_what_it_broke_stands_no_more(self):
+        self.found = {"security": [SECURITY]}
+        self.ways = {"security:1": ("the fix", "")}
+        self.broke = [BROKE]
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertEqual([(step, names) for step, names, *_rest in self.fixers], [("2", ["security:1"]), ("3", ["fix-read-2:1"])])
+        self.assertIn("- `fix-read-2:1`: `python3 box.py thanks`, as its reader ran it", self.fixers[1][3])
+        self.assertEqual(self.names("fix-read"), ["fix-read-2"], "the second fix is not read again: then it stops")
+        self.assertEqual(self.scripted, 3, "the scripts run again after each fix")
+        self.assertIn("the second fix is committed and audited, and not read again", said)
+        self.assertEqual([each["for"] for each in self.record()["fixes"]], ["the first fix", "the second fix"])
+        self.assertNotIn("fix-read-2:1", [each["finding"] for each in tq.rq.findings_of(start.load(self.folder), self.register())["standing"]])
+        self.fixers.clear()
+        self.broke = [BROKE, BROKE]
+        self.assertEqual(self.end()[0], 0)
+        self.assertEqual(self.fixers, [], "no third fix")
+
+    def test_what_a_fix_broke_and_its_second_fix_did_not_mend_stands_and_a_grave_one_goes_to_the_owner(self):
+        self.found = {"security": [SECURITY]}
+        self.ways = {"security:1": ("the fix", "")}
+        self.broke = [{**BROKE, "grave": True}]
+
+        def gives_up(command, project, environ, folder=None, given=None, minutes=None):
+            if environ["KD_STEP"] == "3":
+                self.fixers.append(("3", environ["KD_ROWS"].split("\n"), environ["KD_MODEL"], given, minutes))
+                return 0, 10.0
+            return self.fixer(command, project, environ, folder, given, minutes)
+
+        conduct.session = gives_up
+        code, said = self.end()
+        self.assertEqual(code, 1, said)
+        self.assertIn("The fix stops at step 3: the gate's result is not as the fix asks:\n- step 3 was never opened", said)
+        self.assertIn("the second fix did not end in a commit of its gate", said)
+        code, said = self.end()
+        self.assertEqual(code, 1, said)
+        self.assertIn("fix step 3 was never opened by its fixer", said)
+        self.assertEqual(len(self.fixers), 2, "a fixer is never started again on its own")
+
+    def test_a_fixer_that_meets_a_gap_stops_the_end_for_its_planning_stage_whether_or_not_its_step_was_committed(self):
+        self.found = {"security": [SECURITY], "cold-1": [COLD]}
+        self.ways = {"security:1": ("the fix", ""), "cold-1:1": ("the fix", "")}
+
+        def mends_one(command, project, environ, folder=None, given=None, minutes=None):
+            self.fixers.append((environ["KD_STEP"], environ["KD_ROWS"].split("\n"), environ["KD_MODEL"], given, minutes))
+            self.ok("step", "2", "--fix", "cold-1:1", "security:1")
+            self.ok("gap", "cold-1:1", "answers", "the plan does not say what the number beside the price is for")
+            self.lay({tf.REPRO_AT: tf.REPRO.replace(tf.FINDING, "security:1")})
+            self.ok("red", tf.REPRO_AT)
+            self.lay({"till.py": tf.FIXED})
+            self.ok("green", tf.REPRO_AT)
+            self.ok("gate", "A receipt is given when she asks for one")
+            return 0, 10.0
+
+        conduct.session = mends_one
+        code, said = self.end()
+        self.assertEqual(code, 1, said)
+        self.assertIn("The end stops: cold-1:1 waits on a gap the fixer met, which goes to its planning stage", said)
+        self.assertEqual(self.end()[1].count("cold-1:1 waits on a gap"), 1, "run again, it stops at the same gap, and no fixer is started")
+        self.assertEqual(len(self.fixers), 1)
+
+    def test_a_fix_whose_one_finding_waits_on_a_gap_has_nothing_to_commit_and_stops_for_the_gap(self):
+        self.found = {"security": [SECURITY]}
+        self.ways = {"security:1": ("the fix", "")}
+
+        def gaps(command, project, environ, folder=None, given=None, minutes=None):
+            self.fixers.append((environ["KD_STEP"], environ["KD_ROWS"].split("\n"), environ["KD_MODEL"], given, minutes))
+            self.ok("step", "2", "--fix", "security:1")
+            self.ok("gap", "security:1", "answers", "the plan does not say whether a receipt is given")
+            self.assertEqual(self.build("gate", "Nothing is mended: the plan does not say")[0], 1)
+            return 0, 10.0
+
+        conduct.session = gaps
+        code, said = self.end()
+        self.assertEqual(code, 1, said)
+        self.assertIn("security:1 waits on a gap the fixer met, which goes to its planning stage", said)
+        self.assertIn("fix step 2 held nothing else to commit, and is left open", said)
+        code, said = self.end()
+        self.assertIn("The end stops: security:1 waits on a gap that went to the answers stage", said)
+        self.assertEqual(len(self.fixers), 1)
+
+
+class TheCommand(Ending):
+    def test_the_end_is_written_with_its_command_and_its_options_and_nothing_else(self):
+        for arguments in (["end", str(self.folder)], ["end", str(self.folder), "--command"], ["end", str(self.folder), "--light"],
+                          ["end", str(self.folder), "--command", "x", "--other"], ["end", str(self.folder), "--command", "x", "--command", "y"]):
+            said = io.StringIO()
+            self.assertEqual(conduct.main(arguments, said, self.machine), 2, arguments)
+        self.assertEqual(self.started, [])
+
+    def test_a_light_slice_has_two_cold_readers(self):
+        self.assertEqual(self.end("--light")[0], 0)
+        self.assertEqual(sorted(name for name in self.names() if name.startswith("cold-")), ["cold-1", "cold-2"])
+
+    def test_an_open_step_or_a_standing_gap_stops_the_end_before_anything_runs(self):
+        kept = self.register()
+        kept["steps"]["1"]["commit"] = ""
+        self.keep(kept)
+        code, said = self.end()
+        self.assertEqual(code, 1, said)
+        self.assertIn("step 1 is open and not committed: its gate comes first", said)
+        self.assertEqual(self.started, [])
+
+    def test_outside_the_vm_the_end_is_refused(self):
+        self.machine.leave()
+        self.assertEqual(self.end(), (1, f"- REFUSED: {conduct.start.INSIDE_ONLY}\n"))
+
+
+class TheRoom(unittest.TestCase):
+    """The room a session is run in, for real: a product of a few lines started at a port of its own and waited for, the session's command run on
+    its text with what it needs in its environment, the product stopped after it; a session past its minutes ended and said so."""
+
+    PRODUCT = ("import http.server, os, sys\n"
+               "class H(http.server.BaseHTTPRequestHandler):\n"
+               "    def do_GET(self):\n"
+               "        self.send_response(200); self.end_headers(); self.wfile.write(os.environ['SHOP_KEY'].encode())\n"
+               "    def log_message(self, *args):\n"
+               "        pass\n"
+               "print('started', flush=True)\n"
+               "http.server.HTTPServer(('127.0.0.1', int(sys.argv[1])), H).serve_forever()\n")
+    SESSION = ("import json, os, pathlib, sys, urllib.request\n"
+               "text = sys.stdin.read()\n"
+               "port = int(open(os.environ['KD_PID_AT']).read() and os.environ['KD_PORT'])\n"
+               "got = urllib.request.urlopen(f'http://127.0.0.1:{port}/', timeout=5).read().decode()\n"
+               "pathlib.Path(os.environ['KD_OUT'], 'findings.jsonl').write_text(json.dumps({'place': 'x:1', 'meets': text.strip() + ' ' + got, 'command': '', "
+               "'ran': False, 'grave': False}) + '\\n')\n"
+               "print(json.dumps({'type': 'result', 'subtype': 'success', 'num_turns': 1, 'total_cost_usd': 0.12}))\n")
+
+    def setUp(self):
+        self.top = pathlib.Path(tempfile.mkdtemp(prefix="kd-room-test-")).resolve()
+        self.addCleanup(shutil.rmtree, self.top, True)
+        (self.top / "place").mkdir()
+        (self.top / "out").mkdir()
+        (self.top / "kept").mkdir()
+        (self.top / "place" / "serve.py").write_text(self.PRODUCT, encoding="utf-8")
+        (self.top / "place" / "session.py").write_text(self.SESSION, encoding="utf-8")
+
+    def spec(self, port, command):
+        return {"folder": str(self.top / "place"), "command": command, "start": f"{sessions.quoted(sys.executable)} -I serve.py {port}", "settings": {"SHOP_KEY": "made-up"},
+                "port": port, "printed": str(self.top / "printed.txt"), "pid": str(self.top / "product.pid")}
+
+    def test_the_product_is_started_the_session_run_on_its_text_and_the_product_stopped_after_it(self):
+        ports, locks = sessions.claim(count=1, folder=self.top / "held")
+        self.addCleanup(lambda: [lock.close() for lock in locks])
+        environ = {**os.environ, "KD_OUT": str(self.top / "out"), "KD_PORT": str(ports[0]), "KD_PID_AT": str(self.top / "product.pid")}
+        code, seconds = conduct.reading_session(self.spec(ports[0], f"{sessions.quoted(sys.executable)} -I session.py"), environ, "the text, on its standard input", 2,
+                                                self.top / "kept")
+        self.assertEqual(code, 0, (self.top / "kept" / "stderr.txt").read_text(encoding="utf-8"))
+        self.assertGreaterEqual(seconds, 0)
+        self.assertIn("the text, on its standard input made-up", (self.top / "out" / "findings.jsonl").read_text(encoding="utf-8"))
+        self.assertEqual(conduct.of_the_record(self.top / "kept", 3.0, code)["cost usd"], 0.12)
+        self.assertIn("started", (self.top / "printed.txt").read_text(encoding="utf-8"))
+        self.assertFalse(sessions.answers(ports[0]), "the product is stopped once the session has ended")
+
+    def test_a_product_that_gives_no_answer_starts_no_session_and_is_said_a_fault_of_the_room(self):
+        ports, locks = sessions.claim(count=2, folder=self.top / "held")
+        self.addCleanup(lambda: [lock.close() for lock in locks])
+        spec = {**self.spec(ports[0], f"{sessions.quoted(sys.executable)} -I session.py"), "port": ports[1], "wait": 2}
+        code, _seconds = conduct.reading_session(spec, dict(os.environ), "text", 2, self.top / "kept")
+        self.assertEqual(code, sessions.NO_ANSWER)
+        self.assertIn("gave no answer at port", (self.top / "kept" / "stderr.txt").read_text(encoding="utf-8"))
+        self.assertEqual(conduct.of_the_record(self.top / "kept", 3.0, code)["how"], "a fault of the room")
+        self.assertFalse((self.top / "out" / "findings.jsonl").exists())
+
+    def test_a_session_past_its_minutes_is_ended_and_said_so(self):
+        spec = {"folder": str(self.top / "place"), "command": f"{sessions.quoted(sys.executable)} -c \"import time; time.sleep(60)\""}
+        code, seconds = conduct.reading_session(spec, dict(os.environ), "text", 0.05, self.top / "kept")
+        self.assertIsNone(code)
+        self.assertLess(seconds, 50)
+        self.assertEqual(conduct.of_the_record(self.top / "kept", 3.0, code)["how"], sessions.MINUTES)
+
+    def test_a_session_past_its_money_is_said_so_from_the_tools_own_result_line(self):
+        (self.top / "kept" / "record.jsonl").write_text(json.dumps({"type": "result", "subtype": "error_max_budget_usd", "total_cost_usd": 3.02}) + "\n", encoding="utf-8")
+        self.assertEqual(conduct.of_the_record(self.top / "kept", 3.0, 1)["how"], sessions.MONEY)
+        (self.top / "kept" / "record.jsonl").write_text(json.dumps({"type": "result", "subtype": "success", "total_cost_usd": 3.5}) + "\n", encoding="utf-8")
+        self.assertEqual(conduct.of_the_record(self.top / "kept", 3.0, 0)["how"], sessions.MONEY)
+
+    def test_where_the_machine_cannot_keep_a_session_apart_it_says_why(self):
+        self.assertEqual(sessions.apart(line=["no-such-tool-here", "--pid"]), (False, "`no-such-tool-here` is not on this machine"))
+
+    @unittest.skipUnless(sys.platform.startswith("linux") and sessions.apart()[0], "a namespace of processes of its own is made by `unshare`, on Linux alone, "
+                         "and only where the kernel lets a user make one: elsewhere the run is said as not kept apart, and the test above holds that")
+    def test_a_session_kept_apart_sees_no_process_of_another_run(self):
+        conduct.APART[:] = []
+        self.addCleanup(conduct.APART.clear)
+        spec = {"folder": str(self.top / "place"),
+                "command": f"{sessions.quoted(sys.executable)} -c \"import os; print(len([p for p in os.listdir('/proc') if p.isdigit()]))\""}
+        code, _seconds = conduct.reading_session(spec, dict(os.environ), "", 1, self.top / "kept")
+        self.assertEqual(code, 0)
+        self.assertLess(int((self.top / "kept" / "record.jsonl").read_text(encoding="utf-8").split()[0]), 10, "only the room's own processes are seen")
+
+
+class TheModels(unittest.TestCase):
+    def test_which_model_each_session_runs_on_is_one_table(self):
+        self.assertEqual({kind for kind, model in sessions.MODELS.items() if model == sessions.OPUS}, {"security", "fix"})
+        self.assertEqual(set(sessions.MODELS), {"cold", "walk", "tests", "code", "structure", "security", "reliability", "accessibility", "matching", "lead",
+                                                 "sorting", "fix", "fix-read"})
+        self.assertEqual(sessions.ceilings(sessions.OPUS), (5.0, 30))
+        self.assertEqual(sessions.ceilings(sessions.SONNET), (3.0, 30))
+        self.assertTrue(all(path.is_file() for path in conduct.TEXT_OF.values()))
+
+
+if __name__ == "__main__":
+    unittest.main()
