@@ -169,7 +169,7 @@ def cut(read, kept, path, out):
                      + f": a slice is cut into {FEWEST} to {MOST}, along the design's parts"
                      + (f", and the rows left after {len(stand)} built steps go in {fewest} to {most}" if stand else ""))
     held = {}
-    for number, each in enumerate(steps, len(stand) + 1):
+    for number, each in enumerate(steps, after(kept) + 1):
         if not str(each.get("ends with", "")).strip():
             wrong.append(f"step {number} does not say what runs at its end (\"ends with\"): each step ends in something that runs")
         for row in each["rows"]:
@@ -186,7 +186,7 @@ def cut(read, kept, path, out):
         return 1
     kept_cut = {"cut": 1, "plan": kept["plan"], "at": start.now(),
                 "steps": [*stand, *({"step": str(number), "rows": list(dict.fromkeys(each["rows"])), "ends with": each["ends with"].strip()}
-                                    for number, each in enumerate(steps, len(stand) + 1))]}
+                                    for number, each in enumerate(steps, after(kept) + 1))]}
     start.write(read["made"] / CUT, json.dumps(kept_cut, indent=2, ensure_ascii=False) + "\n")
     for each in kept_cut["steps"]:
         print(f"- step {each['step']}: {', '.join(each['rows'])}; it ends with: {each['ends with']}", file=out)
@@ -204,14 +204,20 @@ def standing(read, kept):
     except (OSError, ValueError, AttributeError, KeyError, TypeError):
         said = {}
     stand, built = [], {}
+    again = {row["name"] for row in register.criteria(kept) if not row.get("stamps")}   # a row the plan changed starts again with no stamp: it is left
     for number, held in sorted((kept.get("steps") or {}).items(), key=lambda each: int(each[0])):
-        if not held.get("commit") or held.get("way") == "fix":
-            continue
-        if int(number) != len(stand) + 1:
+        if not held.get("commit"):
             break
+        if held.get("way") == "fix":
+            continue
         stand.append({"step": number, "rows": list(held["rows"]), "ends with": said.get(number) or "built and committed"})
-        built.update({row: number for row in held["rows"] if row not in held.get("waits", [])})
+        built.update({row: number for row in held["rows"] if row not in held.get("waits", []) and row not in again})
     return stand, built
+
+
+def after(kept):
+    """The number of the last step committed, a fix step of the slice's end among them: the steps a cut adds are numbered after it."""
+    return max([int(number) for number, held in (kept.get("steps") or {}).items() if held.get("commit")], default=0)
 
 
 def the_cut(read, kept):
@@ -552,6 +558,11 @@ def conduct_cut(read, machine, kept, command, out):
         held = None
     if held is not None:
         raise Refused("the cut is kept already, for the plan as it stands: no session is started. A cut written by hand replaces it (`conduct.py cut SLICE FILE`)")
+    stand, built = standing(read, kept)
+    if stand and all(row["name"] in built for row in register.criteria(kept)):
+        start.write(read["made"] / CUT, json.dumps({"cut": 1, "plan": kept["plan"], "at": start.now(), "steps": stand}, indent=2, ensure_ascii=False) + "\n")
+        print(f"The cut is kept as it stands, for the plan as it is drawn now: {len(stand)} steps built, and no row is left to cut. No session is started.", file=out)
+        return 0
     record = conducting(read)
     try:
         said, folder = one_session(read, machine, kept, "cut", "cut", command, lambda folder: cut_values(read, kept, folder), out)

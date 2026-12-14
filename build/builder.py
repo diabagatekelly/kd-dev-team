@@ -806,8 +806,9 @@ def step(read, machine, kept, number, rows, out):
         rows = found_rows(kept, number, rows)
     for name in rows:
         for other, held in steps.items():
-            if name in held["rows"] and name not in held.get("waits", []):
-                raise Refused(f"{name} is held by step {other} already: a row is in one step, and in a second only where it waited on a gap in the first")
+            if name in held["rows"] and name not in held.get("waits", []) and (register.row(kept, name) or {}).get("stamps"):
+                raise Refused(f"{name} is held by step {other} already: a row is in one step, and in a second only where it waited on a gap in the first "
+                              "or the plan has said it differently since")
     dirty = not_committed(read, machine, kept)
     if dirty:
         raise Refused(f"{len(dirty)} files are changed and in no commit (the first: {dirty[0][3:]}): a step starts from a commit, so that what it added can be told. "
