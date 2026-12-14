@@ -207,7 +207,7 @@ def findings_of(read, kept):
     for name in sure:
         goes = sorted_[name]["goes"]
         grave = bool(found[name].get("grave"))
-        if goes == "the fix" and name in fixed:
+        if name in fixed:               # wherever the sorting sent it: a further round the owner asked for fixes what went to them or to planning
             continue
         standing.append({"finding": name, "goes": goes, "stage": sorted_[name]["stage"], "grave": grave, "place": found[name].get("place") or found[name].get("item", ""),
                          "meets": found[name].get("meets") or found[name].get("did", ""), "said": owners.get(name, ""), "left": name in left})

@@ -1397,6 +1397,26 @@ def conduct_end(read, machine, command, out, light=False, options=()):
         return 1
 
 
+def conduct_fix(read, machine, kept, findings, command, out):
+    """A further fix round asked for alone, once the end's readers have read: one fixer for the findings named, handed the fixer's text as the end
+    fills it, its gate checked and its lines audited as the end's own fixes are (met on 2026-12-14: `fix` alone handed its session no text, so the
+    round the end tells the owner to ask for could start nothing that knew what to fix)."""
+    the_end = TheEnd(read, machine, command, out)
+    try:
+        held = requesting.findings_of(read, kept)
+        found = {**held["found"], **requesting.fix_read(read)}
+        wrong = [name for name in findings if name not in found]
+        if wrong:
+            raise Refused(f"{', '.join(wrong)} is no finding the readers kept: a finding is named by its reader's file, a colon and its line (`cold-1:3`)")
+        step = the_end.fixer(findings, found, held["tried"], "a further fix")
+        the_end.committed(step)
+    except (Stop, reading.Refused) as error:
+        print(f"The fix stops: {error}", file=out)
+        return 1
+    print(f"The fix is committed and audited: step {step}.", file=out)
+    return 0
+
+
 COMMANDS = {"next": 2, "step0": 4, "cut": 3, "run": 2, "fix": 5, "end": 4}
 END_OPTIONS = {"--command": 1, "--kept": 1, "--advisories": 1, "--light": 0}
 
@@ -1455,6 +1475,8 @@ def main(arguments, out=sys.stdout, machine=None):
         if command == "cut":
             return conduct_cut(read, machine, kept, rest[1], out) if rest[0] == "--command" else cut(read, kept, rest[0], out)
         if command == "fix":
+            if (read["made"] / fixing.READ).is_dir() and rest[2:] == ["--audit"]:
+                return conduct_fix(read, machine, kept, findings, rest[1], out)
             return fix(read, machine, kept, findings, rest[1], out, audited=rest[2:] == ["--audit"])
         if command == "end":
             options = [word for name in ("--kept", "--advisories") if name in given for word in (name, given[name])]
