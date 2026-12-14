@@ -181,7 +181,10 @@ And at every step's commit: a setting of the register's `made-up-settings` read 
 `getenv(NAME, x)`, `... get(NAME) or x`, `process.env.NAME || x` or `?? x`), read as text. Still slips: a default given another way (a constant
 beside the read, a settings object, a name built at run time).
 
-Not held by this script, and so by no script: that each reply of a fake names the research fact it was copied from, and `assumed.md`; that
+And at the step that builds the last of the register's rows, and every step after it: a README and `assumed.md` at the project's top, which every pull
+request holds (`gate_handover`); what they say is read by the cold readers and the walk, not here.
+
+Not held by this script, and so by no script: that each reply of a fake names the research fact it was copied from, or what `assumed.md` says; that
 nothing outside the step changed; which test notices which change
 (so a branch's test that notices nothing new is not refused); that a branch's test asserts nothing a criterion's test asserts; and, in the
 batch way, that no code was written out of sight before the last red (the record of a session's tool calls shows it). Nor that no code was taken
@@ -2753,6 +2756,29 @@ def gate_plan(read, machine, kept, number, held, moved, now):
              "A change to the plan is made at the stage whose it is, and a thing the plan lacks is a `gap`"] if names else []), "the plan's documents are byte for byte as they were"
 
 
+A_README = re.compile(r"^readme(\.md|\.markdown|\.txt|\.rst)?$", re.I)       # as the end's scripts and the checks before the pull request read one
+ASSUMED = "assumed.md"
+
+
+def gate_handover(read, machine, kept, number, held, moved, now):
+    """At the step that builds the last of the register's rows (and every step after it): the project holds at its top a README and `assumed.md`, which
+    every pull request holds. Asked here, where a step's builder can still write them, and not first by the checks before the pull request (met on
+    2026-12-14: no builder had heard of `assumed.md` until `request.py ready` refused the slice, after its end)."""
+    steps = kept.get("steps") or {}
+    built = {row for each, step_ in steps.items() if each != number and step_.get("commit") for row in step_.get("rows", []) if row not in (step_.get("waits") or [])}
+    built |= {row for row in held.get("rows", []) if row not in waiting(kept, number)}
+    left = [row["name"] for row in register.criteria(kept) if row["name"] not in built]
+    if left:
+        return [], f"the step does not build the last of the register's rows ({len(left)} are left): its README and `{ASSUMED}` are asked at the step that does"
+    code, said = machine.git("ls-tree", "--name-only", now)
+    names = said.splitlines() if code == 0 else []
+    wanting = [what for what, there in ((f"a README (what a stranger runs first: the install, the checks, how the product is started)", any(A_README.match(name) for name in names)),
+                                       (f"`{ASSUMED}` (each reply of a fake that no research holds, the fake that gives it and the question it leaves for research; or "
+                                        "a line that there is none)", ASSUMED in names)) if not there]
+    return ([f"with this step every row of the register is built, and the project holds at its top no {' and no '.join(wanting)}: the pull request holds both. "
+             "Each is written and committed with this step"] if wanting else []), f"every row of the register is built, and the project holds its README and `{ASSUMED}`"
+
+
 def gate_secrets(read, machine, kept, number, held, moved, now):
     return start.secrets(read, machine, kept, held["base"], now, moved)
 
@@ -2804,7 +2830,8 @@ def idle(read, machine, kept, moved):
     return found
 
 
-CHECKS = (gate_tests, gate_names, gate_fakes, gate_plan, gate_secrets, gate_entries, gate_loosened, gate_comments, gate_imports, gate_defaults, gate_examples)
+CHECKS = (gate_tests, gate_names, gate_fakes, gate_plan, gate_secrets, gate_entries, gate_loosened, gate_comments, gate_imports, gate_defaults, gate_examples,
+          gate_handover)
 
 
 def start_again(read, machine, kept):
