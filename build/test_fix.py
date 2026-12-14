@@ -439,6 +439,38 @@ class TheLane(Fixing):
         self.assertEqual(code, 1, said)
         self.assertIn("fix/receipt-asked holds 2 commits on main, and the lane's pull request is one", said)
 
+    def squashed(self):
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--squash", "build/slice-001")
+        self.git("commit", "-q", "-m", "Slice 1, squashed")
+
+    def test_a_slice_merged_either_way_opens_the_lane_and_says_which_way_it_was(self):
+        self.merged()
+        code, said = self.fix("lane", None, "receipt-asked", FINDING)
+        self.assertEqual(code, 0, said)
+        self.assertIn(f"The slice is merged: main's history holds the slice's last commit ({self.register()['steps']['1']['commit'][:7]}).", said)
+        self.assertEqual(json.loads((self.made / "lane.json").read_text(encoding="utf-8"))["merged"], "its history")
+
+    def test_a_squash_merge_holding_every_file_the_slice_changed_as_its_last_commit_left_it_is_merged(self):
+        last = self.register()["steps"]["1"]["commit"]
+        self.squashed()
+        self.assertNotEqual(self.git("merge-base", "main", last), last, "a squash merge never holds the slice's commits")
+        code, said = self.fix("lane", None, "receipt-asked", FINDING)
+        self.assertEqual(code, 0, said)
+        changed = len(self.git("diff", "--name-only", self.register()["from"], last).splitlines())
+        self.assertIn(f"The slice is merged: a squash merge: each of the {changed} files the slice's commits changed is at main's head as the last step's "
+                      f"commit left it ({last[:7]}).", said)
+        self.assertEqual(json.loads((self.made / "lane.json").read_text(encoding="utf-8"))["merged"], "a squash merge")
+
+    def test_a_squash_merge_whose_files_changed_since_is_not_taken_for_the_slice_merged(self):
+        self.squashed()
+        self.lay({"till.py": tb.TILL.replace("PRICE = 180", "PRICE = 190")})
+        self.commit("The price changed on the default branch", "till.py")
+        code, said = self.fix("lane", None, "receipt-asked", FINDING)
+        self.assertEqual(code, 1, said)
+        self.assertIn("main does not hold the slice's last commit", said)
+        self.assertIn("nor every file the slice changed as that commit left it (the first that differs: till.py)", said)
+
     def test_a_lane_is_opened_only_from_a_merged_slice_with_nothing_in_no_commit_under_a_name_of_its_own(self):
         code, said = self.fix("lane", None, "receipt-asked", FINDING)
         self.assertEqual(code, 1, said)

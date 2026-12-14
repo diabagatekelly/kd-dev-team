@@ -21,7 +21,9 @@ Inside the project's VM, in its copy of the project (what a builder wrote is run
                                                    sorting sent to the owner), kept as one line of building/SLICE-NAME/read/owner.jsonl
     python3 -I request.py back SLICE FROM          in a new VM after the merge: the build's folder copied out at the merge (FROM, as `out` wrote
                                                    it) laid back as building/SLICE-NAME in a copy of the merged default branch, kept out of its
-                                                   commits, so that `fix.py lane` can open the small lane there
+                                                   commits, so that `fix.py lane` can open the small lane there. After a squash merge the slice's
+                                                   commits are in no branch of the copy: they are laid in from the records' `commits.bundle`, and
+                                                   the default taken as merged where it holds every file the slice changed as they left it
 
 On the owner's own machine, in the project's folder, and nowhere else (the code host is signed in to there, never in the VM):
 
@@ -589,7 +591,10 @@ def lay_back(read, machine, source):
         kept = register.parse((source / register.NAME).read_text(encoding="utf-8"), source / register.NAME)
     except OSError:
         raise Refused(f"{source} holds no {register.NAME}: it is the folder `request.py out` copied the build's records into") from None
-    default, last = fixing.merged_at(read, machine, kept)
+    last_step = (kept.get("steps") or {}).get(max(kept.get("steps") or {"0": None}, key=int)) or {}
+    if last_step.get("commit") and machine.git("cat-file", "-e", f"{last_step['commit']}^{{commit}}")[0] != 0 and (source / BUNDLE).is_file():
+        machine.git("bundle", "unbundle", str(source / BUNDLE))         # after a squash merge, the slice's commits are in no branch here: the bundle holds them
+    default, last, _way, how = fixing.merged_at(read, machine, kept)
     if start.state(read, kept).startswith("stale"):
         raise Refused("the plan in this copy is not the plan the register was made from: the lane starts from the merged default branch, and a plan changed since is "
                       "built as a slice of its own")
@@ -598,7 +603,7 @@ def lay_back(read, machine, source):
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source / name, target)
     exclude_building(machine)
-    return sorted(held["files"]), kept, default, last
+    return sorted(held["files"]), kept, default, last, how
 
 
 # --- on the owner's machine: the code host ------------------------------------------------------------------------------------
@@ -906,9 +911,9 @@ def main(arguments, out=sys.stdout, machine=None, gh=GH, destroying=None):
                   "Next, on the owner's machine: `request.py out SLICE DEST`, then `request.py open SLICE DEST`.", file=out)
             return 0
         if command == "back":
-            laid, kept, default, last = lay_back(read, machine, rest[1])
+            laid, kept, default, last, how = lay_back(read, machine, rest[1])
             print(f"{start.made_in(read)} is laid back from {rest[1]}: {len(laid)} files, the register with {len(kept.get('steps') or {})} steps, the last ({last[:7]}) held "
-                  f"by {default}, and kept out of the commits. Next: `fix.py lane SLICE NAME FINDING ...`.", file=out)
+                  f"by {default}: {how}; kept out of the commits. Next: `fix.py lane SLICE NAME FINDING ...`.", file=out)
             return 0
         if command == "out":
             listing = copy_out(read, machine, rest[1])

@@ -571,6 +571,22 @@ class TheLaneAfterTheMerge(AfterItIsWritten):
         self.assertEqual(rq.main(["back", str(folder), str(self.dest)], said, vm), 1)
         self.assertIn("is there already: the records are laid back once", said.getvalue())
 
+    def test_the_records_are_laid_back_after_a_squash_merge_and_the_output_says_it_was_one(self):
+        self.request("out", None, self.dest)
+        squash = self.git("commit-tree", "build/slice-001^{tree}", "-p", "main", "-m", "Slice 1, squashed", where=self.copy)
+        self.git("push", "-q", str(self.remote), f"{squash}:refs/heads/main", where=self.copy)
+        fresh = self.top / "fresh"
+        subprocess.run(["git", "clone", "-q", str(self.remote), str(fresh)], check=True, capture_output=True)
+        vm = Host(self.owner, fresh)
+        vm.enter()
+        said = io.StringIO()
+        code = rq.main(["back", str(fresh / "planning" / "slice-001"), str(self.dest)], said, vm)
+        self.assertEqual(code, 0, said.getvalue())
+        self.assertIn("held by main: a squash merge: each of the", said.getvalue(), "the slice's commits, in no branch of a fresh copy, are laid from the records' bundle")
+        said = io.StringIO()
+        self.assertEqual(tf.fx.main(["lane", str(fresh / "planning" / "slice-001"), "receipt-asked", FINDING], said, vm), 0, said.getvalue())
+        self.assertIn("The slice is merged: a squash merge", said.getvalue())
+
     def test_records_not_copied_out_whole_or_a_default_that_does_not_hold_the_slice_are_refused(self):
         self.request("out", None, self.dest)
         fresh = self.top / "fresh"

@@ -35,7 +35,9 @@ what is kept of a slice.
                                                    its gate by the script that conducts), or not recorded where it was not run. Written as
                                                    building/SLICE-NAME/fix-N.json, and said in a few lines
     python3 -I fix.py lane SLICE NAME FINDING...   the small lane, for a fault found after the merge: inside the VM, with the slice merged (every
-                                                   step committed, and the last step's commit held by the default branch) and nothing in no commit,
+                                                   step committed, and the last step's commit held by the default branch's history, or, after a
+                                                   squash merge, every file the slice's commits changed, the build's records aside, at the default's
+                                                   head as the last step's commit left it; which of the two is said) and nothing in no commit,
                                                    a branch `fix/NAME` made from the default branch and a fix step opened on it for the FINDINGs
                                                    (`builder.py step SLICE N --fix FINDING...`, N the next step's number); kept as
                                                    building/SLICE-NAME/lane.json. Then the failing test, the fix and the gate, by the builder's script
@@ -288,8 +290,33 @@ def said_fixed(found):
 
 # --- the small lane -----------------------------------------------------------------------------------------------------------------
 
+HISTORY, SQUASHED = "its history", "a squash merge"
+
+
+def squash_merged(machine, kept, last, default):
+    """(how many paths the slice's commits changed, the first of them that differs at the default's head): every path changed between the commit the
+    build's branch was made from and the last step's commit, the build's records aside, compared with the default's head. (0, why) where it cannot be told."""
+    base = kept.get("from", "")
+    if not base:
+        return 0, "the register does not say which commit the build's branch was made from"
+    if machine.git("cat-file", "-e", f"{last}^{{commit}}")[0] != 0:
+        return 0, (f"the slice's last commit ({last[:7]}) is not in this copy, as after a squash merge: the build's records copied out hold it in `commits.bundle`, "
+                   "which `request.py back SLICE FROM` lays in")
+    code, said = machine.git("diff", "--name-only", "--no-renames", "-z", base, last)
+    paths = [path for path in said.split("\0") if path.strip() and path.split("/")[0] != start.BUILDING] if code == 0 else []
+    if not paths:
+        return 0, f"git could not say what the slice's commits changed ({start.last(said)})" if code else "the slice's commits changed nothing"
+    code, said = machine.git("diff", "--name-only", "--no-renames", "-z", last, default)
+    if code != 0:
+        return 0, f"git could not compare {default} with the slice's last commit ({start.last(said)})"
+    differ = set(filter(None, said.split("\0")))
+    return len(paths), next((path for path in paths if path in differ), "")
+
+
 def merged_at(read, machine, kept):
-    """(the default branch, the last step's commit), where the slice is merged: every step committed, the default holding the last. Refused otherwise."""
+    """(the default branch, the last step's commit, how it is merged: `its history` or `a squash merge`, said in words), where the slice is merged: every step
+    committed, and the default's history holding the last, or every file the slice's commits changed byte-equal at the default's head as the last left it
+    (a squash merge, which never holds the slice's commits). Refused otherwise."""
     default = start.default_branch(read, machine)
     if default is None:
         raise Refused("no default branch is known here (the remote's, the stack's, `main` or `master`): the lane starts from the merged default branch, fetched first")
@@ -299,10 +326,14 @@ def merged_at(read, machine, kept):
         raise Refused((f"step {open_[0]} is open" if open_ else "no step is committed") + ": the slice is not merged, and a fault met before the merge is a finding of "
                       "the slice's own, fixed on its branch (`builder.py step SLICE N --fix FINDING ...`)")
     last = steps[max(steps, key=int)]["commit"]
-    if machine.git("merge-base", "--is-ancestor", last, default)[0] != 0:
-        raise Refused(f"{default} does not hold the slice's last commit ({last[:7]}): the slice is not merged yet, and a fault met before the merge is fixed on the "
-                      "slice's branch (`builder.py step SLICE N --fix FINDING ...`)")
-    return default, last
+    if machine.git("merge-base", "--is-ancestor", last, default)[0] == 0:
+        return default, last, HISTORY, f"{default}'s history holds the slice's last commit ({last[:7]})"
+    count, differs = squash_merged(machine, kept, last, default)
+    if count and not differs:
+        return default, last, SQUASHED, f"a squash merge: each of the {count} files the slice's commits changed is at {default}'s head as the last step's commit left it ({last[:7]})"
+    raise Refused(f"{default} does not hold the slice's last commit ({last[:7]}), nor every file the slice changed as that commit left it ("
+                  + (f"the first that differs: {differs}" if count else differs) + "): the slice is not merged yet, and a fault met before the merge is fixed on the "
+                  "slice's branch (`builder.py step SLICE N --fix FINDING ...`); where it was merged and the default changed since, the fault is fixed in a slice of its own")
 
 
 def lane(read, machine, kept, name, findings, out, folder):
@@ -314,7 +345,7 @@ def lane(read, machine, kept, name, findings, out, folder):
     if loose:
         raise Refused(f"{len(loose)} files are changed and in no commit (the first: {loose[0][3:]}): the lane starts from the merged default branch as it is. "
                       "They are committed where they belong, or removed")
-    default, _last = merged_at(read, machine, kept)
+    default, _last, way, how = merged_at(read, machine, kept)
     branch = f"fix/{name}"
     if machine.git("rev-parse", "-q", "--verify", f"refs/heads/{branch}")[0] == 0:
         raise Refused(f"the branch {branch} is there already: a lane is named again, or its pull request (`fix.py request SLICE`) is made from it")
@@ -329,9 +360,9 @@ def lane(read, machine, kept, name, findings, out, folder):
         machine.git("branch", "-q", "-D", branch)
         print(f"The lane is not opened: the fix step was refused as said above, and {branch} is taken away again.", file=out)
         return 1
-    start.write(read["made"] / LANE, json.dumps({"lane": name, "branch": branch, "from": default, "base": base, "step": number, "findings": list(findings),
+    start.write(read["made"] / LANE, json.dumps({"lane": name, "branch": branch, "from": default, "base": base, "merged": way, "step": number, "findings": list(findings),
                                                   "opened": start.now()}, indent=2) + "\n")
-    print(f"The lane is open: {branch}, from {default} at {base[:7]}, and fix step {number} on it. Next, by the builder's script: each finding's failing test "
+    print(f"The lane is open: {branch}, from {default} at {base[:7]}, and fix step {number} on it. The slice is merged: {how}. Next, by the builder's script: each finding's failing test "
           "(`kd-fixes: FINDING`) and its `red`, the fix, `green`, the `gate`; then `fix.py request SLICE` says what its pull request holds.", file=out)
     return 0
 
