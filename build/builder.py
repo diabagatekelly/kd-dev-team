@@ -40,7 +40,14 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
     python3 -I builder.py red SLICE --check FINDING     in a fix step, a finding the stack's check shows and no test runs (a lint line, a type error): the
                                                         stack's `check` run from the project and recorded as the finding's red, which holds it in place of a
                                                         `kd-fixes` test. Refused where the check passes (there is nothing red to fix), and where a test fails
-                                                        inside it (a failing test is fixed the ordinary way: a `kd-fixes` test, or the criterion's test corrected)
+                                                        inside it (a failing test is fixed the ordinary way: a `kd-fixes` test, or the criterion's test corrected).
+                                                        One allowance, for a red round of the pull request's check alone (a finding `red-R:1`, its file
+                                                        `red-R.jsonl` in the build's folder, kept by `conduct.py red`): where the check passes here, the
+                                                        code host's failing lines kept there are recorded as its red, since what failed (a step of the
+                                                        workflow, a setting of the host) runs nowhere in the VM. Its green is the check here, after a change;
+                                                        the pull request's check, watched again, is what shows it mended. In that step alone the gate lets
+                                                        the workflow's lines change (never a workflow added or taken out whole, nor a line taken out that
+                                                        runs the stack's check or test command)
     python3 -I builder.py green SLICE --check FINDING   the check run again after the mend: it passes, and what changed since its red is recorded
     python3 -I builder.py gap SLICE ROW STAGE WORDS     record that the plan does not say what this row needs, and the planning stage whose it is
                                                         (in a fix step, ROW is the finding's name, and `design` the stage of a mend that would move a part).
@@ -1266,6 +1273,24 @@ def by_check(read, kept, words, what):
     return number, held, finding, command
 
 
+RED_ROUND = re.compile(r"red-[1-9]\d*")      # a red round of the pull request's check, as `conduct.py red` names its file: red-1, red-2
+BY_HOST = "the code host"
+
+
+def host_red(read, finding):
+    """What the code host's check printed for a red round's finding, kept in the build's folder as `red-R.jsonl` by `conduct.py red`, in a line; '' for any
+    other finding, or where no such file is kept."""
+    reader, _sep, line = finding.rpartition(":")
+    path = read["made"] / f"{reader}.jsonl"
+    if not RED_ROUND.fullmatch(reader) or not path.is_file():
+        return ""
+    try:
+        held = [json.loads(each) for each in path.read_text(encoding="utf-8").splitlines() if each.strip()][int(line) - 1]
+    except (OSError, ValueError, IndexError):
+        return ""
+    return f"{held.get('place', '')}: " + " ".join(str(held.get("meets", "")).split())[-300:]
+
+
 def red_check(read, machine, kept, words, out):
     """A finding of a fix step held by the stack's check itself, where no test runs what the check refuses (a lint line, a type error): the check run from
     the project and seen failing, and recorded as the finding's red. Refused where it passes, and where a test fails inside it (that is fixed with a test)."""
@@ -1277,6 +1302,15 @@ def red_check(read, machine, kept, words, out):
         return 0
     now = tree(read, machine)
     code, said = machine.vm(command, timeout=WAIT)
+    host = host_red(read, finding) if code == 0 else ""
+    if host:            # the one allowance: the pull request's check was red on the code host, on what no run here shows (met on 2026-12-14: a step of the workflow)
+        stamp(kept, finding, "red", kind=BY_CHECK, check=command, step=number, tree=now, said=host, shown=BY_HOST)
+        register.save(read["register"], kept)
+        print(f"red: `{command}` passes here, and the pull request's check failed on the code host ({host[:200]}): the code host's red is recorded as the red of "
+              f"{finding}, which no run here can show. Next: the least change that mends what failed there (no test or check weakened: the gate refuses a "
+              f"loosening, and what weakens one is said before the pull request is sent again), then `green SLICE {CHECKED} {finding}`; the pull request's "
+              "check, watched again, shows whether it is mended.", file=out)
+        return 0
     if code == 0:
         raise Refused(f"`{command}` passes as the project stands: there is nothing red to fix, and nothing is recorded. Where the pull request's check is red and "
                       "this one is not, its failing lines name what differs (a setting, a version, a file the commit does not hold); a fault only a test shows "
@@ -2090,10 +2124,30 @@ MEND = ("the code is mended so the check passes; where the check is wrong for th
         "`gap ROW stack what the check refuses and why it is wrong here`")
 
 
+def host_red_in(kept, number, held):
+    """Whether the step is a fix of a red round of the pull request's check, its red the code host's (`red SLICE --check red-R:1` where nothing here shows
+    it): the one step whose workflow may change."""
+    return any(each.get("what") == "red" and each.get("shown") == BY_HOST and each.get("step") == number
+               for row in held.get("rows", []) for each in (register.row(kept, row) or {"stamps": []})["stamps"])
+
+
+def workflow_mended(read, kept, number, held, found):
+    """The findings of `loosened` less the lines of the workflow (`.github/workflows/`) a fix of the code host's red changed, in that step alone: what
+    failed there runs nowhere else, so the workflow is what is mended (met on 2026-12-14: a step of the workflow fetched what a private repository's
+    checkout no longer let it). A workflow added or taken out whole, and a line taken out that runs the stack's check or test command, are still
+    refused: the check the pull request runs is kept."""
+    if not host_red_in(kept, number, held):
+        return found
+    commands = [each for each in (start.command_of(read, "check"), start.command_of(read, "test")) if each]
+    return [each for each in found if not (each["kind"] == "settings" and each["file"].startswith(".github/workflows/") and each["line"] is not None
+                                           and not (each.get("how") != "added" and any(command in each["said"] for command in commands)))]
+
+
 def gate_loosened(read, machine, kept, number, held, moved, now):
-    """No new mark that silences a check, no line added to an ignore file but under the register's `data`, no tool's settings edited."""
+    """No new mark that silences a check, no line added to an ignore file but under the register's `data`, no tool's settings edited (but the workflow's
+    lines, in a fix of the code host's red: `workflow_mended`)."""
     let = len(held.get("unmet", []))
-    return (said_loosened(kept, excused(loosened(read, machine, kept, held["base"], now, moved), held)),
+    return (said_loosened(kept, workflow_mended(read, kept, number, held, excused(loosened(read, machine, kept, held["base"], now, moved), held))),
             "no mark that silences a check was added, no ignore line but under the register's `data`, and no tool's settings were edited"
             + (f", but at most one mark naming its own rule for each of the {let} limits knowingly not met" if let else ""))
 
