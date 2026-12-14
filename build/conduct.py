@@ -112,9 +112,11 @@ No model, no cost: COMMAND is whatever is given.
 """
 import importlib.util
 import json
+import os
 import pathlib
 import shlex
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -632,6 +634,25 @@ UNINSTALLED = ("cold", "matching", "sorting")                            # no in
 WRITES = {"walk": "walk.jsonl", "matching": "groups.json", "lead": "leads.jsonl", "sorting": "sorted.jsonl"}      # every other kind writes findings.jsonl
 TRIES = 2                                     # a session whose file does not pass is run once more, then said as failed
 ROOMS = None                                  # where the rooms are laid, outside the project: the machine's temporary folder, or the unit tests' own
+
+
+def away(folder):
+    """A room taken away whole: git keeps its objects read-only, and Windows removes no read-only file until it is made writable."""
+    def writable(function, path, _):
+        try:
+            os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
+            function(path)
+        except OSError:
+            pass
+    for _ in range(3):
+        if sys.version_info >= (3, 12):
+            shutil.rmtree(folder, onexc=writable)
+        else:
+            shutil.rmtree(folder, onerror=writable)
+        if not os.path.exists(folder):
+            return
+        time.sleep(0.5)                          # a product just stopped may hold a file a moment longer
+
 APART = []                                    # (whether a session can be kept apart here, why not), asked once
 Stop = type("Stop", (Exception,), {"__doc__": "The end stops here: the words say why, and what to do next."})
 
@@ -701,7 +722,7 @@ def laid(read, machine, kind, place, port, own):
     copied = start.load(str(copy / start.relative(read, read["folder"])))
     if kind == "cold":
         reading.cold(copied, place)
-        shutil.rmtree(copy, ignore_errors=True)
+        away(copy)
         return None
     if kind not in UNINSTALLED:
         install = start.command_of(read, "install")
@@ -892,7 +913,7 @@ class TheEnd:
         try:
             ports, locks = sessions.claim(count=1, never=(own,))
         except sessions.Taken as error:
-            shutil.rmtree(room_at, ignore_errors=True)
+            away(room_at)
             raise Stop(f"{error}: no port could be held for {name}'s product; runs that are over are left to end, and the end is run again") from None
         try:
             self.say(f"- {name} ({kind}, {model}, try {attempt}): its room is laid")
@@ -939,7 +960,7 @@ class TheEnd:
         finally:
             for lock in locks:
                 lock.close()
-            shutil.rmtree(room_at, ignore_errors=True)
+            away(room_at)
 
     # --- the order --------------------------------------------------------------------------------------------------------
 

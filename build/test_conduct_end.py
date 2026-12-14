@@ -518,5 +518,21 @@ class TheModels(unittest.TestCase):
         self.assertTrue(all(path.is_file() for path in conduct.TEXT_OF.values()))
 
 
+class TheRoomTakenAway(unittest.TestCase):
+    def test_a_room_holding_a_read_only_file_is_taken_away_whole(self):
+        import stat
+        room = pathlib.Path(tempfile.mkdtemp(prefix="build-test-"))
+        self.addCleanup(shutil.rmtree, room, ignore_errors=True)
+        kept = room / "project" / ".git" / "objects" / "ab"
+        kept.mkdir(parents=True)
+        (kept / "cdef").write_bytes(b"kept as git keeps it")
+        os.chmod(kept / "cdef", stat.S_IREAD)
+        conduct.away(room)
+        self.assertFalse(room.exists(), "git's objects are read-only, and Windows removes none until it is writable")
+
+    def test_a_room_already_gone_is_no_error(self):
+        conduct.away(pathlib.Path(tempfile.gettempdir()) / "build-test-no-such-room")
+
+
 if __name__ == "__main__":
     unittest.main()
