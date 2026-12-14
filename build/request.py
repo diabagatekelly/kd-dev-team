@@ -151,10 +151,11 @@ def owner_words(read):
 
 def fixed_findings(kept):
     """The findings a fix step its gate committed holds, but one that waited on a gap in it: that one was not mended there (met on 2026-12-14: a
-    finding the end left for the owner was counted fixed, and so was in no list of the pull request)."""
-    steps = kept.get("steps") or {}
-    return {row["name"] for row in kept["rows"] if row.get("fix") and (steps.get(row["fix"]) or {}).get("commit")
-            and row["name"] not in ((steps.get(row["fix"]) or {}).get("waits") or [])}
+    finding the end left for the owner was counted fixed, and so was in no list of the pull request). One that waited in a first fix step and was
+    mended in a later one is fixed (met the same day: 27 such findings were tried again and three of them put to the owner as standing)."""
+    fixes = [held for held in (kept.get("steps") or {}).values() if held.get("commit") and held.get("way") == "fix"]
+    done = {name for held in fixes for name in held.get("rows", []) if name not in (held.get("waits") or [])}
+    return {row["name"] for row in kept["rows"] if row.get("fix") and row["name"] in done}
 
 
 def left_findings(kept):

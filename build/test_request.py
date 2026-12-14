@@ -782,5 +782,14 @@ class TheLanesRequest(tf.Fixing):
         self.assertEqual(json.loads((self.made / "request.json").read_text(encoding="utf-8"))["lane"], True)
 
 
+class Fixed(unittest.TestCase):
+    def test_a_finding_that_waited_in_a_first_fix_step_and_was_mended_in_a_later_one_is_fixed(self):
+        kept = {"rows": [{"name": "cold-1:5", "fix": "10", "stamps": []}, {"name": "structure:7", "fix": "10", "stamps": []}, {"name": "open-1", "fix": "13", "stamps": []}],
+                "steps": {"10": {"way": "fix", "commit": "3ab20e3", "rows": ["cold-1:5", "structure:7"], "waits": ["cold-1:5", "structure:7"]},
+                          "12": {"way": "fix", "commit": "1f2ccad", "rows": ["cold-1:5", "structure:7"], "waits": ["structure:7"]},
+                          "13": {"way": "fix", "commit": "", "rows": ["open-1"]}}}
+        self.assertEqual(rq.fixed_findings(kept), {"cold-1:5"}, "mended in step 12; one that waited every time, or whose step is not committed, is not")
+
+
 if __name__ == "__main__":
     unittest.main()
