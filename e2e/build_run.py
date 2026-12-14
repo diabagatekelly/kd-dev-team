@@ -195,7 +195,7 @@ HELD = sessions.HELD                         # a folder of the machine's tempora
 INSTALL_WAIT = 600                           # seconds the stack's install is given
 SHELL_WAIT = sessions.SHELL_WAIT             # milliseconds the session's shell gives one command: kept as in the pilot's first part, when the gate's audit ran for many minutes
 READER_SHELL_WAIT = sessions.READER_SHELL_WAIT       # a reader's shell gives one command five minutes at most (`build/sessions.py` says why)
-ALSO_LAID = ("library/library.json", "startup/machine.sh")       # what the laid scripts read that is no module of theirs
+ALSO_LAID = ("library/library.json", "startup/machine.sh", *(f"build/helper/{name}" for name in builder.start.HELPER))       # what the laid scripts read that is no module of theirs
 FINISHED, MONEY, MINUTES, TURNS, ROOM = "finished", "the money's ceiling", "the minutes' ceiling", "the turns' ceiling", "a fault of the room"
 CEILINGS = {"error_max_budget_usd": MONEY, "error_max_turns": TURNS}
 ASSERTS = builder.ASSERTS          # an assertion, by its usual words: the gate's own pattern, and said to be one
@@ -466,13 +466,14 @@ def filled(arm, values):
     return MARK.sub(lambda found: values[found.group(1)], text)
 
 
-def values_for(read, scripts, rows, fake_port):
-    """What changes a run, by the name each text marks its place with."""
+def values_for(read, scripts, rows, fake_port, helper):
+    """What changes a run, by the name each text marks its place with. `helper` is the register's, read before the floor's `building/` is set aside."""
     slice_, planning = start.relative(read, read["folder"]), read["planning"]
     documents = [*sorted(path for path in planning.iterdir() if path.is_file()), *sorted(path for path in read["folder"].rglob("*") if path.is_file())]
     one = lambda ending: next((start.relative(read, path) for path in sorted(read["folder"].glob(f"*_{ending}.md"))), f"{slice_}/*_{ending}.md")   # noqa: E731
     return {"step": str(STEP), "slice": slice_, "made": start.made_in(read), "scripts": pathlib.Path(scripts).resolve().as_posix(),
-            "rows": ", ".join(f"`{row}`" for row in rows), "row arguments": shlex.join(rows), "helper": HELPER, "fake port": str(fake_port),
+            "rows": ", ".join(f"`{row}`" for row in rows), "row arguments": shlex.join(rows), "helper": helper,
+            "fake port": str(fake_port),
             "entries": start.ENTRIES, "shown words": start.SHOWN_WORDS, "documents": "\n".join(f"- `{start.relative(read, path)}`" for path in documents),
             "criteria document": one("slice"), "answers document": one("answers"), "stack document": start.relative(read, read["stacked_"]["document"])}
 
@@ -949,6 +950,7 @@ def run(arm, out, model, max_cost, max_minutes, variant=None, ports=None, max_tu
         if wrong or loose:
             raise Fault("before any session, step 0 could not be proven again in the starting place, at the run's port: " + did["did"][-1]["wrong"])
         did["base"] = git(project, "rev-parse", "HEAD")[1].strip()
+        helper = start.helper_said(register.load(read["register"]))      # the register's, as a real build's conductor fills it
         if arm == "floor":
             # The floor is handed nothing of the build's scripts: no register, no hand-over. Its `building/` is held where no path of the session's
             # leads while it runs, and kept in OUT once it is over.
@@ -957,7 +959,7 @@ def run(arm, out, model, max_cost, max_minutes, variant=None, ports=None, max_tu
             laid = []
         else:
             laid = lay_scripts(scripts)
-        text = filled(arm, values_for(read, scripts, rows, taken[1]))
+        text = filled(arm, values_for(read, scripts, rows, taken[1], helper))
         (out / "text.md").write_text(text, encoding="utf-8", newline="\n")
         note("the scripts laid and the text filled", laid=laid, text=ARMS[arm])
         (out / "before.json").write_text(json.dumps({"home": listing(home), "laid": listing(scripts) if laid else {},
@@ -1068,7 +1070,7 @@ def reader_values(arm, read, project, out_folder, scripts, made, given):
               "scripts": scripts.resolve().as_posix()}
     if read is not None:
         slice_ = start.relative(read, read["folder"])
-        values.update({"slice": slice_, "made": start.made_in(read),
+        values.update({"slice": slice_, "made": start.made_in(read), **start.stack_values(read),
                        "items": f"python3 -I {scripts.resolve().as_posix()}/read.py items {slice_}"})
         try:
             reread = reading.loaded(str(read["folder"]))

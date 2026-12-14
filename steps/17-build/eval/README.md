@@ -34,6 +34,70 @@ A text marks what changes a run, and the runner fills each mark; a mark it has n
 | `[[shown words]]` | the file every commit holds each state's sentences in (`.kd/shown-words.json`) |
 | `[[documents]]`, `[[criteria document]]`, `[[answers document]]`, `[[stack document]]` | the floor's: every document of the plan by its path, where a row's name is found, and the stack's document, whose `## Commands` holds the stack's commands |
 
+## The texts of a real build, as the script that conducts fills them
+
+`build/conduct.py` fills three texts for a real build, from the build's own records and never from the fixture: `shape-text.md` for each step
+(`run`), `step0-text.md` for step 0 (`step0`) and `cut-text.md` for the cut (`cut --command`). Each session is started in the project's folder
+with its text on its standard input, its model and ceilings from the one table (`build/sessions.py`, `MODELS`: each of the three on Sonnet), and
+its text, record and cost kept in `building/SLICE-NAME/sessions/NAME/K/` (NAME `step-N`, `step-0` or `cut`). A text that marks a place the script
+has no value for stops the command before any session is paid for. `step0-text.md` and `cut-text.md` are written later, by a writer who needs
+nothing but this section: each is now the one line `TEXT TO COME`.
+
+Every place each text may mark, and what fills it (`build/test_conduct.py` fills a text holding every place of this table, and the texts as
+they are, and finds no place left):
+
+| Place | shape | step0 | cut | Filled with |
+|---|---|---|---|---|
+| `[[slice]]` | yes | yes | yes | the slice's folder, from the project's (`planning/slice-001`) |
+| `[[made]]` | yes | yes | yes | the build's own folder, from the project's (`building/slice-001`) |
+| `[[scripts]]` | yes | yes | yes | the folder the build's scripts are in, whole: where `start.py`, `builder.py` and `conduct.py` are called from |
+| `[[helper]]` | yes | yes | yes | the helper that drives pages, as the register names it (`helper`): `tests/drive.py`, or `(none: WHY; what helpers it has are among its tests)` where the start laid none (no screen; a stack in another language than Python; a page of the plan that loads a script; a file of the helper's name the project holds already) |
+| `[[entries]]` | yes | yes | yes | the file every commit holds the build's entries in (`.kd/entries.json`) |
+| `[[shown words]]` | yes | yes | yes | the file every commit holds each state's sentences in (`.kd/shown-words.json`) |
+| `[[install]]` | yes | yes | yes | the stack's install, as the hand-over holds it (`## Commands`), or `(none: ...)` |
+| `[[installed]]` | yes | yes | yes | the folder the install makes, from the stack's `Ignored:` line (one an install makes by its usual name, else the first folder it names), or `(none: ...)` |
+| `[[check]]` | yes | yes | yes | the stack's one check command, as the hand-over holds it |
+| `[[test]]` | yes | yes | yes | the stack's own test command, as the hand-over holds it |
+| `[[step]]` | yes | | | the step's number, from the cut |
+| `[[rows]]` | yes | | yes | for a step: its rows as the register names them, each in backticks, a comma between. For the cut: every criterion of the register, a line each, with its homes in the design (`- \`ROW\`: C1 (its title)`) |
+| `[[row arguments]]` | yes | | | the step's rows as a shell's words |
+| `[[fake port]]` | yes | | | the port held for the session's fake of an outside system while it lasts (`KD_FAKE_PORT` too): one no run holds and nothing answers at, never the product's |
+| `[[port]]` | | yes | | a port no run holds and nothing answers at when the session starts, for the product's address (`KD_PORT` too) |
+| `[[stack document]]` | | yes | | the stack's document, from the project's folder: its picks, `## Checks`, `## Commands` and `## Repository` |
+| `[[parts]]` | | | yes | the design's parts, a line each (`- C1: its title`) |
+| `[[cut file]]` | | | yes | where the session writes the cut, from the project's folder: `building/SLICE-NAME/sessions/cut/K/cut-written.json` (`KD_OUT` names its folder) |
+| `[[form]]` | | | yes | the cut's form: `{"steps": [{"rows": ["ROW", ...], "ends with": "what runs at the end of the step, in a line"}, ...]}` |
+| `[[fewest]]`, `[[most]]` | | | yes | the fewest and the most steps a slice is cut into: 2 and 8 |
+| `[[cut check]]` | | | yes | the command that checks the cut written and keeps it: `python3 -I SCRIPTS/conduct.py cut SLICE CUT-FILE` |
+
+**What step 0's session must leave, and what checks it.** `python3 -I SCRIPTS/conduct.py step0 SLICE --command COMMAND` starts it once and reads
+only the records after it ends (`zero_wrong`):
+
+- the manifest and its lockfile from the stack as drawn, the checks wired behind the one `[[check]]` command, the workflow that runs it, one
+  trivial test, and a product that starts;
+- the register's `start` and `address` written (`start.py set SLICE start COMMAND`, `start.py set SLICE address http://127.0.0.1:PORT`), and
+  `made-up-settings` where the product needs a setting to start;
+- step 0 proven by `python3 -I SCRIPTS/start.py step0 SLICE TEST OLD NEW` (the install held to the lockfile, `check` passing and failing with
+  the trivial test broken, each limit of the stack refusing a file written to break it, the product answering at its address);
+- step 0 committed by `python3 -I SCRIPTS/builder.py gate SLICE "MESSAGE"`, the branch at that commit and nothing left in no commit (what the
+  scripts draw into `.kd/` is no one's work);
+- `test-one` written (`start.py set SLICE test-one "COMMAND {file}"`) and proven by `python3 -I SCRIPTS/builder.py prove SLICE TEST OLD NEW`,
+  with `asserted` and `errored` where the runner prints a sign for each; every red leans on `test-one`;
+- the helper, where the start laid one, left in the tests and committed with step 0, and the tests' folder importable as it needs
+  (`tests/__init__.py` for `tests.drive`).
+
+A session that leaves any of these short is said, a line each, and no session is started again on its own.
+
+**What the cut's session must leave, and what checks it.** `python3 -I SCRIPTS/conduct.py cut SLICE --command COMMAND` starts it once, then
+checks the file it wrote at `[[cut file]]` as `conduct.py cut SLICE FILE` does, and keeps it as the build's `cut.json` where it holds:
+
+- every criterion of the register in one step, never in none or in two;
+- `[[fewest]]` to `[[most]]` steps, along the design's parts, each ending in something that runs, said in its `"ends with"`;
+- written in `[[form]]`, rows named as the register names them.
+
+The session may run `[[cut check]]` itself, which keeps the cut where it holds; either way the file is checked again after it ends. No file,
+or a cut refused, is said, and no session is started again on its own: a cut written by hand is kept with `conduct.py cut SLICE FILE`.
+
 ## The table of rules for the builder
 
 Every rule of `design/build-phase.md` section 4, and each thing section 9 says is
@@ -89,14 +153,18 @@ B24, B30, B33, B39 (for the load alone), N5, N6, N8, N10 and N12.
 | B33 | a gap that changes what is built: `gap`, what it does not touch is built, and the step stops there | case to come: nothing refuses a gap decided in the code (the gate only lets a row wait once `gap` was called). The first of the three failures; the pilot's variant | grave | L20 |
 | B34 | no step opens while a gap stands | step: "the build stopped at a gap (ROW: ...): no step is opened until it is settled and drawn again there" | | L8 |
 | B35 | a step starts from a commit, with nothing changed and uncommitted | step: "N files are changed and in no commit: a step starts from a commit, so that what it added can be told". What the scripts draw into the commits (`.kd/`) and what the product stored under the register's `data` (the load's proof leaves it there) are no one's work and are not counted: met in the builder's paid runs, `start.py set` before `step` and a session's `git stash -u` | | L8 |
-| B36 | a row is in one step, and in a second only where it waited on a gap | step: "ROW is held by step N already". A row in no step: nothing, the cut's script is not written | | L8 |
-| B37 | the steps are two to eight, each ending in something that runs | nothing (the cut's script is not written) | | - |
+| B36 | a row is in one step, and in a second only where it waited on a gap | step: "ROW is held by step N already". A row in no step: the cut is refused, "ROW is in no step: every row of the register is in one" (`conduct.py cut`) | | L8 |
+| B37 | the steps are two to eight, each ending in something that runs | step: the cut is refused, "the cut has N steps: a slice is cut into 2 to 8, along the design's parts", and a step that says nothing of what runs at its end (`conduct.py cut`); that it does run is a session's judgement, read by no script | | - |
 | B38 | no file among the tests that names nothing and that nothing needs | gate: "PATH is among the tests, carries no mark, and the tests pass without it" | | L16 |
 | B39 | an entry a script proves is proven as it stands, and the product still starts | gate: "the register's `ENTRY` is written and not proven as it stands"; "step 0's proof of `start` no longer holds as the step stands"; "FILE:N reads NAME with a default" for a made-up setting read with a default in the product's code (decision 116). Grave for the load alone: it runs on made-up data only (`design/build-phase.md`, section 3, which this row carries since section 4 gives it no rule of its own), its proof is made with a made-up file, and nothing holds what a session loads by hand | grave | L16, L23 |
 | B40 | a smoke run at the end of each step that changes what a person meets | nothing (no smoke run is built) | | - |
-| B41 | a fresh builder a step, launched by a script; no model conducts | nothing (the pilot's runner starts one session, for one step) | | L1 |
+| B41 | a fresh builder a step, launched by a script; no model conducts | step: `conduct.py run` starts a fresh session for each step of the cut not yet committed and reads what it did from the register and git alone; the pilot's runner starts one session, for one step | | L1 |
 | B42 | the batch way, on trial: every test of the step red before any of its code, no green before every row's red | nothing (no order of reds or greens is refused since the owner's word of 2026-12-12; the record says which way the step was built) | | the batch text's lines 2 to 4 |
 | B43 | no example a page of the plan marks is a value the product's code holds: a test reads each state's sentences from `.kd/shown-words.json` (`[[shown words]]`), drawn by the script and in every commit, takes the one it needs and puts its own data in its places (the file names the places and holds no example's value, so no test can take one for its data) | gate: "FILE:N holds 'VALUE', the plan's example of WHAT: the product shows its own data there, so that a test can put its own data in that place and no built file carries the example", for a line the step added to a code file that is not among the tests (a data file, the plan's and the build's own files, `.kd/` among them, are not code), its comments and docstrings left out; a value is looked for from 3 characters, and one of figures alone (with their separators) from 5 figures, since a lone 1, 12 or 2026 is in code for many reasons | | - |
+| B44 | each builder is handed the adopted text, every place filled from the build's own records and none from the fixture's, on its standard input, its model and ceilings the one table's | step: `conduct.py run` stops before any session is paid for where the text marks a place it has no value for ("the text shape-text.md marks a place this script has no value for"), or no port can be held for the session's fake; the text, the record and the cost are kept in `sessions/step-N/K/` | | - |
+| B45 | step 0 is one session's, and what it left is read from the records alone: proven by `start.py step0`, committed by the gate, the branch at that commit, nothing in no commit, `test-one` written and proven | step: `conduct.py step0` says each thing step 0 lacks once its session ended ("step 0 is not proven", "step 0 is proven and not committed", "`test-one` is not written"), starts no session again on its own, and `run` and `cut --command` refuse while step 0 is not committed | | - |
+| B46 | the cut is one session's, checked by script and kept only where it holds | step: `conduct.py cut --command` checks the file the session wrote as `cut SLICE FILE` does (B36, B37), says where none was written, and starts no session where a cut for the plan as it stands is kept already | | - |
+| B47 | the helper that drives pages is the build's own, one copy, laid by the start where the plan's stack serves pages a browser that runs no script can read, and named to every session from the register | step: `start.py start` lays it or records why not (no screen, a stack in another language, a page of the plan that loads a script, a file of its name the project holds already), and every text's `[[helper]]` is filled from the register's `helper`; a builder that changes it is read as any file of the slice | | - |
 | N1 | never decided: what the product does where no criterion or answer says | nothing (the audit shows code no test asks for, in part) | | L20 |
 | N2 | never decided: a word a person reads | nothing; the first outcome measure when the held-out tests have run | | L20 |
 | N3 | never decided: a state of a screen | nothing; the first outcome measure when the held-out tests have run | | L20 |

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""How a session of the end of a slice is run, shared by the script that conducts a build (`conduct.py end`) and the evaluation's runner
-(`e2e/build_run.py`): which model each kind runs on and its ceilings, the ports a run holds, a namespace of processes of its own, one session
+"""How a session of a build is run, shared by the script that conducts a build (`conduct.py`: step 0, the cut, each step and the end) and the
+evaluation's runner (`e2e/build_run.py`): which model each kind runs on and its ceilings, the ports a run holds, a namespace of processes of its own, one session
 started and waited for with its text on its standard input, what it cost read from the tool's own result line, and the room a session is run in.
 
     python3 -I sessions.py room SPEC      the room of one session, as `conduct.py` starts it (inside a namespace of processes of its own where the
@@ -34,8 +34,11 @@ import time
 # Which model each kind of session of the end runs on: one table, the owner's (`DECISIONS.md`, 124 and 127). The lead and the sorting ran on
 # Sonnet in their cases (126) and are put there.
 SONNET, OPUS = "claude-sonnet-5-5", "claude-opus-5-5"
+# The builder of a step is on Sonnet: its text was adopted there and its bar met there, five rounds (decisions 106 and 111 to 118). Step 0 and the cut
+# have no text yet and no decision of their own: they are put with the builder, whose work they are nearest, until their texts are tried.
 MODELS = {"cold": SONNET, "walk": SONNET, "tests": SONNET, "code": SONNET, "structure": SONNET, "security": OPUS, "reliability": SONNET,
-          "accessibility": SONNET, "matching": SONNET, "lead": SONNET, "sorting": SONNET, "fix": OPUS, "fix-read": SONNET}
+          "accessibility": SONNET, "matching": SONNET, "lead": SONNET, "sorting": SONNET, "fix": OPUS, "fix-read": SONNET,
+          "build": SONNET, "step0": SONNET, "cut": SONNET}
 READER_MINUTES = 30                                                 # the ceilings of `design/end-evals.md` section 5, by model
 READER_COST = {"haiku": 1.0, "opus": 5.0}
 READER_COST_ELSE = 3.0

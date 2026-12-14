@@ -1,14 +1,25 @@
 #!/usr/bin/env python3
-"""The script that conducts a slice's build: the cut into steps checked and kept, then one builder after another, a step each; and the end of the
-slice, from the end's scripts to the checks before its pull request.
+"""The script that conducts a slice's build: step 0 by a session, the cut into steps by a session (or written by hand) checked and kept, then one
+builder after another, a step each; and the end of the slice, from the end's scripts to the checks before its pull request.
 
+    python3 -I conduct.py next SLICE                     where the build stands, from its records alone: which of the start, step 0, the cut, the steps,
+                                                         the end and the pull request is done, which is next, and the exact command for it. It runs
+                                                         nothing. Outside the VM it can ask only for the register, and says to ask again inside
+    python3 -I conduct.py step0 SLICE --command COMMAND  step 0 by one session (COMMAND, its text `steps/17-build/eval/step0-text.md` filled and on its
+                                                         standard input, in the project's folder): the manifest and its lockfile, the checks behind one
+                                                         command, the workflow, one trivial test, a product that starts, `start.py step0`'s proofs and the
+                                                         gate's commit, and `test-one` proven. Then checked from the records alone; it is never started
+                                                         again on its own
+    python3 -I conduct.py cut SLICE --command COMMAND    the cut by one session (its text `cut-text.md`), which writes it as FILE below in its own folder;
+                                                         then checked and kept as `cut SLICE FILE` keeps one
     python3 -I conduct.py cut SLICE FILE                 check the cut a session wrote (FILE, below) and keep it as the build's: two to eight steps,
                                                          each naming the register's rows it holds, and every row in one step, never none or two
     python3 -I conduct.py run SLICE --command COMMAND [--audit]
                                                          for each step of the cut not yet committed, in order: start a builder session (COMMAND, a shell's
-                                                         line, run in the project's folder), wait for it to end, and see that the step's gate committed it
-                                                         as the cut says. With --audit, the audit is then run on that commit. Stops at the first thing it
-                                                         cannot handle, and says it in plain words, for the owner's session
+                                                         line, run in the project's folder, the builder's adopted text `shape-text.md` filled from the
+                                                         build's records on its standard input), wait for it to end, and see that the step's gate committed
+                                                         it as the cut says. With --audit, the audit is then run on that commit. Stops at the first thing
+                                                         it cannot handle, and says it in plain words, for the owner's session
     python3 -I conduct.py fix SLICE FINDING... --command COMMAND [--audit]
                                                          the fix (stage 22): one fixer session (COMMAND, handed the next step's number and the FINDINGs
                                                          as `KD_STEP` and `KD_ROWS`), which opens that step with `builder.py step SLICE N --fix
@@ -70,23 +81,31 @@ FILE, the cut, as one session writes it along the design's parts (`design/build-
 
 The steps are numbered from 1 in the order given; step 0 is the start's. A row is named as the register names it.
 
-The builder session is started by one seam, `session`: COMMAND, with what the step is in its environment (`KD_SLICE`, `KD_STEP`, `KD_ROWS`, a
-row a line, and `KD_REGISTER`). What COMMAND is (the builder's text, its model, its ceilings) is not this script's: the text is written at step 8
-of the order of work, and until then COMMAND is a stand-in or the pilot's runner. This script reads nothing a session says: what a step did is
-read from the register the builder's script keeps, and from git.
+The builder session is started by one seam, `session`: COMMAND, in the project's folder, with its text on its standard input and what the step is
+in its environment (`KD_SLICE`, `KD_STEP`, `KD_ROWS`, a row a line, `KD_REGISTER`, `KD_SESSION` as step-N, `KD_KIND` as build, `KD_MODEL`,
+`KD_MAX_COST`, `KD_MAX_MINUTES`, and `KD_FAKE_PORT`, the port held for its fake of an outside system while it lasts). Its text is the builder's
+adopted text, `steps/17-build/eval/shape-text.md`, with every place filled from the build's records (`builder_values`: the step, its rows and as a
+shell's words, the slice, the build's folder, this folder, the helper the register names, the fake's port); a place with no value stops the build
+before any session is paid for. The model and the ceilings are the one table's (`sessions.MODELS`, `sessions.ceilings`: the builder on Sonnet, $3
+and 30 minutes; its shell gives one command an hour, as the gate may take many minutes). Step 0's session and the cut's are started the same way,
+each with its own text (`step0-text.md`, `cut-text.md`; `steps/17-build/eval/README.md` lists each one's places, what fills each, what the session
+must leave, and which command checks it), `KD_OUT` its own folder of `sessions/`. This script reads nothing a session says: what a step did is read
+from the register the builder's script keeps, and from git.
 
 After each session, the gate's result is checked: the step is opened with the rows the cut gives it, committed, the branch at its commit, and
 nothing left in no commit. The audit (`builder.py audit SLICE N`) is run on the commit only where --audit asks (`DECISIONS.md`, 99: it took most
 of a step's minutes): its findings are kept in the step's record in the build's folder and go to the lane findings go to; they stop nothing. A step that leaves a row waiting on a gap stops the build there: the gap goes
 to its planning stage, the plan is drawn again, and the register made again, before `run` is called again.
 
-What it keeps, in `building/SLICE-NAME/` and in no commit: `cut.json`, the cut as checked, and `conducted.json`, each step's session (its
-seconds, how it ended, and its cost where what it printed ends in the tool's own result line; what it printed is kept in `sessions/step-N/K/`),
-the gate's result as checked, and, where the audit was asked for, its findings counted.
+What it keeps, in `building/SLICE-NAME/` and in no commit: `cut.json`, the cut as checked, and `conducted.json`, each step's session (its model
+and ceilings, seconds, how it ended, and its cost where what it printed ends in the tool's own result line; its text and what it printed are kept
+in `sessions/step-N/K/`), the gate's result as checked, and, where the audit was asked for, its findings counted; step 0's session and what its
+records showed (`step 0`, kept in `sessions/step-0/K/`) and the cut's (`cut`, in `sessions/cut/K/`, with the cut it wrote).
 
 Not held by this script, and said: that the cut follows the design's parts and that each step ends in something that runs (a session's judgement,
-read by no script); how a row that waited on a gap finds its later step once the plan is drawn again (the cut is made again then, by hand);
-a ceiling on a builder session's minutes or money (the command's own); at the end, a script's own findings that are not grave (they are in the
+read by no script); how a row that waited on a gap finds its later step once the plan is drawn again (the cut is made again then, by a session or
+by hand); that the money's ceiling is kept (the command's own: `KD_MAX_COST` is handed to it, and a record that says it cost more is said so); a
+fix asked for alone (`fix`), whose session is handed no text: the fixer's text is filled by the end, which knows its findings; at the end, a script's own findings that are not grave (they are in the
 pull request's text, from `end.json`, and are neither matched nor sorted); whether a slice is light (--light is given or not).
 
 No model, no cost: COMMAND is whatever is given.
@@ -94,6 +113,7 @@ No model, no cost: COMMAND is whatever is given.
 import importlib.util
 import json
 import pathlib
+import shlex
 import shutil
 import subprocess
 import sys
@@ -119,6 +139,8 @@ sessions = _load("sessions", _HERE / "sessions.py")
 
 CUT, CONDUCTED, SESSIONS, THE_END = "cut.json", "conducted.json", "sessions", fixing.END_CONDUCTED
 FEWEST, MOST = 2, 8          # steps a slice is cut into
+CUT_WRITTEN = "cut-written.json"     # what the cut's session writes, in its own folder of `sessions/cut/K/`, for `cut` to check
+CUT_FORM = '{"steps": [{"rows": ["ROW", ...], "ends with": "what runs at the end of the step, in a line"}, ...]}'
 Refused = builder.Refused
 
 
@@ -276,8 +298,7 @@ def fix(read, machine, kept, findings, command, out, audited=False, text=None, m
     if open_:
         raise Refused(f"step {open_[0]} is open and not committed: its gate comes first, then the fix")
     number = str(max(map(int, steps or {"0": None})) + 1)
-    path = read["made"] / CONDUCTED
-    record = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"conducted": 1, "steps": {}}
+    record = conducting(read)
     said = record["steps"][number] = {"rows": list(findings), "fix": True, "began": start.now()}
     print(f"step {number}, a fix ({', '.join(findings)}): a fixer session is started", file=out)
     _kept, why = conducted(read, machine, {"step": number, "rows": list(findings), "fix": True}, command, said, audited, out,
@@ -290,22 +311,82 @@ def fix(read, machine, kept, findings, command, out, audited=False, text=None, m
     return 0
 
 
+def conducting(read):
+    """`conducted.json` as kept, or a new one."""
+    path = read["made"] / CONDUCTED
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"conducted": 1, "steps": {}}
+
+
+def of_kind(kind, name):
+    """(the model of a kind of session, its money's ceiling, its minutes', what its environment is handed of them): the one table, `sessions.MODELS`."""
+    model = sessions.MODELS[kind]
+    max_cost, minutes = sessions.ceilings(model)
+    return model, max_cost, minutes, {"KD_SESSION": name, "KD_KIND": kind, "KD_MODEL": model, "KD_MAX_COST": f"{max_cost:g}", "KD_MAX_MINUTES": f"{minutes:g}",
+                                      "BASH_DEFAULT_TIMEOUT_MS": str(sessions.SHELL_WAIT), "BASH_MAX_TIMEOUT_MS": str(sessions.SHELL_WAIT)}
+
+
+def port_of(kept):
+    """The port of the register's address, or None."""
+    address = (kept["entries"].get("address") or {}).get("value", "")
+    try:
+        return urllib.parse.urlsplit(address).port if address else None
+    except ValueError:
+        return None
+
+
+def a_port(kept, what):
+    """(a port no run holds and nothing answers at, held while the session lasts; its lock), never the product's own. Refused where none is free."""
+    try:
+        ports, locks = sessions.claim(count=1, never=tuple(each for each in (port_of(kept),) if each))
+    except sessions.Taken as error:
+        raise Refused(f"{error}: no port could be held for {what}; runs that are over are left to end, and the command is run again") from None
+    return ports[0], locks
+
+
+def common_values(read, kept):
+    """What every text of the build may mark, filled from its records: the slice, the build's folder, the scripts' folder, the helper (the register's),
+    the files every commit holds, and the stack's commands as the hand-over holds them."""
+    return {"slice": start.relative(read, read["folder"]), "made": start.made_in(read), "scripts": _HERE.as_posix(), "helper": start.helper_said(kept),
+            "entries": start.ENTRIES, "shown words": start.SHOWN_WORDS, **start.stack_values(read),
+            **{name: start.command_of(read, name) or f"(none: the stack names no `{name}` command)" for name in ("check", "test")}}
+
+
+def builder_values(read, kept, step, fake_port):
+    """The places of the builder's text (`shape-text.md`), each from the build's records: the step and its rows, the rows as a shell's words, the
+    slice, the build's folder, the scripts', the helper, the port the session's fake of an outside system stands at."""
+    rows = step["rows"]
+    return {**common_values(read, kept), "step": step["step"], "rows": ", ".join(f"`{row}`" for row in rows), "row arguments": shlex.join(rows),
+            "fake port": str(fake_port)}
+
+
 def run(read, machine, kept, command, out, audited=False):
     if not command.strip():
         raise Refused("no builder session is named: run SLICE --command COMMAND, COMMAND the shell's line that starts one")
     if not kept["step 0"].get("commit"):
-        raise Refused("step 0 is not committed: the start's `step0` proves it and the builder's `gate` commits it, before any step is built")
+        raise Refused("step 0 is not committed: the start's `step0` proves it and the builder's `gate` commits it, before any step is built "
+                      "(`conduct.py step0 SLICE --command COMMAND`)")
     steps = the_cut(read, kept)
-    path = read["made"] / CONDUCTED
-    record = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"conducted": 1, "steps": {}}
+    record = conducting(read)
     stop = lambda words: (print(f"The build stops at step {step['step']}: {words}", file=out), keep(read, record), 1)[2]   # noqa: E731
     for step in steps:
         held = kept.get("steps", {}).get(step["step"])
         if held and held.get("commit"):
             continue
-        said = record["steps"][step["step"]] = {"rows": step["rows"], "began": start.now()}
-        print(f"step {step['step']} ({', '.join(step['rows'])}): a builder session is started", file=out)
-        kept, wrong = conducted(read, machine, step, command, said, audited, out)
+        model, max_cost, minutes, more = of_kind("build", f"step-{step['step']}")
+        said = record["steps"][step["step"]] = {"rows": step["rows"], "began": start.now(), "model": model, "ceilings": {"usd": max_cost, "minutes": minutes}}
+        try:
+            fake_port, locks = a_port(kept, "the builder's fake of an outside system")
+        except Refused as error:
+            return stop(str(error))
+        try:
+            text = filled("build", builder_values(read, kept, step, fake_port))
+            print(f"step {step['step']} ({', '.join(step['rows'])}): a builder session is started ({model}, its fake's port {fake_port})", file=out)
+            kept, wrong = conducted(read, machine, step, command, said, audited, out, text, {**more, "KD_FAKE_PORT": str(fake_port)}, minutes, max_cost)
+        except Stop as error:
+            return stop(str(error))
+        finally:
+            for lock in locks:
+                lock.close()
         if wrong:
             return stop(wrong)
         held = kept["steps"][step["step"]]
@@ -318,18 +399,238 @@ def run(read, machine, kept, command, out, audited=False):
     return 0
 
 
+# --- step 0 and the cut, each by a session ------------------------------------------------------------------------------------
+
+def one_session(read, machine, kept, kind, name, command, text_values, out, more=None):
+    """One session of step 0 or of the cut, in the project's folder, its text filled from the build's records and handed on its standard input: (what
+    was done, the folder its record is kept in). Its text, what it printed and its cost are kept in `sessions/NAME/K/`."""
+    model, max_cost, minutes, handed = of_kind(kind, name)
+    folder = session_folder(read, name)
+    text = filled(kind, text_values(folder))
+    start.write(folder / "text.md", text)
+    environ = {**machine.environ, "KD_SLICE": start.relative(read, read["folder"]), "KD_OUT": folder.resolve().as_posix(), builder.REGISTER_AT: str(read["register"]),
+               **handed, **(more or {})}
+    print(f"{name}: a session is started ({model})", file=out)
+    said = {"began": start.now(), "model": model, "ceilings": {"usd": max_cost, "minutes": minutes}}
+    code, seconds = session(command, read["project"], environ, folder=folder, given=text, minutes=minutes)
+    said.update(ended=start.now(), session={"ended": code, "seconds": seconds, **of_the_record(folder, max_cost, code), "kept in": start.relative(read, folder)})
+    if code is None:
+        print(f"- the session was ended at its ceiling of {minutes} minutes: {start.relative(read, folder)} keeps what it printed", file=out)
+    return said, folder
+
+
+def zero_values(read, kept, port):
+    """The places of step 0's text (`step0-text.md`, `steps/17-build/eval/README.md` lists them), each from the build's records."""
+    document = read["stacked_"]["document"]
+    return {**common_values(read, kept), "port": str(port), "stack document": start.relative(read, document) if document else "(none: the plan has no stack document)"}
+
+
+def zero_wrong(read, machine, kept):
+    """What step 0 lacks once its session has ended, a line each: none where it is proven by `start.py step0`, committed by the gate, the branch at that
+    commit, nothing left in no commit, and `test-one` written and proven by `builder.py prove`, which every red leans on."""
+    done = kept.get("step 0") or {}
+    if not done:
+        unwritten = [name for name in ("start", "address") if not kept["entries"].get(name, {}).get("value")]
+        return [("the register's " + " and ".join(f"`{name}`" for name in unwritten) + " is not written, and " if unwritten else "")
+                + "step 0 is not proven: `start.py step0 SLICE TEST OLD NEW` was not run to its end, or it refused"]
+    wrong = []
+    if not done.get("commit"):
+        wrong.append("step 0 is proven and not committed: `builder.py gate SLICE MESSAGE` was not run to its end, or it refused")
+    else:
+        head = machine.git("rev-parse", "HEAD")[1].strip()
+        if head != done["commit"]:
+            wrong.append(f"the branch is at {head[:7]}, and the gate committed step 0 at {done['commit'][:7]}: something was committed or moved after the gate")
+    loose = builder.not_committed(read, machine, kept)
+    if loose:
+        wrong.append(f"{len(loose)} files are changed and in no commit after step 0's gate (the first: {loose[0][3:]})")
+    one = kept["entries"].get(builder.ONE, {})
+    if not one.get("value") or not one.get("proven"):
+        wrong.append(f"`{builder.ONE}` is not " + ("proven as it stands" if one.get("value") else "written")
+                     + ": the stack's command that runs one test file is written with `start.py set SLICE test-one COMMAND` and proven with `builder.py prove "
+                       "SLICE TEST OLD NEW`; every red leans on it")
+    return wrong
+
+
+def conduct_zero(read, machine, kept, command, out):
+    """Step 0 by one session: the manifest and its lockfile, the checks behind the one command, the workflow, one trivial test, a product that starts,
+    the start's `step0` and the gate's commit; then checked from the records alone (`zero_wrong`)."""
+    if not command.strip():
+        raise Refused("no session is named: step0 SLICE --command COMMAND, COMMAND the shell's line that starts one, its text on its standard input")
+    if (kept.get("step 0") or {}).get("commit") and not zero_wrong(read, machine, kept):
+        print(f"Step 0 is committed already at {kept['step 0']['commit'][:7]}, and holds: no session is started. Next is the cut "
+              "(`conduct.py cut SLICE --command COMMAND`).", file=out)
+        return 0
+    if kept.get("steps"):
+        raise Refused("a step is opened already: step 0 is made before any step, and what it lacks now is put right by hand (`start.py next SLICE` says what)")
+    record = conducting(read)
+    port, locks = a_port(kept, "the product's address")
+    try:
+        said, folder = one_session(read, machine, kept, "step0", "step-0", command, lambda _folder: zero_values(read, kept, port), out,
+                                   {"KD_STEP": "0", "KD_ROWS": "", "KD_PORT": str(port)})
+    except Stop as error:
+        raise Refused(str(error)) from None
+    finally:
+        for lock in locks:
+            lock.close()
+    record["step 0"] = said
+    try:
+        kept = register.load(read["register"])
+    except register.Unreadable as error:
+        said["holds"], said["wrong"] = False, [f"the register is not as the scripts wrote it ({error})"]
+        keep(read, record)
+        print(f"Step 0 stops: the register is not as the scripts wrote it ({error}): what the session did cannot be read", file=out)
+        return 1
+    wrong = zero_wrong(read, machine, kept)
+    said.update(holds=not wrong, wrong=wrong, **({"commit": kept["step 0"]["commit"]} if not wrong else {}))
+    keep(read, record)
+    if wrong:
+        print("Step 0 stops: what it lacks, from the records:\n" + "\n".join(f"- {each}" for each in wrong)
+              + f"\nWhat the session printed is in {start.relative(read, folder)}; `start.py next SLICE` says what step 0 still lacks. No session is started again "
+                "on its own: step 0 is put right by hand, or this command run again", file=out)
+        return 1
+    print(f"Step 0 is proven and committed at {kept['step 0']['commit'][:7]}: {kept['step 0']['how']}\nNext is the cut (`conduct.py cut SLICE --command COMMAND`).", file=out)
+    return 0
+
+
+def cut_values(read, kept, folder):
+    """The places of the cut's text (`cut-text.md`, `steps/17-build/eval/README.md` lists them), each from the build's records."""
+    parts = kept.get("parts") or {}
+    rows = [f"- `{row['name']}`: " + (", ".join(f"{part} ({parts[part]})" if parts.get(part) else part for part in row["homes"]) or f"no home: {row.get('no home', '')}")
+            for row in register.criteria(kept)]
+    slice_, written = start.relative(read, read["folder"]), start.relative(read, folder / CUT_WRITTEN)
+    return {**common_values(read, kept), "rows": "\n".join(rows), "parts": "\n".join(f"- {name}: {title}" for name, title in parts.items()) or "(none: the design names no part)",
+            "cut file": written, "fewest": str(FEWEST), "most": str(MOST), "form": CUT_FORM,
+            "cut check": f"python3 -I {_HERE.as_posix()}/conduct.py cut {slice_} {written}"}
+
+
+def conduct_cut(read, machine, kept, command, out):
+    """The cut by one session: it writes the cut (`cut-text.md`'s `[[cut file]]`), and the cut is checked and kept as `cut FILE` checks one."""
+    if not command.strip():
+        raise Refused("no session is named: cut SLICE --command COMMAND, COMMAND the shell's line that starts one, its text on its standard input")
+    if not (kept.get("step 0") or {}).get("commit"):
+        raise Refused("step 0 is not committed: the cut comes after it (`conduct.py step0 SLICE --command COMMAND`)")
+    try:
+        held = the_cut(read, kept)
+    except Refused:
+        held = None
+    if held is not None:
+        raise Refused("the cut is kept already, for the plan as it stands: no session is started. A cut written by hand replaces it (`conduct.py cut SLICE FILE`)")
+    record = conducting(read)
+    try:
+        said, folder = one_session(read, machine, kept, "cut", "cut", command, lambda folder: cut_values(read, kept, folder), out)
+    except Stop as error:
+        raise Refused(str(error)) from None
+    record["cut"] = said
+    path = folder / CUT_WRITTEN
+    if not path.is_file():
+        said.update(holds=False, wrong=[f"the session wrote no {CUT_WRITTEN} in {start.relative(read, folder)}"])
+        keep(read, record)
+        print(f"The cut stops: the session wrote no {start.relative(read, path)}. No session is started again on its own: the cut is written by hand and kept with "
+              "`conduct.py cut SLICE FILE`, or this command run again", file=out)
+        return 1
+    code = cut(read, kept, path, out)
+    said.update(holds=code == 0, **({"wrong": ["the cut it wrote is refused, each line above"]} if code else {}))
+    keep(read, record)
+    return code
+
+
+# --- where a build stands ---------------------------------------------------------------------------------------------------------
+
+def stands(read, machine, kept):
+    """[(the stage, done | next | not yet, what the records say)], and the exact command of the next, from the records alone: nothing is run."""
+    folder, scripts = start.relative(read, read["folder"]), _HERE.as_posix()
+    command = lambda name, *words: f"python3 -I {scripts}/{name} " + " ".join([*words[:1], folder, *words[1:]])   # noqa: E731
+    found = []
+
+    def said(stage, how, words, then=""):
+        found.append((stage, how, words))
+        return then
+
+    if kept is None:
+        said("the start", "next", "no register: the build has not started")
+        return found, (f"on the owner's own machine, in the project's folder: `{command('start.py', 'next')}` says each check before the start, and "
+                       f"`{command('start.py', 'start')}` starts the build")
+    if start.state(read, kept).startswith("stale"):
+        said("the start", "next", "the plan changed after the register was made")
+        return found, f"inside the VM: `{command('start.py', 'register')}` makes the register again from the plan as it stands, keeping what the build wrote"
+    said("the start", "done", f"the register made from the plan as it stands; the helper: {start.helper_said(kept)}")
+    zero = kept.get("step 0") or {}
+    if not zero.get("commit"):
+        said("step 0", "next", "proven, and not committed" if zero else "not proven")
+        return found, f"`{command('conduct.py', 'step0')} --command COMMAND`"
+    said("step 0", "done", f"committed at {zero['commit'][:7]}")
+    try:
+        steps = the_cut(read, kept)
+    except Refused as error:
+        said("the cut", "next", str(error).split(":")[0])
+        return found, f"`{command('conduct.py', 'cut')} --command COMMAND` (or a cut written by hand: `{command('conduct.py', 'cut')} FILE`)"
+    said("the cut", "done", f"{len(steps)} steps")
+    gaps = builder.standing_gaps(kept)
+    if gaps:
+        row, each = gaps[0]
+        said("the steps", "next", f"{row} waits on a gap that went to the {each['stage']} stage ({each['missing']})")
+        return found, (f"the gap is settled at the {each['stage']} stage and the plan merged again; then inside the VM `{command('start.py', 'register')}`, the cut made "
+                       f"again (`{command('conduct.py', 'cut')} --command COMMAND`) and `{command('conduct.py', 'run')} --command COMMAND --audit`")
+    held = kept.get("steps") or {}
+    left = [step["step"] for step in steps if not (held.get(step["step"]) or {}).get("commit")]
+    if left:
+        said("the steps", "next", f"{len(steps) - len(left)} of {len(steps)} committed; next: step {left[0]}")
+        return found, f"`{command('conduct.py', 'run')} --command COMMAND --audit`"
+    said("the steps", "done", f"every step of the cut committed ({len(steps)})")
+    ended = the_record(read)
+    ready = ended.get("ready") or {}
+    head = machine.git("rev-parse", "HEAD")[1].strip()
+    if ended.get("stopped") or not ready.get("holds"):
+        said("the end", "next", f"it stopped: {ended['stopped']['why'][:300]}" if ended.get("stopped") else "not conducted" if not ended["sessions"] else
+             "conducted, and the checks before the pull request said no")
+        return found, f"`{command('conduct.py', 'end')} --command COMMAND`" + (" (once what it said is put right)" if ended.get("stopped") else "")
+    said("the end", "done", f"conducted, every check before the pull request held ({ready['at']})")
+    what = requesting.load_json(read["made"] / requesting.WHAT)
+    if not what or what.get("head") != head:
+        said("the pull request", "next", "not written" if not what else f"written of {str(what.get('head'))[:7]}, and the branch is at {head[:7]}")
+        return found, f"`{command('request.py', 'write')}`"
+    said("the pull request", "done", f"written in {start.made_in(read)}/{requesting.TEXT}, of {head[:7]}")
+    return found, (f"on the owner's own machine: `{command('request.py', 'out')} DEST` copies the build's records out of the VM, then "
+                   f"`{command('request.py', 'open')} DEST` opens the pull request")
+
+
+def said_next(read, machine, out):
+    """`next`: where the build stands and the command that comes next, from the records alone. Outside the VM only the register can be asked of it,
+    so the rest is asked inside."""
+    try:
+        kept = start.kept_register(read, machine)
+    except register.Unreadable as error:
+        raise Refused(f"{error}") from None
+    except start.Unasked as error:
+        raise Refused(f"the VM could not be asked for the register ({error}): it is asked again once the VM answers") from None
+    if machine.where() != "inside" and kept is not None:
+        print(f"The build of {read['folder'].name} has started ({start.state(read, kept)}): every record after the register is in the VM's copy of the project, "
+              f"so where it stands is asked there: `python3 -I {_HERE.as_posix()}/conduct.py next {start.relative(read, read['folder'])}`, inside the VM.", file=out)
+        return 0
+    return where_it_stands(read, machine, kept, out)
+
+
+def where_it_stands(read, machine, kept, out):
+    found, next_ = stands(read, machine, kept)
+    print(f"Where the build of {read['folder'].name} stands, from its records alone (nothing was run):", file=out)
+    for stage, how, words in found:
+        print(f"- {stage}: {how}: {words}", file=out)
+    print(f"Next: {next_}", file=out)
+    return 0
+
+
 # --- the end of a slice (stages 18 to 22) -------------------------------------------------------------------------------------
 
 TEXTS = _HERE.parent / "steps"
 TEXT_OF = {**{kind: TEXTS / "20-readers" / "eval" / f"{kind}-text.md" for kind in ("cold", "walk", "tests", "code", "structure", "security", "reliability",
                                                                                    "accessibility", "matching")},
-           **{kind: TEXTS / "22-fix" / "eval" / f"{kind}-text.md" for kind in ("lead", "sorting", "fix", "fix-read")}}
+           **{kind: TEXTS / "22-fix" / "eval" / f"{kind}-text.md" for kind in ("lead", "sorting", "fix", "fix-read")},
+           "build": TEXTS / "17-build" / "eval" / "shape-text.md", "step0": TEXTS / "17-build" / "eval" / "step0-text.md", "cut": TEXTS / "17-build" / "eval" / "cut-text.md"}
 ANGLES = ("tests", "code", "structure", "security", "reliability")      # and accessibility, where the slice has a screen
 RUNNING = ("walk", "security", "reliability", "accessibility", "lead")   # the product started for them in their room, emptied, at their own port
 UNINSTALLED = ("cold", "matching", "sorting")                            # no install in their room: the cold reader follows the README, the others run no code
 WRITES = {"walk": "walk.jsonl", "matching": "groups.json", "lead": "leads.jsonl", "sorting": "sorted.jsonl"}      # every other kind writes findings.jsonl
 TRIES = 2                                     # a session whose file does not pass is run once more, then said as failed
-NO_HELPER = "(none: this build has no helper that drives its pages; what helpers it has are among its tests)"
 ROOMS = None                                  # where the rooms are laid, outside the project: the machine's temporary folder, or the unit tests' own
 APART = []                                    # (whether a session can be kept apart here, why not), asked once
 Stop = type("Stop", (Exception,), {"__doc__": "The end stops here: the words say why, and what to do next."})
@@ -476,13 +777,14 @@ def reproductions(names, found, tried):
 def values_of(read, place, kind, out_folder, room, given):
     """What a text marks, filled for a real build, by the name it marks it with. `given` is what the kind is handed: {findings, leads, confirmed, fix}."""
     scripts = _HERE.as_posix()
-    values = {"out": out_folder.resolve().as_posix(), "scripts": scripts, "helper": "tests/drive.py" if (place / "tests" / "drive.py").is_file() else NO_HELPER}
+    values = {"out": out_folder.resolve().as_posix(), "scripts": scripts, "helper": start.helper_said(register.load(read["register"]))}
     entries = json.loads((place / start.ENTRIES).read_text(encoding="utf-8")).get("entries", {}) if (place / start.ENTRIES).is_file() else {}
     values["address"] = ((entries.get("address") or {}).get("value") or "").rstrip("/")
     copied = start.load(str(place / start.relative(read, read["folder"]))) if kind != "cold" else None
     machine = start.Machine(place)
     if copied is not None:
         kept = register.load(copied["register"])
+        values.update(start.stack_values(copied))
         slice_ = start.relative(read, read["folder"])
         values.update({"slice": slice_, "made": start.made_in(read), "items": f"python3 -I {scripts}/read.py items {slice_}"})
         if kind in ("tests", "code"):
@@ -752,7 +1054,7 @@ class TheEnd:
 
         def text(number):
             values = {"step": number, "step arguments": f"{number} {builder.FIX} " + " ".join(names), "slice": self.folder, "made": start.made_in(read),
-                      "scripts": _HERE.as_posix(), "helper": "tests/drive.py" if (read["project"] / "tests" / "drive.py").is_file() else NO_HELPER,
+                      "scripts": _HERE.as_posix(), "helper": start.helper_said(kept),
                       "confirmed": sessions.listed({name: found[name] for name in names}), "reproductions": reproductions(names, found, tried),
                       "outside": outside_said(read, self.machine, kept)}
             return filled("fix", values)
@@ -920,7 +1222,7 @@ def conduct_end(read, machine, command, out, light=False, options=()):
         return 1
 
 
-COMMANDS = {"cut": 3, "run": 2, "fix": 5, "end": 4}
+COMMANDS = {"next": 2, "step0": 4, "cut": 3, "run": 2, "fix": 5, "end": 4}
 END_OPTIONS = {"--command": 1, "--kept": 1, "--advisories": 1, "--light": 0}
 
 
@@ -946,6 +1248,10 @@ def main(arguments, out=sys.stdout, machine=None):
     if (command in ("run", "fix") and (rest[:1] != ["--command"] or len(rest) < 2 or rest[2:] not in ([], ["--audit"]))) or (command == "fix" and not findings):
         print(__doc__, file=out)
         return 2
+    if (command == "next" and rest) or (command == "step0" and (rest[:1] != ["--command"] or len(rest) != 2)) or (
+            command == "cut" and not (len(rest) == 1 and rest[0] != "--command" or len(rest) == 2 and rest[0] == "--command")):
+        print(__doc__, file=out)
+        return 2
     given = end_options(rest) if command == "end" else {}
     if given is None:
         print(__doc__, file=out)
@@ -956,6 +1262,8 @@ def main(arguments, out=sys.stdout, machine=None):
     read = start.load(folder)
     machine = machine or start.Machine(read["project"])
     try:
+        if command == "next":
+            return said_next(read, machine, out)
         if machine.where() != "inside":
             raise Refused(start.INSIDE_ONLY)
         try:
@@ -967,8 +1275,10 @@ def main(arguments, out=sys.stdout, machine=None):
         if start.state(read, kept).startswith("stale"):
             raise Refused("the plan changed after the register was made: the register is made again first, with the start's `register` command")
         machine.environ = {**machine.environ, builder.REGISTER_AT: str(read["register"])}
+        if command == "step0":
+            return conduct_zero(read, machine, kept, rest[1], out)
         if command == "cut":
-            return cut(read, kept, rest[0], out)
+            return conduct_cut(read, machine, kept, rest[1], out) if rest[0] == "--command" else cut(read, kept, rest[0], out)
         if command == "fix":
             return fix(read, machine, kept, findings, rest[1], out, audited=rest[2:] == ["--audit"])
         if command == "end":

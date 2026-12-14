@@ -512,7 +512,7 @@ class TheModels(unittest.TestCase):
     def test_which_model_each_session_runs_on_is_one_table(self):
         self.assertEqual({kind for kind, model in sessions.MODELS.items() if model == sessions.OPUS}, {"security", "fix"})
         self.assertEqual(set(sessions.MODELS), {"cold", "walk", "tests", "code", "structure", "security", "reliability", "accessibility", "matching", "lead",
-                                                 "sorting", "fix", "fix-read"})
+                                                 "sorting", "fix", "fix-read", "build", "step0", "cut"})
         self.assertEqual(sessions.ceilings(sessions.OPUS), (5.0, 30))
         self.assertEqual(sessions.ceilings(sessions.SONNET), (3.0, 30))
         self.assertTrue(all(path.is_file() for path in conduct.TEXT_OF.values()))
