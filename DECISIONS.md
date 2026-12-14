@@ -5687,3 +5687,69 @@ asking is listed apart, so it can be overturned.
     - **Not held on this run, and said in the check's own line:** the
       start's check of the VM. It asks for a VM made for the project
       with every lock on; the build ran in the evaluation VM.
+
+133. **How a slice's end closes: nothing stale, a defect at a time,
+    the owner asked only of a grave one, the rest as issues
+    (2026-12-14).** The owner's own rule, given when the real build's
+    end put 24 findings to them. Read one by one they were 9 defects,
+    one of them stale, one grave, and none of the others needed the
+    owner.
+    - **Tried again before it is carried:** what still stands after
+      the fix rounds is tried once more on the product as it stands,
+      by one more session of the kind that tries leads. What it does
+      not reproduce is gone, and is named as gone in the pull request.
+    - **One defect, not one finding:** findings are consolidated by
+      the matching's groups before anything is counted, asked or
+      opened.
+    - **The owner is asked only of a grave defect that still stands:**
+      hold the slice and go back, or ship with it as an issue. Their
+      word on one finding covers its defect.
+    - **Everything else that stands is a follow-up issue,** one a
+      defect, opened with the pull request and linked from it. Before
+      one is opened the tracker's open issues are read, and a defect
+      already there is not opened twice.
+    - **A fixer's gap at the end is an issue too,** naming the stage
+      of the plan that has to decide it. On the real build each such
+      gap had sent the whole slice back to planning, four rounds. A
+      builder's gap during the steps still goes back to planning
+      before the build goes on. *Chosen without asking, on the
+      owner's rule: they can overturn it.*
+    - **Met on the way and mended, each with a test:** a finding
+      mended in a later fix round counted as standing, states the
+      plan added after the walk never walked, the plan's check taking
+      a plan merged again for a change made by the build, a file the
+      pull request must hold that no session was ever told of (the
+      gate now asks for it at the last step), and a further fix round
+      whose session was handed no text. The rows are in
+      `e2e/README.md`, dated 2026-12-14.
+    - **Not changed:** the sorting's own text. What belongs in the
+      slice is still what the sorting sends to the fix.
+
+134. **Readiness walks each row as its test would be written; released
+    as 0.1.18 (2026-12-14).** The real build went back to planning
+    for gaps a reader of the plan could have named before any code: a
+    start nothing in the slice can make, words that tell the person
+    to do what no screen lets them, a refusal with no words. Readiness
+    now writes, for each criterion and each answer the design gives a
+    home, what its test would stand on, and the script sends back what
+    cannot be written. The test, its bar and its counts are in
+    `steps/13-readiness/README.md`.
+    - **The bar as first written was not met, and the owner was told
+      before going on:** on the real plan the walk named 3 or 4 of
+      the 8 gaps it could reach, with none sent back wrongly in the
+      last run. Those it names are the kinds that cost the build the
+      most rounds.
+    - **The cases:** the made-up plan meant to hold did not hold
+      when read row by row, and was mended in three rounds. On Sonnet
+      the seven cases then pass, the new one 5 of 5.
+    - **Released at the owner's word before the four examples were
+      run with it:** their kept documents are stale, and each would
+      be run from its first message, about $40. They are owed at the
+      next full pass.
+    - **Cost:** $23.20 for the cases and $2.13 for three readings of
+      the real plan. A readiness session costs about 32 cents a case,
+      against 14.
+    - **Also released:** the screens' script refuses a page with two
+      fields under one label. The marketplace entry had stayed at
+      0.1.12 through five releases, and a test now holds it equal to
+      the plugin's version.

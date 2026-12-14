@@ -222,6 +222,14 @@ are given again.
   question no answer settles, a quote not on its page, a criterion
   with no home or no screen state. Each goes back to the stage whose
   it is. Readiness changes no earlier document.
+- **The walk:** for each criterion, and each answer the design
+  gives a home, the session writes what the row's test would stand
+  on: how its starting situation comes to be there, the state whose
+  words tell the person the outcome, and the control on that state's
+  page for each thing the words ask of them. The script checks each
+  quote is where the session says it is. A start nothing in the
+  slice can make goes back to the slice. An outcome with no words,
+  or words that ask what no state lets, goes back to the screens.
 
 ### 14. Plan
 

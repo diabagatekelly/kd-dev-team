@@ -8,8 +8,14 @@ adopted is another page, `build-evals-merged.md`, and that page stands
 as it is: where the two meet, section 12 says what each asks of the
 other.
 
-**A draft. Nothing here is built.** What is the owner's to decide is
-one list, in section 13.
+**Built, in `build/`, and not yet released in the plugin.** It was
+a draft when written. Since then each section has been built step by
+step and changed where a run showed it wrong, and one slice of a
+made-up example has been taken through it. Where this page and the
+scripts disagree, the scripts' own headers are right, and two places
+are known: no script runs a smoke run after each step, and a cold
+reader is given a room of its own, not a VM of its own. What was the
+owner's to decide is one list, in section 13.
 
 **Where it comes from.** Three proposals set side by side: the two
 pages above, and two written on 2026-12-06 by sessions that had not

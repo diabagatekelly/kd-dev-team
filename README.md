@@ -51,7 +51,7 @@ order:
 | 10 | Design | the parts, their boundaries, and a home for everything settled so far |
 | 11 | Screens | a design system once, then every state of every screen as a page |
 | 12 | Stack | what the slice forces to be picked, with exact versions, and the repository |
-| 13 | Readiness | every drawing read together, and what does not hold sent back |
+| 13 | Readiness | every drawing read together, each criterion walked as its test would be written, and what does not hold sent back |
 | 14 | Plan | the plan drawn as the text of one pull request, which the owner merges |
 
 [docs/phases.md](docs/phases.md) says what each stage is for, what it
@@ -92,7 +92,7 @@ owner's machine.
 
 | What | Where | Released |
 |---|---|---|
-| Planning, stages 0 to 14: the stage texts as skills, the startup hooks and every planning script | `plugin/`, version 0.1.17 in `plugin/.claude-plugin/plugin.json` | yes |
+| Planning, stages 0 to 14: the stage texts as skills, the startup hooks and every planning script | `plugin/`, version 0.1.18 in `plugin/.claude-plugin/plugin.json` | yes |
 | The build: start, step 0, cut, steps, end, pull request | `build/`, with texts under `steps/17-build/`, `steps/18-end/`, `steps/20-readers/`, `steps/22-fix/`, `steps/23-request/` | no |
 
 `plugin/` is assembled from the adopted texts and scripts by
