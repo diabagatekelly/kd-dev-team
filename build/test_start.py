@@ -1171,6 +1171,25 @@ class TheRegister(Project):
         handed = start.handover(self.read())
         self.assertIn("depth 4 (not held: no rule of this tool counts depth), parameters 4", handed)
 
+    def test_a_tests_time_is_told_with_what_holds_it_or_that_nothing_does_and_no_file_is_written_to_break_it(self):
+        # A plan's "a test 5 seconds" beside unittest, which has no limit on a test's time, stopped the first build that read it: the stack's script
+        # asks what holds the number, in brackets after it, and each reader of the row takes it with its brackets.
+        was = next(line for line in (self.folder / "012_stack.md").read_text(encoding="utf-8").splitlines() if line.startswith("| test timeouts and order |"))
+        held = "| test timeouts and order | pytest-timeout 2.4.0, a development dependency held in the lockfile | uv run pytest -p timeout | a test 5 seconds (--timeout 5) |"
+        unheld = "| test timeouts and order | the runtime's faulthandler timer | uv run python -m unittest | a test 5 seconds (not held: nothing stops a test that runs on) |"
+        for old, new, told in ((was, held, "\n- test timeouts and order: a test 5 seconds (--timeout 5); with pytest-timeout 2.4.0, a development dependency held "
+                                            "in the lockfile: `uv run pytest -p timeout`\n"),
+                               (held, unheld, "\n- test timeouts and order: a test 5 seconds (not held: nothing stops a test that runs on); with the runtime's "
+                                              "faulthandler timer: `uv run python -m unittest`\n")):
+            with self.subTest(new=new):
+                self.changed("012_stack.md", old, new)
+                self.assertEqual([each for each in stack.problems(stack.load(self.folder))[0] if "test timeouts" in each], [])
+                self.assertIn(told, start.handover(self.read()))
+                proven, not_proved = start.limits_of(self.read())
+                self.assertEqual([each for each in proven if each[0] == "test timeouts and order"], [])
+                self.assertIn(f"test timeouts and order: {start.NOT_PROVED['test timeouts and order']}", not_proved)
+        self.assertEqual(stack.not_held(stack.load(self.folder))[-1], ("test timeouts and order", "a test", 5, "nothing stops a test that runs on"))
+
     def test_a_stack_with_no_table_of_checks_tells_the_check_command_alone(self):
         stacked = self.folder / "012_stack.md"
         text = stacked.read_text(encoding="utf-8")

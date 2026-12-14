@@ -176,7 +176,8 @@ class Next(Slice):
 
     def test_a_tool_the_checks_name_is_wanted_unless_a_pick_is_it(self):
         self.assertEqual(readiness.tools(readiness.load(self.folder)), {"ruff": "ruff 0.8.0", "gitleaks": "gitleaks 8.21.2"})
-        self.stack(STACK.replace("| the runner's own | uv run python -m unittest |", "| uv 0.5.4 and pytest-timeout 2.4.0 | uv run python -m unittest |"))
+        self.stack(STACK.replace(f"| the runtime's faulthandler timer, armed before each test and cancelled after it | uv run python -m unittest | {fixture.TIME} |",
+                                 "| uv 0.5.4 and pytest-timeout 2.4.0 | uv run pytest | a test 5 seconds (--timeout 5) |"))
         self.assertEqual(list(readiness.tools(readiness.load(self.folder))), ["ruff", "pytest-timeout", "gitleaks"])
 
     def test_a_tool_picked_for_the_checks_is_still_asked_what_installs_it(self):

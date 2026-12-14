@@ -24,6 +24,8 @@ PAGES = {
 # The size limits, each number with the rule that holds it, or not held with why (the paid pass of 2026-12-13).
 SIZE = ("complexity 10 (C901), depth 4 (PLR1702), parameters 4 (PLR0913), a function 40 lines (not held: ruff counts a function's statements, not its lines), "
         "a file 300 lines (check.sh), a line 100 columns (E501)")
+# A test's time with what holds it: "a test 5 seconds" beside unittest, which has no limit on a test's time, stopped the first build that read it.
+TIME = "a test 5 seconds (faulthandler.dump_traceback_later, armed in tests/__init__.py)"
 STACK = """# Stack: slice 1
 
 Situation: one person builds and keeps it, with this plugin; it runs on the office's own machine and is opened in a browser there.
@@ -94,7 +96,7 @@ Harm: medium
 | duplication | not picked: one file | | |
 | unused code | ruff F401, F841 | uv run ruff check | 0 |
 | coverage of changed lines | not picked: no earlier code to change | | |
-| test timeouts and order | the runner's own | uv run python -m unittest | a test 5 seconds |
+| test timeouts and order | the runtime's faulthandler timer, armed before each test and cancelled after it | uv run python -m unittest | @TIME@ |
 | secrets and workflows | gitleaks 8.21.2 | gitleaks detect | 0 |
 | format | ruff format | uv run ruff format --check | a line 100 |
 | cognitive complexity | complexipy, a development dependency | uv run complexipy . | 15 |
@@ -125,7 +127,7 @@ CI: on pull requests and on main: install, the checks, the tests; written with t
 
 ## Not picked
 - where it runs for good, and how it gets there: nothing of this slice is deployed; the build's, with the first slice that ships to a machine.
-""".replace("@SIZE@", SIZE)
+""".replace("@SIZE@", SIZE).replace("@TIME@", TIME)
 IGNORE = ".venv/\n__pycache__/\n.env\n*.db\n"
 LEFT = 'Harm: medium\nDecided: left: none yet, so the plan cannot be opened as a pull request (the user, 2026-11-29: "not yet")\n'
 PACKAGE = """## P6: Receipts are written with paperwork
@@ -519,7 +521,7 @@ class Rest(Slice):
         self.refused(self.changed("| unused code | ruff F401, F841 | uv run ruff check | 0 |", "| unused code | ruff | | |"), "the check of unused code says what holds it and the exact command")
         self.refused(self.changed(SIZE, "kept reasonable"),
                      "the check of size limits gives its limits as numbers")
-        self.refused(self.changed("a test 5 seconds", "short"), "the check of test timeouts and order gives its limits as numbers")
+        self.refused(self.changed(TIME, "short"), "the check of test timeouts and order gives its limits as numbers")
 
     def test_the_kinds_every_step_is_held_to_and_those_once_a_slice_have_their_rows(self):
         # Decision 108: six kinds more at every step, two once a slice, each a row or `not picked:` with why.
@@ -628,6 +630,40 @@ class Rest(Slice):
         self.assertIn("Numbers no rule holds: size limits: a function 40 (ruff counts a function's statements, not its lines)", self.go("next", None)[1])
         code, said = self.go("draw", self.changed(row, listed))
         self.assertIn("## Numbers no rule holds\n\nNone: each number names the rule that holds it.", (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
+
+    def test_each_number_of_a_tests_time_names_what_holds_it_or_is_not_held_and_a_runner_with_none_is_not_picked(self):
+        # A plan's row read `| test timeouts and order | the runner's own | uv run python -m unittest | a test 5 seconds |`: unittest has no limit on a
+        # test's time, nothing held the 5 seconds, and the first build that read it stopped there.
+        row = f"| test timeouts and order | the runtime's faulthandler timer, armed before each test and cancelled after it | uv run python -m unittest | {TIME} |"
+        words = ("the check of test timeouts and order names 0 rules or flags for 1 numbers with none beside them (a test 5): each number is followed by the "
+                 "option, setting or plugin of the row's tool that holds it, in brackets (`a test 5 seconds (--timeout 5)`), or by `(not held: <why no setting "
+                 "of the stack holds it>)`; a runner that has no such limit is `not picked: <why>`")
+        for wrong in ("| test timeouts and order | the runner's own | uv run python -m unittest | a test 5 seconds |", row.replace(TIME, "a test 5 seconds"),
+                      row.replace(TIME, "a test 5 seconds (the runner's own)"), row.replace(TIME, "a test 5 seconds, by name")):
+            with self.subTest(wrong=wrong):
+                self.refused(self.changed(row, wrong), words)
+        self.refused(self.changed(row, row.replace(TIME, "a test 5 seconds (--timeout 5), the whole run 60 seconds")),
+                     "for 1 numbers with none beside them (the whole run 60)")
+        # Held: a plugin's option in brackets, the option named in the second cell, the runtime's own; or said not held, or not picked with why.
+        for right in (row, "| test timeouts and order | pytest-timeout 2.4.0, a development dependency | uv run pytest | a test 5 seconds (--timeout 5) |",
+                      "| test timeouts and order | pytest-timeout 2.4.0, run with --timeout | uv run pytest | a test 5 seconds |",
+                      "| test timeouts and order | not picked: unittest has no limit on a test's time; a limit is a plugin of pytest's, a package nothing else takes | | |"):
+            with self.subTest(right=right):
+                code, said = self.go("draw", self.changed(row, right))
+                self.assertEqual(code, 0, said)
+                self.assertIn("## Numbers no rule holds\n\n- size limits: a function 40: ruff counts a function's statements, not its lines\n\n## Not picked",
+                              (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
+        # Not held, it is listed by `next` and by the drawing, as a size number is.
+        unheld = self.changed(row, row.replace(TIME, "a test 5 seconds (not held: unittest has no limit on a test's time)"))
+        code, said = self.go("draw", unheld)
+        self.assertEqual(code, 0, said)
+        self.assertIn("## Numbers no rule holds\n\n- size limits: a function 40: ruff counts a function's statements, not its lines\n"
+                      "- test timeouts and order: a test 5: unittest has no limit on a test's time\n", (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
+        self.assertIn("test timeouts and order: a test 5 (unittest has no limit on a test's time)", self.go("next", None)[1])
+        # The help says it, before anything is written.
+        self.assertIn("each number of test timeouts and order by the option, setting or plugin of the row's tool that holds it (`a test 5 seconds (--timeout 5)`), "
+                      "or by `(not held: <why>)`; a runner with no such limit is `not picked: <why>`", self.go("next", None)[1])
+        self.assertIn("`a test 5 seconds (--timeout 5)`", stack.__doc__)
 
     def test_one_rule_named_for_two_kinds_at_two_numbers_is_refused(self):
         # The paid pass of 2026-12-13: ruff's C901, which counts paths, held "cognitive complexity" at 15 and the size limits' complexity at 10.
