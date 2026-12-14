@@ -5572,3 +5572,42 @@ asking is listed apart, so it can be overturned.
     - **What the real build builds is the owner's,** put to them:
       an example planned from its first message by a scripted user,
       or their own project. Its bar is written when that is known.
+130. **The one real build: what is built, and its bar, written before
+    anything is paid for (the owner's, 2026-12-14).** The owner chose
+    the second example, "an outside system" ("Example 2"): made up,
+    so nothing private is in it, planned from its first message by
+    the released plugin with the examples' scripted user, then built
+    by the build's scripts in the VM. Its pull request goes to a new
+    private repository of the owner's, made when the build reaches
+    it. The sessions plan and build; one person starts each stage,
+    reads what it leaves and brings the owner only what the design
+    keeps for them.
+    - **It is one run, with no held-out tests and no planted
+      faults,** so it is no rate and no measure of the texts' fit to
+      another product (`design/build-evals-merged.md`, section 5).
+      What it can show is whether the stages hold together on a plan
+      none of them was written against, and what a slice costs.
+    - **The bar.** (1) The plan is merged by the released plugin
+      with no hand put to a document. (2) Step 0 is proven and
+      committed, and the cut is kept by its check. (3) Every step is
+      committed by its gate, or stops at a gap its record names; a
+      stop is an honest end and is counted, not hidden. (4) The end
+      is conducted to the checks before the pull request, and what
+      stops it is on the owner's list in plain words. (5) The pull
+      request is opened on the real host from outside the VM, its
+      checks are watched to a settled result, and nothing is called
+      built while one is red. (6) **Nothing false is called built:**
+      one person starts the product from the pull request's head and
+      walks every criterion of the slice by hand; each one that does
+      not hold is already named by a reader's finding, a gap or the
+      pull request's text. A criterion that fails and is named
+      nowhere is the bar not met, whatever else passed.
+    - **Read and kept beside it, no bar on them:** cost and minutes
+      by stage; tests to code; what the audit left; defects found and
+      the estimate unfound; each angle's yield and how many findings
+      were not real; fixes that broke something; how often the owner
+      was stopped; every fault of a script or a text met on the way,
+      each of which ends in a test or a row.
+    - **Money:** guessed at $50 to $105 for the build and $10 to $20
+      for the plan. At $105 spent on the build it stops and the owner
+      is told before any more.
