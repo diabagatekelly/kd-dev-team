@@ -12,7 +12,8 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
     python3 -I builder.py step SLICE N --fix FINDING... a fix (stage 22): step N holds confirmed findings in place of rows, each named as the matching
                                                         names one (`READER:LINE`) and kept as a row of the register marked `fix` (no plan's row, and
                                                         kept when the register is made again). Each finding's reproduction is a test marked
-                                                        `kd-fixes: FINDING`, seen `red` on the build before the fix, then the fix, then `green`; a
+                                                        `kd-fixes: FINDING`, seen `red` on the build before the fix, then the fix, then `green`, or,
+                                                        for what only the stack's check shows, the check itself (`red SLICE --check FINDING`); a
                                                         criterion's own test that should have caught it may be corrected in the step and seen `red`
                                                         too. The step's gate is every step's gate, with nothing left out
     python3 -I builder.py prove SLICE TEST OLD NEW      prove `test-one` (how one test file is run alone) and, where the register has them, `asserted`
@@ -33,6 +34,11 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
                                                         still fails so turned, the red is by an error
     python3 -I builder.py red SLICE TEST --unreached    the older word for a red by an error, still taken: the run's failure is recorded as by an error
     python3 -I builder.py green SLICE TEST              run it again; record that it passes and what changed. Refuses one no longer the one seen red
+    python3 -I builder.py red SLICE --check FINDING     in a fix step, a finding the stack's check shows and no test runs (a lint line, a type error): the
+                                                        stack's `check` run from the project and recorded as the finding's red, which holds it in place of a
+                                                        `kd-fixes` test. Refused where the check passes (there is nothing red to fix), and where a test fails
+                                                        inside it (a failing test is fixed the ordinary way: a `kd-fixes` test, or the criterion's test corrected)
+    python3 -I builder.py green SLICE --check FINDING   the check run again after the mend: it passes, and what changed since its red is recorded
     python3 -I builder.py gap SLICE ROW STAGE WORDS     record that the plan does not say what this row needs, and the planning stage whose it is
                                                         (in a fix step, ROW is the finding's name, and `design` the stage of a mend that would move a part).
                                                         Met after the row's red, the row's tests are taken out: it holds up no other row's red,
@@ -204,8 +210,9 @@ register, stack, last = start.register, start.stack, start.last
 AUDIT, AUDITS, FORM = "audit.json", "audit-{number}.json", 2      # the audit's record of a step: `audit.json` was its name while a builder ran it, in the pilot's first part
 ONE, ASSERTED, ERRORED = "test-one", "asserted", "errored"
 REGISTER_AT = start.REGISTER_AT    # handed to every run this script makes: where the register is
-BATCH, UNREACHED, FIX = "--batch", "--unreached", "--fix"
-OWN = ("holds", "fixes")           # the marks of a test that is a row's own: a criterion's, or a finding's reproduction in a fix step
+BATCH, UNREACHED, FIX, CHECKED = "--batch", "--unreached", "--fix", "--check"
+BY_CHECK = "check"                 # the kind of a red and a green the stack's check shows, for a finding of a fix step that no test runs (a lint line, a type error)
+OWN =("holds", "fixes")           # the marks of a test that is a row's own: a criterion's, or a finding's reproduction in a fix step
 FINDING = re.compile(r"[^\s:]+:[1-9]\d*")     # a finding's name, as the matching names it: its reader's file's name, a colon, its line
 ASSERTS = re.compile(r"\bassert\w*\b|\bexpect\(|\.should\b")       # an assertion, by its usual words: a pattern, and said to be one
 ALLOWED = 3                        # the most lines of code that may go, net, between a test seen not red and its red: lines merged, a guard or a print dropped while its
@@ -1204,6 +1211,94 @@ def green(read, machine, kept, test, out):
           "`green` for each other test of the step; then tidy, and the `gate`." if way_of(held) == "batch" else
           f"the next test beneath {above}, or `green {above}` for the row's own test." if above else
           "tidy, with the stack's own checks; then the next criterion, or the `gate` when the step's rows are all held."), file=out)
+    return 0
+
+
+def check_seen(kept, row, number):
+    """(the last red, the last green) the stack's check was recorded for a finding in this step, each None where there is none."""
+    found = [each for each in (register.row(kept, row) or {"stamps": []})["stamps"] if each.get("kind") == BY_CHECK and each.get("step") == number]
+    last_of = lambda what: max((each for each in found if each.get("what") == what), key=lambda each: each.get("n", 0), default=None)    # noqa: E731
+    return last_of("red"), last_of("green")
+
+
+def held_by_check(kept, row, number):
+    """Whether the stack's check was seen red for this finding in this step and green after it."""
+    red_, green_ = check_seen(kept, row, number)
+    return bool(red_ and green_ and green_["n"] > red_["n"])
+
+
+def a_test_failed(kept, said):
+    """Whether what a check printed says a test failed in it, by the register's signs (a failed assertion, a test that failed otherwise)."""
+    return any(each.get("value") and re.search(each["value"], said, re.M) for each in signs(kept))
+
+
+def by_check(read, kept, words, what):
+    """(the step's number, its record, the finding, the stack's check command) for `red` or `green` with --check, or the refusal that says what to do."""
+    number, held = open_step(kept)
+    if len(words) != 1:
+        raise Refused(f"`{what} SLICE {CHECKED} FINDING` names one finding, the one the stack's check shows: {what} SLICE {CHECKED} " + (held["rows"][0] if held["rows"] else "FINDING"))
+    finding = words[0]
+    if way_of(held) != "fix":
+        raise Refused(f"step {number} is no fix: the stack's check holds a finding of a fix step alone (`step SLICE N {FIX} FINDING`); a criterion is held by its test")
+    if finding not in held["rows"]:
+        raise Refused(f"{finding} is no finding step {number} holds (it holds {', '.join(held['rows'])}): `{what} SLICE {CHECKED} FINDING` names one of them")
+    command = start.command_of(read, "check")
+    if not command:
+        raise Refused("the stack names no check command under `## Commands`: that goes back to the stack stage")
+    return number, held, finding, command
+
+
+def red_check(read, machine, kept, words, out):
+    """A finding of a fix step held by the stack's check itself, where no test runs what the check refuses (a lint line, a type error): the check run from
+    the project and seen failing, and recorded as the finding's red. Refused where it passes, and where a test fails inside it (that is fixed with a test)."""
+    number, _held, finding, command = by_check(read, kept, words, "red")
+    red_, green_ = check_seen(kept, finding, number)
+    if red_ and not (green_ and green_["n"] > red_["n"]):
+        print(f"{finding} was seen red by `{command}` in this step already ({red_['at']}): the red recorded stands, and nothing was run. Next: the least change that "
+              f"mends what it refuses, then `green SLICE {CHECKED} {finding}`.", file=out)
+        return 0
+    now = tree(read, machine)
+    code, said = machine.vm(command, timeout=WAIT)
+    if code == 0:
+        raise Refused(f"`{command}` passes as the project stands: there is nothing red to fix, and nothing is recorded. Where the pull request's check is red and "
+                      "this one is not, its failing lines name what differs (a setting, a version, a file the commit does not hold); a fault only a test shows "
+                      f"is made a test (`kd-fixes: {finding}`)")
+    if code in (124, 127):
+        raise Refused(f"`{command}` could not be run or gave no answer ({last(said)}): what it waits on is put right, and `red SLICE {CHECKED} {finding}` again")
+    if a_test_failed(kept, said):
+        raise Refused(f"a test fails inside `{command}` ({first_error(said)}): a failing test is fixed the ordinary way, a test marked `kd-fixes: {finding}` seen `red` "
+                      "on the build as it stands (or the criterion's own test corrected and seen `red`), the fix, then `green`. The stack's check holds only "
+                      "what it refuses that no test runs: a lint line, a type error, a format")
+    stamp(kept, finding, "red", kind=BY_CHECK, check=command, step=number, tree=now, said=last(said), shown=BY_CHECK)
+    register.save(read["register"], kept)
+    unsure = "" if any(each.get("value") for each in signs(kept)) else (" The register has no sign of a failed test, so a test failing inside the check cannot be "
+                                                                         "told from what it printed: where one fails there, it is made a test instead.")
+    print(f"red: `{command}` fails as the project stands ({last(said, 120)}): recorded as the red of {finding}, held by the stack's check itself.{unsure} Next: the "
+          f"least change that mends what it refuses (no mark, ignore line or tool's setting that loosens it: the gate refuses each), then "
+          f"`green SLICE {CHECKED} {finding}`.", file=out)
+    return 0
+
+
+def green_check(read, machine, kept, words, out):
+    """The stack's check run again for a finding it was seen red for in this step: it passes, and what changed since its red is recorded."""
+    number, _held, finding, command = by_check(read, kept, words, "green")
+    red_, green_ = check_seen(kept, finding, number)
+    if red_ is None:
+        raise Refused(f"{finding} was never seen red by the stack's check in this step: `red SLICE {CHECKED} {finding}` comes first, before the mend")
+    if green_ and green_["n"] > red_["n"]:
+        print(f"{finding} was seen green by `{command}` already ({green_['at']}): nothing more is needed for it. Next: the `gate`.", file=out)
+        return 0
+    now = tree(read, machine)
+    moved = sorted(changed(machine, red_["tree"], now))
+    if not moved:
+        raise Refused(f"nothing changed since `{command}` was seen red for {finding}: the least change that mends what it refuses is made, then `green` again")
+    code, said = machine.vm(command, timeout=WAIT)
+    if code != 0:
+        raise Refused(f"`{command}` does not pass yet ({last(said)}): what it refuses is mended, never loosened, then `green SLICE {CHECKED} {finding}` again")
+    lines = sorted({key(path, line) for path, held_ in code_lines(read, machine, red_["tree"], now)[0].items() for _number, line in held_})
+    stamp(kept, finding, "green", kind=BY_CHECK, check=command, step=number, changed=moved, lines=lines)
+    register.save(read["register"], kept)
+    print(f"green: `{command}` passes, and {finding} is held by it: seen red, then green. Changed since its red: {', '.join(moved)}. Next: the `gate`.", file=out)
     return 0
 
 
@@ -2538,12 +2633,20 @@ def gate_names(read, machine, kept, number, held, moved, now):
             holds.setdefault(mark["row"], []).append(path)
         if isinstance(mark, dict) and path in moved and not may_name(kept, held, mark["row"]):
             wrong.append(f"{path} names {mark['row']}, which step {number} does not hold: it names a row of this step, or is left for the step that holds that row")
+    checked = []
     for row in held["rows"]:
-        if not holds.get(row) and row not in waits:
-            wrong.append(f"{row} is named by no test: its reproduction is made a test and seen red (`kd-fixes: {row}`)" if way_of(held) == "fix" else
+        red_, _green = check_seen(kept, row, number)
+        if red_ and not held_by_check(kept, row, number):
+            wrong.append(f"{row} was seen red by the stack's check and never green: what it refuses is mended, then `green SLICE {CHECKED} {row}`")
+        elif red_:
+            checked.append(row)
+        elif not holds.get(row) and row not in waits:
+            wrong.append(f"{row} is named by no test: its reproduction is made a test and seen red (`kd-fixes: {row}`); or, where only the stack's check shows it "
+                         f"(a lint line, a type error), `red SLICE {CHECKED} {row}`, the mend, and `green SLICE {CHECKED} {row}`" if way_of(held) == "fix" else
                          f"{row} is named by no test: its test is written and seen red (`kd-holds: {row}`), or what the plan lacks for it is recorded with the `gap` command")
     mine = [path for path in helpers if path in moved]
     return wrong, (f"each of the step's {len(held['rows'])} rows is named by one test" + (f", but {', '.join(waits)}, which waits on a gap" if waits else "")
+                   + (f" or held by the stack's check, seen red then green ({', '.join(checked)})" if checked else "")
                    + ", and every test names a row of the step or a branch of one" + (f"; taken as helpers, since they carry no mark and their names do not say test: {', '.join(mine)}" if mine else ""))
 
 
@@ -2926,8 +3029,8 @@ def next_(read, machine, kept, out):
 COMMANDS = {"step": 4, "prove": 5, "red": 3, "green": 3, "gap": 5, "audit": 3, "resolve": 4, "fakes": 2, "next": 2, "gate": 3, "check": 2, "unmet": 6, "run": 3}
 RUN = {"step": lambda read, machine, kept, rest, out: step(read, machine, kept, rest[0], rest[1:], out),
        "prove": lambda read, machine, kept, rest, out: prove(read, machine, kept, rest[0], rest[1], rest[2], out),
-       "red": lambda read, machine, kept, rest, out: red(read, machine, kept, rest[0], rest[1:], out),
-       "green": lambda read, machine, kept, rest, out: green(read, machine, kept, rest[0], out),
+       "red": lambda read, machine, kept, rest, out: (red_check(read, machine, kept, rest[1:], out) if rest[0] == CHECKED else red(read, machine, kept, rest[0], rest[1:], out)),
+       "green": lambda read, machine, kept, rest, out: (green_check(read, machine, kept, rest[1:], out) if rest[0] == CHECKED else green(read, machine, kept, rest[0], out)),
        "gap": lambda read, machine, kept, rest, out: gap(read, machine, kept, rest[0], rest[1], " ".join(rest[2:]), out),
        "audit": lambda read, machine, kept, rest, out: audit(read, machine, kept, rest[0], out),
        "resolve": lambda read, machine, kept, rest, out: resolve(read, machine, kept, rest[0], rest[1], rest[2] if len(rest) > 2 else "", out),

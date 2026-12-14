@@ -202,6 +202,60 @@ class TheFixStep(Fixing):
         self.refused(("step", "3", "--fix", FINDING), f"{FINDING} is held by step 2 already")
 
 
+RED_CHECK = "red-check-1:1"
+UNUSED = "import os\n\n" + tb.TILL
+LINT = "till.py:1:8: F401 [*] `os` imported but unused\nFound 1 error."
+
+
+class TheCheckHoldsAFinding(Fixing):
+    """A red check of the stack's (a lint line) that no test runs: the check itself holds the finding of a fix step, seen red, then green."""
+
+    def setUp(self):
+        super().setUp()
+        self.lay({"till.py": UNUSED})
+        self.commit("An import left in", "till.py")
+        self.machine.told = [("sh check.sh", lambda _command: (1, LINT) if "import os" in (self.project / "till.py").read_text(encoding="utf-8") else (0, "All checks passed!"))]
+
+    def test_a_red_check_is_a_finding_of_a_fix_step_held_by_the_check_seen_red_then_green_and_committed_by_the_gate(self):
+        self.ok("step", "2", "--fix", RED_CHECK)
+        said = self.ok("red", "--check", RED_CHECK)
+        self.assertIn(f"red: `sh check.sh` fails as the project stands (Found 1 error.): recorded as the red of {RED_CHECK}, held by the stack's check itself", said)
+        self.assertIn(f"then `green SLICE --check {RED_CHECK}`", said)
+        self.assertIn("the red recorded stands, and nothing was run", self.ok("red", "--check", RED_CHECK))
+        said = self.gate_refuses(f"- NO: {RED_CHECK} was seen red by the stack's check and never green: what it refuses is mended, then `green SLICE --check {RED_CHECK}`")
+        self.refused(("green", "--check", RED_CHECK), "nothing changed since `sh check.sh` was seen red")
+        self.lay({"till.py": tb.TILL})
+        said = self.ok("green", "--check", RED_CHECK)
+        self.assertIn(f"green: `sh check.sh` passes, and {RED_CHECK} is held by it: seen red, then green. Changed since its red: till.py. Next: the `gate`.", said)
+        said = self.ok("gate", MESSAGE)
+        self.assertIn(f"- yes: each of the step's 1 rows is named by one test or held by the stack's check, seen red then green ({RED_CHECK})", said)
+        self.assertIn("Step 2 is committed", said)
+        code, said = self.fix("fixed", None, "2")
+        self.assertEqual(code, 0, said)
+        record = json.loads((self.made / "fix-2.json").read_text(encoding="utf-8"))
+        self.assertEqual([(each["row"], each["check"], each["red"]["code changed before it"], each["green"]) for each in record["checks"]], [(RED_CHECK, "sh check.sh", [], True)])
+        self.assertEqual((record["reproductions"], record["unheld"]), ([], []))
+        self.assertIn(f"- the stack's check, `sh check.sh` ({RED_CHECK}, held by the check itself): red (Found 1 error.) on the build before the fix, then green", said)
+
+    def test_the_check_holds_no_criterion_of_a_step_that_is_no_fix(self):
+        self.refused(("red", "--check", RED_CHECK), "no step is open")
+        self.ok("step", "2", ROW2)
+        self.refused(("red", "--check", ROW2), "step 2 is no fix: the stack's check holds a finding of a fix step alone")
+
+    def test_a_check_that_passes_a_test_failing_inside_it_and_a_finding_the_fix_does_not_hold_are_refused(self):
+        self.ok("step", "2", "--fix", RED_CHECK)
+        self.refused(("red", "--check", FINDING), f"{FINDING} is no finding step 2 holds (it holds {RED_CHECK})")
+        self.refused(("red", "--check"), f"`red SLICE --check FINDING` names one finding")
+        self.refused(("green", "--check", RED_CHECK), f"{RED_CHECK} was never seen red by the stack's check in this step: `red SLICE --check {RED_CHECK}` comes first")
+        self.machine.told = [("sh check.sh", (1, "FAIL: test_she_is_shown_that_her_renewal_is_recorded (tests.test_renew.Renew)\nAssertionError: 'Your renewal' not found"))]
+        self.refused(("red", "--check", RED_CHECK), "a test fails inside `sh check.sh`", f"a test marked `kd-fixes: {RED_CHECK}` seen `red`")
+        self.machine.told = [("sh check.sh", (0, "All checks passed!"))]
+        self.refused(("red", "--check", RED_CHECK), "`sh check.sh` passes as the project stands: there is nothing red to fix, and nothing is recorded")
+        self.assertFalse([each for each in self.stamps(RED_CHECK) if each["what"] == "red"], "nothing is recorded of a red refused")
+        self.gate_refuses(f"- NO: {RED_CHECK} is named by no test: its reproduction is made a test and seen red (`kd-fixes: {RED_CHECK}`); or, where only the stack's "
+                          f"check shows it (a lint line, a type error), `red SLICE --check {RED_CHECK}`")
+
+
 class TheLeads(unittest.TestCase):
     def setUp(self):
         self.top = pathlib.Path(tempfile.mkdtemp()).resolve()

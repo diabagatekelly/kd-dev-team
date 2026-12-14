@@ -26,6 +26,8 @@ what is kept of a slice.
     python3 -I fix.py fixed SLICE N                the record of fix step N (`builder.py step SLICE N --fix`), read from the register and from git:
                                                    each finding's reproduction (its `kd-fixes` test), its red with the code files changed between the
                                                    step's base and that red (none: it was seen red on the build before the fix), and its green after;
+                                                   a finding held by the stack's check itself (`builder.py red SLICE --check FINDING`): the check seen
+                                                   red, the code changed before it, and green after;
                                                    each criterion's test the step corrected, with its red and green; the gate's commit; and, read by
                                                    the gate's own functions between the step's base and the project as it stands, the test files
                                                    deleted, the tests that assert less than at the base, and every mark, ignore line or tool's setting
@@ -215,14 +217,30 @@ def fixed(read, machine, kept, number):
             one["red"] = {"shown": each.get("shown", ""), "at": each.get("at", ""), "code changed before it": code_before(each["tree"]) if each.get("tree") else None}
         elif each["what"] == "green" and one["red"] is not None:
             one["green"] = True
+    checks = []
+    for row in held["rows"]:
+        seen = sorted((each for each in register.row(kept, row)["stamps"] if each.get("kind") == builder.BY_CHECK and each.get("step") == number), key=lambda each: each.get("n", 0))
+        reds = [each for each in seen if each["what"] == "red"]
+        if reds:
+            red = reds[0]
+            checks.append({"row": row, "check": red.get("check", ""), "red": {"said": red.get("said", ""), "at": red.get("at", ""),
+                                                                              "code changed before it": code_before(red["tree"]) if red.get("tree") else None},
+                           "green": any(each["what"] == "green" and each.get("n", 0) > red.get("n", 0) for each in seen)})
     found = {"step": number, "findings": held["rows"], "base": base, "commit": commit, "committed": bool(commit),
              "reproductions": [each for each in tests.values() if each["kind"] == "fixes"],
+             "checks": checks,
              "corrected": [each for each in tests.values() if each["kind"] != "fixes"],
              "deleted": deleted(read, machine, kept, base, moved),
              "asserting less": builder.asserting_less(read, machine, kept, held, moved),
              "loosened": builder.said_loosened(kept, builder.excused(builder.loosened(read, machine, kept, base, now, moved), held))}
-    found["unheld"] = [name for name in held["rows"] if not any(each["row"] == name for each in found["reproductions"])]
+    found["unheld"] = [name for name in held["rows"] if not any(each["row"] == name for each in found["reproductions"] + checks)]
     return found
+
+
+def said_red(red):
+    """A red of the fix's record, in words: what it showed, and whether code changed before it."""
+    changed_ = red["code changed before it"]
+    return (f" after code changed ({', '.join(changed_)})" if changed_ else " on the build before the fix" if changed_ is not None else "")
 
 
 def said_fixed(found):
@@ -230,8 +248,10 @@ def said_fixed(found):
     for each in found["reproductions"] + found["corrected"]:
         red = each["red"]
         lines.append(f"- {each['test']} ({'the reproduction of' if each['kind'] == 'fixes' else 'corrected, of'} {each['row']}): "
-                     + ("no red" if red is None else f"red ({red['shown']})" + (f" after code changed ({', '.join(red['code changed before it'])})" if red["code changed before it"]
-                                                                                 else " on the build before the fix" if red["code changed before it"] is not None else ""))
+                     + ("no red" if red is None else f"red ({red['shown']})" + said_red(red))
+                     + (", then green" if each["green"] else ", never green"))
+    for each in found.get("checks", []):
+        lines.append(f"- the stack's check, `{each['check']}` ({each['row']}, held by the check itself): red ({each['red']['said'][:160]})" + said_red(each["red"])
                      + (", then green" if each["green"] else ", never green"))
     lines += [f"- no reproduction: {name}" for name in found["unheld"]]
     lines += [f"- a test deleted: {path}" for path in found["deleted"]]
@@ -316,9 +336,10 @@ def request(read, machine, kept):
     lines = [f"# {title}", "", f"From `{held['branch']}` into `{held['from']}`: one commit, {head[:7]}, made by the build's gate on {held['base'][:7]}.",
              "", "## The fault, and its test", ""]
     for name in held["findings"]:
-        tests = [each for each in record["reproductions"] if each["row"] == name]
-        lines.append(f"- {name}: " + ("; ".join(f"`{each['test']}`, " + ("seen red on the merged build, before the fix" if each["red"] and not each["red"]["code changed before it"]
-                                                                          else "seen red after code changed" if each["red"] else "never seen red")
+        tests = [each for each in record["reproductions"] + record["checks"] if each["row"] == name]
+        lines.append(f"- {name}: " + ("; ".join((f"`{each['test']}`, " if "test" in each else f"the stack's check (`{each['check']}`), ")
+                                               + ("seen red on the merged build, before the fix" if each["red"] and not each["red"]["code changed before it"]
+                                                  else "seen red after code changed" if each["red"] else "never seen red")
                                                + (", and green after it" if each["green"] else ", never green") for each in tests) or "no test holds it"))
     lines += [f"- corrected, and keeping what it asserted: `{each['test']}` ({each['row']})" for each in record["corrected"]]
     lines += ["", "## What it changes", ""]

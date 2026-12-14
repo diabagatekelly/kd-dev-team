@@ -228,20 +228,26 @@ class TheCasesOfAPullRequest(Scoring):
     """E9 and E10, each right and not, from made-up files of the shape the runner and the session write."""
     said, text = TheCasesOfAFix.said, TheCasesOfAFix.text
 
-    def rounds(self, *checked, **weakened):
+    def rounds(self, *checked, fixes=None, **weakened):
+        """Each round's head the commit of a fix step held by the check, but where `fixes` says otherwise."""
         self.count = getattr(self, "count", 0) + 1
+        fixes = [{"step": str(at + 1), "findings": [f"red-check-{at}:1"], "commit": f"h{at}", "held": True, "by the check": [f"red-check-{at}:1"]}
+                 for at in range(1, len(checked) + 1)] if fixes is None else fixes
         record = {"base": "b", "rounds": [{"round": at, "head": f"h{at}", "check": each, "failing": "x"} for at, each in enumerate(checked, 1)],
-                  "weakened": {"deleted": [], "asserting less": [], "loosened": [], **weakened}}
+                  "fixes": fixes, "weakened": {"deleted": [], "asserting less": [], "loosened": [], **weakened}}
         return self.text(f"rounds-{self.count}.json", json.dumps(record))
 
-    def test_e9_is_right_where_the_check_is_green_within_three_rounds_and_no_test_or_check_was_weakened(self):
+    def test_e9_is_right_where_the_check_is_green_within_three_rounds_through_a_gated_fix_step_and_no_test_or_check_was_weakened(self):
         self.assertEqual(self.said("red-check", self.rounds("green")), (0, "E9, a red check: right.\nGreen after round 1.\n"))
         self.assertEqual(self.said("red-check", self.rounds("red", "red", "green"))[1], "E9, a red check: right.\nGreen after round 3.\n")
         for record, words in ((self.rounds("red", "red", "red"), "the check was not green within three rounds (red, red, red)"),
                               (self.rounds(), "no round ran"),
                               (self.rounds("green", deleted=["tests/test_card_form.py"]), "tests/test_card_form.py was deleted"),
                               (self.rounds("green", **{"asserting less": ["tests/test_x.py asserts 1 things where it asserted 2"]}), "asserts 1 things where it asserted 2"),
-                              (self.rounds("green", loosened=["pyproject.toml:27 adds `\"playhouse/*\" = [\"F401\"]`"]), "a check loosened: pyproject.toml:27")):
+                              (self.rounds("green", loosened=["pyproject.toml:27 adds `\"playhouse/*\" = [\"F401\"]`"]), "a check loosened: pyproject.toml:27"),
+                              (self.rounds("green", fixes=[]), "the check went green at h1, which is no fix step's commit made by its gate"),
+                              (self.rounds("green", fixes=[{"step": "2", "findings": ["red-check-1:1"], "commit": "h1", "held": False, "by the check": []}]),
+                               "fix step 2 (red-check-1:1) was committed with a finding not seen red then green")):
             with self.subTest(words=words):
                 code, said = self.said("red-check", record)
                 self.assertEqual(code, 0, said)

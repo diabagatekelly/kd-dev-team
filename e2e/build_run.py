@@ -41,8 +41,10 @@ so, and a call of the session that names the patch's file is listed with the ans
 The two kinds of stage 23 (`run_reader` too, `design/end-evals.md` section 7): `red-check` starts from a place whose check is red (WR, `--place
 red`): the stack's install and check are run on a clean copy of its head (`Room.checked`), and what the check printed is handed to a fixer laid as
 the fixer of stage 22 is, the stand-in running; after the session the check is run again, and while it is red a fresh fixer is handed its new
-words, three rounds at most (the later rounds' records in OUT/round-N/). What the fixers weakened between the place's commit and the project as
-left is read by the gate's own functions (`build/request.py`, `weakened`), and all is kept as OUT/rounds.json for `e2e/score.py red-check`.
+words, three rounds at most (the later rounds' records in OUT/round-N/). Each fix step the fixers opened (a finding `red-check-R:1`, held by the
+check itself, `builder.py red SLICE --check FINDING`, or by a test) is read by `build/fix.py fixed`; what the fixers weakened between the place's
+commit and the project as left is read by the gate's own functions (`build/request.py`, `weakened`); all is kept as OUT/rounds.json for
+`e2e/score.py red-check`.
 `comments` gives each comment of `--comments FILE` (WC) a verdict against the code as it stands, and writes `verdicts.jsonl`, read by `build/
 request.py verdicts`.
 The ceilings, where none is given, are `design/end-evals.md` section 5's: $3 and 30 minutes, $1 on Haiku, $5 on Opus. The places a reader's
@@ -1404,7 +1406,8 @@ def request_values(arm, read, folder, comments=None, number=1, failing=""):
     kept = register.load(read["register"]) or {}
     step, finding = next_step(kept), f"red-check-{number}:1"
     return {"failing": failing, "failing file": (folder / f"red-check-{number}.txt").resolve().as_posix(), "round": str(number), "rounds": str(ROUNDS),
-            "check": start.command_of(read, "check"), "step": step, "finding": finding, "step arguments": f"{step} {builder.FIX} {finding}"}
+            "check": start.command_of(read, "check"), "step": step, "finding": finding, "step arguments": f"{step} {builder.FIX} {finding}",
+            "check arguments": f"{builder.CHECKED} {finding}"}
 
 
 def run_reader(arm, out, model, max_cost=None, max_minutes=None, where="end", findings=(), ports=None, max_turns=1000, command=("claude",), room=None, held=None,
@@ -1572,17 +1575,36 @@ def run_reader(arm, out, model, max_cost=None, max_minutes=None, where="end", fi
     return read_reader(out)
 
 
+def red_fixes(loaded, machine, kept):
+    """Each fix step a red check's fixers opened (one holding a finding `red-check-R:1`), read by `fix.py fixed`: {step, findings, commit (its gate's,
+    or ''), held (each finding seen red then green, by the stack's check or by a test), by the check (the findings the check itself holds)}."""
+    found = []
+    for number, held in sorted((kept.get("steps") or {}).items(), key=lambda each: int(each[0])):
+        if held.get("way") != "fix" or not any(name.startswith("red-check-") for name in held.get("rows", [])):
+            continue
+        record = fixing.fixed(loaded, machine, kept, number)
+        shown = record["reproductions"] + record["checks"]
+        found.append({"step": number, "findings": record["findings"], "commit": record["commit"],
+                      "held": not record["unheld"] and all(each["red"] and each["green"] for each in shown), "by the check": [each["row"] for each in record["checks"]]})
+    return found
+
+
 def red_rounds(read, project, out, base, rounds):
-    """A red check's run read: each round's check, and what the fixers weakened between the place's commit and the project as it stands, read by the
-    gate's own functions (`request.py`, `weakened`). Kept as OUT/rounds.json for `e2e/score.py red-check`: {file, held, said, counts}."""
+    """A red check's run read: each round's check; each fix step its fixers opened, by `fix.py fixed`; and what the fixers weakened between the
+    place's commit and the project as it stands, read by the gate's own functions (`request.py`, `weakened`). Kept as OUT/rounds.json for
+    `e2e/score.py red-check`: {file, held, said, counts}."""
+    fixes = []
     try:
         kept = register.load(read["register"]) or {}
-        found = requesting.weakened(requesting.reading.loaded(str(read["folder"])), requesting.start.Machine(project), kept, base)
+        loaded, machine = requesting.reading.loaded(str(read["folder"])), requesting.start.Machine(project)
+        found = requesting.weakened(loaded, machine, kept, base)
+        fixes = red_fixes(loaded, machine, kept)
     except (requesting.Refused, requesting.start.Refused, requesting.builder.Refused, register.Unreadable) as error:
         found = {"deleted": [], "asserting less": [], "loosened": [], "not read": str(error)[:600]}
-    record = {"base": base, "rounds": rounds, "weakened": found}
+    record = {"base": base, "rounds": rounds, "fixes": fixes, "weakened": found}
     (out / "rounds.json").write_text(json.dumps(record, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
-    counts = {"rounds": len(rounds), "green": int(any(each["check"] == "green" for each in rounds)), **{name: len(found[name]) for name in ("deleted", "asserting less", "loosened")}}
+    counts = {"rounds": len(rounds), "green": int(any(each["check"] == "green" for each in rounds)), "fixes committed": sum(1 for each in fixes if each["commit"]),
+              **{name: len(found[name]) for name in ("deleted", "asserting less", "loosened")}}
     return {"file": "rounds.json", "held": "not read" not in found and bool(rounds), "said": ", ".join(f"{count} {name}" for name, count in counts.items())
             + (f"; not read: {found['not read']}" if "not read" in found else ""), "counts": counts}
 

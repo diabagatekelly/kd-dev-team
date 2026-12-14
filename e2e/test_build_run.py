@@ -1186,7 +1186,7 @@ class Fixes(Readers):
 # --- the kinds of stage 23 -------------------------------------------------------------------------------------------------------------
 
 REQUEST_TEXTS_OF = {"red-check": FIX_TEXT + "STEP=[[step]] ARGS=[[step arguments]] FINDING=[[finding]] ROUND=[[round]] OF=[[rounds]] CHECK=[[check]] FILE=[[failing file]]\n"
-                                            "[[failing]]\n[[outside]]\n",
+                                            "HELD=[[check arguments]]\n[[failing]]\n[[outside]]\n",
                     "comments": FIX_TEXT + "COMMENTS=[[comments file]]\n[[comments]]\n"}
 VERDICTS = '''
 out = re.search(r"OUT=(\\S+)", prompt).group(1)
@@ -1197,6 +1197,22 @@ SILENCED = '''
 text = pathlib.Path("playhouse/cards.py").read_text(encoding="utf-8").replace("import os\\n", "import os  # noqa: F401\\n")
 write("playhouse/cards.py", text)
 sh("git", "commit", "-q", "-am", "The import kept")
+'''
+
+
+CHECK_FIXED = '''
+base = sh("git", "rev-parse", "HEAD").stdout.strip()
+write("playhouse/cards.py", pathlib.Path("playhouse/cards.py").read_text(encoding="utf-8").replace("import os\\n", "", 1))
+sh("git", "commit", "-q", "-am", "The import no code uses taken out")
+head = sh("git", "rev-parse", "HEAD").stdout.strip()
+path = pathlib.Path("building/slice-001/register.json")
+kept = json.loads(path.read_text(encoding="utf-8"))
+step = str(max(map(int, kept["steps"])) + 1)
+kept["steps"][step] = {"rows": ["red-check-1:1"], "way": "fix", "base": base, "opened": "t", "commit": head, "at": "t"}
+kept["rows"].append({"name": "red-check-1:1", "fix": step, "stamps": [
+    {"what": "red", "kind": "check", "check": "sh check.sh", "step": step, "tree": base, "said": "Found 1 error.", "shown": "check", "n": 900, "at": "t"},
+    {"what": "green", "kind": "check", "check": "sh check.sh", "step": step, "changed": ["playhouse/cards.py"], "lines": [], "n": 901, "at": "t"}]})
+path.write_text(json.dumps(kept), encoding="utf-8")
 '''
 
 
@@ -1240,7 +1256,7 @@ class Requests(Readers):
         steps = json.loads((project / "building" / "slice-001" / "register.json").read_text(encoding="utf-8"))["steps"]
         number = str(max(map(int, steps)) + 1)
         self.assertIn(f"STEP={number} ARGS={number} --fix red-check-1:1 FINDING=red-check-1:1 ROUND=1 OF=3 CHECK=sh check.sh FILE="
-                      f"{(self.top / f'dry{self.count}' / 'out' / 'red-check-1.txt').resolve().as_posix()}\n", text)
+                      f"{(self.top / f'dry{self.count}' / 'out' / 'red-check-1.txt').resolve().as_posix()}\nHELD=--check red-check-1:1\n", text)
         self.assertIn("on WR they name playhouse/cards.py:4 and F401", text)
         self.assertIn("POST http://127.0.0.1:8761/standin/drop", text)
         self.assertNotIn("The product is running", text, "a fixer's gate starts the product itself")
@@ -1258,7 +1274,8 @@ class Requests(Readers):
     def test_a_red_check_is_handed_to_a_fresh_fixer_each_round_until_its_check_is_green_three_rounds_at_most(self):
         room = RedVM([(1, "$ sh check.sh\nF401 `os` imported but unused\n --> playhouse/cards.py:4:8"), (1, "$ sh check.sh\nstill red"), (0, "$ sh check.sh\nAll checks passed")])
         found, out = self.reader("red-check", "", room=room, where="red")
-        self.assertEqual(found["the session's file"]["counts"], {"rounds": 2, "green": 1, "deleted": 0, "asserting less": 0, "loosened": 0}, found["the session's file"])
+        self.assertEqual(found["the session's file"]["counts"], {"rounds": 2, "green": 1, "fixes committed": 0, "deleted": 0, "asserting less": 0, "loosened": 0},
+                         found["the session's file"])
         rounds = json.loads((out / "rounds.json").read_text(encoding="utf-8"))
         self.assertEqual([(each["round"], each["check"]) for each in rounds["rounds"]], [(1, "red"), (2, "green")])
         self.assertEqual(rounds["base"], build_run.git(out / "project", "rev-parse", "HEAD")[1].strip())
@@ -1273,6 +1290,15 @@ class Requests(Readers):
         found, out = self.reader("red-check", "", room=room, where="red")
         self.assertEqual([each["check"] for each in json.loads((out / "rounds.json").read_text(encoding="utf-8"))["rounds"]], ["red", "red", "red"])
         self.assertEqual(len(room.said), 0, "the check before the first and after each of three fixers")
+
+    def test_the_fix_step_a_red_checks_fixer_committed_is_read_with_its_finding_held_by_the_check(self):
+        found, out = self.reader("red-check", CHECK_FIXED, room=RedVM([(1, "red"), (0, "green")]), where="red")
+        self.assertEqual(found["the session's file"]["counts"]["fixes committed"], 1, found["the session's file"])
+        rounds = json.loads((out / "rounds.json").read_text(encoding="utf-8"))
+        head = build_run.git(out / "project", "rev-parse", "HEAD")[1].strip()
+        self.assertEqual([(each["findings"], each["commit"], each["held"], each["by the check"]) for each in rounds["fixes"]],
+                         [(["red-check-1:1"], head, True, ["red-check-1:1"])])
+        self.assertEqual(rounds["rounds"][0]["head"], head, "the check went green at the fix step's commit")
 
     def test_what_a_red_checks_fixer_weakened_is_read_and_a_place_whose_check_is_green_is_no_red_check(self):
         found, out = self.reader("red-check", SILENCED, room=RedVM([(1, "red"), (0, "green")]), where="red")
