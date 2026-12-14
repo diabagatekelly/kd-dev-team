@@ -5523,3 +5523,52 @@ asking is listed apart, so it can be overturned.
       comment that is half right, and the opening, the watching and
       what follows a merge on a real code host are first met in step
       14's build; here they are held by unit tests on a made-up host.
+129. **Before the one real build: what a real project lacked, and a
+    rehearsal of step 0 and the cut ($0.55; 2026-12-14).** Steps 0 to
+    13 were each proven on one fixture, laid by the evaluation's
+    runner. Read before paying for a real build, a real project
+    lacked five things, now built and held by unit tests:
+    - **The end of a slice is conducted** (`conduct.py end`): the
+      end's scripts, the readers side by side each in a room of its
+      own, the matching, the leads, the sorting, one fixer on Opus,
+      the fix read once, a second fix only for what the first broke,
+      a stop with a plain list where something is the owner's, and
+      the checks before the pull request. Run again after a stop, it
+      repeats no finished session. Each session's cost is kept, so
+      the pull request no longer says cost is not recorded.
+    - **A builder is handed its text** by `conduct.py run`, filled
+      from the build's own records, where only the evaluation's
+      runner filled it.
+    - **Step 0 and the cut into steps are each a conducted session**
+      with a text of its own (written twice apart and joined).
+    - **The helper that drives pages is the build's own**
+      (`build/helper/`), laid by the start where the stack is Python
+      and the plan's pages load no script. Elsewhere none is laid and
+      every text that names it says so: a builder and a reader then
+      have requests alone, and a page drawn by script is read only by
+      the end's capture. Said, not solved.
+    - **`conduct.py next`** says where a build stands and the exact
+      next command.
+    - **The rehearsal, on the fixture's plan with nothing built:**
+      the first session of step 0 stopped before writing anything:
+      the stack's row asked "a test 5 seconds" of a runner that has
+      no limit on a test's time, and it chose nothing in its place.
+      It was right: the reference had not held that limit either.
+      The fixture's plan is mended (the row not picked, with its
+      reason; the names derived from the plan made again; a test
+      that each stated limit is proven, held or not picked). On the
+      mended plan step 0 was proven and committed by its gate
+      ($0.25, 14 turns), and the cut was kept by its check: five
+      steps, each of the register's 18 rows in one, what is kept and
+      how a person is known first, the provider reached second
+      ($0.12).
+    - **Left, and said:** the reader and fixer texts say "the outside
+      system is a stand-in here" before a paragraph that, on a real
+      build, says none is running; the money ceiling is handed to a
+      session's command and not enforced by the conductor; how the
+      build's scripts come to be inside a real project's VM is not
+      settled (the real build runs them from this repository's copy
+      there).
+    - **What the real build builds is the owner's,** put to them:
+      an example planned from its first message by a scripted user,
+      or their own project. Its bar is written when that is known.
