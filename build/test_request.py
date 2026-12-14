@@ -826,6 +826,12 @@ class Fixed(unittest.TestCase):
         stand = [{"finding": name, "meets": meets, "grave": False, "said": ""} for name, meets in (("reliability:4", "Refusals go to no log"), ("cold-1:4", "x"), ("cold-2:1", "y"))]
         self.assertEqual([each["defect"] for each in rq.defects_of({"made": made}, stand)], ["Refusals go to no log", "no reply"])
 
+    def test_the_text_shows_three_of_a_checks_findings_and_counts_the_rest(self):
+        import inspect
+        source = inspect.getsource(rq.text_of_slice)
+        self.assertIn("ones[:SHOWN]", source)
+        self.assertEqual(rq.SHOWN, 3, "250 lines of one check made the real build's text longer than the code host takes")
+
 
 if __name__ == "__main__":
     unittest.main()

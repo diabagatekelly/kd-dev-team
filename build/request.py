@@ -577,6 +577,9 @@ def short(words, most=220):
     return words if len(words) <= most else words[:most - 1].rstrip() + "…"
 
 
+SHOWN = 3        # of one check's findings, in the pull request's text
+
+
 def text_of_slice(read, machine, kept, found):
     """The pull request's text, drawn from the scripts' lines: a page read in five minutes."""
     title = kept.get("title") or start.plan_.title(read)
@@ -595,8 +598,13 @@ def text_of_slice(read, machine, kept, found):
         "- None: each confirmed finding was fixed, each by a test seen failing first, or is a line below."]
     script_found = [(each["check"], one) for each in record.get("checks", []) for one in each.get("findings", [])]
     if script_found:
-        lines += ["", "Found by the end's scripts on this commit, and standing:", ""]
-        lines += [f"- {check}: {one['place']}: {short(one['says'])}" for check, one in script_found]
+        # A check's first three, and how many more: the code host takes a text of 65,536 characters at most, and a page of 250 lines of the mutation
+        # tool's is read by no one (met on 2026-12-14: the real build's text was refused as too long). Each is in the build's records, `end.json`.
+        lines += ["", f"Found by the end's scripts on this commit, and standing ({len(script_found)}, none grave; each is in the build's records, `end.json`):", ""]
+        for check in dict.fromkeys(check for check, _one in script_found):
+            ones = [one for name, one in script_found if name == check]
+            lines += [f"- {check}: {one['place']}: {short(one['says'])}" for one in ones[:SHOWN]]
+            lines += [f"- {check}: and {len(ones) - SHOWN} more of the same check"] if len(ones) > SHOWN else []
     lines += ["", "## Gone since the fixes", "", "Read before a fix was made, tried again on the product as it stands, and not met again:", ""]
     lines += [f"- {each['finding']}, at {each['place']}: {short(each['meets'])}" for each in held["gone"]] or ["- None."]
     lines += ["", "## True, small and not grave: a line each", ""]
