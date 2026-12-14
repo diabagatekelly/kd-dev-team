@@ -146,6 +146,11 @@ CUT_FORM = '{"steps": [{"rows": ["ROW", ...], "ends with": "what runs at the end
 Refused = builder.Refused
 
 
+def room(stand):
+    """The fewest and the most steps a cut may add to the ones that stand: where gaps have filled the slice's most, the rows left go in one step more."""
+    return max(1, FEWEST - len(stand)), max(1, MOST - len(stand))
+
+
 def cut(read, kept, path, out):
     """The cut a session wrote, checked against the register, and kept as the build's."""
     try:
@@ -158,9 +163,11 @@ def cut(read, kept, path, out):
     stand, built = standing(read, kept)
     names = [row["name"] for row in register.criteria(kept) if row["name"] not in built]
     wrong = []
-    if not FEWEST <= len(stand) + len(steps) <= MOST:
+    fewest, most = room(stand)
+    if not fewest <= len(steps) <= most:
         wrong.append(f"the cut has {len(stand) + len(steps)} steps" + (f", {len(stand)} of them built already" if stand else "")
-                     + f": a slice is cut into {FEWEST} to {MOST}, along the design's parts")
+                     + f": a slice is cut into {FEWEST} to {MOST}, along the design's parts"
+                     + (f", and the rows left after {len(stand)} built steps go in {fewest} to {most}" if stand else ""))
     held = {}
     for number, each in enumerate(steps, len(stand) + 1):
         if not str(each.get("ends with", "")).strip():
@@ -529,7 +536,7 @@ def cut_values(read, kept, folder):
         rows.insert(0, f"(Steps 1 to {len(stand)} are built and committed, and stand as they are; the rows below are the ones left, and are cut into the steps after them.)\n")
     slice_, written = start.relative(read, read["folder"]), start.relative(read, folder / CUT_WRITTEN)
     return {**common_values(read, kept), "rows": "\n".join(rows), "parts": "\n".join(f"- {name}: {title}" for name, title in parts.items()) or "(none: the design names no part)",
-            "cut file": written, "fewest": str(max(1, FEWEST - len(stand))), "most": str(MOST - len(stand)), "form": CUT_FORM,
+            "cut file": written, "fewest": str(room(stand)[0]), "most": str(room(stand)[1]), "form": CUT_FORM,
             "cut check": f"python3 -I {_HERE.as_posix()}/conduct.py cut {slice_} {written}"}
 
 

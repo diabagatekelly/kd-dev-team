@@ -103,6 +103,14 @@ class TheCut(Conducted):
         self.assertNotIn(f"`{ROW1}`", values["rows"])
         self.assertIn(f"`{ROW2}`", values["rows"])
 
+    def test_rows_left_when_the_built_steps_fill_the_slice_go_in_one_step_more(self):
+        # Met on 2026-12-14: gaps left rows waiting after the eighth step, and no cut could hold them.
+        rest = self.cut_in_two()
+        data = self.register()
+        data["steps"] = {str(n): {"rows": [ROW1], "way": "one", "base": "a" * 40, "commit": "b" * 40, "waits": [ROW1, ROW2, *rest]} for n in range(1, conduct.MOST + 1)}
+        self.assertEqual(conduct.room(conduct.standing(self.read(), data)[0]), (1, 1))
+        self.assertEqual(conduct.room([]), (conduct.FEWEST, conduct.MOST))
+
     def test_a_cut_that_is_no_list_of_steps_is_refused_in_one_line(self):
         path = self.top / "cut-written.json"
         for text in ("not JSON", json.dumps({"steps": [{"rows": []}]})):
