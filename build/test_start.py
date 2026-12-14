@@ -34,6 +34,34 @@ register = start.register
 stack = start.stack
 
 PLAN = ROOT / "fixtures" / "playhouse" / "plan"
+# The fixture's readiness was written before each criterion a state shows was walked as its test would be written: a plan drawn again now
+# walks them, and the fixture, from which the reference build was made, is left as it was.
+WALKS = """
+## renew-and-pay / 1
+Given: S1, where she presses "Pay £180.00 and renew"; C1 holds her season ticket for this season.
+Told: S2 "Your renewal is recorded. Your payment of £180.00 is being taken."
+Does: nothing: the words ask nothing more of her.
+
+## renew-and-pay / 2
+Given: S1, where she presses "Pay £180.00 and renew", and PayRight's reply refuses the card.
+Told: S3 "Your card was refused. Nothing was taken. You can pay with another card."
+Does: S3 "Pay £180.00 and renew"
+
+## refund-a-renewal / 1
+Given: a renewal paid for from S1, which C1 keeps and S7 lists.
+Told: S9 "Refunded: £180.00 was given back to Ada Reyes."
+Does: nothing: the words ask nothing more of the office.
+
+## A931
+Given: a renewal whose payment request was sent from S1, which C1 keeps with its reference.
+Told: S2 "Your payment of £180.00 is being taken."
+Does: nothing: the words ask nothing more of her.
+
+## A913
+Given: a renewal paid for from S1, and someone in the office who is not the named person, at S7.
+Told: S10 "Only Jo Marsh can refund a renewal."
+Does: nothing: the words name who can, and ask nothing more of the one who asked.
+"""
 SH = standin_machine.SH
 PY = f'"{sys.executable}"' if " " in sys.executable else sys.executable
 VM = "kd-project-4242"
@@ -1286,6 +1314,9 @@ class TheRegister(Project):
     def redraw(self):
         """The plan drawn again, as planning draws it in the owner's own folder: the helper the start laid in the VM's copy is not there, and the design
         stage would ask what of it the slice touches, as it asks of a later slice whose default branch holds it."""
+        readiness = self.folder / "013_readiness.md"
+        if WALKS not in readiness.read_text(encoding="utf-8"):
+            readiness.write_text(readiness.read_text(encoding="utf-8") + WALKS, encoding="utf-8", newline="\n")
         aside = self.top / "helper-aside"
         laid = [path for path in (self.project / "tests").glob("drive*.py")]
         aside.mkdir()

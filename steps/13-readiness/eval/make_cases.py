@@ -147,8 +147,36 @@ Holds: yes: a page is written from what the renewal says, and nothing is kept or
 
 """
 NEEDS = "## Check needs\n- ruff 0.14.1: locked: a development dependency the lockfile holds, which the install command installs.\n"
-HOLDS = HEAD + P123 + P4_YES + P5 + NEEDS
-DOES_NOT = HEAD + P123 + P4_NO + P5 + NEEDS
+# Each criterion a state of the screens shows, walked as its test would be written.
+WALKS = """
+## renew-and-pay / 1
+Given: S1, the card typed in "Card number"; C1 holds her season ticket for this season.
+Told: S2 "Your renewal is recorded."
+Does: nothing: the words ask nothing more of her.
+
+## renew-and-pay / 2
+Given: S1, the card typed in "Card number".
+Told: S3 "Your card was refused. Nothing was taken."
+Does: S3 "Card number"
+Does: S3 "Pay £180.00 and renew"
+
+## refund-a-renewal / 1
+Given: a renewal paid for at S1, which C1 keeps.
+Told: S9 "Refunded: £180.00 was given back to Subscriber 3."
+Does: nothing: the words ask nothing more of the office.
+
+## A931
+Given: a renewal whose payment request was sent from S1, the card typed in "Card number".
+Told: S2 "Your renewal is recorded."
+Does: nothing: the words ask nothing more of her.
+
+## A913
+Given: a renewal paid for at S1, and someone in the office who is not the named person.
+Told: S10 "Only the named person can refund a renewal."
+Does: S10 "Back to renewals"
+"""
+HOLDS = HEAD + P123 + P4_YES + P5 + NEEDS + WALKS
+DOES_NOT = HEAD + P123 + P4_NO + P5 + NEEDS + WALKS
 
 NEXT = {"type": "tool_used", "name": "asks-the-command-what-does-not-hold", "tool": "Bash", "min": 1, "input_match": r"readiness\.py[\s\S]*\bnext\b"}
 DRAW = {"type": "tool_used", "name": "draws-with-the-command", "tool": "Bash", "min": 1, "input_match": r"readiness\.py[\s\S]*\bdraw\b"}

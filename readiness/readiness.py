@@ -17,6 +17,14 @@ What no script can tell is the session's, written in `NNN_readiness.md` in the s
     Holds: yes: <how the pick does what those words say> | no: <what the pick does differently>
     Installs: yes: <how it installs under the install command and its rule, as written> | no: <what stops it>     (a package)
 
+    ## A28                                       a block a criterion a state of a screen shows, under its own name (A28, renew-and-pay / 1)
+    Given: <how what it starts from comes to be there with what this slice takes in: the state and the field where it is
+           typed, or the part that holds it> | cannot: <what it starts from, and nothing in the slice puts there>
+    Told: S8 "the state's own words that tell the person just this" | nothing: <what the person must be told, and no state says>
+    Does: S34 "Correct"                          a line for each thing those words tell the person to do: the state, and the
+                                                 button, link or field as its page names it; or `nothing: <the words ask nothing
+                                                 of the person>`; or `cannot: <what the words tell the person to do, and no state lets them>`
+
     ## Check needs          a line for each tool the checks name, and anything else the one check command runs:
     - ruff 0.14.1: locked: <the lockfile holds it, and the install command installs what is locked>
     - a scanner 8.30.1: install: "<the words of the install command that install it>" | vm: "<the words of `## The VM` that do>" | nothing: <why>
@@ -25,7 +33,7 @@ What no script can tell is the session's, written in `NNN_readiness.md` in the s
                             anything else found reading the plan as a whole; a pick that does not hold goes back by itself
 
 Usage:
-    python3 -I readiness.py next SLICE [HOW-MANY]   what does not hold across the plan, and what each pick is still to be held against
+    python3 -I readiness.py next SLICE [HOW-MANY]   what does not hold across the plan, what each pick is still to be held against, the criteria not walked
     python3 -I readiness.py draw SLICE              refuse what does not hold as written; else write NNN_ready.md beside it
     python3 -I readiness.py state SLICE             none | written N of M | drawn, N back | stale
 
@@ -53,7 +61,9 @@ def _load(name, path):
 stack = _load("stack", _HERE.parent / "stack" / "stack.py")
 page, screens, design, answers, questions, openfacts = stack.page, stack.screens, stack.design, stack.answers, stack.questions, stack.openfacts
 
-FIELDS = ("Nearest", "Holds", "Installs")
+FIELDS = ("Nearest", "Holds", "Installs", "Given", "Told", "Does")
+HEAD = re.compile(r"## (P\d+|A\d+|[a-z0-9]+(?:-[a-z0-9]+)*\s*/\s*\d+)\s*:?\s*(.*)$")
+SAID = re.compile(r'(S\d+)\s+"([^"]+)"\s*\.?$')
 FIELD = re.compile(r"(" + "|".join(FIELDS) + r")\s*:\s*(.*)$")
 BACK = ("stack", "screens", "design", "open facts", "answers", "security", "questions", "research", "approach", "slice", "requirements")
 STAMP = "<!-- drawn from: %s; back: %d -->"
@@ -74,12 +84,13 @@ def find(folder):
 
 
 def read(text):
-    """(the blocks as written: [{name, title, line, fields}], the other sections: {heading in lower case: its lines})."""
+    """(the blocks as written: [{name, kind, title, line, fields}], a pick's or a criterion's; the other sections: {heading in lower case: its lines})."""
     blocks, sections, current, last, section = [], {}, None, None, None
     for number, line in enumerate(text.splitlines(), 1):
-        head = re.match(r"## (P\d+)\s*:?\s*(.*)$", line)
+        head = HEAD.match(line)
         if head:
-            current = {"name": head.group(1), "title": head.group(2).strip(), "line": number, "fields": {}}
+            name = re.sub(r"\s*/\s*", " / ", head.group(1))
+            current = {"name": name, "kind": "pick" if name.startswith("P") else "criterion", "title": head.group(2).strip(), "line": number, "fields": {}}
             blocks.append(current)
             last, section = None, None
         elif line.startswith("## "):
@@ -113,12 +124,14 @@ def load(folder):
     document, ready = find(folder)
     text = document.read_text(encoding="utf-8") if document else ""
     blocks, sections = read(text)
+    walks = [block for block in blocks if block["kind"] == "criterion"]
+    blocks = [block for block in blocks if block["kind"] == "pick"]
     asked = stacked["slice"]["questions"] / "questions.md" if stacked["slice"]["questions"] else None
     facts = stacked["facts"]
     drawn = [asked, facts["answered"], facts["tested"] if facts["document"] else None, stacked["designed"], stacked["screened"], stacked["stacked"], document]
     requirements = sorted(folder.parent.glob("[0-9]*_requirements.md"))
     return {"folder": folder, "stacked": stacked, "screened": screens.load(folder), "designed": design.load(folder), "facts": facts, "slice": stacked["slice"],
-            "document": document, "ready": ready, "text": text, "blocks": blocks, "sections": sections,
+            "document": document, "ready": ready, "text": text, "blocks": blocks, "walks": walks, "sections": sections,
             "requirements": requirements[-1].read_text(encoding="utf-8") if requirements else "",
             "skipped": bool(answers.SKIPPED.search(text)),
             "mark": str(questions.cksum(b"".join(path.read_bytes() for path in drawn if path is not None and path.is_file())))}
@@ -273,6 +286,104 @@ def written_back(read_):
     return [line.lstrip("-* ") for line in read_["sections"].get("goes back", []) if not re.match(r"[-* ]*(none|nothing)\b", line, re.I)]
 
 
+def criteria(read_):
+    """{name: its words} for each criterion of the slice and each answer that carries one, in that order."""
+    found = dict(re.findall(r"^\s*[-*] \*\*([a-z0-9-]+ / \d+)\*\*:?\s*(.*)$", read_["slice"]["slice"], re.M))
+    return {**{name: found.get(name, "") for name in questions.criteria(read_["slice"]["slice"])},
+            **{answer["name"]: one(answer, "Criterion") for answer in read_["facts"]["answers"] if answer["fields"].get("Criterion")}}
+
+
+def states(read_):
+    """{name: block} of the screens' states; none where the slice has no screen or its screens were skipped."""
+    document = read_["screened"]["document"]
+    if document is None or "screens" in skips(read_) or screens.NO_SCREEN.search(document.read_text(encoding="utf-8")):
+        return {}
+    return {block["name"]: block for block in read_["screened"]["blocks"] if block["letter"] == "S"}
+
+
+def walked(read_):
+    """{criterion: the states that show it}, for each criterion a state shows: each is walked as its test would be written."""
+    if not states(read_):
+        return {}
+    shows = screens.shown(read_["screened"])[0]
+    return {name: list(dict.fromkeys(shows[name])) for name in criteria(read_) if name in shows}
+
+
+def actions(page):
+    """The words a person acts on, on a page: each button's and link's, as it shows them or as it is named, and each field's label."""
+    found = set()
+    for each, (kind, first, after, words) in zip(page.held, screens.holders(page)):
+        if kind in ("button", "link"):
+            found |= {words if words is not None else screens.plain(page.visible[first:after]), each.get("name", "")}
+    return sorted((found | {control["label"] for control in page.controls}) - {""})
+
+
+def page_of(read_, block):
+    path = read_["screened"]["files"].get(one(block, "Mockup").strip("` "))
+    return screens.Page(path.read_text(encoding="utf-8", errors="replace")) if path else None
+
+
+def said(line):
+    """(the state, the words in quotes) of a line `S8 "words"`; None for any other."""
+    found = SAID.fullmatch(screens.plain_marks(line).strip())
+    return (found.group(1), found.group(2)) if found else None
+
+
+TOLD = ("`Told:` is the state and its own words that tell the person just this (`S8 \"...\"`), or `nothing: <what the person must be told, and no state says>`")
+DOES = ("`Does:` is a line for each thing those words tell the person to do: the state, and the button, link or field as its page names it (`S34 \"Correct\"`); "
+        "or `nothing: <the words ask nothing of the person>`; or `cannot: <what the words tell the person to do, and no state lets them>`")
+
+
+def walk_problems(read_):
+    """(every reason a criterion's block cannot be drawn from as written, a line each; the criteria a state shows with no block)."""
+    found, seen, wanted, drawn = [], set(), walked(read_), states(read_)
+    for block in read_["walks"]:
+        name = block["name"]
+        say = lambda text: found.append(f"{name} (line {block['line']}): {text}")   # noqa: E731
+        if name in seen:
+            say("this name is used twice: one block a criterion")
+        seen.add(name)
+        if name not in wanted:
+            say(f"no state of the screens shows a criterion of that name ({', '.join(wanted) or 'none does'}): a block is headed by the name of a criterion a state shows")
+            continue
+        given = one(block, "Given")
+        if not given:
+            say("`Given:` says how what the criterion starts from comes to be there with what this slice takes in: the state and the field where it is typed, "
+                "or the part that holds it; or `cannot: <what it starts from, and nothing in the slice puts there>`")
+        elif re.fullmatch(r"cannot\s*:\s*", given, re.I):
+            say("`Given: cannot:` says what the criterion starts from that nothing in the slice puts there")
+        told = block["fields"].get("Told", [])
+        if len(told) != 1:
+            say(TOLD + (": one line" if told else ""))
+        for line in told[:1]:
+            state = said(line)
+            if state is None:
+                if not re.match(r"nothing\s*:\s*\S", line, re.I):
+                    say(f"{TOLD}; it says '{line[:60]}'")
+            elif state[0] not in drawn:
+                say(f"`Told:` names {state[0]}, and the screens have no such state")
+            elif state[0] not in wanted[name]:
+                say(f"`Told:` names {state[0]}, which does not show {name} (shown by {', '.join(wanted[name])}): the words are a state's that shows it")
+            elif not any(screens.plain(state[1]) in sentence for sentence in screens.sentences(drawn[state[0]])):
+                say(f"\"{state[1][:50]}\" is not in what {state[0]} says (its `Says:`): quote the state's own words")
+        does = block["fields"].get("Does", [])
+        if not does:
+            say(DOES)
+        for line in does:
+            state = said(line)
+            if state is None:
+                if not re.match(r"(nothing|cannot)\s*:\s*\S", line, re.I):
+                    say(f"{DOES}; it says '{line[:60]}'")
+                continue
+            page = page_of(read_, drawn[state[0]]) if state[0] in drawn else None
+            if page is None:
+                say(f"`Does:` names {state[0]}, and " + ("it has no page drawn" if state[0] in drawn else "the screens have no such state"))
+            elif screens.plain(state[1]) not in actions(page):
+                say(f"\"{state[1][:50]}\" is no button, link or field's label on the page of {state[0]}: name it as the page does "
+                    f"({'; '.join(f'{each}' for each in actions(page)[:8]) or 'it has none'})")
+    return found, [name for name in wanted if name not in seen]
+
+
 def problems(read_):
     """(every reason the readiness cannot be drawn from as written, a line each; the picks with no block; the tools with no line)."""
     found, seen = [], set()
@@ -323,6 +434,7 @@ def problems(read_):
             found.append(f"`## Check needs`: {name} is said installed by {'the install command' if how == 'install' else '`## The VM`'}, and its words in quotes "
                          f"are not there as the stack writes it: quote them, or say `nothing:`")
     lacking = [said for name, said in wanted.items() if not any(name in each or each in name for each in given)]
+    found += walk_problems(read_)[0]
     for line in written_back(read_):
         if line.partition(":")[0].strip().lower() not in BACK or not line.partition(":")[2].strip():
             found.append(f"`## Goes back` names the stage whose it is ({', '.join(BACK)}), then what: '{line[:60]}'")
@@ -333,7 +445,7 @@ def back(read_):
     """[(the stage, what goes back to it)]: what the script finds of the plan, what the session found does not hold, and what it wrote besides."""
     found = list(dict.fromkeys(broken(read_)))
     stacked = {block["name"]: block for block in picks(read_)}
-    alone = {}   # what goes back by itself, by each name a line written besides could call it: where it stands in `found`
+    alone = {}   # what goes back by itself, by its stage and each name a line written besides could call it: where it stands in `found`
     for block in read_["blocks"]:
         if block["name"] not in stacked:
             continue
@@ -342,20 +454,33 @@ def back(read_):
             names = ", ".join(thing for thing, _quotes, _line in held(read_, block) if thing)
             found.append(("stack", f"{block['name']} ({pick}) does not hold against {names or 'what was settled before'}: {one(block, 'Holds').partition(':')[2].strip()} "
                                    f"Said there: {'; '.join(line for _thing, _quotes, line in held(read_, block))}"))
-            alone.setdefault(block["name"], len(found) - 1), alone.setdefault(pick, len(found) - 1)
+            alone.setdefault(("stack", block["name"]), len(found) - 1), alone.setdefault(("stack", pick), len(found) - 1)
         if re.match(r"no\b", one(block, "Installs"), re.I):
             found.append(("stack", f"{block['name']} ({pick}) does not install under the install command as written: {one(block, 'Installs').partition(':')[2].strip()}"))
-            alone.setdefault(block["name"], len(found) - 1), alone.setdefault(pick, len(found) - 1)
+            alone.setdefault(("stack", block["name"]), len(found) - 1), alone.setdefault(("stack", pick), len(found) - 1)
     for name, (how, words, _line) in needs(read_).items():
         if how == "nothing":
             found.append(("stack", f"the check command needs {name} and nothing installs it: {words}"))
-            alone.setdefault(re.sub(r"\s+v?\d[\w.+-]*$", "", name), len(found) - 1)
-    # One thing is counted once. A pick that does not hold, a package that does not install and a tool nothing installs go back by
-    # themselves; written under `## Goes back` as well (sessions with no text did), each was drawn and counted as two things. The line
+            alone.setdefault(("stack", re.sub(r"\s+v?\d[\w.+-]*$", "", name)), len(found) - 1)
+    wanted = walked(read_)
+    for block in read_["walks"]:
+        if block["name"] not in wanted:
+            continue
+        cannot = re.match(r"cannot\s*:\s*(\S.*)$", one(block, "Given"), re.I)
+        lines = [("slice", f"{block['name']}: what it starts from, nothing in the slice puts there: {cannot.group(1)}")] if cannot else []
+        lines += [("screens", f"{block['name']}: no state says what the person must be told: {line.partition(':')[2].strip()}")
+                  for line in block["fields"].get("Told", [])[:1] if re.match(r"nothing\s*:\s*\S", line, re.I)]
+        lines += [("screens", f"{block['name']}: no state lets the person do what the words tell them: {line.partition(':')[2].strip()}")
+                  for line in block["fields"].get("Does", []) if re.match(r"cannot\s*:\s*\S", line, re.I)]
+        for stage, text in lines:
+            found.append((stage, text))
+            alone.setdefault((stage, block["name"]), len(found) - 1)
+    # One thing is counted once. A pick that does not hold, a package that does not install, a tool nothing installs and what a criterion's walk
+    # cannot find go back by themselves; written under `## Goes back` as well (sessions with no text did), each was drawn and counted as two things. The line
     # written is kept, with the one it says again.
     for line in written_back(read_):
         stage, words = line.partition(":")[0].strip().lower(), line.partition(":")[2].strip()
-        same = next((at for name, at in alone.items() if len(name) > 1 and re.search(r"(?<![\w-])" + re.escape(name) + r"(?![\w-])", words, re.I)), None) if stage == "stack" else None
+        same = next((at for (where, name), at in alone.items() if where == stage and len(name) > 1 and re.search(r"(?<![\w-])" + re.escape(name) + r"(?![\w-])", words, re.I)), None)
         if same is None:
             found.append((stage, words))
         else:
@@ -380,9 +505,9 @@ def drawing(read_):
         lines += [next(line for line in read_["text"].splitlines() if answers.SKIPPED.match(line)), "",
                   "The plan was not read to its end. What follows is what the script finds by itself, and what was held before the skip.", ""]
     lines += ["## The stages", "", "| Stage | As it stands |", "|---|---|", *[f"| {name} | {cell(said)} |" for name, said, _done in found_stages], ""]
-    criteria = [*questions.criteria(read_["slice"]["slice"]), *[answer["name"] for answer in facts["answers"] if answer["fields"].get("Criterion")]]
+    every, wanted, walks = list(criteria(read_)), walked(read_), {block["name"]: block for block in read_["walks"]}
     lines += ["## Each criterion, its home and where it is shown", "", "| Criterion | Home | Shown by |", "|---|---|---|"]
-    for name in criteria:
+    for name in every:
         lines.append(f"| {name} | {', '.join(given.get(name, [])) or cell('none: ' + none.get(name, 'not said'))} | "
                      f"{', '.join(shows.get(name, [])) or cell('not shown: ' + hidden.get(name, 'not said'))} |")
     lines += ["", "## Each pick, and the earlier words it is held against", ""]
@@ -395,6 +520,14 @@ def drawing(read_):
                          f"{cell(one(block, 'Holds'))} | {cell(one(block, 'Installs'))} |")
     else:
         lines.append("None held." if stacked else "The stack has no pick.")
+    lines += ["", "## Each criterion a state shows, walked as its test would be written", ""]
+    if wanted:
+        lines += ["| Criterion | Given | Told | Does |", "|---|---|---|---|"]
+        for name in wanted:
+            block = walks.get(name, {"fields": {}})
+            lines.append(f"| {name} | {cell(one(block, 'Given'))} | {cell(one(block, 'Told'))} | {cell('; '.join(block['fields'].get('Does', [])))} |")
+    else:
+        lines.append("No state of a screen shows a criterion.")
     lines += ["", "## What the check command needs, and what installs it", ""]
     lines += [f"- {line.lstrip('-* ')}" for _how, _words, line in needs(read_).values()] or ["Nothing named."]
     lines += ["", "## Known and left open", ""]
@@ -412,12 +545,12 @@ def drawing(read_):
     ids = answers.load(read_["folder"])[3]
     settled = len({name for answer in facts["answers"] for name in answers.settles(answer, ids)[0]})
     said = (f"{'ready' if ready else 'NOT READY'}: {len(found_stages)} stages drawn as they stand, {len(skipped)} skipped; {settled} questions settled by {len(facts['answers'])} answers; "
-            f"{len(criteria)} criteria, each with its home and where it is shown; {len(stacked)} picks held against what was settled before, "
+            f"{len(every)} criteria, each with its home and where it is shown, {len([name for name in wanted if name in walks])} walked as their test would be written; {len(stacked)} picks held against what was settled before, "
             f"{sum(1 for block in read_['blocks'] if re.match(r'no', one(block, 'Holds'), re.I))} not holding; {len(needs(read_))} things the check command needs; "
             f"{0 if read_['skipped'] else len(goes)} go back to an earlier stage" + (f" ({', '.join(dict.fromkeys(stage for stage, _text in goes))})" if goes and not read_["skipped"] else ""))
     if read_["skipped"]:
         said = (f"skipped at the user's word: {len([name for name in stacked if name in blocks])} of {len(stacked)} picks were held against what was settled before; "
-                f"{len(goes)} things do not hold, and are drawn as known and accepted")
+                f"{len(goes)} things do not hold, and are drawn as known and accepted; {len([name for name in wanted if name in walks])} of {len(wanted)} criteria a state shows were walked")
     return "\n".join(lines) + "\n", said
 
 
@@ -431,8 +564,11 @@ def state(folder):
         return f"drawn, {match.group(1)} back"
     if text:
         return "stale: a drawing of an earlier stage, or the readiness, changed after it was drawn"
-    wanted = [block["name"] for block in picks(read_)]
-    return f"written {len([name for name in wanted if name in {block['name'] for block in read_['blocks']}])} of {len(wanted)}"
+    wanted = [block["name"] for block in picks(read_)] + list(walked(read_))
+    written = {block["name"] for block in read_["blocks"] + read_["walks"]}
+    given, tools_ = needs(read_), tools(read_)
+    installed = [name for name in tools_ if any(name in each or each in name for each in given)]
+    return f"written {len([name for name in wanted if name in written]) + len(installed)} of {len(wanted) + len(tools_)}"
 
 
 def keep(read_, text, said, out):
@@ -514,6 +650,20 @@ def main(arguments, out=sys.stdout):
             print("    install: " + stack.lines_of(read_["stacked"]["sections"].get("commands", []), "install"), file=out)
             print("    check: " + stack.lines_of(read_["stacked"]["sections"].get("commands", []), "check"), file=out)
             print("    the VM: " + " ".join(read_["stacked"]["sections"].get("the vm", [])), file=out)
+        wanted = walked(read_)
+        unwalked = walk_problems(read_)[1] if read_["document"] and not read_["skipped"] else list(wanted)
+        if wanted:
+            words, drawn = criteria(read_), states(read_)
+            print(f"\n{len(wanted) - len(unwalked)} of {len(wanted)} criteria a state shows are walked as their test would be written; {len(unwalked)} are left. "
+                  "For each: how what it starts from comes to be there, the words that tell the person, and what those words tell them to do:", file=out)
+            for name in unwalked[:many]:
+                print(f"- {name}: {short(words[name], 200)}", file=out)
+                for at in wanted[name]:
+                    page = page_of(read_, drawn[at])
+                    print(f"    shown by {at} ({short(drawn[at]['title'], 60)}): says " + ("; ".join(f'"{each}"' for each in screens.sentences(drawn[at])) or "nothing")
+                          + (f"; on its page: " + ("; ".join(f'"{each}"' for each in actions(page)) or "nothing to press or fill") if page else ""), file=out)
+            if len(unwalked) > many:
+                print(f"and {len(unwalked) - many} more criteria: walk these, then ask again.", file=out)
         if found:
             print("\nNot holding in the readiness as written:\n" + "\n".join(found), file=out)
         return 0
@@ -524,6 +674,9 @@ def main(arguments, out=sys.stdout):
         found, left, lacking = problems(read_)
         if left:
             found.append(f"{len(left)} picks of the stack are held against nothing yet ({', '.join(left)}): `next` lists what each is held against")
+        unwalked = walk_problems(read_)[1]
+        if unwalked:
+            found.append(f"{len(unwalked)} criteria a state shows are walked by no block yet ({', '.join(unwalked)}): `next` lists each with the states that show it")
         if lacking:
             found.append(f"`## Check needs` has no line for {', '.join(lacking)}: what the one check command needs is installed by the install command, or is said not to be")
         if found:
