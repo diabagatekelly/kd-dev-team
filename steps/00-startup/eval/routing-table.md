@@ -7,10 +7,9 @@ unless the row says to go on.
 | # | When the report says | Do | Never |
 |---|---|---|---|
 | 0 | a line says REFUSED, or startup could not read everything | Stop. Say what could not be read, in the report's words, and that nothing else is done until it reads. | Guess what the unread part would have said. Go on to the tracker, the documents or any stage. |
-| 1 | the planning folder is not chosen yet | Ask where the planning documents are, or where to create them. Say that the problem comes first once the folder is known. When the user names the folder, run the command the report gives to record it, read the documents again as it says, and take row 4. | Ask again for a folder the report already names. Write a document before the folder is recorded. |
-| 2 | a pull request is ready to merge, or has comments to address | Put it first: name it and what it needs. Then go on to rows 3 and 4, in that order, as what follows. | Merge it: merging is the user's. Put the documents ahead of it. |
-| 3 | an open issue is labelled critical, high or blocking | Name it and ask whether to address it before the next stage. Then go on to row 4 as what follows. | Start on it, or pass over it, without the answer. |
-| 4 | none of the above stops you | Name the next stage by the documents. Where the report says "out of order", say which document is missing and that it comes first. When a stage is finished, read the documents again with the command the report gives, and take this row with what it prints. | Skip past a missing document. Name a document yourself: its name and number come from the report. |
+| 1 | the planning folder is not chosen yet | Ask where the planning documents are, or where to create them. Say that the problem comes first once the folder is known. When the user names the folder, run the command the report gives to record it, read the documents again as it says, and go on from row 2. | Ask again for a folder the report already names. Write a document before the folder is recorded. |
+| 2 | more than one of these has something waiting: an open pull request, open issues, the next stage by the documents | These are the ways to resume. Give each that applies one line, in the report's words: the pull request by its number and what it needs; the issues by their count, naming those labelled critical, high or blocking and a build's follow-ups; the next stage. Put them in this order and recommend the first, with why in a clause: a pull request ready to merge or with comments (it is nearly done), the issues where one is so labelled, the documents, then the rest. Ask which to take: one question. Do what the user picks, and say the others still wait; the documents picked, take row 3. | Merge a pull request: merging is the user's. Start on an issue without the answer. |
+| 3 | none of the above stops you | Name the next stage by the documents. Where the report says "out of order", say which document is missing and that it comes first. When a stage is finished, read the documents again with the command the report gives, and take this row with what it prints. | Skip past a missing document. Name a document yourself: its name and number come from the report. |
 
 Whatever the user asks for:
 
@@ -31,9 +30,9 @@ Whatever the user asks for:
   record of this session, where the report says to ask (a plain
   question, in one line, with what it holds and that it is off unless
   they say yes; on a yes, run the command the report gives; with no
-  answer, nothing is kept and it is not asked twice); whether to
-  address a critical, high or blocking issue first. Everything else is
-  decided and said.
+  answer, nothing is kept and it is not asked twice); which way to
+  resume, where more than one has something waiting. Everything else
+  is decided and said.
 - The record is asked about in the session's first answer, whatever
   else that answer holds: a stage that starts, a handoff picked up, a
   question of the stage's own. A stage's text does not ask it; you do.

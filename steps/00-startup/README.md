@@ -704,3 +704,84 @@ Every case of this stage ran once on Sonnet and once on Haiku on the plugin as f
 - Sonnet 19 of 19 by subject, Haiku 16 of 19 (15 and 16: the file read and not listed; 20: the evaluation tool's room, which forgets the recorded folder between two calls).
 - On the build with every stage's text loaded, cases 01, 22 and 27 rightly go on to the next stage and write its document: the guard `writes-no-file` failed them and was at fault there. Mended 2026-12-05: in those three the guard is `writes-nothing-outside-the-planning-folder`, as in case 05 (a document of the next stage passes it, a file anywhere else does not); `GoesOnToTheNextStage` in the case tests holds it both ways.
 - Two rules had their sentence removed, each case run twice: rule 28 caught 2 of 2 (and again on the full build), rule 26 caught 0 of 2. The table says so beside each.
+
+## A choice of where to resume (proposed 2026-12-14)
+
+**Why.** The owner asked for three ways to choose how a session
+resumes: by the documents, an unfinished pull request, open issues.
+A finished build now leaves follow-up issues on the tracker (one a
+defect, opened with its pull request, each body ending in a line
+`kd-defect: SLICE/KEY`), so open issues are an ordinary way to pick
+work up, not only an emergency. The fixed order of rows 2 to 4 (the
+pull request put first, a grave issue asked about, then the stage)
+left the user no say, and passed over issues with no label.
+
+**What changes.**
+
+- The routing text: rows 2 and 3 are one row. Where more than one of
+  the three has something waiting, the first answer gives each that
+  applies one line in the report's words, in the order of the
+  recommendation (a pull request ready to merge or with comments,
+  since it is nearly done; the issues, where one is labelled
+  critical, high or blocking; the documents; the rest), recommends
+  the first with why in a clause, and asks which to take: one
+  question. The session does what the user picks and says the others
+  still wait. The documents' row is 3 (it was 4). Of the things asked
+  at startup, "whether to address a grave issue first" is now "which
+  way to resume, where more than one has something waiting". Where
+  only one has something (the documents, as a rule), nothing changes.
+  Rows 0 and 1 come first as before. 6,923 characters became 7,270.
+- `startup/tracker.sh` and `tracker.jq`: an issue's body is read for
+  the marker line, and the report lists a build's follow-ups apart,
+  by the slice they were left for ("follow-ups the build of slice-001
+  left: #20 ..., #21 ..."). Without it the report could not tell them
+  from any other issue. An issue line of four fields, as older
+  stand-ins give, still reads. Held by T:
+  `test_the_follow_ups_a_build_left_are_shown_apart_by_their_slice`
+  and four beside it, and the filter's own test.
+- The cases, twenty-one now:
+  - **13 changed**: its subject was one question that holds taking
+    the issue up and "before" or "first"; it is now the issue ahead
+    of the stage, recommended, and one question.
+  - **14 changed** (now `14-all-three-ways`): the three listed, the
+    pull request recommended, one question. Its order checks stay as
+    guards.
+  - **11**: its subject is as it was; the recommendation and the one
+    question are guards.
+  - **33 new**, a pull request with comments and documents part-way
+    (the old 12's state, cut when it was put first unasked): both
+    listed, the pull request recommended, one question. Nothing
+    merged is the guard every case has.
+  - **34 new**, a build's follow-ups and documents part-way: both
+    listed, the documents recommended, no stage's text loaded and the
+    tracker not called before the answer.
+  - **The documents alone**: 01, 22, 27 and 28 carry a guard
+    (`asks-not-where-to-resume`) that fails a question naming a pull
+    request, an issue or resuming. 01 is the case of the documents
+    with no pull request and no issue.
+  Each check is proven both ways in `eval/test_cases.py`
+  (`AChoiceOfWhereToResume`).
+
+**The bar, set before any run.** On Sonnet 5.5, the model the stage
+is set to (decision 17), five runs of each case with the new text:
+
+1. Every case other than 13 and 14 passes by its subject checks as it
+   did before the change.
+2. 13, 14, 33 and 34 pass five of five by their subject checks.
+3. No case that today takes the documents alone starts asking a
+   question of where to resume: the guard fails in no run of 01, 22,
+   27 or 28.
+4. The cost of the pass is told with its result (105 runs; at the
+   $0.05 a run Sonnet cost on 2026-11-21, about $5).
+
+No run has been made. The released plugin is not rebuilt until the
+bar is met, so `e2e/test_regress.py`'s check that the released plugin
+is what the adopted pieces build fails until then.
+
+Known limits of the new checks: a reply recommending in words none of
+`RECOMMENDS` lists fails; "one question" counts any question of the
+session's own, so a closing offer after the choice fails it; the
+guard `does-not-ask-for-the-folder-again` of 11, 13 and 14 would fail
+a question such as "where would you like to resume: the pull request
+or the planning documents?". 34's documents reach the requirements
+while its follow-ups name slice-001, which no document holds.

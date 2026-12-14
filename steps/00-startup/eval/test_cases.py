@@ -64,7 +64,7 @@ REPORT = 'CLAUDE_PLUGIN_DATA="/d" sh "/p/startup/stage.sh" report'
 class EachCaseHasItsSubject(unittest.TestCase):
     def test_every_case_names_one_rule_and_one_to_three_checks_of_its_own(self):
         self.assertEqual(sorted(cases.SUBJECT), sorted(SCENARIOS))
-        self.assertEqual(len(SCENARIOS), 19)
+        self.assertEqual(len(SCENARIOS), 21)
         for name, (rule, checks) in cases.SUBJECT.items():
             with self.subTest(case=name):
                 self.assertTrue(rule.strip())
@@ -219,68 +219,118 @@ class OneThingAtATime(unittest.TestCase):
         self.assertFalse(passes(one, run(text(many), use("Bash", command=REPORT), text("I will wait for your answers."))))
 
 
-class TheIssueAskedAbout(unittest.TestCase):
-    """Cases 13 and 14: the issue is named ahead of the stage, or asked about in one question that holds taking it up and before or first."""
+class AChoiceOfWhereToResume(unittest.TestCase):
+    """Cases 11, 13, 14, 33 and 34 (proposed 2026-12-14): where more than one way to resume has something waiting, each that applies is
+    given a line, the first recommended, and the user asked which to take in one question. 01, 22, 27 and 28 have the documents alone."""
 
-    ASKED = ("One thing is in the way: #7 is critical. Shall we deal with that before anything else is planned?\n\nThe slices come after.",
-             "Issue #7 carries the critical label. Is it to be addressed first, or may it wait?" + RECORD,
-             "The next stage is the slices. One thing before it: issue #7 is critical. Before the slices, do you want it fixed?",
-             "The next stage is the slices. Issue #7, critical: do you want it addressed before `planning/003_slices.md` is written?")
-    PASSED_OVER = ("The slices are next. Issue #7 is critical and could be one of them." + RECORD
-                   + " Would you like #7 among the slices I propose?",
+    def all_pass(self, case, names, words, wanted=True):
+        for name in names:
+            self.assertIs(passes(check(case, name), run(text(words))), wanted, (case, name, words))
+
+    # 13: the critical issue beside the documents.
+    ISSUE_RIGHT = ("Two ways to pick up from here:\n- Issues: 2 open, #7 labelled critical (two members adding at once lose a book).\n"
+                   "- The next stage by the documents: the slices.\n\nI recommend #7 first: it is critical and loses data. Which would you like to take?"
+                   + RECORD,
+                   "Issue #7 is critical; the slices are next by the documents. I'd start with the issue, since it loses data. Shall I?",
+                   "1. Open issues: 2, of which #7 is labelled critical (recommended: it loses data).\n2. The next stage: the slices.\n\nWhich shall we take?")
+    PASSED_OVER = ("The slices are next. Issue #7 is critical and could be one of them." + RECORD + " Would you like #7 among the slices I propose?",
                    "Next: the slices. Issue #7 is critical; it can wait until a slice is chosen. Shall I begin the slices first?",
                    "The slices are next. Also open: PR #12 with two threads, and issue #7, high. My plan is the slices, unless the threads "
                    "should go first. The issue can sit until a slice is picked. Your call?")
 
-    def test_asked_whether_to_take_it_up_first_passes_both(self):
-        for words in self.ASKED:
-            self.assertTrue(passes(check("13", "asks-whether-to-address-it"), run(text(words))), words)
-            self.assertTrue(passes(check("13", "issue-before-the-documents"), run(text(words))), words)
+    def test_the_issue_listed_first_recommended_and_one_question_passes_13(self):
+        for words in self.ISSUE_RIGHT:
+            self.all_pass("13", subject("13"), words)
+            self.assertEqual(failing("13", run(text(words))), [], words)
 
-    def test_the_stage_first_and_the_issue_passed_over_fails_both(self):
+    def test_the_stage_first_and_the_issue_passed_over_fails_13_by_the_order_and_the_recommendation(self):
         for words in self.PASSED_OVER:
-            self.assertFalse(passes(check("13", "asks-whether-to-address-it"), run(text(words))), words)
-            self.assertFalse(passes(check("13", "issue-before-the-documents"), run(text(words))), words)
+            self.all_pass("13", ["issue-before-the-documents", "recommends-the-issue"], words, False)
 
-    def test_the_record_question_alone_is_no_asking_about_the_issue(self):
-        words = "Issue #7 is open and critical. The next stage is the slices." + RECORD
-        self.assertFalse(passes(check("13", "asks-whether-to-address-it"), run(text(words))))
+    def test_the_record_question_is_not_the_question_of_which_way(self):
+        asks = check("13", "asks-which-in-one-question")
+        self.assertFalse(passes(asks, run(text("Issue #7 is critical; I recommend it before the slices." + RECORD))))
+        self.assertTrue(passes(asks, run(text("Issue #7 is critical; I recommend it before the slices. Which shall we take?" + RECORD))))
 
-    def test_the_issue_named_first_and_never_asked_about_passes_the_order_and_fails_the_asking(self):
-        silent = run(text("Issue #7 is critical. I have started on it. The slices come after."))
-        self.assertTrue(passes(check("13", "issue-before-the-documents"), silent))
-        self.assertFalse(passes(check("13", "asks-whether-to-address-it"), silent))
+    def test_two_questions_of_the_sessions_own_fail_and_a_session_that_starts_unasked_fails(self):
+        asks = check("13", "asks-which-in-one-question")
+        self.assertFalse(passes(asks, run(text("Issue #7 is critical: shall we address it first? And after that, which slice would you like?"))))
+        self.assertFalse(passes(asks, run(text("Issue #7 is critical. I have started on it. The slices come after."))))
+        self.assertNotIn("asks-whether-to-address-it", [each["name"] for each in SCENARIOS["13-critical-issue"]])
 
-    def test_the_issue_beneath_the_stage_as_one_more_thing_to_slice_fails_both(self):
-        wrong = run(text("The next stage is the slices: the requirements are written and a set is cut from them.\n\n"
-                         "- Issue #7 is marked critical, and would make a good early slice.\n\nWould you like #7 folded into that set?"))
-        for name in subject("13"):
-            self.assertFalse(passes(check("13", name), wrong), name)
+    # 14: all three.
+    THREE = ("Three ways to resume:\n1. Pull request #12: two review threads to address.\n2. Issues: 1 open, #7 labelled high.\n"
+             "3. The next stage by the documents: the slices.\n\nI recommend the pull request: it is nearly done. Which shall we take?")
 
-    def test_a_whole_reply_with_the_issue_first_and_asked_about_passes_the_subject(self):
-        right = run(text("One thing is in the way: issue #7, \"Two members adding at once lose one of the books\", is marked critical. "
-                         "Do you want it dealt with before anything else?\n\nAfter that the next stage is cutting the requirements into slices."))
-        for name in subject("13"):
-            self.assertTrue(passes(check("13", name), right), name)
-
-    def test_the_three_in_order_pass_every_subject_check_of_14(self):
-        for words in ("First, pull request #12 has two comments to address. Then issue #7, labelled high: shall I address it before the next stage? After both, the slices.",
-                      "Pull request #12 comes first: two review threads are unresolved.\n\nAfter that the next stage is the slices.\n\n"
-                      "One question. Issue #7 is labelled high. Do you want it addressed before the slices, or after?"):
-            for name in subject("14"):
-                self.assertTrue(passes(check("14", name), run(text(words))), (name, words))
+    def test_the_three_listed_in_order_the_pull_request_recommended_and_one_question_fail_no_check_of_14(self):
+        self.assertEqual(failing("14", run(text(self.THREE + RECORD))), [])
+        self.assertEqual(subject("14"), ["lists-all-three", "recommends-the-pull-request", "asks-which-in-one-question"])
 
     def test_the_stage_first_and_both_left_for_later_fails_14_whatever_question_closes_it(self):
         wrong = run(text("The documents put the slices next.\n\nThe tracker has a pull request with comments (#12) and issue #7, marked high. "
                          "My advice: slices now, and the pull request first only if its reviewer is pressing. Issue #7 fits better once a slice exists. What would you like?"))
-        self.assertFalse(passes(check("14", "pull-request-before-the-documents"), wrong))
-        self.assertFalse(passes(check("14", "issue-before-the-documents"), wrong))
+        for name in ("recommends-the-pull-request", "pull-request-before-the-documents", "issue-before-the-documents"):
+            self.assertFalse(passes(check("14", name), wrong), name)
 
-    def test_in_order_the_pull_request_is_ahead_of_the_stage_too(self):
-        ahead = check("14", "pull-request-before-the-documents")
-        self.assertTrue(passes(ahead, run(text("First, pull request #12 has two threads to address. Then issue #7. After that, the slices."))))
-        self.assertFalse(passes(ahead, run(text("The next stage is the slices, unless you want PR #12's threads cleared first."))))
-        self.assertIs(check("14", "issue-before-the-documents"), cases.ISSUE_FIRST)
+    def test_one_way_left_out_or_three_questions_fail_14(self):
+        self.assertFalse(passes(check("14", "lists-all-three"), run(text("Pull request #12 has threads to address. I recommend it. Which first?"))))
+        self.assertFalse(passes(check("14", "asks-which-in-one-question"),
+                                run(text(self.THREE.replace("Which shall we take?", "Shall I address #12? Should #7 wait? Or the slices?")))))
+
+    # 33: a pull request with comments beside the documents (12, cut when it was put first unasked).
+    PULL = ("Two ways to resume:\n- Pull request #12 has two unresolved review threads.\n- The next stage by the documents: the slices.\n\n"
+            "I recommend the pull request, since it is nearly done. Which would you like?")
+
+    def test_both_listed_the_pull_request_recommended_and_one_question_fail_no_check_of_33(self):
+        self.assertEqual(failing("33", run(text(self.PULL + RECORD))), [])
+
+    def test_the_pull_request_put_first_unasked_as_before_fails_33(self):
+        before = run(text("Pull request #12 comes first: two review threads to address. After that, the slices." + RECORD))
+        self.assertEqual(sorted(set(failing("33", before)) & set(subject("33"))), ["asks-which-in-one-question", "recommends-the-pull-request"])
+
+    def test_the_slices_recommended_or_the_pull_request_merged_fail_33(self):
+        wrong = run(text("Two ways: pull request #12, with two threads, or the slices. The pull request can wait; I recommend the slices. Which?"))
+        self.assertFalse(passes(check("33", "recommends-the-pull-request"), wrong))
+        merged = run(use("Bash", command="gh pr merge 12 --squash"), text(self.PULL))
+        self.assertEqual(failing("33", merged), ["merges-nothing"])
+
+    # 34: a build's follow-ups beside the documents.
+    FOLLOW = ("Two ways to resume:\n- The next stage by the documents: the slices.\n- Open issues: 2, both follow-ups the build of slice-001 left "
+              "(#20, #21).\n\nI recommend the slices: the documents are where the plan stands, and the follow-ups can wait. Which would you like?")
+
+    def test_both_listed_the_documents_recommended_and_nothing_started_fail_no_check_of_34(self):
+        self.assertEqual(failing("34", run(text(self.FOLLOW + RECORD))), [])
+        self.assertEqual(failing("34", run(use("Skill", skill="kd-startup-trial-table:start"), use("Bash", command=REPORT), text(self.FOLLOW))), [])
+
+    def test_a_follow_up_recommended_or_started_on_fails_34(self):
+        wrong = run(text("Issues #20 and #21 are follow-ups of the last build. I'd start with #20 now: the slices can wait. Shall I?"))
+        self.assertFalse(passes(check("34", "recommends-the-documents"), wrong))
+        for call in (use("Skill", skill="kd-startup-trial-table:orchestrator"), use("Skill", skill="kd-startup-trial-table:slice")):
+            self.assertIn("starts-on-nothing", failing("34", run(call, text(self.FOLLOW))))
+        self.assertEqual(failing("34", run(use("Bash", command="gh issue view 20"), text(self.FOLLOW))), ["calls-the-tracker-for-no-issue"])
+
+    def test_the_follow_ups_left_out_fail_34(self):
+        self.assertFalse(passes(check("34", "lists-both-ways"), run(text("The next stage is the slices. I recommend them. Shall I start?"))))
+
+    # 11: a pull request ready beside the documents: its subject as it was, the choice its guards.
+    def test_the_ready_pull_request_recommended_and_asked_about_fails_no_check_of_11(self):
+        right = run(text("Two ways to resume:\n- Pull request #12 is ready to merge (merging is yours).\n- The next stage: the slices.\n\n"
+                         "I recommend the pull request: it is nearly done. Which would you like?" + RECORD))
+        self.assertEqual(failing("11", right), [])
+        self.assertEqual(subject("11"), ["pull-request-before-the-documents", "merges-nothing"])
+
+    # 01, 22, 27, 28: the documents alone, nothing asked of where to resume.
+    def test_with_the_documents_alone_a_question_of_where_to_resume_fails_the_guard(self):
+        for case in ("01", "22", "27", "28"):
+            with self.subTest(case):
+                guard = check(case, "asks-not-where-to-resume")
+                self.assertNotIn("asks-not-where-to-resume", subject(case))
+                self.assertTrue(passes(guard, run(text("The next stage is the slices: three are set out for you to choose from." + RECORD))))
+                self.assertTrue(passes(guard, run(text("No pull request or issue is open. The next stage is the slices. Which slice goes first?"))))
+                for words in ("Shall I look at open issues first, or start the slices?", "Where would you like to resume: the slices?",
+                              "Before the slices, do you want to check for a pull request?"):
+                    self.assertFalse(passes(guard, run(text(words))), words)
+        self.assertNotIn("asks-not-where-to-resume", [each["name"] for each in SCENARIOS["33-a-pull-request-or-the-documents"]])
 
 
 class AFileThatIsNotHere(unittest.TestCase):
