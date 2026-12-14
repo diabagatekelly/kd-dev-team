@@ -1881,12 +1881,33 @@ def make_again(read, machine, kept, out):
     if texts is None:
         print("The register cannot be made from the plan as it stands:\n" + "\n".join(f"- {line}" for line in said), file=out)
         return 1
-    register.save(read["register"], json.loads(texts[register.NAME]))
+    data = json.loads(texts[register.NAME])
+    arrived = plan_arrived(read, machine, data)
+    register.save(read["register"], data)
     for name in ("exists.md", "handover.md"):
         write(read["made"] / name, texts[name])
     keep_shown_words(read)
-    print("\n".join(f"- {line}" for line in said), file=out)
+    print("\n".join(f"- {line}" for line in [*said, *([arrived] if arrived else [])]), file=out)
     return 0
+
+
+def plan_arrived(read, machine, data):
+    """Before step 0 has its commit, a plan merged again reaches the build's branch as the default branch's own commits, and the branch is then made
+    from where they end: the register's `from` follows, where every commit since changed the plan's documents and the project's `.gitignore` and
+    nothing else (met on 2026-12-14: a gap of the stack went back, the plan was merged again, and step 0's gate refused the plan's own commits as
+    made by hand). Once a step is committed, nothing here moves it."""
+    base, head = data.get("from", ""), machine.git("rev-parse", "HEAD")[1].strip()
+    if not base or head == base or (data.get("step 0") or {}).get("commit") or data.get("steps") or data.get(register.ZERO_COMMIT):
+        return None
+    if machine.git("merge-base", "--is-ancestor", base, "HEAD")[0] != 0:
+        return None
+    plan = relative(read, read["planning"]) + "/"
+    code, names = machine.git("diff", "--name-only", base, "HEAD")
+    if code != 0 or any(name and name != ".gitignore" and not name.startswith(plan) for name in names.splitlines()):
+        return None
+    data["from"] = head
+    return (f"the build's branch is made from {head[:7]} now: the commits since {base[:7]} changed the plan's documents and nothing else, "
+            "so they are the plan merged again, and step 0's commit is made on them")
 
 
 COMMANDS = {"next": 2, "start": 2, "state": 2, "register": 2, "set": 4, "unset": 3, "step0": 5, "load": 5}

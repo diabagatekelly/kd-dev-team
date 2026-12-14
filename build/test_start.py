@@ -1511,6 +1511,28 @@ class Inside(Project):
         return said
 
 
+class ThePlanMergedAgain(Inside):
+    # Met on 2026-12-14: a gap of the stack went back before step 0 was committed, the plan was merged again, and the gate refused its commits.
+    def test_the_plans_own_commits_before_step_0_move_where_the_branch_is_made_from(self):
+        was = self.register()["from"]
+        self.lay({"planning/slice-001/pages/a-page.txt": "a page the stack read\n"})
+        self.git("add", "--", "planning/slice-001/pages/a-page.txt")
+        self.git("commit", "-q", "-m", "The plan, merged again", "--", "planning/slice-001/pages/a-page.txt")
+        code, said = self.go("register")
+        self.assertEqual(code, 0, said)
+        head = self.git("rev-parse", "HEAD")
+        self.assertNotEqual(head, was)
+        self.assertEqual(self.register()["from"], head)
+        self.assertIn(f"the build's branch is made from {head[:7]} now", said)
+
+    def test_a_commit_of_anything_else_moves_nothing(self):
+        was = self.register()["from"]
+        self.git("commit", "-q", "-m", "By hand", "--", "check.sh")
+        code, said = self.go("register")
+        self.assertEqual((code, self.register()["from"]), (0, was), said)
+        self.assertNotIn("is made from", said)
+
+
 class StepZero(Inside):
     def test_the_install_is_held_the_check_passes_and_fails_when_the_test_is_broken_and_the_product_starts_and_answers(self):
         code, said = self.step0()
