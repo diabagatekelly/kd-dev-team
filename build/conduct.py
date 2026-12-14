@@ -155,31 +155,56 @@ def cut(read, kept, path, out):
     steps = given.get("steps") if isinstance(given, dict) else None
     if not isinstance(steps, list) or not all(isinstance(each, dict) and isinstance(each.get("rows"), list) and each["rows"] for each in steps):
         raise Refused("the cut is a list of steps under \"steps\", each with the rows it holds under \"rows\", at least one: {\"steps\": [{\"rows\": [\"ROW\", ...], \"ends with\": \"...\"}, ...]}")
-    names = [row["name"] for row in register.criteria(kept)]
+    stand, built = standing(read, kept)
+    names = [row["name"] for row in register.criteria(kept) if row["name"] not in built]
     wrong = []
-    if not FEWEST <= len(steps) <= MOST:
-        wrong.append(f"the cut has {len(steps)} steps: a slice is cut into {FEWEST} to {MOST}, along the design's parts")
+    if not FEWEST <= len(stand) + len(steps) <= MOST:
+        wrong.append(f"the cut has {len(stand) + len(steps)} steps" + (f", {len(stand)} of them built already" if stand else "")
+                     + f": a slice is cut into {FEWEST} to {MOST}, along the design's parts")
     held = {}
-    for number, each in enumerate(steps, 1):
+    for number, each in enumerate(steps, len(stand) + 1):
         if not str(each.get("ends with", "")).strip():
             wrong.append(f"step {number} does not say what runs at its end (\"ends with\"): each step ends in something that runs")
         for row in each["rows"]:
-            if row not in names:
+            if row in built:
+                wrong.append(f"step {number} names {row}, which step {built[row]} built and committed: the cut holds the rows that are left, and what is built stands")
+            elif row not in names:
                 wrong.append(f"step {number} names {row}, which is no row of the register")
             held.setdefault(row, []).append(number)
     wrong += [f"{row} is in steps {', '.join(map(str, at))}: a row is in one step" for row, at in held.items() if len(at) > 1]
-    wrong += [f"{row} is in no step: every row of the register is in one" for row in names if row not in held]
+    wrong += [f"{row} is in no step: every row of the register" + (" that is not built" if stand else "") + " is in one" for row in names if row not in held]
     if wrong:
         print("\n".join(f"- NO: {each}" for each in wrong), file=out)
         print("The cut is refused: nothing is kept. It is written again, each line above put right.", file=out)
         return 1
     kept_cut = {"cut": 1, "plan": kept["plan"], "at": start.now(),
-                "steps": [{"step": str(number), "rows": list(dict.fromkeys(each["rows"])), "ends with": each["ends with"].strip()} for number, each in enumerate(steps, 1)]}
+                "steps": [*stand, *({"step": str(number), "rows": list(dict.fromkeys(each["rows"])), "ends with": each["ends with"].strip()}
+                                    for number, each in enumerate(steps, len(stand) + 1))]}
     start.write(read["made"] / CUT, json.dumps(kept_cut, indent=2, ensure_ascii=False) + "\n")
     for each in kept_cut["steps"]:
         print(f"- step {each['step']}: {', '.join(each['rows'])}; it ends with: {each['ends with']}", file=out)
-    print(f"The cut is kept: {len(steps)} steps, every one of the register's {len(names)} rows in one.", file=out)
+    print(f"The cut is kept: {len(kept_cut['steps'])} steps, every one of the register's {len(names) + len(built)} rows in one"
+          + (f" ({len(stand)} steps built already, which stand; {len(names)} rows were left to cut)" if stand else "") + ".", file=out)
     return 0
+
+
+def standing(read, kept):
+    """([each step the gate has committed, as the cut keeps it], {a row it built: its step}). A cut made again after a gap went back to planning holds
+    the rows that are left, among them a row that waited on the gap; what is built stands, under its own number (met on 2026-12-14: a second cut
+    dealt every row again, and the builder's script refused its step 2, whose rows step 1 had built)."""
+    try:
+        said = {each["step"]: each.get("ends with", "") for each in json.loads((read["made"] / CUT).read_text(encoding="utf-8")).get("steps", [])}
+    except (OSError, ValueError, AttributeError, KeyError, TypeError):
+        said = {}
+    stand, built = [], {}
+    for number, held in sorted((kept.get("steps") or {}).items(), key=lambda each: int(each[0])):
+        if not held.get("commit") or held.get("way") == "fix":
+            continue
+        if int(number) != len(stand) + 1:
+            break
+        stand.append({"step": number, "rows": list(held["rows"]), "ends with": said.get(number) or "built and committed"})
+        built.update({row: number for row in held["rows"] if row not in held.get("waits", [])})
+    return stand, built
 
 
 def the_cut(read, kept):
@@ -497,11 +522,14 @@ def conduct_zero(read, machine, kept, command, out):
 def cut_values(read, kept, folder):
     """The places of the cut's text (`cut-text.md`, `steps/17-build/eval/README.md` lists them), each from the build's records."""
     parts = kept.get("parts") or {}
+    stand, built = standing(read, kept)
     rows = [f"- `{row['name']}`: " + (", ".join(f"{part} ({parts[part]})" if parts.get(part) else part for part in row["homes"]) or f"no home: {row.get('no home', '')}")
-            for row in register.criteria(kept)]
+            for row in register.criteria(kept) if row["name"] not in built]
+    if stand:
+        rows.insert(0, f"(Steps 1 to {len(stand)} are built and committed, and stand as they are; the rows below are the ones left, and are cut into the steps after them.)\n")
     slice_, written = start.relative(read, read["folder"]), start.relative(read, folder / CUT_WRITTEN)
     return {**common_values(read, kept), "rows": "\n".join(rows), "parts": "\n".join(f"- {name}: {title}" for name, title in parts.items()) or "(none: the design names no part)",
-            "cut file": written, "fewest": str(FEWEST), "most": str(MOST), "form": CUT_FORM,
+            "cut file": written, "fewest": str(max(1, FEWEST - len(stand))), "most": str(MOST - len(stand)), "form": CUT_FORM,
             "cut check": f"python3 -I {_HERE.as_posix()}/conduct.py cut {slice_} {written}"}
 
 

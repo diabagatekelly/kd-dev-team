@@ -1,4 +1,4 @@
-You are cutting a slice of a product into the steps it is built in. This folder is the project: the slice's plan is merged and step 0 is committed, and nothing a row asks for is built. Each step is then built by a fresh builder, handed that step's rows and what the steps before it left: the cut decides what each one stands on.
+You are cutting a slice of a product into the steps it is built in. This folder is the project: the slice's plan is merged and step 0 is committed, and nothing a row below asks for is built. Each step is then built by a fresh builder, handed that step's rows and what the steps before it left: the cut decides what each one stands on.
 
 The design's parts:
 

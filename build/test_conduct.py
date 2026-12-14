@@ -83,6 +83,26 @@ class TheCut(Conducted):
         self.assertIn("- NO: the cut has 1 steps: a slice is cut into 2 to 8", said)
         self.assertFalse((self.made / conduct.CUT).exists())
 
+    def test_a_cut_made_again_holds_the_rows_left_and_what_is_built_stands(self):
+        # Met on 2026-12-14: after a gap, a second cut dealt every row again, and the builder's script refused its step 2, which step 1 had built.
+        rest = self.cut_in_two()
+        data = self.register()
+        data["steps"] = {"1": {"rows": [ROW1, ROW2], "way": "one", "base": "a" * 40, "commit": "b" * 40, "waits": [ROW2]}}
+        self.keep(data)
+        code, said = self.conduct("cut", self.write_cut([{"rows": [ROW1, *rest], "ends with": "all again"}, {"rows": [ROW2], "ends with": "the gap's row"}]))
+        self.assertEqual(code, 1, said)
+        self.assertIn(f"- NO: step 2 names {ROW1}, which step 1 built and committed", said)
+        code, said = self.conduct("cut", self.write_cut([{"rows": [ROW2], "ends with": "the row that waited"}, {"rows": rest, "ends with": "the rest"}]))
+        self.assertEqual(code, 0, said)
+        kept = json.loads((self.made / conduct.CUT).read_text(encoding="utf-8"))
+        self.assertEqual([(each["step"], each["rows"], each["ends with"]) for each in kept["steps"]],
+                         [("1", [ROW1, ROW2], "she renews, and is thanked"), ("2", [ROW2], "the row that waited"), ("3", rest, "the rest")])
+        self.assertIn("1 steps built already, which stand", said)
+        values = conduct.cut_values(self.read(), self.register(), self.made / "sessions" / "cut" / "1")
+        self.assertTrue(values["rows"].startswith("(Steps 1 to 1 are built and committed"))
+        self.assertNotIn(f"`{ROW1}`", values["rows"])
+        self.assertIn(f"`{ROW2}`", values["rows"])
+
     def test_a_cut_that_is_no_list_of_steps_is_refused_in_one_line(self):
         path = self.top / "cut-written.json"
         for text in ("not JSON", json.dumps({"steps": [{"rows": []}]})):
