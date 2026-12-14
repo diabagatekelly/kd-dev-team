@@ -671,10 +671,11 @@ steps, made-up test data.
   allow, a check that still fails after its one fixer, their own data
   found in the code. One at a time.
 - **At the end, once:** the pull request, green and mergeable, with a
-  text read in five minutes: what was built; each defect that stands,
-  gravest first, as a follow-up issue opened with it; what was gone
-  since the fixes; what the fakes assumed; the measures; what only
-  they can judge (how each screen looks, what a screen reader says).
+  text read in five minutes. It says what was built, each defect that
+  stands (gravest first, as a follow-up issue opened with it), what
+  was gone since the fixes, what the fakes assumed, the measures, and
+  what only they can judge (how each screen looks, what a screen
+  reader says).
   Or, for each grave defect that stands, one question: hold the slice
   and go back, or ship with it as an issue to be taken next.
 - **Merging** is theirs.
