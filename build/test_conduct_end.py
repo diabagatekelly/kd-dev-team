@@ -54,7 +54,8 @@ def lines(*held):
 
 class Ending(tq.Requesting):
     """Step 1 built and committed by its gate, with its README and `assumed.md`, and nothing of the end done yet. Every session is a stand-in: `found`
-    says what each reader writes, `ways` where the sorting sends each finding, `tried` what the lead session gives, `broke` what the fix's reader finds."""
+    says what each reader writes, `ways` where the sorting sends each finding, `tried` what the lead session gives, `broke` what the fix's reader finds,
+    `again` what the leads tried again after the fixes give."""
 
     def setUp(self):
         tf.Fixing.setUp(self)
@@ -63,7 +64,7 @@ class Ending(tq.Requesting):
         kept["rows"] = [row for row in kept["rows"] if row["name"] in built]
         self.keep(kept)
         self.items = [name for name, _what in tf.fx.reading.items(start.load(self.folder), self.register())]
-        self.found, self.ways, self.tried, self.broke, self.bad, self.grave = {}, {}, {}, [], set(), False
+        self.found, self.ways, self.tried, self.broke, self.bad, self.grave, self.again = {}, {}, {}, [], set(), False, {}
         self.started, self.fixers, self.scripted, self.places = [], [], 0, {}
         rooms = self.top / "rooms"
         rooms.mkdir()
@@ -102,6 +103,9 @@ class Ending(tq.Requesting):
             (out / "walk.jsonl").write_text(lines(*({"item": item, "result": "holds", "did": "followed it"} for item in self.items)), encoding="utf-8")
         elif kind == "matching":
             (out / "groups.json").write_text(json.dumps([{"defect": f"defect {at}", "findings": [each]} for at, each in enumerate(found, 1)]), encoding="utf-8")
+        elif name == "lead-again":         # every finding still standing is handed, and each is tried again
+            (out / "leads.jsonl").write_text(lines(*({"lead": each, "result": self.again.get(each, "reproduced"), "command": "python3 box.py receipt", "gave": "None"}
+                                                     for each in found)), encoding="utf-8")
         elif kind == "lead":
             (out / "leads.jsonl").write_text(lines(*({"lead": each, "result": self.tried.get(each, "reproduced"), "command": "python3 box.py receipt", "gave": "None"}
                                                      for each, finding in found.items() if tf.fx.to_try(each, finding))), encoding="utf-8")
@@ -291,30 +295,100 @@ class TheStops(Ending):
         self.assertEqual(self.names().count("code"), 2)
         self.assertTrue((self.made / "read" / "code.jsonl").is_file())
 
-    def test_what_goes_to_planning_research_or_the_owner_stops_the_end_with_a_list_and_their_word_on_each_lets_it_go_on(self):
-        self.found = {"cold-1": [COLD, {**COLD, "place": "till.py:3"}, {**COLD, "place": "box.py:2", "grave": True}]}
-        self.ways = {"cold-1:1": ("planning", "answers"), "cold-1:2": ("research", ""), "cold-1:3": ("a line", "")}
+    def test_only_a_grave_defect_stops_the_end_for_the_owner_once_a_defect_and_their_word_on_one_finding_lets_it_go_on(self):
+        """Met on 2026-12-14: 24 findings were put to the owner one by one; they were 9 defects, one of them grave, and none of the others needed them."""
+        self.found = {"cold-1": [COLD, {**COLD, "place": "till.py:3"}, {**COLD, "place": "box.py:2", "grave": True}], "cold-2": [{**COLD, "place": "box.py:3"}]}
+        self.ways = {"cold-1:1": ("planning", "answers"), "cold-1:2": ("research", ""), "cold-1:3": ("planning", "answers"), "cold-2:1": ("the owner", "")}
+
+        def one_defect(spec, environ, given, minutes, folder):
+            code = self.reading(spec, environ, given, minutes, folder)
+            if environ["KD_KIND"] == "matching":        # cold-1:3 and cold-2:1 are one defect
+                pathlib.Path(environ["KD_OUT"], "groups.json").write_text(json.dumps([
+                    {"defect": "a number kept for nothing", "findings": ["cold-1:1"]}, {"defect": "an outside price", "findings": ["cold-1:2"]},
+                    {"defect": "the box shows the season", "findings": ["cold-1:3", "cold-2:1"]}]), encoding="utf-8")
+            return code
+
+        conduct.reading_session = one_defect
         code, said = self.end()
         self.assertEqual(code, 1, said)
-        self.assertIn("The end stops: 3 findings are the owner's to decide, one at a time, before the pull request:", said)
-        self.assertIn("1. cold-1:1, at till.py:2: a number no one reads is kept beside the price", said)
-        self.assertIn("Why it is theirs: the plan does not decide it, or two parts of it disagree: a choice of the answers stage", said)
-        self.assertIn("What each choice leads to: back to the answers stage", said)
-        self.assertIn("2. cold-1:2, at till.py:3", said)
-        self.assertIn("back to research and its tests of open facts", said)
-        self.assertIn("3. cold-1:3 (grave), at box.py:2", said)
-        self.assertIn("it is grave and still stands (it went to a line)", said)
+        self.assertIn("The end stops: 1 grave defects still stand, each the owner's to decide before the pull request, one at a time:\n1. the box shows the season\n"
+                      "   - cold-1:3 (grave), at box.py:2: a number no one reads is kept beside the price\n   - cold-2:1, at box.py:3", said)
+        self.assertIn("Your choice: hold the slice and go back to the answers stage and to the fix, a further round", said)
+        self.assertIn("or ship with it as an issue to be taken next.", said)
+        self.assertIn("request.py owner planning/slice-001 FINDING \"WORDS\"`, FINDING any one of the defect's", said)
+        self.assertNotIn("cold-1:1", said.split("The end stops:")[1], "a finding that is not grave is no question for the owner")
         self.assertNotIn("`request.py ready`", said, "the checks before the pull request wait for the owner's word")
-        for name, words in (("cold-1:1", "Ship with it written down; the answers stage takes it in the next slice."), ("cold-1:2", "Ship with it written down."),
-                            ("cold-1:3", "Ship with it written down: the number is made up.")):
-            code, words_said = self.request("owner", None, name, words)
-            self.assertEqual(code, 0, words_said)
+        code, words_said = self.request("owner", None, "cold-2:1", "Ship it as an issue: the season goes in the next slice.")
+        self.assertEqual(code, 0, words_said)
         before = len(self.started)
         code, said = self.end()
         self.assertEqual(code, 0, said)
         self.assertEqual(len(self.started), before, "no session is run again once the owner has spoken")
         self.request("write", None)
-        self.assertIn("Went to planning (the answers stage). Your word: \"Ship with it written down; the answers stage takes it", (self.made / "request.md").read_text(encoding="utf-8"))
+        issues = json.loads((self.made / "issues.json").read_text(encoding="utf-8"))
+        self.assertEqual([(each["key"], each["title"]) for each in issues], [("cold-1:1", "a number kept for nothing"), ("cold-1:2", "an outside price"),
+                                                                             ("cold-1:3", "the box shows the season")])
+        self.assertIn("The owner's word: \"Ship it as an issue", issues[2]["body"])
+        self.assertIn("- the box shows the season (grave): {issue:cold-1:3}", (self.made / "request.md").read_text(encoding="utf-8"))
+
+    def test_after_a_fix_what_still_stands_is_tried_again_and_what_is_not_met_again_is_gone_and_carried_nowhere(self):
+        """Met on 2026-12-14: a finding read before a fix round was carried to the owner, and a later fix had mended it."""
+        self.found = {"security": [SECURITY], "cold-1": [{**COLD, "grave": True}, {**COLD, "place": "till.py:3"}, {**COLD, "place": "till.py:4"}]}
+        self.ways = {"security:1": ("the fix", ""), "cold-1:1": ("the owner", ""), "cold-1:2": ("planning", "answers"), "cold-1:3": ("a line", "")}
+        self.again = {"cold-1:1": "not reproduced"}
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.names()[11:], ["matching", "lead", "sorting", "fix-2", "fix-read-2", "scripts", "lead-again"], said)
+        again = next(each for each in self.started if each[0] == "lead-again")
+        self.assertEqual((again[1], again[2]), ("lead", sessions.SONNET))
+        self.assertIn("- `cold-1:1`: at till.py:2", again[3])
+        self.assertIn("- `cold-1:2`: at till.py:3", again[3])
+        self.assertNotIn("cold-1:3", again[3], "a line is not tried again")
+        self.assertNotIn("security:1", again[3], "a finding fixed is not tried again")
+        self.assertIn("gone since the fixes: cold-1:1", said)
+        self.assertTrue((self.made / "read" / "leads-again.jsonl").is_file())
+        self.assertTrue((self.made / "read" / "leads.jsonl").is_file(), "kept beside the first")
+        self.assertNotIn("The end stops", said, "the grave finding is gone, so nothing is the owner's")
+        self.request("write", None)
+        self.assertEqual([each["key"] for each in json.loads((self.made / "issues.json").read_text(encoding="utf-8"))], ["cold-1:2"])
+        self.assertIn("## Gone since the fixes\n\nRead before a fix was made, tried again on the product as it stands, and not met again:\n\n- cold-1:1, at till.py:2",
+                      (self.made / "request.md").read_text(encoding="utf-8"))
+        self.started.clear()
+        self.assertEqual(self.end()[0], 0)
+        self.assertEqual(self.started, [], "run again on the same head, the leads are not tried again")
+        self.git("commit", "-q", "--allow-empty", "-m", "Something after the end")
+        self.again = {}
+        code, said = self.end()
+        self.assertEqual(self.names(), ["scripts", "lead-again"], "the head moved on: what stands is tried again on the product as it stands")
+        self.assertEqual(code, 1, said)
+        self.assertIn("The end stops: 1 grave defects still stand", said)
+
+    def test_no_fix_after_the_leads_tries_nothing_again_and_nothing_standing_but_lines_starts_no_session(self):
+        self.found = {"cold-1": [COLD]}
+        self.ways = {"cold-1:1": ("planning", "answers")}
+        self.assertEqual(self.end()[0], 0)
+        self.assertNotIn("lead-again", self.names(), "no fix was committed after the leads: nothing read before a fix")
+
+    def test_a_fix_after_the_leads_with_nothing_standing_but_lines_starts_no_session(self):
+        self.found = {"security": [SECURITY], "cold-1": [COLD]}
+        self.ways = {"security:1": ("the fix", ""), "cold-1:1": ("a line", "")}
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertIn("- the leads tried again: nothing stands but lines, so no session", said)
+        self.assertNotIn("lead-again", self.names())
+
+    def test_leads_tried_again_whose_file_does_not_pass_twice_stop_the_end_and_are_not_started_again_on_the_same_head(self):
+        self.found = {"security": [SECURITY], "cold-1": [{**COLD, "place": "till.py:3"}]}
+        self.ways = {"security:1": ("the fix", ""), "cold-1:1": ("planning", "answers")}
+        self.bad = {"lead-again"}
+        code, said = self.end()
+        self.assertEqual(code, 1, said)
+        self.assertIn("The end stops: the leads tried again did not pass twice", said)
+        self.assertEqual(self.names().count("lead-again"), 2)
+        self.started.clear()
+        code, said = self.end()
+        self.assertEqual(code, 1, said)
+        self.assertNotIn("lead-again", self.names())
 
     def test_a_fix_that_breaks_something_gets_its_one_second_fix_and_no_third_and_what_it_broke_stands_no_more(self):
         self.found = {"security": [SECURITY]}
@@ -398,6 +472,11 @@ class TheStops(Ending):
         self.assertNotIn("3", self.register()["steps"])
         self.assertEqual(conduct.builder.standing_gaps(self.register()), [])
         self.assertEqual(len(self.fixers), 2, "no fixer more is started for it")
+        read = start.load(self.folder)
+        held = tq.rq.findings_of(read, self.register())
+        self.assertEqual([each["finding"] for each in held["standing"] if each["left"]], ["cold-1:1"], "a finding the end left stands as any other")
+        self.assertIn("cold-1:1", [each["key"] for each in tq.rq.issues_of(read, self.register())], "and is an issue as any other that stands")
+        self.assertNotIn("went to the fix and no fix step", tq.rq.check_findings(read, self.machine, self.register())[1])
 
     def test_a_fix_whose_one_finding_waits_on_a_gap_has_nothing_to_commit_and_stops_for_the_gap(self):
         self.found = {"security": [SECURITY]}

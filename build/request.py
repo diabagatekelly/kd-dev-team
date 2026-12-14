@@ -150,9 +150,11 @@ def owner_words(read):
 
 
 def fixed_findings(kept):
-    """The findings a fix step its gate committed holds."""
+    """The findings a fix step its gate committed holds, but one that waited on a gap in it: that one was not mended there (met on 2026-12-14: a
+    finding the end left for the owner was counted fixed, and so was in no list of the pull request)."""
     steps = kept.get("steps") or {}
-    return {row["name"] for row in kept["rows"] if row.get("fix") and (steps.get(row["fix"]) or {}).get("commit")}
+    return {row["name"] for row in kept["rows"] if row.get("fix") and (steps.get(row["fix"]) or {}).get("commit")
+            and row["name"] not in ((steps.get(row["fix"]) or {}).get("waits") or [])}
 
 
 def left_findings(kept):
@@ -273,7 +275,7 @@ def back_to(defect):
                "the fix, a further round (`conduct.py fix SLICE FINDING --command COMMAND --audit`)")
         if way not in ways:
             ways.append(way)
-    return " and ".join(ways)
+    return " and to ".join(ways)
 
 
 def fix_read(read):
