@@ -264,7 +264,9 @@ def defects_of(read, standing):
         if isinstance(group, dict) and isinstance(group.get("findings"), list) and isinstance(group.get("defect"), str):
             for name in group["findings"]:
                 if isinstance(name, str):
-                    of.setdefault(name, (number, group["defect"]))      # a finding named in two groups is the first one's: no finding is in two defects
+                    # a finding named in two groups is the first one's: no finding is in two defects. A group of one names no defect of several
+                    # readers ("Alone: reliability:4", met on 2026-12-14 as an issue's title): its finding's own words name it
+                    of.setdefault(name, (number, group["defect"] if len(group["findings"]) > 1 else ""))
     defects = {}
     for each in standing:
         number, words = of.get(each["finding"], (None, ""))

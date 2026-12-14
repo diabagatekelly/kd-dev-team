@@ -817,6 +817,15 @@ class Fixed(unittest.TestCase):
                           "13": {"way": "fix", "commit": "", "rows": ["open-1"]}}}
         self.assertEqual(rq.fixed_findings(kept), {"cold-1:5"}, "mended in step 12; one that waited every time, or whose step is not committed, is not")
 
+    def test_a_group_of_one_finding_is_named_by_what_the_finding_met(self):
+        import tempfile
+        made = pathlib.Path(tempfile.mkdtemp())
+        (made / rq.fixing.READ).mkdir()
+        (made / rq.fixing.READ / "groups.json").write_text(json.dumps([{"defect": "Alone: reliability:4", "findings": ["reliability:4"]},
+                                                                       {"defect": "no reply", "findings": ["cold-1:4", "cold-2:1"]}]), encoding="utf-8")
+        stand = [{"finding": name, "meets": meets, "grave": False, "said": ""} for name, meets in (("reliability:4", "Refusals go to no log"), ("cold-1:4", "x"), ("cold-2:1", "y"))]
+        self.assertEqual([each["defect"] for each in rq.defects_of({"made": made}, stand)], ["Refusals go to no log", "no reply"])
+
 
 if __name__ == "__main__":
     unittest.main()
