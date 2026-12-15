@@ -94,6 +94,12 @@ case "${1:-} ${2:-}" in
     [ -s "$S/door" ] || { echo "No published ports"; exit 0; }
     echo "HOST IP     HOST PORT   SANDBOX PORT   PROTOCOL"
     read -r host inner < "$S/door"; printf '127.0.0.1   %-11s %-14s tcp4\n' "$host" "$inner" ;;
+  "secret ls")
+    # The secrets the tool holds, a row each as the test wrote it under secrets (its scope, its type, its name, what it says of its value):
+    # never a value itself, as the real tool prints none.
+    signed_out
+    printf '%-20s %-9s %-11s %s\n' SCOPE TYPE NAME SECRET
+    [ -f "$S/secrets" ] && cat "$S/secrets"; exit 0 ;;
   "login "*) echo "Opening a browser to sign in to Docker..."; rm -f "$S/signed_out" 2>/dev/null || : ;;
   "ls "*)
     signed_out

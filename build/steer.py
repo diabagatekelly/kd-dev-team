@@ -50,7 +50,7 @@ its web to its list, carrying this plugin's files into it, the stack's runtime i
 of the build in the VM (signed in with the owner's subscription), the records copied out, the branch sent, the pull request and its follow-up
 issues opened, its checks watched, and the VM destroyed once the owner has merged and everything is out. There is no spending limit: each session
 keeps the conductor's own ceiling (`sessions.ceilings`) as a silent guard. Not covered, and the owner's whenever it comes: what only they can run
-(installing a tool, signing in, turning a lock on, allowing the stack's sites to the VM), merging, and the stops above.
+(installing a tool, signing in, giving the VM tool the model's sign-in, turning a lock on, allowing the stack's sites to the VM), merging, and the stops above.
 
 This plugin's files in the VM. Copied in by `next --do` (`carry`) into `~/.kd-dev-team/plugin` of the VM, in the layout they have here, so that
 the conductor finds its texts at `../steps/...` beside `build/` and the start finds the planning scripts it reads a plan with (`CARRIED`): never
@@ -59,10 +59,15 @@ with this plugin's version and a digest of every file, and the digest is worked 
 not this machine's, file for file, is refused with a plain line, and `next` says to carry it again (`DECISIONS.md`, 132: a stale copy in a VM cost
 a run).
 
+How a session in the VM signs in. The VM tool holds the owner's subscription's sign-in on the owner's machine, as a secret of the kind `service`
+named `anthropic` (`sbx secret set anthropic`, typed by the owner in their own terminal, since it asks questions), for every VM (its scope
+`(global)`) or for one (its scope that VM's name). Its gatekeeper outside the VM adds it to the model's requests, and the secret never enters the
+VM. Preflight reads `sbx secret ls` and says yes where such a row is there for the global scope or this project's VM, quoting only what its SECRET
+column says (the tool prints no value, and this script never reads or prints one); no otherwise, with the owner's one line. Inside a VM made so, the
+environment holds `SBX_CRED_ANTHROPIC_MODE`: a VM whose mode is `none` was signed in by hand inside it (a credentials file in the VM), which the
+build never does, and no key of the model's service is ever set there (preflight says no where one is).
+
 Not settled, and said where it shows:
-- How a session in the VM signs in with the owner's subscription. The VM tool's own pages say a gatekeeper outside the VM adds a sign-in at the last
-  moment (`vm/SAFETY.md`), and `vm/vm.sh` leaves signing the model in once inside a VM as a hand step. Preflight shows what it can without paying for
-  a session (the session's command answers in the VM, and no key of the model's service is set there) and says that the sign-in is not shown.
 - Whether the VM tool takes a rule for a VM not yet made. Allowing the stack's sites to the VM is the owner's line, given with the others at
   preflight, and it can only be run once the VM is made: where the VM is not made yet, `next` makes it and then stops for that line.
 - How a plan merged again after a gap reaches the build's branch in the VM. `next` stops at a gap and says what the conductor says to do.
@@ -286,6 +291,25 @@ def inspected(machine):
     return found
 
 
+SIGN_IN_LINE = "sbx secret set anthropic"
+GLOBAL = "(global)"
+
+
+def the_sign_in(machine, name):
+    """(the row of `sbx secret ls` that holds the model's sign-in for every VM or for this one: [scope, type, name, what its SECRET column says], or
+    None and why). Only the table the tool prints is read, and it prints no value."""
+    code, said = machine.tool("secret", "ls", timeout=120)
+    if code != 0:
+        return None, f"the VM tool could not list the secrets it holds ({start.last(said)})"
+    rows = [line.split(None, 3) for line in said.splitlines() if line.strip() and not line.split()[0] == "SCOPE"]
+    for row in rows:
+        if len(row) >= 3 and row[1] == "service" and row[2] == "anthropic" and row[0] in (GLOBAL, name):
+            return row, ""
+    other = [row[0] for row in rows if len(row) >= 3 and row[1] == "service" and row[2] == "anthropic"]
+    return None, ("the VM tool holds no sign-in of the model's service for every VM or for this one" + (f" (one is held for {', '.join(other)} alone)" if other else "")
+                  + ": a session in the VM could not sign in. Setting it is yours, in your own terminal, since it asks questions")
+
+
 def vm_name(machine):
     code, name = machine.named()
     return name if code == 0 and name else "the project's VM"
@@ -366,6 +390,13 @@ def looked(read, machine):
         else:
             check("every lock on", NO, f"a lock is off ({'; '.join(tool['off']) or tool['locks']}): turning it on changes the VM tool for every VM, so it is yours",
                   f'sh "{MACHINE_SH.as_posix()}" secure')
+    if ready:
+        row, said = the_sign_in(machine, tool["vm"] if tool["vm"] != "none" else name)
+        if row is None:
+            check("the model's sign-in", NO, said, SIGN_IN_LINE)
+        else:
+            check("the model's sign-in", YES, f"the VM tool holds your subscription's sign-in for {'every VM' if row[0] == GLOBAL else row[0]} "
+                  f"(it says: {row[3] if len(row) > 3 else 'nothing more'}), and adds it to the model's requests outside the VM: it never enters the VM")
     exists = ready and tool["vm"] != "none"
     if not ready:
         check("the project's VM", UNSHOWN, "not asked: the VM tool comes first")
@@ -407,13 +438,13 @@ def looked(read, machine):
                 check("a package installed in the VM", NO, f"`{install}`, the stack's install tool, does not answer in the VM, and the stack does not say how it is installed: "
                       "that goes back to the stack stage")
             if "claude" not in vm["has"]:
-                check("a session signs in, in the VM", NO, "the session's own command (`claude`) does not answer in the VM: the VM is made by the VM tool's `claude` kind")
+                check("the session's command in the VM", NO, "the session's own command (`claude`) does not answer in the VM: the VM is made by the VM tool's `claude` kind")
             elif vm["keys"]:
-                check("a session signs in, in the VM", NO, f"{', '.join(vm['keys'])} is set in the VM: a session there signs in with your subscription, and no key of the "
+                check("the session's command in the VM", NO, f"{', '.join(vm['keys'])} is set in the VM: a session there signs in with your subscription, and no key of the "
                       "model's service is ever in the VM")
             else:
-                check("a session signs in, in the VM", UNSHOWN, "the session's command answers there and no key of the model's service is set. That a session signs in "
-                      "with your subscription through the VM tool is not shown without paying for one: the build's first session shows it, and says so where it cannot")
+                check("the session's command in the VM", YES, "`claude` answers there, and no key of the model's service is set: a session signs in through "
+                      "the VM tool's gatekeeper, as above")
             found_, words = the_copy(machine)
             check("this plugin's files in the VM", YES if found_ == "as here" else UNSHOWN, words + ("" if found_ == "as here" else ": the build carries them in first"))
     else:
@@ -745,7 +776,11 @@ def the_next(read, machine, out):
     if yours:
         return stands, thing("preflight", THEIRS, yours[0], theirs="what preflight says is missing, each with its one line",
                              keeps=f"{own('preflight', read)} says each, then: {own('next', read, '--do')}"), None
-    stands.append(f"the VM tool: ready ({tool['locks']})")
+    row, said = the_sign_in(machine, tool["vm"] if tool["vm"] != "none" else vm_name(machine))
+    if row is None:
+        return stands, thing("sign-in", THEIRS, said, theirs="giving the VM tool your subscription's sign-in, in your own terminal (it asks you questions)",
+                             keeps=f"{SIGN_IN_LINE}, then: {own('next', read, '--do')}"), None
+    stands.append(f"the VM tool: ready ({tool['locks']}), holding the model's sign-in for {'every VM' if row[0] == GLOBAL else row[0]}")
     if allow.yes_kept(allow.data_folder(), read["folder"]) is None:
         return stands, thing("yes", THEIRS, "the one yes is not given yet", theirs=f"your one yes: {own('preflight', read)} says plainly what it covers",
                              keeps=own("yes", read)), None

@@ -60,6 +60,17 @@ def inspected(case, tool=True, vm=False, **vm_tool):
     return said.stdout.strip(), name
 
 
+GLOBAL_SIGN_IN = ("(global)", "service", "anthropic", "(oauth configured)")
+
+
+def secrets_said(case, *rows):
+    """What `sbx secret ls` prints on the stand-in VM tool (`startup/standin/sbx`) holding these rows: (how it ended, the table)."""
+    made = standin_machine.Machine(case)
+    made.vm_tool(secrets=rows)
+    said = made.run("standin/sbx", "secret", "ls")
+    return said.returncode, said.stdout
+
+
 class Owner(ts.Fake):
     """The owner's machine, the project's VM made and in order, the code host's tool installed and signed in, until a test says otherwise. The VM's
     home is a folder beside its copy of the project: this plugin's files are unpacked there as the VM would unpack them. `state` is what the VM's
@@ -108,6 +119,9 @@ class Owner(ts.Fake):
         return super().vm(command, timeout, at)
 
     def tool(self, *arguments, timeout=120, given=None):
+        if arguments == ("secret", "ls"):
+            self.asked.append("sbx secret ls")
+            return self.secrets
         if arguments[:2] == ("exec", "-i"):
             self.asked.append("sbx exec -i (this plugin's files, on its input)")
             assert arguments[-1] == steer.UNPACK, arguments
@@ -136,6 +150,7 @@ class Steering(ts.Project):
         patched = mock.patch.dict(os.environ, {"CLAUDE_PLUGIN_DATA": (self.top / "data").as_posix()})
         patched.start()
         self.addCleanup(patched.stop)
+        self.machine.secrets = secrets_said(self, GLOBAL_SIGN_IN)
 
     def steer(self, *arguments):
         said = io.StringIO()
@@ -230,14 +245,14 @@ class Preflight(Steering):
         answers = {each["what"]: each["answer"] for each in found["checks"]}
         self.assertEqual(answers, {"the plan": "yes", "merged": "yes", "the VM tool": "yes", "signed in to the VM tool": "yes", "every lock on": "yes",
                                    "the project's VM": "yes", "the stack's sites": "yes", "Python in the VM": "yes", "a package installed in the VM": "yes",
-                                   "a session signs in, in the VM": "not shown", "this plugin's files in the VM": "yes", "the code host's tool": "yes",
+                                   "the model's sign-in": "yes", "the session's command in the VM": "yes", "this plugin's files in the VM": "yes", "the code host's tool": "yes",
                                    "the repository reached": "yes", "a pull request and an issue may be opened": "yes"})
         self.assertEqual(found["yours"], [])
         self.assertEqual([each["site"] for each in found["sites"]], [host for host, _why in steer.EVERY_VM] + HOSTS)
         self.assertIn("no spending limit", " ".join(found["yes covers"]))
         out = self.says("preflight")
         self.assertIn("Commands only you can run: none.", out)
-        self.assertIn("- not shown: a session signs in, in the VM: the session's command answers there and no key", out)
+        self.assertIn("- yes: the model's sign-in: the VM tool holds your subscription's sign-in for every VM (it says: (oauth configured)), and adds it", out)
         self.assertIn("- pypi.org: the stack's install fetches its packages there (allowed to this VM alone, by your line)", out)
         self.assertIn("Still yours when it comes: the commands only you can run (above), whenever one is needed; merging the pull request;", out)
 
@@ -246,9 +261,28 @@ class Preflight(Steering):
         self.machine.keys, self.machine.allowed, self.machine.tool_answers = ["ANTHROPIC_API_KEY"], {"pypi.org"}, False
         with mock.patch.object(steer, "install_tool", return_value=("uv", "")):          # a stack that does not say how its tool is installed
             out = self.says("preflight", code=1)
-        self.assertIn("- no: a session signs in, in the VM: ANTHROPIC_API_KEY is set in the VM", out)
+        self.assertIn("- no: the session's command in the VM: ANTHROPIC_API_KEY is set in the VM", out)
         self.assertIn("- no: the stack's sites: the VM is refused files.pythonhosted.org", out)
         self.assertIn("- no: a package installed in the VM: `uv`, the stack's install tool, does not answer in the VM, and the stack does not say how", out)
+
+    def test_the_models_sign_in_is_held_by_the_vm_tool_for_every_vm_or_this_one_and_never_read(self):
+        self.all_good()
+        name = self.machine.vm_called
+        for rows, answer in (((GLOBAL_SIGN_IN,), "yes"), (((name, "service", "anthropic", "(oauth configured)"),), "yes"),
+                             ((("kd-another-1", "service", "anthropic", "(oauth configured)"),), "no"), ((("(global)", "service", "github", "(token)"),), "no"), ((), "no")):
+            with self.subTest(rows=rows):
+                self.machine.secrets = secrets_said(self, *rows)
+                found = {each["what"]: each for each in json.loads(self.says("preflight", "--json", code=0 if answer == "yes" else 1))["checks"]}
+                self.assertEqual(found["the model's sign-in"]["answer"], answer)
+                if answer == "no":
+                    self.assertEqual(found["the model's sign-in"]["line"], "sbx secret set anthropic")
+                    self.assertIn("in your own terminal, since it asks questions", found["the model's sign-in"]["said"])
+        self.machine.secrets = secrets_said(self, ("kd-another-1", "service", "anthropic", "(oauth configured)"))
+        self.assertIn("(one is held for kd-another-1 alone)", self.says("preflight", code=1))
+        self.yes()
+        found = self.next_()
+        self.assertEqual((found["name"], found["side"]), ("sign-in", "yours"))
+        self.assertTrue(found["keeps"].startswith("sbx secret set anthropic, then: "))
 
     def test_a_code_host_account_that_may_not_push_or_a_repository_with_no_issues_is_a_no(self):
         self.all_good()
