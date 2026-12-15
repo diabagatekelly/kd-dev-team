@@ -159,14 +159,6 @@ BROWSERS = "chromium chromium-browser google-chrome google-chrome-stable chrome 
 # `http://dhi.io/deb/debian/main`, as a VM made by `sbx` had them on 2026-12-15). Named here, never read from the VM: a list the VM gave would be
 # the VM naming what it may reach, which is what the VM's check holds it against.
 PACKAGE_SITES = ("deb.debian.org", "dhi.io")
-# Where the code host serves a check's log from: `gh run view --log-failed` asks the code host's API (`api.github.com`, on every VM's list), which
-# sends it on to a store of its own, and a VM not allowed that store is refused (met on 2026-12-15: "HTTP 403 Forbidden (https://results-receiver.
-# actions.githubusercontent.com/...)" from inside the VM, so a red round's fixer would have had no lines). Known, from that refusal:
-# `results-receiver.actions.githubusercontent.com`. A best reading, not seen here: the blob stores GitHub names for logs, summaries and artifacts in
-# its list of what a runner must reach (`productionresultssa0` to `productionresultssa19.blob.core.windows.net`); the log may be sent on to one of
-# them. Each named, never a pattern (the owner's rule: only sites listed before their yes); allowed by the build to this VM alone, for a build that
-# opens a pull request, which every build does.
-LOG_SITES = ("results-receiver.actions.githubusercontent.com", *(f"productionresultssa{number}.blob.core.windows.net" for number in range(20)))
 # What the VM tool adds to an answer and is no answer: a notice it boxes into anything, and the line it prints when it
 # had to start a stopped VM. No answer of its own starts a line with a box's edge.
 EDGES = "╭│├╰"
@@ -872,12 +864,11 @@ def check_vm(read, machine):
                     f"sbx policy allow network --sandbox {name} {','.join(refused)}")
     # Where the slice has screens, the system's package sites too: the browser the screens are checked in is installed from them (`steer.py`).
     packages = list(PACKAGE_SITES) if has_screens(read) else []
-    rules, beyond = own_rules(machine, name, listed + packages + list(LOG_SITES))
+    rules, beyond = own_rules(machine, name, listed + packages)
     if rules is None:
         return NO, (f"cannot be answered: whether the VM {name} may reach a host beyond the stack's is not known, since {beyond}. "
                     "It is asked again once the VM tool answers with its rules; a build does not start on a guess")
-    also = (f", the system's package sites the browser the screens are checked in is installed from ({', '.join(packages)})" if packages else "") \
-        + " and the code host's sites a check's log is fetched from (`LOG_SITES`)"
+    also = f" and the system's package sites the browser the screens are checked in is installed from ({', '.join(packages)})" if packages else ""
     if beyond:
         removed = "; ".join(f"sbx policy rm {kind} --sandbox {name} --resource {resource} --force" for _host, kind, resource in beyond)
         return NO, (f"the VM {name} is allowed {', '.join(host for host, _kind, _resource in beyond)} by a rule added for it alone, and the stack does not list "
