@@ -465,6 +465,14 @@ class TheNextThing(Steering):
         self.assertIn("Your choice: hold the slice and go back to the answers stage; or ship with it as an issue to be taken next.", out)
         self.assertIn(f"the command that keeps your word: python3 -I \"{(HERE / 'steer.py').as_posix()}\" owner planning/slice-001 FINDING \"WORDS\"", out)
 
+    def test_a_stage_whose_records_say_nothing_more_is_said_so_in_words(self):
+        # Met in the first pilot of stage 24: "the pull request: done:" with nothing after it was read as a pull request opened with no address.
+        self.at_the_state(stands=[["the end", "done", ""], ["the pull request", "done", "written in building/slice-001/request.md, of ccccccc"]])
+        out = self.says("next")
+        self.assertIn("- the end: done (the build's records say nothing more of it)\n", out)
+        self.assertIn("- the pull request: done: written in building/slice-001/request.md, of ccccccc\n", out)
+        self.assertNotRegex(out, r"\n- [^\n]*:\s*\n")
+
     def test_the_running_total_is_said_at_each_stop(self):
         self.at_the_state(stands=[["the steps", "done", ""], ["the end", "next", "not conducted"]], spent={"sessions": 12, "minutes": 95.5, "usd": 7.4, "no cost": 1})
         self.assertIn("Spent so far, as the build's records hold it: 12 sessions, 95.5 minutes, $7.40 (1 said no cost, so it is more).", self.says("next"))

@@ -766,7 +766,8 @@ def request_thing(read, machine, state, latest):
     opened = requesting.load_json(latest / requesting.OPENED) if latest else None
     what = requesting.load_json(latest / requesting.WHAT) if latest else None
     if not what or what.get("head") != head:
-        return thing("out", HERE_SIDE, "the build's records copied out of the VM into a new folder on this machine", at=head)
+        return thing("out", HERE_SIDE, "the build's records copied out of the VM into a new folder on this machine, for the pull request to be opened "
+                     "from here", at=head)
     if not opened or opened.get("head") != head:
         return thing("open", HERE_SIDE, "the branch fetched here and sent, each follow-up issue opened once, then the pull request", at=head)
     if watched is None or watched.get("head") != head or watched.get("result") == "not settled":
@@ -891,8 +892,13 @@ def the_next(read, machine, out):
     state, why = asked_state(read, machine)
     if state is None:
         return stands, thing("unasked", THEIRS, why, theirs=why, keeps=f"once the VM answers: {own('next', read)}"), None
-    stands += [f"{stage}: {how}: {words}" for stage, how, words in state.get("stands", [])] or [f"the register: {state['register']}"]
+    stands += [stood(stage, how, words) for stage, how, words in state.get("stands", [])] or [f"the register: {state['register']}"]
     return stands, vm_thing(read, machine, state, latest), state.get("spent")
+
+
+def stood(stage, how, words):
+    """A stage as the conductor reads it, a line: where its records say nothing more of it, that is said, and no line ends on a colon."""
+    return f"{stage}: {how}: {words}" if str(words).strip() else f"{stage}: {how} (the build's records say nothing more of it)"
 
 
 def said_spent(spent_):
