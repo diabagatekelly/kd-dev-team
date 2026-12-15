@@ -880,6 +880,26 @@ class Stage(unittest.TestCase):
         self.assertIn("- next stage by the documents: none, slice 1 is planned and ready to build", out)
         self.assertNotIn('plan/open.sh"', out)
 
+    def test_once_merged_a_plugin_with_the_builds_text_gives_its_commands_and_one_without_says_it_is_not_built(self):
+        # The build's text is on trial (stage 24): the plugin that carries it names the one script a session steers the build with, by its full
+        # path; the released plugin, and every stage's cases, which carry no such text, still say the build is not built here.
+        self.plan_drawn()
+        self.committed()
+        plugin = self.machine.root / "plugin"
+        shutil.copytree(pathlib.Path(__file__).resolve().parent, plugin / "startup", ignore=shutil.ignore_patterns("test_*", "standin*", "__pycache__"))
+        (plugin / "build").mkdir()
+        (plugin / "build" / "steer.py").write_text("", encoding="utf-8")
+        report = lambda: self.machine.run((plugin / "startup" / "stage.sh").as_posix(), "report").stdout   # noqa: E731
+        self.assertIn("it is not built yet, and the slice is not built another way", report())
+        (plugin / "skills" / "conduct").mkdir(parents=True)
+        (plugin / "skills" / "conduct" / "SKILL.md").write_text("---\nname: conduct\n---\n", encoding="utf-8")
+        out = report()
+        steer = f'python3 -I "{(plugin / "startup").as_posix()}/../build/steer.py"'
+        self.assertIn("- next stage by the documents: none, slice 1 is planned and ready to build\n"
+                      f"  the build: {steer} preflight planning/slice-001 says what it needs and asks nothing; on the user's yes, {steer} yes planning/slice-001, "
+                      f"then {steer} next planning/slice-001 takes it one thing at a time\n", out)
+        self.assertNotIn("not built yet", out)
+
     def test_a_plan_changed_after_its_merge_is_drawn_and_merged_again(self):
         folder = self.plan_drawn()
         self.committed()
