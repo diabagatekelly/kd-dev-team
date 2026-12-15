@@ -791,6 +791,24 @@ class TheRoom(Laid):
         for lock in locks:
             lock.close()
 
+    def test_a_kept_builds_run_takes_no_port_its_own_tests_bind(self):
+        """Met on 2026-12-15, E7 on K1 (a build kept on 2026-12-12): its tests bind their fake at a fixed 8601, the run's stand-in was started at
+        8601, and the gate's run of the whole suite met "Address already in use" in every test that starts the fake."""
+        kept = self.top / "kept"
+        (kept / "tests").mkdir(parents=True)
+        (kept / "tests" / "fake_payright.py").write_text('ADDRESS = "http://127.0.0.1:8721"\n', encoding="utf-8")
+        (kept / "tests" / "test_wire.py").write_text("FAKE_PORT = 8723\nSECONDS = 30000\n", encoding="utf-8")
+        (kept / ".kd").mkdir()
+        (kept / ".kd" / "entries.json").write_text('{"entries": {"address": {"value": "http://127.0.0.1:8724"}}}', encoding="utf-8")
+        self.assertEqual(build_run.bound_by(kept), [8721, 8723, 8724])
+        taken, locks = build_run.claim(VM(), None, self.held, range(8720, 8730), project=kept)
+        self.assertEqual(taken, [8720, 8722], "a port the kept build's tests bind, or its entries name, is never the run's")
+        for lock in locks:
+            lock.close()
+        with self.assertRaises(SystemExit) as refused:
+            build_run.claim(VM(), (8720, 8721), self.held, project=kept)
+        self.assertIn("port 8721 is not this run's to take", str(refused.exception))
+
     def test_a_port_is_let_go_when_its_run_is_over_however_it_ended(self):
         self.run_("least", ports=(8711, 8712))
         self.run_("least", room=VM(install=(1, "refused", 1.0)), ports=(8711, 8712))
