@@ -892,9 +892,13 @@ keeps their word. Anything that stopped at a point is not done again
 at that point but at their word, since it may start paid sessions
 again.
 
-**Not settled.** How the VM tool passes the subscription's sign-in to
-a session in the VM: the check says it is not shown, and the first
-session shows it. Whether the VM tool takes a rule for a VM not yet
+**The sign-in.** The VM tool holds the subscription's sign-in on the
+owner's machine and adds it to the model's requests outside the VM, so
+it never enters the VM. The check reads the tool's list of what it
+holds, and where the sign-in is not there it gives the owner's one
+line, typed in their own terminal.
+
+**Not settled.** Whether the VM tool takes a rule for a VM not yet
 made: the site's line is given at the start and the build stops for
 it once the VM is made. How a plan merged again after a gap reaches
 the build's branch in the VM.

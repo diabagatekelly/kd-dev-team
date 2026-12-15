@@ -117,14 +117,41 @@ Nothing of the project is written here.
 
 ## What is not settled, and how each shows here
 
-- How a session in the VM signs in with the owner's subscription:
-  preflight says it is not shown, and the build's first session shows
-  it. The playhouse's build is the first to.
 - Whether the VM tool takes a rule for a VM not made yet: the site's
   line is given at preflight, and `next` stops for it once the VM is
   made (C4).
 - How a plan merged again after a gap reaches the build's branch in the
   VM: `next` stops at the gap (C5) and says what the conductor says.
+
+## How a session in the VM signs in
+
+Settled by the VM tool: it holds the subscription's sign-in on the
+owner's machine as a `service` secret named `anthropic`, for every VM
+or for one, and its gatekeeper adds it to the model's requests outside
+the VM. Preflight reads `sbx secret ls` and says yes where such a row is
+there for every VM or this project's VM, quoting only its SECRET column.
+Otherwise it says no, with the owner's line `sbx secret set anthropic`,
+typed in their own terminal since it asks questions. No secret is ever
+read or printed.
+
+## What startup says once a plan is merged
+
+`startup/stage.sh` is not changed yet: the routing text and stage 0's
+cases depend on it, and are tested with the skill. Today, once every
+planning document of a slice exists and its plan is merged, it prints:
+
+```
+- every planning document of slice 1 exists
+- next stage by the documents: none, slice 1 is planned and ready to build
+  the build is a stage like any other: where it has no text of its own here it is not built yet, and the slice is not built another way
+```
+
+Once the skill exists, the third line becomes (`$BUILD` the plugin's
+`build/steer.py` by its full path, as the script names its others):
+
+```
+  the build: python3 -I "$BUILD" preflight planning/slice-001 says what it needs and asks nothing; on the user's yes, python3 -I "$BUILD" yes planning/slice-001, then python3 -I "$BUILD" next planning/slice-001 takes it one thing at a time
+```
 
 ## Results
 
