@@ -717,7 +717,14 @@ holds is not opened again. Then the pull request, which links each.
   host's red where nothing in the VM shows it, and in that one step the
   workflow may change, never losing the line that runs the check. What
   the fix weakens is read and said before anything is sent again. Three
-  rounds at most, then it is the owner's;
+  rounds at most, then it is the owner's. A check that failed or was
+  cancelled with no step run (the code host's job lists none) says
+  nothing of the code and is no round: it is run again once and watched
+  again, and never run twice, it is the owner's, with no fixer started.
+  Where a check that ran has no lines that can be fetched, the fixer's
+  file says so plainly, and whether the log's site refused the VM (the
+  code host's sites for logs are named, each, among the sites the build
+  allows to the VM under the yes) or the code host keeps no log;
 - an outside reviewer's comments, where the repository has one, are
   each given a verdict against the code as it stands: fix, decline
   with a reason that can be checked, later, or already done. A fix

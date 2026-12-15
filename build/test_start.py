@@ -270,7 +270,7 @@ class Fake(start.Machine):
         super().__init__(owner)
         self.owner, self.copy = owner, copy
         self.place, self.inspected, self.tracked = "outside", (0, INSPECT), (0, TRACKER)
-        self.allowed, self.rules = {"pypi.org", "files.pythonhosted.org"}, list(RULES)
+        self.allowed, self.rules = {"pypi.org", "files.pythonhosted.org", *start.LOG_SITES}, list(RULES)     # the log sites: allowed by the build before any of these looks
         self.asked, self.told = [], []       # told: (words of a command, its answer or what gives it); the first that fits answers
         self.unwritable, self.garbled, self.in_clean = [], [], {}      # the files a put is refused, and those it writes otherwise than given
         self.up, self.pages, self.before, self.last_words = False, {ADDRESS: (200, "<h1>The playhouse</h1>")}, {}, "it printed nothing"
@@ -641,7 +641,8 @@ class TheVM(Project):
 
     def test_a_vm_that_is_there_locked_and_reaching_the_stacks_hosts_and_no_more_says_yes(self):
         said = self.yes("the VM", f"the VM {VM} is there with all 5 on; it reaches the stack's hosts (pypi.org, files.pythonhosted.org), an address on no list is refused, "
-                                  "and no host beyond the stack's and the system's package sites the browser the screens are checked in is installed from (deb.debian.org, dhi.io) was added for this VM alone (2 of its own rules read)",
+                                  "and no host beyond the stack's, the system's package sites the browser the screens are checked in is installed from (deb.debian.org, dhi.io)"
+                                  " and the code host's sites a check's log is fetched from (`LOG_SITES`) was added for this VM alone (2 of its own rules read)",
                         "That it is up is shown by the checks that follow, which are answered from inside it")
         self.assertNotIn("not something the VM tool is asked", said)
         self.assertEqual(self.machine.asked, [f"sbx policy check http --sandbox {VM} https://pypi.org/", f"sbx policy check http --sandbox {VM} https://files.pythonhosted.org/",
@@ -690,20 +691,22 @@ class TheVM(Project):
     # --- its hosts are the stack's, and no more ---------------------------------------------------------------------------
     def test_a_host_added_for_this_vm_alone_that_the_stack_does_not_list_says_no_with_the_command_that_removes_it(self):
         self.machine.rules = [*RULES, a_rule("downloads.example")]
-        self.no("the VM", f"the VM {VM} is allowed downloads.example by a rule added for it alone, and the stack does not list it: its hosts are the stack's and "
-                f"the system's package sites the browser the screens are checked in is installed from (deb.debian.org, dhi.io) and no more",
+        self.no("the VM", f"the VM {VM} is allowed downloads.example by a rule added for it alone, and the stack does not list it: its hosts are the stack's, "
+                f"the system's package sites the browser the screens are checked in is installed from (deb.debian.org, dhi.io) and the code host's sites a "
+                "check's log is fetched from (`LOG_SITES`) and no more",
                 f"Removing a rule is the owner's, on their own machine: sbx policy rm network --sandbox {VM} --resource downloads.example --force")
 
     def test_where_the_slice_has_screens_the_system_package_sites_added_for_this_vm_are_taken_and_no_other_host(self):
         # Met on 2026-12-15, the first build through the plugin: the browser the screens are checked in is installed from the VM's own system
         # packages, whose sites the owner's one line allows to this VM alone, and this check would have refused them as hosts beyond the stack's.
         self.machine.rules = [*RULES, a_rule("deb.debian.org", "dhi.io:443")]
-        self.yes("the VM", "and no host beyond the stack's and the system's package sites the browser the screens are checked in is installed from (deb.debian.org, dhi.io) was added for this VM alone (3 of its own rules read)")
+        self.yes("the VM", "and no host beyond the stack's, the system's package sites the browser the screens are checked in is installed from (deb.debian.org, dhi.io) "
+                 "and the code host's sites a check's log is fetched from (`LOG_SITES`) was added for this VM alone (3 of its own rules read)")
         self.machine.rules = [*RULES, a_rule("deb.debian.org", "dhi.io:443", "downloads.example")]
         self.no("the VM", "is allowed downloads.example by a rule added for it alone", "--resource downloads.example --force")
         (self.folder / "011_screens.md").write_text("No screen: the slice is a command, and nothing is shown.\n", encoding="utf-8", newline="\n")
         self.machine.rules = [*RULES, a_rule("deb.debian.org", "dhi.io:443")]
-        said = self.no("the VM", "is allowed deb.debian.org, dhi.io by a rule added for it alone, and the stack does not list them: its hosts are the stack's and no more")
+        said = self.no("the VM", "is allowed deb.debian.org, dhi.io by a rule added for it alone, and the stack does not list them: its hosts are the stack's and the code host's sites a check's log is fetched from (`LOG_SITES`) and no more")
         self.assertNotIn("package sites", said)
 
     def test_a_host_with_its_port_is_named_without_it_and_removed_as_its_rule_has_it(self):

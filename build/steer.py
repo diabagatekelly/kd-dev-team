@@ -8,7 +8,8 @@ On the owner's machine, in the project's folder:
     python3 -I steer.py preflight SLICE [--json]     the check before any work starts. It changes nothing. Each thing the build needs, yes, no or
                                                      not shown, with why: the VM tool installed, signed in and every lock on; the project's VM, or
                                                      that it can be made; the stack's sites, and where the slice has screens and the VM no browser,
-                                                     the system's package sites the browser is installed from, allowed to it or
+                                                     the system's package sites the browser is installed from, and the code host's
+                                                     sites a failed check's log is fetched from (`start.LOG_SITES`), allowed to it or
                                                      to be allowed by the build; in it, Python, the
                                                      session's own command, the stack's install tool, a browser where the slice has screens, no key of
                                                      the model's service, and this plugin's files as here; on this
@@ -73,7 +74,7 @@ as before: the records copied out into a new folder, the branch fetched from the
 
 The one yes. Before it, `preflight` says plainly what it covers, and `next` does nothing but say so. It covers: making the project's VM and locking
 its web to its list, giving the VM tool the owner's code host sign-in for it, carrying this plugin's files into it, allowing to it alone exactly the sites
-preflight lists for it (the stack's, and the system's package sites where a browser is installed: each by its name, never a pattern, never for
+preflight lists for it (the stack's, the system's package sites where a browser is installed, and the code host's sites for a check's log: each by its name, never a pattern, never for
 every VM), a browser installed there from its own system packages where the slice has screens and it has none, the stack's runtime installed there where the stack says how, the start, every session of the build in the VM (signed in with the owner's subscription), the branch sent, the pull
 request and its follow-up issues opened, its checks watched, and the VM destroyed once the owner has merged and its records are copied out. There is no spending limit: each session
 keeps the conductor's own ceiling (`sessions.ceilings`) as a silent guard. Not covered, and the owner's whenever it comes: what only they can run
@@ -391,8 +392,9 @@ def browser_needed(read, machine, tool):
 
 
 def wanted_hosts(read, browser):
-    """The sites the build allows to this VM alone, under the owner's yes: the stack's, and the system's package sites where a browser is installed."""
-    return [*start.hosts(read), *(start.PACKAGE_SITES if browser else ())]
+    """The sites the build allows to this VM alone, under the owner's yes: the stack's, the system's package sites where a browser is installed, and
+    the code host's sites a failed check's log is fetched from (`start.LOG_SITES`)."""
+    return [*start.hosts(read), *(start.PACKAGE_SITES if browser else ()), *start.LOG_SITES]
 
 
 def sites_refused(machine, name, hosts):
@@ -407,9 +409,13 @@ def sites_refused(machine, name, hosts):
 
 def refused_why(read, refused):
     """What the refused sites are fetched from, in words."""
-    stack_, system = [host for host in refused if host in start.hosts(read)], [host for host in refused if host not in start.hosts(read)]
-    return ("the stack's install and the browser's install fetch from" if stack_ and system else
-            "the browser the screens are checked in is installed from (the VM's own system packages)" if system else "the stack's install fetches from")
+    stack_ = [host for host in refused if host in start.hosts(read)]
+    logs = [host for host in refused if host in start.LOG_SITES and host not in stack_]
+    system = [host for host in refused if host not in stack_ and host not in logs]
+    said = [what for what, there in (("the stack's install fetches from", stack_), ("the browser the screens are checked in is installed from (the VM's own "
+                                                                                   "system packages)", system),
+                                     ("a failed check's log is fetched from (the code host's store of logs)", logs)) if there]
+    return "; ".join(said) or "the build fetches from"
 
 
 def allow_line(name, hosts):
@@ -528,7 +534,9 @@ def looked(read, machine, browser):
     hosts, packages = start.hosts(read), list(start.PACKAGE_SITES) if browser else []
     at = tool["vm"] if exists else name
     for what, listed, why in (("the stack's sites", hosts, "which the stack's install fetches from"),
-                              ("the system's package sites", packages, "the VM's own system packages, which the browser the screens are checked in is installed from")):
+                              ("the system's package sites", packages, "the VM's own system packages, which the browser the screens are checked in is installed from"),
+                              ("the code host's sites for a check's log", list(start.LOG_SITES), "where a failed check's log is fetched from, for a red round's "
+                               "fixer (the first known from a refusal met in a real VM, the others GitHub's stores for logs, a best reading)")):
         if not listed and what == "the stack's sites":
             check(what, YES, "the stack lists no site for its install")
         elif not listed:
@@ -647,7 +655,9 @@ def sites(read, machine, browser):
     return [*((host, why, "on the list every VM of this machine is given (`machine.sh secure`)") for host, why in EVERY_VM),
             *((host, "not used by the build", "allowed to every VM of this machine by a rule of your own") for host in also),
             *((host, "the stack's install fetches its packages there", BY_THE_BUILD) for host in start.hosts(read)),
-            *((host, BROWSER_WHY, BY_THE_BUILD) for host in (start.PACKAGE_SITES if browser else ()))]
+            *((host, BROWSER_WHY, BY_THE_BUILD) for host in (start.PACKAGE_SITES if browser else ())),
+            *((host, "the code host's store of a check's logs: a failed check's lines are fetched from it for a red round's fixer", BY_THE_BUILD)
+              for host in start.LOG_SITES)]
 
 
 BY_THE_BUILD = "allowed to this VM alone by the build, under your yes"
@@ -844,6 +854,14 @@ def request_thing(read, machine, state, latest):
     head, written, inside = state["head"], state.get("written"), bool(state.get("reaches"))
     watched = state.get("watched") if inside else last_watched(latest)
     kept_in = start.made_in(read) + " in the VM" if inside else latest.as_posix() if latest else "the records copied out"
+    if watched and watched.get("result") == "never ran" and watched.get("head") == head:
+        names = [each["name"] for each in watched.get("checks", []) if each.get("bucket") in ("fail", "cancel")]
+        return thing("never ran", THEIRS, f"the check {', '.join(names)} never ran on the code host twice", at=head,
+                     theirs=f"the check {', '.join(names)} never ran on the code host twice: {requesting.NEVER_RAN}. It was run again once, and again no "
+                            "step ran. No fixer is started and no round is counted: what is wrong is on the code host (the workflow's runner, the "
+                            "account's minutes), and yours to look at there",
+                     keeps=f"once it can run (run it again on the code host, or mend the workflow there): {own('next', read, '--again')}, which "
+                           "watches the checks again", watch=VM_SIDE if inside else HERE_SIDE)
     if watched and watched.get("result") == "red" and watched.get("head") == head:
         number = watched.get("round", 1)
         if number >= requesting.ROUNDS:
@@ -895,7 +913,7 @@ def settled(read, machine, head, opened, watched, inside):
     if watched["result"] == "none":
         return thing("no checks", THEIRS, "no check ran on the pull request", at=head,
                      theirs=f"no check ran on {head[:7]} in {requesting.MINUTES} minutes: no result is never green. The workflow is looked at (it runs on a pull "
-                            "request)", keeps=f"once a check runs: {own('next', read, '--do', '--again')}")
+                            "request)", keeps=f"once a check runs: {own('next', read, '--again')}")
     asked = ("pr", "view", opened["branch"], "--json", "state")
     code, said = machine.vm(shlex.join([*requesting.VM_GH, *asked]), timeout=120) if inside else host_said(machine, *asked)
     try:
@@ -1241,6 +1259,8 @@ def do_next(read, machine, out, again=False):
     held = one_at_a_time(read)
     try:
         stands, next_, spent_ = the_next(read, machine, out)
+        if next_["name"] == "never ran" and again:      # the owner's word that the check can run now: it is watched again, and nothing else
+            next_ = thing("watch", next_["watch"], "the pull request's checks watched again, at the owner's word, after a check that never ran", at=next_["at"])
         before = twice(read, next_)
         if next_["side"] == THEIRS or (before and not again):
             print(f"Where the build of {read['folder'].name} stands:", file=out)

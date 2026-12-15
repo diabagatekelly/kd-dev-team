@@ -656,8 +656,9 @@ CANNOT_SEE = {
              "a line the branch did not add, where the register says where the branch was made",
     "no mark": "a file whose name does not say test or spec and that carries no mark is taken for a helper, so a test left unmarked under such a name is "
                "not listed; a test whose mark names a row and that asserts nothing of it is not listed either",
-    "running others": "a runner started through a word the list does not know, or through a function of another file; a test that starts the runner on "
-                      "a project of its own making (a test of a test tool) is listed too, and is the reader's to judge",
+    "running others": "a runner started through a word the list does not know, or one whose test files are named outside the quoted words that start "
+                      "it (a list built apart, a folder found at run time) in a file that starts no process itself; a test that starts the runner on a "
+                      "project of its own making (a test of a test tool) is listed too, and is the reader's to judge",
     "helpers repeated": "a top-level function of fewer than three lines, one defined inside a class or a block of tests, and a copy whose own names were "
                         "changed: only the body, all white space taken out, is compared",
     "tests repeated": "two tests of one thing written in different shapes, and a repeat inside a file that holds more besides: a file is compared whole; "
@@ -665,8 +666,10 @@ CANNOT_SEE = {
     "brittle": "an assertion's expected value is told by its literal text: one held in a name (a constant of the product, a table of words) is not seen, "
                "and a message given an assertion is told from its expected value only by its place (the third argument, the second of a one-value "
                "assertion, `msg=`, or after a bare assert's comma); tests are counted by their usual words, else one a file",
-    "fakes": "a fake written with none of the words of faking (a second class written by hand), and a function of the product swapped on an object "
-             "under a name the product does not define",
+    "fakes": "a fake written with no `kd-fake:` mark and none of the words of faking (a second class written by hand), a function of the product "
+             "swapped on an object under a name the product does not define or by a call (`setattr`, a spy) rather than `=`, and a reply of a fake "
+             "whose field is a fixed made-up value where the request's own value should come back (`\"amount\": 1`): no script tells such a reply from a "
+             "right one, so it is the reader's",
     "clock": "today's date or the clock read through a name of the product's own, or by a call the list does not know; `time.time()` is counted, though "
              "a test may read it only to wait",
 }
@@ -826,22 +829,44 @@ def repeats(shapes):
 
 
 def fakes_listed(read, machine, kept, texts):
-    """[{file, line, says, stands for, refused}] of every line of the tests that fakes, stubs or replaces something (the gate's own list, `builder.py
-    fakes`), and of each assignment that swaps a function the product defines on an object of a test (`shop.save = ...`)."""
-    try:
-        found, _allowed = builder.fakes(read, machine, kept)
-    except (Refused, start.Refused) as error:
-        return None, f"the gate's list of fakes could not be read: {error}"
-    listed = [{"file": path, "line": number, "says": line[:200], "stands for": stands, "refused": why} for path, number, line, stands, why in found]
-    seen = {(each["file"], each["line"]) for each in listed}
+    """(the swaps, the fakes, why not listed): each assignment in a test that swaps a function the product defines on an object (`shop.save = ...`,
+    `self.kept.renewals = ...`; not one set on the test itself, `self.price = ...`), a line each; then one line a fake: each file among the tests that
+    carries a `kd-fake:` mark, what it says it stands for and how many other files among the tests load it, and each line the gate's own list
+    (`builder.py fakes`) would refuse. A line that only names a fake (its import, its making, its start) is no fake of its own."""
+    swaps = []
     functions = builder.project_functions(read, machine)
     for path, text in texts.items():
         for number, line in outside_comments(path, text):
             swapped = re.match(r"\s*([A-Za-z_$][\w.$]*)\.(\w+)\s*=(?!=)", line)
-            if swapped and swapped.group(2) in functions and swapped.group(1) not in ("self", "this", "cls") and (path, number) not in seen:
-                listed.append({"file": path, "line": number, "says": line.strip()[:200], "stands for": "",
-                               "refused": f"`{swapped.group(2)}`, a function of the product's own ({functions[swapped.group(2)]}), swapped on `{swapped.group(1)}` in the test"})
-    return listed, ""
+            if swapped and swapped.group(2) in functions and swapped.group(1) not in ("self", "this", "cls"):
+                swaps.append({"file": path, "line": number, "says": line.strip()[:200],
+                              "swapped": f"`{swapped.group(2)}`, a function of the product's own ({functions[swapped.group(2)]}), swapped on `{swapped.group(1)}`"})
+    try:
+        found, _allowed = builder.fakes(read, machine, kept)
+    except (Refused, start.Refused) as error:
+        return swaps, None, f"the gate's list of fakes could not be read: {error}"
+    every = {path: start.text_of(read, path) or "" for path in builder.files(machine) if builder.among_tests(path) and builder.no_code(read, path) != "the plan's"}
+    fakes_ = []
+    for path, text in sorted(every.items()):
+        said = [" ".join(mark["said"].split()) for mark in builder.marks(text, []) if mark["kind"] == "fake" and mark["said"].strip()]
+        if said:
+            users = [other for other, held in every.items() if other != path and any(re.search(r"(?<![\w])" + re.escape(name) + r"(?![\w])", held)
+                                                                                        for name in builder.called(path))]
+            fakes_.append({"file": path, "stands for": "; ".join(dict.fromkeys(said)), "used by": len(users), "refused": ""})
+    refused = {}
+    for path, number, line, _stands, why in found:
+        if why:
+            refused.setdefault((path, why), (number, line))
+    fakes_ += [{"file": path, "line": number, "says": line[:200], "stands for": "", "used by": 0, "refused": why} for (path, why), (number, line) in refused.items()]
+    return swaps, fakes_, ""
+
+
+def runs_tests(said, test_command, named, starts):
+    """Whether quoted words start the test runner on tests: they hold the stack's test command, or a runner's word, followed by a name of a file
+    among the tests (its path, its module, its own name), wherever the process is started (`place.run("uv run python -m unittest tests.test_x")`); or,
+    in a file that starts a process itself, a runner's word alone."""
+    found = [each.end() for each in RUNNERS.finditer(said)] + ([said.index(test_command) + len(test_command)] if test_command and test_command in said else [])
+    return any(starts or any(re.search(r"(?<![\w])" + re.escape(name) + r"(?![\w])", said[at:]) for name in named) for at in found)
 
 
 def tests(read, machine, kept):
@@ -865,13 +890,12 @@ def tests(read, machine, kept):
         test_command = start.command_of(read, "test")
     except (KeyError, AttributeError, TypeError):
         test_command = ""
-    running = []
+    running, named = [], {name for path in among for name in builder.called(path)}
     for path, text in texts.items():
-        if not STARTING.search(text):
-            continue
+        starts = bool(STARTING.search(text))
         for number, line in outside_comments(path, text):
-            quoted = [each.group(0) for each in builder.STRING.finditer(line)]
-            if any(RUNNERS.search(each) or (test_command and test_command in each) for each in quoted):
+            quoted = [each.group(0)[1:-1] for each in builder.STRING.finditer(line)]
+            if any(runs_tests(each, test_command, named, starts) for each in quoted):
                 running.append({"file": path, "line": number, "says": line.strip()[:200]})
     bodies = {}
     for path, text in texts.items():
@@ -895,12 +919,12 @@ def tests(read, machine, kept):
             worst.append({"file": path, "brittle": len(hits), "assertions": len(held)})
     share = round(counts / cases, 2) if cases else 0.0
     worst.sort(key=lambda each: (-each["brittle"], each["file"]))
-    fakes_, not_listed = fakes_listed(read, machine, kept, texts)
+    swaps, fakes_, not_listed = fakes_listed(read, machine, kept, texts)
     clock = [{"file": path, "line": number, "says": line.strip()[:200]} for path, text in texts.items() for number, line in outside_comments(path, text) if CLOCK.search(line)]
     measures = {"lines": lines_, "no mark": unmarked, "running others": running, "helpers repeated": copied, "tests repeated": alike,
                 "brittle": {"assertions": total, "brittle": counts, "tests": cases, "per test": share, "bar": BAR,
                             "over": share > BAR, "kinds": kinds, "worst": worst},
-                "markup": markup, "fakes": fakes_, "clock": clock, "cannot see": CANNOT_SEE}
+                "markup": markup, "swaps": swaps, "fakes": fakes_, "clock": clock, "cannot see": CANNOT_SEE}
     return result(check, [], f"{len(among)} files among the tests and {len(scope) - len(among)} of the product's code ({lines_['of']}); {len(tests_)} of them tests that carry a mark",
                   [not_listed] if not_listed else [], measures=measures)
 
@@ -927,13 +951,16 @@ def tests_said(measures, most=SHOWN_EACH, where=""):
     said += [f"  - {each['file']}: {each['brittle']} of {each['assertions']} assertions" for each in brittle_["worst"][:most]] + more(brittle_["worst"])
     said.append(f"- assertions whose expected value is markup or styling: {len(measures['markup'])}")
     said += [f"  - {each['file']}:{each['line']} ({each['kind']}): `{each['says']}`" for each in measures["markup"][:most]] + more(measures["markup"])
-    fakes_ = measures["fakes"]
+    swaps, fakes_ = measures.get("swaps", []), measures["fakes"]
+    said.append(f"- functions of the product's own swapped on an object in a test: {len(swaps)}")
+    said += [f"  - {each['file']}:{each['line']}: `{each['says']}`: {each['swapped']}" for each in swaps[:most]] + more(swaps)
     if fakes_ is None:
         said.append("- fakes: not listed (the gate's list could not be read)")
     else:
-        said.append(f"- lines of the tests that fake, stub or replace something: {len(fakes_)}, each with what its file says it stands for, or why the gate "
-                    f"would refuse it. Not seen: {CANNOT_SEE['fakes']}")
-        said += [f"  - {each['file']}:{each['line']}: `{each['says']}`: " + (each["refused"] or f"stands for {each['stands for']}") for each in fakes_[:most]] + more(fakes_)
+        said.append(f"- fakes, one a line: each file among the tests marked `kd-fake:`, what it says it stands for and how many files load it; and each line "
+                    f"the gate would refuse: {len(fakes_)}. Not seen: {CANNOT_SEE['fakes']}")
+        said += [f"  - {each['file']}:{each['line']}: `{each['says']}`: would be refused: {each['refused']}" if each["refused"] else
+                 f"  - {each['file']}: stands for {each['stands for']}; loaded by {each['used by']} other files" for each in fakes_[:most]] + more(fakes_)
     said.append(f"- lines of the tests that read today's date or the clock: {len(measures['clock'])}. Not seen: {CANNOT_SEE['clock']}")
     said += [f"  - {each['file']}:{each['line']}: `{each['says']}`" for each in measures["clock"][:most]] + more(measures["clock"])
     return said
@@ -948,7 +975,8 @@ def tests_short(measures):
                        f"{len(measures['helpers repeated'])} helpers in several files", f"{len(measures['tests repeated'])} groups of test files alike",
                        f"brittle assertions {brittle_['per test']:.2f} a test ({'over' if brittle_['over'] else 'within'} the bar of {brittle_['bar']:.2f})",
                        f"{len(measures['markup'])} expecting markup or styling",
-                       "fakes not listed" if measures["fakes"] is None else f"{len(measures['fakes'])} lines faking",
+                       f"{len(measures.get('swaps', []))} functions of the product swapped in a test",
+                       "fakes not listed" if measures["fakes"] is None else f"{len(measures['fakes'])} fakes",
                        f"{len(measures['clock'])} reading today's date or the clock"]))
 
 

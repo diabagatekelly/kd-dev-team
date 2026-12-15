@@ -80,7 +80,15 @@ GH = textwrap.dedent('''
         if len(answers) > 1:
             (state / "checks.json").write_text(json.dumps(answers[1:]), encoding="utf-8")
     elif args[:2] == ["run", "view"]:
+        refused = state / f"log-{option('--job')}.refused"
+        if refused.is_file():
+            print(refused.read_text(encoding="utf-8"), file=sys.stderr)
+            sys.exit(1)
         print((state / f"log-{option('--job')}.txt").read_text(encoding="utf-8"))
+    elif args[:2] == ["run", "rerun"]:
+        print(f"Requested rerun of the failed jobs of run {args[2]}")
+    elif args[0] == "api" and args[1].startswith("repos/{owner}/{repo}/actions/jobs/"):
+        print(json.dumps(held("job-" + args[1].rsplit("/", 1)[1] + ".json", {"steps": [{"name": "Set up job", "conclusion": "success"}]})))
     elif args[:2] == ["pr", "view"]:
         p = next(p for p in pulls if p["head"] == args[2])
         print(json.dumps({"number": p["number"], "url": p["url"], "state": p["state"], "mergedAt": p.get("mergedAt", ""), "author": {"login": "the-owner"},
@@ -234,7 +242,7 @@ class BeforeItIsOpened(Requesting):
         text = (self.made / "request.md").read_text(encoding="utf-8")
         self.assertIn("- the tests as built (`end.py tests`, the whole in the build's records, `end.json`): 3.2 lines among the tests to one of the product (64 to 20, "
                       "the lines the branch added); 1 test files with no mark; 2 lines starting the runner on tests; 0 helpers in several files; 1 groups of test "
-                      "files alike; brittle assertions 0.50 a test (over the bar of 0.30); 0 expecting markup or styling; 0 lines faking; 1 reading today's date or the clock", text)
+                      "files alike; brittle assertions 0.50 a test (over the bar of 0.30); 0 expecting markup or styling; 0 functions of the product swapped in a test; 0 fakes; 1 reading today's date or the clock", text)
         self.assertLess(text.index("- tests to code:"), text.index("- the tests as built"), "beside the lines of test to code")
         self.assertNotIn("## Read by no one", text, "no reader failed")
 
@@ -691,6 +699,67 @@ class AfterItIsWritten(Written):
         code, said = self.request("watch", None, self.dest, "--minutes", "0", gh=self.gh)
         self.assertIn("round 3 of 3", said, "a head watched again is the same round")
         self.assertIn(["run", "view", "--job", "42", "--log-failed"], self.asked())
+
+    def never_ran(self, job):
+        """The code host's job with no step run: cancelled before a runner took it (met on 2026-12-15, a macOS job after fifteen minutes)."""
+        (self.state / f"job-{job}.json").write_text(json.dumps({"id": int(job), "conclusion": "cancelled", "steps": []}), encoding="utf-8")
+
+    def test_a_check_that_never_ran_is_run_again_once_and_watched_again_and_no_round_is_counted(self):
+        self.opened()
+        self.addCleanup(setattr, rq, "sleep", rq.sleep)
+        rq.sleep = lambda seconds: None
+        self.never_ran("51")
+        ubuntu = {"name": "check (ubuntu-latest)", "bucket": "pass", "link": "https://code.example/someone/till/actions/runs/9/job/50"}
+        self.checks_answer([ubuntu, {"name": "check (macos-latest)", "bucket": "cancel", "link": "https://code.example/someone/till/actions/runs/9/job/51"}],
+                           [ubuntu, {"name": "check (macos-latest)", "bucket": "pending", "link": "https://code.example/someone/till/actions/runs/9/job/52"}],
+                           [ubuntu, {"name": "check (macos-latest)", "bucket": "pass", "link": "https://code.example/someone/till/actions/runs/9/job/52"}])
+        code, said = self.request("watch", None, self.dest, "--minutes", "1", gh=self.gh)
+        self.assertEqual(code, 0, said)
+        self.assertIn("check (macos-latest) never ran on", said)
+        self.assertIn("cancelled with no step run; that is the code host's or the workflow's, not the code's): run again once on the code host "
+                      "(`gh run rerun 9 --failed`), and watched again", said)
+        self.assertIn(["run", "rerun", "9", "--failed"], self.asked())
+        self.assertFalse(list(self.dest.glob("red-*.txt")), "no round, and no fixer handed nothing to read")
+        self.assertEqual(rq.watched_lines(self.dest)[-1]["result"], "green")
+        self.assertEqual(rq.watched_lines(self.dest)[-1]["run again"], ["check (macos-latest)"])
+
+    def test_a_check_that_never_ran_twice_is_the_owners_with_no_fixer_and_no_round(self):
+        self.opened()
+        self.addCleanup(setattr, rq, "sleep", rq.sleep)
+        rq.sleep = lambda seconds: None
+        self.never_ran("51")
+        self.never_ran("53")
+        ubuntu = {"name": "check (ubuntu-latest)", "bucket": "pass", "link": "https://code.example/someone/till/actions/runs/9/job/50"}
+        self.checks_answer([ubuntu, {"name": "check (macos-latest)", "bucket": "cancel", "link": "https://code.example/someone/till/actions/runs/9/job/51"}],
+                           [ubuntu, {"name": "check (macos-latest)", "bucket": "cancel", "link": "https://code.example/someone/till/actions/runs/9/job/51"}],
+                           [ubuntu, {"name": "check (macos-latest)", "bucket": "cancel", "link": "https://code.example/someone/till/actions/runs/9/job/53"}])
+        code, said = self.request("watch", None, self.dest, "--minutes", "1", gh=self.gh)
+        self.assertEqual(code, 1, said)
+        self.assertIn("The check check (macos-latest) never ran on the code host twice: cancelled with no step run; that is the code host's or the "
+                      "workflow's, not the code's. No fixer is started and no round is counted", said)
+        self.assertEqual(sum(1 for each in self.asked() if each[:2] == ["run", "rerun"]), 1, "run again once, and not while the old job still shows")
+        self.assertFalse(list(self.dest.glob("red-*.txt")))
+        line = rq.watched_lines(self.dest)[-1]
+        self.assertEqual((line["result"], line.get("round")), ("never ran", None))
+
+    def test_a_red_check_whose_log_cannot_be_fetched_says_so_and_whether_it_was_refused_or_is_not_there(self):
+        self.opened()
+        failed = [{"name": "check (ubuntu-latest)", "bucket": "fail", "link": "https://code.example/someone/till/actions/runs/7/job/42"},
+                  {"name": "check (macos-latest)", "bucket": "fail", "link": "https://code.example/someone/till/actions/runs/7/job/43"},
+                  {"name": "check (windows-latest)", "bucket": "cancel", "link": "https://code.example/someone/till/actions/runs/7/job/44"}]
+        (self.state / "log-42.refused").write_text("failed to get run log: HTTP 403 Forbidden (https://results-receiver.actions.githubusercontent.com/x)", encoding="utf-8")
+        (self.state / "log-43.refused").write_text("failed to get run log: 404 BlobNotFound", encoding="utf-8")
+        self.never_ran("44")
+        self.checks_answer(failed)
+        code, said = self.request("watch", None, self.dest, "--minutes", "0", gh=self.gh)
+        self.assertEqual(code, 1, said)
+        self.assertIn("round 1 of 3", said, "a check that ran steps is a round, whatever its log")
+        red = (self.dest / "red-1.txt").read_text(encoding="utf-8")
+        self.assertIn("## check (ubuntu-latest) (failed)\n\nNO LINES COULD BE FETCHED: the site the code host keeps its logs at refused this machine "
+                      "(failed to get run log: HTTP 403 Forbidden", red)
+        self.assertIn("## check (macos-latest) (failed)\n\nNO LINES COULD BE FETCHED: the code host keeps no log for this job (failed to get run log: 404 BlobNotFound)", red)
+        self.assertIn("## check (windows-latest) (cancelled)\n\nIt never ran: cancelled with no step run", red)
+        self.assertNotIn(["run", "rerun", "7", "--failed"], self.asked(), "a check that ran steps is not run again")
 
     def test_a_red_round_watched_in_a_new_folder_is_counted_after_the_rounds_the_records_say_were_fixed(self):
         # Met on 2026-12-14: `out` takes a new folder each time, and a second red round, watched there, was counted the first again: three rounds

@@ -54,9 +54,14 @@ On the owner's own machine, in the project's folder:
     python3 -I request.py watch SLICE DEST [--minutes N]
                                                    the pull request's checks, waited on to a settled result (N minutes at most, 30 where none
                                                    is given): green where every check ran and passed. No check, or one still running, is never
-                                                   green. A red check's failing lines are kept for the fixer as DEST/red-R.txt, R being the round
+                                                   green. A failed or cancelled check none of whose steps ran (the code host's
+                                                   job says so) is no red round: it is run again once (`gh run rerun RUN --failed`)
+                                                   and watched again; never run twice, it is the owner's, with no fixer and no round.
+                                                   A red check's failing lines are kept for the fixer as DEST/red-R.txt, R being the round
                                                    (copied into the VM, where `conduct.py red SLICE FILE --command COMMAND` starts its fixer);
-                                                   three rounds red, and it is the owner's. Each look kept as a line of `watched.jsonl`
+                                                   three rounds red, and it is the owner's. Where no lines can be fetched, the file says
+                                                   so plainly, and whether the log's site refused the machine or no log is kept. Each
+                                                   look kept as a line of `watched.jsonl`
     python3 -I request.py comments SLICE DEST      an outside reviewer's comments on the pull request, kept as DEST/comments.jsonl, one line of
                                                    JSON a comment: {"comment": "its name", "by": "who", "place": "path:line, or empty", "says": "..."}.
                                                    The pull request's own author's are left out
@@ -1021,14 +1026,54 @@ def weakened(read, machine, kept, base, step=None):
             "loosened": builder.said_loosened(kept, found)}
 
 
-def failing_lines(machine, gh, check):
-    """What a failed check printed, as the code host keeps it, for the fixer."""
+BLOCKED = re.compile(r"\b403\b|Forbidden|blocked|denied", re.I)          # the log's site refused this machine: the log may well be there
+MISSING = re.compile(r"\b404\b|BlobNotFound|Not Found|no logs?\b", re.I)    # the code host keeps no log for the job
+STEP_RAN = ("success", "failure", "timed_out")          # a step's conclusion that says it ran; a step never begun has none, or `skipped`
+
+
+def ids_of(check):
+    """(the run, the job) a check's link names, each None where it names none."""
     link = check.get("link", "")
     job, run = re.search(r"/job/(\d+)", link), re.search(r"/runs/(\d+)", link)
+    return (run.group(1) if run else None), (job.group(1) if job else None)
+
+
+def steps_ran(machine, gh, check):
+    """Whether any step of a check's job ran, asked of the code host (`gh api .../actions/jobs/JOB`, its `steps`): False where none did (met on
+    2026-12-15: a job cancelled after fifteen minutes with no step run and no log), None where the code host could not say."""
+    _run, job = ids_of(check)
+    if not job:
+        return None
+    code, said = host(machine, gh, "api", f"repos/{{owner}}/{{repo}}/actions/jobs/{job}", timeout=120)
+    try:
+        steps = json.loads(said).get("steps") if code == 0 else None
+    except (ValueError, AttributeError):
+        steps = None
+    if not isinstance(steps, list):
+        return None
+    return any(isinstance(step, dict) and step.get("conclusion") in STEP_RAN for step in steps)
+
+
+def failing_lines(machine, gh, check):
+    """What a failed check printed, as the code host keeps it, for the fixer; where nothing could be fetched, a line that says so plainly, and whether
+    the log's site refused this machine (it may well be there) or the code host keeps none."""
+    link = check.get("link", "")
+    run, job = ids_of(check)
     if not job and not run:
-        return f"its failing lines could not be fetched: the code host gives no run for it ({link or 'no link'})"
-    code, said = host(machine, gh, "run", "view", *(("--job", job.group(1)) if job else (run.group(1),)), "--log-failed", timeout=600)
-    return said if code == 0 and said.strip() else f"its failing lines could not be fetched ({start.last(said)}): {link}"
+        return f"NO LINES COULD BE FETCHED: the code host gives no run for this check ({link or 'no link'})"
+    code, said = host(machine, gh, "run", "view", *(("--job", job) if job else (run,)), "--log-failed", timeout=600)
+    if code == 0 and said.strip():
+        return said
+    last_ = start.last(said) if said.strip() else "nothing was answered"
+    if BLOCKED.search(said):
+        return (f"NO LINES COULD BE FETCHED: the site the code host keeps its logs at refused this machine ({last_}). The log is likely there, and is read "
+                f"on the code host ({link}); the site is one this VM may not reach (`steer.py preflight` lists the sites it allows)")
+    if MISSING.search(said):
+        return f"NO LINES COULD BE FETCHED: the code host keeps no log for this job ({last_}): {link}"
+    return f"NO LINES COULD BE FETCHED ({last_}): {link}"
+
+
+NEVER_RAN = "cancelled with no step run; that is the code host's or the workflow's, not the code's"
 
 
 def watched_lines(dest):
@@ -1041,7 +1086,7 @@ def watch(read, machine, dest, gh, minutes=MINUTES):
     dest = records_at(read, machine, gh, "watching the checks", dest)
     held = opened_of(dest)
     branch, head = held["branch"], held["head"]
-    until = time.monotonic() + minutes * 60
+    until, rerun, before_rerun, told = time.monotonic() + minutes * 60, [], set(), []
     while True:
         code, said = host(machine, gh, "pr", "checks", branch, "--json", "name,bucket,link")
         if code != 0 and "no checks reported" in said:
@@ -1049,13 +1094,35 @@ def watch(read, machine, dest, gh, minutes=MINUTES):
         else:
             checks_ = as_json(said, "the pull request's checks")
         settled = bool(checks_) and all(each.get("bucket") in SETTLED for each in checks_)
+        if settled and rerun and any(each.get("link", "") in before_rerun for each in checks_):
+            settled = False         # the code host still shows the jobs that were run again: their new jobs have not begun
+        if settled and not rerun:
+            failed = [each for each in checks_ if each["bucket"] in ("fail", "cancel")]
+            if failed and all(steps_ran(machine, gh, each) is False for each in failed):
+                # A check that never ran says nothing of the code: it is run again once, and watched again; no round is counted.
+                runs = list(dict.fromkeys(run for run, _job in map(ids_of, failed) if run))
+                for run in runs:
+                    host(machine, gh, "run", "rerun", run, "--failed", timeout=120)
+                rerun, before_rerun = [each.get("name", "") for each in failed], {each.get("link", "") for each in failed}
+                told.append(f"{', '.join(rerun)} never ran on {head[:7]} ({NEVER_RAN}): run again once on the code host (`gh run rerun "
+                            f"{' '.join(runs) or 'RUN'} --failed`), and watched again")
+                until = time.monotonic() + minutes * 60
+                sleep(PAUSE)
+                continue
         if settled or time.monotonic() >= until:
             break
         sleep(PAUSE)
     before = watched_lines(dest)
     red_heads = list(dict.fromkeys(each["head"] for each in before if each["result"] == "red"))
-    line = {"at": now(), "head": head, "checks": [{"name": each.get("name", ""), "bucket": each.get("bucket", "")} for each in checks_]}
-    if not checks_:
+    line = {"at": now(), "head": head, "checks": [{"name": each.get("name", ""), "bucket": each.get("bucket", "")} for each in checks_],
+            **({"run again": rerun} if rerun else {})}
+    failed = [each for each in checks_ if each.get("bucket") in ("fail", "cancel")]
+    never = [each for each in failed if rerun and steps_ran(machine, gh, each) is False] if settled else []
+    if never and len(never) == len(failed):
+        line["result"] = "never ran"
+        said = [*told, *(f"The check {each.get('name')} never ran on the code host twice: {NEVER_RAN}. No fixer is started and no round is counted; it is "
+                         "the owner's to look at on the code host (the workflow's runner, the account's minutes)" for each in never)]
+    elif not checks_:
         line["result"] = "none"
         said = [f"No check ran on {head[:7]}: no result is never green. The workflow is looked at (it runs on a pull request), and `watch` run again"]
     elif not settled:
@@ -1071,9 +1138,10 @@ def watch(read, machine, dest, gh, minutes=MINUTES):
         # copies): a round watched in a new folder is counted after them, not as the first again.
         fixed = [int(found.group(1)) for path in dest.glob("red-*.jsonl") for found in [re.fullmatch(r"red-([1-9]\d*)\.jsonl", path.name)] if found]
         number = red_heads.index(head) + 1 if head in red_heads else max([len(red_heads), *fixed]) + 1
-        failed = [each for each in checks_ if each["bucket"] in ("fail", "cancel")]
         path = dest / f"red-{number}.txt"
-        start.write(path, "".join(f"## {each.get('name')} ({SETTLED[each['bucket']]})\n\n{failing_lines(machine, gh, each).rstrip()}\n\n" for each in failed))
+        start.write(path, "".join(f"## {each.get('name')} ({SETTLED[each['bucket']]})\n\n"
+                                  + (f"It never ran: {NEVER_RAN}. Nothing in the code is to be mended for it." if steps_ran(machine, gh, each) is False
+                                     else failing_lines(machine, gh, each).rstrip()) + "\n\n" for each in failed))
         line.update(round=number, failing=path.name)
         said = [f"Red on {head[:7]}, round {number} of {ROUNDS}: " + ", ".join(f"{each.get('name')} {SETTLED[each['bucket']]}" for each in failed) + f". Its failing lines are kept in {path}"]
         said.append(f"{ROUNDS} rounds were red: it is the owner's now, with the failing lines of each round (red-1.txt to red-{ROUNDS}.txt), and no further fixer is started"
@@ -1086,7 +1154,7 @@ def watch(read, machine, dest, gh, minutes=MINUTES):
                     "in the VM, `out` to a new folder, `open` and `watch` here")
     with open(dest / WATCHED, "a", encoding="utf-8", newline="\n") as kept:
         kept.write(json.dumps(line, ensure_ascii=False) + "\n")
-    return line["result"] == "green", said
+    return line["result"] == "green", (said if line["result"] == "never ran" else [*told, *said])
 
 
 def fetch_comments(read, machine, dest, gh):

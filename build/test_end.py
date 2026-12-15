@@ -599,7 +599,36 @@ test("the page is shown", () => {
   expect(page.code).toBe("R1");
 });
 '''
-SHOP = "class Shop:\n    def save(self, renewal):\n        return renewal\n\n\ndef price(seats):\n    return seats * 180\n"
+SHOP = ("class Shop:\n    def save(self, renewal):\n        return renewal\n\n\ndef price(seats):\n    return seats * 180\n\n\n"
+        "class Store:\n    def renewals(self):\n        return []\n")
+FAKE_PAYRIGHT = '''"""PayRight at its wire, for the tests."""
+# kd-fake: PayRight, the provider of payments, at its wire
+
+
+class FakePayRight:
+    def start(self):
+        return self
+'''
+USES_FAKE = '''# kd-branch: renew-and-pay / 1: she pays through the provider
+import unittest
+
+import shop
+from tests.fake_payright import FakePayRight
+
+
+class Pays(unittest.TestCase):
+    def setUp(self):
+        self.fake = FakePayRight()
+        self.fake.start()
+        self.kept = shop.Store()
+        self.kept_once = self.kept.renewals
+        self.kept.renewals = lambda: []
+
+    def test_she_pays(self):
+        """The fake answers; the fake is started."""
+        ran = place.run("uv run python -m unittest tests.test_keeps", PAYRIGHT_ADDRESS="http://127.0.0.1:9")
+        self.assertTrue(self.fake)
+'''
 SWAPS = '''# kd-branch: renew-and-pay / 1: the shop keeps what she paid
 import datetime
 import unittest
@@ -688,15 +717,35 @@ class TheTestsMeasured(Ending):
                                 ('assert.equal(page, "<p>Paid</p>")', "markup")):
             self.assertEqual(end.brittle(statement), kind, statement)
 
-    def test_every_fake_a_method_of_the_products_swapped_on_an_object_and_todays_date_are_listed(self):
+    def test_each_fake_is_one_line_the_products_own_functions_swapped_are_listed_apart_and_todays_date_is_listed(self):
+        """Met on 2026-12-15, on a real slice: one fake was 158 lines of the list (each line naming it: its import, its making, its start, a docstring),
+        and the swap of a method of the product's own on an attribute of the test (`self.kept.renewals = ...`) was cut off below them."""
         self.two_rows()
-        self.committed({"tests/test_keeps.py": SWAPS, "shop.py": SHOP, "box.py": tb.BOX, "till.py": tb.TILL})
+        self.committed({"tests/test_keeps.py": SWAPS, "tests/test_pays.py": USES_FAKE, "tests/fake_payright.py": FAKE_PAYRIGHT, "shop.py": SHOP,
+                        "box.py": tb.BOX, "till.py": tb.TILL})
         measures = self.measured()
-        fakes = {each["line"]: each for each in measures["fakes"] if each["file"] == "tests/test_keeps.py"}
-        self.assertIn("`save`, a function of the product's own (shop), swapped on `kept` in the test", fakes[12]["refused"])
-        self.assertIn(14, fakes, "the gate's own list is taken whole")
-        self.assertNotIn(13, fakes, "a value kept on the test itself swaps nothing")
+        self.assertEqual([(each["file"], each["line"]) for each in measures["swaps"]], [("tests/test_keeps.py", 12), ("tests/test_pays.py", 14)],
+                         "a value kept on the test itself (`self.price = ...`, `self.kept_once = ...`) swaps nothing")
+        self.assertIn("`renewals`, a function of the product's own (shop), swapped on `self.kept`", measures["swaps"][1]["swapped"])
+        wire = [each for each in measures["fakes"] if not each["refused"]]
+        self.assertEqual(wire, [{"file": "tests/fake_payright.py", "stands for": "PayRight, the provider of payments, at its wire", "used by": 1, "refused": ""}])
+        refused = [(each["file"], each["line"]) for each in measures["fakes"] if each["refused"]]
+        self.assertEqual(refused, [("tests/test_keeps.py", 4), ("tests/test_keeps.py", 14)], "a line for each reason the gate would refuse, not one for each line")
         self.assertEqual([(each["file"], each["line"]) for each in measures["clock"]], [("tests/test_keeps.py", 16)])
+        said = "\n".join(end.tests_said(measures))
+        self.assertLess(said.index("functions of the product's own swapped"), said.index("- fakes, one a line"), "the swaps first")
+        self.assertIn("  - tests/fake_payright.py: stands for PayRight, the provider of payments, at its wire; loaded by 1 other files", said)
+
+    def test_a_test_that_runs_a_test_of_the_project_through_a_helper_of_another_file_is_listed(self):
+        """Met on 2026-12-15: `place.run("uv run python -m unittest tests.test_renew_and_pay_1", ...)`, the process started by a helper elsewhere."""
+        self.two_rows()
+        self.committed({"tests/test_keeps.py": SWAPS, "tests/test_pays.py": USES_FAKE.replace("import unittest\n", "import unittest\n# no process here\n"),
+                        "tests/fake_payright.py": FAKE_PAYRIGHT, "shop.py": SHOP, "box.py": tb.BOX, "till.py": tb.TILL})
+        self.assertEqual([(each["file"], each["line"]) for each in self.measured()["running others"]], [("tests/test_pays.py", 19)])
+        self.assertTrue(end.runs_tests("uv run python -m unittest tests.test_keeps", "uv run python -m unittest", {"tests.test_keeps"}, False))
+        self.assertTrue(end.runs_tests("npx vitest run tests/page.test.js", "", {"tests/page.test"}, False))
+        self.assertFalse(end.runs_tests("uv run python -m unittest", "", {"tests.test_keeps"}, False), "naming no test, in a file that starts nothing")
+        self.assertFalse(end.runs_tests("tests.test_keeps is run by unittest", "", {"tests.test_keeps"}, False), "the test named before the runner")
 
     def test_the_measures_are_printed_each_with_what_it_cannot_see_and_kept_in_the_ends_record(self):
         self.two_rows()
