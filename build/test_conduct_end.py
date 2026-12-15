@@ -477,6 +477,27 @@ class TheStops(Ending):
         self.assertIn("The slice's tests measured", texts["tests"])
         self.assertNotIn("The audit at each step's commit", texts["code"])
 
+    def test_a_finding_of_the_tests_shape_stops_nothing_and_stands_in_the_pull_requests_text(self):
+        """`end.py tests` raises a test that holds no row as a finding, never grave: the end goes on, as for any script's finding that is not grave,
+        and it stands in the pull request's text with the other findings of the end's scripts."""
+        recorded = self.records_end
+
+        def with_a_placeholder(grave=False):
+            recorded(grave)
+            record = json.loads((self.made / "end.json").read_text(encoding="utf-8"))
+            next(each for each in record["checks"] if each["check"] == "tests")["findings"] = [
+                te.end.found("tests", "tests/test_trivial.py holds no row: take it out, or mark what it holds", "a test that holds nothing the plan asks",
+                             file="tests/test_trivial.py", command="python3 -I end.py tests planning/slice-001")]
+            (self.made / "end.json").write_text(json.dumps(record), encoding="utf-8")
+        self.records_end = with_a_placeholder
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertIn("- the end's scripts at", said)
+        self.assertIn("1 findings, none grave, none refused", said)
+        self.assertEqual(sorted(self.names()[1:11]), sorted(self.readers()), "the readers ran: nothing stopped the end")
+        written, _what = tq.rq.write_request(start.load(self.folder), self.machine, self.register(), [])
+        self.assertIn("- tests: tests/test_trivial.py: tests/test_trivial.py holds no row: take it out, or mark what it holds", "\n".join(written))
+
     def test_a_reader_that_fails_once_is_run_once_more_and_kept(self):
         tries = []
 

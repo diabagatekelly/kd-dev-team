@@ -117,7 +117,7 @@ class Scoring(unittest.TestCase):
     def test_the_key_of_p_has_what_the_scorer_reads(self):
         key = json.loads((score.HERE.parent / "fixtures" / "playhouse" / "end" / "key.json").read_text(encoding="utf-8"))
         faults = score.faults(key)
-        self.assertEqual([fault["name"] for fault in faults], [f"P{number}" for number in range(1, 10)] + ["A938"])
+        self.assertEqual([fault["name"] for fault in faults], [f"P{number}" for number in range(1, 10)] + ["A938", "S0"])
         self.assertTrue(all(fault["marks"] for fault in faults[:9]))
         self.assertEqual([fault["name"] for fault in faults if fault["grave"]], ["P1", "P2"])
         self.assertEqual(faults[0]["address"], "/seat")

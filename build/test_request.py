@@ -231,7 +231,7 @@ class BeforeItIsOpened(Requesting):
         self.request("write", None)
         self.assertIn("- the tests as built: not measured (the end's record holds no `tests` check)", (self.made / "request.md").read_text(encoding="utf-8"))
         record = json.loads((self.made / "end.json").read_text(encoding="utf-8"))
-        measures = {"lines": {"tests": 64, "helpers": 0, "product": 20, "to one": 3.2, "of": "the lines the branch added"},
+        measures = {"form": te.end.MEASURED, "lines": {"tests": 64, "helpers": 0, "product": 20, "to one": 3.2, "of": "the lines the branch added"},
                     "no mark": [{"file": "tests/test_trivial.py", "why": "it carries 0 marks"}], "running others": [{"file": "tests/test_all.py", "line": 4, "says": "x"}] * 2,
                     "helpers repeated": [], "tests repeated": [["tests/test_a.py", "tests/test_b.py"]],
                     "brittle": {"assertions": 9, "brittle": 3, "tests": 6, "per test": 0.5, "bar": 0.3, "over": True, "kinds": {}, "worst": []},
@@ -245,6 +245,11 @@ class BeforeItIsOpened(Requesting):
                       "files alike; brittle assertions 0.50 a test (over the bar of 0.30); 0 expecting markup or styling; 0 functions of the product swapped in a test; 0 fakes; 1 reading today's date or the clock", text)
         self.assertLess(text.index("- tests to code:"), text.index("- the tests as built"), "beside the lines of test to code")
         self.assertNotIn("## Read by no one", text, "no reader failed")
+        next(each for each in record["checks"] if each["check"] == "tests")["measures"] = {key: value for key, value in measures.items() if key != "form"}
+        (self.made / "end.json").write_text(json.dumps(record), encoding="utf-8")
+        self.request("write", None)
+        self.assertIn("- the tests as built (`end.py tests`, the whole in the build's records, `end.json`): measured by an earlier copy of the scripts: "
+                      "`end.py tests SLICE` measures again", (self.made / "request.md").read_text(encoding="utf-8"), "an earlier record is said, and nothing stops")
 
     def test_the_completes_line_is_the_one_planning_reads_from_a_merged_pull_request(self):
         """`startup/tracker.jq` takes the words after `Completes:`, and `startup/stage.sh` reads `slice N:` and then each criterion between commas."""

@@ -25,7 +25,7 @@
                                           the captures kept at an earlier slice's merge (the folder KEPT) beside those of this one (NOW, else the
                                           build's `captures/`): a difference on a state no row of this slice names is a failure; on one a row
                                           names, it is listed for the owner as before and after
-    python3 -I end.py tests SLICE         the slice's tests as built, measured, for the tests reader and the pull request, and no finding:
+    python3 -I end.py tests SLICE         the slice's tests as built, measured, for the tests reader and the pull request:
                                           lines of tests and of helpers among them to lines of the product; the files among the tests that
                                           carry no mark and are no helper (a placeholder left in); lines that start the test runner on tests;
                                           top-level helpers whose body is in several files, and test files alike but for their quoted texts
@@ -33,7 +33,10 @@
                                           more, per test, against a bar of 0.30 (kad's `test-quality-review`); those that expect markup or
                                           styling, each; every line that fakes something and what it stands for (the gate's list, `builder.py
                                           fakes`, and a function of the product swapped on an object); today's date or the clock read. Each
-                                          measure says what it cannot see. Read as text, in any language; over the files the branch changed
+                                          measure says what it cannot see. Read as text, in any language; over the files the branch changed.
+                                          Four are raised as findings too, never grave, one a file or a group with what to do: a file
+                                          with no mark that is no helper, a test that starts the runner on tests, assertions expecting
+                                          markup or styling, test files alike but for their values
     python3 -I end.py mutation SLICE      the mutation tool (mutmut) once, on the tests that import the code and start nothing (a criterion's or
                                           a branch's), over the code the slice's commits changed; its survivors are findings, each with its file,
                                           line and the nearest row. Beside them, what the builder's script recorded at each step's gate, each
@@ -629,6 +632,11 @@ BAR = 0.30                  # brittle assertions a test above which the share is
                             # suites that broke on every change of words, 0.11 in one that did not
 REPEATS = 0.9               # the share of two test files' words and signs that line up, with every quoted text and number one sign, for them to be repeats
 BODY_AT_LEAST = 3           # lines of a top-level function's body for its copy in another file to be counted: a one-line wrapper is no helper copied
+# The shape of the measures this script keeps in `end.json`, as the audit's record keeps its own (`builder.FORM`): a record kept by an earlier copy of
+# the scripts is said as one, never read key by key (met on 2026-12-15: a build carried the plugin again mid-way, and the hand-over stopped on a key
+# the earlier measures did not have). 2: the fakes one a file, and the swaps apart. 1, or none: before them.
+MEASURED = 2
+EARLIER = "measured by an earlier copy of the scripts: `end.py tests SLICE` measures again"
 SHOWN_EACH = 10             # of each list of the measures, in what is printed and handed; the record holds every one
 TEST_CASE = re.compile(r"^\s*(?:async\s+)?def\s+test\w*\s*\(|(?<![\w.])(?:it|test|specify)\s*\(\s*[\"'`]|^\s*(?:it|test|specify)\s+[\"']|^\s*func\s+Test\w*\s*\(|"
                        r"#\[test\]|@Test\b|@ParameterizedTest\b|^\s*\[(?:Fact|Test|TestMethod)\]")
@@ -874,7 +882,7 @@ def tests(read, machine, kept):
     carry no mark and are no helper; those that start the test runner on other tests; top-level helpers copied into several files, and test files
     that repeat each other but for their literals; assertions whose expected value is a pattern, markup, styling or prose, per test, against a bar;
     those that expect markup or styling, each; every fake and what it stands for; and today's date or the clock read. Each says what it cannot see
-    (`CANNOT_SEE`). Nothing here is a finding: the tests reader is handed the measures, and judges."""
+    (`CANNOT_SEE`). Four of them are raised as findings, never grave (`weak_tests`); the rest are the tests reader's to judge."""
     check = "tests"
     scope = in_scope(read, machine, kept)
     marked, helpers = builder.tests(read, machine, kept)
@@ -921,16 +929,48 @@ def tests(read, machine, kept):
     worst.sort(key=lambda each: (-each["brittle"], each["file"]))
     swaps, fakes_, not_listed = fakes_listed(read, machine, kept, texts)
     clock = [{"file": path, "line": number, "says": line.strip()[:200]} for path, text in texts.items() for number, line in outside_comments(path, text) if CLOCK.search(line)]
-    measures = {"lines": lines_, "no mark": unmarked, "running others": running, "helpers repeated": copied, "tests repeated": alike,
+    measures = {"form": MEASURED, "lines": lines_, "no mark": unmarked, "running others": running, "helpers repeated": copied, "tests repeated": alike,
                 "brittle": {"assertions": total, "brittle": counts, "tests": cases, "per test": share, "bar": BAR,
                             "over": share > BAR, "kinds": kinds, "worst": worst},
                 "markup": markup, "swaps": swaps, "fakes": fakes_, "clock": clock, "cannot see": CANNOT_SEE}
-    return result(check, [], f"{len(among)} files among the tests and {len(scope) - len(among)} of the product's code ({lines_['of']}); {len(tests_)} of them tests that carry a mark",
-                  [not_listed] if not_listed else [], measures=measures)
+    return result(check, weak_tests(read, measures), f"{len(among)} files among the tests and {len(scope) - len(among)} of the product's code ({lines_['of']}); "
+                  f"{len(tests_)} of them tests that carry a mark", [not_listed] if not_listed else [], measures=measures)
+
+
+def weak_tests(read, measures):
+    """What a script can hold of the tests, raised as findings, never grave, one a file or a group, each with what to do: a file among the tests that
+    holds no row and is no helper; one that starts the test runner on other tests; one whose assertions expect markup or styling; and test files
+    alike but for their values. The rest of the measures are for the tests reader to judge. Met in three paid rounds of the tests reader: good at
+    "no test holds this rule", poor at naming weak tests, which these measures list exactly."""
+    check, command, findings = "tests", ours(read, "tests"), []
+    for each in measures["no mark"]:
+        findings.append(found(check, f"{each['file']} holds no row: take it out, or mark what it holds", "a test that holds nothing the plan asks, kept and run as one",
+                              file=each["file"], command=command))
+    for path in dict.fromkeys(each["file"] for each in measures["running others"]):
+        first = next(each for each in measures["running others"] if each["file"] == path)
+        findings.append(found(check, f"{path} asserts the exit of other tests, nothing of the product: assert what it is for, or take it out",
+                              "a test that passes whenever the others do, and holds nothing of its own", file=path, line=first["line"], command=command))
+    for path in dict.fromkeys(each["file"] for each in measures["markup"]):
+        held = [each for each in measures["markup"] if each["file"] == path]
+        findings.append(found(check, f"{path}: {len(held)} assertions hold the page's shape, not what a person meets: assert it through the helper",
+                              "a test that breaks on a change of markup or styling no person meets, and passes a page that reads wrong", file=path,
+                              line=held[0]["line"], command=command))
+    for files in measures["tests repeated"]:
+        findings.append(found(check, f"one rule held in {len(files)} files ({', '.join(files)}): keep one, the others its cases",
+                              "the same test written again for each value, each to be changed when the rule is", file=files[0], command=command))
+    return findings
+
+
+def of_this_shape(measures):
+    """Whether kept measures are of the shape this script writes (`MEASURED`)."""
+    return isinstance(measures, dict) and measures.get("form") == MEASURED
 
 
 def tests_said(measures, most=SHOWN_EACH, where=""):
-    """The measures as lines a person or a session reads: each, its first `most` places, how many more and where the whole is, and what it cannot see."""
+    """The measures as lines a person or a session reads: each, its first `most` places, how many more and where the whole is, and what it cannot see;
+    one line where they were kept by an earlier copy of the scripts."""
+    if not of_this_shape(measures):
+        return [f"- {EARLIER}"]
     lines_, brittle_ = measures["lines"], measures["brittle"]
     more = lambda listed: [f"  - and {len(listed) - most} more" + (f": the whole is in {where}" if where else "")] if len(listed) > most else []    # noqa: E731
     said = [f"- lines: {lines_['tests']} of tests and {lines_['helpers']} of helpers among them, to {lines_['product']} of the product, "
@@ -967,7 +1007,9 @@ def tests_said(measures, most=SHOWN_EACH, where=""):
 
 
 def tests_short(measures):
-    """The measures in one line, for the pull request's text."""
+    """The measures in one line, for the pull request's text; where they were kept by an earlier copy of the scripts, that."""
+    if not of_this_shape(measures):
+        return EARLIER
     lines_, brittle_ = measures["lines"], measures["brittle"]
     return ("; ".join([(f"{lines_['to one']} lines among the tests to one of the product" if lines_["to one"] is not None else "no line of the product")
                        + f" ({lines_['tests'] + lines_['helpers']} to {lines_['product']}, {lines_['of']})",

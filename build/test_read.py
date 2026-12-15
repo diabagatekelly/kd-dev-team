@@ -288,7 +288,7 @@ class WhatIsHanded(Reading):
         self.audited("2", "def", **{f"c{at}": ("playhouse/box.py", at, "return 1", None, False) for at in range(1, 45)})
         self.audited("3", "old", d=("playhouse/box.py", 1, "a", "b", False))
         read = rd.start.load(self.folder)
-        measures = {"lines": {"tests": 30, "helpers": 4, "product": 10, "to one": 3.4, "of": "the lines the branch added"},
+        measures = {"form": te.end.MEASURED, "lines": {"tests": 30, "helpers": 4, "product": 10, "to one": 3.4, "of": "the lines the branch added"},
                     "no mark": [{"file": "tests/test_trivial.py", "why": "it carries 0 marks"}], "running others": [], "helpers repeated": [], "tests repeated": [],
                     "brittle": {"assertions": 9, "brittle": 1, "tests": 3, "per test": 0.33, "bar": 0.3, "over": True, "kinds": {"markup": 1}, "worst": []},
                     "markup": [], "fakes": [], "clock": [], "cannot see": te.end.CANNOT_SEE}
@@ -306,6 +306,12 @@ class WhatIsHanded(Reading):
         self.assertNotIn("The audit at each step's commit", code)
         self.assertNotIn("measured", code)
         self.assertEqual(self.handed().strip(), tests.strip(), "the command prints the tests reader's")
+        # A record kept by an earlier copy of the scripts (a build carries the plugin again mid-way): said in a line, and the hand-over goes on.
+        earlier = {key: value for key, value in measures.items() if key != "form"} | {"fakes": [{"file": "tests/fake.py", "line": 3, "says": "x", "refused": ""}]}
+        (self.made / "end.json").write_text(json.dumps({"checks": [{"check": "tests", "findings": [], "not run": [], "looked at": "", "measures": earlier}]}), encoding="utf-8")
+        said = self.handed()
+        self.assertIn("- measured by an earlier copy of the scripts: `end.py tests SLICE` measures again", said)
+        self.assertIn("The audit at each step's commit", said, "and the rest is handed as it is")
         (self.made / "end.json").unlink()
         self.assertIn("The slice's tests measured: not measured (the end's record, building/slice-001/end.json, holds no `tests` check", self.handed())
 

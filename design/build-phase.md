@@ -546,7 +546,7 @@ All by script, side by side with the readers of section 6:
   owner's own data, over every commit to be pushed;
 - **the structure:** who may import whom, from the design's parts;
 - **the tests measured** (`end.py tests`), for the tests reader and the
-  pull request, and no finding: lines of tests to lines of the product;
+  pull request: lines of tests to lines of the product;
   a file among the tests with no mark that is no helper (a placeholder
   left from step 0); a test that starts the test runner on other
   tests; a helper copied into several files, and test files alike but
@@ -554,7 +554,12 @@ All by script, side by side with the readers of section 6:
   or prose, per test, against kad's bar of 0.30; every fake and what it
   stands for; today's date or the clock read. Each measure says what
   it cannot see. They are kad's `test-quality-review` measures, read as
-  text in any language.
+  text in any language. Four are findings too, never grave, so they
+  stop nothing and stand in the pull request with the scripts' other
+  findings, one a file or a group with what to do: a test file that
+  holds no row, a test that only starts the runner on other tests,
+  assertions that expect markup or styling, and test files alike but
+  for their values. The rest are the tests reader's to judge.
 
 ## 6. When the slice stands: the readers (stages 20 and 21)
 

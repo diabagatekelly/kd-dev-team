@@ -650,11 +650,12 @@ class Keeps(unittest.TestCase):
 
 
 class TheTestsMeasured(Ending):
-    """`end.py tests`: each measure both ways, read as text in any language, and nothing of it a finding."""
+    """`end.py tests`: each measure both ways, read as text in any language; four raised as findings too, never grave."""
 
     def measured(self):
         each = self.check("tests")
-        self.assertEqual(each["findings"], [], "a measure is no finding: the tests reader judges")
+        self.assertFalse([one for one in each["findings"] if one["grave"]], "no finding of the tests' shape is grave: none stops the end")
+        self.assertEqual(each["measures"]["form"], end.MEASURED)
         return each["measures"]
 
     def test_a_suite_with_nothing_wrong_measures_nothing_but_its_lines(self):
@@ -751,7 +752,7 @@ class TheTestsMeasured(Ending):
         self.two_rows()
         self.committed({tb.RENEW: tb.A_TEST, "tests/test_placeholder.py": PLACEHOLDER, "box.py": tb.BOX, "till.py": tb.TILL})
         code, said = self.ending("tests")
-        self.assertEqual(code, 0, said)
+        self.assertEqual(code, 1, said)
         self.assertIn("- files among the tests with no mark of a row, a branch or a fix, and no helper: 2. Not seen:", said)
         self.assertIn("  - tests/test_placeholder.py: it carries 0 marks", said)
         self.assertEqual(said.count("Not seen: "), len(end.CANNOT_SEE))
@@ -761,6 +762,33 @@ class TheTestsMeasured(Ending):
         self.assertEqual(self.ending("all")[0], 1)
         record = json.loads((self.made / "end.json").read_text(encoding="utf-8"))
         self.assertEqual(next(each for each in record["checks"] if each["check"] == "tests")["measures"]["no mark"][0]["file"], "tests/test_placeholder.py")
+
+
+class TheTestsFound(Ending):
+    """What a script can hold of the tests, raised as findings, never grave, one a file or a group, each with what to do. Met in three paid rounds of
+    the tests reader: good at "no test holds this rule", poor at naming the weak tests these measures list."""
+
+    def test_a_placeholder_a_test_running_others_markup_expected_and_tests_alike_are_each_one_finding_with_what_to_do(self):
+        self.two_rows()
+        other = tb.A_TEST.replace("class Renew", "class Again").replace('"renew"', '"again"').replace("Your renewal is recorded.", "Recorded again.")
+        self.committed({tb.RENEW: tb.A_TEST, "tests/test_again.py": other.replace("renewal_is", "renewal_is_again"), "tests/test_suite.py": RUNS_OTHERS,
+                        "tests/page.test.js": PAGE_TEST, "pages.js": "export function render(name) {\n  return {name};\n}\n", "box.py": tb.BOX, "till.py": tb.TILL})
+        found = self.check("tests")["findings"]
+        said = {one["file"]: one["says"] for one in found}
+        self.assertEqual(said[tb.TRIVIAL], f"{tb.TRIVIAL} holds no row: take it out, or mark what it holds")
+        self.assertEqual(said["tests/test_suite.py"], "tests/test_suite.py asserts the exit of other tests, nothing of the product: assert what it is for, or take it out")
+        self.assertEqual(said["tests/page.test.js"], "tests/page.test.js: 2 assertions hold the page's shape, not what a person meets: assert it through the helper",
+                         "one finding a file, not one a line")
+        self.assertEqual(said["tests/test_again.py"], f"one rule held in 2 files (tests/test_again.py, {tb.RENEW}): keep one, the others its cases")
+        self.assertEqual(len(found), 4)
+        self.assertEqual({(one["grave"], one["check"], one["command"]) for one in found}, {(False, "tests", "python3 -I end.py tests planning/slice-001")})
+        self.assertEqual(next(one for one in found if one["file"] == "tests/test_suite.py")["line"], 9)
+
+    def test_a_suite_with_none_of_them_has_no_finding_and_its_findings_stop_nothing(self):
+        self.two_rows()
+        self.git("rm", "-q", tb.TRIVIAL)
+        self.committed({tb.RENEW: tb.A_TEST.replace('"Your renewal is recorded."', '"recorded"'), "box.py": tb.BOX, "till.py": tb.TILL})
+        self.assertEqual(self.check("tests")["findings"], [])
 
 
 class AllOfThem(Ending):
