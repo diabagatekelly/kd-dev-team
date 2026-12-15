@@ -793,7 +793,7 @@ class AnotherStack(unittest.TestCase):
     def test_the_playhouses_fill_of_the_tests_text_is_word_for_word_what_it_said_before_its_places(self):
         read, _machine, kept, _said = self.made()
         text = conduct.TEXT_OF["tests"].read_text(encoding="utf-8")
-        before = "copy the project into `[[out]]/work` without its `.venv`, run `uv sync --frozen` in the copy, break there"
+        before = "copy the project once into `[[out]]/work` without its `.venv`, run `uv sync --frozen` in the copy, break there"
         self.assertEqual(conduct.sessions.fill(text, tb.start.stack_values(read))[1], text.replace("[[installed]]", ".venv").replace("[[install]]", "uv sync --frozen"))
         self.assertIn(before, conduct.sessions.fill(text, tb.start.stack_values(read))[1])
         self.assertEqual(kept["helper"]["uses"], "tests/drive.py")

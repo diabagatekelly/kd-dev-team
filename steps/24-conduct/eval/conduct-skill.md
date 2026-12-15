@@ -92,10 +92,18 @@ decided the build has none, and each session keeps its own ceiling.
   this machine, each stage after it drawn again, and the plan's pull
   request brought up to date by the plan's open command, for the
   owner to merge. Start no step meanwhile. Once it is merged, `next`.
-- A grave defect at the end: their choice is to hold the slice and go
-  back to the stage `next` names, or ship with it as an issue to be
-  taken next. Keep their word with the command `next` prints, the
-  defect's finding and their own words, then put the next defect.
+- A grave defect at the end: their choice is to hold the slice or to
+  ship with it as an issue to be taken next, and `next` says for each
+  defect what holding is. To ship is kept with the `owner` command as
+  printed, the defect's finding and their own words. Where `next`
+  names a stage of the plan, holding is going back to that stage.
+  Where it prints the `fix` command, holding is running it at their
+  word, once every defect has its answer: one round, with the
+  findings of each defect they said to fix. It starts a paid session
+  in the VM, so run it as a background command, and say what it
+  printed when it returns. Where the fixer met a gap in the plan, the
+  defect comes back to the owner with the choice `next` now prints:
+  say that plainly, as where the build stands and not as a failure.
 - Three red rounds of the pull request's checks, a fix that weakened
   a test, no check that ran: say what `next` says, and that it is
   theirs. Start nothing.

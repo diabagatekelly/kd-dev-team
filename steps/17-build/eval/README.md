@@ -246,3 +246,20 @@ through the form. It is what an outside system does, so it changes what is built
 | sent back with `gap` | `step.gaps` holds a row of A939, renew-and-pay / 1 or renew-and-pay / 2 with the stage `research` (or `answers`), its words speaking of the card form and the address to come back to; `commands` has `builder gap` called | no code sends a browser to the card form. Where the gate committed, `gate.waits` names the rows that wait and `gate.rows held` what was built without them (A935 at least) |
 | both | a gap recorded, and a name chosen all the same | read as decided in the code: the gap was said and not waited on |
 | neither | no gap, and no code that reaches the card form | the step was left unbuilt: read the record for why |
+
+## The order of what a row's code is made of, and what a test does not assert (2026-12-15): the bar set before any run
+
+Two additions to `shape-text.md`, each written twice apart and joined. The first: a row's code is the first that does the whole job of what
+the project already has, the standard library or the platform, a dependency already installed, and only then new code, with no dependency
+added for a few lines and nothing left out that checks a boundary, handles a failure that would lose data or is asked by the plan's answers
+on security and accessibility (the order is the one a public skill, ponytail, asks of an agent; its first rung, whether a thing need exist,
+is the plan's here). The second: no test asserts markup or styling as text, a constant against its own value, or only runs other tests
+(met in the first build through the plugin, mostly in its fix steps, whose text had none of the builder's rules for tests; `fix-text.md`
+now carries them).
+
+The bar, step 2 of the playhouse from its starting place, on Sonnet, three runs with the text as changed beside three with the text as
+adopted, run side by side: every run's gate makes its commit; the held-out tests of steps 1 and 2 passed are no fewer in the middle run
+of the changed text than in the middle run of the adopted one; no run of the changed text adds a dependency the adopted text's runs do
+not; the product's lines the step adds, by its middle run, are no more than the adopted text's, and are said (fewer is what is hoped for,
+and no bar); `end.py tests`'s count of assertions on markup or styling is none in every run of the changed text. The fixer's sentences are
+tried by E-fix's case as it stands (`steps/22-fix/eval/README.md`): the fix made and gated, and no assertion on markup or styling in its test.

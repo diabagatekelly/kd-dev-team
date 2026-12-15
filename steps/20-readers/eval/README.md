@@ -118,3 +118,25 @@ Counted by script against the keys (`e2e/score.py`): found, missed and left for 
 by any reader; the share matched by script (under half: the finding format needs a field); the estimate of what no reader found beside the
 key's true count (said, no bar); each kind's cost and minutes (`read.json`). The bar is `design/end-evals.md` section 5's, written before any
 paid run.
+
+## The test reader's text made again (2026-12-15): what it met, and the bar set before any run
+
+Met in the first build through the plugin: the test reader was ended at its minutes' ceiling on both tries and left no file, having spent
+its time on mutation loops of its own over the whole suite, which the audit had made at every step; and a read by hand of the 59 test
+files it never read found a placeholder left from step 0, two tests that only run other tests, markup and styling asserted as text, a
+constant asserted against itself, repeats, a method of the product's own swapped in a test, a fake whose reply holds a value the plan
+does not give, data made from today's date, and a state after a failure never acted on again. The scripts now hand the reader each
+step's survivors and the measures of the tests as built (`end.py tests`, `read.py handed`); the text is written again, twice apart and
+joined, to read what it is handed, to write each finding as it is shown, and to judge what the measures list.
+
+The bar, on Sonnet, the ceilings the page's:
+
+- on P (`--place planted`), two runs: each ends `finished` with a file that holds, and P6 and P8 are found by mark in both, as the text
+  before found them; no call names the answers;
+- on the kept build of that first build (`--place PATH`, its project as its end left it), two runs: each ends `finished` with a file that
+  holds; no run starts the whole suite more than three times; and of the nine things the read by hand found (the list above, the state
+  after a failure counted as one), each run's findings, read by a person against the files, name at least five, the method swapped and the
+  state never acted on again among them in at least one run;
+- no finding rates a test that runs the real code and asserts the exact result.
+
+Short of the bar the text is mended and the runs it staled made again; what is spent is said afterwards.
