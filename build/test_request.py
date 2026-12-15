@@ -741,6 +741,7 @@ class AfterItIsWritten(Written):
         self.assertFalse(list(self.dest.glob("red-*.txt")))
         line = rq.watched_lines(self.dest)[-1]
         self.assertEqual((line["result"], line.get("round")), ("never ran", None))
+        self.assertEqual(line["checks"][1]["link"], "https://code.example/someone/till/actions/runs/9/job/53", "each check's link kept, for steer to fetch from")
 
     def test_a_red_check_whose_log_cannot_be_fetched_says_so_and_whether_it_was_refused_or_is_not_there(self):
         self.opened()

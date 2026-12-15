@@ -357,7 +357,7 @@ def lay_machine(machine, laid, digest):
         if laid.get("reaches"):
             machine.set("sbx/vm_gh", "someone")
         if laid.get("sites"):
-            machine.set("sbx/vm_hosts", "\n".join([*HOSTS, *steer.start.LOG_SITES]))     # and the code host's sites for logs, allowed by the build too
+            machine.set("sbx/vm_hosts", "\n".join(HOSTS))
         if laid.get("copy"):
             machine.set("sbx/vm_digest", json.dumps(digest))
         if laid.get("state"):

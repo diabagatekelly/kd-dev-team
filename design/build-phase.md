@@ -721,10 +721,12 @@ holds is not opened again. Then the pull request, which links each.
   cancelled with no step run (the code host's job lists none) says
   nothing of the code and is no round: it is run again once and watched
   again, and never run twice, it is the owner's, with no fixer started.
-  Where a check that ran has no lines that can be fetched, the fixer's
-  file says so plainly, and whether the log's site refused the VM (the
-  code host's sites for logs are named, each, among the sites the build
-  allows to the VM under the yes) or the code host keeps no log;
+  A check's failing lines the VM cannot fetch (the code host keeps its
+  logs at sites no VM is allowed, and none is added) are fetched on the
+  owner's machine, where the code host's tool is signed in, and written
+  into the VM's file before the fixer starts. Where they cannot be
+  fetched there either, the fixer's file says so plainly, and whether
+  a site refused the fetch or the code host keeps no log;
 - an outside reviewer's comments, where the repository has one, are
   each given a verdict against the code as it stands: fix, decline
   with a reason that can be checked, later, or already done. A fix

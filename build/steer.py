@@ -8,8 +8,7 @@ On the owner's machine, in the project's folder:
     python3 -I steer.py preflight SLICE [--json]     the check before any work starts. It changes nothing. Each thing the build needs, yes, no or
                                                      not shown, with why: the VM tool installed, signed in and every lock on; the project's VM, or
                                                      that it can be made; the stack's sites, and where the slice has screens and the VM no browser,
-                                                     the system's package sites the browser is installed from, and the code host's
-                                                     sites a failed check's log is fetched from (`start.LOG_SITES`), allowed to it or
+                                                     the system's package sites the browser is installed from, allowed to it or
                                                      to be allowed by the build; in it, Python, the
                                                      session's own command, the stack's install tool, a browser where the slice has screens, no key of
                                                      the model's service, and this plugin's files as here; on this
@@ -23,7 +22,9 @@ On the owner's machine, in the project's folder:
     python3 -I steer.py next SLICE [--json]          where the build stands and the ONE next thing, with the side it runs on (this machine, the VM,
                                                      or the owner's), and what has been spent so far. It reads the records and changes nothing,
                                                      and is safe to call at any time, also while a `--do` runs
-    python3 -I steer.py next SLICE --do              does that one thing, then says where the build stands again. On the VM's side the conductor
+    python3 -I steer.py next SLICE --do              does that one thing, then says where the build stands again. Before a red round's fixer
+                                                     in the VM, the failing lines the VM could not fetch are fetched here and written into
+                                                     its file (`fetched_here`). On the VM's side the conductor
                                                      is run inside the VM through the VM tool, with the one session command (`SESSION`), and its
                                                      lines are streamed as they come; the pull request is opened, watched and fixed there too, where
                                                      the VM reaches the code host (below). On this machine: making the VM and giving the VM tool the
@@ -74,7 +75,7 @@ as before: the records copied out into a new folder, the branch fetched from the
 
 The one yes. Before it, `preflight` says plainly what it covers, and `next` does nothing but say so. It covers: making the project's VM and locking
 its web to its list, giving the VM tool the owner's code host sign-in for it, carrying this plugin's files into it, allowing to it alone exactly the sites
-preflight lists for it (the stack's, the system's package sites where a browser is installed, and the code host's sites for a check's log: each by its name, never a pattern, never for
+preflight lists for it (the stack's, and the system's package sites where a browser is installed: each by its name, never a pattern, never for
 every VM), a browser installed there from its own system packages where the slice has screens and it has none, the stack's runtime installed there where the stack says how, the start, every session of the build in the VM (signed in with the owner's subscription), the branch sent, the pull
 request and its follow-up issues opened, its checks watched, and the VM destroyed once the owner has merged and its records are copied out. There is no spending limit: each session
 keeps the conductor's own ceiling (`sessions.ceilings`) as a silent guard. Not covered, and the owner's whenever it comes: what only they can run
@@ -392,9 +393,8 @@ def browser_needed(read, machine, tool):
 
 
 def wanted_hosts(read, browser):
-    """The sites the build allows to this VM alone, under the owner's yes: the stack's, the system's package sites where a browser is installed, and
-    the code host's sites a failed check's log is fetched from (`start.LOG_SITES`)."""
-    return [*start.hosts(read), *(start.PACKAGE_SITES if browser else ()), *start.LOG_SITES]
+    """The sites the build allows to this VM alone, under the owner's yes: the stack's, and the system's package sites where a browser is installed."""
+    return [*start.hosts(read), *(start.PACKAGE_SITES if browser else ())]
 
 
 def sites_refused(machine, name, hosts):
@@ -409,13 +409,9 @@ def sites_refused(machine, name, hosts):
 
 def refused_why(read, refused):
     """What the refused sites are fetched from, in words."""
-    stack_ = [host for host in refused if host in start.hosts(read)]
-    logs = [host for host in refused if host in start.LOG_SITES and host not in stack_]
-    system = [host for host in refused if host not in stack_ and host not in logs]
-    said = [what for what, there in (("the stack's install fetches from", stack_), ("the browser the screens are checked in is installed from (the VM's own "
-                                                                                   "system packages)", system),
-                                     ("a failed check's log is fetched from (the code host's store of logs)", logs)) if there]
-    return "; ".join(said) or "the build fetches from"
+    stack_, system = [host for host in refused if host in start.hosts(read)], [host for host in refused if host not in start.hosts(read)]
+    return ("the stack's install and the browser's install fetch from" if stack_ and system else
+            "the browser the screens are checked in is installed from (the VM's own system packages)" if system else "the stack's install fetches from")
 
 
 def allow_line(name, hosts):
@@ -534,9 +530,7 @@ def looked(read, machine, browser):
     hosts, packages = start.hosts(read), list(start.PACKAGE_SITES) if browser else []
     at = tool["vm"] if exists else name
     for what, listed, why in (("the stack's sites", hosts, "which the stack's install fetches from"),
-                              ("the system's package sites", packages, "the VM's own system packages, which the browser the screens are checked in is installed from"),
-                              ("the code host's sites for a check's log", list(start.LOG_SITES), "where a failed check's log is fetched from, for a red round's "
-                               "fixer (the first known from a refusal met in a real VM, the others GitHub's stores for logs, a best reading)")):
+                              ("the system's package sites", packages, "the VM's own system packages, which the browser the screens are checked in is installed from")):
         if not listed and what == "the stack's sites":
             check(what, YES, "the stack lists no site for its install")
         elif not listed:
@@ -655,9 +649,7 @@ def sites(read, machine, browser):
     return [*((host, why, "on the list every VM of this machine is given (`machine.sh secure`)") for host, why in EVERY_VM),
             *((host, "not used by the build", "allowed to every VM of this machine by a rule of your own") for host in also),
             *((host, "the stack's install fetches its packages there", BY_THE_BUILD) for host in start.hosts(read)),
-            *((host, BROWSER_WHY, BY_THE_BUILD) for host in (start.PACKAGE_SITES if browser else ())),
-            *((host, "the code host's store of a check's logs: a failed check's lines are fetched from it for a red round's fixer", BY_THE_BUILD)
-              for host in start.LOG_SITES)]
+            *((host, BROWSER_WHY, BY_THE_BUILD) for host in (start.PACKAGE_SITES if browser else ()))]
 
 
 BY_THE_BUILD = "allowed to this VM alone by the build, under your yes"
@@ -876,7 +868,8 @@ def request_thing(read, machine, state, latest):
                                 "check stays red. Whether to merge with it red is never asked; holding the slice, or taking it up at its planning stage, is yours",
                          keeps="nothing to run: the gap is taken up at its stage with /kd-dev-team:start")
         if not red and inside:
-            return thing("red", VM_SIDE, f"red round {number}: its failing lines, kept in the VM, given to one fresh fixer there", at=head)
+            return thing("red", VM_SIDE, f"red round {number}: its failing lines, kept in the VM, given to one fresh fixer there", at=head,
+                         round=number, checks=watched.get("checks", []))
         if not red:
             return thing("red", VM_SIDE, f"red round {number}: its failing lines carried into the VM and given to one fresh fixer there", at=head,
                          red=(latest / f"red-{number}.txt").as_posix())
@@ -1205,6 +1198,7 @@ def do(read, machine, next_, out):
         elif name == "write":
             command = in_vm("request.py", "write", slice_)
         elif name == "red" and not next_.get("red"):
+            fetched_here(read, machine, next_, out)
             command = in_vm("conduct.py", "red", slice_, "--command", SESSION)
         elif name == "bring":
             command = in_vm("conduct.py", "bring", slice_)
@@ -1220,6 +1214,40 @@ def do(read, machine, next_, out):
         return machine.stream(command, out)
     print(said, file=out, flush=True)
     return code, "\n".join(said.splitlines()[-TAIL:])
+
+
+UNFETCHED = "NO LINES COULD BE FETCHED"
+SECTION = re.compile(r"^## (.+?) \((failed|cancelled)\)[ \t]*\n", re.M)
+
+
+def fetched_here(read, machine, next_, out):
+    """The failing lines of a red round watched in the VM, fetched again on this machine for each check whose lines the VM could not fetch, and
+    written into the VM's `red-R.txt` before its fixer is started. Met on 2026-12-15: inside the VM the code host's log store refused the fetch
+    (HTTP 403), and the fixer would have had no lines. Here the code host's tool is signed in and no site is locked, so no site is added to the
+    VM's: `gh run view --job JOB --log-failed`, a list of words and no shell, in the project's folder (`request.failing_lines`), the code host's
+    tool found as the sign-in's line finds it. What is fetched is cut to what the red round's finding holds (`conduct.RED_MOST`); where it cannot
+    be fetched here either, the file says so, and why (a site that refused, or no log kept)."""
+    path = f"{start.made_in(read)}/red-{next_.get('round', 1)}.txt"
+    code, held = machine.vm(f"cat -- {shlex.quote(path)}", timeout=120)
+    if code != 0 or UNFETCHED not in held:
+        return
+    links = {each.get("name", ""): each for each in next_.get("checks") or [] if each.get("link")}
+    gh = (gh_at(machine) or requesting.GH[0],)
+    parts, fetched = SECTION.split(held), []
+    text = parts[0]
+    for at in range(1, len(parts) - 2, 3):
+        name, how, body = parts[at], parts[at + 1], parts[at + 2]
+        if body.lstrip().startswith(UNFETCHED) and name in links:
+            here = requesting.failing_lines(machine, gh, links[name]).rstrip()
+            if not here.startswith(UNFETCHED):
+                here = here[-conduct.RED_MOST:]
+                fetched.append(name)
+            body = f"\n{here}\n\n" if not here.startswith(UNFETCHED) else f"\n{here} (fetched on the owner's machine too)\n\n"
+        text += f"## {name} ({how})\n" + body
+    code, said = machine.put(path, text)
+    if code != 0:
+        raise Refused(f"the failing lines fetched here could not be written into the VM's {path} ({start.last(said)}): no fixer was started")
+    print(f"- the failing lines the VM could not fetch, fetched on this machine: {', '.join(fetched) or 'none could be'}; written into the VM's {path}", file=out)
 
 
 def one_at_a_time(read):

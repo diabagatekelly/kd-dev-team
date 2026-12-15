@@ -1114,7 +1114,7 @@ def watch(read, machine, dest, gh, minutes=MINUTES):
         sleep(PAUSE)
     before = watched_lines(dest)
     red_heads = list(dict.fromkeys(each["head"] for each in before if each["result"] == "red"))
-    line = {"at": now(), "head": head, "checks": [{"name": each.get("name", ""), "bucket": each.get("bucket", "")} for each in checks_],
+    line = {"at": now(), "head": head, "checks": [{"name": each.get("name", ""), "bucket": each.get("bucket", ""), "link": each.get("link", "")} for each in checks_],
             **({"run again": rerun} if rerun else {})}
     failed = [each for each in checks_ if each.get("bucket") in ("fail", "cancel")]
     never = [each for each in failed if rerun and steps_ran(machine, gh, each) is False] if settled else []

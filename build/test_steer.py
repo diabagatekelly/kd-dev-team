@@ -94,7 +94,7 @@ class Owner(ts.Fake):
         return self.home / steer.VM_FOLDER
 
     def here(self, command, timeout=120, shell=False, given=None, at=None):
-        if not shell and command[0] == "gh":
+        if not shell and pathlib.Path(command[0]).name in ("gh", "gh.exe"):        # by its name, or its full path as `gh_at` finds it
             self.asked.append("gh " + " ".join(command[1:]))
             return next((answer for words, answer in self.gh.items() if tuple(command[1:1 + len(words)]) == words), (1, "made-up gh: no answer"))
         if not shell and command[0] == "sh" and command[1].endswith("machine.sh"):
@@ -238,8 +238,7 @@ class Preflight(Steering):
         lines = self.lines(out)
         self.assertEqual([line.split(": ", 2)[:2] for line in lines],
                          [["- yes", "the plan"], ["- yes", "merged"], ["- no", "the VM tool"], ["- not shown", "the project's VM"], ["- not shown", "the stack's sites"],
-                          ["- not shown", "the system's package sites"],
-                          ["- not shown", "the code host's sites for a check's log"], ["- not shown", "in the VM"], ["- no", "the code host's tool"]])
+                          ["- not shown", "the system's package sites"], ["- not shown", "in the VM"], ["- no", "the code host's tool"]])
         self.assertIn("- no: the VM tool: the VM tool (Docker Sandboxes, `sbx`) is not installed", out)
         self.assertIn("- not shown: the project's VM: not asked: the VM tool comes first", out)
         self.assertIn("- no: the code host's tool: `gh` is not installed on this machine", out)
@@ -271,10 +270,8 @@ class Preflight(Steering):
         self.assertIn("- yes: the code host's tool: installed and signed in, on this machine only", out)
         self.assertIn("- yes: the repository reached: this machine reaches the repository's remote", out)
         self.assertIn("- yes: a pull request and an issue may be opened: you may push to someone/something (WRITE) and it takes issues. Nothing is opened to show it", out)
-        every = [*HOSTS, *start.PACKAGE_SITES, *start.LOG_SITES]
-        self.assertIn(f"\n- allowing exactly these sites to the VM {name} alone, where it is refused them, and no other: {', '.join(every)} "
-                      f"(`sbx policy allow network --sandbox {name} {','.join(every)}`)\n", out)
-        self.assertIn("- not shown: the code host's sites for a check's log: results-receiver.actions.githubusercontent.com, productionresultssa0.blob.core.windows.net", out)
+        self.assertIn(f"\n- allowing exactly these sites to the VM {name} alone, where it is refused them, and no other: pypi.org, files.pythonhosted.org, "
+                      f"deb.debian.org, dhi.io (`sbx policy allow network --sandbox {name} pypi.org,files.pythonhosted.org,deb.debian.org,dhi.io`)\n", out)
         self.assertIn("Commands only you can run: none.", out)
         self.assertNotIn("The build does not go past", out)
 
@@ -348,12 +345,12 @@ class Preflight(Steering):
         answers = {each["what"]: each["answer"] for each in found["checks"]}
         self.assertEqual(answers.pop("your sign-in for the VM"), "not shown", "the VM does not reach the code host yet: the build gives it the sign-in")
         self.assertEqual(answers, {"the plan": "yes", "merged": "yes", "the VM tool": "yes", "signed in to the VM tool": "yes", "every lock on": "yes",
-                                   "the project's VM": "yes", "the stack's sites": "yes", "the code host's sites for a check's log": "yes", "Python in the VM": "yes", "a package installed in the VM": "yes",
+                                   "the project's VM": "yes", "the stack's sites": "yes", "Python in the VM": "yes", "a package installed in the VM": "yes",
                                    "the model's sign-in": "yes", "the session's command in the VM": "yes", "a browser in the VM": "yes", "this plugin's files in the VM": "yes",
                                    "the code host's tool": "yes",
                                    "the repository reached": "yes", "a pull request and an issue may be opened": "yes"})
         self.assertEqual(found["yours"], [])
-        self.assertEqual([each["site"] for each in found["sites"]], [host for host, _why in steer.EVERY_VM] + HOSTS + list(start.LOG_SITES))
+        self.assertEqual([each["site"] for each in found["sites"]], [host for host, _why in steer.EVERY_VM] + HOSTS)
         self.assertIn("no spending limit", " ".join(found["yes covers"]))
         out = self.says("preflight")
         self.assertIn("Commands only you can run: none.", out)
@@ -497,10 +494,8 @@ class TheNextThing(Steering):
         found = self.next_()
         self.assertEqual((found["name"], found["side"]), ("sites", "this machine"), "no stop for the owner: their yes covers it")
         out = self.says("next", "--do")
-        every = [*HOSTS, *start.PACKAGE_SITES, *start.LOG_SITES]
-        self.assertIn(f"sbx policy allow network --sandbox {self.machine.vm_called} {','.join(every)}", self.machine.asked)
-        self.assertIn(f"- allowed to the VM {self.machine.vm_called} alone: {', '.join(every)}, which the stack's install fetches from; the browser the screens "
-                      "are checked in is installed from (the VM's own system packages); a failed check's log is fetched from (the code host's store of logs)", out)
+        self.assertIn(f"sbx policy allow network --sandbox {self.machine.vm_called} pypi.org,files.pythonhosted.org,deb.debian.org,dhi.io", self.machine.asked)
+        self.assertIn(f"- allowed to the VM {self.machine.vm_called} alone: pypi.org, files.pythonhosted.org, deb.debian.org, dhi.io", out)
         found = self.next_()
         self.assertEqual((found["name"], found["side"], found["command"]), ("browser", "the VM", steer.BROWSER_INSTALL))
         self.assertEqual(found["says"], "the browser the screens are checked in, installed in the VM")
@@ -512,7 +507,7 @@ class TheNextThing(Steering):
 
     def test_the_build_allows_only_the_sites_preflight_listed_still_refused_each_by_name_and_to_this_vm_alone(self):
         self.at_the_state(register="none")
-        self.machine.browser, self.machine.allowed = False, {"pypi.org", "deb.debian.org", *start.LOG_SITES}
+        self.machine.browser, self.machine.allowed = False, {"pypi.org", "deb.debian.org"}
         self.says("next", "--do")
         (allowed,) = [each for each in self.machine.asked if each.startswith("sbx policy allow")]
         self.assertEqual(allowed, f"sbx policy allow network --sandbox {self.machine.vm_called} files.pythonhosted.org,dhi.io", "only those still refused, for this VM")
@@ -537,13 +532,13 @@ class TheNextThing(Steering):
 
     def test_a_browser_already_in_the_vm_is_not_installed_and_its_sites_are_not_asked_for(self):
         self.at_the_state(register="none")
-        self.machine.allowed = {*HOSTS, *start.LOG_SITES}
+        self.machine.allowed = set(HOSTS)
         self.assertEqual(self.next_()["name"], "start")
         self.assertIn("- the sites allowed to this VM alone: pypi.org, files.pythonhosted.org", self.says("next"))
 
     def test_a_browser_install_that_fails_stops_with_its_last_lines_and_is_not_done_again_but_at_the_owners_word(self):
         self.at_the_state(register="none")
-        self.machine.browser, self.machine.allowed = False, {*HOSTS, *start.PACKAGE_SITES, *start.LOG_SITES}
+        self.machine.browser, self.machine.allowed = False, {*HOSTS, *start.PACKAGE_SITES}
         self.machine.stream_ends = (100, "E: Unable to locate package chromium")
         code, out = self.steer("next", "--do")
         self.assertEqual(code, 100)
@@ -555,7 +550,7 @@ class TheNextThing(Steering):
     def test_a_slice_with_no_screen_asks_for_no_browser_and_no_package_site(self):
         (self.folder / "011_screens.md").write_text("No screen: the slice is a command, and nothing is shown.\n", encoding="utf-8", newline="\n")
         self.at_the_state(register="none")
-        self.machine.browser, self.machine.allowed = False, {*HOSTS, *start.LOG_SITES}
+        self.machine.browser, self.machine.allowed = False, set(HOSTS)
         self.assertEqual(self.next_()["name"], "start")
         self.assertNotIn("the browser probe", self.machine.asked)
         self.assertNotIn("browser", " ".join(steer.covers(self.read(), self.machine)))
@@ -821,6 +816,44 @@ class ThePullRequest(Steering):
         self.assertFalse(self.machine.streamed, "no fixer, nothing run in the VM")
         _code, said = self.steer("next", "--again")
         self.assertIn("Doing (on this machine): the pull request's checks watched again, at the owner's word, after a check that never ran", said)
+
+    def test_a_red_rounds_lines_the_vm_could_not_fetch_are_fetched_here_and_written_into_the_vm_before_its_fixer(self):
+        """Met on 2026-12-15: inside the VM the code host's log store answered HTTP 403, and the fixer would have had no lines. Fetched where the code
+        host's tool is signed in, with no site added to the VM's."""
+        head = "b" * 40
+        checks = [{"name": "check (ubuntu-latest)", "bucket": "fail", "link": "https://github.com/someone/something/actions/runs/7/job/42"},
+                  {"name": "check (macos-latest)", "bucket": "fail", "link": "https://github.com/someone/something/actions/runs/7/job/43"},
+                  {"name": "check (windows-latest)", "bucket": "pass", "link": "https://github.com/someone/something/actions/runs/7/job/44"}]
+        self.at_the_state(inside=True, stands=self.DONE, head=head, written=head, opened={"url": "https://code.example/pull/1", "head": head},
+                          watched={"head": head, "result": "red", "round": 1, "checks": checks})
+        held = ("## check (ubuntu-latest) (failed)\n\nNO LINES COULD BE FETCHED: the site the code host keeps its logs at refused this machine (HTTP 403 "
+                "Forbidden)\n\n## check (macos-latest) (failed)\n\nNO LINES COULD BE FETCHED: the code host keeps no log for this job (404 BlobNotFound)\n\n")
+        self.machine.told.append(("cat -- building/slice-001/red-1.txt", (0, held)))
+        self.machine.gh[("run", "view", "--job", "42")] = (0, "check\tRun sh check.sh\t" + "x" * 5000 + "till.py:1:1: F401 `os` imported but unused\n")
+        self.machine.gh[("run", "view", "--job", "43")] = (1, "failed to get run log: HTTP 404: Not Found (BlobNotFound)")
+        found = self.next_()
+        self.assertEqual((found["name"], found["side"]), ("red", "the VM"))
+        out = self.says("next", "--do")
+        self.assertIn("gh run view --job 42 --log-failed", self.machine.asked, "fetched here, a list of words")
+        written = (self.copy / "building" / "slice-001" / "red-1.txt").read_text(encoding="utf-8")
+        self.assertIn("## check (ubuntu-latest) (failed)\n\n", written)
+        self.assertIn("till.py:1:1: F401 `os` imported but unused", written)
+        self.assertLessEqual(len(written.split("## check (macos-latest)")[0]), steer.conduct.RED_MOST + 100, "cut to what the round's finding keeps")
+        self.assertIn("## check (macos-latest) (failed)\n\nNO LINES COULD BE FETCHED: the code host keeps no log for this job", written)
+        self.assertIn("(fetched on the owner's machine too)", written)
+        self.assertIn("- the failing lines the VM could not fetch, fetched on this machine: check (ubuntu-latest); written into the VM's building/slice-001/red-1.txt", out)
+        (command,) = self.machine.streamed
+        self.assertIn('conduct.py" red planning/slice-001 --command ', command)
+        self.assertLess(self.machine.asked.index("put building/slice-001/red-1.txt"), len(self.machine.asked))
+
+    def test_a_red_rounds_lines_the_vm_fetched_are_left_as_they_are(self):
+        head = "b" * 40
+        self.at_the_state(inside=True, stands=self.DONE, head=head, written=head, opened={"url": "https://code.example/pull/1", "head": head},
+                          watched={"head": head, "result": "red", "round": 1, "checks": []})
+        self.machine.told.append(("cat -- building/slice-001/red-1.txt", (0, "## check (failed)\n\nit failed\n\n")))
+        self.says("next", "--do")
+        self.assertNotIn("put building/slice-001/red-1.txt", self.machine.asked)
+        self.assertFalse([each for each in self.machine.asked if each.startswith("gh run view")])
 
     def test_records_copied_out_go_to_a_new_folder_with_the_checks_watched_so_far_so_that_a_red_round_is_counted_across_them(self):
         # Met while building this script: `request.py out` takes a new folder each time, and `watch` counts a red round from the checks watched in
