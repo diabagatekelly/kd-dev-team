@@ -559,6 +559,80 @@ class Next(Handed):
             self.assertIn(f"`python3 -I {conduct._HERE.as_posix()}/start.py start planning/slice-001` starts the build", said)
 
 
+class TheDefaultBroughtIn(Conducted):
+    """After a builder's gap went to planning and the plan was merged again on the code host, the default branch is brought into the build's branch
+    in the VM, from the code host, before the register is made again (met on 2026-12-14: it was done by hand on the real build)."""
+
+    def setUp(self):
+        super().setUp()
+        self.remote = self.top / "remote.git"
+        subprocess.run(["git", "init", "-q", "--bare", "--initial-branch=main", str(self.remote)], check=True, capture_output=True)
+        self.git("remote", "set-url", "origin", str(self.remote))
+        self.git("push", "-q", "origin", "main")
+        self.rest = self.cut_in_two()
+
+    def gap(self):
+        data = self.register()
+        conduct.register.row(data, ROW2)["stamps"].append({"what": "gap", "stage": "answers", "missing": "what she is shown", "plan": data["plan"], "step": "1",
+                                                          "at": "2026-12-14T00:00:00Z"})
+        self.keep(data)
+
+    def merged_again(self):
+        """The plan drawn again and merged on the code host, by another clone."""
+        other = self.top / "other"
+        subprocess.run(["git", "clone", "-q", "-c", "core.autocrlf=false", str(self.remote), str(other)], check=True, capture_output=True)
+        for name, value in (("user.email", "someone@example.org"), ("user.name", "Someone")):
+            self.git("config", name, value, where=other)
+        path = other / "planning" / "000_problem.md"
+        path.write_text(path.read_text(encoding="utf-8") + "\nDrawn again after the gap.\n", encoding="utf-8", newline="\n")
+        self.git("commit", "-q", "-am", "The plan drawn again", where=other)
+        self.git("push", "-q", "origin", "main", where=other)
+
+    def test_where_a_gap_stands_and_the_plan_on_the_code_host_is_newer_the_default_is_brought_in_and_the_register_made_again(self):
+        scripts, folder = conduct._HERE.as_posix(), "planning/slice-001"
+        self.gap()
+        code, said = self.conduct("next")
+        self.assertIn("waits on a gap that went to the answers stage (what she is shown)", said)
+        self.merged_again()
+        self.assertIn("waits on a gap", self.conduct("next")[1], "the code host as last fetched: nothing is asked of it by `next`")
+        self.git("fetch", "-q", "origin")
+        code, said = self.conduct("next")
+        self.assertIn("and the plan on the code host is newer than the branch's", said)
+        self.assertIn(f"Next: inside the VM: `python3 -I {scripts}/conduct.py bring {folder}` brings the default branch in", said)
+        before = self.git("rev-parse", "HEAD")
+        code, said = self.conduct("bring")
+        self.assertEqual(code, 0, said)
+        self.assertIn("main is brought into the build's branch from the code host", said)
+        self.assertEqual(self.git("rev-parse", "HEAD^1"), before, "merged into the build's branch, which keeps what it built")
+        self.assertIn("Drawn again after the gap.", (self.copy / "planning" / "000_problem.md").read_text(encoding="utf-8"))
+        self.assertTrue(conduct.start.state(self.read(), self.register()).startswith("stale"), "the register is made again next")
+        self.assertIn("the register is made again first", self.conduct("bring")[1], "brought in once: what comes next is the register")
+
+    def test_the_tree_holding_what_no_commit_does_is_refused_and_nothing_is_merged(self):
+        self.gap()
+        self.merged_again()
+        self.lay({"stray.py": "x = 1\n"})
+        before = self.git("rev-parse", "HEAD")
+        code, said = self.conduct("bring")
+        self.assertEqual(code, 1, said)
+        self.assertIn("files are changed and in no commit (the first: stray.py)", said)
+        self.assertEqual(self.git("rev-parse", "HEAD"), before)
+
+
+class TheRedFileWhereWatchLeftIt(Conducted):
+    def test_with_no_file_named_the_round_watched_last_is_read_where_it_is_kept(self):
+        code, said = self.conduct("red", "--command", "true")
+        self.assertEqual(code, 1, said)
+        self.assertIn("no red round's file is in building/slice-001", said)
+        for number in (1, 2):
+            (self.made / f"red-{number}.txt").write_text("## check (failed)\n\nit failed\n", encoding="utf-8")
+        handed = []
+        self.addCleanup(setattr, conduct, "conduct_red", conduct.conduct_red)
+        conduct.conduct_red = lambda read, machine, kept, path, command, out: handed.append((pathlib.Path(path).name, command)) or 0
+        self.assertEqual(self.conduct("red", "--command", "the session")[0], 0)
+        self.assertEqual(handed, [("red-2.txt", "the session")])
+
+
 class AnotherStack(unittest.TestCase):
     """Nothing of uv, Python or the playhouse is assumed: the playhouse's plan with its stack drawn for a made-up `npm` project, read by the start's
     own functions, and every text the build fills filled from it."""

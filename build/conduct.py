@@ -28,15 +28,23 @@ builder after another, a step each; and the end of the slice, from the end's scr
                                                          readers have read (with --audit), a further round goes through the end's own fixer,
                                                          handed its text, and says what it fixed and what it left as an issue: a finding whose
                                                          fixer met a gap is left, as at the end (below), and its exit is 0
-    python3 -I conduct.py red SLICE FILE --command COMMAND
+    python3 -I conduct.py red SLICE [FILE] --command COMMAND
                                                          a red round of the pull request's check, fixed in the VM. FILE is `red-R.txt` as `request.py
-                                                         watch` wrote it on the owner's machine, copied into the VM by the VM tool from there (`sbx cp
-                                                         DEST/red-R.txt VM:PATH`, any PATH). Its failing lines become one finding, `red-R:1`, kept as
+                                                         watch` wrote it: where the VM reaches the code host, `watch` runs there and keeps it in the
+                                                         build's folder, and FILE is left out (the round watched last, `red-R.txt` of the highest R
+                                                         there, is read where it is); else it was written on the owner's machine and copied into the
+                                                         VM by the VM tool from there (`sbx cp DEST/red-R.txt VM:PATH`, any PATH). Its failing lines become one finding, `red-R:1`, kept as
                                                          building/SLICE-NAME/red-R.jsonl; one fixer for it, as the end's (its text filled, its gate,
                                                          the audit), who records the code host's red with `builder.py red SLICE --check red-R:1` where
                                                          nothing here shows it; then what the fix weakens (a test deleted or asserting less, a check
                                                          loosened: `request.py`'s `weakened`), said, and a no where anything does. A fixer that meets a
                                                          gap leaves it as an issue. Then `write`, `out`, `open` and `watch` again
+    python3 -I conduct.py bring SLICE                    after a builder's gap was settled by planning and the plan merged again on the code host: the
+                                                         default branch fetched from the code host (`origin`, over https, which the VM reaches) and merged
+                                                         into the build's branch, so that the register can be made again from the plan as merged (`start.py
+                                                         register`). Refused where the tree holds what no commit does, and where the merge meets a
+                                                         conflict (it is taken back, and the conflict looked at by hand). `next` names it where a gap stands
+                                                         and the plan on the code host, as last fetched, is newer than the branch's
     python3 -I conduct.py end SLICE --command COMMAND [--light] [--kept KEPT] [--advisories FILE]
                                                          the end of a built slice (stages 18 to 22), each session through COMMAND, and it stops where
                                                          the pull request is to be written (below). Run again after any stop, it goes on from what its
@@ -639,6 +647,11 @@ def stands(read, machine, kept):
         return found, f"`{command('conduct.py', 'cut')} --command COMMAND` (or a cut written by hand: `{command('conduct.py', 'cut')} FILE`)"
     said("the cut", "done", f"{len(steps)} steps")
     gaps = builder.standing_gaps(kept)
+    if gaps and newer_plan(read, machine):
+        row, each = gaps[0]
+        said("the steps", "next", f"{row} waits on a gap that went to the {each['stage']} stage, and the plan on the code host is newer than the branch's")
+        return found, (f"inside the VM: `{command('conduct.py', 'bring')}` brings the default branch in, then `{command('start.py', 'register')}` makes the register "
+                       f"again and the cut is made again (`{command('conduct.py', 'cut')} --command COMMAND`)")
     if gaps:
         row, each = gaps[0]
         said("the steps", "next", f"{row} waits on a gap that went to the {each['stage']} stage ({each['missing']})")
@@ -665,6 +678,42 @@ def stands(read, machine, kept):
     said("the pull request", "done", f"written in {start.made_in(read)}/{requesting.TEXT}, of {head[:7]}")
     return found, (f"on the owner's own machine: `{command('request.py', 'out')} DEST` copies the build's records out of the VM, then "
                    f"`{command('request.py', 'open')} DEST` opens the pull request")
+
+
+def newer_plan(read, machine):
+    """Whether the plan on the code host's default branch, as the VM's copy last fetched it, is newer than the build's branch holds: that branch is not
+    in the build's, and the planning folder differs between them."""
+    default = start.default_branch(read, machine)
+    there = f"refs/remotes/origin/{default}" if default else ""
+    if not there or machine.git("rev-parse", "-q", "--verify", there)[0] != 0:
+        return False
+    if machine.git("merge-base", "--is-ancestor", there, "HEAD")[0] == 0:
+        return False
+    return machine.git("diff", "--quiet", "HEAD", there, "--", start.relative(read, read["planning"]))[0] == 1
+
+
+def bring(read, machine, kept, out):
+    """The default branch brought into the build's branch from the code host, after the plan was merged again there."""
+    default = start.default_branch(read, machine)
+    if not default:
+        raise Refused("no default branch is known in the VM's copy: it is named by the stack's `Branch:`, and fetched from the code host")
+    code, said = machine.git("fetch", "-q", "origin", default)
+    if code != 0:
+        raise Refused(f"{default} could not be fetched from the code host ({last(said)}): the VM reaches it over https (`gh auth status` there), and this is run again")
+    loose = builder.not_committed(read, machine, kept)
+    if loose:
+        raise Refused(f"{len(loose)} files are changed and in no commit (the first: {loose[0][3:]}): a step left open is closed by its gate first")
+    there = f"refs/remotes/origin/{default}"
+    if machine.git("merge-base", "--is-ancestor", there, "HEAD")[0] == 0:
+        print(f"The build's branch holds {default} as the code host has it already: nothing is brought in.", file=out)
+        return 0
+    code, said = machine.git("merge", "--no-edit", "-q", "-m", f"Bring in {default}: the plan as merged again", there)
+    if code != 0:
+        machine.git("merge", "--abort")
+        raise Refused(f"{default} does not merge into the build's branch on its own ({last(said)}): the merge is taken back, and the conflict is looked at by hand")
+    print(f"{default} is brought into the build's branch from the code host ({machine.git('rev-parse', 'HEAD')[1].strip()[:7]}). Next, in the VM: "
+          f"`python3 -I {_HERE.as_posix()}/start.py register {start.relative(read, read['folder'])}` makes the register again from the plan as merged.", file=out)
+    return 0
 
 
 def said_next(read, machine, out):
@@ -1522,7 +1571,7 @@ def conduct_red(read, machine, kept, path, command, out):
     return 0
 
 
-COMMANDS = {"next": 2, "step0": 4, "cut": 3, "run": 2, "fix": 5, "end": 4, "red": 5}
+COMMANDS = {"next": 2, "step0": 4, "cut": 3, "run": 2, "fix": 5, "end": 4, "red": 4, "bring": 2}
 END_OPTIONS = {"--command": 1, "--kept": 1, "--advisories": 1, "--light": 0}
 
 
@@ -1548,10 +1597,10 @@ def main(arguments, out=sys.stdout, machine=None):
     if (command in ("run", "fix") and (rest[:1] != ["--command"] or len(rest) < 2 or rest[2:] not in ([], ["--audit"]))) or (command == "fix" and not findings):
         print(__doc__, file=out)
         return 2
-    if command == "red" and (len(rest) != 3 or rest[1] != "--command"):
+    if command == "red" and not (len(rest) == 3 and rest[1] == "--command" or len(rest) == 2 and rest[0] == "--command"):
         print(__doc__, file=out)
         return 2
-    if (command == "next" and rest) or (command == "step0" and (rest[:1] != ["--command"] or len(rest) != 2)) or (
+    if (command in ("next", "bring") and rest) or (command == "step0" and (rest[:1] != ["--command"] or len(rest) != 2)) or (
             command == "cut" and not (len(rest) == 1 and rest[0] != "--command" or len(rest) == 2 and rest[0] == "--command")):
         print(__doc__, file=out)
         return 2
@@ -1587,7 +1636,15 @@ def main(arguments, out=sys.stdout, machine=None):
                 return conduct_fix(read, machine, kept, findings, rest[1], out)
             return fix(read, machine, kept, findings, rest[1], out, audited=rest[2:] == ["--audit"])
         if command == "red":
+            if len(rest) == 2:
+                rounds = sorted((int(found.group(1)), path) for path in read["made"].glob("red-*.txt") for found in [RED_FILE.fullmatch(path.name)] if found)
+                if not rounds:
+                    raise Refused(f"no red round's file is in {start.made_in(read)}: `request.py watch SLICE` keeps one there where the VM reaches the code host; "
+                                  "else FILE is named, copied in from the owner's machine")
+                return conduct_red(read, machine, kept, str(rounds[-1][1]), rest[1], out)
             return conduct_red(read, machine, kept, rest[0], rest[2], out)
+        if command == "bring":
+            return bring(read, machine, kept, out)
         if command == "end":
             options = [word for name in ("--kept", "--advisories") if name in given for word in (name, given[name])]
             return conduct_end(read, machine, given["--command"], out, light=given.get("--light", False), options=options)
