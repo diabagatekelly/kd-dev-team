@@ -153,6 +153,11 @@ HOST = re.compile(r"[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])
 TESTS = re.compile(r"(^|[/_.-])(tests?|specs?|helpers?|fixtures?|conftest|testing)([/_.-]|$)", re.I)
 WORKFLOWS = (".github/workflows/*.yml", ".github/workflows/*.yaml", ".gitlab-ci.yml", ".circleci/config.yml")
 BROWSERS = "chromium chromium-browser google-chrome google-chrome-stable chrome msedge microsoft-edge brave-browser"
+# The VM's own system packages, where the browser the screens are checked in is installed from (`screens.INSTALL`) when a slice has screens and
+# the VM has none: the sites of the apt sources of the VM tool's image, Debian 13 (`http://deb.debian.org/debian`, `http://deb.debian.org/debian-security`,
+# `http://dhi.io/deb/debian/main`, as a VM made by `sbx` had them on 2026-12-15). Named here, never read from the VM: a list the VM gave would be
+# the VM naming what it may reach, which is what the VM's check holds it against.
+PACKAGE_SITES = ("deb.debian.org", "dhi.io")
 # What the VM tool adds to an answer and is no answer: a notice it boxes into anything, and the line it prints when it
 # had to start a stopped VM. No answer of its own starts a line with a box's edge.
 EDGES = "╭│├╰"
@@ -824,16 +829,19 @@ def check_vm(read, machine):
     if refused:
         return NO, (f"the VM is refused {', '.join(refused)}, which the stack lists for its install: allowing a host is the owner's, on their own machine: "
                     f"sbx policy allow network --sandbox {name} {','.join(refused)}")
-    rules, beyond = own_rules(machine, name, listed)
+    # Where the slice has screens, the system's package sites too: the browser the screens are checked in is installed from them (`steer.py`).
+    packages = list(PACKAGE_SITES) if has_screens(read) else []
+    rules, beyond = own_rules(machine, name, listed + packages)
     if rules is None:
         return NO, (f"cannot be answered: whether the VM {name} may reach a host beyond the stack's is not known, since {beyond}. "
                     "It is asked again once the VM tool answers with its rules; a build does not start on a guess")
+    also = f" and the system's package sites the browser the screens are checked in is installed from ({', '.join(packages)})" if packages else ""
     if beyond:
         removed = "; ".join(f"sbx policy rm {kind} --sandbox {name} --resource {resource} --force" for _host, kind, resource in beyond)
         return NO, (f"the VM {name} is allowed {', '.join(host for host, _kind, _resource in beyond)} by a rule added for it alone, and the stack does not list "
-                    f"{'it' if len(beyond) == 1 else 'them'}: its hosts are the stack's and no more. Removing a rule is the owner's, on their own machine: {removed}")
+                    f"{'it' if len(beyond) == 1 else 'them'}: its hosts are the stack's{also} and no more. Removing a rule is the owner's, on their own machine: {removed}")
     return YES, (f"the VM {name} is there with {locks[len('- locks: '):]}; it reaches " + (f"the stack's hosts ({', '.join(listed)})" if listed else "no host of the stack's, which lists none")
-                 + f", an address on no list is refused, and no host beyond the stack's was added for this VM alone ({rules} of its own rules read). "
+                 + f", an address on no list is refused, and no host beyond the stack's{also} was added for this VM alone ({rules} of its own rules read). "
                  "That it is up is shown by the checks that follow, which are answered from inside it")
 
 

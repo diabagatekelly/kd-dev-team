@@ -85,6 +85,7 @@ class Owner(ts.Fake):
         self.remote, self.state, self.streamed, self.made, self.ran = (0, "a1b2c3\tHEAD"), None, [], [], []
         self.stream_ends = (0, "the conductor's last line")
         self.kernel = None          # what `uname -s` answers, where a test gives it; the real one otherwise
+        self.browser = True         # whether a browser answers in the VM
 
     def named(self):
         return 0, self.vm_called
@@ -114,6 +115,9 @@ class Owner(ts.Fake):
         if command == steer.PROBE:
             self.asked.append("the probe")
             return 0, "".join(f"kd-has {each}\n" for each in sorted(self.has)) + "".join(f"kd-key {each}\n" for each in self.keys)
+        if command == steer.BROWSER_PROBE:
+            self.asked.append("the browser probe")
+            return (0, "") if self.browser else (1, "")
         if command.startswith("command -v "):
             return (0, "/usr/local/bin/uv") if self.tool_answers else (1, "")
         if 'steer.py" digest' in command:
@@ -132,6 +136,10 @@ class Owner(ts.Fake):
             self.asked.append("sbx " + " ".join(arguments))
             said = self.standin.run("standin/sbx", *arguments)
             return said.returncode, said.stdout + said.stderr
+        if arguments[:2] == ("policy", "allow"):
+            self.asked.append("sbx " + " ".join(arguments))
+            self.allowed |= set(arguments[-1].split(","))
+            return 0, f"Added rule c0ffee01-made-up-rule to policy local (scope: sandbox:{arguments[-2]}): {arguments[-1]}"
         if arguments[:2] == ("exec", "-i"):
             self.asked.append("sbx exec -i (this plugin's files, on its input)")
             assert arguments[-1] == steer.UNPACK, arguments
@@ -230,13 +238,12 @@ class Preflight(Steering):
         lines = self.lines(out)
         self.assertEqual([line.split(": ", 2)[:2] for line in lines],
                          [["- yes", "the plan"], ["- yes", "merged"], ["- no", "the VM tool"], ["- not shown", "the project's VM"], ["- not shown", "the stack's sites"],
-                          ["- not shown", "in the VM"], ["- no", "the code host's tool"]])
+                          ["- not shown", "the system's package sites"], ["- not shown", "in the VM"], ["- no", "the code host's tool"]])
         self.assertIn("- no: the VM tool: the VM tool (Docker Sandboxes, `sbx`) is not installed", out)
         self.assertIn("- not shown: the project's VM: not asked: the VM tool comes first", out)
         self.assertIn("- no: the code host's tool: `gh` is not installed on this machine", out)
         yours = out.split("Commands only you can run, in your own terminal, one line each:\n", 1)[1].split("\n\n", 1)[0].splitlines()
-        self.assertEqual(yours, ["  brew trust docker/tap && brew install docker/tap/sbx", f"  sbx policy allow network --sandbox {name} {','.join(HOSTS)}",
-                                 "  brew install gh"])
+        self.assertEqual(yours, ["  brew trust docker/tap && brew install docker/tap/sbx", "  brew install gh"], "the VM's sites are the build's to allow, under the yes")
         self.assertIn(f"Your yes is kept with: python3 -I \"{(HERE / 'steer.py').as_posix()}\" yes planning/slice-001", out)
         self.assertIn("The build does not go past the first no above until it says yes.", out)
         self.assertFalse([each for each in self.machine.asked if "exec" in each or "put " in each], "nothing is asked of a VM, and nothing is put")
@@ -250,7 +257,7 @@ class Preflight(Steering):
                 self.machine.kernel = kernel
                 self.assertEqual(steer.GH_INSTALL[steer.system_kind(self.machine)], line)
 
-    def test_with_the_vm_tool_and_no_vm_the_vm_is_said_to_be_made_by_the_build_and_the_sites_line_given_for_after(self):
+    def test_with_the_vm_tool_and_no_vm_the_vm_is_said_to_be_made_by_the_build_and_its_sites_allowed_by_the_build(self):
         said, name = inspected(self)
         self.as_machine(said, name)
         out = self.says("preflight")
@@ -258,12 +265,53 @@ class Preflight(Steering):
         self.assertIn("- yes: signed in to the VM tool: signed in", out)
         self.assertIn("- yes: every lock on: all 5 on: nothing inside a VM can reach your browser", out)
         self.assertIn(f"- not shown: the project's VM: there is none yet: {name} is made by the build, after your yes", out)
-        self.assertIn("- not shown: the stack's sites: pypi.org, files.pythonhosted.org, which the stack's install fetches from, are allowed to the VM once it is made", out)
+        self.assertIn("- not shown: the stack's sites: pypi.org, files.pythonhosted.org, which the stack's install fetches from, are allowed by the build to the VM "
+                      "alone once it is made, under your yes", out)
         self.assertIn("- yes: the code host's tool: installed and signed in, on this machine only", out)
         self.assertIn("- yes: the repository reached: this machine reaches the repository's remote", out)
         self.assertIn("- yes: a pull request and an issue may be opened: you may push to someone/something (WRITE) and it takes issues. Nothing is opened to show it", out)
-        self.assertIn(f"\n  sbx policy allow network --sandbox {name} pypi.org,files.pythonhosted.org\n", out)
+        self.assertIn(f"\n- allowing exactly these sites to the VM {name} alone, where it is refused them, and no other: pypi.org, files.pythonhosted.org, "
+                      f"deb.debian.org, dhi.io (`sbx policy allow network --sandbox {name} pypi.org,files.pythonhosted.org,deb.debian.org,dhi.io`)\n", out)
+        self.assertIn("Commands only you can run: none.", out)
         self.assertNotIn("The build does not go past", out)
+
+    def test_a_slice_with_screens_has_its_browser_installed_and_its_package_sites_said_before_the_yes_and_covered_by_it(self):
+        # Met on 2026-12-15, the first build through the plugin: the start refused for want of a browser in the VM, which preflight never said,
+        # and whose install could fetch nothing: the VM's system package sites were on no list.
+        said, name = inspected(self)
+        self.as_machine(said, name)
+        out = self.says("preflight")
+        self.assertIn("- not shown: the system's package sites: deb.debian.org, dhi.io, the VM's own system packages, which the browser the screens are checked in "
+                      "is installed from, are allowed by the build to the VM alone once it is made, under your yes", out)
+        self.assertIn("- not shown: in the VM: Python, the session's command, the stack's install tool, a browser for the screens and this plugin's files", out)
+        self.assertIn(f"\n- in the VM: a browser, Chromium, for the screens to be checked in, from the VM's own system packages (Debian's, at deb.debian.org, dhi.io), "
+                      f"with `{steer.BROWSER_INSTALL}`\n", out)
+        self.assertIn(f"\n- deb.debian.org: {steer.BROWSER_WHY} (allowed to this VM alone by the build, under your yes)\n- dhi.io: ", out)
+        self.assertIn(f"\n- installing a browser in the VM for the screens to be checked in, from its own system packages (`{steer.BROWSER_INSTALL}`), where it has none\n", out)
+        self.yes()
+        kept = json.loads((self.build() / "yes.json").read_text(encoding="utf-8"))
+        self.assertIn(f"installing a browser in the VM for the screens to be checked in, from its own system packages (`{steer.BROWSER_INSTALL}`), where it has none",
+                      kept["covers"])
+
+    def test_once_the_vm_is_made_its_browser_and_its_package_sites_are_asked_of_it_and_refused_sites_are_the_builds_to_allow(self):
+        self.all_good()
+        self.carried()
+        self.machine.browser, self.machine.allowed = False, set(HOSTS)
+        found = json.loads(self.says("preflight", "--json"))
+        checks = {each["what"]: each for each in found["checks"]}
+        self.assertEqual(checks["the stack's sites"]["answer"], "yes")
+        self.assertEqual(checks["the system's package sites"]["answer"], "not shown")
+        self.assertIn("the VM is refused deb.debian.org, dhi.io, the VM's own system packages, which the browser the screens are checked in is installed from, "
+                      "for now: the build allows them to this VM alone, under your yes", checks["the system's package sites"]["said"])
+        self.assertEqual(found["yours"], [])
+        self.assertEqual(checks["a browser in the VM"]["answer"], "not shown")
+        self.assertIn(f"the build installs one from the VM's own system packages, with `{steer.BROWSER_INSTALL}`", checks["a browser in the VM"]["said"])
+        self.machine.browser = True
+        found = json.loads(self.says("preflight", "--json"))
+        checks = {each["what"]: each for each in found["checks"]}
+        self.assertNotIn("the system's package sites", checks, "a browser is there: no site is asked for it")
+        self.assertEqual(checks["a browser in the VM"]["answer"], "yes")
+        self.assertNotIn("deb.debian.org", json.dumps(found["sites"]) + json.dumps(found["made"]))
 
     def test_a_lock_off_is_a_no_with_the_line_that_turns_it_on(self):
         said, name = inspected(self, locks_off=["clipboard.textCopy"])
@@ -298,7 +346,8 @@ class Preflight(Steering):
         self.assertEqual(answers.pop("your sign-in for the VM"), "not shown", "the VM does not reach the code host yet: the build gives it the sign-in")
         self.assertEqual(answers, {"the plan": "yes", "merged": "yes", "the VM tool": "yes", "signed in to the VM tool": "yes", "every lock on": "yes",
                                    "the project's VM": "yes", "the stack's sites": "yes", "Python in the VM": "yes", "a package installed in the VM": "yes",
-                                   "the model's sign-in": "yes", "the session's command in the VM": "yes", "this plugin's files in the VM": "yes", "the code host's tool": "yes",
+                                   "the model's sign-in": "yes", "the session's command in the VM": "yes", "a browser in the VM": "yes", "this plugin's files in the VM": "yes",
+                                   "the code host's tool": "yes",
                                    "the repository reached": "yes", "a pull request and an issue may be opened": "yes"})
         self.assertEqual(found["yours"], [])
         self.assertEqual([each["site"] for each in found["sites"]], [host for host, _why in steer.EVERY_VM] + HOSTS)
@@ -306,7 +355,7 @@ class Preflight(Steering):
         out = self.says("preflight")
         self.assertIn("Commands only you can run: none.", out)
         self.assertIn("- yes: the model's sign-in: the VM tool holds your subscription's sign-in for every VM (it says: (oauth configured)), and adds it", out)
-        self.assertIn("- pypi.org: the stack's install fetches its packages there (allowed to this VM alone, by your line)", out)
+        self.assertIn("- pypi.org: the stack's install fetches its packages there (allowed to this VM alone by the build, under your yes)", out)
         self.assertIn("Still yours when it comes: the commands only you can run (above), whenever one is needed; merging the pull request;", out)
 
     def test_a_key_of_the_models_service_in_the_vm_a_site_refused_and_an_install_tool_no_one_can_install_are_each_a_no(self):
@@ -315,7 +364,7 @@ class Preflight(Steering):
         with mock.patch.object(steer, "install_tool", return_value=("uv", "")):          # a stack that does not say how its tool is installed
             out = self.says("preflight", code=1)
         self.assertIn("- no: the session's command in the VM: ANTHROPIC_API_KEY is set in the VM", out)
-        self.assertIn("- no: the stack's sites: the VM is refused files.pythonhosted.org", out)
+        self.assertIn("- not shown: the stack's sites: the VM is refused files.pythonhosted.org, which the stack's install fetches from, for now: the build allows it", out)
         self.assertIn("- no: a package installed in the VM: `uv`, the stack's install tool, does not answer in the VM, and the stack does not say how", out)
 
     def test_the_models_sign_in_is_held_by_the_vm_tool_for_every_vm_or_this_one_and_never_read(self):
@@ -416,7 +465,10 @@ class TheNextThing(Steering):
         self.assertEqual((found["name"], found["side"]), ("preflight", "yours"))
         self.assertIn("not signed in", found["says"])
 
-    def test_after_the_yes_the_vm_is_made_then_locked_then_the_sites_are_the_owners_then_the_plugin_is_carried(self):
+    def test_after_the_yes_the_vm_is_made_locked_signed_in_and_carried_then_its_sites_allowed_then_the_browser_installed_then_the_start_with_no_stop(self):
+        # Met on 2026-12-15, the first build through the plugin: the owner waited on their line for the sites while the sign-in and the plugin's
+        # files, which need none, were not done yet; and the start then refused for want of a browser whose sites nothing had allowed. The owner's
+        # rule since: their yes covers the VM's sites, which the build allows itself, after what needs none of them.
         said, name = inspected(self)
         self.as_machine(said, name)
         self.yes()
@@ -429,20 +481,79 @@ class TheNextThing(Steering):
         self.says("next", "--do")
         self.assertEqual(self.machine.made, ["create", "web lock"])
         self.all_good()
-        self.machine.allowed = set()
+        self.machine.allowed, self.machine.browser = set(), False          # the VM tool's image: none of the VM's own sites, and no browser
         found = self.next_()
-        self.assertEqual((found["name"], found["side"]), ("sites", "yours"))
-        self.assertTrue(found["keeps"].startswith(f"sbx policy allow network --sandbox {self.machine.vm_called} pypi.org,files.pythonhosted.org, then: "))
-        self.machine.allowed = set(HOSTS)
-        found = self.next_()
-        self.assertEqual((found["name"], found["side"]), ("host", "this machine"))
+        self.assertEqual((found["name"], found["side"]), ("host", "this machine"), "the sign-in needs none of the VM's own sites")
         out = self.says("next", "--do")
         self.assertIn(f"sbx secret set github --sandbox {self.machine.vm_called} --command {self.gh} auth token", self.machine.asked)
         self.assertIn(f"- your sign-in to the code host is kept by the VM tool for {self.machine.vm_called} alone: {steer.AS_YOU}", out)
         self.assertIn("- the VM reaches the code host as someone", out)
-        self.assertEqual(self.next_()["name"], "carry")
+        self.assertEqual(self.next_()["name"], "carry", "nor do this plugin's files")
         self.says("next", "--do")
         self.assertEqual(steer.the_copy(self.machine)[0], "as here")
+        found = self.next_()
+        self.assertEqual((found["name"], found["side"]), ("sites", "this machine"), "no stop for the owner: their yes covers it")
+        out = self.says("next", "--do")
+        self.assertIn(f"sbx policy allow network --sandbox {self.machine.vm_called} pypi.org,files.pythonhosted.org,deb.debian.org,dhi.io", self.machine.asked)
+        self.assertIn(f"- allowed to the VM {self.machine.vm_called} alone: pypi.org, files.pythonhosted.org, deb.debian.org, dhi.io", out)
+        found = self.next_()
+        self.assertEqual((found["name"], found["side"], found["command"]), ("browser", "the VM", steer.BROWSER_INSTALL))
+        self.assertEqual(found["says"], "the browser the screens are checked in, installed in the VM")
+        self.says("next", "--do")
+        self.assertEqual(self.machine.streamed, [steer.BROWSER_INSTALL])
+        self.machine.browser = True
+        self.machine.state = {"register": "none", "head": "c" * 40, "reaches": True}
+        self.assertEqual((self.next_()["name"], self.next_()["side"]), ("start", "this machine"))
+
+    def test_the_build_allows_only_the_sites_preflight_listed_still_refused_each_by_name_and_to_this_vm_alone(self):
+        self.at_the_state(register="none")
+        self.machine.browser, self.machine.allowed = False, {"pypi.org", "deb.debian.org"}
+        self.says("next", "--do")
+        (allowed,) = [each for each in self.machine.asked if each.startswith("sbx policy allow")]
+        self.assertEqual(allowed, f"sbx policy allow network --sandbox {self.machine.vm_called} files.pythonhosted.org,dhi.io", "only those still refused, for this VM")
+        self.assertEqual(self.next_()["name"], "browser")
+
+    def test_a_site_off_the_list_a_pattern_or_no_vm_is_never_allowed(self):
+        self.all_good()
+        read = self.read()
+        for hosts, why in ((["pypi.org", "evil.example"], "evil.example"), (["*.pythonhosted.org"], "a pattern"), (["**"], "every site")):
+            with self.subTest(why), mock.patch.object(steer, "sites_refused", return_value=hosts):
+                with self.assertRaises(steer.Refused):
+                    steer.allow_sites(read, self.machine, io.StringIO())
+        self.as_machine(inspected(self)[0], self.machine.vm_called)          # no VM made: never a rule for every VM
+        with self.assertRaises(steer.Refused):
+            steer.allow_sites(read, self.machine, io.StringIO())
+        self.assertFalse([each for each in self.machine.asked if each.startswith("sbx policy allow")])
+
+    def test_the_browsers_install_waits_for_apts_lock(self):
+        # Met on 2026-12-15 in the real VM: the image runs an apt-get of its own when the VM starts, and an update just after failed on its lock.
+        self.assertEqual(steer.BROWSER_INSTALL.count("-o DPkg::Lock::Timeout=120 "), 2)
+        self.assertIn("install -y --no-install-recommends chromium", steer.BROWSER_INSTALL)
+
+    def test_a_browser_already_in_the_vm_is_not_installed_and_its_sites_are_not_asked_for(self):
+        self.at_the_state(register="none")
+        self.machine.allowed = set(HOSTS)
+        self.assertEqual(self.next_()["name"], "start")
+        self.assertIn("- the sites allowed to this VM alone: pypi.org, files.pythonhosted.org", self.says("next"))
+
+    def test_a_browser_install_that_fails_stops_with_its_last_lines_and_is_not_done_again_but_at_the_owners_word(self):
+        self.at_the_state(register="none")
+        self.machine.browser, self.machine.allowed = False, {*HOSTS, *start.PACKAGE_SITES}
+        self.machine.stream_ends = (100, "E: Unable to locate package chromium")
+        code, out = self.steer("next", "--do")
+        self.assertEqual(code, 100)
+        self.assertIn("It stopped: the browser the screens are checked in, installed in the VM (it ended 100).", out)
+        self.assertIn("E: Unable to locate package chromium", out)
+        self.assertEqual(self.steer("next", "--do")[0], 1)
+        self.assertEqual(self.machine.streamed, [steer.BROWSER_INSTALL], "not done again")
+
+    def test_a_slice_with_no_screen_asks_for_no_browser_and_no_package_site(self):
+        (self.folder / "011_screens.md").write_text("No screen: the slice is a command, and nothing is shown.\n", encoding="utf-8", newline="\n")
+        self.at_the_state(register="none")
+        self.machine.browser, self.machine.allowed = False, set(HOSTS)
+        self.assertEqual(self.next_()["name"], "start")
+        self.assertNotIn("the browser probe", self.machine.asked)
+        self.assertNotIn("browser", " ".join(steer.covers(self.read(), self.machine)))
 
     def test_the_stacks_install_tool_is_installed_in_the_vm_as_the_stack_says(self):
         self.at_the_state()

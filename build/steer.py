@@ -7,8 +7,11 @@ On the owner's machine, in the project's folder:
 
     python3 -I steer.py preflight SLICE [--json]     the check before any work starts. It changes nothing. Each thing the build needs, yes, no or
                                                      not shown, with why: the VM tool installed, signed in and every lock on; the project's VM, or
-                                                     that it can be made; the stack's sites allowed to it; in it, Python, the session's own command,
-                                                     the stack's install tool, no key of the model's service, and this plugin's files as here; on this
+                                                     that it can be made; the stack's sites, and where the slice has screens and the VM no browser,
+                                                     the system's package sites the browser is installed from, allowed to it or
+                                                     to be allowed by the build; in it, Python, the
+                                                     session's own command, the stack's install tool, a browser where the slice has screens, no key of
+                                                     the model's service, and this plugin's files as here; on this
                                                      machine, the code host's tool, signed in, the repository reached, and leave to push and to open
                                                      a pull request and an issue; the plan merged and ready. Then what will be installed or made and
                                                      where, each site the VM may reach and why, each command only the owner can run (one line each,
@@ -58,11 +61,16 @@ VM is destroyed. Where it does not (the sign-in could not be given, or the VM's 
 as before: the records copied out into a new folder, the branch fetched from their bundle, a red round's lines carried in.
 
 The one yes. Before it, `preflight` says plainly what it covers, and `next` does nothing but say so. It covers: making the project's VM and locking
-its web to its list, giving the VM tool the owner's code host sign-in for it, carrying this plugin's files into it, the stack's runtime installed
-there where the stack says how, the start, every session of the build in the VM (signed in with the owner's subscription), the branch sent, the pull
+its web to its list, giving the VM tool the owner's code host sign-in for it, carrying this plugin's files into it, allowing to it alone exactly the sites
+preflight lists for it (the stack's, and the system's package sites where a browser is installed: each by its name, never a pattern, never for
+every VM), a browser installed there from its own system packages where the slice has screens and it has none, the stack's runtime installed there where the stack says how, the start, every session of the build in the VM (signed in with the owner's subscription), the branch sent, the pull
 request and its follow-up issues opened, its checks watched, and the VM destroyed once the owner has merged and its records are copied out. There is no spending limit: each session
 keeps the conductor's own ceiling (`sessions.ceilings`) as a silent guard. Not covered, and the owner's whenever it comes: what only they can run
-(installing a tool, signing in, giving the VM tool the model's sign-in, turning a lock on, allowing the stack's sites to the VM), merging, and the stops above.
+(installing a tool, signing in, giving the VM tool the model's sign-in, turning a lock on), merging, and the stops above.
+
+The order after the yes, with no stop between: the VM made and its web locked, the code host's sign-in kept for it and this plugin's files carried
+in, none of which needs a site of the VM's own; then those sites allowed (`allow_sites`, on this machine, only those still refused); then what needs
+them: the browser installed (`BROWSER_INSTALL`, in the VM, skipped where one answers), the stack's install tool, the start.
 
 This plugin's files in the VM. Copied in by `next --do` (`carry`) into `~/.kd-dev-team/plugin` of the VM, in the layout they have here, so that
 the conductor finds its texts at `../steps/...` beside `build/` and the start finds the planning scripts it reads a plan with (`CARRIED`): never
@@ -80,8 +88,9 @@ environment holds `SBX_CRED_ANTHROPIC_MODE`: a VM whose mode is `none` was signe
 build never does, and no key of the model's service is ever set there (preflight says no where one is).
 
 Not settled, and said where it shows:
-- Whether the VM tool takes a rule for a VM not yet made. Allowing the stack's sites to the VM is the owner's line, given with the others at
-  preflight, and it can only be run once the VM is made: where the VM is not made yet, `next` makes it and then stops for that line.
+- Whether the VM tool takes a rule for a VM not yet made: the build allows the VM's sites once it is made.
+- Whether the VM tool's image keeps its system packages at `deb.debian.org` and `dhi.io` (`start.PACKAGE_SITES`, as a VM had them on 2026-12-15):
+  where it moves them, the browser's install fails and `next` says its last lines.
 - Whether the code host's tool on Windows answers to the VM tool's `--command` as it does on macOS, where it was tried: not tried.
 - Whether a slice is light (two cold readers): the end is conducted with three.
 
@@ -154,6 +163,14 @@ UNPACK = ('p="$HOME/.kd-dev-team" && rm -rf "$p/plugin.new" && mkdir -p "$p/plug
 PROBE = ('for t in python3 claude git; do if command -v "$t" >/dev/null 2>&1; then echo "kd-has $t"; fi; done; '
          '[ -z "${ANTHROPIC_API_KEY:-}" ] || echo "kd-key ANTHROPIC_API_KEY"; [ -z "${ANTHROPIC_AUTH_TOKEN:-}" ] || echo "kd-key ANTHROPIC_AUTH_TOKEN"')
 MACHINE_SH = ROOT / "startup" / "machine.sh"
+# Whether a browser answers in the VM, as the start's own check looks for one (`start.py`, `CAPTURE`): it ends 0 where one does. Where the slice has
+# screens and none does, the build installs one from the VM's own system packages (`BROWSER_INSTALL`), from the sites `start.PACKAGE_SITES` names:
+# the VM tool's image's, never read from the VM itself, since a list the VM gave would be the VM naming what it may reach.
+BROWSER_PROBE = '[ -n "${KD_BROWSER:-}" ] && exit 0; for b in %s; do command -v "$b" >/dev/null 2>&1 && exit 0; done; exit 1' % start.BROWSERS
+BROWSER_WHY = "the VM's own system packages: the browser the screens are checked in is installed from them"
+# The screens' own line (`screens.INSTALL`), each apt-get waiting up to two minutes for apt's lock: the VM tool's image runs an apt-get of its own when
+# the VM starts, and an install run just after the VM tool woke a stopped VM met "Could not get lock /var/lib/apt/lists/lock" (2026-12-15).
+BROWSER_INSTALL = ("sudo apt-get -o DPkg::Lock::Timeout=120 update && sudo apt-get -o DPkg::Lock::Timeout=120 install -y --no-install-recommends chromium")
 # The sites every VM of this machine is given by the startup's locks (`startup/machine.sh`, `DEFAULT_HOSTS`), and why the build needs each.
 EVERY_VM = (("api.anthropic.com", "the model's service: every session of the build runs there"),
             ("claude.ai", "the model's sign-in, by the owner's subscription"),
@@ -352,18 +369,64 @@ def vm_name(machine):
     return name if code == 0 and name else "the project's VM"
 
 
-def sites_refused(read, machine, name):
-    """The stack's hosts the VM is refused, asked of the VM tool's own check."""
+def browser_needed(read, machine, tool):
+    """Whether the build installs a browser in the VM: the slice has screens, and the VM has none (a VM not made yet has none: the VM tool's image
+    holds no browser). `tool` is what `inspected` read."""
+    if not start.has_screens(read):
+        return False
+    if not tool["read"] or tool["vm"] == "none":
+        return True
+    return machine.vm(BROWSER_PROBE, timeout=120)[0] != 0
+
+
+def wanted_hosts(read, browser):
+    """The sites the build allows to this VM alone, under the owner's yes: the stack's, and the system's package sites where a browser is installed."""
+    return [*start.hosts(read), *(start.PACKAGE_SITES if browser else ())]
+
+
+def sites_refused(machine, name, hosts):
+    """Those of these hosts the VM is refused, asked of the VM tool's own check."""
     refused = []
-    for host in start.hosts(read):
+    for host in hosts:
         _code, said = machine.tool("policy", "check", "http", "--sandbox", name, f"https://{host}/")
         if "Allowed:" not in said:
             refused.append(host)
     return refused
 
 
-def allow_line(read, name):
-    return f"sbx policy allow network --sandbox {name} {','.join(start.hosts(read))}"
+def refused_why(read, refused):
+    """What the refused sites are fetched from, in words."""
+    stack_, system = [host for host in refused if host in start.hosts(read)], [host for host in refused if host not in start.hosts(read)]
+    return ("the stack's install and the browser's install fetch from" if stack_ and system else
+            "the browser the screens are checked in is installed from (the VM's own system packages)" if system else "the stack's install fetches from")
+
+
+def allow_line(name, hosts):
+    return f"sbx policy allow network --sandbox {name} {','.join(hosts)}"
+
+
+def allow_sites(read, machine, out):
+    """The sites this VM is still refused, of those preflight listed for it (`wanted_hosts`), allowed to it alone by the VM tool: each host named,
+    never a pattern, never one off that list, never for every VM. (how it ended, what was said)."""
+    tool = inspected(machine)
+    name = tool["vm"]
+    if not tool["read"] or name == "none" or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name):
+        raise Refused(f"no VM of this project is known ({start.last(tool['said'])}): a site is allowed to one VM, never to every VM")
+    listed = wanted_hosts(read, browser_needed(read, machine, tool))
+    hosts = sites_refused(machine, name, listed) if listed else []
+    if any(host not in listed or not start.HOST.match(host) or "*" in host for host in hosts):
+        raise Refused(f"{', '.join(hosts)} is not a site preflight listed for {name}, each by its name: nothing is allowed")
+    if not hosts:
+        print(f"- the VM {name} reaches each of its sites already: {', '.join(listed) or 'none is needed'}", file=out)
+        return 0, ""
+    code, said = machine.tool("policy", "allow", "network", "--sandbox", name, ",".join(hosts), timeout=120)
+    if code != 0:
+        return code, f"the VM tool did not allow {', '.join(hosts)} to {name} ({start.last(said)})"
+    still = sites_refused(machine, name, hosts)
+    if still:
+        return 1, f"the VM tool took the rule and still refuses {name} {', '.join(still)}: `{allow_line(name, hosts)}` ({start.last(said)})"
+    print(f"- allowed to the VM {name} alone: {', '.join(hosts)}, which {refused_why(read, hosts)}", file=out)
+    return 0, said
 
 
 def install_tool(read):
@@ -397,8 +460,9 @@ def system_kind(machine):
     return "Windows" if kernel.startswith(("MINGW", "MSYS", "CYGWIN")) else kernel
 
 
-def looked(read, machine):
-    """Every check of preflight: [(what, yes | no | not shown, the sentence, the owner's line or '')], in order. Nothing is changed."""
+def looked(read, machine, browser):
+    """Every check of preflight: [(what, yes | no | not shown, the sentence, the owner's line or '')], in order, `browser` whether the build installs
+    one (`browser_needed`). Nothing is changed."""
     found = []
 
     def check(what, answer, said, line=""):
@@ -450,18 +514,23 @@ def looked(read, machine):
     else:
         check("the project's VM", YES, f"{tool['vm']} is there" + (", and can still read any website, as it could while the project was planned: the build locks it "
                                                                   "to its list first" if tool["web open"] else ", locked to its list"))
-    hosts = start.hosts(read)
-    if not hosts:
-        check("the stack's sites", YES, "the stack lists no site for its install")
-    elif not exists:
-        check("the stack's sites", UNSHOWN, f"{', '.join(hosts)}, which the stack's install fetches from, are allowed to the VM once it is made: the line is yours, "
-              "and the build stops for it after making the VM where it is not run by then", allow_line(read, name))
-    else:
-        refused = sites_refused(read, machine, tool["vm"])
-        if refused:
-            check("the stack's sites", NO, f"the VM is refused {', '.join(refused)}, which the stack's install fetches from: allowing a site is yours", allow_line(read, tool["vm"]))
+    hosts, packages = start.hosts(read), list(start.PACKAGE_SITES) if browser else []
+    at = tool["vm"] if exists else name
+    for what, listed, why in (("the stack's sites", hosts, "which the stack's install fetches from"),
+                              ("the system's package sites", packages, "the VM's own system packages, which the browser the screens are checked in is installed from")):
+        if not listed and what == "the stack's sites":
+            check(what, YES, "the stack lists no site for its install")
+        elif not listed:
+            continue
+        elif not exists:
+            check(what, UNSHOWN, f"{', '.join(listed)}, {why}, are allowed by the build to the VM alone once it is made, under your yes")
         else:
-            check("the stack's sites", YES, f"the VM may reach {', '.join(hosts)}, which the stack's install fetches from")
+            refused = sites_refused(machine, at, listed)
+            if refused:
+                check(what, UNSHOWN, f"the VM is refused {', '.join(refused)}, {why}, for now: the build allows {'it' if len(refused) == 1 else 'them'} to this VM alone, "
+                      "under your yes")
+            else:
+                check(what, YES, f"the VM may reach {', '.join(listed)}, {why}")
     install, how = install_tool(read)
     if exists:
         vm = probed(read, machine)
@@ -489,10 +558,15 @@ def looked(read, machine):
             else:
                 check("the session's command in the VM", YES, "`claude` answers there, and no key of the model's service is set: a session signs in through "
                       "the VM tool's gatekeeper, as above")
+            if start.has_screens(read):
+                check("a browser in the VM", UNSHOWN if browser else YES,
+                      f"the slice has screens and the VM has no browser yet: the build installs one from the VM's own system packages, with `{BROWSER_INSTALL}`, "
+                      "once their sites are allowed and before the start" if browser else "the slice has screens, and a browser answers there to check them in")
             found_, words = the_copy(machine)
             check("this plugin's files in the VM", YES if found_ == "as here" else UNSHOWN, words + ("" if found_ == "as here" else ": the build carries them in first"))
     else:
-        check("in the VM", UNSHOWN, "Python, the session's command, the stack's install tool and this plugin's files are asked of the VM once it is made")
+        check("in the VM", UNSHOWN, "Python, the session's command, the stack's install tool" + (", a browser for the screens" if start.has_screens(read) else "")
+              + " and this plugin's files are asked of the VM once it is made")
     code, said = host_said(machine, "--version")
     if code != 0:
         check("the code host's tool", NO, "`gh` is not installed on this machine: the pull request, its issues and its checks are done here with it, never in the VM",
@@ -538,12 +612,14 @@ def looked(read, machine):
     return found
 
 
-def made(read, machine):
+def made(read, machine, browser):
     """What will be installed or made, and where, a line each."""
     install, how = install_tool(read)
     name = vm_name(machine)
     return [f"on the VM tool: the VM {name}, a private copy of this repository (made where it is not there yet), its web locked to its list",
             f"in the VM, in its home (~/{VM_FOLDER}): this plugin's build scripts and the texts its sessions read, version {version()}",
+            *([f"in the VM: a browser, Chromium, for the screens to be checked in, from the VM's own system packages (Debian's, at {', '.join(start.PACKAGE_SITES)}), "
+               f"with `{BROWSER_INSTALL}`"] if browser else []),
             f"in the VM: the stack's install tool where it is not there" + (f" (`{how}`)" if how else "") + f", and the stack's packages in its copy of the project"
             + (f" (`{start.command_of(read, 'install')}`)" if install else ""),
             f"in the VM's copy of the project: the branch {read['branch']}, and the build's records in {start.made_in(read)} (in no commit)",
@@ -554,21 +630,31 @@ def made(read, machine):
             "after you merge it: the VM destroyed, once each of its commits is here and its records are copied out"]
 
 
-def sites(read, machine=None):
+def sites(read, machine, browser):
     """[(a site the VM may reach, why, how it is allowed)]."""
-    also = inspected(machine)["also"] if machine else []
+    also = inspected(machine)["also"]
     return [*((host, why, "on the list every VM of this machine is given (`machine.sh secure`)") for host, why in EVERY_VM),
             *((host, "not used by the build", "allowed to every VM of this machine by a rule of your own") for host in also),
-            *((host, "the stack's install fetches its packages there", "allowed to this VM alone, by your line") for host in start.hosts(read))]
+            *((host, "the stack's install fetches its packages there", BY_THE_BUILD) for host in start.hosts(read)),
+            *((host, BROWSER_WHY, BY_THE_BUILD) for host in (start.PACKAGE_SITES if browser else ()))]
 
 
-def covers(read, machine):
+BY_THE_BUILD = "allowed to this VM alone by the build, under your yes"
+
+
+def covers(read, machine, browser=None):
     """What the one yes covers, a line each."""
     _install, how = install_tool(read)
+    browser = browser_needed(read, machine, inspected(machine)) if browser is None else browser
+    hosts, name = wanted_hosts(read, browser), vm_name(machine)
     model, opus = sessions.ceilings(sessions.SONNET), sessions.ceilings(sessions.OPUS)
     return [f"making the VM {vm_name(machine)} where it is not there, and locking its web to its list",
             f"giving the VM tool your code host's sign-in for that VM alone, and its copy the code host as `origin` over https: {AS_YOU}",
             "carrying this plugin's files into the VM, and again whenever the copy there is not this machine's",
+            *([f"allowing exactly these sites to the VM {name} alone, where it is refused them, and no other: {', '.join(hosts)} (`{allow_line(name, hosts)}`)"]
+              if hosts else []),
+            *([f"installing a browser in the VM for the screens to be checked in, from its own system packages (`{BROWSER_INSTALL}`), where it has none"]
+              if start.has_screens(read) else []),
             "installing the stack's install tool in the VM where it is not there" + (f" (`{how}`)" if how else ""),
             f"the start: the branch {read['branch']} and the build's records, made in the VM's copy of the project",
             "every session of the build, in the VM, signed in with your subscription: step 0, the cut, each step, the end's readers and fixers, a red check's fixer",
@@ -585,12 +671,14 @@ NOT_COVERED = ["the commands only you can run (above), whenever one is needed", 
 
 
 def preflight(read, machine, out, as_json=False):
-    found = looked(read, machine)
+    browser = browser_needed(read, machine, inspected(machine))
+    found = looked(read, machine, browser)
     lines = list(dict.fromkeys(line for _what, _answer, _said, line in found if line))
+    listed = sites(read, machine, browser)
     said = {"slice": read["folder"].name, "checks": [{"what": what, "answer": answer, "said": words, **({"line": line} if line else {})}
                                                      for what, answer, words, line in found],
-            "made": made(read, machine), "sites": [{"site": host, "why": why, "how": how} for host, why, how in sites(read, machine)], "yours": lines,
-            "yes covers": covers(read, machine), "not covered": NOT_COVERED, "yes": own("yes", read), "holds": not any(answer == NO for _w, answer, _s, _l in found)}
+            "made": made(read, machine, browser), "sites": [{"site": host, "why": why, "how": how} for host, why, how in listed], "yours": lines,
+            "yes covers": covers(read, machine, browser), "not covered": NOT_COVERED, "yes": own("yes", read), "holds": not any(answer == NO for _w, answer, _s, _l in found)}
     if as_json:
         print(json.dumps(said, indent=2, ensure_ascii=False), file=out)
         return 0 if said["holds"] else 1
@@ -601,7 +689,7 @@ def preflight(read, machine, out, as_json=False):
     for each in said["made"]:
         print(f"- {each}", file=out)
     print("\nThe sites the VM may reach, and why:", file=out)
-    for host, why, how in sites(read, machine):
+    for host, why, how in listed:
         print(f"- {host}: {why} ({how})", file=out)
     print("\nCommands only you can run, in your own terminal, one line each:" if lines else "\nCommands only you can run: none.", file=out)
     for line in lines:
@@ -869,8 +957,10 @@ def the_next(read, machine, out):
                              keeps=f"{own('preflight', read)} says each, then: {own('next', read, '--do')}"), None
     row, said = the_sign_in(machine, tool["vm"] if tool["vm"] != "none" else vm_name(machine))
     if row is None:
-        return stands, thing("sign-in", THEIRS, said, theirs="giving the VM tool your subscription's sign-in, in your own terminal (it asks you questions)",
-                             keeps=f"{SIGN_IN_LINE}, then: {own('next', read, '--do')}"), None
+        given = allow.yes_kept(allow.data_folder(), read["folder"]) is not None
+        return [*stands, *(["your yes: given, and not asked again"] if given else [])], thing(
+            "sign-in", THEIRS, said, theirs="giving the VM tool your subscription's sign-in, in your own terminal (it asks you questions)",
+            keeps=f"{SIGN_IN_LINE}, then: {own('next', read, '--do')}"), None
     stands.append(f"the VM tool: ready ({tool['locks']}), holding the model's sign-in for {'every VM' if row[0] == GLOBAL else row[0]}")
     if allow.yes_kept(allow.data_folder(), read["folder"]) is None:
         return stands, thing("yes", THEIRS, "the one yes is not given yet", theirs=f"your one yes: {own('preflight', read)} says plainly what it covers",
@@ -881,11 +971,7 @@ def the_next(read, machine, out):
     stands.append(f"the VM: {tool['vm']}")
     if tool["web open"]:
         return stands, thing("lock", HERE_SIDE, "the VM's web locked to its list again, before anything is built", at=tool["vm"]), None
-    refused = sites_refused(read, machine, tool["vm"])
-    if refused:
-        return stands, thing("sites", THEIRS, f"the VM is refused {', '.join(refused)}, which the stack's install fetches from", at=tool["vm"],
-                             theirs="allowing a site to the VM is yours, in your own terminal", keeps=allow_line(read, tool["vm"]) + f", then: {own('next', read, '--do')}"), None
-    stands.append("the stack's sites: allowed")
+    # What needs none of the VM's own sites first (the code host's sign-in, this plugin's files), then those sites allowed, then what needs them.
     if requesting.vm_reaches(machine):
         stands.append("the code host: reached from the VM")
     elif not [each for each in steered(read) if each.get("name") == "host" and each.get("at") == tool["vm"]]:
@@ -898,6 +984,13 @@ def the_next(read, machine, out):
     if found != "as here":
         return stands, thing("carry", HERE_SIDE, words + (": carried in" if found == "none" else ""), at=f"{tool['vm']}: {found}"), None
     stands.append(f"this plugin's files in the VM: as here (version {version()})")
+    browser = browser_needed(read, machine, tool)
+    refused = sites_refused(machine, tool["vm"], wanted_hosts(read, browser))
+    if refused:
+        return stands, thing("sites", HERE_SIDE, f"{', '.join(refused)} allowed to the VM {tool['vm']} alone, which {refused_why(read, refused)}", at=tool["vm"]), None
+    stands.append("the sites allowed to this VM alone: " + (", ".join(wanted_hosts(read, browser)) or "none, and none is needed"))
+    if browser:
+        return stands, thing("browser", VM_SIDE, "the browser the screens are checked in, installed in the VM", at=tool["vm"], command=BROWSER_INSTALL), None
     tool_, how = install_tool(read)
     if tool_ and machine.vm(f"command -v {shlex.quote(tool_)}", timeout=120)[0] != 0:
         if not how:
@@ -1015,6 +1108,8 @@ def do(read, machine, next_, out):
         code, said = machine.here(["sh", MACHINE_SH.as_posix(), "web", "lock"], timeout=300)
     elif name == "carry":
         return carry(machine, out)
+    elif name == "sites":
+        return allow_sites(read, machine, out)
     elif name == "host":
         return give_host(read, machine, out)
     elif name == "start":
@@ -1036,7 +1131,7 @@ def do(read, machine, next_, out):
         return run_here(read, machine, out, requesting.main, [name, str(read["folder"]), str(latest)])
     else:
         fresh_copy(machine)
-        if name == "runtime":
+        if name in ("runtime", "browser"):
             command = next_["command"]
         elif name == "register":
             command = in_vm("start.py", "register", slice_)

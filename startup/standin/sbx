@@ -88,7 +88,9 @@ case "${1:-} ${2:-}" in
     rm -f "$S/web_open" 2>/dev/null || : ;;
   "policy allow")
     [ -w "$S" ] || exit 0
-    if [ "$4" = "--sandbox" ]; then echo "ba76f132-made-up-rule" > "$S/web_open"; echo "Added rule ba76f132-made-up-rule to policy local (scope: sandbox:$5): GET,HEAD **/**"; exit 0; fi
+    # Any site, for one VM (the startup's `web open`), or named sites for one VM (the build's allowing of its own), kept as `policy check` reads them.
+    if [ "$4" = "--sandbox" ] && [ "$6" = "**" ]; then echo "ba76f132-made-up-rule" > "$S/web_open"; echo "Added rule ba76f132-made-up-rule to policy local (scope: sandbox:$5): GET,HEAD **/**"; exit 0; fi
+    if [ "$4" = "--sandbox" ]; then printf '%s\n' "$6" | tr ',' '\n' >> "$S/vm_hosts"; sort -u "$S/vm_hosts" -o "$S/vm_hosts"; echo "Added rule c0ffee01-made-up-rule to policy local (scope: sandbox:$5): $6"; exit 0; fi
     printf '%s\n' "$4" | tr ',' '\n' >> "$S/hosts"; sort -u "$S/hosts" -o "$S/hosts" ;;
   "port publish")
     host=$(printf '%s' "$4" | cut -d: -f2); inner=$(printf '%s' "$4" | cut -d: -f3)

@@ -852,9 +852,9 @@ where the build stands and runs each on the side it belongs to.
 **Where each thing runs.**
 
 - On the owner's machine, in the project's folder: the check before
-  any work starts, the owner's yes, the VM made and its code host
-  sign-in given, the start, and after the merge the records copied out
-  and the VM destroyed.
+  any work starts, the owner's yes, the VM made, its code host
+  sign-in given and its sites allowed, the start, and after the merge
+  the records copied out and the VM destroyed.
 - In the VM, through the VM tool: the conductor and every session of
   the build, each signed in with the owner's subscription, and since
   the owner's word of 2026-12-15 the pull request too. The branch is
@@ -879,23 +879,43 @@ where the build stands and runs each on the side it belongs to.
 
 **The check before any work starts.** It changes nothing. It shows,
 each as yes, no or not shown: the VM tool installed, signed in and
-locked, the project's VM or that it can be made, the stack's sites
-allowed to it, Python, the session's command and the stack's install
-tool in it, no key of the model's service in it, and on the owner's
+locked, the project's VM or that it can be made, the sites the VM
+needs and whether it may reach them yet, Python, the session's command
+and the stack's install tool in it, a browser where the slice has
+screens, no key of the model's service in it, and on the owner's
 machine the code host's tool signed in, the repository reached, and
 leave to push and to open a pull request and an issue. What is
 missing is said in the first minute, with the one line that mends it.
 The lines only the owner can run come all together: installing a tool,
-signing in, turning a lock on, allowing the stack's sites to the VM.
+signing in, turning a lock on.
+
+The sites the VM needs are the stack's, and where the slice has screens
+and the VM no browser, the system's package sites the browser is
+installed from (`deb.debian.org` and `dhi.io`, the VM tool's image's).
+The VM tool's image has no browser, and the first real build was
+stopped by that at the start. Since the owner's word of 2026-12-15
+allowing these sites is no longer the owner's line: the yes covers it,
+and the build allows exactly those sites, each by its name, to that VM
+alone.
 
 **The one yes.** Before it the owner is told plainly what will be
-installed and made and where, each site the VM may reach and why, and
+installed and made and where (a browser too, where the slice has
+screens), each site the VM may reach and why, and
 that a pull request and issues will be opened. The yes covers all of
 it, and nothing of it is asked again. It is kept in the plugin's data
 folder for that one slice, and the hook lets the build go on without a
 question only once it is there. There is no spending limit. Each
 session keeps its own ceiling as a silent guard, and the running total
 is said at each stop.
+
+**The order after the yes.** The VM made and its web locked, the code
+host's sign-in kept for it and the plugin's files carried in: none of
+these needs a site of the VM's own. Then the sites allowed, then what
+needs them: the browser installed where the slice has screens and the
+VM has none, the stack's install tool, the start. None of it stops for
+the owner. The first real build had the owner wait on a line for the
+sites while the sign-in and the files, which need none, were not done
+yet.
 
 **What still stops for the owner.** A line only they can run, a gap
 that goes back to planning, a grave defect, three red rounds, and the
@@ -911,6 +931,7 @@ holds, and where the sign-in is not there it gives the owner's one
 line, typed in their own terminal.
 
 **Not settled.** Whether the VM tool takes a rule for a VM not yet
-made: the site's line is given at the start and the build stops for
-it once the VM is made. How a plan merged again after a gap reaches
-the build's branch in the VM.
+made: the build allows the sites once the VM is made. Whether the
+image keeps its system packages at the two sites named: where it moves
+them, the browser's install fails and its last lines are said. How a
+plan merged again after a gap reaches the build's branch in the VM.
