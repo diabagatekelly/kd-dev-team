@@ -57,7 +57,8 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
                                                         builder's: each line the step added changed in a copy of its commit, one small change at a time,
                                                         the tests of the line's row run alone first and all the tests only where none of them fails on it.
                                                         A fix step's lines the same: its own tests run alone first (each finding's `kd-fixes` test, then
-                                                        each criterion's test it corrected), then all.
+                                                        each criterion's test it corrected), then all. Each run on a change, one test or all, is
+                                                        given four times what all the tests take with nothing changed, and ten seconds, at least 30.
                                                         What no test noticed is a finding, kept in the step's record in the build's folder. It changes
                                                         nothing in the project and refuses nothing of the step. Several changes at a time, each worker
                                                         in a copy of its own, where each run can be kept apart in a network namespace of its own
@@ -251,7 +252,7 @@ LOCKS = re.compile(r"(^|/)([^/]*\.lock|[^/]*-lock\.[^/]+|go\.sum|[^/]*\.lockb)$"
 SETTINGS = re.compile(r"\.(json|toml|ya?ml|cfg|ini|lock|csv|tsv|svg|sum|mod)$", re.I)      # settings or data, and no behaviour. Markup is not here: a line of a page is what a person meets
 STAGES = ("problem", "scope map", "requirements", "slice", "approach", "research", "questions", "security", "answers", "open facts", "design", "screens", "stack")
 BROKEN = ")]}\n"            # put first in a file, it stops the file being read as code in nearly every language
-WAIT = 600                  # seconds one run of one test is given
+WAIT = 600                  # seconds a run of the tests is given where nothing measured says less
 LIMITS = """What this script cannot say in every language, and says where it is met:
 - where one test ends inside a file: a test is a file;
 - that a file among the tests with no mark holds no test of its own: it is listed as a helper, and one the step added that the tests pass without is refused;
@@ -1614,6 +1615,13 @@ def isolation(environ):
     return kept_apart, ""
 
 
+def on_a_change(clean):
+    """Seconds any run of the tests is given on a change, all of them or one alone, where all of them take `clean` with nothing changed: one test cannot
+    honestly need more than four times what all of them take. Met in a real build: a changed line that loops for ever cost `WAIT` for each tied
+    test in turn."""
+    return max(30, int(clean * 4) + 10)
+
+
 def change_tried(run, kept, there, each, alone, row, apart, proven, clean, command):
     """One change made to one laid-out copy, and put back: (its entry in the record, the runs it took, whether a run ran past its time). The tests
     tied to its line are run alone first, and all the tests only where none of them fails on it."""
@@ -1624,7 +1632,7 @@ def change_tried(run, kept, there, each, alone, row, apart, proven, clean, comma
         # where the runner has none): a change that only stops the product starting is left to all the tests together. The batch way: a change sits under
         # the first row of the step whose own test notices it.
         for name, test, line in [one for one in alone if apart or one[0] == row]:
-            code, said = run(line, WAIT, there["project"])
+            code, said = run(line, on_a_change(clean), there["project"])
             counts["tie runs"] += 1
             late = late or code == 124
             if code not in (0, 124, 127) and (not proven or asserted(kept, said)):
@@ -1632,7 +1640,7 @@ def change_tried(run, kept, there, each, alone, row, apart, proven, clean, comma
                 break
         counts["tie seconds"], began = time.monotonic() - began, time.monotonic()
         if not by:
-            code, said = run(command, max(30, int(clean * 4) + 10), there["project"])
+            code, said = run(command, on_a_change(clean), there["project"])
             counts["runs"], counts["seconds"] = 1, time.monotonic() - began
             late = late or code == 124
     entry = {**{name: each[name] for name in ("path", "line", "was", "becomes", "kind", "key")}, "row": row, "noticed": bool(by) or code != 0, "there": True,

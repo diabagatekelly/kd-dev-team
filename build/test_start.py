@@ -14,6 +14,7 @@ import json
 import os
 import pathlib
 import re
+import shlex
 import shutil
 import socket
 import subprocess
@@ -231,6 +232,30 @@ def free_port():
     with socket.socket() as held:
         held.bind(("127.0.0.1", 0))
         return held.getsockname()[1]
+
+
+def alive(pid):
+    """Whether a process is still there: on Windows asked of `tasklist`, since a signal sent there ends it."""
+    if os.name == "nt":
+        listed = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout
+        return re.search(rf"\b{pid}\b", listed) is not None
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def ended_by_pid(pid):
+    """A process a test left behind, ended, whatever the test found."""
+    if not alive(pid):
+        return
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True, stdin=subprocess.DEVNULL)
+    else:
+        os.kill(pid, 9)
 
 
 class Fake(start.Machine):
@@ -2190,6 +2215,25 @@ class TheRealMachine(unittest.TestCase):
         code, said = self.machine.here(["kd-no-such-tool-anywhere", "--version"])
         self.assertEqual((code, said), (127, "`kd-no-such-tool-anywhere` is not on this machine"))
         self.assertEqual(self.machine.here([sys.executable, "-I", "-c", "import time; time.sleep(30)"], timeout=1), (124, "no answer after 1 seconds"))
+
+    def test_a_shell_line_run_past_its_time_is_ended_with_all_it_started(self):
+        # Met in a real build: only the shell was killed, and the tests it started went on at a full processor for up to an hour.
+        child = self.top / "child.pid"
+        (self.top / "child.py").write_text(f"import os, time\nopen({str(child)!r}, 'w').write(str(os.getpid()))\ntime.sleep(120)\n", encoding="utf-8")
+        (self.top / "parent.py").write_text("import subprocess, sys, time\nsubprocess.Popen([sys.executable, '-I', 'child.py'])\ntime.sleep(120)\n", encoding="utf-8")
+        words = [sys.executable, "-I", "parent.py"]
+        line = subprocess.list2cmdline(words) if os.name == "nt" else shlex.join(words)
+        began = time.monotonic()
+        self.assertEqual(self.machine.here(line, timeout=3, shell=True), (124, "no answer after 3 seconds"))
+        self.assertLess(time.monotonic() - began, 30, "the answer is not held up by what the command started")
+        self.assertTrue(child.is_file(), "the child had started before the time ran out")
+        pid = int(child.read_text(encoding="utf-8"))
+        self.addCleanup(ended_by_pid, pid)
+        for _ in range(50):
+            if not alive(pid):
+                break
+            time.sleep(0.1)
+        self.assertFalse(alive(pid), "what the command started is ended with it")
 
     def test_what_a_command_is_given_to_read_reaches_it_byte_for_byte(self):
         given = "£2 │ é\nand a second line\n".encode("utf-8")

@@ -404,6 +404,14 @@ builder waited for it. Nothing it finds is given up to make it faster.
   the tests is measured with every copy running at once. A change
   with any run past its time beside others is run again alone before
   it is recorded.
+- **The time a run on a change is given.** Every run on a change, all
+  the tests or one alone, is given four times what all the tests took
+  with nothing changed, and ten seconds more, at least thirty: one test
+  cannot honestly need more than that. In the first build a changed
+  line that looped for ever cost ten minutes for each test tied to it
+  in turn. A run past its time ends all it started, not only its
+  shell: there, a test left looping went on at a full processor for up
+  to an hour.
 - **The next step does not wait.** In `conduct.py run`, where the
   audit's copies are kept apart, the audit of step N runs on a thread
   of its own while step N+1's builder works. It has half its workers

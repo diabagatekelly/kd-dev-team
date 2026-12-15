@@ -117,6 +117,7 @@ import pathlib
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -221,6 +222,30 @@ def quiet(said):
     return "\n".join(line for line in lines if line.strip() and line.lstrip()[:1] not in EDGES and not WOKEN.fullmatch(line)).rstrip()
 
 
+def ended(process):
+    """A command and everything it started ended, and its pipes closed. On POSIX its session's process group is killed: what it started is ended
+    unless that made a session of its own. On Windows `taskkill /T` ends it and the processes it started, as long as their parent is still
+    there to find them by; one whose parent has already ended is out of reach there."""
+    try:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
+        else:
+            os.killpg(process.pid, signal.SIGKILL)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    try:
+        process.kill()
+    except OSError:
+        pass
+    try:
+        process.communicate(timeout=5)
+    except subprocess.TimeoutExpired:      # a pipe still held by something out of reach: not waited on for ever
+        for pipe in (process.stdin, process.stdout, process.stderr):
+            if pipe:
+                pipe.close()
+        process.wait()
+
+
 def now():
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -240,14 +265,22 @@ class Machine:
         `at` is another folder to run it in: the clean copy the gate at a step's commit makes (`builder.py`).
 
         A list of arguments, and no shell, for anything run on the user's own machine; a shell's line only inside the VM, which is Linux."""
-        fed = {"stdin": subprocess.DEVNULL} if given is None else {"input": given}
+        # Started in a session of its own, so that a time run out ends all it started, not only its shell: a shell's line that ran the tests, killed
+        # alone, left a test looping for ever at a full processor for up to an hour (a real build, 2026-12-15). As `apart.py` does.
         try:
-            done = subprocess.run(command, cwd=self.project if at is None else at, env=self.environ, capture_output=True, timeout=timeout, shell=shell, **fed)
+            process = subprocess.Popen(command, cwd=self.project if at is None else at, env=self.environ, stdin=subprocess.DEVNULL if given is None else subprocess.PIPE,
+                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=shell, **({} if os.name == "nt" else {"start_new_session": True}))
         except OSError:
             return 127, f"`{command if shell else command[0]}` is not on this machine"
+        try:
+            out, err = process.communicate(given, timeout=timeout)
         except subprocess.TimeoutExpired:
+            ended(process)
             return 124, f"no answer after {timeout} seconds"
-        return done.returncode, quiet((done.stdout + done.stderr).decode("utf-8", "replace"))
+        except BaseException:          # interrupted here: in a session of its own, the command never had the interrupt from the terminal
+            ended(process)
+            raise
+        return process.returncode, quiet((out + err).decode("utf-8", "replace"))
 
     def git(self, *arguments):
         return self.here(["git", *arguments])

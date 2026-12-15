@@ -763,6 +763,24 @@ class SideBySide(Cycled):
         self.assertEqual((can, why), (False, "a command could not be kept apart in a network namespace of its own (`sudo -n unshare -n`: sudo: a password is "
                                              "required, exit 1)"))
 
+    def test_a_test_run_alone_on_a_change_is_given_the_time_all_the_tests_are_given_not_the_wait(self):
+        # Met in a real build: a changed line that looped for ever cost `WAIT` (600 seconds) for each test tied to it in turn.
+        measured, given, original_timed, original_vm = 100.0, [], builder.timed, self.machine.vm
+        self.assertEqual(builder.on_a_change(measured), 410)
+
+        def recording(command, timeout=1800, at=None):
+            given.append((command, timeout))
+            return original_vm(command, timeout=timeout, at=at)
+        with mock.patch.dict(os.environ, {builder.WORKERS: "1"}), mock.patch.object(self.machine, "vm", side_effect=recording), \
+                mock.patch.object(builder, "timed", lambda run, command, at: (*original_timed(run, command, at)[:2], measured)):
+            self.ok("audit", "1")
+        tied = [timeout for command, timeout in given if "test_renew" in command or "test_amount" in command]
+        whole = [timeout for command, timeout in given if command == "uv run python -m unittest"]
+        self.assertTrue(tied and len(whole) > 1, given)
+        self.assertEqual(set(tied), {410}, "each tied test alone, on a change")
+        self.assertEqual(set(whole[1:]), {410}, "all the tests together, on a change")
+        self.assertNotEqual(builder.WAIT, 410)
+
     def test_the_number_of_workers_is_the_machines_processors_less_two_at_most_eight_or_as_its_name_says(self):
         for count, given, wanted in ((16, "", 8), (10, "", 8), (6, "", 4), (2, "", 1), (1, "", 1), (None, "", 1), (16, "3", 3), (16, "1", 1), (16, "0", 8), (16, "x", 8)):
             with mock.patch.object(builder.os, "cpu_count", return_value=count):
