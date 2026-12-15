@@ -71,6 +71,11 @@ case "${1:-} ${2:-}" in
     exit 0 ;;
   "policy check")
     if garbled check; then echo "Error: the daemon did not answer" >&2; exit 1; fi
+    # A site allowed to one VM by the owner's line (vm_hosts, a host a line), as the real tool answers for it.
+    host=$(printf '%s' "${6:-}" | sed -e 's|^[a-z]*://||' -e 's|[:/].*||')
+    if [ -n "$host" ] && [ -f "$S/vm_hosts" ] && grep -qx "$host" "$S/vm_hosts"; then
+      echo "  Allowed:     GET https://$host:443/"; echo "  Context:     sandbox:$5"; exit 0
+    fi
     if [ -f "$S/web_open" ]; then
       echo "  Allowed:     GET https://kd-web-reading.invalid:443/"; echo "  Context:     sandbox:$5"
       [ -s "$S/web_open" ] && echo "  Rule:        $(cat "$S/web_open")"; exit 0
@@ -148,6 +153,10 @@ case "${1:-} ${2:-}" in
       *"gh pr view"*)
         [ -f "$S/vm_gh" ] || { echo "HTTP 401: Requires authentication" >&2; exit 1; }
         [ -f "$S/vm_pr" ] && cat "$S/vm_pr" ;;
+      # The build's steering script as this plugin's copy in the VM answers it: the copy's stamp (vm_digest) and where the build stands
+      # (vm_state), each as the test wrote it; nothing where the test wrote none, as a VM with no copy in it.
+      *'steer.py" digest'*) [ -f "$S/vm_digest" ] && cat "$S/vm_digest" ;;
+      *'steer.py" state'*) [ -f "$S/vm_state" ] && cat "$S/vm_state" ;;
     esac ;;
   "cp "*)
     # A folder copied out of a VM: what the test put under cp/, to the place named.

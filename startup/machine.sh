@@ -297,7 +297,8 @@ inspect() {
     return 0
   fi
   say "- system: $system (supported by the VM tool)"
-  if ! have sbx; then
+  # A name that answers "command not found" is not the tool (an evaluation's stand-in for a machine without it, as in `inside`).
+  if ! have sbx || { command sbx version >/dev/null 2>&1; [ $? -eq 127 ]; }; then
     say "- VM tool (Docker Sandboxes, \`sbx\`): not installed"
     say "- the command that would install it (not run): $install_cmd"
     [ -z "$installer" ] || say "- $installer_name, which that command uses: $(have "$installer" && say installed || say "not installed")"

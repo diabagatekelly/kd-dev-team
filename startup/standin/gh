@@ -4,6 +4,7 @@
 S="${STANDIN_STATE:?}/gh"
 { printf 'gh %s\n' "$*" >> "$STANDIN_STATE/calls.log"; } 2>/dev/null
 case "${1:-} ${2:-}" in
+  "--version "*) echo "gh version 2.80.0 (stand-in)" ;;
   "auth status")
     if [ -f "$S/signed_out" ]; then echo "You are not logged into any GitHub hosts." >&2; exit 1; fi
     echo "github.com"; echo "  Logged in to github.com" ;;
@@ -36,7 +37,12 @@ case "${1:-} ${2:-}" in
     esac
     [ -f "$S/summary" ] && cat "$S/summary"; exit 0 ;;
   "repo view")
-    # Whether a repository is private: public where the test said so.
+    # What the account may do there, asked in fields (as the build's preflight asks it): writing, with issues, where the test said
+    # nothing else (permission, no_issues). Else whether a repository is private: public where the test said so.
+    case "$*" in *viewerPermission*)
+      printf '{"nameWithOwner": "someone/something", "viewerPermission": "%s", "hasIssuesEnabled": %s}\n' \
+        "$(cat "$S/permission" 2>/dev/null || echo WRITE)" "$([ -f "$S/no_issues" ] && echo false || echo true)"; exit 0 ;;
+    esac
     if [ -f "$S/public" ]; then echo false; else echo true; fi ;;
   "repo create")
     # Made, as the real tool answers: the address of a repository of the name given, under the account signed in.

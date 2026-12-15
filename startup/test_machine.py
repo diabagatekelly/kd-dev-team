@@ -22,6 +22,15 @@ class Inspect(unittest.TestCase):
         self.assertIn("- Homebrew, which that command uses: installed", done.stdout)
         self.assertEqual(self.machine.calls(), [])
 
+    def test_a_name_that_answers_command_not_found_is_no_vm_tool(self):
+        # Met building stage 24's cases: in the evaluation VM a tool a scenario lacks still has a stand-in under its name, which answers so.
+        (self.machine.bin / "sbx").write_text('#!/bin/sh\necho "sbx: command not found" >&2\nexit 127\n', encoding="utf-8")
+        (self.machine.bin / "sbx").chmod(0o755)
+        done = self.inspect()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("- VM tool (Docker Sandboxes, `sbx`): not installed", done.stdout)
+        self.assertNotIn("REFUSED", done.stdout)
+
     def test_no_vm_tool_and_no_homebrew_says_so(self):
         self.assertIn("- Homebrew, which that command uses: not installed", self.inspect().stdout)
 
