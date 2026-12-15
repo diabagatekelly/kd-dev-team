@@ -263,3 +263,10 @@ of the changed text than in the middle run of the adopted one; no run of the cha
 not; the product's lines the step adds, by its middle run, are no more than the adopted text's, and are said (fewer is what is hoped for,
 and no bar); `end.py tests`'s count of assertions on markup or styling is none in every run of the changed text. The fixer's sentences are
 tried by E-fix's case as it stands (`steps/22-fix/eval/README.md`): the fix made and gated, and no assertion on markup or styling in its test.
+
+**What the runs showed (2026-12-15, six sessions on Sonnet, $5.44).** Every run's gate made its commit, none added a dependency, and none
+asserted markup or styling, with either text. The held-out tests of steps 1 and 2 passed: 35, 35 and 36 of 36 with the text as changed;
+35, 35 and 35 with the text as adopted. The product's lines the step added: 160, 197 and 256 as changed (the middle run 197); 216, 263 and
+272 as adopted (263). The lines among the tests: 366, 389, 504 against 332, 423, 503. The bar is met and the additions are kept. What three
+runs a text do not show is how much less code the order gives: the two ranges overlap, and a quarter less at the middle run is what was
+seen, not what is promised. The fixer's sentences were run once on E7 (`steps/22-fix/eval/README.md`).
