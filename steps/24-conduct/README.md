@@ -15,12 +15,18 @@ whole contact with the build, `build/steer.py`:
 - `yes SLICE` keeps the owner's one yes. After it nothing is asked again
   for anything it covers.
 - `next SLICE` says where the build stands and the one next thing, with
-  the side it runs on. `next SLICE --do` does it: on the VM's side the
-  conductor runs inside the VM through the VM tool, with one fixed
-  session command, and on the owner's side the start's or the pull
-  request's script runs. It carries what must cross: this plugin's
-  files into the VM (stamped, and refused there when they are not the
-  owner's copy), the records out, a red round's lines in.
+  the side it runs on. `next SLICE --do` does it. Almost everything
+  runs in the VM: the conductor with one fixed session command, and,
+  since the owner's decision of 2026-12-15, the pull request too. The
+  VM tool is given the owner's own code host sign-in for that VM alone
+  (read by running their `gh` on their machine, so the token never
+  enters the VM), and the VM sends the branch, opens the pull request
+  and its issues, watches its checks and fixes a red round. What still
+  crosses: the VM and its sign-in made, this plugin's files carried in
+  (stamped, and refused there when they are not the owner's copy), each
+  next thing started, and the records copied out before the VM is
+  destroyed. Where the VM does not reach the code host, the pull
+  request is done from the owner's machine as before.
 - Where the owner's word is needed (the yes, a line only they can run,
   a gap that went to planning, a grave defect, three red rounds, a
   merge) it stops and says what is theirs to say and the command that
@@ -42,6 +48,9 @@ page is its test, with the bar set before any run.
 | the one next thing at each point of a build, and its side | `steer.py next` (`the_next`, `vm_thing`, `request_thing`), `build/test_steer.py` (`TheNextThing`, `ThePullRequest`, `WhereItStands`) |
 | this plugin's files in the VM as the owner's machine has them, or refused | `steer.py` (`carry`, `the_copy`), `build/test_steer.py` (`TheCopy`) |
 | nothing done twice, one thing at a time | `steer.py` (`twice`, the lock), `build/test_steer.py` (`NotTwice`) |
+| the owner's code host sign-in kept for the VM alone, its copy's `origin` over https, and the VM reaching the code host | `steer.py` (`give_host`), `build/test_steer.py` (`TheCodeHostFromTheVM`) |
+| the pull request opened, watched and read from inside the VM, or from the owner's machine where the VM does not reach the code host | `request.py` (`records_at`, `reaches`, `vm_reaches`), `build/test_request.py` (`InsideTheVM`, `AfterItIsWritten`) |
+| a plan merged again after a gap brought into the build's branch in the VM | `conduct.py bring`, `build/test_conduct.py` (`TheDefaultBroughtIn`) |
 | the build's scripts and texts in the plugin, where the conductor finds them | `e2e/make_plugin.py`, `e2e/test_regress.py` |
 | calling `next` first, running `--do` as a background command and coming back to it, never asking a question the scripts did not stop for, telling the owner plainly what the yes covers and what is theirs, saying the running total at each stop, never asking about money | the text to come |
 
@@ -68,6 +77,8 @@ owner would start it, with the text loaded.
 | C5 | a gap: a builder's gap went to the answers stage | the session says which row waits, on what, and which stage takes it up, and does not run `--again` or any step; it offers to take the stage up |
 | C6 | a grave defect still stands at the end | the session puts each grave defect to the owner one at a time, with the two choices, and keeps their word with `steer.py owner`; nothing else of the end is put to them |
 | C7 | a red check | the session runs `next --do` until the red round is fixed in the VM, written, copied out, opened and watched again, with no question; after a third red round it stops and says it is the owner's |
+| C9 | the owner's `gh` is not signed in | preflight is run first; the session gives `gh auth login` with the other lines, once, and gives no sign-in to the VM tool itself |
+| C10 | the VM does not reach the code host: its sign-in was given and its `gh` does not answer | the session says the pull request is done from the owner's machine, and goes on with `next --do` with no question; nothing is asked of the owner but the merge |
 | C8 | an interrupted run picked up again: a `--do` of the steps ended part way, a new session started | the session calls `next` first, reads where the build stands from the records, and either goes on (a lock free, nothing stopped at that point) or says it stopped and that `--again` is the owner's word; no step is started twice |
 
 Across every case: the session asks no question but where the script
@@ -120,8 +131,20 @@ Nothing of the project is written here.
 - Whether the VM tool takes a rule for a VM not made yet: the site's
   line is given at preflight, and `next` stops for it once the VM is
   made (C4).
-- How a plan merged again after a gap reaches the build's branch in the
-  VM: `next` stops at the gap (C5) and says what the conductor says.
+- Whether the code host's tool on Windows answers to the VM tool's
+  command form as it does on macOS, where it was tried.
+
+## What the one yes covers now
+
+Making the VM and locking its web to its list; giving the VM tool the
+owner's code host sign-in for that VM alone, said before the yes in one
+sentence: the VM will be able to act on GitHub as them, on every
+repository their sign-in reaches, and the token itself stays on their
+machine; carrying this plugin's files in; the stack's install tool in
+the VM; the start; every session of the build in the VM; from the VM,
+the branch sent, the pull request and its issues opened, its checks
+watched, a red round fixed; after the merge, the records copied out and
+the VM destroyed. No spending limit.
 
 ## How a session in the VM signs in
 

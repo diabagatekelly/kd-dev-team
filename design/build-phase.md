@@ -852,13 +852,25 @@ where the build stands and runs each on the side it belongs to.
 **Where each thing runs.**
 
 - On the owner's machine, in the project's folder: the check before
-  any work starts, the owner's yes, the start, the records copied out
-  of the VM, the branch sent, the pull request and its issues opened,
-  its checks watched, and after the merge the VM destroyed. The code
-  host's tool is signed in here and nowhere else.
+  any work starts, the owner's yes, the VM made and its code host
+  sign-in given, the start, and after the merge the records copied out
+  and the VM destroyed.
 - In the VM, through the VM tool: the conductor and every session of
-  the build, each signed in with the owner's subscription. No key of
-  the model's service and no sign-in to the code host is ever there.
+  the build, each signed in with the owner's subscription, and since
+  the owner's word of 2026-12-15 the pull request too. The branch is
+  sent, the pull request and its issues opened, its checks watched and
+  a red round fixed there, and a plan merged again after a gap is
+  brought into the build's branch there. Nothing is moved in and out by
+  hand.
+- The code host from the VM. The VM tool keeps the owner's own sign-in
+  for that VM alone, read by running their `gh` on their machine, and
+  its gatekeeper adds it on the way out. The token never enters the VM.
+  What this does not protect is said before the yes in one sentence:
+  the VM will be able to act on GitHub as the owner, on every
+  repository their sign-in reaches, while it runs. The owner chose this
+  over a token held to one repository. Where the VM does not reach the
+  code host, the pull request is done from the owner's machine as
+  before.
 - The plugin's own scripts and texts are carried into the VM's home,
   never into the project's copy, in the layout they have in the
   plugin. They are stamped with the plugin's version and a digest of
