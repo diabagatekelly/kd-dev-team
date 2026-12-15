@@ -660,6 +660,17 @@ class AfterItIsWritten(Requesting):
         self.assertIn("round 3 of 3", said, "a head watched again is the same round")
         self.assertIn(["run", "view", "--job", "42", "--log-failed"], self.asked())
 
+    def test_a_red_round_watched_in_a_new_folder_is_counted_after_the_rounds_the_records_say_were_fixed(self):
+        # Met on 2026-12-14: `out` takes a new folder each time, and a second red round, watched there, was counted the first again: three rounds
+        # could never be reached, and `conduct.py red` found `red-1:1` fixed already and started no fixer.
+        self.opened()
+        (self.dest / "red-1.jsonl").write_text(json.dumps({"place": "the pull request's check"}) + "\n", encoding="utf-8")     # as copied out of the VM after round 1's fix
+        self.checks_answer([{"name": "check", "bucket": "fail", "link": "l"}])
+        code, said = self.request("watch", None, self.dest, "--minutes", "0", gh=self.gh)
+        self.assertEqual(code, 1, said)
+        self.assertIn("round 2 of 3", said)
+        self.assertTrue((self.dest / "red-2.txt").is_file())
+
     def test_an_outside_reviewers_comments_are_kept_one_a_line_and_each_given_one_verdict(self):
         self.opened()
         (self.state / "comments.json").write_text(json.dumps([{"id": "IC_1", "author": {"login": "the-owner"}, "body": "Opened for review."},

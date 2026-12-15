@@ -972,7 +972,10 @@ def watch(read, machine, dest, gh, minutes=MINUTES):
         said = [f"Green on {head[:7]}: " + ", ".join(f"{each.get('name')} {SETTLED[each['bucket']]}" for each in checks_) + ". Merging is the owner's"]
     else:
         line["result"] = "red"
-        number = red_heads.index(head) + 1 if head in red_heads else len(red_heads) + 1
+        # The rounds fixed so far travel with the build's records (`conduct.py red` keeps each as `red-R.jsonl` in the build's folder, which `out`
+        # copies): a round watched in a new folder is counted after them, not as the first again.
+        fixed = [int(found.group(1)) for path in dest.glob("red-*.jsonl") for found in [re.fullmatch(r"red-([1-9]\d*)\.jsonl", path.name)] if found]
+        number = red_heads.index(head) + 1 if head in red_heads else max([len(red_heads), *fixed]) + 1
         failed = [each for each in checks_ if each["bucket"] in ("fail", "cancel")]
         path = dest / f"red-{number}.txt"
         start.write(path, "".join(f"## {each.get('name')} ({SETTLED[each['bucket']]})\n\n{failing_lines(machine, gh, each).rstrip()}\n\n" for each in failed))
