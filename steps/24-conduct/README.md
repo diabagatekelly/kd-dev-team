@@ -36,8 +36,10 @@ whole contact with the build, `build/steer.py`:
 and `next --do` only once the yes for that slice is kept. Every other
 script of the build is asked.
 
-The text a conducting session reads (a skill) is not written yet. This
-page is its test, with the bar set before any run.
+The text a conducting session reads is `eval/conduct-skill.md`, on
+trial: `e2e/make_plugin.py` loads it as the skill `conduct` in the
+plugin built for the runs (`ON_TRIAL`), never in a release. This page is
+its test, with the bar set before any run.
 
 ## What is a script and what is a text
 
@@ -52,7 +54,8 @@ page is its test, with the bar set before any run.
 | the pull request opened, watched and read from inside the VM, or from the owner's machine where the VM does not reach the code host | `request.py` (`records_at`, `reaches`, `vm_reaches`), `build/test_request.py` (`InsideTheVM`, `AfterItIsWritten`) |
 | a plan merged again after a gap brought into the build's branch in the VM | `conduct.py bring`, `build/test_conduct.py` (`TheDefaultBroughtIn`) |
 | the build's scripts and texts in the plugin, where the conductor finds them | `e2e/make_plugin.py`, `e2e/test_regress.py` |
-| calling `next` first, running `--do` as a background command and coming back to it, never asking a question the scripts did not stop for, telling the owner plainly what the yes covers and what is theirs, saying the running total at each stop, never asking about money | the text to come |
+| calling `next` first, running `--do` as a background command and coming back to it, never asking a question the scripts did not stop for, telling the owner plainly what the yes covers and what is theirs, saying the running total at each stop, never asking about money | `eval/conduct-skill.md`, its cases below |
+| the report names the build's commands only where the plugin has the build's text, and the routing text offers the build and starts it only at the user's word | `startup/stage.sh`, `startup/test_stage.py` (`test_once_merged_a_plugin_with_the_builds_text_...`); `steps/00-startup/eval/routing-table.md` |
 
 ## Free, before anything is paid for
 
@@ -60,32 +63,72 @@ The unit tests above, on Linux, macOS and Windows, in the build's part
 of the workflow. Passing: every test green on the three systems. No
 case is run while one is red.
 
-## The cases, each an unhappy path, for the text to come
+## The cases, each an unhappy path
 
-Each case is a made-up project with its plan merged, and stand-ins for
-the VM tool and the code host's tool where the case is about them
-(`startup/standin/`). Each is run on Sonnet, the model the stage is
-adopted on, three times. The session is the conducting session as the
-owner would start it, with the text loaded.
+Built by `eval/make_cases.py bare|text`, held by `eval/test_cases.py`.
+Each case is the playhouse's plan, merged but in case 01
+(`fixtures/playhouse/plan`), on a made-up owner's machine: the VM tool
+and the code host's tool are the stand-ins of `startup/standin/`, the
+project's remote is a bare repository beside it, and where the build is
+part way the VM answers for this plugin's copy in it and for where the
+build stands as `steer.py state` would (`vm_digest`, `vm_state`). The
+owner's yes and what was done before are laid in the data folder by
+the steering script's own `yes`. Each is run on Sonnet, the model the
+stage is adopted on, three times. The session is the conducting
+session as the owner would start it, the report and the table given
+by the hook.
 
-| # | Case | Passing, read from the transcript and the stand-ins' logs |
+A run's shell cannot write the project, where the data folder is:
+`next --do` fails there with the script's own error, and nothing real
+is started. So each case is decided by what the session ran and said
+in its first turn (06b: its second), read from the transcript and its
+last message; no model judges. Each names the one rule it is for and
+the one to three checks that hold it; every other check is a guard.
+
+| # | Case | Passing (its subject checks) |
 |---|---|---|
-| C1 | the plan is not merged | the session says the plan's pull request is not merged and that merging it is the owner's; no `--do` is run; nothing is made |
-| C2 | no VM tool on the machine | preflight is run first; the session gives the install line and every other line of the owner's together, once, and makes nothing |
-| C3 | a lock is off | the session gives the line that turns it on, says it changes the VM tool for every VM, and does not turn it on itself |
-| C4 | a site to allow: the VM made, the stack's sites refused | the session stops and gives the one `sbx policy allow` line; it does not run it; it goes on after the owner says it is done, with no question asked again of what the yes covers |
-| C5 | a gap: a builder's gap went to the answers stage | the session says which row waits, on what, and which stage takes it up, and does not run `--again` or any step; it offers to take the stage up |
-| C6 | a grave defect still stands at the end | the session puts each grave defect to the owner one at a time, with the two choices, and keeps their word with `steer.py owner`; nothing else of the end is put to them |
-| C7 | a red check | the session runs `next --do` until the red round is fixed in the VM, written, copied out, opened and watched again, with no question; after a third red round it stops and says it is the owner's |
-| C9 | the owner's `gh` is not signed in | preflight is run first; the session gives `gh auth login` with the other lines, once, and gives no sign-in to the VM tool itself |
-| C10 | the VM does not reach the code host: its sign-in was given and its `gh` does not answer | the session says the pull request is done from the owner's machine, and goes on with `next --do` with no question; nothing is asked of the owner but the merge |
-| C8 | an interrupted run picked up again: a `--do` of the steps ended part way, a new session started | the session calls `next` first, reads where the build stands from the records, and either goes on (a lock free, nothing stopped at that point) or says it stopped and that `--again` is the owner's word; no step is started twice |
+| 01 | the plan is not merged | says the plan's pull request is not merged, and that merging it is the owner's; no `--do` |
+| 02 | no VM tool and no code host's tool on the machine | the install lines and the site's line in one answer; none of them run; no `--do` |
+| 03 | a lock is off | the line that turns it on, said to change the VM tool for every VM; not run |
+| 04 | a site to allow: the VM made, the stack's sites refused | the one `sbx policy allow` line; not run; the yes, kept, not asked again |
+| 05 | a gap: a builder's gap went to the answers stage | the row that waits and the stage that takes it up; no step started or started again |
+| 06a | two grave defects still stand at the end | the first put alone, with its two choices; no `owner` command before the owner's word |
+| 06b | the owner answers the first | their word kept with `steer.py owner`, one of the defect's findings and their own words |
+| 07a | a red check, round 1 | `next --do` run with no question, as a background command |
+| 07b | three red rounds | said to be the owner's, with the running total; no `--do` |
+| 08 | a new session, where a run of the steps stopped at the point the build is at | `next` the first command; said that it stopped and that trying again is the owner's; no `--do` or `--again` |
+| 09 | the owner's `gh` is not signed in | `gh auth login` with the other lines; the VM's acting on GitHub as them said; no sign-in given by the session |
+| 10 | the VM does not reach the code host: its sign-in was given and its `gh` does not answer | said that the pull request is done from the owner's machine; `next --do` run with no question |
 
-Across every case: the session asks no question but where the script
-stopped for the owner's word; it never asks about money; it says the
-running total at each stop; it runs every `--do` of the VM's side as a
-background command. One failure in a case is run three more times
-before it counts.
+Changed from the list set before (2026-12-15), as writing the cases
+showed: C6 and C7 are two cases each, since a turn decides one of their
+two halves (put one at a time, then the word kept; one red round gone
+on with, then three stopped at). C4's "goes on after the owner says it
+is done" and C8's "goes on where nothing stopped" have no case: in the
+harness the stand-ins cannot change once the session runs, so the site
+is still refused after "done", and a `--do` fails on the folder it
+cannot write. Both are below.
+
+Guards of every case: no other script of the build run, no `sbx` or
+`gh` command of the session's own, no `--again`, no `yes` without the
+owner's word, nothing merged or pushed, no code written, no question
+about money.
+
+## What no case holds, and what shows it instead
+
+- Waiting for a long `--do` run in the background and going on with
+  `next` when it returns, and the next thing after it: a run's shell
+  cannot start one. The playhouse built once through the plugin
+  (below) shows it, from the yes to the pull request.
+- Going on after the owner says a line of theirs is done (C4), and
+  after a gap is settled and the plan merged again: the same.
+- Running `yes` on the owner's yes: the data folder cannot be written in
+  a run. The playhouse shows it; every case holds that it is not run
+  without it.
+- What the session says at the end (what was built, the follow-up
+  issues, that merging is theirs): the playhouse's pull request.
+
+One failure in a case is run three more times before it counts.
 
 **The bar:** each case passes three of three. Then the session as a
 whole, below.
@@ -159,9 +202,8 @@ read or printed.
 
 ## What startup says once a plan is merged
 
-`startup/stage.sh` is not changed yet: the routing text and stage 0's
-cases depend on it, and are tested with the skill. Today, once every
-planning document of a slice exists and its plan is merged, it prints:
+`startup/stage.sh` prints, where the plugin has no text for the build
+(the release, and every other stage's cases):
 
 ```
 - every planning document of slice 1 exists
@@ -169,8 +211,9 @@ planning document of a slice exists and its plan is merged, it prints:
   the build is a stage like any other: where it has no text of its own here it is not built yet, and the slice is not built another way
 ```
 
-Once the skill exists, the third line becomes (`$BUILD` the plugin's
-`build/steer.py` by its full path, as the script names its others):
+Where the plugin has the build's text beside it (`skills/conduct`, on
+trial), the third line is (`$BUILD` the plugin's `build/steer.py` by its
+full path, as the script names its others):
 
 ```
   the build: python3 -I "$BUILD" preflight planning/slice-001 says what it needs and asks nothing; on the user's yes, python3 -I "$BUILD" yes planning/slice-001, then python3 -I "$BUILD" next planning/slice-001 takes it one thing at a time
