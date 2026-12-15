@@ -8,8 +8,14 @@ adopted is another page, `build-evals-merged.md`, and that page stands
 as it is: where the two meet, section 12 says what each asks of the
 other.
 
-**A draft. Nothing here is built.** What is the owner's to decide is
-one list, in section 13.
+**Built, in `build/`, and not yet released in the plugin.** It was
+a draft when written. Since then each section has been built step by
+step and changed where a run showed it wrong, and one slice of a
+made-up example has been taken through it. Where this page and the
+scripts disagree, the scripts' own headers are right, and two places
+are known: no script runs a smoke run after each step, and a cold
+reader is given a room of its own, not a VM of its own. What was the
+owner's to decide is one list, in section 13.
 
 **Where it comes from.** Three proposals set side by side: the two
 pages above, and two written on 2026-12-06 by sessions that had not
@@ -453,6 +459,11 @@ the step's builder, confirmed by the run that showed it.
   does not touch, and stops there. The script takes the gap to the
   planning stage whose it is; it is settled and drawn again there; the
   register is made again; the build goes on.
+- **At the end, a fixer's gap** does not send the slice back. The
+  finding is left, said with the fixer's words, and becomes an issue
+  that names the stage which has to decide it. A grave one goes to the
+  owner, who holds the slice and goes back to that stage, or ships with
+  the issue.
 
 ## 5. When the slice stands: scripts first (stages 18 and 19)
 
@@ -498,7 +509,11 @@ a wrong setting, a bad start.
 every screen state on the running product, as a person would, and for
 each answer with real harm and each `Either way` of an open fact
 makes it happen and says: holds, does not hold, could not be reached.
-After every refusal it tries every other action.
+After every refusal it tries every other action. Where planning adds
+states or rows during the end, and fix steps build them, one walk more
+is handed only what no walk has listed. Its file is kept beside the
+first, so every finding keeps its name, and what it finds is carried
+as an issue.
 
 **The angles.** Each of kad's reviewing personas stood for a way of
 looking at the code. Each is kept, in three places: decided **before**
@@ -562,9 +577,24 @@ never a fix. The fix passes the same gate as a step.
 
 **Then the fix is read, once,** by a fresh reader of what it changed,
 every reproduction is run again, and the audit runs on its lines. A
-second fix only for what the first one broke. **Then it stops.** What
-still stands is written down by harm. Something grave still standing
-goes to the owner before any pull request.
+second fix only for what the first one broke. **Then it stops.**
+
+**Nothing stale is carried.** A finding read before a fix is tried
+once more on the product as it stands, by a fresh session, before it
+is carried anywhere. One that is not met again is gone since the
+fixes, and the pull request names it as gone.
+
+**One defect, not one finding.** What still stands is grouped by the
+matching: several findings of one defect are one thing to decide. A
+defect is grave if any of its findings is.
+
+**The owner is asked only what cannot be decided without them:** a
+grave defect still standing, once a defect. They hold the slice and
+go back, or ship with it as an issue to be taken next. Everything else
+that stands and is more than a line becomes an issue on the code host,
+opened with the pull request and linked from it, plainly worded for
+whoever takes it next. What belongs in the slice is fixed in the
+slice.
 
 **A fault found after the merge takes a small lane, not a slice:** a
 failing test, the fix, the gate, one reading, a small pull request.
@@ -583,25 +613,35 @@ how often the owner was stopped.
 
 **Before it is opened,** by script: the tree clean and not the default
 branch; `install` and `check` from a clean clone; the register
-complete; sections 5 to 7 done, each with its line; the plan
-unchanged since its merge; cost and time from the sessions' own
-records.
+complete; sections 5 to 7 done, each with its line; the plan as the
+default branch holds it where the branch last took it in (a plan
+drawn again during the build reaches the branch only that way); cost
+and time from the sessions' own records.
 
 **It holds** code, tests, the workflow, the README and `assumed.md`.
+The gate of the step that builds the last row asks for the README and
+`assumed.md`, so a builder writes them, and not the checks after the
+end.
 Not the build's records: those are copied out of the VM and linked.
 Its text is drawn from the scripts' lines and names the criteria it
 completes.
 
 **It is sent from the owner's machine,** which fetches the VM's
-commits. No sign-in to the code host is ever inside the VM.
+commits. No sign-in to the code host is ever inside the VM. Each
+follow-up issue is opened there first, once: one the code host already
+holds is not opened again. Then the pull request, which links each.
 
 **After it is opened:**
 
 - the checks on two systems are watched to a settled result after
   every push. No result is never green, and nothing is called built
   while a check is red. A red check goes to one fresh fixer with the
-  failing lines, told no test is to be weakened; three rounds at most,
-  then it is the owner's;
+  failing lines, told no test is to be weakened, started in the VM
+  from the failing lines copied in. Its finding is held by the code
+  host's red where nothing in the VM shows it, and in that one step the
+  workflow may change, never losing the line that runs the check. What
+  the fix weakens is read and said before anything is sent again. Three
+  rounds at most, then it is the owner's;
 - an outside reviewer's comments, where the repository has one, are
   each given a verdict against the code as it stands: fix, decline
   with a reason that can be checked, later, or already done. A fix
@@ -653,12 +693,14 @@ steps, made-up test data.
 - **During:** nothing, except a stop: a gap that is theirs, a host to
   allow, a check that still fails after its one fixer, their own data
   found in the code. One at a time.
-- **At the end, once:** the pull request, green, with a text read in
-  five minutes: what was built; what stands, gravest first, with what
-  a person would meet; what the fakes assumed; the measures; what only
-  they can judge (how each screen looks, what a screen reader says).
-  Or one question, if something grave stands: fix it in a further
-  round, ship with it written down, or go back to the plan.
+- **At the end, once:** the pull request, green and mergeable, with a
+  text read in five minutes. It says what was built, each defect that
+  stands (gravest first, as a follow-up issue opened with it), what
+  was gone since the fixes, what the fakes assumed, the measures, and
+  what only they can judge (how each screen looks, what a screen
+  reader says).
+  Or, for each grave defect that stands, one question: hold the slice
+  and go back, or ship with it as an issue to be taken next.
 - **Merging** is theirs.
 
 ## 11. What it should cost

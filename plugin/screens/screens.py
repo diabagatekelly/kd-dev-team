@@ -210,7 +210,7 @@ class Page(html.parser.HTMLParser):
         super().__init__(convert_charrefs=True)
         self.lang = self.viewport = self.title = False
         self.headings, self.styles, self.words, self.outside, self.unnamed, self.pictures, self.disabled, self.order, self.dressed = [], [], [], [], [], [], [], [], []
-        self.controls, self.labels_for, self.live, self.growing = [], set(), [], []
+        self.controls, self.labels_for, self.live, self.growing, self.labels, self._groups = [], set(), [], [], {}, 0
         self.first, self.header, self.buttons, self.roles = None, None, 0, set()
         self.examples, self.nested, self._shown, self._example = [], False, [], None
         self.held = []          # each heading, button and link: {kind, first, after} where its words stand in `visible`, or {kind, words} of a button's value
@@ -221,6 +221,8 @@ class Page(html.parser.HTMLParser):
             self._marked()
         self.text = " ".join("".join(self.words).split())
         self.visible, self.spans = self._drawn()
+        for control in self.controls:
+            control["label"] = control["label"] or self.labels.get(control["id"]) or (plain("".join(control["in"]["words"])) if control["in"] else "") or control["title"]
 
     def _apart(self):
         """What a browser does at an element that is not inside a line: the words before and after it are apart."""
@@ -268,7 +270,7 @@ class Page(html.parser.HTMLParser):
         kind = HOLDERS.get(tag) or ("button" if tag == "input" and given.get("type", "").lower() in ("submit", "button", "reset") and given.get("value") else None)
         if kind:
             entry["held"] = len(self.held)
-            self.held.append({"kind": kind, **({"words": plain(given["value"])} if tag == "input" else {})})
+            self.held.append({"kind": kind, **({"words": plain(given["value"])} if tag == "input" else {}), **({"name": plain(given["aria-label"])} if given.get("aria-label") else {})})
             self._shown.append(("open", entry["held"]))
             if tag == "input":
                 self._shown.append(("close", entry["held"]))
@@ -288,9 +290,17 @@ class Page(html.parser.HTMLParser):
             self.pictures.append(given.get("src", "an image"))
         if tag == "label" and given.get("for"):
             self.labels_for.add(given["for"])
+        if tag == "label":
+            entry["words"] = []
+        if tag == "fieldset":
+            self._groups += 1
+            entry["group"] = self._groups
         if tag in CONTROLS and given.get("type", "").lower() not in UNLABELLED:
+            wrapping = [each for each in self._stack if each["tag"] == "label"]
             self.controls.append({"id": given.get("id"), "named": bool(given.get("aria-label") or given.get("aria-labelledby") or given.get("title")),
-                                  "wrapped": any(each["tag"] == "label" for each in self._stack), "what": given.get("name") or given.get("id") or tag})
+                                  "wrapped": bool(wrapping), "what": given.get("name") or given.get("id") or tag, "label": plain(given.get("aria-label", "")),
+                                  "title": plain(given.get("title", "")), "in": wrapping[-1] if wrapping else None,
+                                  "group": next((each["group"] for each in reversed(self._stack) if "group" in each), 0)})
         if ("onclick" in given or given.get("role") in ("button", "link")) and tag not in ("button", "a", "input", "select", "textarea", "summary"):
             self.dressed.append(tag)
         if "disabled" in given:
@@ -331,6 +341,8 @@ class Page(html.parser.HTMLParser):
             said = " ".join("".join(entry["text"]).split())
             if entry["tag"] in ("button", "a") and not (said or entry["given"].get("aria-label") or entry["given"].get("aria-labelledby") or entry["given"].get("title")):
                 self.unnamed.append("a link" if entry["tag"] == "a" else "a button")
+            if entry["tag"] == "label" and entry["given"].get("for"):
+                self.labels.setdefault(entry["given"]["for"], plain("".join(entry["words"])))
             if entry["tag"] == "title" and said:
                 self.title = True
             if entry["tag"] == "h1" and self.first is None:
@@ -355,6 +367,11 @@ class Page(html.parser.HTMLParser):
         self.words.append(data)
         for entry in self._stack:
             entry["text"].append(data)
+        inside = False      # a label's words are its own, not those of the field inside it (a list's options)
+        for entry in reversed(self._stack):
+            inside = inside or entry["tag"] in ("select", "textarea")
+            if entry["tag"] == "label" and not inside:
+                entry["words"].append(data)
         if self._example is not None:
             self._example["text"].append(data)
         else:
@@ -388,6 +405,13 @@ def page_problems(page, colours):
     for control in page.controls:
         if not (control["named"] or control["wrapped"] or (control["id"] and control["id"] in page.labels_for)):
             found.append(f"'{control['what']}' has no label: a `<label for=...>` in words, never a placeholder alone")
+    labelled = {}
+    for control in page.controls:
+        if control["label"]:
+            labelled.setdefault((control["group"], control["label"]), []).append(control)
+    for (_group, label), these in labelled.items():
+        if len(these) > 1:
+            found.append(f"{'two' if len(these) == 2 else len(these)} fields are labelled '{label}': a person and a test cannot tell them apart; each has its own label")
     for each in dict.fromkeys(page.unnamed):
         found.append(f"{each} has no words: a picture alone says nothing to someone who cannot see it (`aria-label`, or words)")
     for each in page.pictures:

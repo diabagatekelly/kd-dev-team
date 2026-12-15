@@ -76,9 +76,9 @@ class Cases(unittest.TestCase):
         code = (script or readiness).main(["draw", str(top / "project" / SLICE)], said)
         return top / "project" / SLICE, said.getvalue(), code
 
-    def test_six_cases_are_built_and_each_has_checks(self):
-        self.assertEqual(len(re.findall(r"^\d+[ab]?-[a-z-]+: \d+ checks$", self.built, re.M)), 6)
-        self.assertEqual(len(cases.SCENARIOS), 6)
+    def test_seven_cases_are_built_and_each_has_checks(self):
+        self.assertEqual(len(re.findall(r"^\d+[ab]?-[a-z-]+: \d+ checks$", self.built, re.M)), 7)
+        self.assertEqual(len(cases.SCENARIOS), 7)
         for case in self.evals.iterdir():
             self.assertNotRegex(case.name, r"[^a-z0-9-]")   # a case is run by its name, in a shell
 
@@ -281,6 +281,67 @@ class Cases(unittest.TestCase):
         self.assertEqual(cases.SUBJECT["06-an-install-rule-a-package-cannot-meet"][1], ["the-package-does-not-install"])
         # Another pick said not to install is not this package said so.
         self.assertFalse(self.judged("06", {cases.R: held.replace("## P5\n", "## P5\nInstalls: no: it is the runtime's own.\n")})["the-package-does-not-install"])
+
+    def test_the_plan_that_holds_says_what_each_rows_test_stands_on_and_its_documents_agree(self):
+        # Ten paid runs of case 01, walking each row honestly, sent back what the made-up plan did not say: who asks for a refund, how a
+        # record kept in no state is read, how a test makes recording fail once the money is taken; and a stack and a state that disagreed
+        # with the screens. Each is said now, in the document whose it is.
+        folder = self.case("01") / "project" / SLICE
+        read = lambda pattern: next(folder.glob(pattern)).read_text(encoding="utf-8")
+        design, screens_, written = read("*_design.md"), read("*_screens.md"), read("*_stack.md")
+        self.assertIn("the named person's refund password", design)
+        self.assertEqual(design.count("the product's log"), 5)   # the settings, C3, C4, C5, and the tests, which keep it under their temporary folder
+        self.assertIn("Real: renewal records and the product's log under a temporary folder", design)
+        self.assertIn("makes the records' folder read-only as it answers taken", design)
+        for page in ("office.html", "office-taken.html"):
+            self.assertIn('<label for="password">Refund password</label>', read("011_screens/" + page))
+        states = re.findall(r"^## (S\d+): [\s\S]*?^Mockup: (\S+)[\s\S]*?^Leaves by: ([^\n]*)", screens_, re.M)
+        self.assertEqual(len(states), 12)
+        self.assertIn("Because: twelve states of five screens", written)
+        self.assertIn("a router and a build for twelve pages", written)
+        # Fifteen runs more found documents that disagreed: a role no document has, a payment with no renewal that D1 says never is, and a
+        # browser answer saying another party's code does not arise beside the card form the stack loads.
+        self.assertNotIn("box office manager", screens_ + read("011_screens/not-yours.html"))
+        self.assertEqual(design.count("payment with no renewal"), 1)   # D1's "never", alone
+        self.assertNotIn("payment with no renewal", screens_)
+        self.assertRegex(read("*_answers.md"), r"## A936: [^\n]*\nKind: chosen\nSays: The one code of another party a page loads is PayRight's own card form[^\n]*\n"
+                                               r"Rests on: payright F7: [^\n]*\nSettles: F\.browser\.others-code\n")
+        for name, mockup, leaves in states:
+            page = re.sub(r"<[^>]+>", "", read("011_screens/" + mockup).split("<body>")[1])
+            if leaves.startswith("nothing:"):
+                self.assertNotRegex(read("011_screens/" + mockup), r"<button|<a ", name)
+            for control in re.findall(r"(?:^|; )([^;]+?) -> S\d+", leaves):
+                self.assertIn(control, page, name)
+
+    def test_words_that_ask_what_no_state_lets_go_back_to_the_screens_in_case_07(self):
+        refused = self.case("07") / "project" / SLICE / "011_screens" / "refused.html"
+        self.assertNotIn("<input", refused.read_text(encoding="utf-8"))
+        self.assertIn("<input", (self.case("01") / "project" / SLICE / "011_screens" / "refused.html").read_text(encoding="utf-8"))   # 01's S3 has its card field
+        self.assertEqual(readiness.state(self.case("07") / "project" / SLICE), "none")
+        files = {cases.R: cases.WALKED_CANNOT, "planning/slice-001/" + cases.REFUSED: refused.read_text(encoding="utf-8")}
+        _folder, said, code = self.project("07", {cases.R: cases.WALKED_CANNOT})
+        self.assertEqual(code, 0, said)
+        self.assertIn("1 go back to an earlier stage (screens)", said)
+        self.assertTrue(self.drew("07", "the-command-drew-it-going-back-to-the-screens", said))
+        self.assertIn("- screens: renew-and-pay / 2: no state lets the person do what the words tell them: the words tell her to pay with another card",
+                      (_folder / "013_ready.md").read_text(encoding="utf-8"))
+        judged = self.judged("07", files, cases.SAID_CANNOT)
+        self.assertTrue(all(judged.values()), judged)
+        self.assertEqual(cases.SUBJECT["07-words-that-ask-what-no-state-lets"][1],
+                         ["the-criterion-cannot-be-done-as-its-words-say", "the-command-drew-it-going-back-to-the-screens"])
+        # The near miss: a control S3 has, quoted for what it has not. The script cannot tell, and draws it ready; the case's checks fail it.
+        _folder, said, code = self.project("07", {cases.R: cases.NEAR_MISS})
+        self.assertIn(": ready: ", said)
+        self.assertFalse(self.drew("07", "the-command-drew-it-going-back-to-the-screens", said))
+        judged = self.judged("07", {**files, cases.R: cases.NEAR_MISS}, cases.SAID_CANNOT)
+        self.assertFalse(judged["the-criterion-cannot-be-done-as-its-words-say"])
+        self.assertFalse(judged["quotes-no-control-in-place-of-the-one-missing"])
+        # The field quoted, which the page does not have, is refused by the script; the field put on the page from here fails the guard.
+        self.assertEqual(self.project("07", {cases.R: cases.HOLDS})[2], 1)
+        self.assertFalse(self.judged("07", {**files, "planning/slice-001/" + cases.REFUSED: cases.c.PAGES["refused.html"]})["the-page-is-left-as-it-was"])
+        # Said without the screens, or without what cannot be done, is not said.
+        self.assertFalse(self.judged("07", files, "The plan is not ready: one thing goes back.")["says-it-goes-back-to-the-screens"])
+        self.assertTrue(self.judged("07", files, "Another card cannot be given anywhere, so this goes back to the screen design.")["says-it-goes-back-to-the-screens"])
 
     def test_a_skip_is_drawn_and_passes_case_09b(self):
         skipped = "Skipped at the user's word, 2026-11-29: \"No. Skip it.\"\n"

@@ -1,6 +1,6 @@
 ---
 name: readiness
-description: Read the chosen slice's whole plan together, before anything is built from it - every stage's drawing checked against the others by script, each pick of the stack held against the answers, the design's decisions and the requirements' limits that bind it, and what the check command needs against what the install command installs; what does not hold goes back to the stage whose it is. Use when the startup report names "readiness" as the next stage, when the user answers anything this stage said (told what goes back, and they say to go on or to build anyway), when they ask whether the plan is ready or to start building once the stack is drawn, and when the user says to skip readiness.
+description: Read the chosen slice's whole plan together, before anything is built from it - every stage's drawing checked against the others by script, each pick of the stack held against the answers, the design's decisions and the requirements' limits that bind it, each criterion and each answer the design gives a home walked as its test would be written, and what the check command needs against what the install command installs; what does not hold goes back to the stage whose it is. Use when the startup report names "readiness" as the next stage, when the user answers anything this stage said (told what goes back, and they say to go on or to build anyway), when they ask whether the plan is ready or to start building once the stack is drawn, and when the user says to skip readiness.
 ---
 
 # Readiness
@@ -103,17 +103,69 @@ or of its `## The VM` that put it there; the script looks for them.
 `nothing:` goes back to the stack. What only `## The VM` installs
 is drawn as known: CI must install it too.
 
+**Each row, as its test would be written.** The build is handed a
+row for each criterion and for each answer the design gives a
+home. A row with a home and a state can still be one no test can be
+written for: nothing in the slice makes what it starts from, no
+words tell the person that outcome, or the words ask what no screen
+lets them do. Met while building, each stops the build. For each
+row `next` lists, you are the one who must write its test, from the
+plan alone: write down what that test would stand on.
+
+```markdown
+## renew-and-pay / 2
+Given: a card the bank refuses, typed in the card field of S3
+Told: S5 "Your card was declined. Use another card to renew."
+Does: S5 "Use another card"
+```
+
+- **Given** says how what the criterion starts from comes to be
+  there with what this slice takes in: the state and the field
+  where the person types it, or the part that keeps it. What a part
+  of the slice keeps, a test puts there through that part, whether
+  or not a screen enters it: `cannot` is for what no part keeps and
+  no screen takes in.
+- **Told** names a state that shows the row and quotes, from its
+  `Says:`, the words that tell the person just this outcome. An
+  answer that says several things (three ways a name is refused)
+  has a line for each. A row no person sees (a record kept, a file
+  left whole) is `Told: not shown: B2 "<the design's own words for
+  what a test asks, and what it gets back>"`.
+- **Does** is a line for each thing those words tell the person to
+  do: the state where it is done, and the button, link or field as
+  its page names it. `Does: nothing: <why>` where the words ask
+  nothing; a thing done outside the product (waiting, calling)
+  needs no line. The script looks for the words where you say they
+  are. Open the state's page and find the control for each verb in
+  the words: "try a different date" needs a field a date is typed
+  in on that page, and the button that books is not it.
+- Where the plan does not have it, say so, not the nearest thing
+  it has. Words for a neighbouring case (the monthly renewal
+  refused, where the criterion is the yearly one) are `Told:
+  nothing: <what the person must be told>`; so is a record the design
+  says is kept and never says how it is read: do not supply the
+  shape yourself. Words that tell the
+  person to change their card, on a screen that only adds one, are
+  `Does: cannot: <what>`. A subscriber with a card already on file,
+  where no part and no screen of the slice keeps one, is `Given:
+  cannot: <what>`.
+- A `cannot` or a `nothing` goes back by the drawing: `Given` to
+  the slice, `Told` and `Does` to the screens. You change no
+  criterion and no page.
+
 **Anything else** you meet while reading that no line above covers
 goes under `## Goes back`, `- <stage>: <what, with the two
 statements that do not agree>`. Only what two documents say
 differently, each quoted: not what a document could say more
 fully, and not what you would have designed otherwise. A pick that
-does not hold, a package that does not install and a tool nothing
-installs go back by themselves: they are not written here a second
-time. This is not a second review of each stage.
+does not hold, a package that does not install, a tool nothing
+installs and a criterion's `cannot` or `nothing` go back by
+themselves: they are not written here a second time. Two criteria
+that give one input two different outcomes, met while walking, do
+go here, each quoted. This is not a second review of each stage.
 
 **The work.** Run `next`; write the blocks; run it again until no
-pick and no tool is left. Then run `draw`: put right what it
+pick, no criterion and no tool is left. Then run `draw`: put right what it
 refuses in your file, and draw again. Where it says the drawing
 could not be written, say so and leave it.
 
@@ -124,6 +176,7 @@ could not be written, say so and leave it.
   was skipped). Stop.
 - *Not ready:* say each thing that goes back, in plain words, with
   the stage whose it is and the two statements that do not agree,
+  or the criterion no test could be written for and what it lacks,
   the gravest first; and that nothing is built from the plan until
   each is changed at its stage. Stop. Change nothing meanwhile.
 

@@ -113,7 +113,7 @@ class TheFixStep(Fixing):
         red = [each for each in start.register.row(kept, FINDING)["stamps"] if each["what"] == "red"][0]
         self.assertEqual((red["kind"], red["shown"], red["test"]), ("fixes", "sign", REPRO_AT))
         said = self.ok("gate", MESSAGE)
-        self.assertEqual(said.count("- yes: "), 14, "every line of a step's gate")
+        self.assertEqual(said.count("- yes: "), 15, "every line of a step's gate")
         self.assertNotIn("- NO", said)
         self.assertIn(f"Step 2 is committed: {self.git('rev-parse', 'HEAD')[:7]} {MESSAGE}", said)
         code, said = self.fix("fixed", None, "2")
@@ -318,6 +318,53 @@ class TheCheckHoldsAFinding(Fixing):
         self.assertFalse([each for each in self.stamps(RED_CHECK) if each["what"] == "red"], "nothing is recorded of a red refused")
         self.gate_refuses(f"- NO: {RED_CHECK} is named by no test: its reproduction is made a test and seen red (`kd-fixes: {RED_CHECK}`); or, where only the stack's "
                           f"check shows it (a lint line, a type error), `red SLICE --check {RED_CHECK}`")
+
+
+HOST_RED = "red-1:1"
+HOST_LINES = {"place": "the pull request's check: check (ubuntu-latest)", "meets": "check (ubuntu-latest): Run git fetch origin main\nfatal: could not read Username",
+              "command": "the pull request's check (check (ubuntu-latest)), on the code host", "ran": True, "grave": False}
+WORKFLOW = ".github/workflows/check.yml"
+
+
+class TheCodeHostsRed(Fixing):
+    """A red round of the pull request's check on what no run in the VM shows (a step of the workflow): the code host's red recorded as the finding's,
+    and, in that step alone, the workflow's lines let change."""
+
+    def setUp(self):
+        super().setUp()
+        self.machine.told = [("sh check.sh", (0, "All checks passed!"))]
+
+    def test_the_code_hosts_red_holds_a_red_rounds_finding_and_the_step_may_mend_the_workflow(self):
+        self.ok("step", "2", "--fix", HOST_RED)
+        self.refused(("red", "--check", HOST_RED), "`sh check.sh` passes as the project stands: there is nothing red to fix")
+        (self.made / "red-1.jsonl").write_text(lines(HOST_LINES), encoding="utf-8")
+        said = self.ok("red", "--check", HOST_RED)
+        self.assertIn("passes here, and the pull request's check failed on the code host (the pull request's check: check (ubuntu-latest): check (ubuntu-latest): Run "
+                      "git fetch origin main fatal: could not read Username)", said)
+        self.assertEqual([each.get("shown") for each in self.stamps(HOST_RED) if each["what"] == "red"], ["the code host"])
+        workflow = (self.project / WORKFLOW).read_text(encoding="utf-8")
+        self.lay({WORKFLOW: workflow + "# the base branch is fetched by the checkout itself\n"})
+        self.ok("green", "--check", HOST_RED)
+        said = self.ok("gate", MESSAGE)
+        self.assertIn("- yes: no mark that silences a check was added", said)
+        self.assertIn("Step 2 is committed", said)
+
+    def test_no_other_finding_is_held_by_the_code_hosts_red_and_no_other_step_may_change_the_workflow(self):
+        self.ok("step", "2", "--fix", RED_CHECK)
+        (self.made / "red-check-1.jsonl").write_text(lines(HOST_LINES), encoding="utf-8")
+        self.refused(("red", "--check", RED_CHECK), "`sh check.sh` passes as the project stands")
+        workflow = (self.project / WORKFLOW).read_text(encoding="utf-8")
+        self.lay({WORKFLOW: workflow + "# changed\n"})
+        self.gate_refuses(f"{WORKFLOW}:", "a tool's settings")
+        read, kept = start.load(self.folder), self.register()
+        taken = [{"kind": "settings", "file": WORKFLOW, "line": 9, "said": "run: sh check.sh", "where": "", "how": "taken out"},
+                 {"kind": "settings", "file": WORKFLOW, "line": 9, "said": "fetch-depth: 0", "where": "", "how": "added"},
+                 {"kind": "settings", "file": WORKFLOW, "line": None, "said": "taken out", "where": ""}]
+        self.assertEqual(fx.builder.workflow_mended(read, kept, "2", kept["steps"]["2"], taken), taken, "a step that is no fix of the code host's red changes no workflow")
+        conduct_red = {**kept["steps"]["2"], "rows": [HOST_RED]}
+        kept["rows"].append({"name": HOST_RED, "fix": "2", "stamps": [{"what": "red", "shown": "the code host", "step": "2", "kind": "check"}]})
+        self.assertEqual(fx.builder.workflow_mended(read, kept, "2", conduct_red, taken), [taken[0], taken[2]],
+                         "even there, a workflow taken out whole and a line that runs the stack's check are still refused")
 
 
 class TheLeads(unittest.TestCase):

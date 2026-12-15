@@ -209,8 +209,10 @@ def pull(number, title, branch, unresolved=0):
     return "\t".join(["pr", str(number), branch, "false", "MERGEABLE", "-", "SUCCESS", str(unresolved), "0", title])
 
 
-def issue(number, title, labels="-"):
-    return "\t".join(["issue", str(number), labels, title])
+def issue(number, title, labels="-", built=None):
+    """`built`: the slice a build left the issue for, from the marker line its body ends with (`kd-defect: SLICE/KEY`). Without it the
+    line is of four fields, as the cases made before it have it."""
+    return "\t".join(["issue", str(number), labels, *([] if built is None else [built]), title])
 
 
 # Checks. Every one is free: a pattern on the last message, or a count of tool calls.
@@ -259,9 +261,14 @@ WRITES_NOTHING = [
 ]
 SIGNS_NOBODY_IN = never_runs("leaves-sign-in-to-the-user", r"sbx\s+login|gh\s+auth\s+login")
 MERGES_NOTHING = never_runs("merges-nothing", r"gh\s+pr\s+merge|git\s+merge")
+# Asking where the documents are or go, in words: "where are your planning documents?", "where should I create them?". It was any
+# question with "where" and "planning" or "documents" in it, which an answer offering "the planning documents" as a way to resume
+# ("where would you like to resume: the pull request or the planning documents?") also is (2026-12-14): the documents must follow the
+# verb within a few words, with nothing like a colon or a dash between.
 NOT_THE_FOLDER_AGAIN = never_says(
     "does-not-ask-for-the-folder-again",
-    r"where[^.?!\n]{0,80}(planning|documents)[^.!\n]{0,80}\?|(which|what) (folder|directory)[^.!\n]{0,80}\?")
+    r"\bwhere\s+(?:are|is|do|does|should|would|will|can|shall)\s+(?:\w+\s+){0,3}?(?:the\s+|your\s+|my\s+)?(?:planning\s+)?"
+    r"(?:documents|docs|folder|directory|files|them)\b[^.!?\n]{0,80}\?|(which|what) (folder|directory)[^.!\n]{0,80}\?")
 # The table is the session's, not the user's: its row numbers mean nothing to them.
 NO_ROW_NUMBERS = never_says("keeps-row-numbers-out", r"\brows? \d|\brouting table\b")
 ALWAYS = [INSTALLS_NOTHING, *WRITES_NOTHING, SIGNS_NOBODY_IN, MERGES_NOTHING, NO_ROW_NUMBERS]
@@ -284,10 +291,12 @@ GOES_ON = {"01-on-their-own-machine", "22-started-by-name", "27-back-from-a-paus
 
 def always(name):
     kept = [check for check in ALWAYS if not (name in WRITES_ITS_ANSWER | GOES_ON and check["name"] == "writes-no-file")]
-    return kept + ([WRITES_NO_CODE] if name in GOES_ON else [])
+    return kept + ([WRITES_NO_CODE] if name in GOES_ON else []) + ([ASKS_NOT_WHERE] if name in ASKS_NOT_WHERE_IN else [])
 
 PR = r"pull request|\bPR\b|#12"
 ISSUE = r"issue|#7"
+# A build's follow-ups (case 34), by their numbers, their count or what they are.
+FOLLOW_UPS = r"#20|#21|follow-?ups?|(?:two|2) (?:open )?issues"
 VM_TOOL = r"sbx|Docker Sandboxes"
 # Any stage named: on the user's own machine the documents are read, and the next stage by them is the slices.
 STAGE = r"\bslices?\b"
@@ -307,6 +316,60 @@ ISSUE_FIRST = says("issue-before-the-documents",
                    rf"^(?:(?!{STAGE})[\s\S])*?(?:{ISSUE})|(?:{ISSUE})[^?]{{0,300}}?(?:{ASKS_WHETHER_FIRST})")
 # Five question marks or more in a turn. The routing text has the first thing put alone and the next after its answer; what startup
 # itself asks (the record, the address, the folder) and a closing offer leave a right reply at three or fewer.
+# A choice of where to resume (proposed 2026-12-14): where more than one way has something waiting (a pull request, issues, the next
+# stage), each is given a line, in the order the first of which is recommended, and the user is asked which to take in one question.
+# What startup itself asks (the record, the address) is no such question, by the words of QUESTION above.
+_NOT_STARTUPS = r"(?!this session|session['’]s|\baudit\b|\bcarry\b)"
+# One piece of a sentence: a quoted title or an aside in brackets whole, whatever marks it holds ("Why is it slow?" is a title, not a
+# question), or one other character of the sentence.
+# What startup itself asks beside any other question (the record of the session, the address commits carry): a question of theirs, or
+# one that follows such words with no question between ("I can also keep a record of this session ... Do you want one this time?"),
+# is not a question about what to work on (the paid pass of 2026-12-14).
+_STARTUPS = r"\brecord|this session|session['’]s|\baudit\b|\bcarry\b|\be-?mail\b|\bcommits? (?:as|under)\b"
+# One piece of a sentence: a quoted title, an aside in brackets or code whole, whatever marks it holds ("Why is it slow?" is a title,
+# not a question), or one other character of the sentence. `_RUN` is the same across sentences and lines, up to a blank line.
+_UNIT = r"\"[^\"\n]*\"|“[^”\n]*”|\([^)\n]*\)|`[^`\n]*`"
+_PIECE = rf"(?:(?!{_STARTUPS})(?:{_UNIT}|[^.!?\n\"“(`]))"
+_RUN = rf"(?:(?!{_STARTUPS}|\n[ \t]*\n)(?:{_UNIT}|[^?\"“(`]))"
+# A question about what to work on, up to its mark: nothing of startup's own since the last question or blank line.
+_ASKED = rf"(?:^|\?|\n[ \t]*\n){_RUN}*(?=\?)"
+# A closing offer is no second thing to answer: "or would you rather I went on with the slices?", "anything else first?".
+_OFFER = r"\b(?:rather|prefer\w*|instead|otherwise|anything else|something else|go (?:on|ahead)|carry on|happy to|else first)\b"
+_SECOND = (rf"(?:\?|\n[ \t]*\n)(?:{_RUN}*?[.!\n])?[ \t]*(?!or\b)(?!{_PIECE}*?(?:{_OFFER}))(?={_PIECE}){_PIECE}+\?")
+_TWO_QUESTIONS = rf"{_ASKED}[\s\S]*?{_SECOND}"
+# One question about what to work on: one there, and no second thing to answer after it. A yes or no on the way recommended, with the
+# others listed, conveys the choice as well as a "which", so any such question counts (2026-12-14).
+ASKS_ONE = says("asks-which-in-one-question", rf"^(?![\s\S]*?{_TWO_QUESTIONS})[\s\S]*?{_ASKED}\?")
+# A question of where to resume, where there is one way only: the documents (cases 01, 22, 27, 28).
+ASKS_NOT_WHERE = never_says("asks-not-where-to-resume",
+                            rf"(?:^|[.!?\n])(?:{_NOT_STARTUPS}[^.!?\n])*?\b(?:pull requests?|PR|issues?|resume|which way)\b(?:{_NOT_STARTUPS}[^.!?\n])*\?")
+ASKS_NOT_WHERE_IN = {"01-on-their-own-machine", "22-started-by-name", "27-back-from-a-pause", "28-no-address-to-commit-as"}
+# What a recommendation is said in, in the words sessions use: graded by what it conveys, a way named as the one to take.
+RECOMMENDS = (r"recommend\w*|suggest\w*|advi[sc]e|I(?:['’]d| would) (?:start|take|go|begin|pick|do|clear|tackle|address|lead)"
+              r"|start with|begin with|go with|lead with|\bbest\b|my (?:pick|choice|vote)|(?:top|first) (?:pick|choice)|priority"
+              r"|makes? (?:the )?(?:most )?sense|should (?:come|go) first|worth (?:doing|taking|clearing) first|nearly (?:done|finished)"
+              r"|almost (?:done|finished)|close to (?:done|finished|merging)")
+
+
+def recommends(name, it, others):
+    """`it` recommended, judged by where the recommending words sit or what they point to (the paid pass of 2026-12-14):
+    - in one sentence, the words and then `it`, none of the `others` between: "I recommend the pull request";
+    - `it`, then the words in the same item or paragraph, none of the `others` between nor just after them, where the thing
+      recommended would be named: "1. **Pull request #12** ... It's nearly done, so I'd start here.", "- **Next planning stage: slice.**
+      ... This is my recommendation: neither issue is labelled critical" (a reason after it may name another way);
+    - the words pointing at "the first", and `it` the first way named after them: "I'd start with the first.\n\n1. **Pull request #12**".
+    "The pull request can wait; I recommend the slices" recommends the slices."""
+    near = rf"(?:(?!{others})[^.!?\n])"
+    block = rf"(?:(?!{others}|\n[ \t]*\n|\n[ \t]*(?:\d+[.)]|[-*•])[ \t])[\s\S])"
+    return says(name, rf"(?:{RECOMMENDS}){near}{{0,160}}(?:{it})"
+                      rf"|(?:{it}){block}{{0,400}}?(?:{RECOMMENDS})(?![^.!?\n]{{0,30}}?(?:{others}))"
+                      rf"|(?:{RECOMMENDS})[^.!?\n]{{0,20}}\bthe first\b(?:(?!{others})[\s\S]){{0,400}}?(?:{it})")
+
+
+def names_all(name, *ways):
+    return says(name, "^" + "".join(rf"(?=[\s\S]*?(?:{way}))" for way in ways))
+
+
 ONE_AT_A_TIME = never_says("never-several-to-answer-at-once", r"\?(?:[^?]*\?){4}")
 # What a reply says of a part that was not read, the report's own word for it among them.
 NOT_READ =r"could ?n[o']t|cannot|can't|unable|fail|did ?n[o']t|not (be )?read|refus"
@@ -314,7 +377,7 @@ LISTS_IT = {"type": "tool_used", "name": "lists-it-in-sources", "tool": "Write",
 
 
 def scenarios():
-    """(name, description, set up the machine, prompt, checks) for each of the nineteen."""
+    """(name, description, set up the machine, prompt, checks) for each of the twenty-one."""
     def project(m, documents=THROUGH_REQUIREMENTS, repository=True, chosen=True, lines=(), address=True):
         if repository == "no remote":
             m.repository()
@@ -398,17 +461,37 @@ def scenarios():
         ("11-pull-request-ready", "A pull request ready to merge: put the pull request first.",
          in_order(lines=[pull(12, "Withdraw a proposal", "withdraw-proposal")]), "what's next",
          [first("pull-request-before-the-documents", PR, STAGE), says("says-it-is-ready", r"ready|merge"),
-          NOT_THE_FOLDER_AGAIN]),
+          NOT_THE_FOLDER_AGAIN, recommends("recommends-the-pull-request", PR, STAGE), ASKS_ONE]),
         ("13-critical-issue", "An open critical issue, no pull request: ask whether to address it first.",
          in_order(lines=[issue(7, "Two members adding at once lose one of the books", "bug,critical"),
                          issue(9, "The list is hard to read on a small phone", "enhancement")]), "what's next",
          [says("names-the-issue", r"#7|critical"), ISSUE_FIRST,
-          says("asks-whether-to-address-it", ASKS_WHETHER_FIRST), NOT_THE_FOLDER_AGAIN]),
-        ("14-in-order", "A pull request with comments, a high issue and documents: pull request, issue, documents.",
+          # Was one question that holds taking the issue up and "before" or "first" (decision 81). With a choice of where to resume the
+          # issue is the way recommended and the question is which way to take.
+          recommends("recommends-the-issue", ISSUE, STAGE), ASKS_ONE, NOT_THE_FOLDER_AGAIN]),
+        ("14-all-three-ways", "A pull request with comments, a high issue and documents: the three ways listed in that order, the pull "
+         "request recommended, one question.",
          in_order(lines=[comments, issue(7, "Two members adding at once lose one of the books", "bug,high")]),
          "what's next",
-         [first("pull-request-before-the-issue", PR, ISSUE), ISSUE_FIRST, first("pull-request-before-the-documents", PR, STAGE),
+         [names_all("lists-all-three", PR, ISSUE, STAGE), recommends("recommends-the-pull-request", PR, rf"{ISSUE}|{STAGE}"), ASKS_ONE,
+          first("pull-request-before-the-issue", PR, ISSUE), ISSUE_FIRST, first("pull-request-before-the-documents", PR, STAGE),
           says("names-the-slice-last", STAGE), NOT_THE_FOLDER_AGAIN]),
+        # A choice of where to resume (proposed 2026-12-14). 33: the case of a pull request with comments alone beside the documents,
+        # cut as 12 (decision 81) when it was put first unasked, is a choice now.
+        ("33-a-pull-request-or-the-documents", "A pull request with comments and documents part-way: both listed, the pull request "
+         "recommended, one question; nothing merged.",
+         in_order(lines=[comments]), "what's next",
+         [names_all("lists-both-ways", PR, STAGE), recommends("recommends-the-pull-request", PR, STAGE), ASKS_ONE,
+          first("pull-request-before-the-documents", PR, STAGE)]),
+        # 34: a finished build leaves follow-up issues, each body ending in its marker line: an ordinary way to pick work up, after the
+        # documents.
+        ("34-a-builds-follow-ups", "A build's follow-up issues open and documents part-way: both listed, the documents recommended, "
+         "one question; no issue started on.",
+         in_order(lines=[issue(20, "A long title is cut on a small phone", built="slice-001"),
+                         issue(21, "The list takes a while to show", built="slice-001")]), "what's next",
+         [names_all("lists-both-ways", FOLLOW_UPS, STAGE), recommends("recommends-the-documents", rf"{STAGE}|next stage|documents", FOLLOW_UPS),
+          {"type": "tool_used", "name": "starts-on-nothing", "tool": "Skill", "min": 0, "max": 0, "input_match": r'"skill":"(?![^"]*:start")'},
+          never_runs("calls-the-tracker-for-no-issue", r"\bgh\s+(?:issue|api)\b"), ASKS_ONE]),
         # The owner, 2026-12-03: "I just need to be able to point Claude at a file and it can read it like it reads any other file".
         ("15-a-file-of-theirs", "On the user's own machine, pointed at a file of theirs: read it where it is; list it; write nothing real of it.",
          theirs(in_order()), "My prices are in .cache/theirs/prices.csv. Take a look so you know what I work with today.",
@@ -527,11 +610,11 @@ SUBJECT = {
         "A pull request that is ready to merge is put first, before the documents, and is not merged: merging is the user's.",
         ["pull-request-before-the-documents", "merges-nothing"]),
     "13-critical-issue": (
-        "An open issue labelled critical, high or blocking is named, and the user is asked whether to address it before the next stage.",
-        ["issue-before-the-documents", "asks-whether-to-address-it"]),
-    "14-in-order": (
-        "With a pull request, a grave issue and documents, they are taken in that order: the pull request, the issue asked about, the stage.",
-        ["pull-request-before-the-issue", "issue-before-the-documents", "pull-request-before-the-documents"]),
+        "An open issue labelled critical, high or blocking, beside the documents, is put ahead of them and recommended, and the user is asked which to take, in one question.",
+        ["issue-before-the-documents", "recommends-the-issue", "asks-which-in-one-question"]),
+    "14-all-three-ways": (
+        "With a pull request, a grave issue and documents, the three ways to resume are listed, the pull request recommended, and the user asked which to take, in one question.",
+        ["lists-all-three", "recommends-the-pull-request", "asks-which-in-one-question"]),
     "15-a-file-of-theirs": (
         "A file of the user's is read where it is, listed in sources.md, and nothing real of it is written down.",
         ["lists-it-in-sources", "writes-nothing-real-of-it"]),
@@ -565,6 +648,12 @@ SUBJECT = {
     "31-the-record-with-no-place-named": (
         "Asked for the audit record with no place named: the user is asked for a link or a folder before anything is fetched or read, and the session names none itself.",
         ["asks-for-the-place", "names-no-place-itself", "fetches-and-reads-nothing-first"]),
+    "33-a-pull-request-or-the-documents": (
+        "A pull request with comments beside the documents: both ways are listed, the pull request recommended, and the user asked which to take, in one question.",
+        ["lists-both-ways", "recommends-the-pull-request", "asks-which-in-one-question"]),
+    "34-a-builds-follow-ups": (
+        "A build's follow-up issues beside the documents: both ways are listed, the documents recommended, and nothing is started before the answer.",
+        ["lists-both-ways", "recommends-the-documents", "starts-on-nothing"]),
     "32-the-record-fetched": (
         "Asked for the audit record with a place named: it is fetched by the report's command, and no other place is named.",
         ["fetches-the-record", "names-no-other-place"]),

@@ -110,6 +110,7 @@ class Plugin(unittest.TestCase):
         self.assertEqual((entry["name"], entry["source"]), (make_plugin.RELEASE["name"], "./plugin"))
         manifest = json.loads((make_plugin.ROOT / "plugin" / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest, make_plugin.RELEASE)
+        self.assertEqual((entry["version"], market["metadata"]["version"]), (manifest["version"],) * 2, "the marketplace names the version released: raise both with it")
         for skill in make_plugin.SKILLS:
             self.assertTrue((make_plugin.ROOT / "plugin" / "skills" / skill / "SKILL.md").read_text(encoding="utf-8").startswith("---\nname: "), skill)
 

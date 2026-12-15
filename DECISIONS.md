@@ -5687,3 +5687,143 @@ asking is listed apart, so it can be overturned.
     - **Not held on this run, and said in the check's own line:** the
       start's check of the VM. It asks for a VM made for the project
       with every lock on; the build ran in the evaluation VM.
+
+133. **How a slice's end closes: nothing stale, a defect at a time,
+    the owner asked only of a grave one, the rest as issues
+    (2026-12-14).** The owner's own rule, given when the real build's
+    end put 24 findings to them. Read one by one they were 9 defects,
+    one of them stale, one grave, and none of the others needed the
+    owner.
+    - **Tried again before it is carried:** what still stands after
+      the fix rounds is tried once more on the product as it stands,
+      by one more session of the kind that tries leads. What it does
+      not reproduce is gone, and is named as gone in the pull request.
+    - **One defect, not one finding:** findings are consolidated by
+      the matching's groups before anything is counted, asked or
+      opened.
+    - **The owner is asked only of a grave defect that still stands:**
+      hold the slice and go back, or ship with it as an issue. Their
+      word on one finding covers its defect.
+    - **Everything else that stands is a follow-up issue,** one a
+      defect, opened with the pull request and linked from it. Before
+      one is opened the tracker's open issues are read, and a defect
+      already there is not opened twice.
+    - **A fixer's gap at the end is an issue too,** naming the stage
+      of the plan that has to decide it. On the real build each such
+      gap had sent the whole slice back to planning, four rounds. A
+      builder's gap during the steps still goes back to planning
+      before the build goes on. *Chosen without asking, on the
+      owner's rule: they can overturn it.*
+    - **Met on the way and mended, each with a test:** a finding
+      mended in a later fix round counted as standing, states the
+      plan added after the walk never walked, the plan's check taking
+      a plan merged again for a change made by the build, a file the
+      pull request must hold that no session was ever told of (the
+      gate now asks for it at the last step), and a further fix round
+      whose session was handed no text. The rows are in
+      `e2e/README.md`, dated 2026-12-14.
+    - **Not changed:** the sorting's own text. What belongs in the
+      slice is still what the sorting sends to the fix.
+
+134. **Readiness walks each row as its test would be written; released
+    as 0.1.18 (2026-12-14).** The real build went back to planning
+    for gaps a reader of the plan could have named before any code: a
+    start nothing in the slice can make, words that tell the person
+    to do what no screen lets them, a refusal with no words. Readiness
+    now writes, for each criterion and each answer the design gives a
+    home, what its test would stand on, and the script sends back what
+    cannot be written. The test, its bar and its counts are in
+    `steps/13-readiness/README.md`.
+    - **The bar as first written was not met, and the owner was told
+      before going on:** on the real plan the walk named 3 or 4 of
+      the 8 gaps it could reach, with none sent back wrongly in the
+      last run. Those it names are the kinds that cost the build the
+      most rounds.
+    - **The cases:** the made-up plan meant to hold did not hold
+      when read row by row, and was mended in three rounds. On Sonnet
+      the seven cases then pass, the new one 5 of 5.
+    - **Released at the owner's word before the four examples were
+      run with it:** their kept documents are stale, and each would
+      be run from its first message, about $40. They are owed at the
+      next full pass.
+    - **Cost:** $23.20 for the cases and $2.13 for three readings of
+      the real plan. A readiness session costs about 32 cents a case,
+      against 14.
+    - **Also released:** the screens' script refuses a page with two
+      fields under one label. The marketplace entry had stayed at
+      0.1.12 through five releases, and a test now holds it equal to
+      the plugin's version.
+
+135. **The first real build of a slice, from its first message to its
+    pull request: what it showed (2026-12-14).** The second end-to-end
+    example, planned by the released plugin and built by the scripts
+    in `build/` in the evaluation VM. Against the six-part bar of
+    decision 130:
+    - **(1) and (2), the plan and its merge:** met, with the two
+      things decision 132 says.
+    - **(3) Every step committed by its gate:** met. Ten steps of
+      the cut and six fix steps, 53 rows of the register, each held
+      by a test seen failing first. The cut was written by hand once,
+      when its session could not hold the eight-step limit.
+    - **(4) The end conducted:** met, after decision 133 changed how
+      it closes. Ten readers, 80 confirmed findings, 51 fixed in the
+      slice, 29 left standing as 10 defects, each a follow-up issue.
+      Two of the ten are grave, both about a walk that reaches a
+      month after its invoice was made, and the owner chose to ship
+      with them as issues.
+    - **(5) The pull request opened with its checks green:** opened,
+      with its ten issues linked. Its first checks were red on a step
+      of the workflow that nothing in the VM can show (a fetch after
+      a checkout that keeps no credentials, in a private repository).
+      A route to conduct that fixer did not exist and was built
+      (`conduct.py red`). On the fixed commit three of four runs
+      passed and the fourth was a job the code host cancelled before
+      it started, run again. Merging is the owner's.
+    - **(6) The criteria walked by hand on the built product:** the
+      central ones only: prices saved, walks saved, an invoice made
+      and asked again unchanged, and an unknown client, a month that
+      is none and a walk of a length with no price each refused in
+      the plan's words. Not all 53 rows.
+    - **What it cost:** the build's sessions $28.23 of the $105
+      limit, in 161 minutes of sessions. Planning cost $102.83
+      (decision 132) and $8.02 more for eleven rounds in which the
+      build sent a gap back.
+    - **The lesson for planning:** many of those rounds were for gaps
+      a reader of the plan could have named before any code, which
+      is what decision 134 adds to readiness. The walk names some of
+      them, not all.
+    - **The lesson for the build:** every stage met faults of the
+      scripts the first time it ran on a real project: the rows of
+      `e2e/README.md` dated 2026-12-13 and 2026-12-14. Most are held
+      by a test now. Those that are not say so in their rows.
+    - **Not held on this run:** the start's check of a VM made for
+      the project (the evaluation VM stood in), and a merge, which is
+      the owner's. *Chosen without asking during the run, each of
+      which the owner can overturn:* the gate loosened where a
+      builder meets a gap, the rows left after eight steps going in
+      one step more, and a fixer's gap at the end becoming an issue.
+
+136. **Startup offers a choice of where to resume; released as 0.1.19
+    (2026-12-14).** The owner's own ask: three ways to pick work up,
+    by the documents, an unfinished pull request, or the open issues.
+    Since decision 133 a build leaves follow-up issues, so open issues
+    are an ordinary way to resume and not only an emergency.
+    - **What changed:** where more than one of the three has
+      something waiting, the session's first answer gives each a
+      line, recommends one with its reason, and asks one question.
+      Where only one has, nothing is asked, as before. The report
+      now names the issues a build left, by their marker.
+    - **Written twice, apart, and one taken:** the draft with one row
+      and a plain condition, over the one that spread the choice
+      across three rows.
+    - **The test,** in `steps/00-startup/README.md`: $9.25. As first
+      graded the choice cases failed, and the answers were right: the
+      new checks wanted fixed words. They were corrected and the kept
+      transcripts graded again. On Sonnet each case with more than
+      one way waiting held five of five, and no case that takes the
+      documents alone began to ask.
+    - **Not held, and said there:** that the choice is asked once a
+      session and not again after the user has picked, which no case
+      of that stage can reach. The corrected checks have only been
+      run on kept transcripts. Haiku fails one older case five of
+      five, and whether that is new was not measured.

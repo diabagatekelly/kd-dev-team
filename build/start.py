@@ -945,19 +945,7 @@ def rows(read):
     shows, hidden = screens.shown(rd["screened"])
     titles = {block["name"]: block["title"] for block in rd["screened"]["blocks"] if block["letter"] == "S"}
     with_screens = has_screens(read)
-    words = dict(re.findall(r"^\s*[-*] \*\*([a-z0-9-]+ / \d+)\*\*:?[ \t]*(.*)$", rd["slice"]["slice"], re.M))
-    given = [(name, words.get(name, ""), "the slice", name.split(" / ")[0], "") for name in questions.criteria(rd["slice"]["slice"])]
-    built = []          # the answers that are rows by their home alone: (name, words, from, under, harm)
-    for answer in rd["facts"]["answers"]:
-        harm = one(answer, "Harm").lower().split()
-        row = (answer["name"], " ".join(answer["fields"].get("Criterion") or answer["fields"].get("Says", [])), f"answer {answer['name']}: {answer['title']}",
-               one(answer, "Under"), harm[0].strip(".,:;") if harm else "")
-        if answer["fields"].get("Criterion"):
-            given.append(row)
-        elif answer["name"] in homes and row[1]:
-            # An answer the design gives a home is built as written, and carries no criterion of its own: without a row no step could name it,
-            # no test could hold it, and a step that builds only such answers (what is loaded, who is known by a link) could not be opened.
-            built.append(row)
+    given, built = design.rows(rd["slice"]["slice"], rd["facts"]["answers"], homes)   # the criteria; the answers that are rows by their home alone
     if not given:
         wrong.append(f"the plan of {read['folder'].name} names no criterion, so there is no row to make and nothing to build: it goes back to the slice stage, "
                      "and the slice's own document is brought back as it was merged where it is missing")
@@ -1567,6 +1555,16 @@ def language_of(read):
     return ""
 
 
+# A limit with no number of its own, as a row's words name it: the row may say of it too that no rule holds it.
+WORDS_OF = {"a to-do": r"\bto-?dos?\b", "an unused import": r"\bunused imports?\b", "duplication": r"\bduplicat", "cognitive complexity": r"\bcognitive\b"}
+
+
+def said_not_held(name, limit):
+    """Whether the part of a row's limit that names this one says `(not held: <why>)` (met on 2026-12-14: "to-dos (not held: no rule read)" was
+    proved all the same, and step 0 stopped on a rule the stack had said was not there)."""
+    return name in WORDS_OF and any(re.search(WORDS_OF[name], part, re.I) and re.search(r"\(not held\b", part, re.I) for part in limit.split(";"))
+
+
 def limits_of(read):
     """([(the kind, the limit's name, its number or None, the unit a function is counted in, the row's command, the rule its brackets name)] for each limit a
     file can be written to break; [what is not proved and why, a line each]), from the stack's table as its own script reads it. A row not picked says so itself."""
@@ -1587,7 +1585,7 @@ def limits_of(read):
             said = f"{name} {number}" + (f" {unit}" if name == "a function" else "") if number is not None else name
             if name in numbers and number is None:
                 not_proved.append(f"{name} ({kind}): the row gives it no number")
-            elif stack.NOT_HELD.match(holders.get(name, "")):
+            elif stack.NOT_HELD.match(holders.get(name, "")) or said_not_held(name, limit):
                 not_proved.append(f"{said} ({kind}): the stack says no rule holds it")
             else:
                 found.append((kind, name, number, unit, command, said, holders.get(name, "")))
@@ -1871,12 +1869,33 @@ def make_again(read, machine, kept, out):
     if texts is None:
         print("The register cannot be made from the plan as it stands:\n" + "\n".join(f"- {line}" for line in said), file=out)
         return 1
-    register.save(read["register"], json.loads(texts[register.NAME]))
+    data = json.loads(texts[register.NAME])
+    arrived = plan_arrived(read, machine, data)
+    register.save(read["register"], data)
     for name in ("exists.md", "handover.md"):
         write(read["made"] / name, texts[name])
     keep_shown_words(read)
-    print("\n".join(f"- {line}" for line in said), file=out)
+    print("\n".join(f"- {line}" for line in [*said, *([arrived] if arrived else [])]), file=out)
     return 0
+
+
+def plan_arrived(read, machine, data):
+    """Before step 0 has its commit, a plan merged again reaches the build's branch as the default branch's own commits, and the branch is then made
+    from where they end: the register's `from` follows, where every commit since changed the plan's documents and the project's `.gitignore` and
+    nothing else (met on 2026-12-14: a gap of the stack went back, the plan was merged again, and step 0's gate refused the plan's own commits as
+    made by hand). Once a step is committed, nothing here moves it."""
+    base, head = data.get("from", ""), machine.git("rev-parse", "HEAD")[1].strip()
+    if not base or head == base or (data.get("step 0") or {}).get("commit") or data.get("steps") or data.get(register.ZERO_COMMIT):
+        return None
+    if machine.git("merge-base", "--is-ancestor", base, "HEAD")[0] != 0:
+        return None
+    plan = relative(read, read["planning"]) + "/"
+    code, names = machine.git("diff", "--name-only", base, "HEAD")
+    if code != 0 or any(name and name != ".gitignore" and not name.startswith(plan) for name in names.splitlines()):
+        return None
+    data["from"] = head
+    return (f"the build's branch is made from {head[:7]} now: the commits since {base[:7]} changed the plan's documents and nothing else, "
+            "so they are the plan merged again, and step 0's commit is made on them")
 
 
 COMMANDS = {"next": 2, "start": 2, "state": 2, "register": 2, "set": 4, "unset": 3, "step0": 5, "load": 5}

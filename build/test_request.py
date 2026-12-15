@@ -78,6 +78,17 @@ GH = textwrap.dedent('''
         p = next(p for p in pulls if p["head"] == args[2])
         print(json.dumps({"number": p["number"], "url": p["url"], "state": p["state"], "mergedAt": p.get("mergedAt", ""), "author": {"login": "the-owner"},
                           "comments": held("comments.json", []), "reviews": held("reviews.json", [])}))
+    elif args[:2] == ["issue", "list"]:
+        print(json.dumps([{"number": i["number"], "url": i["url"], "body": i["body"]} for i in held("issues.json", [])]))
+    elif args[:2] == ["issue", "create"]:
+        if option("--title") in held("refused-issues.json", []):
+            print("could not create the issue: a made-up refusal", file=sys.stderr)
+            sys.exit(1)
+        issues = held("issues.json", [])
+        issues.append({"number": len(issues) + 1, "url": f"https://code.example/someone/till/issues/{len(issues) + 1}", "title": option("--title"),
+                       "body": pathlib.Path(option("--body-file")).read_text(encoding="utf-8")})
+        (state / "issues.json").write_text(json.dumps(issues), encoding="utf-8")
+        print("Creating issue in someone/till\\n" + issues[-1]["url"])
     elif args[0] == "api":
         print(json.dumps(held("line-comments.json", [])))
     else:
@@ -189,7 +200,10 @@ class BeforeItIsOpened(Requesting):
         self.assertTrue(text.startswith("# Slice 1: Renew a season ticket and pay for it\n\nCompletes: slice 1: renew-and-pay / 1\n\n## What was built\n"), text[:300])
         self.assertIn(f"- **{ROW1}**: Given", text)
         self.assertIn("- cold-1:1, at till.py:2: a number no one reads is kept beside the price", text)
-        self.assertIn("- Nothing: each confirmed finding was fixed, each by a test seen failing first, or is a line below.", text)
+        self.assertIn("## Follow-up issues", text)
+        self.assertIn("- None: each confirmed finding was fixed, each by a test seen failing first, or is a line below.", text)
+        self.assertIn("## Gone since the fixes\n\nRead before a fix was made, tried again on the product as it stands, and not met again:\n\n- None.", text)
+        self.assertEqual(json.loads((self.made / "issues.json").read_text(encoding="utf-8")), [], "a line stays a line: no issue is opened for it")
         self.assertIn("- time: not recorded:", text)
         self.assertIn("How each screen looks, and what a screen reader says of it: S2.", text)
         self.assertTrue(text.rstrip().endswith(rq.NOT_LINKED), "where the records are kept is named once they are copied out")
@@ -269,20 +283,26 @@ class BeforeItIsOpened(Requesting):
 
     def test_a_grave_finding_standing_goes_to_the_owner_first_and_their_word_is_kept_and_written_beside_it(self):
         (self.made / "read" / "cold-1.jsonl").write_text(lines({**COLD, "grave": True}), encoding="utf-8")
-        said = self.no("the findings", "goes to the owner before any pull request", "cold-1:1 (grave) (till.py:2)", "`request.py owner SLICE FINDING WORDS`")
+        said = self.no("the findings", "1 grave defects stand, each the owner's before any pull request", "a number kept for nothing (cold-1:1 at till.py:2)",
+                       "hold the slice and go back, or ship with it as an issue", "`request.py owner SLICE FINDING WORDS`")
         code, said = self.request("write", None)
         self.assertEqual(code, 1, said)
         self.assertIn("- REFUSED: 1 checks say no (the findings)", said)
         self.assertFalse((self.made / "request.md").exists())
         code, said = self.request("owner", None, "walk:1", "ship it")
         self.assertEqual(code, 1, said)
-        self.assertIn("walk:1 is no finding that stands and is the owner's (cold-1:1)", said)
+        self.assertIn("walk:1 is no finding of a grave defect that stands (cold-1:1)", said)
         code, said = self.request("owner", None, "cold-1:1", "Ship with it written down: the season number goes in the next slice.")
         self.assertEqual(code, 0, said)
         self.assertEqual(self.check("the findings")[0], "yes")
         self.request("write", None)
-        self.assertIn("- cold-1:1 (grave), at till.py:2: a number no one reads is kept beside the price Went to a line. Your word: \"Ship with it written down",
-                      (self.made / "request.md").read_text(encoding="utf-8"))
+        text = (self.made / "request.md").read_text(encoding="utf-8")
+        self.assertIn("- a number kept for nothing (grave): {issue:cold-1:1}", text, "a grave finding is never only a line: it is an issue, with the owner's word")
+        self.assertNotIn("- cold-1:1, at", text)
+        issue = json.loads((self.made / "issues.json").read_text(encoding="utf-8"))[0]
+        self.assertEqual((issue["key"], issue["title"]), ("cold-1:1", "a number kept for nothing"))
+        self.assertIn("Grave: yes.", issue["body"])
+        self.assertIn("The owner's word: \"Ship with it written down: the season number goes in the next slice.\"", issue["body"])
 
     def test_a_finding_sent_to_the_fix_and_held_by_no_committed_fix_step_is_a_no_and_one_that_is_fixed_stands_no_more(self):
         (self.made / "read" / "cold-1.jsonl").write_text(lines(COLD, COLD, {**COLD, "place": "till.py:4"}), encoding="utf-8")
@@ -299,11 +319,84 @@ class BeforeItIsOpened(Requesting):
                                                                {"finding": FINDING, "goes": "the fix", "stage": ""}), encoding="utf-8")
         answer, said = self.check("the findings")
         self.assertEqual(answer, "yes", said)
-        self.assertIn("1 fixed by steps their gate committed; 2 still stand", said)
+        self.assertIn("1 fixed by steps their gate committed; 0 gone since the fixes; 2 still stand, 1 defects of them follow-up issues", said)
         self.request("write", None)
         text = (self.made / "request.md").read_text(encoding="utf-8")
-        self.assertIn("- cold-1:2, at till.py:2: a number no one reads is kept beside the price Went to planning (the answers stage).", text)
-        self.assertNotIn("cold-1:3,", text, "a finding fixed stands no more")
+        self.assertIn("- a: {issue:cold-1:2}", text, "a finding sent to planning is an issue, and needs no word of the owner's")
+        issues = json.loads((self.made / "issues.json").read_text(encoding="utf-8"))
+        self.assertEqual([each["key"] for each in issues], ["cold-1:2"])
+        self.assertIn("Where it was sent: the answers stage of the plan, which has to decide it.", issues[0]["body"])
+        self.assertNotIn("cold-1:3", text + issues[0]["body"], "a finding fixed stands no more")
+
+    def sorted_as(self, findings, groups, ways):
+        (self.made / "read" / "cold-1.jsonl").write_text(lines(*findings), encoding="utf-8")
+        (self.made / "read" / "groups.json").write_text(json.dumps(groups), encoding="utf-8")
+        (self.made / "read" / "sorted.jsonl").write_text(lines(*({"finding": name, "goes": goes, "stage": stage} for name, (goes, stage) in ways.items())), encoding="utf-8")
+
+    def test_a_finding_that_is_not_grave_needs_no_word_of_the_owners_wherever_the_sorting_sent_it(self):
+        """Met on 2026-12-14: findings sent to planning, research or the owner were each put to the owner, and none needed them."""
+        self.sorted_as([COLD, {**COLD, "place": "till.py:3"}, {**COLD, "place": "till.py:4"}],
+                       [{"defect": "a", "findings": ["cold-1:1"]}, {"defect": "b", "findings": ["cold-1:2"]}, {"defect": "c", "findings": ["cold-1:3"]}],
+                       {"cold-1:1": ("planning", "answers"), "cold-1:2": ("research", ""), "cold-1:3": ("the owner", "")})
+        answer, said = self.check("the findings")
+        self.assertEqual(answer, "yes", said)
+        self.assertIn("3 still stand, 3 defects of them follow-up issues", said)
+        code, said = self.request("owner", None, "cold-1:1", "ship it")
+        self.assertEqual(code, 1, said)
+        self.assertIn("cold-1:1 is no finding of a grave defect that stands (none stands)", said)
+
+    def test_the_standing_findings_are_one_defect_a_group_each_in_one_and_a_word_on_one_finding_is_the_word_on_its_defect(self):
+        """Met on 2026-12-14: 24 findings were put to the owner, and they were 9 defects."""
+        self.sorted_as([COLD, {**COLD, "place": "till.py:3", "grave": True}, {**COLD, "place": "till.py:4", "meets": "the price is said twice " * 10}],
+                       [{"defect": "a number kept for nothing", "findings": ["cold-1:1", "cold-1:2"]}, {"defect": "named again", "findings": ["cold-1:1"]}],
+                       {"cold-1:1": ("planning", "answers"), "cold-1:2": ("the owner", ""), "cold-1:3": ("research", "")})
+        read = start.load(self.folder)
+        kept = self.register()
+        defects = rq.defects_of(read, rq.findings_of(read, kept)["standing"])
+        self.assertEqual([(each["key"], each["defect"], [one["finding"] for one in each["findings"]], each["grave"]) for each in defects],
+                         [("cold-1:1", "a number kept for nothing", ["cold-1:1", "cold-1:2"], True),
+                          ("cold-1:3", rq.short("the price is said twice " * 10, 100), ["cold-1:3"], False)],
+                         "a finding named in two groups is the first one's, and one in no group is a defect of its own")
+        (self.made / "read" / "groups.json").write_text(json.dumps([{"defect": "a number kept for nothing", "findings": ["cold-1:1", "cold-1:2"]},
+                                                                    {"defect": "the price said twice", "findings": ["cold-1:3"]}]), encoding="utf-8")   # as `read.py match` takes them
+        said = self.no("the findings", "1 grave defects stand", "a number kept for nothing (cold-1:1 at till.py:2, cold-1:2 at till.py:3)")
+        self.assertNotIn("cold-1:3", said)
+        self.assertEqual(self.request("owner", None, "cold-1:1", "Ship it as an issue.")[0], 0, "the word is kept by any finding of the grave defect")
+        self.assertEqual(self.check("the findings")[0], "yes")
+        self.request("write", None)
+        text = (self.made / "request.md").read_text(encoding="utf-8")
+        self.assertEqual(text.count("{issue:"), 2)
+        self.assertLess(text.index("- a number kept for nothing (grave): {issue:cold-1:1}"), text.index("{issue:cold-1:3}"), "gravest first")
+        issues = json.loads((self.made / "issues.json").read_text(encoding="utf-8"))
+        self.assertEqual([each["key"] for each in issues], ["cold-1:1", "cold-1:3"])
+        self.assertIn("- `cold-1:1`, at till.py:2", issues[0]["body"])
+        self.assertIn("- `cold-1:2`, at till.py:3: a number no one reads is kept beside the price (grave)", issues[0]["body"])
+        self.assertIn("Where it was sent: the answers stage of the plan, which has to decide it; the owner: a risk to accept, a cost, or shipping with something known.", issues[0]["body"])
+        self.assertIn("The owner's word: \"Ship it as an issue.\"", issues[0]["body"])
+        self.assertIn("Found at the end of slice-001 (Slice 1: Renew a season ticket and pay for it)", issues[0]["body"])
+        self.assertTrue(issues[0]["body"].rstrip().endswith("kd-defect: slice-001/cold-1:1"))
+        self.assertIn("Where it was sent: research, which has to say what the outside system really does.", issues[1]["body"])
+        self.assertIn("Grave: no.", issues[1]["body"])
+
+    def test_a_finding_the_leads_tried_again_did_not_reproduce_is_gone_since_the_fixes_and_carried_nowhere(self):
+        """Met on 2026-12-14: a finding read before a fix round was carried to the owner, and a later fix had mended it."""
+        self.sorted_as([COLD, {**COLD, "place": "till.py:3", "grave": True}], [{"defect": "a", "findings": ["cold-1:1"]}, {"defect": "b", "findings": ["cold-1:2"]}],
+                       {"cold-1:1": ("planning", "answers"), "cold-1:2": ("the owner", "")})
+        self.no("the findings", "1 grave defects stand", "b (cold-1:2 at till.py:3)")
+        (self.made / "read" / "leads-again.jsonl").write_text(lines({"lead": "cold-1:2", "result": "not reproduced", "command": "python3 box.py", "gave": "the price, once"},
+                                                                    {"lead": "cold-1:1", "result": "reproduced", "command": "grep -n SEASON till.py", "gave": "2:SEASON"}),
+                                                              encoding="utf-8")
+        held = rq.findings_of(start.load(self.folder), self.register())
+        self.assertEqual([each["finding"] for each in held["gone"]], ["cold-1:2"])
+        self.assertEqual([each["finding"] for each in held["standing"]], ["cold-1:1"])
+        answer, said = self.check("the findings")
+        self.assertEqual(answer, "yes", said)
+        self.assertIn("1 gone since the fixes; 1 still stand", said)
+        self.assertNotIn("leads-again", [path.stem for path in rq.readers_files(start.load(self.folder))])
+        self.request("write", None)
+        text = (self.made / "request.md").read_text(encoding="utf-8")
+        self.assertIn("## Gone since the fixes\n\nRead before a fix was made, tried again on the product as it stands, and not met again:\n\n- cold-1:2, at till.py:3", text)
+        self.assertEqual([each["key"] for each in json.loads((self.made / "issues.json").read_text(encoding="utf-8"))], ["cold-1:1"])
 
     def test_findings_to_try_with_no_leads_kept_and_a_lead_not_reproduced_are_said(self):
         (self.made / "read" / "cold-1.jsonl").write_text(lines(COLD, {**COLD, "ran": False, "command": ""}), encoding="utf-8")
@@ -318,6 +411,33 @@ class BeforeItIsOpened(Requesting):
         self.changed("014_plan.md", "# ", "#  ")
         self.commit("A change to the plan", "planning")
         self.assertIn("the plan changed after the register was made", self.check("the plan")[1])
+
+    def drawn_again(self):
+        kept = self.register()
+        kept["plan"] = start.load(self.folder)["plan mark"]        # the register made again from the plan as it stands
+        self.keep(kept)
+
+    def test_a_plan_drawn_again_and_merged_in_through_the_default_branch_is_a_yes_and_one_changed_by_the_branch_itself_a_no(self):
+        """Met on 2026-12-14: an end that went back to planning, each new plan merged into the default branch and that into the build's, was told the
+        branch had changed the plan."""
+        self.git("checkout", "-q", "main")
+        self.changed("014_plan.md", "# ", "#  ")
+        self.commit("The plan drawn again at its stage", "planning")
+        self.git("checkout", "-q", "build/slice-001")
+        self.git("merge", "-q", "--no-ff", "-m", "The plan drawn again, taken in", "main")
+        self.drawn_again()
+        answer, said = self.check("the plan")
+        self.assertEqual(answer, "yes", said)
+        self.assertIn("the plan is as the default branch holds it where the branch last took it in", said)
+        self.changed("014_plan.md", "#  ", "#   ")
+        self.commit("A change to the plan on the build's branch", "planning")
+        self.drawn_again()
+        self.no("the plan", "the plan's documents on the branch are not as the default branch holds them where the branch last took it in",
+                "the branch's own change to it is taken back")
+        self.git("reset", "-q", "--hard", "HEAD~1")
+        self.changed("014_plan.md", "#  ", "#   ")
+        self.drawn_again()
+        self.no("the plan", "or one is changed and in no commit")
 
     def test_the_builds_records_in_a_commit_or_no_readme_workflow_or_assumed_list_is_a_no(self):
         self.git("rm", "-q", "assumed.md")
@@ -410,6 +530,65 @@ class AfterItIsWritten(Requesting):
         self.assertIn("Brought up to date: https://code.example/someone/till/pull/1", said)
         self.assertEqual(len(self.pulls()), 1)
         self.assertEqual([each[:2] for each in self.asked()], [["pr", "list"], ["pr", "create"], ["pr", "list"], ["pr", "edit"]])
+
+    def with_issues(self):
+        """Two defects standing, each more than a line, written again in the VM: two issues to open with the pull request."""
+        self.machine.enter()
+        (self.made / "read" / "cold-1.jsonl").write_text(lines(COLD, {**COLD, "place": "till.py:3"}), encoding="utf-8")
+        (self.made / "read" / "groups.json").write_text(json.dumps([{"defect": "a number kept for nothing", "findings": ["cold-1:1"]},
+                                                                    {"defect": "a price said twice", "findings": ["cold-1:2"]}]), encoding="utf-8")
+        (self.made / "read" / "sorted.jsonl").write_text(lines({"finding": "cold-1:1", "goes": "planning", "stage": "answers"},
+                                                               {"finding": "cold-1:2", "goes": "research", "stage": ""}), encoding="utf-8")
+        code, said = self.request("write", None)
+        assert code == 0, said
+        self.machine.leave()
+
+    def issues(self):
+        path = self.state / "issues.json"
+        return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else []
+
+    def test_each_issue_is_opened_once_with_the_pull_request_and_linked_from_it(self):
+        self.with_issues()
+        said = self.opened()
+        self.assertIn("with 2 follow-up issues linked from it", said)
+        self.assertEqual([each["title"] for each in self.issues()], ["a number kept for nothing", "a price said twice"])
+        body = self.pulls()[0]["body"]
+        self.assertIn("- a number kept for nothing: https://code.example/someone/till/issues/1", body)
+        self.assertIn("- a price said twice: https://code.example/someone/till/issues/2", body)
+        self.assertNotIn("{issue:", body)
+        self.assertEqual(json.loads((self.dest / "opened.json").read_text(encoding="utf-8"))["issues"],
+                         {"cold-1:1": "https://code.example/someone/till/issues/1", "cold-1:2": "https://code.example/someone/till/issues/2"})
+        code, said = self.request("open", None, self.dest, gh=self.gh)
+        self.assertEqual(code, 0, said)
+        self.assertEqual(len(self.issues()), 2, "run again, `open` opens no issue twice")
+        self.assertEqual([each[:2] for each in self.asked()], [["issue", "list"], ["issue", "create"], ["issue", "create"], ["pr", "list"], ["pr", "create"],
+                                                               ["pr", "list"], ["pr", "edit"]])
+
+    def test_an_issue_the_code_host_holds_already_by_its_marker_is_taken_and_not_opened_again(self):
+        self.with_issues()
+        body = json.loads((self.made / "issues.json").read_text(encoding="utf-8"))[1]["body"]
+        (self.state / "issues.json").write_text(json.dumps([{"number": 7, "url": "https://code.example/someone/till/issues/7", "title": "an older one",
+                                                             "body": "Opened by an earlier run.\n\nkd-defect: slice-001/cold-1:2\n"}]), encoding="utf-8")
+        self.assertIn("kd-defect: slice-001/cold-1:2", body)
+        self.opened()
+        self.assertEqual([each["number"] for each in self.issues()], [7, 2], "only the issue the host does not hold is opened")
+        self.assertEqual(json.loads((self.dest / "opened.json").read_text(encoding="utf-8"))["issues"]["cold-1:2"], "https://code.example/someone/till/issues/7")
+        self.assertIn("- a price said twice: https://code.example/someone/till/issues/7", self.pulls()[0]["body"])
+
+    def test_an_issue_the_code_host_does_not_take_is_refused_with_those_opened_before_it_kept_and_opened_once_on_the_next_run(self):
+        self.with_issues()
+        (self.state / "refused-issues.json").write_text(json.dumps(["a price said twice"]), encoding="utf-8")
+        self.request("out", None, self.dest)
+        code, said = self.request("open", None, self.dest, gh=self.gh)
+        self.assertEqual(code, 1, said)
+        self.assertIn("the code host did not take the issue cold-1:2 (\"a price said twice\"", said)
+        self.assertIn("1 issues opened before it are kept in opened.json, and `open` is run again", said)
+        self.assertFalse((self.state / "pulls.json").exists(), "no pull request is opened before its issues")
+        self.assertEqual(self.request("watch", None, self.dest, gh=self.gh)[0], 1, "an opened.json with issues alone is no pull request opened")
+        (self.state / "refused-issues.json").unlink()
+        code, said = self.request("open", None, self.dest, gh=self.gh)
+        self.assertEqual(code, 0, said)
+        self.assertEqual([each["title"] for each in self.issues()], ["a number kept for nothing", "a price said twice"], "the first is not opened twice")
 
     def test_a_copy_not_whole_or_not_copied_out_is_refused_and_nothing_is_sent(self):
         code, said = self.request("open", None, self.top, gh=self.gh)
@@ -628,6 +807,30 @@ class TheLanesRequest(tf.Fixing):
         self.assertTrue(text.startswith(f"# {tf.MESSAGE}\n\nFrom `fix/receipt-asked` into `main`"), text[:200])
         self.assertIn(f"- {FINDING}: `{tf.REPRO_AT}`, seen red on the merged build", text)
         self.assertEqual(json.loads((self.made / "request.json").read_text(encoding="utf-8"))["lane"], True)
+
+
+class Fixed(unittest.TestCase):
+    def test_a_finding_that_waited_in_a_first_fix_step_and_was_mended_in_a_later_one_is_fixed(self):
+        kept = {"rows": [{"name": "cold-1:5", "fix": "10", "stamps": []}, {"name": "structure:7", "fix": "10", "stamps": []}, {"name": "open-1", "fix": "13", "stamps": []}],
+                "steps": {"10": {"way": "fix", "commit": "3ab20e3", "rows": ["cold-1:5", "structure:7"], "waits": ["cold-1:5", "structure:7"]},
+                          "12": {"way": "fix", "commit": "1f2ccad", "rows": ["cold-1:5", "structure:7"], "waits": ["structure:7"]},
+                          "13": {"way": "fix", "commit": "", "rows": ["open-1"]}}}
+        self.assertEqual(rq.fixed_findings(kept), {"cold-1:5"}, "mended in step 12; one that waited every time, or whose step is not committed, is not")
+
+    def test_a_group_of_one_finding_is_named_by_what_the_finding_met(self):
+        import tempfile
+        made = pathlib.Path(tempfile.mkdtemp())
+        (made / rq.fixing.READ).mkdir()
+        (made / rq.fixing.READ / "groups.json").write_text(json.dumps([{"defect": "Alone: reliability:4", "findings": ["reliability:4"]},
+                                                                       {"defect": "no reply", "findings": ["cold-1:4", "cold-2:1"]}]), encoding="utf-8")
+        stand = [{"finding": name, "meets": meets, "grave": False, "said": ""} for name, meets in (("reliability:4", "Refusals go to no log"), ("cold-1:4", "x"), ("cold-2:1", "y"))]
+        self.assertEqual([each["defect"] for each in rq.defects_of({"made": made}, stand)], ["Refusals go to no log", "no reply"])
+
+    def test_the_text_shows_three_of_a_checks_findings_and_counts_the_rest(self):
+        import inspect
+        source = inspect.getsource(rq.text_of_slice)
+        self.assertIn("ones[:SHOWN]", source)
+        self.assertEqual(rq.SHOWN, 3, "250 lines of one check made the real build's text longer than the code host takes")
 
 
 if __name__ == "__main__":

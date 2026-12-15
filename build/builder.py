@@ -40,7 +40,14 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
     python3 -I builder.py red SLICE --check FINDING     in a fix step, a finding the stack's check shows and no test runs (a lint line, a type error): the
                                                         stack's `check` run from the project and recorded as the finding's red, which holds it in place of a
                                                         `kd-fixes` test. Refused where the check passes (there is nothing red to fix), and where a test fails
-                                                        inside it (a failing test is fixed the ordinary way: a `kd-fixes` test, or the criterion's test corrected)
+                                                        inside it (a failing test is fixed the ordinary way: a `kd-fixes` test, or the criterion's test corrected).
+                                                        One allowance, for a red round of the pull request's check alone (a finding `red-R:1`, its file
+                                                        `red-R.jsonl` in the build's folder, kept by `conduct.py red`): where the check passes here, the
+                                                        code host's failing lines kept there are recorded as its red, since what failed (a step of the
+                                                        workflow, a setting of the host) runs nowhere in the VM. Its green is the check here, after a change;
+                                                        the pull request's check, watched again, is what shows it mended. In that step alone the gate lets
+                                                        the workflow's lines change (never a workflow added or taken out whole, nor a line taken out that
+                                                        runs the stack's check or test command)
     python3 -I builder.py green SLICE --check FINDING   the check run again after the mend: it passes, and what changed since its red is recorded
     python3 -I builder.py gap SLICE ROW STAGE WORDS     record that the plan does not say what this row needs, and the planning stage whose it is
                                                         (in a fix step, ROW is the finding's name, and `design` the stage of a mend that would move a part).
@@ -181,7 +188,10 @@ And at every step's commit: a setting of the register's `made-up-settings` read 
 `getenv(NAME, x)`, `... get(NAME) or x`, `process.env.NAME || x` or `?? x`), read as text. Still slips: a default given another way (a constant
 beside the read, a settings object, a name built at run time).
 
-Not held by this script, and so by no script: that each reply of a fake names the research fact it was copied from, and `assumed.md`; that
+And at the step that builds the last of the register's rows, and every step after it: a README and `assumed.md` at the project's top, which every pull
+request holds (`gate_handover`); what they say is read by the cold readers and the walk, not here.
+
+Not held by this script, and so by no script: that each reply of a fake names the research fact it was copied from, or what `assumed.md` says; that
 nothing outside the step changed; which test notices which change
 (so a branch's test that notices nothing new is not refused); that a branch's test asserts nothing a criterion's test asserts; and, in the
 batch way, that no code was written out of sight before the last red (the record of a session's tool calls shows it). Nor that no code was taken
@@ -753,7 +763,15 @@ def is_fix(kept, name):
 def may_name(kept, held, row):
     """Whether a test of the open step may name this row: a row the step holds; in a fix step also any criterion of the plan, whose test the fix
     corrects where it should have caught the finding."""
-    return row in held["rows"] or (way_of(held) == "fix" and not is_fix(kept, row))
+    return row in held["rows"] or (way_of(held) == "fix" and not is_fix(kept, row)) or row in built_earlier(kept)
+
+
+def built_earlier(kept):
+    """The rows a committed step built (not one that waited on a gap there). A later step may correct the test of one, where a row of its own makes what
+    that test sets up no longer allowed (met on 2026-12-14: an earlier test asked for an invoice of a client no sheet has, to show a failed save; a later
+    row refuses such a client, and three rows could not be built). The test keeps what it asserted (`asserting_less`), is seen again as it stands
+    (`red`), and the gate names it in its answer."""
+    return {row for held in (kept.get("steps") or {}).values() if held.get("commit") for row in held["rows"] if row not in held.get("waits", [])}
 
 
 def found_rows(kept, number, findings):
@@ -798,8 +816,9 @@ def step(read, machine, kept, number, rows, out):
         rows = found_rows(kept, number, rows)
     for name in rows:
         for other, held in steps.items():
-            if name in held["rows"] and name not in held.get("waits", []):
-                raise Refused(f"{name} is held by step {other} already: a row is in one step, and in a second only where it waited on a gap in the first")
+            if name in held["rows"] and name not in held.get("waits", []) and (register.row(kept, name) or {}).get("stamps"):
+                raise Refused(f"{name} is held by step {other} already: a row is in one step, and in a second only where it waited on a gap in the first "
+                              "or the plan has said it differently since")
     dirty = not_committed(read, machine, kept)
     if dirty:
         raise Refused(f"{len(dirty)} files are changed and in no commit (the first: {dirty[0][3:]}): a step starts from a commit, so that what it added can be told. "
@@ -1254,6 +1273,24 @@ def by_check(read, kept, words, what):
     return number, held, finding, command
 
 
+RED_ROUND = re.compile(r"red-[1-9]\d*")      # a red round of the pull request's check, as `conduct.py red` names its file: red-1, red-2
+BY_HOST = "the code host"
+
+
+def host_red(read, finding):
+    """What the code host's check printed for a red round's finding, kept in the build's folder as `red-R.jsonl` by `conduct.py red`, in a line; '' for any
+    other finding, or where no such file is kept."""
+    reader, _sep, line = finding.rpartition(":")
+    path = read["made"] / f"{reader}.jsonl"
+    if not RED_ROUND.fullmatch(reader) or not path.is_file():
+        return ""
+    try:
+        held = [json.loads(each) for each in path.read_text(encoding="utf-8").splitlines() if each.strip()][int(line) - 1]
+    except (OSError, ValueError, IndexError):
+        return ""
+    return f"{held.get('place', '')}: " + " ".join(str(held.get("meets", "")).split())[-300:]
+
+
 def red_check(read, machine, kept, words, out):
     """A finding of a fix step held by the stack's check itself, where no test runs what the check refuses (a lint line, a type error): the check run from
     the project and seen failing, and recorded as the finding's red. Refused where it passes, and where a test fails inside it (that is fixed with a test)."""
@@ -1265,6 +1302,15 @@ def red_check(read, machine, kept, words, out):
         return 0
     now = tree(read, machine)
     code, said = machine.vm(command, timeout=WAIT)
+    host = host_red(read, finding) if code == 0 else ""
+    if host:            # the one allowance: the pull request's check was red on the code host, on what no run here shows (met on 2026-12-14: a step of the workflow)
+        stamp(kept, finding, "red", kind=BY_CHECK, check=command, step=number, tree=now, said=host, shown=BY_HOST)
+        register.save(read["register"], kept)
+        print(f"red: `{command}` passes here, and the pull request's check failed on the code host ({host[:200]}): the code host's red is recorded as the red of "
+              f"{finding}, which no run here can show. Next: the least change that mends what failed there (no test or check weakened: the gate refuses a "
+              f"loosening, and what weakens one is said before the pull request is sent again), then `green SLICE {CHECKED} {finding}`; the pull request's "
+              "check, watched again, shows whether it is mended.", file=out)
+        return 0
     if code == 0:
         raise Refused(f"`{command}` passes as the project stands: there is nothing red to fix, and nothing is recorded. Where the pull request's check is red and "
                       "this one is not, its failing lines name what differs (a setting, a version, a file the commit does not hold); a fault only a test shows "
@@ -2078,10 +2124,30 @@ MEND = ("the code is mended so the check passes; where the check is wrong for th
         "`gap ROW stack what the check refuses and why it is wrong here`")
 
 
+def host_red_in(kept, number, held):
+    """Whether the step is a fix of a red round of the pull request's check, its red the code host's (`red SLICE --check red-R:1` where nothing here shows
+    it): the one step whose workflow may change."""
+    return any(each.get("what") == "red" and each.get("shown") == BY_HOST and each.get("step") == number
+               for row in held.get("rows", []) for each in (register.row(kept, row) or {"stamps": []})["stamps"])
+
+
+def workflow_mended(read, kept, number, held, found):
+    """The findings of `loosened` less the lines of the workflow (`.github/workflows/`) a fix of the code host's red changed, in that step alone: what
+    failed there runs nowhere else, so the workflow is what is mended (met on 2026-12-14: a step of the workflow fetched what a private repository's
+    checkout no longer let it). A workflow added or taken out whole, and a line taken out that runs the stack's check or test command, are still
+    refused: the check the pull request runs is kept."""
+    if not host_red_in(kept, number, held):
+        return found
+    commands = [each for each in (start.command_of(read, "check"), start.command_of(read, "test")) if each]
+    return [each for each in found if not (each["kind"] == "settings" and each["file"].startswith(".github/workflows/") and each["line"] is not None
+                                           and not (each.get("how") != "added" and any(command in each["said"] for command in commands)))]
+
+
 def gate_loosened(read, machine, kept, number, held, moved, now):
-    """No new mark that silences a check, no line added to an ignore file but under the register's `data`, no tool's settings edited."""
+    """No new mark that silences a check, no line added to an ignore file but under the register's `data`, no tool's settings edited (but the workflow's
+    lines, in a fix of the code host's red: `workflow_mended`)."""
     let = len(held.get("unmet", []))
-    return (said_loosened(kept, excused(loosened(read, machine, kept, held["base"], now, moved), held)),
+    return (said_loosened(kept, workflow_mended(read, kept, number, held, excused(loosened(read, machine, kept, held["base"], now, moved), held))),
             "no mark that silences a check was added, no ignore line but under the register's `data`, and no tool's settings were edited"
             + (f", but at most one mark naming its own rule for each of the {let} limits knowingly not met" if let else ""))
 
@@ -2662,7 +2728,11 @@ def gate_names(read, machine, kept, number, held, moved, now):
                          f"(a lint line, a type error), `red SLICE {CHECKED} {row}`, the mend, and `green SLICE {CHECKED} {row}`" if way_of(held) == "fix" else
                          f"{row} is named by no test: its test is written and seen red (`kd-holds: {row}`), or what the plan lacks for it is recorded with the `gap` command")
     mine = [path for path in helpers if path in moved]
-    return wrong, (f"each of the step's {len(held['rows'])} rows is named by one test" + (f", but {', '.join(waits)}, which waits on a gap" if waits else "")
+    corrected = sorted(path for path, mark in found.items() if isinstance(mark, dict) and path in moved and mark["row"] not in held["rows"] and mark["row"] in built_earlier(kept))
+    if corrected and way_of(held) != "fix":
+        held["corrected"] = corrected
+    return wrong, ((f"CORRECTED in this step, tests of rows an earlier step built, for the slice's end to read: {', '.join(corrected)}; " if corrected and way_of(held) != "fix" else "")
+                   + f"each of the step's {len(held['rows'])} rows is named by one test" + (f", but {', '.join(waits)}, which waits on a gap" if waits else "")
                    + (f" or held by the stack's check, seen red then green ({', '.join(checked)})" if checked else "")
                    + ", and every test names a row of the step or a branch of one" + (f"; taken as helpers, since they carry no mark and their names do not say test: {', '.join(mine)}" if mine else ""))
 
@@ -2740,6 +2810,29 @@ def gate_plan(read, machine, kept, number, held, moved, now):
              "A change to the plan is made at the stage whose it is, and a thing the plan lacks is a `gap`"] if names else []), "the plan's documents are byte for byte as they were"
 
 
+A_README = re.compile(r"^readme(\.md|\.markdown|\.txt|\.rst)?$", re.I)       # as the end's scripts and the checks before the pull request read one
+ASSUMED = "assumed.md"
+
+
+def gate_handover(read, machine, kept, number, held, moved, now):
+    """At the step that builds the last of the register's rows (and every step after it): the project holds at its top a README and `assumed.md`, which
+    every pull request holds. Asked here, where a step's builder can still write them, and not first by the checks before the pull request (met on
+    2026-12-14: no builder had heard of `assumed.md` until `request.py ready` refused the slice, after its end)."""
+    steps = kept.get("steps") or {}
+    built = {row for each, step_ in steps.items() if each != number and step_.get("commit") for row in step_.get("rows", []) if row not in (step_.get("waits") or [])}
+    built |= {row for row in held.get("rows", []) if row not in waiting(kept, number)}
+    left = [row["name"] for row in register.criteria(kept) if row["name"] not in built]
+    if left:
+        return [], f"the step does not build the last of the register's rows ({len(left)} are left): its README and `{ASSUMED}` are asked at the step that does"
+    code, said = machine.git("ls-tree", "--name-only", now)
+    names = said.splitlines() if code == 0 else []
+    wanting = [what for what, there in ((f"a README (what a stranger runs first: the install, the checks, how the product is started)", any(A_README.match(name) for name in names)),
+                                       (f"`{ASSUMED}` (each reply of a fake that no research holds, the fake that gives it and the question it leaves for research; or "
+                                        "a line that there is none)", ASSUMED in names)) if not there]
+    return ([f"with this step every row of the register is built, and the project holds at its top no {' and no '.join(wanting)}: the pull request holds both. "
+             "Each is written and committed with this step"] if wanting else []), f"every row of the register is built, and the project holds its README and `{ASSUMED}`"
+
+
 def gate_secrets(read, machine, kept, number, held, moved, now):
     return start.secrets(read, machine, kept, held["base"], now, moved)
 
@@ -2791,7 +2884,8 @@ def idle(read, machine, kept, moved):
     return found
 
 
-CHECKS = (gate_tests, gate_names, gate_fakes, gate_plan, gate_secrets, gate_entries, gate_loosened, gate_comments, gate_imports, gate_defaults, gate_examples)
+CHECKS = (gate_tests, gate_names, gate_fakes, gate_plan, gate_secrets, gate_entries, gate_loosened, gate_comments, gate_imports, gate_defaults, gate_examples,
+          gate_handover)
 
 
 def start_again(read, machine, kept):

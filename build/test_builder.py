@@ -768,11 +768,28 @@ class TheGate(Cycled):
                 each["hash"] = builder.content({"project": self.project}, self.register(), RENEW)
         self.keep(kept)
 
+    def test_the_step_that_builds_the_last_row_is_refused_without_a_readme_and_assumed_md(self):
+        """Met on 2026-12-14: no text a session is handed names `assumed.md`, and the first word of it was the check before the pull request, after the end."""
+        read, kept = start.load(self.folder), self.register()
+        held = kept["steps"]["1"]
+        self.assertIn(builder.gate_handover, builder.CHECKS)
+        wrong, said = builder.gate_handover(read, self.machine, kept, "1", held, {}, builder.tree(read, self.machine))
+        self.assertEqual(wrong, [])
+        self.assertRegex(said, r"^the step does not build the last of the register's rows \(\d+ are left\)")
+        kept["rows"] = [row for row in kept["rows"] if row["name"] == ROW1]          # every row of the register is the step's
+        wrong, _said = builder.gate_handover(read, self.machine, kept, "1", held, {}, builder.tree(read, self.machine))
+        self.assertEqual(len(wrong), 1)
+        self.assertIn("with this step every row of the register is built, and the project holds at its top no a README", wrong[0])
+        self.assertIn("and no `assumed.md` (each reply of a fake that no research holds", wrong[0])
+        self.lay({"README.md": "# The till\n", "assumed.md": "# Assumed\n\nNothing.\n"})
+        wrong, said = builder.gate_handover(read, self.machine, kept, "1", held, {}, builder.tree(read, self.machine))
+        self.assertEqual((wrong, said), ([], "every row of the register is built, and the project holds its README and `assumed.md`"))
+
     def test_a_step_that_holds_is_committed_by_the_script_after_its_check_passed_on_the_commit_in_a_folder_of_its_own(self):
         base = self.git("rev-parse", "HEAD")
         (self.project / ".env").write_text("PAYRIGHT_ADDRESS=http://127.0.0.1:9\n", encoding="utf-8")       # ignored: it is in no commit and no clean copy
         said = self.ok("gate", "Renewing: she is shown her renewal is recorded")
-        self.assertEqual(said.count("- yes: "), 14, said)
+        self.assertEqual(said.count("- yes: "), 15, said)
         self.assertIn("- yes: no line the step added to the product's code holds one of the 24 examples the plan's pages mark", said)
         self.assertNotIn("- NO", said)
         self.assertIn("- yes: each of the 2 tests the step added or changed has its recorded red, on the content it has now, and its green", said)
@@ -860,7 +877,7 @@ class TheGate(Cycled):
     def test_a_check_that_fails_from_a_clean_state_refuses_and_nothing_is_committed(self):
         self.machine.told = [("sh check.sh", (1, "FAILED (failures=1)"))]
         said = self.no("- NO: the stack's check is not green from a clean state: `sh check.sh` fails there: FAILED (failures=1)")
-        self.assertEqual(said.count("- yes: "), 13)
+        self.assertEqual(said.count("- yes: "), 14)
         self.assertEqual(self.git("status", "--porcelain").count("\n"), 4, "the step's files are as they were, in no commit")
 
     def test_a_project_that_changed_while_the_gate_checked_it_is_refused(self):
@@ -870,7 +887,7 @@ class TheGate(Cycled):
     def test_tests_that_do_not_pass_as_the_step_stands_are_refused_before_any_commit_is_made(self):
         (self.project / "box.py").unlink()
         said = self.no("- NO: the tests do not pass as the step stands (`uv run python -m unittest`: FAILED (failures=2)): they are made to pass first")
-        self.assertEqual((said.count("- yes: "), self.runs()), (11, ["uv run python -m unittest"]))
+        self.assertEqual((said.count("- yes: "), self.runs()), (12, ["uv run python -m unittest"]))
 
     def test_a_test_changed_after_its_red_and_a_test_with_no_red_are_refused(self):
         self.lay({RENEW: A_TEST.replace("recorded.", "recorded and kept."), "tests/test_more.py": A_BRANCH.replace("the amount", "more of the amount"), "tests/test_bare.py": "import unittest\n"})
@@ -912,7 +929,7 @@ class TheGate(Cycled):
         self.lay({"tests/checks.py": hidden, "tests/support/__init__.py": "", "tests/support/unused.txt": "made up\n"})
         said = self.no("- NO: tests/checks.py is among the tests, carries no mark, and the tests pass without it", "where nothing needs it, it is taken out",
                        "- NO: tests/support/unused.txt is among the tests, carries no mark, and the tests pass without it")
-        self.assertEqual((said.count("- yes: "), said.count("- NO: ")), (11, 2), "an empty file holds no test, and is not tried")
+        self.assertEqual((said.count("- yes: "), said.count("- NO: ")), (12, 2), "an empty file holds no test, and is not tried")
         self.assertEqual(self.runs(), ["uv run python -m unittest"] * 3, "the tests as the step stands, and once without each")
         self.assertEqual((self.project / "tests" / "checks.py").read_text(encoding="utf-8"), hidden, "each is put back")
         for name in ("tests/checks.py", "tests/support/unused.txt", "tests/support/__init__.py"):
@@ -2511,6 +2528,22 @@ class Words(unittest.TestCase):
 
     def test_every_refusal_this_script_cannot_decide_in_every_language_is_said(self):
         self.assertEqual(builder.LIMITS.count("\n- "), 8)
+
+
+class AnEarlierRowsTest(unittest.TestCase):
+    # Met on 2026-12-14: an earlier test asked for an invoice of a client no sheet has; a later row refuses such a client, and could not be built.
+    KEPT = {"rows": [], "steps": {"1": {"rows": ["a / 1", "a / 2"], "commit": "c" * 40, "waits": ["a / 2"]}, "2": {"rows": ["b / 1"], "commit": ""}}}
+
+    def test_a_later_step_may_correct_the_test_of_a_row_a_committed_step_built(self):
+        held = self.KEPT["steps"]["2"]
+        self.assertEqual(builder.built_earlier(self.KEPT), {"a / 1"})
+        self.assertTrue(builder.may_name(self.KEPT, held, "a / 1"))
+        self.assertTrue(builder.may_name(self.KEPT, held, "b / 1"))
+
+    def test_but_not_of_a_row_that_waited_there_or_that_no_step_has_built(self):
+        held = self.KEPT["steps"]["2"]
+        self.assertFalse(builder.may_name(self.KEPT, held, "a / 2"))
+        self.assertFalse(builder.may_name(self.KEPT, held, "c / 1"))
 
 
 if __name__ == "__main__":

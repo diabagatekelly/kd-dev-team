@@ -54,7 +54,8 @@ def lines(*held):
 
 class Ending(tq.Requesting):
     """Step 1 built and committed by its gate, with its README and `assumed.md`, and nothing of the end done yet. Every session is a stand-in: `found`
-    says what each reader writes, `ways` where the sorting sends each finding, `tried` what the lead session gives, `broke` what the fix's reader finds."""
+    says what each reader writes, `ways` where the sorting sends each finding, `tried` what the lead session gives, `broke` what the fix's reader finds,
+    `again` what the leads tried again after the fixes give."""
 
     def setUp(self):
         tf.Fixing.setUp(self)
@@ -63,7 +64,7 @@ class Ending(tq.Requesting):
         kept["rows"] = [row for row in kept["rows"] if row["name"] in built]
         self.keep(kept)
         self.items = [name for name, _what in tf.fx.reading.items(start.load(self.folder), self.register())]
-        self.found, self.ways, self.tried, self.broke, self.bad, self.grave = {}, {}, {}, [], set(), False
+        self.found, self.ways, self.tried, self.broke, self.bad, self.grave, self.again, self.walked = {}, {}, {}, [], set(), False, {}, {}
         self.started, self.fixers, self.scripted, self.places = [], [], 0, {}
         rooms = self.top / "rooms"
         rooms.mkdir()
@@ -98,10 +99,17 @@ class Ending(tq.Requesting):
         found = tf.fx.reading.leads(handed)[0] if handed else {}
         if name in self.bad:
             (out / "findings.jsonl").write_text("not a line of JSON\n", encoding="utf-8")
-        elif kind == "walk":
-            (out / "walk.jsonl").write_text(lines(*({"item": item, "result": "holds", "did": "followed it"} for item in self.items)), encoding="utf-8")
+        elif kind == "walk":            # it walks what `read.py items` prints in its room, as a real walk does
+            said = io.StringIO()
+            tf.fx.reading.main(["items", str(pathlib.Path(spec["folder"]) / "planning" / "slice-001")], said)
+            walking = [line.split(": ", 1)[0] for line in said.getvalue().splitlines() if line.strip()]
+            (out / "walk.jsonl").write_text(lines(*({"item": item, "result": self.walked.get(item, "holds"), "did": "followed it"} for item in walking)),
+                                            encoding="utf-8")
         elif kind == "matching":
             (out / "groups.json").write_text(json.dumps([{"defect": f"defect {at}", "findings": [each]} for at, each in enumerate(found, 1)]), encoding="utf-8")
+        elif name == "lead-again":         # every finding still standing is handed, and each is tried again
+            (out / "leads.jsonl").write_text(lines(*({"lead": each, "result": self.again.get(each, "reproduced"), "command": "python3 box.py receipt", "gave": "None"}
+                                                     for each in found)), encoding="utf-8")
         elif kind == "lead":
             (out / "leads.jsonl").write_text(lines(*({"lead": each, "result": self.tried.get(each, "reproduced"), "command": "python3 box.py receipt", "gave": "None"}
                                                      for each, finding in found.items() if tf.fx.to_try(each, finding))), encoding="utf-8")
@@ -248,6 +256,153 @@ class TheWholeEnd(Ending):
         self.assertEqual((self.made / "read" / "sorted.jsonl").read_text(encoding="utf-8"), "")
 
 
+class TheLateWalk(Ending):
+    def test_items_built_after_the_walk_are_walked_by_one_walk_more_its_findings_named_by_its_own_file_and_carried_as_issues(self):
+        """Met on 2026-12-14: five states planning added during the end were walked by no one, and the readers' check could never pass."""
+        self.assertEqual(self.end()[0], 0)
+        kept = self.register()          # the plan drawn again during the end: one more row, built by a step after the walk
+        kept["rows"].append({**kept["rows"][0], "name": "renew-and-pay / 9"})
+        kept["steps"]["2"] = {**kept["steps"]["1"], "rows": ["renew-and-pay / 9"], "commit": self.git("rev-parse", "HEAD")}
+        self.keep(kept)
+        self.assertEqual(self.check("the readers")[0], "no", "the first walk leaves the new row unlisted")
+        self.walked = {"row renew-and-pay / 9": "does not hold"}
+        self.started.clear()
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.names(), ["walk-2"], "only the walk of what no walk lists is started")
+        self.assertIn("A late walk (walk-2) of the 1 items no walk lists: row renew-and-pay / 9", said)
+        late = [json.loads(line) for line in (self.made / "read" / "walk-2.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([each["item"] for each in late], ["row renew-and-pay / 9"], "its room's `read.py items` printed only the items no walk lists")
+        self.assertEqual(len((self.made / "read" / "walk.jsonl").read_text(encoding="utf-8").splitlines()), len(self.items), "the first walk is kept as it was")
+        answer, readers = self.check("the readers")
+        self.assertEqual(answer, "yes", readers)
+        self.assertIn("(walked late, after the plan was drawn again: walk-2)", readers)
+        held = tq.rq.findings_of(start.load(self.folder), self.register())
+        self.assertEqual([(each["finding"], each["place"]) for each in held["standing"]], [("walk-2:1", "row renew-and-pay / 9")])
+        issues = tq.rq.issues_of(start.load(self.folder), self.register())
+        self.assertIn("a fix in a later pull request: it was walked after this slice's fix rounds", issues[0]["body"])
+        self.started.clear()
+        self.assertEqual(self.end()[0], 0)
+        self.assertEqual(self.started, [], "every item is listed now: no walk more")
+
+    def test_two_walks_that_list_one_item_twice_or_leave_one_unlisted_are_refused_together(self):
+        folder = self.top / "walks"
+        folder.mkdir()
+        (folder / "walk.jsonl").write_text(lines({"item": "a", "result": "holds", "did": "x"}, {"item": "b", "result": "holds", "did": "x"}), encoding="utf-8")
+        (folder / "walk-2.jsonl").write_text(lines({"item": "c", "result": "does not hold", "did": "y"}), encoding="utf-8")
+        reading = tf.fx.reading
+        self.assertEqual([(path.stem, step["item"]) for path, _at, step in reading.read_walks([folder / "walk.jsonl", folder / "walk-2.jsonl"], ["a", "b", "c"])],
+                         [("walk", "a"), ("walk", "b"), ("walk-2", "c")])
+        with self.assertRaisesRegex(reading.Refused, "leave 1 items unlisted: d"):
+            reading.read_walks([folder / "walk.jsonl", folder / "walk-2.jsonl"], ["a", "b", "c", "d"])
+        (folder / "walk-2.jsonl").write_text(lines({"item": "c", "result": "holds", "did": "y"}, {"item": "a", "result": "holds", "did": "y"}), encoding="utf-8")
+        with self.assertRaisesRegex(reading.Refused, "which .*walk.jsonl lists already"):
+            reading.read_walks([folder / "walk.jsonl", folder / "walk-2.jsonl"], ["a", "b", "c"])
+        self.assertEqual(reading.reader_of("walk-2"), "walk", "a late walk is the walk's, where readers are counted")
+
+
+WORKFLOW = ".github/workflows/check.yml"
+RED_LINES = "## check (ubuntu-latest) (failed)\n\ncheck\tRun git fetch origin main\ncheck\tfatal: could not read Username for 'https://code.example'\n\n"
+
+
+class TheRedCheck(Ending):
+    """A red round of the pull request's check, its failing lines copied into the VM, fixed by one fixer through the end's own (`conduct.py red`). Met on
+    2026-12-14: the check was red on a step of the workflow that no run in the VM shows, and no command started the fixer `watch` names."""
+
+    def red(self):
+        path = self.top / "red-1.txt"
+        path.write_text(RED_LINES, encoding="utf-8")
+        said = io.StringIO()
+        code = conduct.main(["red", str(self.folder), str(path), "--command", "the session"], said, self.machine)
+        return code, said.getvalue()
+
+    def mends_workflow(self, also=None):
+        def session(command, project, environ, folder=None, given=None, minutes=None):
+            self.fixers.append((environ["KD_STEP"], environ["KD_ROWS"].split("\n"), environ["KD_MODEL"], given, minutes))
+            self.ok("step", environ["KD_STEP"], "--fix", "red-1:1")
+            self.ok("red", "--check", "red-1:1")
+            self.lay({WORKFLOW: (self.project / WORKFLOW).read_text(encoding="utf-8") + "# the base branch is fetched by the checkout itself\n"})
+            if also:
+                also()
+            self.ok("green", "--check", "red-1:1")
+            self.build("gate", "The workflow fetches only what its checkout lets it")
+            return 0, 10.0
+        return session
+
+    def test_a_red_round_becomes_one_finding_its_fixer_is_handed_its_failing_lines_and_once_committed_it_stands_no_more(self):
+        self.assertEqual(self.end()[0], 0)
+        conduct.session = self.mends_workflow()
+        code, said = self.red()
+        self.assertEqual(code, 0, said)
+        self.assertIn("The fix of the red check is committed and audited: step 2, holding red-1:1. Nothing it did weakens a test or a check", said)
+        self.assertIn("`request.py out SLICE NEW` into a new folder, `request.py open SLICE NEW`, and `request.py watch SLICE NEW`", said)
+        held = json.loads((self.made / "red-1.jsonl").read_text(encoding="utf-8"))
+        self.assertEqual((held["place"], held["ran"], held["grave"]), ("the pull request's check: check (ubuntu-latest)", True, False))
+        text = self.fixers[0][3]
+        self.assertIn("fatal: could not read Username", text, "the fixer is handed the failing lines")
+        self.assertIn("builder.py red SLICE --check red-1:1` records the code host's red", text)
+        self.assertIn("python3 -I " + str(HERE.as_posix()) + "/builder.py step planning/slice-001 2 --fix red-1:1", text)
+        self.assertTrue((self.made / "audit-2.json").is_file(), "its lines are audited")
+        read = start.load(self.folder)
+        self.assertNotIn("red-1:1", [each["finding"] for each in tq.rq.findings_of(read, self.register())["standing"]], "fixed, it stands no more")
+        self.assertEqual(tq.rq.check_findings(read, self.machine, self.register())[0], "yes")
+        code, said = self.red()
+        self.assertEqual(code, 0, said)
+        self.assertIn("red-1:1 is fixed already, by step 2: no fixer is started.", said)
+        self.assertEqual(len(self.fixers), 1)
+
+    def test_what_the_fix_of_a_red_round_weakens_is_asked_of_the_step_and_said_and_is_a_no(self):
+        """The gate refuses most of what weakens a test (a test deleted is one): `weakened` is the second look the design asks for after a red check's fixer,
+        and what it finds is said. Here its answer is put in its place, to see it asked of the step and said."""
+        self.assertEqual(self.end()[0], 0)
+        conduct.session = self.mends_workflow()
+        asked, real = [], conduct.requesting.weakened
+
+        def weakened(read, machine, kept, base, step=None):
+            asked.append((base, step, real(read, machine, kept, base, step)))
+            return {"deleted": [], "asserting less": ["tests/test_renew.py asserts 0 things where it asserted 1"], "loosened": []}
+
+        self.addCleanup(setattr, conduct.requesting, "weakened", conduct.requesting.weakened)
+        conduct.requesting.weakened = weakened
+        code, said = self.red()
+        self.assertEqual(code, 1, said)
+        self.assertEqual([(base, step) for base, step, _found in asked], [(self.register()["steps"]["2"]["base"], "2")])
+        self.assertEqual(asked[0][2], {"deleted": [], "asserting less": [], "loosened": []}, "the workflow's lines the fix mended weaken nothing")
+        self.assertIn("What the fix of the red check did, from its base", said)
+        self.assertIn("- asserting less: tests/test_renew.py asserts 0 things where it asserted 1", said)
+        self.assertIn("Nothing is sent", said)
+
+    def test_a_red_round_whose_fixer_meets_a_gap_is_left_as_an_issue(self):
+        self.assertEqual(self.end()[0], 0)
+
+        def gaps(command, project, environ, folder=None, given=None, minutes=None):
+            self.fixers.append((environ["KD_STEP"], environ["KD_ROWS"].split("\n"), environ["KD_MODEL"], given, minutes))
+            self.ok("step", environ["KD_STEP"], "--fix", "red-1:1")
+            self.ok("gap", "red-1:1", "stack", "the stack does not say how the workflow reaches the default branch")
+            self.build("gate", "Nothing is mended: the stack does not say")
+            return 0, 10.0
+
+        conduct.session = gaps
+        code, said = self.red()
+        self.assertEqual(code, 0, said)
+        self.assertIn("No fix step was committed: its fixer met a gap. red-1:1 is left as a follow-up issue", said)
+        issue = next(each for each in tq.rq.issues_of(start.load(self.folder), self.register()) if each["key"] == "red-1:1")
+        self.assertIn("the stack stage of the plan has to", issue["body"])
+
+    def test_a_file_that_is_no_red_round_is_refused(self):
+        path = self.top / "failing.txt"
+        path.write_text(RED_LINES, encoding="utf-8")
+        said = io.StringIO()
+        self.assertEqual(conduct.main(["red", str(self.folder), str(path), "--command", "the session"], said, self.machine), 1)
+        self.assertIn("failing.txt is no red round's file", said.getvalue())
+        path = self.top / "red-2.txt"
+        path.write_text("nothing failed\n", encoding="utf-8")
+        said = io.StringIO()
+        self.assertEqual(conduct.main(["red", str(self.folder), str(path), "--command", "the session"], said, self.machine), 1)
+        self.assertIn("the file holds no failed check", said.getvalue())
+        self.assertEqual(conduct.main(["red", str(self.folder), str(path)], io.StringIO(), self.machine), 2)
+
+
 class TheStops(Ending):
     def test_a_grave_finding_of_the_scripts_stops_before_any_reader_and_once_it_is_gone_the_end_goes_on(self):
         self.grave = True
@@ -291,30 +446,100 @@ class TheStops(Ending):
         self.assertEqual(self.names().count("code"), 2)
         self.assertTrue((self.made / "read" / "code.jsonl").is_file())
 
-    def test_what_goes_to_planning_research_or_the_owner_stops_the_end_with_a_list_and_their_word_on_each_lets_it_go_on(self):
-        self.found = {"cold-1": [COLD, {**COLD, "place": "till.py:3"}, {**COLD, "place": "box.py:2", "grave": True}]}
-        self.ways = {"cold-1:1": ("planning", "answers"), "cold-1:2": ("research", ""), "cold-1:3": ("a line", "")}
+    def test_only_a_grave_defect_stops_the_end_for_the_owner_once_a_defect_and_their_word_on_one_finding_lets_it_go_on(self):
+        """Met on 2026-12-14: 24 findings were put to the owner one by one; they were 9 defects, one of them grave, and none of the others needed them."""
+        self.found = {"cold-1": [COLD, {**COLD, "place": "till.py:3"}, {**COLD, "place": "box.py:2", "grave": True}], "cold-2": [{**COLD, "place": "box.py:3"}]}
+        self.ways = {"cold-1:1": ("planning", "answers"), "cold-1:2": ("research", ""), "cold-1:3": ("planning", "answers"), "cold-2:1": ("the owner", "")}
+
+        def one_defect(spec, environ, given, minutes, folder):
+            code = self.reading(spec, environ, given, minutes, folder)
+            if environ["KD_KIND"] == "matching":        # cold-1:3 and cold-2:1 are one defect
+                pathlib.Path(environ["KD_OUT"], "groups.json").write_text(json.dumps([
+                    {"defect": "a number kept for nothing", "findings": ["cold-1:1"]}, {"defect": "an outside price", "findings": ["cold-1:2"]},
+                    {"defect": "the box shows the season", "findings": ["cold-1:3", "cold-2:1"]}]), encoding="utf-8")
+            return code
+
+        conduct.reading_session = one_defect
         code, said = self.end()
         self.assertEqual(code, 1, said)
-        self.assertIn("The end stops: 3 findings are the owner's to decide, one at a time, before the pull request:", said)
-        self.assertIn("1. cold-1:1, at till.py:2: a number no one reads is kept beside the price", said)
-        self.assertIn("Why it is theirs: the plan does not decide it, or two parts of it disagree: a choice of the answers stage", said)
-        self.assertIn("What each choice leads to: back to the answers stage", said)
-        self.assertIn("2. cold-1:2, at till.py:3", said)
-        self.assertIn("back to research and its tests of open facts", said)
-        self.assertIn("3. cold-1:3 (grave), at box.py:2", said)
-        self.assertIn("it is grave and still stands (it went to a line)", said)
+        self.assertIn("The end stops: 1 grave defects still stand, each the owner's to decide before the pull request, one at a time:\n1. the box shows the season\n"
+                      "   - cold-1:3 (grave), at box.py:2: a number no one reads is kept beside the price\n   - cold-2:1, at box.py:3", said)
+        self.assertIn("Your choice: hold the slice and go back to the answers stage and to the fix, a further round", said)
+        self.assertIn("or ship with it as an issue to be taken next.", said)
+        self.assertIn("request.py owner planning/slice-001 FINDING \"WORDS\"`, FINDING any one of the defect's", said)
+        self.assertNotIn("cold-1:1", said.split("The end stops:")[1], "a finding that is not grave is no question for the owner")
         self.assertNotIn("`request.py ready`", said, "the checks before the pull request wait for the owner's word")
-        for name, words in (("cold-1:1", "Ship with it written down; the answers stage takes it in the next slice."), ("cold-1:2", "Ship with it written down."),
-                            ("cold-1:3", "Ship with it written down: the number is made up.")):
-            code, words_said = self.request("owner", None, name, words)
-            self.assertEqual(code, 0, words_said)
+        code, words_said = self.request("owner", None, "cold-2:1", "Ship it as an issue: the season goes in the next slice.")
+        self.assertEqual(code, 0, words_said)
         before = len(self.started)
         code, said = self.end()
         self.assertEqual(code, 0, said)
         self.assertEqual(len(self.started), before, "no session is run again once the owner has spoken")
         self.request("write", None)
-        self.assertIn("Went to planning (the answers stage). Your word: \"Ship with it written down; the answers stage takes it", (self.made / "request.md").read_text(encoding="utf-8"))
+        issues = json.loads((self.made / "issues.json").read_text(encoding="utf-8"))
+        self.assertEqual([(each["key"], each["title"]) for each in issues], [("cold-1:1", "a number kept for nothing"), ("cold-1:2", "an outside price"),
+                                                                             ("cold-1:3", "the box shows the season")])
+        self.assertIn("The owner's word: \"Ship it as an issue", issues[2]["body"])
+        self.assertIn("- the box shows the season (grave): {issue:cold-1:3}", (self.made / "request.md").read_text(encoding="utf-8"))
+
+    def test_after_a_fix_what_still_stands_is_tried_again_and_what_is_not_met_again_is_gone_and_carried_nowhere(self):
+        """Met on 2026-12-14: a finding read before a fix round was carried to the owner, and a later fix had mended it."""
+        self.found = {"security": [SECURITY], "cold-1": [{**COLD, "grave": True}, {**COLD, "place": "till.py:3"}, {**COLD, "place": "till.py:4"}]}
+        self.ways = {"security:1": ("the fix", ""), "cold-1:1": ("the owner", ""), "cold-1:2": ("planning", "answers"), "cold-1:3": ("a line", "")}
+        self.again = {"cold-1:1": "not reproduced"}
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.names()[11:], ["matching", "lead", "sorting", "fix-2", "fix-read-2", "scripts", "lead-again"], said)
+        again = next(each for each in self.started if each[0] == "lead-again")
+        self.assertEqual((again[1], again[2]), ("lead", sessions.SONNET))
+        self.assertIn("- `cold-1:1`: at till.py:2", again[3])
+        self.assertIn("- `cold-1:2`: at till.py:3", again[3])
+        self.assertNotIn("cold-1:3", again[3], "a line is not tried again")
+        self.assertNotIn("security:1", again[3], "a finding fixed is not tried again")
+        self.assertIn("gone since the fixes: cold-1:1", said)
+        self.assertTrue((self.made / "read" / "leads-again.jsonl").is_file())
+        self.assertTrue((self.made / "read" / "leads.jsonl").is_file(), "kept beside the first")
+        self.assertNotIn("The end stops", said, "the grave finding is gone, so nothing is the owner's")
+        self.request("write", None)
+        self.assertEqual([each["key"] for each in json.loads((self.made / "issues.json").read_text(encoding="utf-8"))], ["cold-1:2"])
+        self.assertIn("## Gone since the fixes\n\nRead before a fix was made, tried again on the product as it stands, and not met again:\n\n- cold-1:1, at till.py:2",
+                      (self.made / "request.md").read_text(encoding="utf-8"))
+        self.started.clear()
+        self.assertEqual(self.end()[0], 0)
+        self.assertEqual(self.started, [], "run again on the same head, the leads are not tried again")
+        self.git("commit", "-q", "--allow-empty", "-m", "Something after the end")
+        self.again = {}
+        code, said = self.end()
+        self.assertEqual(self.names(), ["scripts", "lead-again"], "the head moved on: what stands is tried again on the product as it stands")
+        self.assertEqual(code, 1, said)
+        self.assertIn("The end stops: 1 grave defects still stand", said)
+
+    def test_no_fix_after_the_leads_tries_nothing_again_and_nothing_standing_but_lines_starts_no_session(self):
+        self.found = {"cold-1": [COLD]}
+        self.ways = {"cold-1:1": ("planning", "answers")}
+        self.assertEqual(self.end()[0], 0)
+        self.assertNotIn("lead-again", self.names(), "no fix was committed after the leads: nothing read before a fix")
+
+    def test_a_fix_after_the_leads_with_nothing_standing_but_lines_starts_no_session(self):
+        self.found = {"security": [SECURITY], "cold-1": [COLD]}
+        self.ways = {"security:1": ("the fix", ""), "cold-1:1": ("a line", "")}
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertIn("- the leads tried again: nothing stands but lines, so no session", said)
+        self.assertNotIn("lead-again", self.names())
+
+    def test_leads_tried_again_whose_file_does_not_pass_twice_stop_the_end_and_are_not_started_again_on_the_same_head(self):
+        self.found = {"security": [SECURITY], "cold-1": [{**COLD, "place": "till.py:3"}]}
+        self.ways = {"security:1": ("the fix", ""), "cold-1:1": ("planning", "answers")}
+        self.bad = {"lead-again"}
+        code, said = self.end()
+        self.assertEqual(code, 1, said)
+        self.assertIn("The end stops: the leads tried again did not pass twice", said)
+        self.assertEqual(self.names().count("lead-again"), 2)
+        self.started.clear()
+        code, said = self.end()
+        self.assertEqual(code, 1, said)
+        self.assertNotIn("lead-again", self.names())
 
     def test_a_fix_that_breaks_something_gets_its_one_second_fix_and_no_third_and_what_it_broke_stands_no_more(self):
         self.found = {"security": [SECURITY]}
@@ -355,7 +580,8 @@ class TheStops(Ending):
         self.assertIn("fix step 3 was never opened by its fixer", said)
         self.assertEqual(len(self.fixers), 2, "a fixer is never started again on its own")
 
-    def test_a_fixer_that_meets_a_gap_stops_the_end_for_its_planning_stage_whether_or_not_its_step_was_committed(self):
+    def test_a_finding_whose_fixer_meets_a_gap_is_left_as_an_issue_and_the_end_goes_on_in_the_same_run(self):
+        """Met on 2026-12-14: each gap a fixer met at the end sent the whole slice back to planning, four rounds, for findings that could wait."""
         self.found = {"security": [SECURITY], "cold-1": [COLD]}
         self.ways = {"security:1": ("the fix", ""), "cold-1:1": ("the fix", "")}
 
@@ -372,13 +598,48 @@ class TheStops(Ending):
 
         conduct.session = mends_one
         code, said = self.end()
-        self.assertEqual(code, 1, said)
-        self.assertIn("The end stops: cold-1:1 waits on a gap the fixer met, which goes to its planning stage", said)
-        self.assertEqual(self.end()[1].count("cold-1:1 waits on a gap"), 1, "run again, it stops at the same gap, and no fixer is started")
-        self.assertEqual(len(self.fixers), 1)
+        self.assertEqual(code, 0, said)
+        self.assertIn("- cold-1:1: its fixer met a gap the answers stage of the plan would have to decide (\"the plan does not say what the number beside the "
+                      "price is for\"): it is not sent back to planning, and is left as a follow-up issue", said)
+        self.assertIn("fix-read-2", self.names(), "the end goes on in the same run: the fix is read")
+        self.assertEqual(conduct.builder.standing_gaps(self.register()), [])
+        read = start.load(self.folder)
+        held = tq.rq.findings_of(read, self.register())
+        self.assertEqual([each["finding"] for each in held["standing"] if each["left"]], ["cold-1:1"], "a finding the end left stands as any other")
+        self.assertNotIn("security:1", [each["finding"] for each in held["standing"]])
+        issue = next(each for each in tq.rq.issues_of(read, self.register()) if each["key"] == "cold-1:1")
+        self.assertIn("the answers stage of the plan has to, and the fixer said what is missing: \"the plan does not say what the number beside the price is for\"",
+                      issue["body"])
+        self.assertNotIn("went to the fix and no fix step", tq.rq.check_findings(read, self.machine, self.register())[1])
+        self.started.clear()
+        self.assertEqual(self.end()[0], 0)
+        self.assertEqual((self.started, len(self.fixers)), ([], 1), "run again, nothing is started again")
+        # The plan drawn again since the finding was left (the owner went back to that stage): one fixer more takes it up.
+        data = self.register()
+        for row in data["rows"]:
+            for each in row["stamps"]:
+                if each.get("what") == "left":
+                    each["plan"] = "as it was drawn before"
+        self.keep(data)
+        conduct.session = lambda command, project, environ, folder=None, given=None, minutes=None: (
+            self.fixers.append((environ["KD_STEP"], environ["KD_ROWS"].split("\n"), environ["KD_MODEL"], given, minutes)), (0, 10.0))[1]
+        code, said = self.end()
+        self.assertIn("The fix (the fix after planning, 1", said)
+        self.assertEqual([(each[0], each[1]) for each in self.fixers[1:]], [("3", ["cold-1:1"])])
+        # Its fixer meets a gap again on the plan as it stands: it is left again, its open step taken out, and no fixer more is started.
+        data = self.register()
+        data["steps"]["3"] = {"rows": ["cold-1:1"], "way": "fix", "base": "a" * 40, "opened": "2026-12-14T00:00:00Z", "commit": ""}
+        conduct.register.stamp(data, "cold-1:1", "gap", "2026-12-14T00:00:01Z", stage="answers", missing="the plan agrees with the code as it stands", plan=data["plan"], step="3")
+        self.keep(data)
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertIn("- cold-1:1: its fixer met a gap the answers stage of the plan would have to decide (\"the plan agrees with the code as it stands\")", said)
+        self.assertIn("- fix step 3 held nothing but findings left on a gap, and is taken out", said)
+        self.assertNotIn("3", self.register()["steps"])
+        self.assertEqual(len(self.fixers), 2, "no fixer more is started for it")
 
-    def test_a_fix_whose_one_finding_waits_on_a_gap_has_nothing_to_commit_and_stops_for_the_gap(self):
-        self.found = {"security": [SECURITY]}
+    def test_a_fix_whose_only_finding_meets_a_gap_is_taken_out_and_a_grave_one_is_put_to_the_owner_with_the_stage_to_go_back_to(self):
+        self.found = {"security": [{**SECURITY, "grave": True}]}
         self.ways = {"security:1": ("the fix", "")}
 
         def gaps(command, project, environ, folder=None, given=None, minutes=None):
@@ -391,12 +652,45 @@ class TheStops(Ending):
         conduct.session = gaps
         code, said = self.end()
         self.assertEqual(code, 1, said)
-        self.assertIn("security:1 waits on a gap the fixer met, which goes to its planning stage", said)
-        self.assertIn("fix step 2 held nothing else to commit, and is left open", said)
+        self.assertIn("- fix step 2 held nothing but findings left on a gap, and is taken out", said)
+        self.assertNotIn("fix-read-2", self.names(), "nothing was changed, so nothing is read")
+        self.assertIn("The end stops: 1 grave defects still stand", said)
+        self.assertIn("Your choice: hold the slice and go back to the answers stage; or ship with it as an issue to be taken next.", said)
+        self.assertNotIn("2", self.register()["steps"])
         code, said = self.end()
-        self.assertIn("The end stops: security:1 waits on a gap that went to the answers stage", said)
+        self.assertIn("The end stops: 1 grave defects still stand", said, "run again, it is still the owner's, and no fixer is started")
         self.assertEqual(len(self.fixers), 1)
 
+    def test_a_further_fix_round_asked_for_alone_after_the_readers_is_handed_its_text_and_says_what_it_fixed_and_what_it_left(self):
+        self.found = {"security": [SECURITY], "cold-1": [COLD]}
+        self.ways = {"security:1": ("the owner", ""), "cold-1:1": ("planning", "answers")}
+        self.assertEqual(self.end()[0], 0)
+        said = io.StringIO()
+        self.assertEqual(conduct.main(["fix", str(self.folder), "no-such:1", "--command", "the session", "--audit"], said, self.machine), 1)
+        self.assertIn("no-such:1 is no finding the readers kept", said.getvalue())
+        said = io.StringIO()
+        code = conduct.main(["fix", str(self.folder), "security:1", "--command", "the session", "--audit"], said, self.machine)
+        self.assertEqual(code, 0, said.getvalue())
+        self.assertIn("The fix is committed and audited: step 2, fixing security:1.", said.getvalue())
+        self.assertIn("python3 -I " + str(HERE.as_posix()) + "/builder.py step planning/slice-001 2 --fix security:1", self.fixers[-1][3], "the fixer is handed its text")
+        self.assertTrue((self.made / "audit-2.json").is_file(), "its lines are audited")
+        held = tq.rq.findings_of(start.load(self.folder), self.register())
+        self.assertNotIn("security:1", [each["finding"] for each in held["standing"]], "fixed, wherever the sorting had sent it")
+
+        def gaps(command, project, environ, folder=None, given=None, minutes=None):
+            self.fixers.append((environ["KD_STEP"], environ["KD_ROWS"].split("\n"), environ["KD_MODEL"], given, minutes))
+            self.ok("step", environ["KD_STEP"], "--fix", "cold-1:1")
+            self.ok("gap", "cold-1:1", "screens", "the plan gives no words for a start that fails")
+            self.build("gate", "Nothing is mended: the plan does not say")
+            return 0, 10.0
+
+        conduct.session = gaps
+        said = io.StringIO()
+        code = conduct.main(["fix", str(self.folder), "cold-1:1", "--command", "the session", "--audit"], said, self.machine)
+        self.assertEqual(code, 0, said.getvalue())
+        self.assertIn("No fix step was committed: every finding met a gap. Left as follow-up issues, a gap of the plan each, opened with the pull request: cold-1:1.",
+                      said.getvalue())
+        self.assertEqual(conduct.builder.standing_gaps(self.register()), [], "nothing is sent back to planning")
 
 class TheCommand(Ending):
     def test_the_end_is_written_with_its_command_and_its_options_and_nothing_else(self):
