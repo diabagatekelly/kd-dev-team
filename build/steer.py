@@ -21,9 +21,10 @@ On the owner's machine, in the project's folder:
                                                      and is safe to call at any time, also while a `--do` runs
     python3 -I steer.py next SLICE --do              does that one thing, then says where the build stands again. On the VM's side the conductor
                                                      is run inside the VM through the VM tool, with the one session command (`SESSION`), and its
-                                                     lines are streamed as they come; on this machine the start's or the pull request's script is
-                                                     run. What must cross is carried here: this plugin's files into the VM, the build's records
-                                                     out, a red round's failing lines in. It asks nothing: where the owner's word is needed (a
+                                                     lines are streamed as they come; the pull request is opened, watched and fixed there too, where
+                                                     the VM reaches the code host (below). On this machine: making the VM and giving the VM tool the
+                                                     owner's sign-in for it, the start, and after the merge the records copied out and the VM
+                                                     destroyed. It asks nothing: where the owner's word is needed (a
                                                      grave defect, a gap that went to planning, three red rounds, a merge) it stops and says what
                                                      is theirs to say and the command that keeps their word
     python3 -I steer.py next SLICE --again           the same, where the same thing was done at the same point and stopped: done again only at
@@ -45,10 +46,21 @@ one while the first runs is refused (a lock in the data folder, held while the f
 being done and since when. Nothing is done twice: what was done at a point and stopped is not done again at that same point but with `--again`,
 which is the owner's word. The session says the running total at each stop, and never asks about money.
 
+The code host, from inside the VM (the owner's decision, 2026-12-15: nothing moved in and out by hand). After the VM is made, the VM tool is given
+the owner's own sign-in to the code host for that VM alone, read by running their `gh` on this machine whenever the VM's requests need it
+(`sbx secret set github --sandbox VM --command 'GH auth token'`, GH its full path outside any folder a VM is given): the token stays on this
+machine, and the VM's `gh` and `git` over https are signed in by the VM tool's gatekeeper. The VM's copy is given the code host as `origin` over
+https. What this does not protect, and preflight says it before the yes in one sentence (`AS_YOU`): code running in the VM can act on the code host
+as the owner, on every repository their sign-in reaches, while the VM runs. Where the VM then reaches the code host (`gh auth status` there), the
+branch is sent, the pull request and its issues opened, its checks watched and a red round fixed, all in the VM, on the build's own folder: the
+only crossings left are the VM and its sign-in made, this plugin's files carried in, each next thing started, and the records copied out before the
+VM is destroyed. Where it does not (the sign-in could not be given, or the VM's `gh` does not answer), the pull request is done from this machine
+as before: the records copied out into a new folder, the branch fetched from their bundle, a red round's lines carried in.
+
 The one yes. Before it, `preflight` says plainly what it covers, and `next` does nothing but say so. It covers: making the project's VM and locking
-its web to its list, carrying this plugin's files into it, the stack's runtime installed there where the stack says how, the start, every session
-of the build in the VM (signed in with the owner's subscription), the records copied out, the branch sent, the pull request and its follow-up
-issues opened, its checks watched, and the VM destroyed once the owner has merged and everything is out. There is no spending limit: each session
+its web to its list, giving the VM tool the owner's code host sign-in for it, carrying this plugin's files into it, the stack's runtime installed
+there where the stack says how, the start, every session of the build in the VM (signed in with the owner's subscription), the branch sent, the pull
+request and its follow-up issues opened, its checks watched, and the VM destroyed once the owner has merged and its records are copied out. There is no spending limit: each session
 keeps the conductor's own ceiling (`sessions.ceilings`) as a silent guard. Not covered, and the owner's whenever it comes: what only they can run
 (installing a tool, signing in, giving the VM tool the model's sign-in, turning a lock on, allowing the stack's sites to the VM), merging, and the stops above.
 
@@ -70,13 +82,13 @@ build never does, and no key of the model's service is ever set there (preflight
 Not settled, and said where it shows:
 - Whether the VM tool takes a rule for a VM not yet made. Allowing the stack's sites to the VM is the owner's line, given with the others at
   preflight, and it can only be run once the VM is made: where the VM is not made yet, `next` makes it and then stops for that line.
-- How a plan merged again after a gap reaches the build's branch in the VM. `next` stops at a gap and says what the conductor says to do.
+- Whether the code host's tool on Windows answers to the VM tool's `--command` as it does on macOS, where it was tried: not tried.
 - Whether a slice is light (two cold readers): the end is conducted with three.
 
 Where things are kept on the owner's machine: the plugin's data folder (`startup/allow.py`, `data_folder`), `builds/SLICE-N/` for this slice
 (`build_folder`): `yes.json`, `steered.jsonl` (each thing done: what, at which point, how it ended, its last lines), `doing.lock` and `doing.json`
-while a `--do` runs, and `out-N/`, each copy of the build's records `request.py out` made (`watched.jsonl` carried from one to the next, so that a
-red round is counted across them).
+while a `--do` runs, and `out-N/`, each copy of the build's records `request.py out` or `merged` made (`watched.jsonl` carried from one to the
+next, so that a red round is counted across them where the pull request is done from this machine).
 
 What it asks of the machine goes through the start's `Machine`, with two more seams: a command in the VM whose lines are streamed (`stream`) and a
 file sent into the VM on its standard input (`tool`, as the start's `put` does). The unit tests stand in for them. No model, no cost: the sessions
@@ -146,11 +158,14 @@ MACHINE_SH = ROOT / "startup" / "machine.sh"
 EVERY_VM = (("api.anthropic.com", "the model's service: every session of the build runs there"),
             ("claude.ai", "the model's sign-in, by the owner's subscription"),
             ("platform.claude.com", "the model's sign-in"),
-            ("github.com", "the code host, for reading only: the VM is never signed in to it, and nothing is sent from the VM"),
-            ("api.github.com", "the code host, for reading only"),
+            ("github.com", "the code host: the build's branch fetched and sent by `git` over https, signed in by the VM tool's gatekeeper as you"),
+            ("api.github.com", "the code host's own tool, `gh`, in the VM: the pull request, its issues, its checks and comments"),
             ("registry.npmjs.org", "not used by a build of a Python stack"))
 GH_INSTALL = {"Darwin": "brew install gh", "Linux": "sudo apt install gh", "Windows": "winget install --id GitHub.cli"}
 YES, NO, UNSHOWN = "yes", "no", "not shown"
+# The owner's choice (2026-12-15), said before the yes in one plain sentence: their own sign-in to the code host passed through to the VM, over a
+# token held to one repository.
+AS_YOU = "the VM will be able to act on GitHub as you, on every repository your sign-in reaches; the token itself stays on this machine"
 HERE_SIDE, VM_SIDE, THEIRS = "this machine", "the VM", "yours"
 STEERED, DOING, OUT = "steered.jsonl", "doing.json", "out-{number}"
 NOT_TWICE = ("watch",)          # what is done again at the same point without the owner's word: watching the checks changes nothing
@@ -308,6 +323,23 @@ def the_sign_in(machine, name):
     other = [row[0] for row in rows if len(row) >= 3 and row[1] == "service" and row[2] == "anthropic"]
     return None, ("the VM tool holds no sign-in of the model's service for every VM or for this one" + (f" (one is held for {', '.join(other)} alone)" if other else "")
                   + ": a session in the VM could not sign in. Setting it is yours, in your own terminal, since it asks questions")
+
+
+def gh_at(machine):
+    """The full path of the code host's tool on this machine, as the VM tool runs it to read the sign-in, or None."""
+    found = shutil.which("gh", path=machine.environ.get("PATH"))
+    return pathlib.Path(found).resolve().as_posix() if found else None
+
+
+def shared(read, path):
+    """Whether a path of this machine is in a folder a VM is given: the project's own, or the one beside it its planning documents are copied to."""
+    target = pathlib.Path(path).resolve()
+    return any(folder == target or folder in target.parents for folder in (read["project"].resolve(), pathlib.Path(f"{read['project'].resolve()}-planning")))
+
+
+def keep_line(name, gh):
+    """The VM tool's own documented form: the sign-in read by running `gh auth token` on this machine whenever the VM's requests need it, for one VM."""
+    return f"sbx secret set github --sandbox {name} --command '{gh} auth token'"
 
 
 def vm_name(machine):
@@ -478,6 +510,19 @@ def looked(read, machine):
             else:
                 check("a pull request and an issue may be opened", YES, f"you may push to {held.get('nameWithOwner')} ({held['viewerPermission']}) and it takes issues. "
                       "Nothing is opened to show it")
+            gh = gh_at(machine)
+            if not gh:
+                check("your sign-in for the VM", NO, "the code host's tool answers here and its full path is not found on this machine's path: the VM tool runs it by "
+                      "that path to read your sign-in")
+            elif shared(read, gh):
+                check("your sign-in for the VM", NO, f"`{gh}` is in a folder a VM is given: the VM tool runs a command outside any such folder to read your sign-in, "
+                      "so that nothing in a VM can change it")
+            elif exists and requesting.vm_reaches(machine):
+                code, said = machine.vm(shlex.join([*requesting.VM_GH, "api", "user", "-q", ".login"]), timeout=120)
+                check("your sign-in for the VM", YES, f"the VM reaches the code host as {said.strip() or 'you'}: {AS_YOU}")
+            else:
+                check("your sign-in for the VM", UNSHOWN, f"the build gives the VM tool your sign-in for {name} alone, once the VM is made ({keep_line(name, gh)}): "
+                      f"{AS_YOU}. That the VM then reaches the code host is shown after, from inside it")
     return found
 
 
@@ -490,8 +535,10 @@ def made(read, machine):
             f"in the VM: the stack's install tool where it is not there" + (f" (`{how}`)" if how else "") + f", and the stack's packages in its copy of the project"
             + (f" (`{start.command_of(read, 'install')}`)" if install else ""),
             f"in the VM's copy of the project: the branch {read['branch']}, and the build's records in {start.made_in(read)} (in no commit)",
-            f"on this machine: the build's records copied out into {build_folder(read).as_posix()}, and the branch fetched into this folder's repository",
-            "on the code host: the branch, one pull request, and a follow-up issue for each defect that still stands at the end",
+            f"on this machine: the build's records copied out into {build_folder(read).as_posix()} before the VM is destroyed (and the branch fetched here "
+            "only where the VM does not reach the code host)",
+            f"on the VM tool: your sign-in to the code host, kept for {name} alone and read by running your own `gh` on this machine: {AS_YOU}",
+            "on the code host, from the VM: the branch, one pull request, and a follow-up issue for each defect that still stands at the end",
             "after you merge it: the VM destroyed, once each of its commits is here and its records are copied out"]
 
 
@@ -506,13 +553,15 @@ def covers(read, machine):
     _install, how = install_tool(read)
     model, opus = sessions.ceilings(sessions.SONNET), sessions.ceilings(sessions.OPUS)
     return [f"making the VM {vm_name(machine)} where it is not there, and locking its web to its list",
+            f"giving the VM tool your code host's sign-in for that VM alone, and its copy the code host as `origin` over https: {AS_YOU}",
             "carrying this plugin's files into the VM, and again whenever the copy there is not this machine's",
             "installing the stack's install tool in the VM where it is not there" + (f" (`{how}`)" if how else ""),
             f"the start: the branch {read['branch']} and the build's records, made in the VM's copy of the project",
             "every session of the build, in the VM, signed in with your subscription: step 0, the cut, each step, the end's readers and fixers, a red check's fixer",
             f"no spending limit: each session keeps its own ceiling as a silent guard (${model[0]:g} and {model[1]:g} minutes, ${opus[0]:g} on Opus), and the running "
             "total is said at each stop",
-            "on this machine: the records copied out, the branch fetched and sent, the pull request and its follow-up issues opened, its checks watched",
+            "from the VM: the branch sent, the pull request and its follow-up issues opened, its checks watched (from this machine instead, where the VM does "
+            "not reach the code host)",
             "after you merge it: the VM destroyed, once its commits and records are out"]
 
 
@@ -625,10 +674,13 @@ def vm_state(read, machine):
     """Where the build stands in the VM, from its records alone (see `state`)."""
     kept = register.load(read["register"])
     head = machine.git("rev-parse", "HEAD")[1].strip()
+    reached = requesting.reaches(machine, requesting.GH)
+    if reached:
+        machine.git("fetch", "-q", "origin")            # the code host's branches as they are now: a plan merged again there is seen
     if kept is None:
-        return {"register": "none", "head": head, "spent": spent(read)}
+        return {"register": "none", "head": head, "reaches": reached, "spent": spent(read)}
     if start.state(read, kept).startswith("stale"):
-        return {"register": "stale", "head": head, "spent": spent(read)}
+        return {"register": "stale", "head": head, "reaches": reached, "spent": spent(read)}
     found, next_ = conduct.stands(read, machine, kept)
     ended = conduct.the_record(read)
     owners = []
@@ -641,8 +693,11 @@ def vm_state(read, machine):
             owners = []
     gaps = [{"row": row, "stage": each.get("stage"), "missing": each.get("missing")} for row, each in builder.standing_gaps(kept)]
     what = requesting.load_json(read["made"] / requesting.WHAT) or {}
-    return {"register": "made", "head": head, "stands": [list(each) for each in found], "next": next_, "owners": owners, "gaps": gaps,
-            "stopped": (ended.get("stopped") or {}).get("why", ""), "written": what.get("head", ""), "reds": reds(read, machine, kept), "spent": spent(read)}
+    watched = requesting.watched_lines(read["made"])
+    return {"register": "made", "head": head, "reaches": reached, "stands": [list(each) for each in found], "next": next_, "owners": owners, "gaps": gaps,
+            "plan newer": bool(gaps) and conduct.newer_plan(read, machine), "stopped": (ended.get("stopped") or {}).get("why", ""),
+            "written": what.get("head", ""), "opened": requesting.load_json(read["made"] / requesting.OPENED), "watched": watched[-1] if watched else None,
+            "reds": reds(read, machine, kept), "spent": spent(read)}
 
 
 def asked_state(read, machine):
@@ -668,14 +723,17 @@ def last_watched(dest):
 
 
 def request_thing(read, machine, state, latest):
-    """The next thing once the end is conducted: what is written, copied out, opened, watched, fixed after a red round, merged."""
-    head, written = state["head"], state.get("written")
-    watched = last_watched(latest)
+    """The next thing once the end is conducted: what is written, opened, watched, fixed after a red round, merged. Where the VM reaches the code host
+    (`state["reaches"]`), each but the merge's sequel is done in the VM, on the build's own folder; else the records are copied out and the pull
+    request is done from this machine."""
+    head, written, inside = state["head"], state.get("written"), bool(state.get("reaches"))
+    watched = state.get("watched") if inside else last_watched(latest)
+    kept_in = start.made_in(read) + " in the VM" if inside else latest.as_posix() if latest else "the records copied out"
     if watched and watched.get("result") == "red" and watched.get("head") == head:
         number = watched.get("round", 1)
         if number >= requesting.ROUNDS:
             return thing("rounds", THEIRS, f"the pull request's checks were red {requesting.ROUNDS} rounds", at=head,
-                         theirs=f"{requesting.ROUNDS} rounds of fixes left a check red; the failing lines of each are in {latest.as_posix()} (red-1.txt to "
+                         theirs=f"{requesting.ROUNDS} rounds of fixes left a check red; the failing lines of each are in {kept_in} (red-1.txt to "
                                 f"red-{requesting.ROUNDS}.txt). Whether to look at it yourself, or to hold the slice, is yours: no further fixer is started",
                          keeps="nothing to run: the pull request stays open as it is")
         red = state.get("reds", {}).get(f"red-{number}")
@@ -684,6 +742,8 @@ def request_thing(read, machine, state, latest):
                          theirs=f"the fixer of the red check (round {number}) met a gap the plan would have to decide, and left it as an issue: the pull request's "
                                 "check stays red. Whether to merge with it red is never asked; holding the slice, or taking it up at its planning stage, is yours",
                          keeps="nothing to run: the gap is taken up at its stage with /kd-dev-team:start")
+        if not red and inside:
+            return thing("red", VM_SIDE, f"red round {number}: its failing lines, kept in the VM, given to one fresh fixer there", at=head)
         if not red:
             return thing("red", VM_SIDE, f"red round {number}: its failing lines carried into the VM and given to one fresh fixer there", at=head,
                          red=(latest / f"red-{number}.txt").as_posix())
@@ -696,6 +756,13 @@ def request_thing(read, machine, state, latest):
     if written != head:
         return thing("write", VM_SIDE, "what is to be opened written in the VM: the checks before it, the text, the follow-up issues and the commits as one file",
                      at=head)
+    if inside:
+        opened = state.get("opened")
+        if not opened or opened.get("head") != head:
+            return thing("open", VM_SIDE, "the branch sent from the VM, each follow-up issue opened once, then the pull request", at=head)
+        if watched is None or watched.get("head") != head or watched.get("result") == "not settled":
+            return thing("watch", VM_SIDE, f"the pull request's checks watched from the VM to a settled result ({opened['url']})", at=head)
+        return settled(read, machine, head, opened, watched, inside)
     opened = requesting.load_json(latest / requesting.OPENED) if latest else None
     what = requesting.load_json(latest / requesting.WHAT) if latest else None
     if not what or what.get("head") != head:
@@ -704,11 +771,17 @@ def request_thing(read, machine, state, latest):
         return thing("open", HERE_SIDE, "the branch fetched here and sent, each follow-up issue opened once, then the pull request", at=head)
     if watched is None or watched.get("head") != head or watched.get("result") == "not settled":
         return thing("watch", HERE_SIDE, f"the pull request's checks watched to a settled result ({opened['url']})", at=head)
+    return settled(read, machine, head, opened, watched, inside)
+
+
+def settled(read, machine, head, opened, watched, inside):
+    """The next thing once the checks have settled on the head: none ran, or green and merged or not."""
     if watched["result"] == "none":
         return thing("no checks", THEIRS, "no check ran on the pull request", at=head,
                      theirs=f"no check ran on {head[:7]} in {requesting.MINUTES} minutes: no result is never green. The workflow is looked at (it runs on a pull "
                             "request)", keeps=f"once a check runs: {own('next', read, '--do', '--again')}")
-    code, said = host_said(machine, "pr", "view", opened["branch"], "--json", "state")
+    asked = ("pr", "view", opened["branch"], "--json", "state")
+    code, said = machine.vm(shlex.join([*requesting.VM_GH, *asked]), timeout=120) if inside else host_said(machine, *asked)
     try:
         merged_ = code == 0 and json.loads(said).get("state") == "MERGED"
     except ValueError:
@@ -737,6 +810,8 @@ def vm_thing(read, machine, state, latest):
     if stage == "the cut":
         return thing("cut", VM_SIDE, "the cut: one session cuts the register into steps, and the script keeps it where every row is in one step", at=at)
     if stage == "the steps":
+        if state["gaps"] and state.get("plan newer"):
+            return thing("bring", VM_SIDE, "the plan merged again on the code host brought into the build's branch, before the register is made again", at=at)
         if state["gaps"]:
             gap = state["gaps"][0]
             return thing("gap", THEIRS, f"{gap['row']} waits on a gap that went to the {gap['stage']} stage", at=at,
@@ -795,6 +870,14 @@ def the_next(read, machine, out):
         return stands, thing("sites", THEIRS, f"the VM is refused {', '.join(refused)}, which the stack's install fetches from", at=tool["vm"],
                              theirs="allowing a site to the VM is yours, in your own terminal", keeps=allow_line(read, tool["vm"]) + f", then: {own('next', read, '--do')}"), None
     stands.append("the stack's sites: allowed")
+    if requesting.vm_reaches(machine):
+        stands.append("the code host: reached from the VM")
+    elif not [each for each in steered(read) if each.get("name") == "host" and each.get("at") == tool["vm"]]:
+        return stands, thing("host", HERE_SIDE, f"your code host's sign-in kept by the VM tool for {tool['vm']} alone, and the VM's copy given the code host as "
+                             "`origin` over https", at=tool["vm"]), None
+    else:
+        stands.append("the code host: reached from this machine only (the VM does not reach it after its sign-in was given, or could not be: `steered.jsonl` says "
+                      "which): the pull request is done from here")
     found, words = the_copy(machine)
     if found != "as here":
         return stands, thing("carry", HERE_SIDE, words + (": carried in" if found == "none" else ""), at=f"{tool['vm']}: {found}"), None
@@ -911,8 +994,16 @@ def do(read, machine, next_, out):
         code, said = machine.here(["sh", MACHINE_SH.as_posix(), "web", "lock"], timeout=300)
     elif name == "carry":
         return carry(machine, out)
+    elif name == "host":
+        return give_host(read, machine, out)
     elif name == "start":
         return run_here(read, machine, out, start.main, ["start", str(read["folder"])])
+    elif name in ("open", "watch") and next_["side"] == VM_SIDE:
+        fresh_copy(machine)
+        return machine.stream(in_vm("request.py", name, slice_), out)
+    elif name == "merged" and requesting.vm_reaches(machine):
+        dest, _before = new_out(read)
+        return run_here(read, machine, out, requesting.main, ["merged", str(read["folder"]), str(dest)])
     elif name in ("out", "open", "watch", "merged"):
         latest = (outs(read) or [None])[-1]
         if name == "out":
@@ -934,6 +1025,10 @@ def do(read, machine, next_, out):
             command = conductor(read, "run") + " --audit"
         elif name == "write":
             command = in_vm("request.py", "write", slice_)
+        elif name == "red" and not next_.get("red"):
+            command = in_vm("conduct.py", "red", slice_, "--command", SESSION)
+        elif name == "bring":
+            command = in_vm("conduct.py", "bring", slice_)
         elif name == "red":
             source = pathlib.Path(next_["red"])
             inside = f"{start.made_in(read)}/red/{source.name}"
@@ -983,6 +1078,35 @@ def do_next(read, machine, out, again=False):
         return code
     finally:
         held.close()
+
+
+HTTPS = re.compile(r"^(?:ssh://)?git@([^:/]+)[:/](.+?)(?:\.git)?/?$")
+
+
+def give_host(read, machine, out):
+    """The owner's sign-in to the code host kept by the VM tool for the project's VM alone (read on this machine by `gh auth token` whenever the VM's
+    requests need it: the token never enters the VM), the VM's copy given the code host as `origin` over https, and whether the VM then reaches it."""
+    name, gh = vm_name(machine), gh_at(machine)
+    if not gh or shared(read, gh):
+        return 1, "the code host's tool is not found on this machine outside the folders a VM is given: preflight says what to do"
+    code, said = machine.tool("secret", "set", "github", "--sandbox", name, "--command", f"{gh} auth token", timeout=120)
+    if code != 0:
+        return code, f"the VM tool did not keep your sign-in for {name} ({start.last(said)})"
+    print(f"- your sign-in to the code host is kept by the VM tool for {name} alone: {AS_YOU}", file=out)
+    code, url = machine.vm("git remote get-url origin", timeout=120)
+    found = HTTPS.match(url.strip()) if code == 0 else None
+    if found:
+        https = f"https://{found.group(1)}/{found.group(2)}.git"
+        code, said = machine.vm(f"git remote set-url origin {shlex.quote(https)}", timeout=120)
+        if code != 0:
+            return code, f"the VM's copy could not be given {https} as its origin ({start.last(said)})"
+        print(f"- the VM's copy fetches and sends over https: origin is {https}", file=out)
+    code, said = machine.vm(shlex.join([*requesting.VM_GH, "api", "user", "-q", ".login"]), timeout=120)
+    if code != 0 or not said.strip():
+        print(f"- the VM does not reach the code host ({start.last(said)}): the pull request is done from this machine instead", file=out)
+        return 0, said
+    print(f"- the VM reaches the code host as {said.strip()}", file=out)
+    return 0, said
 
 
 def owner_word(read, machine, finding, words, out):

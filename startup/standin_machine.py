@@ -64,15 +64,19 @@ class Machine:
             shutil.copy(HERE / "standin" / tool, self.bin / tool)
             (self.bin / tool).chmod(0o755)
 
-    def vm_tool(self, signed_in=True, locks_off=(), vms=(), deny_by_default=True, hosts=DEFAULT_HOSTS, secrets=()):
+    def vm_tool(self, signed_in=True, locks_off=(), vms=(), deny_by_default=True, hosts=DEFAULT_HOSTS, secrets=(), vm_gh=None):
         """The VM tool installed, every lock on unless named in locks_off; `secrets` the rows `sbx secret ls` lists, (scope, type, name, what it
-        says of the value)."""
+        says of the value); `vm_gh` the login a VM's `gh` answers with once the tool keeps a code host's sign-in for it (None: no `gh` in the VM)."""
         self.have("sbx")
         (self.state / "absent" / "sbx").unlink(missing_ok=True)
         self.set("sbx/settings", "".join(f"{key} {'true' if key in locks_off else 'false'}\n" for key in LOCKS))
         self.set("sbx/vms", "".join(f"{name}\n" for name in vms))
         self.set("sbx/hosts", "".join(f"{host}\n" for host in hosts))
         self.set("sbx/secrets", "".join(f"{scope:<20} {kind:<9} {name:<11} {said}\n" for scope, kind, name, said in secrets))
+        if vm_gh:
+            self.set("sbx/vm_gh_installed", vm_gh)
+            if any(name == "github" for _scope, _kind, name, _said in secrets):
+                self.set("sbx/vm_gh", vm_gh)
         if deny_by_default:
             self.set("sbx/deny_by_default", "")
         if not signed_in:

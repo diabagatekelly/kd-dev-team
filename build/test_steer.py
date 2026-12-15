@@ -105,6 +105,9 @@ class Owner(ts.Fake):
     def vm(self, command, timeout=1800, at=None):
         if self.place == "inside":
             return super().vm(command, timeout, at)
+        if command.startswith("gh "):          # the VM's own `gh`, as the stand-in VM tool answers for it
+            said = self.standin.run("standin/sbx", "exec", self.vm_called, "bash", "-lc", command)
+            return said.returncode, said.stdout + said.stderr
         if command == steer.PROBE:
             self.asked.append("the probe")
             return 0, "".join(f"kd-has {each}\n" for each in sorted(self.has)) + "".join(f"kd-key {each}\n" for each in self.keys)
@@ -122,6 +125,10 @@ class Owner(ts.Fake):
         if arguments == ("secret", "ls"):
             self.asked.append("sbx secret ls")
             return self.secrets
+        if arguments[0] == "secret":
+            self.asked.append("sbx " + " ".join(arguments))
+            said = self.standin.run("standin/sbx", *arguments)
+            return said.returncode, said.stdout + said.stderr
         if arguments[:2] == ("exec", "-i"):
             self.asked.append("sbx exec -i (this plugin's files, on its input)")
             assert arguments[-1] == steer.UNPACK, arguments
@@ -151,6 +158,15 @@ class Steering(ts.Project):
         patched.start()
         self.addCleanup(patched.stop)
         self.machine.secrets = secrets_said(self, GLOBAL_SIGN_IN)
+        self.machine.standin = standin_machine.Machine(self)          # the VM tool for the code host's sign-in, and the VM's own `gh`
+        self.machine.standin.vm_tool(secrets=[GLOBAL_SIGN_IN], vm_gh="someone")
+        tools = self.top / "tools"                                     # the code host's tool on this machine's path, outside every folder a VM is given
+        tools.mkdir()
+        for name in ("gh", "gh.exe"):
+            (tools / name).write_text("", encoding="utf-8")
+            (tools / name).chmod(0o755)
+        self.machine.environ = {**self.machine.environ, "PATH": tools.as_posix() + os.pathsep + self.machine.environ.get("PATH", "")}
+        self.gh = (tools / "gh").resolve().as_posix()
 
     def steer(self, *arguments):
         said = io.StringIO()
@@ -178,12 +194,22 @@ class Steering(ts.Project):
         found = json.loads(self.says("next", "--json"))
         return found["next"]
 
-    def at_the_state(self, **state):
+    def reaching(self):
+        """The VM's own `gh` signed in: the VM tool keeps the owner's sign-in for it."""
+        self.machine.standin.set("sbx/vm_gh", "someone")
+
+    def not_reaching(self):
+        """The VM does not reach the code host, after its sign-in was given: the pull request is the owner's machine's."""
+        (self.machine.standin.state / "sbx" / "vm_gh").unlink(missing_ok=True)
+        steer.keep_steered(self.read(), {"name": "host", "at": self.machine.vm_called, "exit": 0, "tail": []})
+
+    def at_the_state(self, inside=False, **state):
         self.all_good()
         self.yes()
         self.carried()
-        self.machine.state = {"register": "made", "head": "c" * 40, "stands": [], "next": "", "owners": [], "gaps": [], "stopped": "", "written": "",
-                              "reds": {}, "spent": {"sessions": 0, "minutes": 0, "usd": 0, "no cost": 0}, **state}
+        self.reaching() if inside else self.not_reaching()
+        self.machine.state = {"register": "made", "head": "c" * 40, "reaches": inside, "stands": [], "next": "", "owners": [], "gaps": [], "stopped": "",
+                              "written": "", "opened": None, "watched": None, "reds": {}, "spent": {"sessions": 0, "minutes": 0, "usd": 0, "no cost": 0}, **state}
 
     def build(self):
         return steer.build_folder(self.read())
@@ -243,6 +269,7 @@ class Preflight(Steering):
         found = json.loads(self.says("preflight", "--json"))
         self.assertTrue(found["holds"])
         answers = {each["what"]: each["answer"] for each in found["checks"]}
+        self.assertEqual(answers.pop("your sign-in for the VM"), "not shown", "the VM does not reach the code host yet: the build gives it the sign-in")
         self.assertEqual(answers, {"the plan": "yes", "merged": "yes", "the VM tool": "yes", "signed in to the VM tool": "yes", "every lock on": "yes",
                                    "the project's VM": "yes", "the stack's sites": "yes", "Python in the VM": "yes", "a package installed in the VM": "yes",
                                    "the model's sign-in": "yes", "the session's command in the VM": "yes", "this plugin's files in the VM": "yes", "the code host's tool": "yes",
@@ -327,6 +354,7 @@ class TheCopy(Steering):
         self.assertIn("Nothing is run in the VM on another copy's scripts: `next` says to carry them again, and `next --do` does", str(refused.exception))
         self.assertEqual(self.machine.streamed, [])
         self.yes()
+        self.reaching()
         self.assertEqual(self.next_()["name"], "carry")
 
     def test_an_end_of_line_written_otherwise_is_the_same_file(self):
@@ -376,6 +404,12 @@ class TheNextThing(Steering):
         self.assertEqual((found["name"], found["side"]), ("sites", "yours"))
         self.assertTrue(found["keeps"].startswith(f"sbx policy allow network --sandbox {self.machine.vm_called} pypi.org,files.pythonhosted.org, then: "))
         self.machine.allowed = set(HOSTS)
+        found = self.next_()
+        self.assertEqual((found["name"], found["side"]), ("host", "this machine"))
+        out = self.says("next", "--do")
+        self.assertIn(f"sbx secret set github --sandbox {self.machine.vm_called} --command {self.gh} auth token", self.machine.asked)
+        self.assertIn(f"- your sign-in to the code host is kept by the VM tool for {self.machine.vm_called} alone: {steer.AS_YOU}", out)
+        self.assertIn("- the VM reaches the code host as someone", out)
         self.assertEqual(self.next_()["name"], "carry")
         self.says("next", "--do")
         self.assertEqual(steer.the_copy(self.machine)[0], "as here")
@@ -530,6 +564,87 @@ class ThePullRequest(Steering):
         self.assertEqual(self.next_()["name"], "open")
 
 
+class TheCodeHostFromTheVM(Steering):
+    """The VM reaches the code host with the owner's sign-in kept for it by the VM tool: the pull request is opened, watched and fixed from inside,
+    and nothing is carried across but the records at the end."""
+    DONE = [["the end", "done", ""], ["the pull request", "done", ""]]
+
+    def test_preflight_says_plainly_what_passing_the_sign_in_through_allows_and_checks_the_vm_reaches_the_code_host(self):
+        self.all_good()
+        self.reaching()
+        out = self.says("preflight")
+        self.assertIn(f"- yes: your sign-in for the VM: the VM reaches the code host as someone: {steer.AS_YOU}", out)
+        self.assertIn(f"- on the VM tool: your sign-in to the code host, kept for {self.machine.vm_called} alone and read by running your own `gh` on this "
+                      f"machine: {steer.AS_YOU}", out)
+        self.assertIn("- github.com: the code host: the build's branch fetched and sent by `git` over https", out)
+
+    def test_a_code_host_tool_signed_out_here_or_kept_in_a_folder_a_vm_is_given_is_a_no(self):
+        self.all_good()
+        self.machine.gh[("auth", "status")] = (1, "You are not logged into any GitHub hosts")
+        self.assertIn("\n  gh auth login\n", self.says("preflight", code=1))
+        self.machine.gh[("auth", "status")] = (0, "Logged in to github.com")
+        inside = self.owner / "tools"
+        inside.mkdir()
+        for name in ("gh", "gh.exe"):
+            (inside / name).write_text("", encoding="utf-8")
+            (inside / name).chmod(0o755)
+        self.machine.environ = {**self.machine.environ, "PATH": inside.as_posix() + os.pathsep + self.machine.environ["PATH"]}
+        self.assertIn("is in a folder a VM is given", self.says("preflight", code=1))
+
+    def test_the_vms_copy_fetches_and_sends_over_https_once_the_sign_in_is_kept(self):
+        self.all_good()
+        self.yes()
+        self.git("remote", "set-url", "origin", "git@github.com:someone/something.git", where=self.copy)
+        out = io.StringIO()
+        self.assertEqual(steer.give_host(self.read(), self.machine, out)[0], 0, out.getvalue())
+        self.assertEqual(self.git("remote", "get-url", "origin", where=self.copy), "https://github.com/someone/something.git")
+        self.assertIn("(stored)", self.machine.standin.run("standin/sbx", "secret", "ls").stdout)
+        self.machine.standin.run("standin/sbx", "secret", "rm", "github", "--sandbox", self.machine.vm_called, "--force")
+        self.assertNotIn("github", self.machine.standin.run("standin/sbx", "secret", "ls").stdout)
+        self.assertNotIn("someone", self.machine.vm("gh api user -q .login")[1], "its sign-in taken away, the VM's `gh` answers no more")
+
+    def test_the_pull_request_is_opened_watched_and_its_red_round_fixed_all_in_the_vm(self):
+        head = "a" * 40
+        self.at_the_state(inside=True, stands=self.DONE, head=head, written=head)
+        found = self.next_()
+        self.assertEqual((found["name"], found["side"]), ("open", "the VM"))
+        self.says("next", "--do")
+        self.assertEqual(self.machine.streamed, [f'python3 -I "$HOME/{steer.VM_FOLDER}/build/request.py" open planning/slice-001'])
+        opened = {"url": "https://code.example/pull/1", "head": head, "branch": "build/slice-001"}
+        self.at_the_state(inside=True, stands=self.DONE, head=head, written=head, opened=opened)
+        self.assertEqual((self.next_()["name"], self.next_()["side"]), ("watch", "the VM"))
+        self.at_the_state(inside=True, stands=self.DONE, head=head, written=head, opened=opened, watched={"head": head, "result": "red", "round": 1})
+        found = self.next_()
+        self.assertEqual((found["name"], found["side"]), ("red", "the VM"))
+        self.machine.streamed = []
+        self.says("next", "--do")
+        self.assertEqual(self.machine.streamed, [f'python3 -I "$HOME/{steer.VM_FOLDER}/build/conduct.py" red planning/slice-001 --command ' + steer.shlex.quote(steer.SESSION)])
+        self.assertFalse([each for each in self.machine.asked if each.startswith("put ")], "nothing is carried into the VM")
+        self.assertFalse(steer.outs(self.read()), "nothing is copied out")
+
+    def test_green_and_merged_the_records_are_copied_out_and_the_vm_destroyed_from_this_machine(self):
+        head = "b" * 40
+        opened = {"url": "https://code.example/pull/1", "head": head, "branch": "build/slice-001"}
+        self.at_the_state(inside=True, stands=self.DONE, head=head, written=head, opened=opened, watched={"head": head, "result": "green"})
+        self.machine.standin.set("sbx/vm_pr", json.dumps({"state": "OPEN"}))
+        self.assertEqual((self.next_()["name"], self.next_()["side"]), ("merge", "yours"))
+        self.machine.standin.set("sbx/vm_pr", json.dumps({"state": "MERGED"}))
+        self.assertEqual((self.next_()["name"], self.next_()["side"]), ("merged", "this machine"))
+        handed = []
+        with mock.patch.object(steer.requesting, "main", lambda arguments, out, machine: handed.append(arguments) or 0):
+            self.says("next", "--do")
+        self.assertEqual(handed[0][:2], ["merged", str(self.folder)])
+        self.assertEqual(pathlib.Path(handed[0][2]).name, "out-1", "a new folder, which `merged` copies the records into first")
+
+    def test_after_a_gap_the_plan_merged_again_on_the_code_host_is_brought_in_inside_the_vm(self):
+        self.at_the_state(inside=True, stands=[["the cut", "done", ""], ["the steps", "next", "A931 waits on a gap"]], next="",
+                          gaps=[{"row": "A931", "stage": "answers", "missing": "what she is shown"}], **{"plan newer": True})
+        found = self.next_()
+        self.assertEqual((found["name"], found["side"]), ("bring", "the VM"))
+        self.says("next", "--do")
+        self.assertEqual(self.machine.streamed, [f'python3 -I "$HOME/{steer.VM_FOLDER}/build/conduct.py" bring planning/slice-001'])
+
+
 class NotTwice(Steering):
     def test_what_stopped_at_a_point_is_not_done_again_there_but_at_the_owners_word(self):
         self.at_the_state(stands=[["step 0", "done", ""], ["the cut", "next", "no cut"]])
@@ -537,7 +652,7 @@ class NotTwice(Steering):
         self.assertEqual(self.steer("next", "--do")[0], 1)
         self.assertEqual(len(self.machine.streamed), 1)
         kept = [json.loads(line) for line in (self.build() / steer.STEERED).read_text(encoding="utf-8").splitlines()]
-        self.assertEqual([(each["name"], each["exit"]) for each in kept], [("cut", 1)])
+        self.assertEqual([(each["name"], each["exit"]) for each in kept][-1:], [("cut", 1)])
         out = self.says("next")
         self.assertIn("it was done at this same point and stopped", out)
         self.assertIn("The cut stops: the session wrote no cut", out)
@@ -568,7 +683,13 @@ class NotTwice(Steering):
 
 
 class WhereItStands(tc.Conducted):
-    """Inside the VM, on the records the build's own scripts keep: step 0 made and committed."""
+    """Inside the VM, on the records the build's own scripts keep: step 0 made and committed. The VM does not reach the code host here."""
+
+    def setUp(self):
+        super().setUp()
+        patched = mock.patch.object(steer.requesting, "reaches", return_value=False)
+        patched.start()
+        self.addCleanup(patched.stop)
 
     def state(self):
         said = io.StringIO()
