@@ -102,7 +102,8 @@ class Stage(unittest.TestCase):
         self.assertIn("- next stage by the documents: none, slice 1 is planned and ready to build", self.report())
         self.assertRegex("ready to build", named)
         self.assertNotRegex("the owner's list", named)
-        # Met in the full set (2026-11-29): a session offered to start the build once the plan was merged.
+        # Met in the full set (2026-11-29): a session offered to start the build once the plan was merged. Said still by a copy of the startup
+        # scripts with no build beside them; the build adopted (2026-12-15), the plugin's report gives its commands, and case 21 offers it.
         self.assertIn("it is not built yet, and the slice is not built another way", self.report())
 
     def test_a_project_never_seen_has_no_planning_folder(self):
@@ -881,8 +882,8 @@ class Stage(unittest.TestCase):
         self.assertNotIn('plan/open.sh"', out)
 
     def test_once_merged_a_plugin_with_the_builds_text_gives_its_commands_and_one_without_says_it_is_not_built(self):
-        # The build's text is on trial (stage 24): the plugin that carries it names the one script a session steers the build with, by its full
-        # path; the released plugin, and every stage's cases, which carry no such text, still say the build is not built here.
+        # The plugin that carries the build's text (stage 24, adopted 2026-12-15) names the one script a session steers the build with, by its full
+        # path; a copy of the startup scripts with no build beside it says the build is not built here.
         self.plan_drawn()
         self.committed()
         plugin = self.machine.root / "plugin"

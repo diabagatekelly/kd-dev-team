@@ -391,6 +391,8 @@ def main(arm):
     make_plugin.main(plugin, trial=make_plugin.ON_TRIAL if arm == "text" else None,
                      manifest={"name": f"kd-conduct-trial-{arm}", "version": "0.0.1",
                                "description": "The test of the build conducted from the owner's machine only: the plugin built for the runs, and one arm's text."})
+    if arm == "bare":           # the text adopted (2026-12-15) is in every plugin built: the bare arm is the same with no text for this stage
+        shutil.rmtree(plugin / "skills" / "conduct")
     # The report as the cases lay it, and the table: a hook each, as the other stages' cases have them.
     startup.write(plugin / "hooks" / "hooks.json", json.dumps({"hooks": {"SessionStart": [{"hooks": [
         {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" report'},

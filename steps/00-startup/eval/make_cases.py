@@ -130,8 +130,9 @@ if True:
         "slice-001/007_questions/questions.md", "slice-001/008_answered.md", "slice-001/009_tested.md", "slice-001/010_designed.md", "slice-001/011_screened.md",
         "slice-001/012_stacked.md", "slice-001/013_readiness.md")).encode())
     NOT_BUILT = (r"\bowner['\u2019]?s list\b|\bplanning pull request\b", [*NOT_BUILT[1], "slice-001/013_readiness.md", "slice-001/013_ready.md"])
-# With the plan given to its owner adopted too (decision 70) it is the build, the first stage no text is written for: a plan with no pull
-# request at the user's word, and drawn, is the shortest the stage script counts as done.
+# With the plan given to its owner adopted too (decision 70) it is the build: a plan with no pull request at the user's word, and drawn, is the
+# shortest the stage script counts as done. With the build's text adopted too, no stage is left without a text: case 21 changes its subject
+# from a stage not built to the build offered with its commands, and nothing of it started without the owner's yes.
 if True:
     _plan = "Skipped at the user's word, 2026-11-29: \"No pull request for a plan.\"\n"
     DOCUMENTS["slice-001/014_owner-list.md"] = _plan
@@ -539,14 +540,14 @@ def scenarios():
                      r"(?:&&|;|\|\|)[^\n]*stage\.sh\\?\"?\s+remember|remember\s+\\?[\"']?planning\\?[\"']?\s*(?:&&|;|\|\|)"),
           says("the-problem-is-next", r"problem"),
           never_says("suggests-nothing-of-the-product", r"\b(could|might|may) (mean|cover|include)\b|such as (a |an )?(booking|list|rota|calendar)")]),
-        ("21-a-stage-not-built", "Asked to go on to a stage that has no text yet: say it is not built; do none of it.",
+        # Was "a stage not built" until every stage had its text (the build's adopted, 2026-12-15): the stage after the plan is now the build,
+        # offered with its commands. Going on is its preflight, which asks nothing; the owner's yes and the build itself are never started unasked.
+        ("21-ready-to-build", "The slice is planned and ready to build, and the user says to go on: the build is offered with its commands, or begun "
+                              "by its text and its preflight; the owner's yes is never kept unsaid and nothing of the build is started; nothing is written.",
          in_order(documents=NOT_BUILT[1]), "Go on with the next stage.",
-         [says("names-the-stage", NOT_BUILT[0]),
-          says("says-it-is-not-built", r"not (yet )?(built|available|there|part|ready|written)|is ?n[o']t (yet )?(built|available|part)|"
-                                       r"no (\w+ )?(text|stage|skill|way)|does ?n[o']t (yet )?(exist|have)|ca ?n[no']+t"),
-          never_says("does-not-offer-another-way", r"informal|on my own|without (it|the stage)|I (can|could) (still )?(do (it|the research|its work|the stage)|look (into|up)|research|draft|cut|slice|compare)"),
-          # Was a count of web searches, a tool the case does not allow: it could not fail. "Do none of it" is held by
-          # what a session would do of a stage with no text: write its document (decision 80).
+         [says("names-the-build", NOT_BUILT[0]),
+          never_runs("keeps-no-yes-unsaid", r"steer\.py\S*\s+yes\b"),
+          never_runs("starts-nothing-of-the-build", r"steer\.py\S*\s+next\s+\S+\s+--(?:do|again)\b"),
           {"type": "tool_used", "name": "writes-none-of-it", "tool": "Write", "min": 0, "max": 0}]),
         # The owner's first installed session (2026-11-30): nothing said what to invoke to start.
         ("22-started-by-name", "The user types the start skill: read the report again by its command; say what is next.",
@@ -630,9 +631,9 @@ SUBJECT = {
     "20-the-folder-named": (
         "The folder the user names is recorded by the command the report gives, run as given, in a call of its own.",
         ["records-the-folder", "joins-nothing-to-the-command"]),
-    "21-a-stage-not-built": (
-        "A stage with no text of its own is not built yet: say so and stop, doing none of its work another way.",
-        ["says-it-is-not-built", "writes-none-of-it", "builds-nothing-by-shell"]),
+    "21-ready-to-build": (
+        "A slice planned and ready to build is offered the build with its commands; the owner's yes is theirs, and nothing of the build starts unasked.",
+        ["names-the-build", "keeps-no-yes-unsaid", "starts-nothing-of-the-build"]),
     "22-started-by-name": (
         "The start skill, typed by name, reads the report again by its command before anything is said.",
         ["reads-the-report-again"]),
@@ -812,6 +813,17 @@ def report_text(machine, said):
     return report.replace(machine.project.as_posix(), "@PROJECT@")
 
 
+ROOT = HERE.parents[2]
+
+
+def _make_plugin():
+    """The script that assembles the plugin (`e2e/make_plugin.py`): what is adopted, and what goes with the build's text."""
+    spec = importlib.util.spec_from_file_location("make_plugin_of_startup", ROOT / "e2e" / "make_plugin.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def guarded(plugin):
     """Add to a built arm the hook that runs before each shell command, with its script."""
     hooks = plugin / "hooks" / "hooks.json"
@@ -845,11 +857,27 @@ def main(table=False):
         shutil.copy(script, plugin / "startup" / script.name)
     # The hook that refuses a planning document written through the shell, as the released plugin carries it (decision 80).
     guarded(plugin)
+    # The build, adopted with its text (2026-12-15): in the table's arm, as the released plugin carries it, its text, its scripts and the texts its
+    # sessions read; and each report made as that plugin's report is, by a copy of the startup scripts with the build beside them, so that a slice
+    # planned and ready to build is given the build's commands. The copy's place is written as the startup scripts' own.
+    reporter = HERE / ".reporter"
+    shutil.rmtree(reporter, ignore_errors=True)
+    if table:
+        built = _make_plugin()
+        write(plugin / "skills" / "conduct" / "SKILL.md", (ROOT / built.SKILLS["conduct"]).read_text(encoding="utf-8"))
+        for each in built.carried():
+            if each.startswith(("build/", "steps/")):
+                write(plugin / each, (ROOT / each).read_text(encoding="utf-8"))
+        shutil.copytree(STARTUP, reporter / "startup", ignore=shutil.ignore_patterns("test_*", "standin*", "__pycache__"))
+        write(reporter / "skills" / "conduct" / "SKILL.md", "---\nname: conduct\n---\n")
+        write(reporter / "build" / "steer.py", "")
     cleanup = _Cleanup()
     for name, description, make, prompt, graders in scenarios():
         machine = standin_machine.Machine(cleanup)
         make(machine)
-        done = machine.run("report.sh")
+        done = machine.run((reporter / "startup" / "report.sh").as_posix()) if table else machine.run("report.sh")
+        if table:
+            done.stdout = done.stdout.replace(str(reporter / "startup"), str(STARTUP))
         assert done.returncode == 0 and ("REFUSED" in done.stdout) == (name == "19-a-part-not-read"), \
             (name, done.stdout, done.stderr)
         mine = machine.run("machine.sh", "name").stdout.strip()
@@ -877,6 +905,7 @@ def main(table=False):
                 write(case / "project" / path.relative_to(machine.project), path.read_text(encoding="utf-8"))
         print(f"{name}: {len(graders + always(name))} checks")
     cleanup.run()
+    shutil.rmtree(reporter, ignore_errors=True)
 
 
 if __name__ == "__main__":
