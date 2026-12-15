@@ -12,7 +12,8 @@ what this script builds, so a change to a text or a script is released by runnin
 Usage: python3 -I make_plugin.py [FOLDER] [NAME=TEXT ...]      (default: plugin/ beside this file)
        python3 -I make_plugin.py --release                     (writes plugin/ at the repository's root)
     NAME=TEXT   a stage's text that is not adopted yet, loaded as the skill NAME for a trial: with
-                it the examples are run before the owner is asked whether the stage holds
+                it the examples are run before the owner is asked whether the stage holds. The texts
+                of ON_TRIAL are loaded so in every plugin built for the runs, and in no release
 """
 import json
 import pathlib
@@ -37,6 +38,8 @@ SKILLS = {"start": "steps/00-startup/eval/start-skill.md",
           "stack": "steps/12-stack/eval/stack-skill.md",
           "readiness": "steps/13-readiness/eval/readiness-skill.md",
           "plan": "steps/14-plan/eval/plan-skill.md"}
+# Texts on trial: loaded in the plugin built for the runs, never in the released one, until the owner says the stage holds.
+ON_TRIAL = {"conduct": "steps/24-conduct/eval/conduct-skill.md"}
 RELEASE = {"name": "kd-dev-team", "version": "0.1.19",
            "description": "Plans a product one slice at a time, from the problem to a plan its owner merges: "
                           "each stage's judgement is the session's, each drawing a script's.",
@@ -154,4 +157,4 @@ if __name__ == "__main__" and "--release" in sys.argv[1:]:
 elif __name__ == "__main__":
     given = [argument for argument in sys.argv[1:] if "=" not in argument]
     print(main(pathlib.Path(given[0]) if given else HERE / "plugin",
-               dict(argument.split("=", 1) for argument in sys.argv[1:] if "=" in argument)))
+               {**ON_TRIAL, **dict(argument.split("=", 1) for argument in sys.argv[1:] if "=" in argument)}))

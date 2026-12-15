@@ -2,6 +2,7 @@ import os
 import pathlib
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -36,6 +37,17 @@ class Plugin(unittest.TestCase):
         plugin = make_plugin.main(pathlib.Path(tempfile.mkdtemp()) / "plugin", {"trial-stage": "steps/01-problem/eval/problem-skill.md"})
         self.assertEqual(sorted(path.name for path in (plugin / "skills").iterdir()), sorted([*make_plugin.SKILLS, "trial-stage"]))
         self.assertTrue((plugin / "hooks" / "routing-table.md").exists())
+
+    def test_a_text_on_trial_is_in_the_plugin_built_for_the_runs_and_in_no_release(self):
+        # The build's text (stage 24) is tried before the owner says it holds: the runs' plugin carries it, and the startup report then names
+        # the build's commands; the released plugin does not, and still says the build is not built here.
+        self.assertFalse(set(make_plugin.ON_TRIAL) & set(make_plugin.SKILLS))
+        with tempfile.TemporaryDirectory() as tmp:
+            done = subprocess.run([sys.executable, "-I", str(make_plugin.HERE / "make_plugin.py"), str(pathlib.Path(tmp) / "plugin")], capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(sorted(path.name for path in (pathlib.Path(tmp) / "plugin" / "skills").iterdir()), sorted([*make_plugin.SKILLS, *make_plugin.ON_TRIAL]))
+            released = make_plugin.main(pathlib.Path(tmp) / "released", manifest=make_plugin.RELEASE)
+            self.assertFalse([name for name in make_plugin.ON_TRIAL if (released / "skills" / name).exists()])
 
     def test_a_session_cut_down_to_a_summary_is_given_the_report_again_and_its_record_left_alone(self):
         # Met on 2026-12-14: after the cut a planning session no longer knew where the scripts were, searched the disk and ran an old copy.
