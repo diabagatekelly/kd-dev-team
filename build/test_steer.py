@@ -653,6 +653,12 @@ class HoldAndFix(Steering):
         self.assertIn(f"to hold the slice and fix it: {mine} fix planning/slice-001 FINDING ...", keeps)
         self.assertIn(f"to ship with it as an issue: {mine} owner planning/slice-001 FINDING \"WORDS\"", keeps)
 
+    def test_where_no_standing_defect_goes_to_the_fix_the_fix_command_is_not_offered(self):
+        self.at_the_state(inside=True, stands=self.STOPPED, stopped="1 grave defect still stands", owners=self.OWNERS[2:])
+        keeps = self.says("next").split("the command that keeps your word: ")[1]
+        self.assertNotIn(" fix planning/slice-001", keeps, "a round for a defect that goes back to the plan would be refused: it is not offered")
+        self.assertIn("to ship with it as an issue: ", keeps)
+
     def test_fix_runs_one_fixer_round_in_the_vm_for_the_findings_named_with_the_session_command_and_the_audit_then_says_what_is_next(self):
         self.stopped()
         out = self.says("fix", "cold-1:2", "walk:3", "cold-1:2")

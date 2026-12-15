@@ -954,14 +954,17 @@ def vm_thing(read, machine, state, latest):
     if stage == "the end":
         if state["owners"]:
             listed = []
+            # The fix's command is named only where a finding goes to the fix: a defect that goes back to the plan is not offered a round that would be refused.
+            fixable = any(each.get("way") == requesting.THE_FIX for defect in state["owners"] for each in defect["findings"])
             for number, defect in enumerate(state["owners"], 1):
                 listed.append(f"  {number}. {defect['defect']}")
                 listed += [f"     - {each['finding']}, at {each['place']}: {each['meets']}" for each in defect["findings"]]
                 listed.append(f"     Your choice: hold the slice and {hold(read, defect)}; or ship with it as an issue to be taken next.")
             return thing("grave", THEIRS, f"{len(state['owners'])} grave defects still stand", at=at,
                          theirs="each grave defect that still stands is yours to decide, one at a time:\n" + "\n".join(listed),
-                         keeps=(f"to hold the slice and fix it: {own('fix', read, 'FINDING', '...')} (the defect's findings that go to the fix), which runs the "
-                                f"round in the VM and says what is next; to ship with it as an issue: {own('owner', read, 'FINDING', WORDS)} (FINDING any "
+                         keeps=((f"to hold the slice and fix it: {own('fix', read, 'FINDING', '...')} (the defect's findings that go to the fix), which runs the "
+                                 "round in the VM and says what is next; " if fixable else "") +
+                                f"to ship with it as an issue: {own('owner', read, 'FINDING', WORDS)} (FINDING any "
                                 f"one of the defect's), then: {own('next', read, '--do')}"), owners=state["owners"])
         return thing("end", VM_SIDE, "the end: the end's scripts, the readers side by side, the findings matched, tried, sorted and fixed, and the checks before the "
                      "pull request", at=at, stopped=state.get("stopped", ""))
