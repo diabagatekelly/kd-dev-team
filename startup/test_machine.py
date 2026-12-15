@@ -79,9 +79,17 @@ class Inspect(unittest.TestCase):
         out = self.inspect().stdout
         self.assertIn("  - OFF: It can reach only the few websites on its list", out)
 
-    def test_a_host_allowed_for_every_vm_beyond_the_list_is_a_lock_off(self):
+    def test_a_named_host_the_user_allowed_for_every_vm_beyond_the_list_is_said_and_is_no_lock_off(self):
         self.machine.vm_tool(hosts=["github.com", "example.org"])
-        self.assertIn("every VM can also reach example.org", self.inspect().stdout)
+        out = self.inspect().stdout
+        self.assertIn("- locks: all 5 on\n- every VM of this machine can also reach, by a rule of the user's own: example.org\n", out)
+        self.assertNotIn("OFF", out)
+
+    def test_any_host_of_a_kind_allowed_for_every_vm_is_a_lock_off(self):
+        self.machine.vm_tool(hosts=["github.com", "example.org", "*.example.org", "**"])
+        out = self.inspect().stdout
+        self.assertIn("  - OFF: It can reach only the few websites on its list (every VM can also reach *.example.org, **)", out)
+        self.assertNotIn("by a rule of the user's own", out)
 
     def test_inspecting_changes_nothing(self):
         self.machine.vm_tool(locks_off=["browser.enabled"], deny_by_default=False)
@@ -184,11 +192,15 @@ class Secure(unittest.TestCase):
         self.machine.run("machine.sh", "secure")
         self.assertEqual([c for c in self.machine.calls() if "settings set" in c or "policy init" in c], [])
 
-    def test_secure_fails_when_a_host_beyond_the_list_stays_allowed(self):
-        self.machine.vm_tool(hosts=["example.org"])
+    def test_secure_fails_when_any_host_of_a_kind_stays_allowed_and_holds_with_a_named_one(self):
+        self.machine.vm_tool(hosts=["*.example.org"])
         done = self.machine.run("machine.sh", "secure")
         self.assertEqual(done.returncode, 1)
-        self.assertIn("every VM can also reach example.org", done.stdout)
+        self.assertIn("every VM can also reach *.example.org", done.stdout)
+        self.machine.vm_tool(hosts=["example.org"])
+        done = self.machine.run("machine.sh", "secure")
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertIn("by a rule of the user's own: example.org", done.stdout)
 
     def test_secure_without_the_tool_is_refused(self):
         self.assertEqual(self.machine.run("machine.sh", "secure").returncode, 3)
@@ -377,7 +389,7 @@ class ProjectVM(unittest.TestCase):
 
     def test_secure_that_leaves_a_lock_off_says_nothing_of_entering_a_vm(self):
         self.machine.repository()
-        self.machine.vm_tool(hosts=["github.com", "example.org"], vms=[self.name()])
+        self.machine.vm_tool(hosts=["github.com", "*.example.org"], vms=[self.name()])
         done = self.machine.run("machine.sh", "secure")
         self.assertNotEqual(done.returncode, 0)
         self.assertNotIn("sbx run", done.stdout)
@@ -558,7 +570,7 @@ class ProjectVM(unittest.TestCase):
 
     def test_create_turns_the_locks_on_first_and_makes_nothing_if_one_stays_off(self):
         self.machine.repository()
-        self.machine.vm_tool(hosts=["github.com", "example.org"])
+        self.machine.vm_tool(hosts=["github.com", "*.example.org"])
         done = self.machine.run("machine.sh", "create")
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("OFF", done.stdout)

@@ -273,6 +273,22 @@ class Preflight(Steering):
                       "VM, so it is yours", out)
         self.assertIn(f'\n  sh "{steer.MACHINE_SH.as_posix()}" secure\n', out)
 
+    def test_a_named_site_the_owner_allowed_to_every_vm_is_said_and_covered_by_the_yes_and_stops_nothing(self):
+        said, name = inspected(self, vm=True, hosts=[*standin_machine.DEFAULT_HOSTS, "api.example.test"])
+        self.as_machine(said, name)
+        out = self.says("preflight")
+        self.assertIn("- yes: every lock on: nothing inside a VM can reach your browser or your clipboard. By a rule of your own, every VM of this machine can "
+                      "also reach api.example.test, and so can this one: the build uses none of them, and your yes covers it", out)
+        self.assertIn("\n- api.example.test: not used by the build (allowed to every VM of this machine by a rule of your own)\n", out)
+        self.assertIn("\n- the VM reaching api.example.test too, as every VM of this machine does by a rule of your own\n", out)
+        self.assertNotIn("secure\n", out.split("Commands only you can run")[-1].split("Your one yes")[0])
+
+    def test_any_site_of_a_kind_allowed_to_every_vm_is_still_a_lock_off(self):
+        said, name = inspected(self, vm=True, hosts=[*standin_machine.DEFAULT_HOSTS, "*.example.test"])
+        self.as_machine(said, name)
+        out = self.says("preflight", code=1)
+        self.assertIn("- no: every lock on: a lock is off (It can reach only the few websites on its list (every VM can also reach *.example.test))", out)
+
     def test_all_in_order_every_check_holds_but_what_cannot_be_shown_without_paying_and_the_yes_says_what_it_covers(self):
         self.all_good()
         self.carried()

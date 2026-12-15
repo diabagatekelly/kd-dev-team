@@ -300,10 +300,15 @@ def inspected(machine):
     found["locks"] = locks[len("- locks: "):]
     found["locks on"] = bool(re.match(r"- locks: all \d+ on$", locks))
     found["off"] = [line.strip()[len("- OFF: "):] for line in lines if line.strip().startswith("- OFF: ")]
+    # Named sites the owner's own rule lets every VM reach beyond the list (`machine.sh`, `also_line`): said, covered by the yes, and no lock off.
+    found["also"] = next(([host.strip() for host in line[len(ALSO):].split(",")] for line in lines if line.startswith(ALSO)), [])
     found["vm"] = next((line.split(": ", 1)[1].split()[0] for line in lines if line.startswith("- VM for this project: ")), "none")
     found["web open"] = any(line.startswith("- websites from this VM: any can be read") for line in lines)
     found["system"] = next((line[len("- system: "):] for line in lines if line.startswith("- system: ")), "")
     return found
+
+
+ALSO = "- every VM of this machine can also reach, by a rule of the user's own: "
 
 
 SIGN_IN_LINE = "sbx secret set anthropic"
@@ -421,7 +426,10 @@ def looked(read, machine):
         else:
             check("signed in to the VM tool", YES, "signed in")
     if ready:
-        if tool["locks on"]:
+        if tool["locks on"] and tool["also"]:
+            check("every lock on", YES, f"nothing inside a VM can reach your browser or your clipboard. By a rule of your own, every VM of this machine can also reach "
+                  f"{', '.join(tool['also'])}, and so can this one: the build uses none of them, and your yes covers it")
+        elif tool["locks on"]:
             check("every lock on", YES, f"{tool['locks']}: nothing inside a VM can reach your browser, your clipboard or a site off its list")
         else:
             check("every lock on", NO, f"a lock is off ({'; '.join(tool['off']) or tool['locks']}): turning it on changes the VM tool for every VM, so it is yours",
@@ -546,9 +554,11 @@ def made(read, machine):
             "after you merge it: the VM destroyed, once each of its commits is here and its records are copied out"]
 
 
-def sites(read):
+def sites(read, machine=None):
     """[(a site the VM may reach, why, how it is allowed)]."""
+    also = inspected(machine)["also"] if machine else []
     return [*((host, why, "on the list every VM of this machine is given (`machine.sh secure`)") for host, why in EVERY_VM),
+            *((host, "not used by the build", "allowed to every VM of this machine by a rule of your own") for host in also),
             *((host, "the stack's install fetches its packages there", "allowed to this VM alone, by your line") for host in start.hosts(read))]
 
 
@@ -566,7 +576,8 @@ def covers(read, machine):
             "total is said at each stop",
             "from the VM: the branch sent, the pull request and its follow-up issues opened, its checks watched (from this machine instead, where the VM does "
             "not reach the code host)",
-            "after you merge it: the VM destroyed, once its commits and records are out"]
+            "after you merge it: the VM destroyed, once its commits and records are out",
+            *([f"the VM reaching {', '.join(also)} too, as every VM of this machine does by a rule of your own"] if (also := inspected(machine)["also"]) else [])]
 
 
 NOT_COVERED = ["the commands only you can run (above), whenever one is needed", "merging the pull request", "a grave defect still standing: hold the slice, or ship "
@@ -578,7 +589,7 @@ def preflight(read, machine, out, as_json=False):
     lines = list(dict.fromkeys(line for _what, _answer, _said, line in found if line))
     said = {"slice": read["folder"].name, "checks": [{"what": what, "answer": answer, "said": words, **({"line": line} if line else {})}
                                                      for what, answer, words, line in found],
-            "made": made(read, machine), "sites": [{"site": host, "why": why, "how": how} for host, why, how in sites(read)], "yours": lines,
+            "made": made(read, machine), "sites": [{"site": host, "why": why, "how": how} for host, why, how in sites(read, machine)], "yours": lines,
             "yes covers": covers(read, machine), "not covered": NOT_COVERED, "yes": own("yes", read), "holds": not any(answer == NO for _w, answer, _s, _l in found)}
     if as_json:
         print(json.dumps(said, indent=2, ensure_ascii=False), file=out)
@@ -590,7 +601,7 @@ def preflight(read, machine, out, as_json=False):
     for each in said["made"]:
         print(f"- {each}", file=out)
     print("\nThe sites the VM may reach, and why:", file=out)
-    for host, why, how in sites(read):
+    for host, why, how in sites(read, machine):
         print(f"- {host}: {why} ({how})", file=out)
     print("\nCommands only you can run, in your own terminal, one line each:" if lines else "\nCommands only you can run: none.", file=out)
     for line in lines:
