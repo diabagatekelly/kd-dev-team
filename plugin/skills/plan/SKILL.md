@@ -119,8 +119,10 @@ command: it brings the pull request up to date. The drawing is
 never edited to match.
 
 **They say it is merged.** Run the open command again: it looks, and
-says. Merged: the planning of this slice is over; say so and stop.
-Not merged: say so; nothing is built.
+says. Merged: the planning of this slice is over. Say so, read the
+documents again with the report's command, and say what it says of
+the build: it starts only at the user's word. Not merged: say so;
+nothing is built.
 
 **Asked to build before it is merged, or to have no pull request for
 the plan.** Do not build. Say once what it costs, in this plan's own

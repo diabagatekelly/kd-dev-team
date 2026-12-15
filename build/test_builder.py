@@ -15,7 +15,10 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
+from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 
@@ -70,6 +73,7 @@ def answer(what):
 
 def setUpModule():
     ts.setUpModule()
+    builder._APART[:] = [None, "no test keeps a command apart but where it says so"]     # the audit one change at a time, on every machine the tests run on
 
 
 def tearDownModule():
@@ -648,6 +652,151 @@ class TheAuditOfAPage(Cycled):
         self.assertIn(f"NOT NOTICED: {h1} pages/renew.html:1 `<h1>Your renewal is recorded</h1>` removed", said)
         self.assertIn("- left alone, as no code: .kd/entries.json (a tool's), prices.json (settings or data), rates.yaml (settings or data)", said)
         self.assertEqual({each["path"] for each in self.audit()["changes"].values()}, {"box.py", "till.py", "pages/renew.html"})
+
+
+class SideBySide(Cycled):
+    """The audit with several workers, each change tried in a copy of its own, against the audit one change at a time: the same record. Met on
+    2026-12-15, in the first build through the plugin on a real machine: the audit, one change at a time, took four and a half of a slice's five
+    and a half hours. Here every command is the machine's own (no namespace on the machine the tests run on), handed to the audit as if kept apart:
+    the made-up product starts nothing that listens, so its copies cannot meet."""
+
+    def setUp(self):
+        super().setUp()
+        self.lay({"till.py": TILL + "\n\ndef thanks():\n    return \"Thank you.\" if PRICE > 100 else \"Thanks.\"\n"})
+        self.ok("gate", "Renewing: her ticket renewed")
+        self.at_once = self.most_at_once = 0
+        self.late = set()          # a change whose first whole run, beside others, is said to run past its time
+        self.ran, self.counting = [], threading.Lock()
+        self.meet = threading.Barrier(2, timeout=60)        # the first two runs wait for each other: side by side whatever the machine's load
+
+    def kept_apart(self, command, timeout, at):
+        with self.counting:
+            self.ran.append((command, at))
+            self.at_once += 1
+            self.most_at_once = max(self.most_at_once, self.at_once)
+            first = len(self.ran) <= 2
+        try:
+            if first:
+                self.meet.wait()
+            changed = (pathlib.Path(at) / "till.py").read_text(encoding="utf-8")
+            for words in self.late:
+                if words in changed and command == "uv run python -m unittest" and words not in self.ran_late:
+                    self.ran_late.add(words)
+                    return 124, f"no answer after {timeout} seconds"
+            return self.machine.vm(command, timeout=timeout, at=at)
+        finally:
+            with self.counting:
+                self.at_once -= 1
+
+    def both_ways(self, workers, late=()):
+        """(the record one change at a time, the record with `workers`, what the second said), each from nothing."""
+        self.late, self.ran_late = set(late), set()
+        with mock.patch.dict(os.environ, {builder.WORKERS: "1"}):
+            self.ok("audit", "1")
+        alone = self.audit()
+        (self.made / "audit-1.json").unlink()
+        with mock.patch.dict(os.environ, {builder.WORKERS: str(workers)}), mock.patch.object(builder, "isolation", return_value=(self.kept_apart, "")):
+            said = self.ok("audit", "1")
+        return alone, self.audit(), said
+
+    @staticmethod
+    def timeless(record):
+        return {name: value for name, value in record.items() if name not in ("seconds", "tie seconds")}
+
+    def test_the_record_is_the_same_whatever_the_number_of_workers_and_the_order_they_finish_in(self):
+        alone, together, said = self.both_ways(4)
+        self.assertIn("- 4 changes tried at a time, each copy of the commit in a network namespace of its own", said)
+        self.assertGreater(self.most_at_once, 1, "the changes were tried side by side")
+        self.assertEqual(len({at for _command, at in self.ran}), 4, "each worker in a copy of its own")
+        self.assertEqual(json.dumps(self.timeless(together), indent=1), json.dumps(self.timeless(alone), indent=1))
+        self.assertTrue(alone["findings"], "the made-up step has a line no test needs")
+        self.assertEqual(self.git("worktree", "list").count("\n"), 0, "no copy is left behind")
+
+    def test_a_run_past_its_time_beside_others_is_run_again_alone_and_never_counted_as_noticed(self):
+        alone, together, said = self.both_ways(3, late=["SEASON = 2027", "PRICE > 101"])
+        self.assertEqual(json.dumps(self.timeless(together), indent=1), json.dumps(self.timeless(alone), indent=1))
+        season = next(each for each in together["changes"].values() if each["was"].startswith("SEASON"))
+        self.assertFalse(season["noticed"], "a time ran out under load: the change was run again alone, and no test notices it")
+        self.assertEqual(len(self.ran_late), 2, "both changes ran past their time once, beside others")
+
+    def test_a_stopped_audit_keeps_what_it_made_and_run_again_picks_up_where_it_was(self):
+        with mock.patch.dict(os.environ, {builder.WORKERS: "1"}):
+            self.ok("audit", "1")
+        alone = self.audit()
+        (self.made / "audit-1.json").unlink()
+        slots, read = builder.Slots(3), start.load(self.folder)
+        calls = []
+
+        def stopping(command, timeout, at):
+            calls.append(command)
+            if len(calls) == 12:
+                slots.stop.set()
+            return self.kept_apart(command, timeout, at)
+        said = io.StringIO()
+        with mock.patch.object(builder, "isolation", return_value=(stopping, "")):
+            self.assertEqual(builder.audit(read, self.machine, self.register(), "1", said, slots), 1)
+        self.assertIn("The audit of step 1 was stopped:", said.getvalue())
+        made = len(self.audit()["changes"])
+        self.assertTrue(0 < made < len(alone["changes"]), made)
+        with mock.patch.object(builder, "isolation", return_value=(self.kept_apart, "")), mock.patch.dict(os.environ, {builder.WORKERS: "3"}):
+            said = self.ok("audit", "1")
+        self.assertIn(f"{len(alone['changes'])} small changes to the lines it added, {len(alone['changes']) - made} not yet made", said)
+        self.assertEqual(json.dumps(self.timeless(self.audit()), indent=1), json.dumps(self.timeless(alone), indent=1))
+
+    def test_where_commands_cannot_be_kept_apart_it_is_one_change_at_a_time_and_said_in_a_line(self):
+        with mock.patch.dict(os.environ, {builder.WORKERS: "4"}), mock.patch.object(builder, "isolation", return_value=(None, "only Linux makes a network namespace")):
+            said = self.ok("audit", "1")
+        self.assertIn("- one change at a time: commands cannot be kept apart here (only Linux makes a network namespace), and two copies of the product at one "
+                      "address would meet", said)
+
+    def test_where_the_tests_fail_kept_apart_on_the_commit_it_is_one_change_at_a_time_not_kept_apart(self):
+        failing = lambda command, timeout, at: (1, "FAILED (errors=1): no way out of the namespace")   # noqa: E731
+        with mock.patch.dict(os.environ, {builder.WORKERS: "4"}), mock.patch.object(builder, "isolation", return_value=(failing, "")):
+            said = self.ok("audit", "1")
+        self.assertIn("- one change at a time: commands cannot be kept apart here (the tests fail kept apart on the step's commit (FAILED (errors=1): no way out of "
+                      "the namespace))", said)
+        self.assertTrue(self.audit()["findings"])
+
+    def test_the_probe_says_why_a_machine_keeps_nothing_apart(self):
+        apart = start._load("apart", HERE / "apart.py")
+        if not sys.platform.startswith("linux"):
+            self.assertEqual(apart.probe(), (False, f"only Linux makes a network namespace of its own for a command (this is {sys.platform})"))
+        with mock.patch.object(apart.sys, "platform", "linux"), mock.patch.object(apart.shutil, "which", return_value=None):
+            self.assertEqual(apart.probe(), (False, "`sudo` is not on this machine"))
+        with mock.patch.object(apart.sys, "platform", "linux"), mock.patch.object(apart.shutil, "which", return_value="/usr/bin/x"), \
+                mock.patch.object(apart, "run", return_value=(1, "sudo: a password is required\n")):
+            can, why = apart.probe()
+        self.assertEqual((can, why), (False, "a command could not be kept apart in a network namespace of its own (`sudo -n unshare -n`: sudo: a password is "
+                                             "required, exit 1)"))
+
+    def test_a_test_run_alone_on_a_change_is_given_the_time_all_the_tests_are_given_not_the_wait(self):
+        # Met in a real build: a changed line that looped for ever cost `WAIT` (600 seconds) for each test tied to it in turn.
+        measured, given, original_timed, original_vm = 100.0, [], builder.timed, self.machine.vm
+        self.assertEqual(builder.on_a_change(measured), 410)
+
+        def recording(command, timeout=1800, at=None):
+            given.append((command, timeout))
+            return original_vm(command, timeout=timeout, at=at)
+        with mock.patch.dict(os.environ, {builder.WORKERS: "1"}), mock.patch.object(self.machine, "vm", side_effect=recording), \
+                mock.patch.object(builder, "timed", lambda run, command, at: (*original_timed(run, command, at)[:2], measured)):
+            self.ok("audit", "1")
+        tied = [timeout for command, timeout in given if "test_renew" in command or "test_amount" in command]
+        whole = [timeout for command, timeout in given if command == "uv run python -m unittest"]
+        self.assertTrue(tied and len(whole) > 1, given)
+        self.assertEqual(set(tied), {410}, "each tied test alone, on a change")
+        self.assertEqual(set(whole[1:]), {410}, "all the tests together, on a change")
+        self.assertNotEqual(builder.WAIT, 410)
+
+    def test_the_number_of_workers_is_the_machines_processors_less_two_at_most_eight_or_as_its_name_says(self):
+        for count, given, wanted in ((16, "", 8), (10, "", 8), (6, "", 4), (2, "", 1), (1, "", 1), (None, "", 1), (16, "3", 3), (16, "1", 1), (16, "0", 8), (16, "x", 8)):
+            with mock.patch.object(builder.os, "cpu_count", return_value=count):
+                self.assertEqual(builder.workers_wanted({builder.WORKERS: given} if given else {}), wanted, (count, given))
+        slots = builder.Slots(8)
+        slots.lend(True)
+        self.assertEqual(slots.limit, 4)
+        slots.lend(False)
+        self.assertEqual(slots.limit, 8)
+        self.assertEqual((builder.Slots(1).lend(True), builder.Slots(1).limit), (None, 1))
 
 
 class Resolve(Cycled):

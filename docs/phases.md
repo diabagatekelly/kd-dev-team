@@ -1,8 +1,8 @@
 # The phases and their stages
 
 The plugin has two phases. **Planning** (stages 0 to 14) is released
-in `plugin/`. **The build** (stages 15 to 23 in the design's
-numbering) is in `build/` and is not released.
+in `plugin/`. **The build** (stages 15 to 24 in the design's
+numbering) is in `build/` and is released since 0.1.20.
 
 Every stage below is described the same way: what it is for, what it
 leaves, and what its script holds. "Holds" means the script checks it

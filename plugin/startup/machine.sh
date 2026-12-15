@@ -161,6 +161,20 @@ LOCKS
 }
 NETWORK_LOCK="It can reach only the few websites on its list"
 
+# The sites a rule for every VM allows beyond the list. A named site is the user's own standing choice: it is said, and is no lock off.
+# A rule for any site of a kind (a `*` in it) is: no list holds it. $2 says which are wanted: named, or any (those with a `*`).
+extra_hosts() {
+  say "$1" | awk -v list=",$DEFAULT_HOSTS," -v want="$2" '
+    $1=="allow" && $3=="network" && index(list, "," $2 ",")==0 && ((index($2, "*")>0) == (want=="any")) {printf "%s%s", sep, $2; sep=", "}'
+}
+# Prints the named sites every VM can also reach, as one line; nothing where there is none or the network is not refused by default.
+also_line() {
+  case "$(tool policy ls 2>&1)" in *default-deny-all*) ;; *) return 0 ;; esac
+  rules=$(tool policy inspect local-policy 2>&1) || return 0
+  named=$(extra_hosts "$rules" named)
+  [ -z "$named" ] || say "- every VM of this machine can also reach, by a rule of the user's own: $named"
+}
+
 # Prints one line per lock that is off; nothing when all are on.
 locks_off() {
   settings=$(tool settings ls 2>&1) || refuse "\`sbx settings ls\` failed: $settings"
@@ -176,8 +190,7 @@ locks_off() {
   case "$policies" in
     *default-deny-all*)
       rules=$(tool policy inspect local-policy 2>&1) || refuse "\`sbx policy inspect\` failed: $rules"
-      extra=$(say "$rules" | awk -v list=",$DEFAULT_HOSTS," '
-        $1=="allow" && $3=="network" && index(list, "," $2 ",")==0 {printf "%s%s", sep, $2; sep=", "}')
+      extra=$(extra_hosts "$rules" any)
       [ -z "$extra" ] || say "  - OFF: $NETWORK_LOCK (every VM can also reach $extra)" ;;
     *) say "  - OFF: $NETWORK_LOCK (the network is not refused by default)" ;;
   esac
@@ -264,7 +277,7 @@ lock_lines() {
   off=$(locks_off) || { say "$off"; exit 3; }
   case "$off" in *"REFUSED"*) say "$off" | grep REFUSED; exit 3 ;; esac
   total=$(( $(locks | wc -l) + 1 ))
-  if [ -z "$off" ]; then say "- locks: all $total on"; return 0; fi
+  if [ -z "$off" ]; then say "- locks: all $total on"; also_line; return 0; fi
   say "- locks: $(say "$off" | wc -l | tr -d ' ') of $total OFF"
   say "$off"
   return 1
@@ -297,7 +310,8 @@ inspect() {
     return 0
   fi
   say "- system: $system (supported by the VM tool)"
-  if ! have sbx; then
+  # A name that answers "command not found" is not the tool (an evaluation's stand-in for a machine without it, as in `inside`).
+  if ! have sbx || { command sbx version >/dev/null 2>&1; [ $? -eq 127 ]; }; then
     say "- VM tool (Docker Sandboxes, \`sbx\`): not installed"
     say "- the command that would install it (not run): $install_cmd"
     [ -z "$installer" ] || say "- $installer_name, which that command uses: $(have "$installer" && say installed || say "not installed")"

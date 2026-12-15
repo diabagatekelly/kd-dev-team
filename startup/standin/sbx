@@ -71,6 +71,11 @@ case "${1:-} ${2:-}" in
     exit 0 ;;
   "policy check")
     if garbled check; then echo "Error: the daemon did not answer" >&2; exit 1; fi
+    # A site allowed to one VM by the owner's line (vm_hosts, a host a line), as the real tool answers for it.
+    host=$(printf '%s' "${6:-}" | sed -e 's|^[a-z]*://||' -e 's|[:/].*||')
+    if [ -n "$host" ] && [ -f "$S/vm_hosts" ] && grep -qx "$host" "$S/vm_hosts"; then
+      echo "  Allowed:     GET https://$host:443/"; echo "  Context:     sandbox:$5"; exit 0
+    fi
     if [ -f "$S/web_open" ]; then
       echo "  Allowed:     GET https://kd-web-reading.invalid:443/"; echo "  Context:     sandbox:$5"
       [ -s "$S/web_open" ] && echo "  Rule:        $(cat "$S/web_open")"; exit 0
@@ -83,7 +88,9 @@ case "${1:-} ${2:-}" in
     rm -f "$S/web_open" 2>/dev/null || : ;;
   "policy allow")
     [ -w "$S" ] || exit 0
-    if [ "$4" = "--sandbox" ]; then echo "ba76f132-made-up-rule" > "$S/web_open"; echo "Added rule ba76f132-made-up-rule to policy local (scope: sandbox:$5): GET,HEAD **/**"; exit 0; fi
+    # Any site, for one VM (the startup's `web open`), or named sites for one VM (the build's allowing of its own), kept as `policy check` reads them.
+    if [ "$4" = "--sandbox" ] && [ "$6" = "**" ]; then echo "ba76f132-made-up-rule" > "$S/web_open"; echo "Added rule ba76f132-made-up-rule to policy local (scope: sandbox:$5): GET,HEAD **/**"; exit 0; fi
+    if [ "$4" = "--sandbox" ]; then printf '%s\n' "$6" | tr ',' '\n' >> "$S/vm_hosts"; sort -u "$S/vm_hosts" -o "$S/vm_hosts"; echo "Added rule c0ffee01-made-up-rule to policy local (scope: sandbox:$5): $6"; exit 0; fi
     printf '%s\n' "$4" | tr ',' '\n' >> "$S/hosts"; sort -u "$S/hosts" -o "$S/hosts" ;;
   "port publish")
     host=$(printf '%s' "$4" | cut -d: -f2); inner=$(printf '%s' "$4" | cut -d: -f3)
@@ -94,6 +101,40 @@ case "${1:-} ${2:-}" in
     [ -s "$S/door" ] || { echo "No published ports"; exit 0; }
     echo "HOST IP     HOST PORT   SANDBOX PORT   PROTOCOL"
     read -r host inner < "$S/door"; printf '127.0.0.1   %-11s %-14s tcp4\n' "$host" "$inner" ;;
+  "secret ls")
+    # The secrets the tool holds, a row each as the test wrote it under secrets (its scope, its type, its name, what it says of its value):
+    # never a value itself, as the real tool prints none.
+    signed_out
+    printf '%-20s %-9s %-11s %s\n' SCOPE TYPE NAME SECRET
+    [ -f "$S/secrets" ] && cat "$S/secrets"; exit 0 ;;
+  "secret set")
+    # A secret kept by the tool, as its own documented form prints it: with --command, a command it runs on this machine to read the value; with
+    # neither a value nor a command it would ask its questions, which a script has no terminal for. A code host's sign-in kept for a VM whose
+    # `gh` is installed (vm_gh_installed) makes that `gh` answer as signed in, as the tool's gatekeeper does for it.
+    signed_out
+    name=$3; scope="(global)"; command=""; shift 3
+    while [ $# -gt 0 ]; do
+      case "$1" in --sandbox) scope=${2:-}; shift ;; --command) command=${2:-}; shift ;; esac
+      shift
+    done
+    [ -n "$command" ] || { echo "Error: stdin is not a terminal; pass a value or --command" >&2; exit 1; }
+    # Absolute as the owner's own system writes it: from the root on macOS and Linux, from a drive's letter on Windows.
+    case "$command" in /*|[A-Za-z]:/*|[A-Za-z]:\\*) ;; *) echo "Error: the command must be an absolute path" >&2; exit 1 ;; esac
+    echo "command resolved successfully"
+    [ "$scope" = "(global)" ] || echo "Applied secret to sandbox $scope"
+    echo "Saved command secret $name ($scope)"
+    if [ -w "$S" ]; then
+      awk -v s="$scope" -v n="$name" '!($1==s && $3==n)' "$S/secrets" 2>/dev/null > "$S/secrets.new"; mv "$S/secrets.new" "$S/secrets"
+      printf '%-20s %-9s %-11s %s\n' "$scope" service "$name" "(stored)" >> "$S/secrets"
+      [ "$name" != github ] || [ ! -f "$S/vm_gh_installed" ] || cp "$S/vm_gh_installed" "$S/vm_gh"
+    fi ;;
+  "secret rm")
+    signed_out
+    name=$3; scope="(global)"; shift 3
+    while [ $# -gt 0 ]; do [ "$1" != --sandbox ] || scope=${2:-}; shift; done
+    awk -v s="$scope" -v n="$name" '!($1==s && $3==n)' "$S/secrets" 2>/dev/null > "$S/secrets.new"; mv "$S/secrets.new" "$S/secrets"
+    [ "$name" != github ] || rm -f "$S/vm_gh"
+    echo "Removed secret $name ($scope)" ;;
   "login "*) echo "Opening a browser to sign in to Docker..."; rm -f "$S/signed_out" 2>/dev/null || : ;;
   "ls "*)
     signed_out
@@ -103,7 +144,27 @@ case "${1:-} ${2:-}" in
     else echo "No sandboxes found"; fi ;;
   "exec "*)
     signed_out
-    if garbled exec; then echo "Error: the sandbox did not start" >&2; exit 1; fi ;;
+    if garbled exec; then echo "Error: the sandbox did not start" >&2; exit 1; fi
+    # The code host's own tool inside the VM: signed in where the tool keeps a sign-in for it (vm_gh, the login it answers with), else not.
+    case "$*" in
+      *"gh auth status"*)
+        [ -f "$S/vm_gh" ] || { echo "You are not logged into any GitHub hosts. To log in, run: gh auth login" >&2; exit 1; }
+        echo "github.com"; echo "  ✓ Logged in to github.com account $(cat "$S/vm_gh") (GH_TOKEN)" ;;
+      *"gh api user"*)
+        [ -f "$S/vm_gh" ] || { echo "HTTP 401: Requires authentication (https://api.github.com/user)" >&2; exit 1; }
+        cat "$S/vm_gh" ;;
+      *"gh pr view"*)
+        [ -f "$S/vm_gh" ] || { echo "HTTP 401: Requires authentication" >&2; exit 1; }
+        [ -f "$S/vm_pr" ] && cat "$S/vm_pr" ;;
+      # The build's steering script as this plugin's copy in the VM answers it: the copy's stamp (vm_digest) and where the build stands
+      # (vm_state), each as the test wrote it; nothing where the test wrote none, as a VM with no copy in it.
+      *'steer.py" digest'*) [ -f "$S/vm_digest" ] && cat "$S/vm_digest" ;;
+      *'steer.py" state'*) [ -f "$S/vm_state" ] && cat "$S/vm_state" ;;
+      # A further fix round run by the conductor in the VM (`steer.py fix`): what the test wrote (vm_fix), else a round that fixed what it was handed.
+      *'conduct.py" fix'*)
+        if [ -f "$S/vm_fix" ]; then cat "$S/vm_fix"
+        else echo "The further fix round: one fixer session (Opus), its gate committed step 6, the audit run on its commit: every finding handed is held by a test seen failing first."; fi ;;
+    esac ;;
   "cp "*)
     # A folder copied out of a VM: what the test put under cp/, to the place named.
     signed_out

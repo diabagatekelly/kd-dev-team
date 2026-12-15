@@ -4,6 +4,7 @@ the machine are the builder's tests' own (`test_builder.py`): real git, the play
 
     python3 -I -m unittest -q
 """
+import copy
 import importlib.util
 import io
 import json
@@ -14,7 +15,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
+from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 
@@ -284,6 +288,135 @@ class TheConductor(Conducted):
         self.machine.leave()
         for arguments in (("cut", "x"), ("run", "--command", "the builder")):
             self.assertEqual(self.conduct(*arguments), (1, f"- REFUSED: {conduct.start.INSIDE_ONLY}\n"))
+
+
+class TheAuditBeside(TheConductor):
+    """Where the audit's commands are kept apart, the audit of step N runs beside step N+1's session. Met on 2026-12-15, in the first build through
+    the plugin on a real machine: the conductor waited four and a half hours for the audits before it started each next builder. Here the audit's
+    runs are the machine's own, handed to it as if kept apart (the made-up product starts nothing that listens); each is held until step 2's session
+    has begun, so that the two are seen to overlap. The conductor's own cases, inherited, hold as well with the audit beside: there nothing is held."""
+
+    def setUp(self):
+        super().setUp()
+        self.begun, self.seen, self.hold = threading.Event(), {}, False
+        self.apart_machine, self.slots = copy.copy(self.machine), []
+        # Two workers, whatever the machine: with one (`KD_AUDIT_WORKERS`, else the processors less two) the audit tries nothing kept apart and
+        # says nothing of it, one change at a time, as it should. Met on the code host's macOS runner, three processors: one worker, and the test
+        # of a machine that keeps nothing apart never reached the trial it is about.
+        workers = mock.patch.dict(os.environ, {conduct.builder.WORKERS: "2"})
+        workers.start()
+        self.addCleanup(workers.stop)
+        patched = mock.patch.object(conduct.builder, "isolation", return_value=(self.kept_apart, ""))
+        patched.start()
+        self.addCleanup(patched.stop)
+
+    def kept_apart(self, command, timeout, at):
+        if self.hold:
+            self.assertTrue(self.begun.wait(60), "step 2's session began while the audit of step 1 waited")
+        if self.slots:              # held until the conductor has stopped the audit: a change is begun, and never all of them
+            self.assertTrue(self.slots[-1].stop.wait(60), "the conductor stopped the audit")
+        # The audit's runs on a machine of their own, as the real ones are (`Beside` copies the machine, and `isolation` is handed its environment):
+        # the conducting thread changes its own machine's environment for a moment (`start.tree` points git at an index of its own), and a run started
+        # in that moment on the shared machine was handed it. Met on a loaded machine: the project's index found empty after step 2's gate.
+        return self.apart_machine.vm(command, timeout=timeout, at=at)
+
+    def second(self):
+        """Step 2's session: the audit of step 1 is running now, as the records and `next` say, and then this session does nothing."""
+        self.seen["conducted"] = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"].get("audit")
+        until = time.monotonic() + 30
+        while not conduct.audit_running(self.read(), "1") and time.monotonic() < until:      # its thread takes the audit's lock as it begins
+            time.sleep(0.02)
+        said = io.StringIO()
+        conduct.where_it_stands(self.read(), self.machine, self.register(), said)
+        self.seen["next"] = said.getvalue()
+        self.begun.set()
+
+    def test_the_audit_of_a_step_runs_beside_the_next_session_and_is_finished_and_counted_before_run_ends(self):
+        self.hold = True
+        self.does["1"], self.does["2"] = self.renew_and_thank, self.second
+        code, said = self.conduct("run", "--command", "the builder", "--audit")
+        self.assertEqual(code, 1, said)
+        self.assertEqual([step for _command, step, *_rest in self.started], ["1", "2"], "step 2's session was started without waiting for the audit")
+        self.assertEqual(set(self.seen["conducted"]), {"running", "began"})
+        self.assertIn("- the steps: next: 1 of 2 committed; the audit of step 1's commit running now (", self.seen["next"])
+        self.assertIn("- the audit of step 1's commit runs beside what follows", said)
+        first = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"]
+        findings = json.loads((self.made / "audit-1.json").read_text(encoding="utf-8"))["findings"]
+        self.assertEqual(first["audit"], {"findings": len(findings), "kept in": "building/slice-001/audit-1.json"})
+        self.assertEqual(self.git("status", "--porcelain"), "", "the audit changed nothing in the project")
+        said = io.StringIO()
+        conduct.where_it_stands(self.read(), self.machine, self.register(), said)
+        self.assertIn("- the steps: next: 1 of 2 committed; next: step 2", said.getvalue())
+
+    def test_the_conductor_stopped_stops_the_audit_cleanly_and_run_called_again_finishes_it(self):
+        self.hold = True
+        made, held = conduct.builder.Slots.__init__, self.slots
+
+        def kept(slots, *given, **more):            # each audit's slots, so that its runs are held until the conductor stops it
+            made(slots, *given, **more)
+            held.append(slots)
+        def interrupted():
+            self.begun.set()
+            raise KeyboardInterrupt
+        self.does["1"], self.does["2"] = self.renew_and_thank, interrupted
+        with mock.patch.dict(os.environ, {conduct.builder.WORKERS: "2"}), mock.patch.object(conduct.builder.Slots, "__init__", kept), self.assertRaises(KeyboardInterrupt):
+            self.conduct("run", "--command", "the builder", "--audit")
+        first = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"]["audit"]
+        self.assertIn("stopped before every change was made", first["refused"])
+        made = len(json.loads((self.made / "audit-1.json").read_text(encoding="utf-8"))["changes"])
+        self.assertEqual(self.git("worktree", "list").count("\n"), 0, "no copy is left behind")
+        said = io.StringIO()
+        conduct.where_it_stands(self.read(), self.machine, self.register(), said)
+        self.assertIn(f"the audit of step 1's commit begun and not finished ({made} of its changes made so far); next: step 2", said.getvalue())
+        self.does["2"] = lambda: None
+        self.started.clear()
+        self.slots.clear()
+        code, said = self.conduct("run", "--command", "the builder", "--audit")
+        self.assertEqual([step for _command, step, *_rest in self.started], ["2"])
+        self.assertIn("The audit of step 1, on its commit", said)
+        self.assertIn(" not yet made", said)
+        self.assertIn("findings", json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"]["audit"])
+
+    def test_an_audit_whose_tests_fail_kept_apart_runs_with_no_session_beside_it(self):
+        failing = lambda command, timeout, at: (1, "FAILED (errors=1): no way out of the namespace")    # noqa: E731
+        self.does["1"] = self.renew_and_thank
+        waiting, unlent = threading.Event(), conduct.builder.Slots.unlent
+
+        def told(slots):            # the audit, not kept apart, is about to wait for the session beside it to end
+            waiting.set()
+            unlent(slots)
+
+        def second():
+            self.machine.asked.append("step 2's session begins")
+            self.assertTrue(waiting.wait(60), "the audit reached the point where it waits for the session")
+            self.machine.asked.append("step 2's session ends")
+        self.does["2"] = second
+        with mock.patch.object(conduct.builder, "isolation", return_value=(failing, "")), mock.patch.object(conduct.builder.Slots, "unlent", told):
+            code, said = self.conduct("run", "--command", "the builder", "--audit")
+        self.assertIn("- one change at a time: commands cannot be kept apart here (the tests fail kept apart", said)
+        # By the order of what was run, not by a time slept: the session ends only once the audit waits for it, and no run of the audit not kept
+        # apart falls between its beginning and its end.
+        begins, ends = self.machine.asked.index("step 2's session begins"), self.machine.asked.index("step 2's session ends")
+        during = [each for each in self.machine.asked[begins:ends] if each.endswith(tb.CLEAN) and each.startswith("uv run")]
+        self.assertEqual(during, [], "nothing of the audit not kept apart ran while step 2's session ran")
+        self.assertTrue([each for each in self.machine.asked[ends:] if each.endswith(tb.CLEAN) and each.startswith("uv run")], "it ran once the session ended")
+        self.assertIn("findings", json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"]["audit"])
+
+    def test_every_step_committed_waits_for_its_audits_before_it_is_said(self):
+        self.hold = True
+        def rest():
+            self.begun.set()
+            self.ok("step", "2", *self.rest)
+            for name in self.rest:
+                self.ok("gap", name, "answers", "the plan does not say")
+            self.lay({"later.py": "LATER = 2\n"})
+            self.ok("gate", "The rest waits on the plan")
+        self.does["1"], self.does["2"] = self.renew_and_thank, rest
+        code, said = self.conduct("run", "--command", "the builder", "--audit")
+        self.assertIn("The audit of step 1, on its commit", said)
+        self.assertIn("The audit of step 2, on its commit", said)
+        record = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]
+        self.assertEqual([("findings" in record[step]["audit"]) for step in ("1", "2")], [True, True], said)
 
 
 class Handed(Conducted):
@@ -559,6 +692,80 @@ class Next(Handed):
             self.assertIn(f"`python3 -I {conduct._HERE.as_posix()}/start.py start planning/slice-001` starts the build", said)
 
 
+class TheDefaultBroughtIn(Conducted):
+    """After a builder's gap went to planning and the plan was merged again on the code host, the default branch is brought into the build's branch
+    in the VM, from the code host, before the register is made again (met on 2026-12-14: it was done by hand on the real build)."""
+
+    def setUp(self):
+        super().setUp()
+        self.remote = self.top / "remote.git"
+        subprocess.run(["git", "init", "-q", "--bare", "--initial-branch=main", str(self.remote)], check=True, capture_output=True)
+        self.git("remote", "set-url", "origin", str(self.remote))
+        self.git("push", "-q", "origin", "main")
+        self.rest = self.cut_in_two()
+
+    def gap(self):
+        data = self.register()
+        conduct.register.row(data, ROW2)["stamps"].append({"what": "gap", "stage": "answers", "missing": "what she is shown", "plan": data["plan"], "step": "1",
+                                                          "at": "2026-12-14T00:00:00Z"})
+        self.keep(data)
+
+    def merged_again(self):
+        """The plan drawn again and merged on the code host, by another clone."""
+        other = self.top / "other"
+        subprocess.run(["git", "clone", "-q", "-c", "core.autocrlf=false", str(self.remote), str(other)], check=True, capture_output=True)
+        for name, value in (("user.email", "someone@example.org"), ("user.name", "Someone")):
+            self.git("config", name, value, where=other)
+        path = other / "planning" / "000_problem.md"
+        path.write_text(path.read_text(encoding="utf-8") + "\nDrawn again after the gap.\n", encoding="utf-8", newline="\n")
+        self.git("commit", "-q", "-am", "The plan drawn again", where=other)
+        self.git("push", "-q", "origin", "main", where=other)
+
+    def test_where_a_gap_stands_and_the_plan_on_the_code_host_is_newer_the_default_is_brought_in_and_the_register_made_again(self):
+        scripts, folder = conduct._HERE.as_posix(), "planning/slice-001"
+        self.gap()
+        code, said = self.conduct("next")
+        self.assertIn("waits on a gap that went to the answers stage (what she is shown)", said)
+        self.merged_again()
+        self.assertIn("waits on a gap", self.conduct("next")[1], "the code host as last fetched: nothing is asked of it by `next`")
+        self.git("fetch", "-q", "origin")
+        code, said = self.conduct("next")
+        self.assertIn("and the plan on the code host is newer than the branch's", said)
+        self.assertIn(f"Next: inside the VM: `python3 -I {scripts}/conduct.py bring {folder}` brings the default branch in", said)
+        before = self.git("rev-parse", "HEAD")
+        code, said = self.conduct("bring")
+        self.assertEqual(code, 0, said)
+        self.assertIn("main is brought into the build's branch from the code host", said)
+        self.assertEqual(self.git("rev-parse", "HEAD^1"), before, "merged into the build's branch, which keeps what it built")
+        self.assertIn("Drawn again after the gap.", (self.copy / "planning" / "000_problem.md").read_text(encoding="utf-8"))
+        self.assertTrue(conduct.start.state(self.read(), self.register()).startswith("stale"), "the register is made again next")
+        self.assertIn("the register is made again first", self.conduct("bring")[1], "brought in once: what comes next is the register")
+
+    def test_the_tree_holding_what_no_commit_does_is_refused_and_nothing_is_merged(self):
+        self.gap()
+        self.merged_again()
+        self.lay({"stray.py": "x = 1\n"})
+        before = self.git("rev-parse", "HEAD")
+        code, said = self.conduct("bring")
+        self.assertEqual(code, 1, said)
+        self.assertIn("files are changed and in no commit (the first: stray.py)", said)
+        self.assertEqual(self.git("rev-parse", "HEAD"), before)
+
+
+class TheRedFileWhereWatchLeftIt(Conducted):
+    def test_with_no_file_named_the_round_watched_last_is_read_where_it_is_kept(self):
+        code, said = self.conduct("red", "--command", "true")
+        self.assertEqual(code, 1, said)
+        self.assertIn("no red round's file is in building/slice-001", said)
+        for number in (1, 2):
+            (self.made / f"red-{number}.txt").write_text("## check (failed)\n\nit failed\n", encoding="utf-8")
+        handed = []
+        self.addCleanup(setattr, conduct, "conduct_red", conduct.conduct_red)
+        conduct.conduct_red = lambda read, machine, kept, path, command, out: handed.append((pathlib.Path(path).name, command)) or 0
+        self.assertEqual(self.conduct("red", "--command", "the session")[0], 0)
+        self.assertEqual(handed, [("red-2.txt", "the session")])
+
+
 class AnotherStack(unittest.TestCase):
     """Nothing of uv, Python or the playhouse is assumed: the playhouse's plan with its stack drawn for a made-up `npm` project, read by the start's
     own functions, and every text the build fills filled from it."""
@@ -614,7 +821,7 @@ class AnotherStack(unittest.TestCase):
     def test_the_playhouses_fill_of_the_tests_text_is_word_for_word_what_it_said_before_its_places(self):
         read, _machine, kept, _said = self.made()
         text = conduct.TEXT_OF["tests"].read_text(encoding="utf-8")
-        before = "copy the project into `[[out]]/work` without its `.venv`, run `uv sync --frozen` in the copy, break there"
+        before = "copy the project once into `[[out]]/work` without its `.venv`, run `uv sync --frozen` in the copy, break there"
         self.assertEqual(conduct.sessions.fill(text, tb.start.stack_values(read))[1], text.replace("[[installed]]", ".venv").replace("[[install]]", "uv sync --frozen"))
         self.assertIn(before, conduct.sessions.fill(text, tb.start.stack_values(read))[1])
         self.assertEqual(kept["helper"]["uses"], "tests/drive.py")

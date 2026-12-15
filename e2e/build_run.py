@@ -411,11 +411,18 @@ def fail(running, words):
 hold = sessions.hold
 
 
-def claim(room, asked=None, folder=None, among=PORTS):
+def bound_by(project):
+    """The ports a kept build's own files name: its tests' fakes (a fixed address, `PORT = 8601`), its entries and its register (`sessions.bound_by`).
+    A kept build's tests bind their fake where they were written to, and no port of the run's may be one of them (met on 2026-12-15: K1's tests bind
+    their fake at 8601, the run's stand-in was started there, and the gate's run of the whole suite met "Address already in use")."""
+    return sessions.bound_by(project, (start.ENTRIES, f"{start.BUILDING}/{pathlib.Path(place.SLICE).name}/register.json"))
+
+
+def claim(room, asked=None, folder=None, among=PORTS, project=None):
     """(the run's two ports, the locks that hold them). Named ports are held or the run is refused; with none named, the first two that no run holds
-    and nothing answers at (`sessions.claim`)."""
+    and nothing answers at (`sessions.claim`). Never the reference build's own, nor, for a kept build (`project`), a port its own files name."""
     try:
-        return sessions.claim(room.answers, asked, folder, among, never=(place.reference_port(),))
+        return sessions.claim(room.answers, asked, folder, among, never=(place.reference_port(), *(bound_by(project) if project else ())))
     except sessions.Taken as error:
         if error.port is not None:
             raise Refused(f"port {error.port} is not this run's to take (another run holds it, something answers there, it is named twice, or it is the reference build's own): "
@@ -1074,7 +1081,7 @@ def reader_values(arm, read, project, out_folder, scripts, made, given):
                        "items": f"python3 -I {scripts.resolve().as_posix()}/read.py items {slice_}"})
         try:
             reread = reading.loaded(str(read["folder"]))
-            values["handed"] = "\n".join(reading.handed(reread, reading.start.Machine(project), reading.register_of(reread)))
+            values["handed"] = "\n".join(reading.handed(reread, reading.start.Machine(project), reading.register_of(reread), tests=arm == "tests"))
         except reading.Refused as error:
             raise Fault(f"what the readers are handed could not be read from the place: {error}") from None
     if made is not None:
@@ -1351,7 +1358,7 @@ def run_reader(arm, out, model, max_cost=None, max_minutes=None, where="end", fi
         raise Refused("no sign-in in the environment (" + " or ".join(headless.SIGN_IN[:2]) + f", or {headless.CARRIED} naming the tool's own file): "
                       "the run has a home of its own and does not see one kept in yours, so one is set first")
     line_start = None if fill_only else whole_path(list(command), room.whole)
-    taken, locks = claim(room, ports, held)
+    taken, locks = claim(room, ports, held, project=None if where in PLACES else where)
     out.mkdir(parents=True)
     asked = {"arm": arm, "variant": None, "model": model, "place": where if where in PLACES else str(pathlib.Path(where).resolve()), "findings": [str(each) for each in findings],
              **({"leads": str(leads)} if leads else {}), **({"patch": str(pathlib.Path(patch).resolve())} if patch else {}),

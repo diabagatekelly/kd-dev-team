@@ -247,6 +247,42 @@ class TheWholeEnd(Ending):
         self.assertIn("Its process id is in `/room/product.pid`, and what it prints goes to `/room/product-output.txt`", said)
         self.assertIn("loaded by the register's `load` command, `uv run python -m playhouse.load {tickets}`, on made-up files of your own", said)
 
+    def test_each_room_holds_ports_of_its_own_for_its_product_and_its_tests_fakes(self):
+        """Met in the first real build: the rooms share the machine's network, two cold readers found "the tests fail when PayRight's made-up port is
+        held", and the fixer made the tests' fake fall back to a free port. Each room now moves its tests' fakes' ports as it moves its product's."""
+        self.lay({"tests/fake_payright.py": '# kd-fake: PayRight, the provider, at its wire\nADDRESS = "http://127.0.0.1:8601"\n'})
+        self.git("add", "tests/fake_payright.py")
+        self.git("commit", "-q", "-m", "The provider's fake")
+        seen = {}
+
+        def looking(spec, environ, given, minutes, folder):
+            fake = pathlib.Path(spec["folder"]) / "tests" / "fake_payright.py"
+            if fake.is_file():
+                seen[environ["KD_SESSION"]] = fake.read_text(encoding="utf-8").split(":")[-1].strip('"\n')
+            return self.reading(spec, environ, given, minutes, folder)
+
+        settings = {}
+
+        def looking_too(spec, environ, given, minutes, folder):
+            settings[environ["KD_SESSION"]] = (spec.get("settings") or {}).get("PAYRIGHT_ADDRESS")
+            return looking(spec, environ, given, minutes, folder)
+
+        kept = self.register()      # the provider's address as the first real build's tests read it, from the made-up settings
+        kept["entries"]["made-up-settings"] = {"holds": "", "by": "the builder", "value": "PAYRIGHT_ADDRESS=http://127.0.0.1:8611", "proven": None}
+        self.keep(kept)
+        conduct.reading_session = looking_too
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertIn("the rooms share the machine's network, so each holds ports of its own", said)
+        moved = {name: value for name, value in settings.items() if value}
+        self.assertTrue(moved, "the rooms that start the product are handed the made-up settings")
+        self.assertNotIn("http://127.0.0.1:8611", moved.values(), "a fake that reads its address from the made-up settings moves too")
+        self.assertEqual(len(set(moved.values())), len(moved))
+        self.assertGreaterEqual(len(seen), 8, seen)
+        self.assertNotIn("8601", seen.values(), "no room keeps the project's own port for the fake")
+        self.assertEqual(len(set(seen.values())), len(seen), "each room's fake at a port of its own")
+        self.assertIn('ADDRESS = "http://127.0.0.1:8601"', (self.project / "tests" / "fake_payright.py").read_text(encoding="utf-8"), "the project is left as it is")
+
     def test_a_slice_whose_readers_find_nothing_has_no_matching_lead_sorting_or_fix_session(self):
         code, said = self.end()
         self.assertEqual(code, 0, said)
@@ -429,6 +465,74 @@ class TheStops(Ending):
         self.started.clear()
         self.assertEqual(self.end()[0], 0)
         self.assertNotIn("structure", self.names())
+
+    def test_a_reader_ended_at_its_ceiling_on_both_tries_is_said_by_name_in_the_pull_request_and_where_the_build_stands(self):
+        """Met on 2026-12-15: the tests reader was ended at its thirty minutes on both tries with no file written; the end went on, and only the
+        sessions' cost line said anything of it, so the slice's tests were read by no one and nobody was told."""
+        def ceiling(spec, environ, given, minutes, folder):
+            if environ["KD_SESSION"] == "tests":
+                (folder / "record.jsonl").write_text(lines({"type": "system", "subtype": "init"}), encoding="utf-8")
+                return None, 1800.0
+            return self.reading(spec, environ, given, minutes, folder)
+
+        conduct.reading_session = ceiling
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertEqual([each["how"] for each in self.record()["sessions"] if each["name"] == "tests"], ["the minutes' ceiling"] * 2)
+        words = "the tests were read by no one: its reader (tests) ended at the minutes' ceiling twice, and left no file that holds (the session wrote no findings.jsonl"
+        self.assertIn(words, said, "the checks before the pull request say it")
+        kept = self.register()
+        (self.made / conduct.CUT).write_text(json.dumps({"cut": 1, "plan": kept["plan"], "steps": [{"step": "1", "rows": kept["steps"]["1"]["rows"]}]}), encoding="utf-8")
+        where = io.StringIO()
+        conduct.where_it_stands(start.load(self.folder), self.machine, kept, where)
+        self.assertIn("- the end: done: conducted, every check before the pull request held (", where.getvalue())
+        self.assertIn(words, where.getvalue(), "`steer.py next` prints these lines")
+        written, _what = tq.rq.write_request(start.load(self.folder), self.machine, self.register(), [])
+        text = "\n".join(written)
+        self.assertIn("## Read by no one", text)
+        self.assertIn(f"- {words}", text)
+        self.assertLess(text.index("## Read by no one"), text.index("## Follow-up issues"), "said before anything else that stands")
+
+    def test_findings_a_reader_wrote_before_it_was_ended_at_its_ceiling_are_kept_and_used_where_its_file_holds(self):
+        def ceiling(spec, environ, given, minutes, folder):
+            self.reading(spec, environ, given, minutes, folder)
+            return (None, 1800.0) if environ["KD_SESSION"] == "tests" else (0, 60.0)
+
+        conduct.reading_session = ceiling
+        self.found = {"tests": [SECURITY | {"place": "tests/test_renew.py:7"}]}
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.names().count("tests"), 1, "a file that holds is not tried again")
+        tried = [each for each in self.record()["sessions"] if each["name"] == "tests"]
+        self.assertEqual((tried[0]["how"], tried[0]["file"]["held"]), ("the minutes' ceiling", True))
+        self.assertIn("tests/test_renew.py:7", (self.made / "read" / "tests.jsonl").read_text(encoding="utf-8"))
+        self.assertIn("matching", self.names(), "its finding goes on to the matching as any other")
+        self.assertNotIn("read by no one", said)
+        texts = {each[0]: each[3] for each in self.started if len(each) == 6}
+        self.assertIn("The audit at each step's commit", texts["tests"], "the tests reader is handed the audit's survivors")
+        self.assertIn("The slice's tests measured", texts["tests"])
+        self.assertNotIn("The audit at each step's commit", texts["code"])
+
+    def test_a_finding_of_the_tests_shape_stops_nothing_and_stands_in_the_pull_requests_text(self):
+        """`end.py tests` raises a test that holds no row as a finding, never grave: the end goes on, as for any script's finding that is not grave,
+        and it stands in the pull request's text with the other findings of the end's scripts."""
+        recorded = self.records_end
+
+        def with_a_placeholder(grave=False):
+            recorded(grave)
+            record = json.loads((self.made / "end.json").read_text(encoding="utf-8"))
+            next(each for each in record["checks"] if each["check"] == "tests")["findings"] = [
+                te.end.found("tests", "tests/test_trivial.py holds no row: take it out, or mark what it holds", "a test that holds nothing the plan asks",
+                             file="tests/test_trivial.py", command="python3 -I end.py tests planning/slice-001")]
+            (self.made / "end.json").write_text(json.dumps(record), encoding="utf-8")
+        self.records_end = with_a_placeholder
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertIn("- the end's scripts at", said)
+        self.assertIn("1 findings, none grave, none refused", said)
+        self.assertEqual(sorted(self.names()[1:11]), sorted(self.readers()), "the readers ran: nothing stopped the end")
+        written, _what = tq.rq.write_request(start.load(self.folder), self.machine, self.register(), [])
+        self.assertIn("- tests: tests/test_trivial.py: tests/test_trivial.py holds no row: take it out, or mark what it holds", "\n".join(written))
 
     def test_a_reader_that_fails_once_is_run_once_more_and_kept(self):
         tries = []
@@ -691,6 +795,29 @@ class TheStops(Ending):
         self.assertIn("No fix step was committed: every finding met a gap. Left as follow-up issues, a gap of the plan each, opened with the pull request: cold-1:1.",
                       said.getvalue())
         self.assertEqual(conduct.builder.standing_gaps(self.register()), [], "nothing is sent back to planning")
+
+    def test_after_the_owners_fix_round_for_a_grave_defect_the_end_run_again_tries_what_stands_and_goes_on_to_the_checks_before_the_pull_request(self):
+        """Met on 2026-12-15: the owner answered "fix" to the grave defects the end stopped on. What follows the round is the end run again, from its
+        records alone: the scripts on the new head, what still stands tried once more, then the checks before the pull request."""
+        self.found = {"security": [{**SECURITY, "grave": True}], "cold-1": [{**COLD, "place": "till.py:3"}]}
+        self.ways = {"security:1": ("the owner", ""), "cold-1:1": ("planning", "answers")}
+        code, said = self.end()
+        self.assertEqual(code, 1, said)
+        self.assertIn("The end stops: 1 grave defects still stand", said)
+        read = start.load(self.folder)
+        (defect,) = tq.rq.owners_defects(read, tq.rq.findings_of(read, self.register()))
+        self.assertEqual([tq.rq.way_back(each) for each in defect["findings"]], [tq.rq.THE_FIX], "a grave defect sent to the owner is held by a fix round")
+        said = io.StringIO()
+        self.assertEqual(conduct.main(["fix", str(self.folder), "security:1", "--command", "the session", "--audit"], said, self.machine), 0, said.getvalue())
+        self.assertEqual(tq.rq.owners_defects(read, tq.rq.findings_of(read, self.register())), [], "nothing is the owner's any more")
+        self.assertIn("stopped", self.record(), "the end's record still says it stopped: it is run again")
+        self.started.clear()
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.names(), ["scripts", "lead-again"], "the scripts on the new head, and what stands tried once more on the product as it stands")
+        self.assertIn("The checks before the pull request (`request.py ready`):", said)
+        self.assertNotIn("stopped", self.record())
+
 
 class TheCommand(Ending):
     def test_the_end_is_written_with_its_command_and_its_options_and_nothing_else(self):

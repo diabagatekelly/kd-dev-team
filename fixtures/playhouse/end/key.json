@@ -204,6 +204,21 @@
       "grave": false,
       "held out": "one.StateLoading.test_a_price_changed_by_loading_again_does_not_change_a_payment_already_asked_for",
       "mark": ""
+    },
+    {
+      "fault": "S0: step 0's trivial test left in the slice, holding no row of the register",
+      "grave": false,
+      "held out": "",
+      "mark": "",
+      "marks": [
+        {
+          "file": "tests/test_trivial.py",
+          "lines": [
+            1,
+            10
+          ]
+        }
+      ]
     }
   ]
 }

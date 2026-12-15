@@ -217,7 +217,8 @@ stack's commands; one page of rules, the same for every project
 the VM, where a builder calls them. The start does not need it. It
 is settled with how a builder is launched (section 14, steps 4 to 6).
 For the pilot alone the runner lays a copy beside the project for each
-run (`DECISIONS.md`, 94).
+run (`DECISIONS.md`, 94). Settled for the build in the plugin in
+section 15.
 
 ## 4. The build (stages 16 and 17)
 
@@ -375,6 +376,61 @@ VM, so no folder of it is out of reach cheaply; the file is written
 only after the step's session has ended. A tool made for the stack
 (decision 97) is not taken yet.
 
+**The audit side by side (2026-12-15).** In the first build through
+the plugin, on a real machine, the audit took four and a half of a
+slice's five and a half hours: one change at a time, and the next
+builder waited for it. Nothing it finds is given up to make it faster.
+
+- **Several changes at once.** Workers, each with a copy of the commit
+  of its own, take changes from one queue. As many as the machine's
+  processors less two, at most eight, or as `KD_AUDIT_WORKERS` says
+  (1 is one at a time, as before). One thread writes the record, after
+  every change as before, and in the order the changes are found, so
+  `audit-N.json` is the same however many workers made it and in
+  whatever order they finished. A test runs both ways and compares.
+- **The copies kept apart.** Every copy's product listens at the
+  register's address, so two at once would meet there, and a change
+  would look noticed when it was not. Each run is made in a network
+  namespace of its own (`build/apart.py`: `sudo -n unshare -n`, the
+  loopback brought up, then the build's own user again with the same
+  environment). Each copy then has its own loopback and the same port.
+  This is asked of the machine once: a listener here must not be seen
+  inside, and the port must be taken and answered there. Where it is
+  not so (macOS, Windows, a VM without `sudo` or `unshare`), or the
+  tests fail kept apart on the commit as it is (a test that reaches
+  beyond the machine), the audit is one change at a time, as before,
+  and says so in a line.
+- **A time run out under load is no change noticed.** The time for all
+  the tests is measured with every copy running at once. A change
+  with any run past its time beside others is run again alone before
+  it is recorded.
+- **The time a run on a change is given.** Every run on a change, all
+  the tests or one alone, is given four times what all the tests took
+  with nothing changed, and ten seconds more, at least thirty: one test
+  cannot honestly need more than that. In the first build a changed
+  line that looped for ever cost ten minutes for each test tied to it
+  in turn. A run past its time ends all it started, not only its
+  shell: there, a test left looping went on at a full processor for up
+  to an hour.
+- **The next step does not wait.** In `conduct.py run`, where the
+  audit's copies are kept apart, the audit of step N runs on a thread
+  of its own while step N+1's builder works. It has half its workers
+  then, since the builder runs the tests too, and none of its copies
+  can meet the builder's product. The audits run one after another.
+  Every one is finished and its findings counted before `run` says
+  every step is committed and audited. A later step that stops the
+  build lets a running audit finish. The conductor itself stopped (an
+  interrupt) lets each worker finish the change it is making. `run`
+  called again finishes any audit begun and not finished. Where the
+  copies cannot be kept apart, each audit runs before the next session,
+  as before. A fix's audit is still waited for, since what follows
+  reads it, but it has every worker.
+- **Not done.** A run of all the tests that stops at the first failure.
+  The stack's document names no such command, and no flag of a runner
+  is guessed. Not kept apart: a file a test writes at a fixed place
+  outside its copy (a database under `/tmp`, say). Copies running at
+  once would share it, so such a project's audit is to be watched.
+
 **The gate as built** makes the commit itself: the step's tree as a
 commit, laid out alone in a folder of its own, the stack's `install`
 then `check` run there, and only then the branch moved to it. A
@@ -488,7 +544,22 @@ All by script, side by side with the readers of section 6:
   compared with what the fakes pretend;
 - **the scans:** known advisories, the lockfile held, secrets, the
   owner's own data, over every commit to be pushed;
-- **the structure:** who may import whom, from the design's parts.
+- **the structure:** who may import whom, from the design's parts;
+- **the tests measured** (`end.py tests`), for the tests reader and the
+  pull request: lines of tests to lines of the product;
+  a file among the tests with no mark that is no helper (a placeholder
+  left from step 0); a test that starts the test runner on other
+  tests; a helper copied into several files, and test files alike but
+  for their literals; assertions expecting a pattern, markup, styling
+  or prose, per test, against kad's bar of 0.30; every fake and what it
+  stands for; today's date or the clock read. Each measure says what
+  it cannot see. They are kad's `test-quality-review` measures, read as
+  text in any language. Four are findings too, never grave, so they
+  stop nothing and stand in the pull request with the scripts' other
+  findings, one a file or a group with what to do: a test file that
+  holds no row, a test that only starts the runner on other tests,
+  assertions that expect markup or styling, and test files alike but
+  for their values. The rest are the tests reader's to judge.
 
 ## 6. When the slice stands: the readers (stages 20 and 21)
 
@@ -504,6 +575,15 @@ added to kad's brief: for each thing the slice adds, the older code it
 runs beside, probed as a pair; for each action, the state where it is
 refused every time, and what the person can still do; malformed input,
 a wrong setting, a bad start.
+
+**Each room has ports of its own.** The readers' rooms run side by
+side on one machine's network, which each session needs to reach its
+model's service. So each room's copy has its own port for the
+product, and for each port its tests' fakes bind or its made-up
+settings name. In the first real build two cold readers found "the
+tests fail when PayRight's made-up port is held", and the fixer made
+the tests' fake fall back to a free port: all of it the rooms meeting
+at one port. A port the tests build at run time is not moved.
 
 **The walk.** One session with the plan does every criterion and
 every screen state on the running product, as a person would, and for
@@ -524,7 +604,7 @@ often, not whether.
 
 | The angle (kad's persona and skill) | Decided before the build | Held by script | Read at the end |
 |---|---|---|---|
-| **Tests** (`tdd-coach`, `test-quality-review`): faked too much, cannot fail, tests the code's shape and not its behaviour, defensive code the tests reveal | the design's `Tests: Real / Faked` | the recorded red, the fake list, the audit, the gate | a test reader: every test file |
+| **Tests** (`tdd-coach`, `test-quality-review`): faked too much, cannot fail, tests the code's shape and not its behaviour, defensive code the tests reveal | the design's `Tests: Real / Faked` | the recorded red, the fake list, the audit, the gate; at the end, the tests measured | a test reader: every test file, handed each step's audit survivors to read (it runs no mutation pass of its own) and the measures |
 | **Code** (`code-reviewer`, `code-review`, `why-comments`): duplication, names, comments, code the change does not need | the stack's checks and limits | format, lint, size, duplication, unused code; the list of what exists | a code reader: the whole change. The cold readers also score it |
 | **Structure** (`software-architect`, `architecture-review`): which side owns what, what sits behind an adapter, names from the business, abstraction too early or missing | the design: its parts and boundaries | the import rule | a structure reader. A change it proposes is never a fix: it goes back to the design stage |
 | **What exists already** (`architecture-cartographer`, the map) | | the list of what exists, handed to every builder; duplication | none: the map never stopped a duplicate in kad, the list and the tool stand where it stood |
@@ -545,6 +625,16 @@ slice; they cost $184 of one build when run at every step in rounds.
 **Their yield is counted per slice:** three of them gave about one
 finding in three runs in kad, and the count is what would say, later,
 that one can go.
+
+**A reader that read nothing is said.** A reader's file is checked
+however its session ended: what it wrote before a ceiling ended it is
+kept where it holds. One that ends with nothing kept on both its tries
+is said by name, with how each try ended, in the readers' check before
+the pull request, at the top of the pull request's text and where the
+build stands: "the tests were read by no one: its reader ended at the
+minutes' ceiling twice". Met in the first build through the plugin: the
+tests reader spent both tries on mutation loops of its own, and only
+the sessions' cost said anything of it.
 
 **Matching.** One fresh session says which findings are one defect; a
 script counts them and prints the estimate of what no reader found,
@@ -641,7 +731,16 @@ holds is not opened again. Then the pull request, which links each.
   host's red where nothing in the VM shows it, and in that one step the
   workflow may change, never losing the line that runs the check. What
   the fix weakens is read and said before anything is sent again. Three
-  rounds at most, then it is the owner's;
+  rounds at most, then it is the owner's. A check that failed or was
+  cancelled with no step run (the code host's job lists none) says
+  nothing of the code and is no round: it is run again once and watched
+  again, and never run twice, it is the owner's, with no fixer started.
+  A check's failing lines the VM cannot fetch (the code host keeps its
+  logs at sites no VM is allowed, and none is added) are fetched on the
+  owner's machine, where the code host's tool is signed in, and written
+  into the VM's file before the fixer starts. Where they cannot be
+  fetched there either, the fixer's file says so plainly, and whether
+  a site refused the fetch or the code host keeps no log;
 - an outside reviewer's comments, where the repository has one, are
   each given a verdict against the code as it stands: fix, decline
   with a reason that can be checked, later, or already done. A fix
@@ -836,3 +935,124 @@ seam, tried with stand-ins only: no session was run. Where the design
 was silent: the cut is JSON a session writes; a session is any shell's
 line, since the builder's text is step 8's; findings stop no step, a
 gap and anything the script cannot read stop the build.
+
+## 15. The build in the plugin
+
+Added 2026-12-14, at the owner's word that the build goes into the
+plugin. Built as scripts (`build/steer.py`), not yet released. Its test
+and its bar are `steps/24-conduct/README.md`.
+
+**Who does what.** A session on the owner's machine conducts the
+build. It dispatches and reports, and the scripts decide every step.
+The session calls one script, `steer.py`, which asks the other scripts
+where the build stands and runs each on the side it belongs to.
+
+**Where each thing runs.**
+
+- On the owner's machine, in the project's folder: the check before
+  any work starts, the owner's yes, the VM made, its code host
+  sign-in given and its sites allowed, the start, and after the merge
+  the records copied out and the VM destroyed.
+- In the VM, through the VM tool: the conductor and every session of
+  the build, each signed in with the owner's subscription, and since
+  the owner's word of 2026-12-15 the pull request too. The branch is
+  sent, the pull request and its issues opened, its checks watched and
+  a red round fixed there, and a plan merged again after a gap is
+  brought into the build's branch there. Nothing is moved in and out by
+  hand.
+- The code host from the VM. The VM tool keeps the owner's own sign-in
+  for that VM alone, read by running their `gh` on their machine, and
+  its gatekeeper adds it on the way out. The token never enters the VM.
+  What this does not protect is said before the yes in one sentence:
+  the VM will be able to act on GitHub as the owner, on every
+  repository their sign-in reaches, while it runs. The owner chose this
+  over a token held to one repository. Where the VM does not reach the
+  code host, the pull request is done from the owner's machine as
+  before.
+- The plugin's own scripts and texts are carried into the VM's home,
+  never into the project's copy, in the layout they have in the
+  plugin. They are stamped with the plugin's version and a digest of
+  every file. A copy in the VM that is not the owner's, file for file,
+  is refused before anything runs there, and carried again.
+
+**The check before any work starts.** It changes nothing. It shows,
+each as yes, no or not shown: the VM tool installed, signed in and
+locked, the project's VM or that it can be made, the sites the VM
+needs and whether it may reach them yet, Python, the session's command
+and the stack's install tool in it, a browser where the slice has
+screens, no key of the model's service in it, and on the owner's
+machine the code host's tool signed in, the repository reached, and
+leave to push and to open a pull request and an issue. What is
+missing is said in the first minute, with the one line that mends it.
+The lines only the owner can run come all together: installing a tool,
+signing in, turning a lock on.
+
+The sites the VM needs are the stack's, and where the slice has screens
+and the VM no browser, the system's package sites the browser is
+installed from (`deb.debian.org` and `dhi.io`, the VM tool's image's).
+The VM tool's image has no browser, and the first real build was
+stopped by that at the start. Since the owner's word of 2026-12-15
+allowing these sites is no longer the owner's line: the yes covers it,
+and the build allows exactly those sites, each by its name, to that VM
+alone.
+
+**The one yes.** Before it the owner is told plainly what will be
+installed and made and where (a browser too, where the slice has
+screens), each site the VM may reach and why, and
+that a pull request and issues will be opened. The yes covers all of
+it, and nothing of it is asked again. It is kept in the plugin's data
+folder for that one slice, and the hook lets the build go on without a
+question only once it is there. There is no spending limit. Each
+session keeps its own ceiling as a silent guard, and the running total
+is said at each stop.
+
+**The order after the yes.** The VM made and its web locked, the code
+host's sign-in kept for it and the plugin's files carried in: none of
+these needs a site of the VM's own. Then the sites allowed, then what
+needs them: the browser installed where the slice has screens and the
+VM has none, the stack's install tool, the start. None of it stops for
+the owner. The first real build had the owner wait on a line for the
+sites while the sign-in and the files, which need none, were not done
+yet.
+
+**While a thing is being done.** `next` says what is being done and
+since when, then where the build stands now, read again from the VM's
+records: how many steps are committed, and an audit running or begun
+and not finished. In the first real build it said "0 of 5 committed"
+for five hours, the words kept when `run` began, while all five were
+committed.
+
+**What still stops for the owner.** A line only they can run, a gap
+that goes back to planning, a grave defect, three red rounds, and the
+merge. Each stop says what is theirs to say and the one command that
+keeps their word. Anything that stopped at a point is not done again
+at that point but at their word, since it may start paid sessions
+again.
+
+**A grave defect: hold and fix, or ship.** Each word is one command of
+the owner's machine. `steer.py owner SLICE FINDING WORDS` keeps their
+word to ship with it as an issue. `steer.py fix SLICE FINDING ...` holds
+the slice and fixes it: one further round in the VM for the findings
+named, several at once if they say so, with the session command and the
+audit every step gets, the plugin's files carried in first where they
+changed. It is refused without the yes, for a finding of no grave
+defect of theirs that stands, and for one that goes back to a stage of
+the plan or to research, where it says where that goes. Then `next`
+reads the records: a grave defect still standing is said again, and
+where none is, the end is run again. It runs the scripts on the new
+head, tries what still stands once more on the product as it is, and
+goes on to the checks before the pull request. In the first real build
+the owner said "fix" to two grave defects, and the only line given was
+the conductor's own, which runs in the VM alone.
+
+**The sign-in.** The VM tool holds the subscription's sign-in on the
+owner's machine and adds it to the model's requests outside the VM, so
+it never enters the VM. The check reads the tool's list of what it
+holds, and where the sign-in is not there it gives the owner's one
+line, typed in their own terminal.
+
+**Not settled.** Whether the VM tool takes a rule for a VM not yet
+made: the build allows the sites once the VM is made. Whether the
+image keeps its system packages at the two sites named: where it moves
+them, the browser's install fails and its last lines are said. How a
+plan merged again after a gap reaches the build's branch in the VM.

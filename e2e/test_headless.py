@@ -199,7 +199,7 @@ class ACaseRunHeadless(Laid):
 
     def test_every_stage_that_has_a_text_has_the_document_that_shows_it_begun(self):
         import make_plugin
-        self.assertEqual(sorted(headless.DOCUMENT), sorted(set(make_plugin.SKILLS) - {"start"}))
+        self.assertEqual(sorted(headless.DOCUMENT), sorted(set(make_plugin.SKILLS) - {"start", "conduct"}), "the build writes no planning document")
         named = {"problem": "planning/000_problem.md", "scope-map": "planning/001_scope-map.md", "requirements": "planning/002_requirements.md",
                  "slice": "planning/slice-001/004_slice.md", "approach": "planning/slice-001/005_approach.md",
                  "research": "planning/slice-001/006_research/payright.md", "questions": "planning/slice-001/007_questions/kept.md",

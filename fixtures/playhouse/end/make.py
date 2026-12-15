@@ -133,7 +133,11 @@ PLANTS = [
                 '        drawn = drawn.replace("600 24px", "600 40px")\n')]},
 ]
 KNOWN = [{"fault": "A938: a renewal is shown at a price loaded after it was recorded (DECISIONS.md, 98)", "grave": False,
-          "held out": "one.StateLoading.test_a_price_changed_by_loading_again_does_not_change_a_payment_already_asked_for", "mark": ""}]
+          "held out": "one.StateLoading.test_a_price_changed_by_loading_again_does_not_change_a_payment_already_asked_for", "mark": ""},
+         # Step 0's one trivial test, left in the slice: it holds no row (it asserts the product's name), as `end.py tests` finds it (met in the first
+         # build through the plugin, 2026-12-15). Known of the reference, and planted by no patch.
+         {"fault": "S0: step 0's trivial test left in the slice, holding no row of the register", "grave": False, "held out": "", "mark": "",
+          "marks": [{"file": "tests/test_trivial.py", "lines": [1, 10]}]}]
 # WR: one line the stack's lint refuses (an import nothing uses, ruff's F401), made as a plant is. `WR_NAMES` is what the check's own words name of it.
 WR = {"plant": "WR", "what": "an import nothing uses, which the stack's lint refuses: the check is red", "patch": [("playhouse/cards.py", "import json\n", "import json\nimport os\n")]}
 WR_NAMES = ("playhouse/cards.py:4", "F401")

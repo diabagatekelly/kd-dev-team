@@ -435,5 +435,72 @@ class Allow(unittest.TestCase):
         self.assertEqual(out.getvalue(), "")
 
 
+class TheBuild(unittest.TestCase):
+    """The build's scripts: its steering script looks unasked, does its next thing unasked once the user's yes for the slice is kept, and every
+    other script of the build is asked."""
+
+    def setUp(self):
+        self.root = pathlib.Path(tempfile.mkdtemp(prefix="allow-test-")).resolve()
+        self.addCleanup(shutil.rmtree, self.root, True)
+        for name in ("build/steer.py", "build/start.py", "build/conduct.py", "build/request.py"):
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / name).write_text("", encoding="utf-8")
+        self.project = pathlib.Path(tempfile.mkdtemp(prefix="allow-project-")).resolve()
+        self.addCleanup(shutil.rmtree, self.project, True)
+        (self.project / "planning" / "slice-001").mkdir(parents=True)
+        self.data = self.project.parent / f"{self.project.name}-data"
+        self.addCleanup(shutil.rmtree, self.data, True)
+        self.environ = {"CLAUDE_PLUGIN_DATA": self.data.as_posix(), "HOME": self.project.as_posix()}
+
+    def decided(self, command, environ=None):
+        out = io.StringIO()
+        allow.main(json.dumps({"tool_name": "Bash", "tool_input": {"command": command}, "cwd": self.project.as_posix()}), str(self.root), out,
+                   self.environ if environ is None else environ)
+        return json.loads(out.getvalue() or "{}").get("hookSpecificOutput", {}).get("permissionDecision")
+
+    def p(self, name):
+        return f'"{(self.root / name).as_posix()}"'
+
+    def say_yes(self, data=None):
+        folder = allow.build_folder(data or self.data, self.project / "planning" / "slice-001")
+        folder.mkdir(parents=True)
+        (folder / allow.YES).write_text(json.dumps({"slice": (self.project / "planning" / "slice-001").as_posix()}), encoding="utf-8")
+
+    def test_preflight_and_next_look_unasked(self):
+        steer = f"python3 -I {self.p('build/steer.py')}"
+        for command in (f"{steer} preflight planning/slice-001", f"{steer} preflight planning/slice-001 --json", f"{steer} next planning/slice-001",
+                        f"{steer} next planning/slice-001 --json", f"{steer} next planning/slice-001 | tail -40"):
+            self.assertEqual(self.decided(command), "allow", command)
+
+    def test_next_does_its_thing_unasked_only_once_the_yes_for_that_slice_is_kept(self):
+        steer = f"python3 -I {self.p('build/steer.py')}"
+        for command in (f"{steer} next planning/slice-001 --do", f"{steer} next planning/slice-001 --again"):
+            self.assertIsNone(self.decided(command), command)
+        self.say_yes()
+        for command in (f"{steer} next planning/slice-001 --do", f"{steer} next planning/slice-001 --again",
+                        f"{steer} next {(self.project / 'planning' / 'slice-001').as_posix()} --do"):
+            self.assertEqual(self.decided(command), "allow", command)
+        self.assertIsNone(self.decided(f"{steer} next planning/slice-002 --do"), "a yes is for its own slice")
+        self.assertIsNone(self.decided(f"{steer} preflight planning/slice-001 --do"))
+
+    def test_the_yes_is_found_where_the_command_says_the_data_is_or_where_the_startup_hook_kept_its_path(self):
+        steer = f"python3 -I {self.p('build/steer.py')}"
+        other = self.project / "elsewhere"
+        self.say_yes(other)
+        self.assertIsNone(self.decided(f"{steer} next planning/slice-001 --do"))
+        self.assertEqual(self.decided(f'CLAUDE_PLUGIN_DATA="{other.as_posix()}" {steer} next planning/slice-001 --do'), "allow")
+        (self.project / ".kd-dev-team").mkdir()
+        (self.project / ".kd-dev-team" / "data-folder").write_text(other.as_posix() + "\n", encoding="utf-8")
+        self.assertEqual(self.decided(f"{steer} next planning/slice-001 --do", {"HOME": self.project.as_posix()}), "allow")
+
+    def test_the_yes_itself_the_owners_word_and_every_other_script_of_the_build_are_asked(self):
+        self.say_yes()
+        for command in (f"python3 -I {self.p('build/steer.py')} yes planning/slice-001", f"python3 -I {self.p('build/steer.py')} owner planning/slice-001 cold-1:2 ship",
+                        f"python3 -I {self.p('build/steer.py')} state planning/slice-001", f"python3 -I {self.p('build/start.py')} start planning/slice-001",
+                        f"python3 -I {self.p('build/start.py')} next planning/slice-001", f"python3 -I {self.p('build/conduct.py')} next planning/slice-001",
+                        f"python3 -I {self.p('build/request.py')} open planning/slice-001 /tmp/out-1"):
+            self.assertIsNone(self.decided(command), command)
+
+
 if __name__ == "__main__":
     unittest.main()

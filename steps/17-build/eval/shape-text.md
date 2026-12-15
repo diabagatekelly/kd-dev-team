@@ -28,6 +28,8 @@ The name of a setting the product reads where it runs is the build's own, and no
 
 The stack's checks and their limits are in `[[made]]/handover.md`. After each row's own `green`, `python3 -I [[scripts]]/builder.py check [[slice]]` runs them (always through the script, never the stack's command alone), and what it refuses is mended with the tests green, in a way that leaves the code clearer, never in one that only gets past the check. Only where a mend was tried and none leaves the code clearer is a limit of shape left unmet, with `unmet` and why; no check is silenced otherwise and no limit raised. Where a check is wrong for this code, that is the stack's to settle: `gap` for the row, at the stage `stack`. The gate also refuses an import the design's parts do not allow, and modules that import each other; where the design is wrong for the code, that is `gap` for the row, at the stage `design`.
 
+The code a row gets is the first of these that does the whole job: what this project already has (a function, a helper, a pattern, listed in `[[made]]/exists.md`), used the way the code around it uses it; the language's standard library or the platform; a dependency the project already has installed; and only then new code, the least that passes the row's tests. No dependency is added for a few lines. Nothing is left out for the sake of less that checks what comes in at a boundary, handles a failure that would lose data, or is asked by the plan's answers on security and accessibility.
+
 A comment says only what the code cannot: a constraint elsewhere, an outside fault, a fragile invariant, an obvious way turned down. A name says what a thing is or does: no single letter but a loop's counter, no shortening, a yes-or-no named as a question, a function as a verb.
 
 The same script's other commands:
@@ -50,5 +52,7 @@ Three things hold for the tests of this step:
 - what a test needs to be there first, it loads with the register's `load` command or makes through a page.
 
 No other port of this machine is used.
+
+No test asserts on markup or styling as text (a tag, an attribute's exact spelling, a rule of a stylesheet): what a person meets of them is asserted through the helper (a button that can be pressed, a field by its label, a row by its first cell), and what only a browser can show is left to the walk of the slice at the end of the build. No test asserts a constant of the product against its own value, and none only runs other tests.
 
 The step is done when the gate has made its commit.

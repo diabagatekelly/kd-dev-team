@@ -102,7 +102,8 @@ class Stage(unittest.TestCase):
         self.assertIn("- next stage by the documents: none, slice 1 is planned and ready to build", self.report())
         self.assertRegex("ready to build", named)
         self.assertNotRegex("the owner's list", named)
-        # Met in the full set (2026-11-29): a session offered to start the build once the plan was merged.
+        # Met in the full set (2026-11-29): a session offered to start the build once the plan was merged. Said still by a copy of the startup
+        # scripts with no build beside them; the build adopted (2026-12-15), the plugin's report gives its commands, and case 21 offers it.
         self.assertIn("it is not built yet, and the slice is not built another way", self.report())
 
     def test_a_project_never_seen_has_no_planning_folder(self):
@@ -879,6 +880,29 @@ class Stage(unittest.TestCase):
         self.assertIn("the owner's list (slice-001/014_owner-list.md)", out)
         self.assertIn("- next stage by the documents: none, slice 1 is planned and ready to build", out)
         self.assertNotIn('plan/open.sh"', out)
+
+    def test_once_merged_a_plugin_with_the_builds_text_gives_its_commands_and_one_without_says_it_is_not_built(self):
+        # The plugin that carries the build's text (stage 24, adopted 2026-12-15) names the one script a session steers the build with, by its full
+        # path; a copy of the startup scripts with no build beside it says the build is not built here.
+        self.plan_drawn()
+        self.committed()
+        plugin = self.machine.root / "plugin"
+        shutil.copytree(pathlib.Path(__file__).resolve().parent, plugin / "startup", ignore=shutil.ignore_patterns("test_*", "standin*", "__pycache__"))
+        (plugin / "build").mkdir()
+        (plugin / "build" / "steer.py").write_text("", encoding="utf-8")
+        report = lambda: self.machine.run((plugin / "startup" / "stage.sh").as_posix(), "report").stdout   # noqa: E731
+        self.assertIn("it is not built yet, and the slice is not built another way", report())
+        (plugin / "skills" / "conduct").mkdir(parents=True)
+        (plugin / "skills" / "conduct" / "SKILL.md").write_text("---\nname: conduct\n---\n", encoding="utf-8")
+        out = report()
+        # The path as the shell spells it, as the report's other commands are (`/c/Users/...` on Windows, which the shell hands Python as C:/Users/...).
+        (plugin / "here.sh").write_text('cd "$1" && pwd\n', encoding="utf-8", newline="\n")
+        spelled = self.machine.run((plugin / "here.sh").as_posix(), (plugin / "startup").as_posix()).stdout.strip()
+        steer = f'python3 -I "{spelled}/../build/steer.py"'
+        self.assertIn("- next stage by the documents: none, slice 1 is planned and ready to build\n"
+                      f"  the build: {steer} preflight planning/slice-001 says what it needs and asks nothing; on the user's yes, {steer} yes planning/slice-001, "
+                      f"then {steer} next planning/slice-001 takes it one thing at a time\n", out)
+        self.assertNotIn("not built yet", out)
 
     def test_a_plan_changed_after_its_merge_is_drawn_and_merged_again(self):
         folder = self.plan_drawn()

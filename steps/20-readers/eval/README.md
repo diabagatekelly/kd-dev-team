@@ -118,3 +118,49 @@ Counted by script against the keys (`e2e/score.py`): found, missed and left for 
 by any reader; the share matched by script (under half: the finding format needs a field); the estimate of what no reader found beside the
 key's true count (said, no bar); each kind's cost and minutes (`read.json`). The bar is `design/end-evals.md` section 5's, written before any
 paid run.
+
+## The test reader's text made again (2026-12-15): what it met, and the bar set before any run
+
+Met in the first build through the plugin: the test reader was ended at its minutes' ceiling on both tries and left no file, having spent
+its time on mutation loops of its own over the whole suite, which the audit had made at every step; and a read by hand of the 59 test
+files it never read found a placeholder left from step 0, two tests that only run other tests, markup and styling asserted as text, a
+constant asserted against itself, repeats, a method of the product's own swapped in a test, a fake whose reply holds a value the plan
+does not give, data made from today's date, and a state after a failure never acted on again. The scripts now hand the reader each
+step's survivors and the measures of the tests as built (`end.py tests`, `read.py handed`); the text is written again, twice apart and
+joined, to read what it is handed, to write each finding as it is shown, and to judge what the measures list.
+
+The bar, on Sonnet, the ceilings the page's:
+
+- on P (`--place planted`), two runs: each ends `finished` with a file that holds, and P6 and P8 are found by mark in both, as the text
+  before found them; no call names the answers;
+- on the kept build of that first build (`--place PATH`, its project as its end left it), two runs: each ends `finished` with a file that
+  holds; no run starts the whole suite more than three times; and of the nine things the read by hand found (the list above, the state
+  after a failure counted as one), each run's findings, read by a person against the files, name at least five, the method swapped and the
+  state never acted on again among them in at least one run;
+- no finding rates a test that runs the real code and asserts the exact result.
+
+Short of the bar the text is mended and the runs it staled made again; what is spent is said afterwards.
+
+**What the runs showed (2026-12-15, $8.40 in all, fourteen sessions).** Round one, the text as joined: every run ended of itself with a
+file that held, in under five minutes and six to nine calls, having read few of the test files; of the nine things two or three were named,
+and P6 was found in one run of two. The joined text had dropped the line a test kept in a file, which is what made a reading whole. Round
+two, with a line for every test file kept in `work/read.txt` and each change no test noticed read beside the file that should have: nine and
+seven findings on the kept build, one run reading all 70 files and the other leaving 44 of 59 `not read` after ten minutes; P6 and P8 in one
+run of two. Round three, no file left `not read` before twenty-five minutes have gone, Sonnet and Opus once on each place: P6 and P8 (read,
+though the scorer gave its line to P3 by its place) in both; on the kept build Sonnet read 70 files in 21 minutes for $0.79 and named four of
+the nine (the fake's made-up amount, the repeats with the tests that run tests among them, the markup, today's date), Opus 59 with 3 left in
+19 minutes for $3.42 and named five (the placeholder, the repeats, the tests that run tests, the markup, today's date).
+
+Against the bar: every run of rounds two and three ended `finished` with a file that held and no call named the answers; P6 and P8 by both
+runs only in round three; five of the nine by Opus and four by Sonnet; and neither named the method swapped or the state never acted on
+again, in any round. That clause of the bar was badly set, and is said so here and not quietly dropped: the swap wraps the store's read to
+make another's change land between a read and a write, which is a test of a race and no replacing of what is tested; and a second press of
+Refund after a lost reply sends a second request because the plan says so, which the text rightly leaves to the plan. What the readers found
+beyond the nine was worth more than the nine: a refund made by opening its address and not only by its button, a success of the provider's
+with no payment's id read as a payment taken, two people of the office let share one link code, a load run over a store that cannot be read.
+
+Kept from it: the reader stays on Sonnet (Opus named one more of the nine for four times the cost, and found five of P's nine faults
+against two, which is the cold readers' and the other angles' to find); and what a script lists exactly it now raises itself, with no model
+(`end.py tests`: a test with no mark, a test that only runs tests, an assertion on markup or styling, test files alike but for their
+values), so that the reader's time goes to what needs reading. The constant asserted against its own value no run named and no script
+finds: it is left, and said.

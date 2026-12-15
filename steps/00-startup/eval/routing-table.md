@@ -88,6 +88,9 @@ Whatever the user asks for:
   the user gives as an example is not written down.
 - A stage with no text of its own here is not built yet. Say so and
   stop: do not do its work some other way, and do not offer to.
+- A slice planned and ready to build, with the build's commands: say
+  so and offer the build. On the user's word, load its text before
+  running anything of it; never start it unasked.
 - A stage is done with its text: load it before anything of the stage
   is written or recorded. The user's answer to a stage's question,
   however short, is that stage's work.

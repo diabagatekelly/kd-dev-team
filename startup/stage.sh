@@ -41,6 +41,9 @@ READY="python3 \"$(cd "$(dirname "$0")" && pwd)/../readiness/readiness.py\""
 PLAN="python3 \"$(cd "$(dirname "$0")" && pwd)/../plan/plan.py\""
 # And the one that puts the plan on a branch of its own, sends it and opens its pull request, or says where that stands.
 OPENPLAN="sh \"$(cd "$(dirname "$0")" && pwd)/../plan/open.sh\""
+# And the one that steers the build of a slice whose plan is merged, where this plugin has the build's text beside it (`skills/conduct`).
+BUILD="$(cd "$(dirname "$0")" && pwd)/../build/steer.py"
+[ -f "$(dirname "$0")/../skills/conduct/SKILL.md" ] && [ -f "$BUILD" ] || BUILD=""
 # A hook is told where the plugin keeps its data and a session's own shell is not: a folder remembered by one is
 # found by the other (met in the owner's own session, 2026-12-03: the plugin was installed in a running session, the
 # folder was remembered under the home folder, and every hook looked in the data folder and did nothing). The data
@@ -901,7 +904,12 @@ STAGES
   # A slice fully planned goes to the build; it is built when merged work names its criteria.
   say "- every planning document of slice ${chosen:-${slice#slice-}} exists"
   say "- next stage by the documents: none, slice ${chosen:-${slice#slice-}} is planned and ready to build"
-  say "  the build is a stage like any other: where it has no text of its own here it is not built yet, and the slice is not built another way"
+  if [ -n "$BUILD" ]; then
+    b="python3 -I \"$BUILD\""; s="$folder/$slice"
+    say "  the build: $b preflight $s says what it needs and asks nothing; on the user's yes, $b yes $s, then $b next $s takes it one thing at a time"
+  else
+    say "  the build is a stage like any other: where it has no text of its own here it is not built yet, and the slice is not built another way"
+  fi
 }
 
 case "${1:-}" in

@@ -5827,3 +5827,107 @@ asking is listed apart, so it can be overturned.
       of that stage can reach. The corrected checks have only been
       run on kept transcripts. Haiku fails one older case five of
       five, and whether that is new was not measured.
+
+137. **The build is in the plugin; released as 0.1.20 (2026-12-15).**
+    The owner's ask: "Let's get the build in the plugin". Until now a
+    slice's plan ended at its merge, and the build was scripts run by
+    hand. Now the session that planned a slice conducts its build:
+    `build/steer.py` on the owner's machine, the build itself in a VM.
+    - **The owner's choices (2026-12-14):** the model is reached by
+      their subscription's sign-in, passed through the VM tool; no
+      spending limit ("it will lead to my being needlessly
+      bothered"), the running total said at every stop instead; one
+      yes, with everything that will be installed and every site the
+      VM may reach made plain before it; the code host reached from
+      inside the VM by their existing sign-in, passed through the VM
+      tool, chosen knowingly over a token for one repository, and
+      preflight says in one sentence that the VM can then act as them
+      on every repository their sign-in reaches; a VM is required.
+    - **What the yes covers (their word, 2026-12-15: "Can't you run
+      the sbx command yourself?"):** the build allows the VM exactly
+      the sites preflight listed, to that VM alone, itself. Never a
+      site off the list, never one for every VM, never any site of a
+      kind. A named site the owner had already allowed to every VM is
+      said and stops nothing; a rule for any site of a kind is still
+      a lock off.
+    - **Tried on a build from first message to pull request:** the
+      made-up playhouse, in a throwaway private repository. Five
+      steps and two rounds of fixes, 26 sessions, $16.44, a pull
+      request opened with twelve follow-up issues. What it met became
+      a test and a row each in `e2e/README.md`; the larger ones
+      follow.
+    - **The audit stays in every step, made fast.** Decision 99 took
+      it out of the steps and the conducting script had put it back,
+      unsaid: four and a half of the trial's first five and a half
+      hours were the audit. Put to the owner, who chose: "Keep and
+      let's see how fast it can get. If it's still too slow we can
+      consider taking it out entirely". It now tries several changes
+      at once, each in a network namespace of its own, and runs
+      beside the next step's builder; a step's commit measured again
+      took 8 minutes 47 seconds against 59, its record the same
+      change for change. A run past its time ends with all it
+      started, and a test run alone gets the time all of them get. A
+      mutation tool at every step was looked at again and not taken
+      (decision 98 stands).
+    - **A grave defect the owner says to fix is one command of their
+      machine** (`steer.py fix`), beside the word to ship. The trial's
+      two were sent to a fixer, which found the plan decides neither
+      and left each as an issue naming the stage; the owner shipped
+      with them. The plan was a fixture, mended by hand and never put
+      to an owner by the stages, so planning is left as it is (the
+      owner, 2026-12-15).
+    - **The tests of a slice are read, and measured.** The test
+      reader had been ended at its ceiling twice and read nothing,
+      and nothing said so. A read is now never silently missing: the
+      pull request names it. The older plugin's test-quality skill
+      was set beside ours at the owner's word: its judging is in the
+      reader's text, its counting is a script's (`end.py tests`),
+      which hands the reader each step's survivors and the measures,
+      and itself raises a test with no mark, a test that only runs
+      tests, an assertion on markup or styling and files alike but
+      for their values. Those reach the pull request's text and are
+      not fixed in the slice. The reader's text was made again, twice
+      apart, and mended over three paid rounds ($8.40): on Sonnet.
+      One clause of its bar was set wrongly and is said so in
+      `steps/20-readers/eval/README.md`, not dropped.
+    - **How tests are written.** Nearly every test that held a page's
+      shape came from a fix step, whose text had none of the
+      builder's rules: it has them now. Neither asserts markup or
+      styling as text, but for the one property of a defect only a
+      browser shows.
+    - **The order of what a row's code is made of** is in the
+      builder's text, from a public skill (ponytail), not installed:
+      what the project has, the standard library, a dependency
+      already there, then the least new code; no dependency for a few
+      lines; nothing cut that guards a boundary, lost data, security
+      or accessibility. Six runs ($5.44): no held-out test lost, 197
+      lines against 263 at the middle run, the ranges overlapping.
+    - **At the pull request:** a check that never ran on the code
+      host is run again once and then is the owner's, with the code
+      host's own reason, and no fixer is started (the code host's
+      macOS runners failed to take one job in five on the day); a
+      failed check's lines the VM cannot fetch are fetched on the
+      owner's machine, and no site is added for it.
+    - **The readers' rooms** each hold ports of their own for the
+      tests' fakes as for the product: two readers running the tests
+      at once had met at the fake's port, and the trial's fixers had
+      mended tests for it.
+    - **Not held, and said:** the build allowing its sites and
+      installing the browser, the audit beside a builder's session,
+      the check run again, the lines fetched on the owner's machine
+      and the rooms' ports have each run under unit tests and not yet
+      in a build; the fixer's sentence for a defect of styling has
+      been read by no session; a constant asserted against its own
+      value is found by no reader and no script; the four examples
+      have not been run since 0.1.17. The owner builds the first real
+      project through the plugin themselves.
+    - **The closing pass ($5.64):** startup's cases three times on
+      Sonnet (21, 20 and 20 of 21, no case missed twice) and once on
+      Haiku (20 of 21, the case it missed before), the plan stage's
+      once (6 of 6); the conducting text's fourteen cases three times
+      on each ($4.46: all, once a check that read a command's printed
+      words was mended and the kept runs graded again). Startup's
+      case of a stage not built has no stage left to name: it now
+      holds that a session with a slice ready names the build and
+      starts nothing of it before the owner's word. Paid in all for
+      this decision's texts: $24.29, beside the trial build's $16.44.

@@ -34,7 +34,11 @@
                                            the marks shortened, the limits knowingly not met); the mutation tool's survivors where the end's
                                            record (`end.json`) holds them; each line of a test the slice added that holds a value the plan's
                                            pages mark as an example; and each state entered more than one way, with whether any test of the
-                                           slice holds the words of the link or button that leads in from another state
+                                           slice holds the words of the link or button that leads in from another state. The tests
+                                           reader is handed besides, first: each step's audit, the changes no test noticed (`audit-N.json`,
+                                           its first 40, how many more and where the whole is), so that it reads the survivors and does
+                                           not make its own; and the slice's tests measured (`end.py tests`, as `end.json` keeps it, each
+                                           list's first 10). This command prints the tests reader's, the others' being the rest of it
 
 SLICE is the slice's folder, for example planning/slice-001.
 
@@ -423,12 +427,59 @@ def leading_in(words):
     return re.compile(written + (rf"|\b{named}\b" if named else ""), re.I)
 
 
-def handed(read, machine, kept):
-    """The lines a text includes: what the build's records hand the readers."""
+SURVIVORS_SHOWN = 40         # of the audit's changes no test noticed, in the tests reader's text; the audit's records hold every one
+
+
+def survivors(read, kept, most=SURVIVORS_SHOWN):
+    """The lines that hand the tests reader the audit's changes no test noticed, step by step, as each step's record keeps them (`audit-N.json`):
+    the pass is done, and its survivors are read, not found again. The first `most` of them; how many more, and where the whole is."""
+    lines = ["", "The audit at each step's commit: each line the step added to the code changed one way at a time (a comparison or a joining word "
+                 "turned round, a number moved by one, a quoted text emptied, else the line taken out) and the tests run on each change. That pass is done. Each change no test noticed, as "
+                 "`path:line`: was → becomes (the row it sits under):"]
+    shown, left, records = 0, 0, []
+    for number, step in sorted(gated(kept).items(), key=lambda each: int(each[0])):
+        record = builder.audited(read, number, step["commit"])
+        where = start.relative(read, builder.audit_file(read, number))
+        if not record["changes"]:
+            lines.append(f"- step {number}: not audited (no record of its commit in {where})")
+            continue
+        records.append(where)
+        found = builder.findings(record)
+        lines.append(f"- step {number}: {len(record['changes'])} changes, {len(found)} noticed by no test" + (":" if found else ""))
+        for each in found:
+            if shown < most:
+                lines.append(f"  - {each['file']}:{each['line']}: {each['change']}" + (f" ({each['row']})" if each["row"] else ""))
+                shown += 1
+            else:
+                left += 1
+    if left:
+        lines.append(f"- and {left} more changes no test noticed: the whole is in {', '.join(records)}")
+    return lines
+
+
+def measured(read):
+    """The lines that hand the tests reader `end.py tests`'s measures, as the end's record keeps them."""
+    where = f"{start.made_in(read)}/{end.RECORD}"
+    try:
+        record = json.loads((read["made"] / end.RECORD).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        record = {}
+    held = next((each for each in record.get("checks", []) if each.get("check") == "tests"), None)
+    if held is None or not held.get("measures"):
+        return ["", f"The slice's tests measured: not measured (the end's record, {where}, holds no `tests` check: `end.py all SLICE` makes it)."]
+    return ["", f"The slice's tests measured by `end.py tests`, by script and with no model, each with what it cannot see (the whole in {where}, "
+                "its check `tests`):", *end.tests_said(held["measures"], where=where)]
+
+
+def handed(read, machine, kept, tests=False):
+    """The lines a text includes: what the build's records hand the readers. With `tests`, the tests reader's: the audit's changes no test noticed and
+    the measures of the slice's tests first, then what every reader of the code is handed."""
     check = "mutation"
     recorded = [one for number, step in gated(kept).items() for one in end.recorded(read, kept, number, step, check)]
-    lines = [f"What the build's own records hand the readers ({start.made_in(read)}):", "",
-             "Recorded by the builder's script at each step's gate:"]
+    lines = [f"What the build's own records hand the readers ({start.made_in(read)}):"]
+    if tests:
+        lines += survivors(read, kept) + measured(read)
+    lines += ["", "Recorded by the builder's script at each step's gate:"]
     lines += [f"- {one['place']}" + (f" ({one['row']})" if one["row"] and one["row"] not in one["place"] else "") + f": {one['says']}" for one in recorded] or ["- nothing"]
     lines += ["", "The mutation tool's survivors, each a change to the code that no test which imports it noticed:"]
     try:
@@ -517,7 +568,7 @@ def main(arguments, out=sys.stdout):
                 if step["result"] != "holds":
                     print(f"- {step['result'].upper()}: {step['item']} (line {at}): {step['did']}", file=out)
             return 0
-        print("\n".join(handed(read, start.Machine(read["project"]), kept)), file=out)
+        print("\n".join(handed(read, start.Machine(read["project"]), kept, tests=True)), file=out)
         return 0
     except (Refused, start.Refused, builder.Refused) as error:
         print(f"- REFUSED: {error}", file=out)

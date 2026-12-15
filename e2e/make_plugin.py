@@ -12,7 +12,8 @@ what this script builds, so a change to a text or a script is released by runnin
 Usage: python3 -I make_plugin.py [FOLDER] [NAME=TEXT ...]      (default: plugin/ beside this file)
        python3 -I make_plugin.py --release                     (writes plugin/ at the repository's root)
     NAME=TEXT   a stage's text that is not adopted yet, loaded as the skill NAME for a trial: with
-                it the examples are run before the owner is asked whether the stage holds
+                it the examples are run before the owner is asked whether the stage holds. The texts
+                of ON_TRIAL are loaded so in every plugin built for the runs, and in no release
 """
 import json
 import pathlib
@@ -36,8 +37,12 @@ SKILLS = {"start": "steps/00-startup/eval/start-skill.md",
           "screens": "steps/11-screens/eval/screens-skill.md",
           "stack": "steps/12-stack/eval/stack-skill.md",
           "readiness": "steps/13-readiness/eval/readiness-skill.md",
-          "plan": "steps/14-plan/eval/plan-skill.md"}
-RELEASE = {"name": "kd-dev-team", "version": "0.1.19",
+          "plan": "steps/14-plan/eval/plan-skill.md",
+          "conduct": "steps/24-conduct/eval/conduct-skill.md"}
+# Texts on trial: loaded in the plugin built for the runs, never in the released one, until the owner says the stage holds. None now: the build's
+# text (stage 24) was adopted with the build's scripts and the texts its sessions read, which go with it.
+ON_TRIAL = {}
+RELEASE = {"name": "kd-dev-team", "version": "0.1.20",
            "description": "Plans a product one slice at a time, from the problem to a plan its owner merges: "
                           "each stage's judgement is the session's, each drawing a script's.",
            "author": {"name": "Kelly Diabagate"}, "repository": "https://github.com/diabagatekelly/kd-dev-team",
@@ -62,6 +67,15 @@ fi
 [ "${1:-}" = table ] || sh "$root/startup/report.sh"
 [ "${1:-}" = report ] || cat "$root/hooks/routing-table.md"
 """
+
+
+def carried():
+    """The files the build carries into the VM, as `build/steer.py` lists them from this repository."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("steer", ROOT / "build" / "steer.py")
+    steer = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(steer)
+    return steer.carried_files(ROOT)
 
 
 def write(path, text, executable=False):
@@ -130,6 +144,13 @@ def main(folder, trial=None, manifest=TRIAL):
     # The script that draws the plan as its owner is given it, and the one that opens its pull request.
     write(folder / "plan" / "plan.py", (ROOT / "plan" / "plan.py").read_text(encoding="utf-8"))
     write(folder / "plan" / "open.sh", (ROOT / "plan" / "open.sh").read_text(encoding="utf-8"), executable=True)
+    # The build: its scripts but their tests, the helper a test of a page loads, and the texts its sessions read, where the conductor finds them
+    # (`../steps/...` beside `build/`). They are the files the build's steering script carries into the VM, read from its own list, so the two are one.
+    # They go with the build's text: in every plugin built for the runs, and in the release only once the owner adopts the text.
+    if manifest != RELEASE or "conduct" in SKILLS:
+        for name in carried():
+            if name.startswith(("build/", "steps/")):
+                write(folder / name, (ROOT / name).read_text(encoding="utf-8"))
     for name, source in {**SKILLS, **(trial or {})}.items():
         write(folder / "skills" / name / "SKILL.md", (ROOT / source).read_text(encoding="utf-8"))
     return folder
@@ -140,4 +161,4 @@ if __name__ == "__main__" and "--release" in sys.argv[1:]:
 elif __name__ == "__main__":
     given = [argument for argument in sys.argv[1:] if "=" not in argument]
     print(main(pathlib.Path(given[0]) if given else HERE / "plugin",
-               dict(argument.split("=", 1) for argument in sys.argv[1:] if "=" in argument)))
+               {**ON_TRIAL, **dict(argument.split("=", 1) for argument in sys.argv[1:] if "=" in argument)}))

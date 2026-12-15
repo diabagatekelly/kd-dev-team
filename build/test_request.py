@@ -11,7 +11,9 @@ Python, and nothing is destroyed. No model, no cost.
 import importlib.util
 import io
 import json
+import os
 import pathlib
+import shlex
 import shutil
 import subprocess
 import sys
@@ -52,7 +54,12 @@ GH = textwrap.dedent('''
     def option(name):
         return args[args.index(name) + 1] if name in args else None
     pulls = held("pulls.json", [])
-    if args[:2] == ["pr", "list"]:
+    if args[:2] == ["auth", "status"]:
+        if (state / "signed-out").exists():
+            print("You are not logged into any GitHub hosts.", file=sys.stderr)
+            sys.exit(1)
+        print("code.example\\n  Logged in to code.example account someone (GH_TOKEN)")
+    elif args[:2] == ["pr", "list"]:
         print(json.dumps([{"number": p["number"], "url": p["url"]} for p in pulls if p["head"] == option("--head") and p["state"] == "OPEN"]))
     elif args[:2] == ["pr", "create"]:
         pulls.append({"number": len(pulls) + 1, "url": f"https://code.example/someone/till/pull/{len(pulls) + 1}", "head": option("--head"), "base": option("--base"),
@@ -73,7 +80,17 @@ GH = textwrap.dedent('''
         if len(answers) > 1:
             (state / "checks.json").write_text(json.dumps(answers[1:]), encoding="utf-8")
     elif args[:2] == ["run", "view"]:
+        refused = state / f"log-{option('--job')}.refused"
+        if refused.is_file():
+            print(refused.read_text(encoding="utf-8"), file=sys.stderr)
+            sys.exit(1)
         print((state / f"log-{option('--job')}.txt").read_text(encoding="utf-8"))
+    elif args[:2] == ["run", "rerun"]:
+        print(f"Requested rerun of the failed jobs of run {args[2]}")
+    elif args[0] == "api" and args[1].startswith("repos/{owner}/{repo}/check-runs/"):
+        print(json.dumps(held("annotations-" + args[1].split("/")[4] + ".json", [])))
+    elif args[0] == "api" and args[1].startswith("repos/{owner}/{repo}/actions/jobs/"):
+        print(json.dumps(held("job-" + args[1].rsplit("/", 1)[1] + ".json", {"steps": [{"name": "Set up job", "conclusion": "success"}]})))
     elif args[:2] == ["pr", "view"]:
         p = next(p for p in pulls if p["head"] == args[2])
         print(json.dumps({"number": p["number"], "url": p["url"], "state": p["state"], "mergedAt": p.get("mergedAt", ""), "author": {"login": "the-owner"},
@@ -211,6 +228,30 @@ class BeforeItIsOpened(Requesting):
         self.assertEqual({name: what[name] for name in ("branch", "into", "head", "title", "lane")},
                          {"branch": "build/slice-001", "into": "main", "head": self.git("rev-parse", "HEAD"), "title": "Slice 1: Renew a season ticket and pay for it", "lane": False})
         self.assertEqual(subprocess.run(["git", "bundle", "verify", str(self.made / "commits.bundle")], cwd=self.project, capture_output=True).returncode, 0)
+
+    def test_the_tests_as_built_are_measured_in_one_line_beside_the_lines_of_test_to_code(self):
+        self.request("write", None)
+        self.assertIn("- the tests as built: not measured (the end's record holds no `tests` check)", (self.made / "request.md").read_text(encoding="utf-8"))
+        record = json.loads((self.made / "end.json").read_text(encoding="utf-8"))
+        measures = {"form": te.end.MEASURED, "lines": {"tests": 64, "helpers": 0, "product": 20, "to one": 3.2, "of": "the lines the branch added"},
+                    "no mark": [{"file": "tests/test_trivial.py", "why": "it carries 0 marks"}], "running others": [{"file": "tests/test_all.py", "line": 4, "says": "x"}] * 2,
+                    "helpers repeated": [], "tests repeated": [["tests/test_a.py", "tests/test_b.py"]],
+                    "brittle": {"assertions": 9, "brittle": 3, "tests": 6, "per test": 0.5, "bar": 0.3, "over": True, "kinds": {}, "worst": []},
+                    "markup": [], "fakes": [], "clock": [{"file": "tests/test_a.py", "line": 2, "says": "date.today()"}], "cannot see": te.end.CANNOT_SEE}
+        next(each for each in record["checks"] if each["check"] == "tests")["measures"] = measures
+        (self.made / "end.json").write_text(json.dumps(record), encoding="utf-8")
+        self.request("write", None)
+        text = (self.made / "request.md").read_text(encoding="utf-8")
+        self.assertIn("- the tests as built (`end.py tests`, the whole in the build's records, `end.json`): 3.2 lines among the tests to one of the product (64 to 20, "
+                      "the lines the branch added); 1 test files with no mark; 2 lines starting the runner on tests; 0 helpers in several files; 1 groups of test "
+                      "files alike; brittle assertions 0.50 a test (over the bar of 0.30); 0 expecting markup or styling; 0 functions of the product swapped in a test; 0 fakes; 1 reading today's date or the clock", text)
+        self.assertLess(text.index("- tests to code:"), text.index("- the tests as built"), "beside the lines of test to code")
+        self.assertNotIn("## Read by no one", text, "no reader failed")
+        next(each for each in record["checks"] if each["check"] == "tests")["measures"] = {key: value for key, value in measures.items() if key != "form"}
+        (self.made / "end.json").write_text(json.dumps(record), encoding="utf-8")
+        self.request("write", None)
+        self.assertIn("- the tests as built (`end.py tests`, the whole in the build's records, `end.json`): measured by an earlier copy of the scripts: "
+                      "`end.py tests SLICE` measures again", (self.made / "request.md").read_text(encoding="utf-8"), "an earlier record is said, and nothing stops")
 
     def test_the_completes_line_is_the_one_planning_reads_from_a_merged_pull_request(self):
         """`startup/tracker.jq` takes the words after `Completes:`, and `startup/stage.sh` reads `slice N:` and then each criterion between commas."""
@@ -471,10 +512,13 @@ class BeforeItIsOpened(Requesting):
         for arguments in (("ready", None), ("write", None), ("owner", None, "cold-1:1", "yes"), ("back", None, dest)):
             code, said = self.request(*arguments)
             self.assertEqual((code, said), (1, f"- REFUSED: {start.INSIDE_ONLY}\n"))
-        self.assertEqual(self.request("watch", None)[0], 2)
+        code, said = self.request("watch", None)          # with no DEST: the VM's way, and this is the owner's machine
+        self.assertEqual(code, 1, said)
+        self.assertIn("on the owner's machine, watching the checks is given DEST", said)
+        self.assertEqual(self.request("watch", None, "a", "b")[0], 2)
 
 
-class AfterItIsWritten(Requesting):
+class Written(Requesting):
     """Written in the VM; then, on the owner's machine, a made-up code host and a local bare repository as the remote."""
 
     def setUp(self):
@@ -508,6 +552,9 @@ class AfterItIsWritten(Requesting):
     def checks_answer(self, *answers):
         (self.state / "checks.json").write_text(json.dumps(list(answers)), encoding="utf-8")
 
+
+
+class AfterItIsWritten(Written):
     def test_the_records_are_copied_out_whole_and_the_pull_request_is_opened_from_here_with_the_vms_commits_and_where_the_records_are(self):
         code, said = self.request("out", None, self.dest)
         self.assertEqual(code, 0, said)
@@ -660,6 +707,90 @@ class AfterItIsWritten(Requesting):
         self.assertIn("round 3 of 3", said, "a head watched again is the same round")
         self.assertIn(["run", "view", "--job", "42", "--log-failed"], self.asked())
 
+    def never_ran(self, job, said=()):
+        """The code host's job with no step run: cancelled before a runner took it, as the real host gives one (2026-12-15: no step, no runner's name,
+        begun when made, cancelled fifteen minutes later), with the host's own annotations where `said` gives them."""
+        (self.state / f"job-{job}.json").write_text(json.dumps({"id": int(job), "conclusion": "cancelled", "steps": [], "runner_name": "",
+                                                               "created_at": "2026-12-15T10:00:00Z", "started_at": "2026-12-15T10:00:00Z",
+                                                               "completed_at": "2026-12-15T10:15:00Z"}), encoding="utf-8")
+        if said:
+            (self.state / f"annotations-{job}.json").write_text(json.dumps([{"annotation_level": level, "message": words} for level, words in said]), encoding="utf-8")
+
+    def test_a_check_that_never_ran_is_run_again_once_and_watched_again_and_no_round_is_counted(self):
+        self.opened()
+        self.addCleanup(setattr, rq, "sleep", rq.sleep)
+        rq.sleep = lambda seconds: None
+        self.never_ran("51")
+        ubuntu = {"name": "check (ubuntu-latest)", "bucket": "pass", "link": "https://code.example/someone/till/actions/runs/9/job/50"}
+        self.checks_answer([ubuntu, {"name": "check (macos-latest)", "bucket": "cancel", "link": "https://code.example/someone/till/actions/runs/9/job/51"}],
+                           [ubuntu, {"name": "check (macos-latest)", "bucket": "pending", "link": "https://code.example/someone/till/actions/runs/9/job/52"}],
+                           [ubuntu, {"name": "check (macos-latest)", "bucket": "pass", "link": "https://code.example/someone/till/actions/runs/9/job/52"}])
+        code, said = self.request("watch", None, self.dest, "--minutes", "1", gh=self.gh)
+        self.assertEqual(code, 0, said)
+        self.assertIn("check (macos-latest) never ran on", said)
+        self.assertIn("cancelled with no step run; that is the code host's or the workflow's, not the code's): run again once on the code host "
+                      "(`gh run rerun 9 --failed`), and watched again", said)
+        self.assertIn(["run", "rerun", "9", "--failed"], self.asked())
+        self.assertFalse(list(self.dest.glob("red-*.txt")), "no round, and no fixer handed nothing to read")
+        self.assertEqual(rq.watched_lines(self.dest)[-1]["result"], "green")
+        self.assertEqual(rq.watched_lines(self.dest)[-1]["run again"], ["check (macos-latest)"])
+
+    def test_a_check_that_never_ran_twice_is_the_owners_with_no_fixer_and_no_round(self):
+        self.opened()
+        self.addCleanup(setattr, rq, "sleep", rq.sleep)
+        rq.sleep = lambda seconds: None
+        self.never_ran("51", [("failure", "The job was not acquired by Runner of type hosted even after multiple attempts")])
+        self.never_ran("53", [("failure", "The job was not acquired by Runner of type hosted even after multiple attempts"),
+                              ("notice", "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.")])
+        ubuntu = {"name": "check (ubuntu-latest)", "bucket": "pass", "link": "https://code.example/someone/till/actions/runs/9/job/50"}
+        self.checks_answer([ubuntu, {"name": "check (macos-latest)", "bucket": "cancel", "link": "https://code.example/someone/till/actions/runs/9/job/51"}],
+                           [ubuntu, {"name": "check (macos-latest)", "bucket": "cancel", "link": "https://code.example/someone/till/actions/runs/9/job/51"}],
+                           [ubuntu, {"name": "check (macos-latest)", "bucket": "cancel", "link": "https://code.example/someone/till/actions/runs/9/job/53"}])
+        code, said = self.request("watch", None, self.dest, "--minutes", "1", gh=self.gh)
+        self.assertEqual(code, 1, said)
+        self.assertIn("The check check (macos-latest) never ran on the code host twice: cancelled with no step run; that is the code host's or the "
+                      "workflow's, not the code's; the code host says: The job was not acquired by Runner of type hosted even after multiple attempts; Due "
+                      "to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times. No fixer is started and no round is counted", said)
+        self.assertIn("never ran on", said)
+        self.assertIn("not the code's; the code host says: The job was not acquired by Runner of type hosted even after multiple attempts): run again once", said,
+                      "the rerun's line carries the host's reason too")
+        self.assertEqual(sum(1 for each in self.asked() if each[:2] == ["run", "rerun"]), 1, "run again once, and not while the old job still shows")
+        self.assertFalse(list(self.dest.glob("red-*.txt")))
+        line = rq.watched_lines(self.dest)[-1]
+        self.assertEqual((line["result"], line.get("round")), ("never ran", None))
+        self.assertIn("macOS arm64 runners", line["the code host says"]["check (macos-latest)"])
+        self.assertEqual(line["checks"][1]["link"], "https://code.example/someone/till/actions/runs/9/job/53", "each check's link kept, for steer to fetch from")
+
+    def test_a_red_check_whose_log_cannot_be_fetched_says_so_and_whether_it_was_refused_or_is_not_there(self):
+        self.opened()
+        failed = [{"name": "check (ubuntu-latest)", "bucket": "fail", "link": "https://code.example/someone/till/actions/runs/7/job/42"},
+                  {"name": "check (macos-latest)", "bucket": "fail", "link": "https://code.example/someone/till/actions/runs/7/job/43"},
+                  {"name": "check (windows-latest)", "bucket": "cancel", "link": "https://code.example/someone/till/actions/runs/7/job/44"}]
+        (self.state / "log-42.refused").write_text("failed to get run log: HTTP 403 Forbidden (https://results-receiver.actions.githubusercontent.com/x)", encoding="utf-8")
+        (self.state / "log-43.refused").write_text("failed to get run log: 404 BlobNotFound", encoding="utf-8")
+        self.never_ran("44")
+        self.checks_answer(failed)
+        code, said = self.request("watch", None, self.dest, "--minutes", "0", gh=self.gh)
+        self.assertEqual(code, 1, said)
+        self.assertIn("round 1 of 3", said, "a check that ran steps is a round, whatever its log")
+        red = (self.dest / "red-1.txt").read_text(encoding="utf-8")
+        self.assertIn("## check (ubuntu-latest) (failed)\n\nNO LINES COULD BE FETCHED: the site the code host keeps its logs at refused this machine "
+                      "(failed to get run log: HTTP 403 Forbidden", red)
+        self.assertIn("## check (macos-latest) (failed)\n\nNO LINES COULD BE FETCHED: the code host keeps no log for this job (failed to get run log: 404 BlobNotFound)", red)
+        self.assertIn("## check (windows-latest) (cancelled)\n\nIt never ran: cancelled with no step run", red)
+        self.assertNotIn(["run", "rerun", "7", "--failed"], self.asked(), "a check that ran steps is not run again")
+
+    def test_a_red_round_watched_in_a_new_folder_is_counted_after_the_rounds_the_records_say_were_fixed(self):
+        # Met on 2026-12-14: `out` takes a new folder each time, and a second red round, watched there, was counted the first again: three rounds
+        # could never be reached, and `conduct.py red` found `red-1:1` fixed already and started no fixer.
+        self.opened()
+        (self.dest / "red-1.jsonl").write_text(json.dumps({"place": "the pull request's check"}) + "\n", encoding="utf-8")     # as copied out of the VM after round 1's fix
+        self.checks_answer([{"name": "check", "bucket": "fail", "link": "l"}])
+        code, said = self.request("watch", None, self.dest, "--minutes", "0", gh=self.gh)
+        self.assertEqual(code, 1, said)
+        self.assertIn("round 2 of 3", said)
+        self.assertTrue((self.dest / "red-2.txt").is_file())
+
     def test_an_outside_reviewers_comments_are_kept_one_a_line_and_each_given_one_verdict(self):
         self.opened()
         (self.state / "comments.json").write_text(json.dumps([{"id": "IC_1", "author": {"login": "the-owner"}, "body": "Opened for review."},
@@ -722,6 +853,73 @@ class AfterItIsWritten(Requesting):
         self.assertIn("still to come: renew-and-pay / 2, refund-a-renewal / 1", said)
         self.assertIn(f"The VM {tb.ts.VM} is destroyed", said)
         self.assertEqual(json.loads((self.dest / "merged.json").read_text(encoding="utf-8"))["named"], [ROW1])
+
+
+class InsideTheVM(Written):
+    """The VM reaches the code host itself: its own `gh` signed in there, its copy's `origin` the code host. What follows the pull request's writing is
+    done there, on the build's own folder, with nothing copied out first."""
+
+    def setUp(self):
+        super().setUp()
+        self.git("remote", "set-url", "origin", str(self.remote), where=self.copy)
+        self.machine.enter()
+
+    def gh_in_the_vm(self, command):
+        """The VM's own `gh`, asked from the owner's machine through the VM tool: the made-up code host's tool, run as the VM would run it."""
+        done = subprocess.run([*self.gh, *shlex.split(command)[1:]], capture_output=True, text=True, env={**os.environ, "FAKE_GH": str(self.state)})
+        return done.returncode, done.stdout + done.stderr
+
+    def test_the_pull_request_is_opened_watched_and_read_from_inside_with_nothing_copied_out(self):
+        code, said = self.request("open", None, gh=self.gh)
+        self.assertEqual(code, 0, said)
+        head = self.git("rev-parse", "HEAD", where=self.copy)
+        self.assertIn(f"Opened: https://code.example/someone/till/pull/1 (build/slice-001 at {head[:7]} into main)", said)
+        self.assertIn("Next: `request.py watch SLICE`.", said)
+        self.assertEqual(self.git("rev-parse", "build/slice-001", where=self.remote), head, "the branch is sent from the VM's copy")
+        self.assertFalse([each for each in self.machine.asked if each.startswith("sbx cp")], "nothing is copied out")
+        self.assertIn(rq.IN_THE_VM.format(folder="building/slice-001"), self.pulls()[0]["body"])
+        self.assertEqual(json.loads((self.made / "opened.json").read_text(encoding="utf-8"))["head"], head)
+        self.checks_answer([{"name": "check", "bucket": "fail", "link": "l"}])
+        code, said = self.request("watch", None, "--minutes", "0", gh=self.gh)
+        self.assertEqual(code, 1, said)
+        self.assertIn("round 1 of 3", said)
+        self.assertIn("`conduct.py red SLICE --command COMMAND` there, which reads red-1.txt where it is kept", said)
+        self.assertTrue((self.made / "red-1.txt").is_file())
+        (self.state / "comments.json").write_text(json.dumps([{"id": "IC_2", "author": {"login": "a-reviewer"}, "body": "The till prints its price twice."}]), encoding="utf-8")
+        code, said = self.request("comments", None, gh=self.gh)
+        self.assertEqual(code, 0, said)
+        self.assertTrue((self.made / "comments.jsonl").is_file())
+
+    def test_a_vm_that_does_not_reach_the_code_host_or_a_dest_given_inside_is_refused(self):
+        (self.state / "signed-out").write_text("", encoding="utf-8")
+        code, said = self.request("open", None, gh=self.gh)
+        self.assertEqual(code, 1, said)
+        self.assertIn("this VM does not reach it (`gh auth status` says no here): it is done from the owner's machine, with DEST", said)
+        (self.state / "signed-out").unlink()
+        code, said = self.request("open", None, self.dest, gh=self.gh)
+        self.assertIn("inside the VM, a pull request keeps its records in the build's own folder, building/slice-001: it is given no DEST", said)
+        self.machine.leave()
+        code, said = self.request("watch", None, gh=self.gh)
+        self.assertIn("on the owner's machine, watching the checks is given DEST", said)
+
+    def test_after_the_merge_the_records_are_copied_out_and_the_vm_destroyed_once_its_commits_are_on_the_code_host(self):
+        destroyed = []
+        self.assertEqual(self.request("open", None, gh=self.gh)[0], 0)
+        self.machine.leave()
+        self.machine.told.append(("gh ", self.gh_in_the_vm))
+        pulls = self.pulls()
+        pulls[0].update(state="MERGED", mergedAt="2026-12-15T12:00:00Z")
+        (self.state / "pulls.json").write_text(json.dumps(pulls), encoding="utf-8")
+        self.git("commit", "-q", "--allow-empty", "-m", "A commit not sent", where=self.copy)
+        code, said = self.request("merged", None, self.dest, gh=self.gh, destroying=lambda name: (destroyed.append(name), (0, ""))[1])
+        self.assertEqual(code, 1, said)
+        self.assertIn("1 commits of the VM's copy are not held on the code host", said)
+        self.assertTrue((self.dest / "out.json").is_file(), "the records are copied out first")
+        self.git("reset", "-q", "--hard", "HEAD~1", where=self.copy)
+        code, said = self.request("merged", None, self.dest, gh=self.gh, destroying=lambda name: (destroyed.append(name), (0, ""))[1])
+        self.assertEqual(code, 0, said)
+        self.assertIn("commits is held on the code host", said)
+        self.assertEqual(destroyed, [tb.ts.VM])
 
 
 class TheLaneAfterTheMerge(AfterItIsWritten):

@@ -30,7 +30,18 @@ Inside the project's VM, in its copy of the project (what a builder wrote is run
                                                    commits are in no branch of the copy: they are laid in from the records' `commits.bundle`, and
                                                    the default taken as merged where it holds every file the slice changed as they left it
 
-On the owner's own machine, in the project's folder, and nowhere else (the code host is signed in to there, never in the VM):
+Where the code host is reached. Inside the project's VM where its own `gh` is signed in there (`gh auth status` says so: the VM tool passes the
+owner's sign-in through for that VM alone, `steer.py`), `open`, `watch` and `comments` are run there, given no DEST: they keep what they write in
+the build's own folder, building/SLICE-NAME, the branch is sent from the VM's copy, and nothing is copied out or fetched first. Where the VM does not
+reach the code host (an owner who does not pass their sign-in through), they are run on the owner's machine as below, given DEST, as before. `merged`
+is always the owner's machine's: it asks the VM's `gh` where the VM reaches the code host, and the commits are then held on the code host.
+
+    inside the VM, where it reaches the code host:
+    python3 -I request.py open SLICE               the branch sent from the VM's copy, each follow-up issue opened once, the pull request opened
+    python3 -I request.py watch SLICE [--minutes N]                                as below, a red round's lines kept as building/SLICE-NAME/red-R.txt
+    python3 -I request.py comments SLICE
+
+On the owner's own machine, in the project's folder:
 
     python3 -I request.py out SLICE DEST           the VM's building/SLICE-NAME copied out to DEST, a new folder, through the VM tool, and every
                                                    file found there as the VM holds it (`out.json`: each file by git's hash of it)
@@ -43,15 +54,21 @@ On the owner's own machine, in the project's folder, and nowhere else (the code 
     python3 -I request.py watch SLICE DEST [--minutes N]
                                                    the pull request's checks, waited on to a settled result (N minutes at most, 30 where none
                                                    is given): green where every check ran and passed. No check, or one still running, is never
-                                                   green. A red check's failing lines are kept for the fixer as DEST/red-R.txt, R being the round
+                                                   green. A failed or cancelled check none of whose steps ran (the code host's
+                                                   job says so) is no red round: it is run again once (`gh run rerun RUN --failed`)
+                                                   and watched again; never run twice, it is the owner's, with no fixer and no round.
+                                                   A red check's failing lines are kept for the fixer as DEST/red-R.txt, R being the round
                                                    (copied into the VM, where `conduct.py red SLICE FILE --command COMMAND` starts its fixer);
-                                                   three rounds red, and it is the owner's. Each look kept as a line of `watched.jsonl`
+                                                   three rounds red, and it is the owner's. Where no lines can be fetched, the file says
+                                                   so plainly, and whether the log's site refused the machine or no log is kept. Each
+                                                   look kept as a line of `watched.jsonl`
     python3 -I request.py comments SLICE DEST      an outside reviewer's comments on the pull request, kept as DEST/comments.jsonl, one line of
                                                    JSON a comment: {"comment": "its name", "by": "who", "place": "path:line, or empty", "says": "..."}.
                                                    The pull request's own author's are left out
     python3 -I request.py merged SLICE DEST        once the owner has merged it: what planning's coming-back is due to mark built, and the VM
-                                                   destroyed, only where every commit of its copy is held here and every file of its build's
-                                                   folder is in DEST as the VM holds it
+                                                   destroyed, only where every commit of its copy is held here (where the VM reaches the code host:
+                                                   on the code host) and every file of its build's folder is in DEST as the VM holds it. Where the
+                                                   VM reaches the code host and DEST is not there yet, the records are copied out into it first
 
 Anywhere:
 
@@ -68,7 +85,9 @@ What a pull request holds is the branch's commits: code, tests, the workflow, th
 completes on a line `Completes: slice N: ...` (the line planning's coming-back reads from a merged pull request: `startup/tracker.sh`), the
 follow-up issues (each defect that still stands, a finding at a time grouped by the matching, gravest first, each linked once opened), what was
 gone since the fixes (a finding the leads tried again on the product as it stands did not meet), the findings not reproduced and those that went
-to a line, the screens shown before and after, each check's line and the measures. Nothing stands in the text that is not in an issue or a line,
+to a line, the screens shown before and after, each check's line and the measures, the slice's tests as built among them (`end.py tests`, in a
+line). A reader of the end that ended on every try with nothing kept is said by name at the top of the text, how each try ended beside it, and in
+the readers' check before it is opened: what it was to read was read by no one. Nothing stands in the text that is not in an issue or a line,
 and no finding is in two issues. The small lane's text is `fix.py`'s (`request`): there is one drawing of each.
 
 The code host is asked through its own tool, `gh`, on the owner's machine only; the unit tests hand a made-up one. The VM is destroyed by its own
@@ -82,6 +101,7 @@ import importlib.util
 import json
 import pathlib
 import re
+import shlex
 import shutil
 import sys
 import time
@@ -116,6 +136,9 @@ PAUSE = 30                      # seconds between two looks at the checks
 SETTLED = {"pass": "passed", "fail": "failed", "cancel": "cancelled", "skipping": "skipped"}       # `gh pr checks`'s buckets that are a result
 NOT_LINKED = "The build's records: not copied out of the VM yet. `request.py open` names where they are kept."
 RECORDS = "The build's records are kept outside the repository, copied out of the VM at the merge's side: `{dest}` (`out.json` lists each file)."
+IN_THE_VM = "The build's records are kept outside the repository, in the VM's `{folder}`, and copied out to the owner's machine before the VM is retired."
+VM_GH = ("gh",)                 # the code host's own tool inside the VM, asked from the owner's machine through the VM tool
+SIGNED = "Logged in to"         # what `gh auth status` says of a sign-in it holds
 GH = ("gh",)
 Refused = reading.Refused
 
@@ -304,13 +327,23 @@ def sent_to(each):
     return "a fix" + (", which did not mend it" if each["goes"] == "the fix" else f" ({each['goes']})")
 
 
+THE_FIX = "the fix"
+
+
+def way_back(each):
+    """Where holding the slice goes back to, for one finding of a defect: the stage of the plan that has to decide it (the sorting's, or the one its
+    fixer's gap named), research, or the fix (`THE_FIX`)."""
+    return (f"the {each['gap'].get('stage')} stage" if each.get("gap") else f"the {each['stage']} stage" if each["goes"] == "planning" else
+            "research" if each["goes"] == "research" else THE_FIX)
+
+
 def back_to(defect):
     """Where holding the slice goes back to, for a defect: the stage the sorting named, research, or the fix."""
     ways = []
     for each in defect["findings"]:
-        way = (f"the {each['gap'].get('stage')} stage" if each.get("gap") else f"the {each['stage']} stage" if each["goes"] == "planning" else
-               "research" if each["goes"] == "research" else
-               "the fix, a further round (`conduct.py fix SLICE FINDING --command COMMAND --audit`)")
+        way = way_back(each)
+        if way == THE_FIX:
+            way = "the fix, a further round (`conduct.py fix SLICE FINDING --command COMMAND --audit`)"
         if way not in ways:
             ways.append(way)
     return " and to ".join(ways)
@@ -324,6 +357,39 @@ def fix_read(read):
     for path in sorted([*read["made"].glob("fix-read-*.jsonl"), *(path for path in read["made"].glob("red-*.jsonl") if builder.RED_ROUND.fullmatch(path.stem))]):
         found.update({f"{path.stem}:{at}": each for at, each in reading.read_findings(path)})
     return found
+
+
+READ_BY = {"tests": "the tests", "code": "the code", "structure": "the structure", "security": "what the security answers forbid",
+           "reliability": "what happens when an outside system fails", "accessibility": "the screens by keyboard alone", "walk": "the criteria on the running product"}
+
+
+def unread(read):
+    """[the words for each read not done]: a reader of the end (a cold reader, the walk, an angle) whose every try ended with no file that holds, and
+    nothing kept as `read/NAME.jsonl`, by name and how each try ended, from the end's record (`end-conducted.json`). Met on 2026-12-15: the tests
+    reader was ended at its minutes' ceiling on both tries, the slice's tests were read by no one, and only the sessions' cost said it."""
+    record = load_json(read["made"] / fixing.END_CONDUCTED) or {}
+    tries = {}
+    for each in record.get("sessions") or []:
+        if isinstance(each, dict) and (each.get("kind") in READ_BY or each.get("kind") == "cold"):
+            tries.setdefault(each["name"], []).append(each)
+    said = []
+    for name, held in tries.items():
+        if (read["made"] / fixing.READ / f"{name}.jsonl").is_file() or any((each.get("file") or {}).get("held") for each in held):
+            continue
+        hows = list(dict.fromkeys(ended_by(each.get("how")) for each in held))
+        times = {1: "", 2: " twice"}.get(len(held), f" {len(held)} times")
+        what = f"the cold reading {name.split('-', 1)[-1]}" if held[0]["kind"] == "cold" else READ_BY[held[0]["kind"]]
+        last_said = (held[-1].get("file") or {}).get("said", "")
+        said.append(f"{what} {'were' if what in ('the tests', 'the screens by keyboard alone', 'the criteria on the running product') else 'was'} read by no one: "
+                    f"its reader ({name}) ended " + (hows[0] + times if len(hows) == 1 else ", then ".join(hows))
+                    + (f", and left no file that holds ({short(last_said, 160)})" if last_said else ""))
+    return said
+
+
+def ended_by(how):
+    """How a session ended (`sessions.ended`), as the words after "ended"."""
+    how = str(how or "")
+    return (f"at {how}" if how.endswith("ceiling") else "of itself" if how == "finished" else f"by {how}" if how.startswith("a fault") else how or "in a way not said")
 
 
 def end_record(read):
@@ -446,7 +512,7 @@ def check_readers(read, machine, kept):
     held = sum(1 for step in walked if step["result"] == "holds")
     return YES, (f"{len(files)} readers' files ({', '.join(path.stem for path in files)}); the walk: {len(walked)} items, {held} hold"
                  + (f" (walked late, after the plan was drawn again: {', '.join(path.stem for path in walks[1:])})" if len(walks) > 1 else "") + "; "
-                 f"{len(defects)} defects; {lines[-1]}")
+                 f"{len(defects)} defects; {lines[-1]}" + "".join(f"; {each}" for each in unread(read)))
 
 
 def check_findings(read, machine, kept):
@@ -595,6 +661,10 @@ def text_of_slice(read, machine, kept, found):
         lines += [completes(read, kept), ""]
     lines += ["## What was built", "", f"The register's {len(built)} rows, each held by a test that passed alone on the slice as it stands (`end.py done`):", ""]
     lines += [f"- **{row['name']}**: {short(row['criterion'])}" for row in built]
+    not_read = unread(read)
+    if not_read:
+        lines += ["", "## Read by no one", "", "A reader of the end ended on every try with nothing kept, so no session of this build read what it was to read:", ""]
+        lines += [f"- {each}" for each in not_read]
     small = [each for each in held["standing"] if is_line(each)]
     defects = sorted(defects_of(read, carried(held)), key=lambda each: not each["grave"])
     lines += ["", "## Follow-up issues", "", "Each defect that still stands is an issue of its own, opened with this pull request, to be taken next:", ""]
@@ -635,6 +705,9 @@ def text_of_slice(read, machine, kept, found):
     lines += [f"- {name}: {said_measure(value)}" for name, value in measured.items()]
     if over_two(measured["tests to code"]):
         lines.append("- the lines of test are over two to one of the lines of code: said here, as the build's rules ask")
+    tests = (check_of(record, "tests") or {}).get("measures")
+    lines.append(f"- the tests as built (`end.py tests`, the whole in the build's records, `end.json`): {end.tests_short(tests)}" if tests else
+                 "- the tests as built: not measured (the end's record holds no `tests` check)")
     states = sorted(end.states_named(kept))
     lines += ["", "## What only you can judge", "",
               f"How each screen looks, and what a screen reader says of it: {', '.join(states) or 'no state of a screen'}. No script reads either.", "", NOT_LINKED]
@@ -824,6 +897,33 @@ def as_json(said, what):
         raise Refused(f"the code host's answer to {what} could not be read ({start.last(said)}): its tool is signed in and answering, and this is run again") from None
 
 
+def reaches(machine, gh):
+    """Whether the code host is reached from here: its own tool is signed in here (`gh auth status`)."""
+    code, said = host(machine, gh, "auth", "status", timeout=120)
+    return code == 0 and SIGNED in said
+
+
+def vm_reaches(machine):
+    """Asked from the owner's machine: whether the project's VM reaches the code host, its own `gh` signed in there."""
+    code, said = machine.vm(shlex.join([*VM_GH, "auth", "status"]), timeout=120)
+    return code == 0 and SIGNED in said
+
+
+def records_at(read, machine, gh, what, dest):
+    """Where `what` keeps the pull request's records, and Refused where it is not run where it can be: the build's own folder inside the VM where the VM
+    reaches the code host (no DEST), DEST on the owner's machine."""
+    if machine.where() == "inside":
+        if dest is not None:
+            raise Refused(f"inside the VM, {what} keeps its records in the build's own folder, {start.made_in(read)}: it is given no DEST, which is the owner's machine's where the VM does not reach the code host")
+        if not reaches(machine, gh):
+            raise Refused(f"{what} needs the code host, and this VM does not reach it (`gh auth status` says no here): it is done from the owner's machine, "
+                          "with DEST, the folder `request.py out SLICE DEST` copied the records into")
+        return read["made"]
+    if dest is None:
+        raise Refused(f"on the owner's machine, {what} is given DEST, the folder `request.py out SLICE DEST` copied the build's records into")
+    return pathlib.Path(dest).resolve()
+
+
 def outside_only(machine, what):
     if machine.where() == "inside":
         raise Refused(f"{what} is done from the owner's machine, where the code host is signed in, and never in the VM: it is run there, in the project's folder")
@@ -837,14 +937,15 @@ def opened_of(dest):
 
 
 def open_request(read, machine, dest, gh):
-    outside_only(machine, "a pull request")
-    dest = pathlib.Path(dest).resolve()
-    copied(dest)
+    dest = records_at(read, machine, gh, "a pull request", dest)
+    inside = machine.where() == "inside"
+    if not inside:
+        copied(dest)
     what = load_json(dest / WHAT)
-    if not what or not (dest / TEXT).is_file() or not (dest / BUNDLE).is_file():
-        raise Refused(f"{dest} holds no {WHAT}, {TEXT} or {BUNDLE}: `request.py write SLICE` is run in the VM, and the folder copied out again")
+    if not what or not (dest / TEXT).is_file() or not (inside or (dest / BUNDLE).is_file()):
+        raise Refused(f"{dest} holds no {WHAT}, {TEXT} or {BUNDLE}: `request.py write SLICE` is run in the VM" + ("" if inside else ", and the folder copied out again"))
     branch, head = what["branch"], what["head"]
-    for arguments, words in ((("bundle", "verify", str(dest / BUNDLE)), "the bundle of the VM's commits does not hold"),
+    for arguments, words in () if inside else ((("bundle", "verify", str(dest / BUNDLE)), "the bundle of the VM's commits does not hold"),
                              (("fetch", "-q", str(dest / BUNDLE), f"refs/heads/{branch}:refs/heads/{branch}"), "the VM's commits could not be fetched here")):
         code, said = machine.git(*arguments)
         if code != 0:
@@ -856,7 +957,7 @@ def open_request(read, machine, dest, gh):
     if code != 0:
         raise Refused(f"the branch could not be sent to the remote ({start.last(said)}): the remote is reached from here, and this is run again")
     made = open_issues(machine, dest, gh)
-    body = (dest / TEXT).read_text(encoding="utf-8").replace(NOT_LINKED, RECORDS.format(dest=dest.as_posix()))
+    body = (dest / TEXT).read_text(encoding="utf-8").replace(NOT_LINKED, IN_THE_VM.format(folder=start.made_in(read)) if inside else RECORDS.format(dest=dest.as_posix()))
     for key, url in made.items():
         body = body.replace(placeholder(key), url)
     start.write(dest / "body.md", body)
@@ -925,14 +1026,76 @@ def weakened(read, machine, kept, base, step=None):
             "loosened": builder.said_loosened(kept, found)}
 
 
-def failing_lines(machine, gh, check):
-    """What a failed check printed, as the code host keeps it, for the fixer."""
+BLOCKED = re.compile(r"\b403\b|Forbidden|blocked|denied", re.I)          # the log's site refused this machine: the log may well be there
+MISSING = re.compile(r"\b404\b|BlobNotFound|Not Found|no logs?\b", re.I)    # the code host keeps no log for the job
+STEP_RAN = ("success", "failure", "timed_out")          # a step's conclusion that says it ran; a step never begun has none, or `skipped`
+
+
+def ids_of(check):
+    """(the run, the job) a check's link names, each None where it names none."""
     link = check.get("link", "")
     job, run = re.search(r"/job/(\d+)", link), re.search(r"/runs/(\d+)", link)
+    return (run.group(1) if run else None), (job.group(1) if job else None)
+
+
+def steps_ran(machine, gh, check):
+    """Whether any step of a check's job ran, asked of the code host (`gh api .../actions/jobs/JOB`, its `steps`): False where none did (met on
+    2026-12-15: a job cancelled after fifteen minutes with no step run and no log), None where the code host could not say."""
+    _run, job = ids_of(check)
+    if not job:
+        return None
+    code, said = host(machine, gh, "api", f"repos/{{owner}}/{{repo}}/actions/jobs/{job}", timeout=120)
+    try:
+        steps = json.loads(said).get("steps") if code == 0 else None
+    except (ValueError, AttributeError):
+        steps = None
+    if not isinstance(steps, list):
+        return None
+    return any(isinstance(step, dict) and step.get("conclusion") in STEP_RAN for step in steps)
+
+
+def failing_lines(machine, gh, check):
+    """What a failed check printed, as the code host keeps it, for the fixer; where nothing could be fetched, a line that says so plainly, and whether
+    the log's site refused this machine (it may well be there) or the code host keeps none."""
+    link = check.get("link", "")
+    run, job = ids_of(check)
     if not job and not run:
-        return f"its failing lines could not be fetched: the code host gives no run for it ({link or 'no link'})"
-    code, said = host(machine, gh, "run", "view", *(("--job", job.group(1)) if job else (run.group(1),)), "--log-failed", timeout=600)
-    return said if code == 0 and said.strip() else f"its failing lines could not be fetched ({start.last(said)}): {link}"
+        return f"NO LINES COULD BE FETCHED: the code host gives no run for this check ({link or 'no link'})"
+    code, said = host(machine, gh, "run", "view", *(("--job", job) if job else (run,)), "--log-failed", timeout=600)
+    if code == 0 and said.strip():
+        return said
+    last_ = start.last(said) if said.strip() else "nothing was answered"
+    if BLOCKED.search(said):
+        return (f"NO LINES COULD BE FETCHED: the site the code host keeps its logs at refused this machine ({last_}). The log is likely there, and is read "
+                f"on the code host ({link}); the site is one this VM may not reach (`steer.py preflight` lists the sites it allows)")
+    if MISSING.search(said):
+        return f"NO LINES COULD BE FETCHED: the code host keeps no log for this job ({last_}): {link}"
+    return f"NO LINES COULD BE FETCHED ({last_}): {link}"
+
+
+NEVER_RAN = "cancelled with no step run; that is the code host's or the workflow's, not the code's"
+REASON_MOST = 300               # characters of the code host's own reason for a check that never ran, in a line said
+
+
+def host_says(machine, gh, check):
+    """The code host's own reason for a check that never ran: its annotations' messages (`gh api .../check-runs/JOB/annotations`; a check run's id
+    is its job's), joined and cut to `REASON_MOST`, or '' where none can be fetched. Met on 2026-12-15: "The job was not acquired by Runner of type
+    hosted even after multiple attempts", and a notice that macOS arm64 runners were short."""
+    _run, job = ids_of(check)
+    if not job:
+        return ""
+    code, said = host(machine, gh, "api", f"repos/{{owner}}/{{repo}}/check-runs/{job}/annotations", timeout=120)
+    try:
+        held = json.loads(said) if code == 0 else []
+    except ValueError:
+        held = []
+    words = "; ".join(dict.fromkeys(" ".join(str(each.get("message", "")).split()) for each in held if isinstance(each, dict) and each.get("message")))
+    return short(words.rstrip(". "), REASON_MOST) if words else ""
+
+
+def why_never(reasons, name):
+    """The code host's own words for a check that never ran, as a clause, or none."""
+    return f"; the code host says: {reasons[name]}" if reasons.get(name) else ""
 
 
 def watched_lines(dest):
@@ -942,11 +1105,10 @@ def watched_lines(dest):
 
 def watch(read, machine, dest, gh, minutes=MINUTES):
     """(green or not, the lines said): the checks waited on to a settled result."""
-    outside_only(machine, "watching the checks")
-    dest = pathlib.Path(dest).resolve()
+    dest = records_at(read, machine, gh, "watching the checks", dest)
     held = opened_of(dest)
     branch, head = held["branch"], held["head"]
-    until = time.monotonic() + minutes * 60
+    until, rerun, before_rerun, told, reasons = time.monotonic() + minutes * 60, [], set(), [], {}
     while True:
         code, said = host(machine, gh, "pr", "checks", branch, "--json", "name,bucket,link")
         if code != 0 and "no checks reported" in said:
@@ -954,13 +1116,40 @@ def watch(read, machine, dest, gh, minutes=MINUTES):
         else:
             checks_ = as_json(said, "the pull request's checks")
         settled = bool(checks_) and all(each.get("bucket") in SETTLED for each in checks_)
+        if settled and rerun and any(each.get("link", "") in before_rerun for each in checks_):
+            settled = False         # the code host still shows the jobs that were run again: their new jobs have not begun
+        if settled and not rerun:
+            failed = [each for each in checks_ if each["bucket"] in ("fail", "cancel")]
+            if failed and all(steps_ran(machine, gh, each) is False for each in failed):
+                # A check that never ran says nothing of the code: it is run again once, and watched again; no round is counted.
+                runs = list(dict.fromkeys(run for run, _job in map(ids_of, failed) if run))
+                for run in runs:
+                    host(machine, gh, "run", "rerun", run, "--failed", timeout=120)
+                rerun, before_rerun = [each.get("name", "") for each in failed], {each.get("link", "") for each in failed}
+                reasons = {each.get("name", ""): host_says(machine, gh, each) for each in failed}
+                told.append(f"{', '.join(rerun)} never ran on {head[:7]} ({NEVER_RAN}"
+                            + "".join(why_never(reasons, name) for name in rerun) + "): run again once on the code host (`gh run rerun "
+                            f"{' '.join(runs) or 'RUN'} --failed`), and watched again")
+                until = time.monotonic() + minutes * 60
+                sleep(PAUSE)
+                continue
         if settled or time.monotonic() >= until:
             break
         sleep(PAUSE)
     before = watched_lines(dest)
     red_heads = list(dict.fromkeys(each["head"] for each in before if each["result"] == "red"))
-    line = {"at": now(), "head": head, "checks": [{"name": each.get("name", ""), "bucket": each.get("bucket", "")} for each in checks_]}
-    if not checks_:
+    line = {"at": now(), "head": head, "checks": [{"name": each.get("name", ""), "bucket": each.get("bucket", ""), "link": each.get("link", "")} for each in checks_],
+            **({"run again": rerun} if rerun else {})}
+    failed = [each for each in checks_ if each.get("bucket") in ("fail", "cancel")]
+    never = [each for each in failed if rerun and steps_ran(machine, gh, each) is False] if settled else []
+    if never and len(never) == len(failed):
+        line["result"] = "never ran"
+        reasons = {each.get("name", ""): host_says(machine, gh, each) or reasons.get(each.get("name", ""), "") for each in never}
+        line["the code host says"] = {name: words for name, words in reasons.items() if words}
+        said = [*told, *(f"The check {each.get('name')} never ran on the code host twice: {NEVER_RAN}{why_never(reasons, each.get('name', ''))}. "
+                         "No fixer is started and no round is counted; it is the owner's to look at on the code host (the workflow's runner, the "
+                         "account's minutes)" for each in never)]
+    elif not checks_:
         line["result"] = "none"
         said = [f"No check ran on {head[:7]}: no result is never green. The workflow is looked at (it runs on a pull request), and `watch` run again"]
     elif not settled:
@@ -972,25 +1161,31 @@ def watch(read, machine, dest, gh, minutes=MINUTES):
         said = [f"Green on {head[:7]}: " + ", ".join(f"{each.get('name')} {SETTLED[each['bucket']]}" for each in checks_) + ". Merging is the owner's"]
     else:
         line["result"] = "red"
-        number = red_heads.index(head) + 1 if head in red_heads else len(red_heads) + 1
-        failed = [each for each in checks_ if each["bucket"] in ("fail", "cancel")]
+        # The rounds fixed so far travel with the build's records (`conduct.py red` keeps each as `red-R.jsonl` in the build's folder, which `out`
+        # copies): a round watched in a new folder is counted after them, not as the first again.
+        fixed = [int(found.group(1)) for path in dest.glob("red-*.jsonl") for found in [re.fullmatch(r"red-([1-9]\d*)\.jsonl", path.name)] if found]
+        number = red_heads.index(head) + 1 if head in red_heads else max([len(red_heads), *fixed]) + 1
         path = dest / f"red-{number}.txt"
-        start.write(path, "".join(f"## {each.get('name')} ({SETTLED[each['bucket']]})\n\n{failing_lines(machine, gh, each).rstrip()}\n\n" for each in failed))
+        start.write(path, "".join(f"## {each.get('name')} ({SETTLED[each['bucket']]})\n\n"
+                                  + (f"It never ran: {NEVER_RAN}. Nothing in the code is to be mended for it." if steps_ran(machine, gh, each) is False
+                                     else failing_lines(machine, gh, each).rstrip()) + "\n\n" for each in failed))
         line.update(round=number, failing=path.name)
         said = [f"Red on {head[:7]}, round {number} of {ROUNDS}: " + ", ".join(f"{each.get('name')} {SETTLED[each['bucket']]}" for each in failed) + f". Its failing lines are kept in {path}"]
         said.append(f"{ROUNDS} rounds were red: it is the owner's now, with the failing lines of each round (red-1.txt to red-{ROUNDS}.txt), and no further fixer is started"
                     if number >= ROUNDS else
+                    f"They go to one fresh fixer in the VM, told no test is weakened: `conduct.py red SLICE --command COMMAND` there, which reads {path.name} where "
+                    f"it is kept (a fix step, its gate, the audit, and what it weakens said); then `write`, `open` and `watch` again in the VM"
+                    if machine.where() == "inside" else
                     f"They go to one fresh fixer in the VM, told no test is weakened: {path.name} copied into the VM with the VM tool, then there "
                     f"`conduct.py red SLICE PATH/{path.name} --command COMMAND` (a fix step, its gate, the audit, and what it weakens said); then `write` "
                     "in the VM, `out` to a new folder, `open` and `watch` here")
     with open(dest / WATCHED, "a", encoding="utf-8", newline="\n") as kept:
         kept.write(json.dumps(line, ensure_ascii=False) + "\n")
-    return line["result"] == "green", said
+    return line["result"] == "green", (said if line["result"] == "never ran" else [*told, *said])
 
 
 def fetch_comments(read, machine, dest, gh):
-    outside_only(machine, "an outside reviewer's comments")
-    dest = pathlib.Path(dest).resolve()
+    dest = records_at(read, machine, gh, "an outside reviewer's comments", dest)
     held = opened_of(dest)
     code, said = host(machine, gh, "pr", "view", held["branch"], "--json", "number,author,comments,reviews")
     if code != 0:
@@ -1059,8 +1254,12 @@ def merged(read, machine, dest, gh, destroying):
     """Once the owner has merged the pull request: what the coming-back is due to mark, and the VM destroyed where its commits and records are out."""
     outside_only(machine, "what follows a merge")
     dest = pathlib.Path(dest).resolve()
+    inside = vm_reaches(machine)
+    if inside and not dest.exists():
+        copy_out(read, machine, dest)
     held = opened_of(dest)
-    code, said = host(machine, gh, "pr", "view", held["branch"], "--json", "state,mergedAt,url")
+    asked = ("pr", "view", held["branch"], "--json", "state,mergedAt,url")
+    code, said = machine.vm(shlex.join([*VM_GH, *asked]), timeout=300) if inside else host(machine, gh, *asked)
     if code != 0:
         raise Refused(f"the code host could not show the pull request ({start.last(said)}): its tool is signed in here, and this is run again")
     view = as_json(said, "the pull request")
@@ -1082,10 +1281,18 @@ def merged(read, machine, dest, gh, destroying):
     code, heads = machine.vm("git for-each-ref '--format=%(objectname)' refs/heads", timeout=120)
     if code != 0 or not heads.strip():
         raise Refused(f"the VM could not say which commits its copy holds ({start.last(heads)}): nothing is destroyed. The VM is started, and this is run again")
-    missing = [sha for sha in heads.split() if machine.git("cat-file", "-e", f"{sha}^{{commit}}")[0] != 0]
+    if inside:          # the commits were sent from the VM: each branch's head is held on the code host, as the VM's copy fetches it
+        code, said = machine.vm("git fetch -q origin && for s in $(git for-each-ref '--format=%(objectname)' refs/heads); do "
+                                "[ -n \"$(git branch -r --contains \"$s\")\" ] || echo \"$s\"; done", timeout=600)
+        if code != 0:
+            raise Refused(f"the VM could not say which of its commits the code host holds ({start.last(said)}): nothing is destroyed. This is run again")
+        missing = said.split()
+    else:
+        missing = [sha for sha in heads.split() if machine.git("cat-file", "-e", f"{sha}^{{commit}}")[0] != 0]
     if missing:
-        raise Refused(f"{len(missing)} commits of the VM's copy are not held here (the first: {missing[0][:7]}): nothing is destroyed. They are written, copied out and fetched "
-                      "first (`write` in the VM, then `out` and `open` here)")
+        raise Refused(f"{len(missing)} commits of the VM's copy are not held " + ("on the code host" if inside else "here") + f" (the first: {missing[0][:7]}): "
+                      "nothing is destroyed. They are " + ("sent first (`write` and `open` in the VM)" if inside else
+                                                         "written, copied out and fetched first (`write` in the VM, then `out` and `open` here)"))
     listing = vm_listing(read, machine)
     out_held = copied(dest)["files"]
     wrong = sorted(set(listing) ^ set(out_held)) + [path for path in listing if path in out_held and listing[path] != out_held[path]]
@@ -1095,7 +1302,8 @@ def merged(read, machine, dest, gh, destroying):
     code, said = destroying(name)
     if code != 0:
         raise Refused(f"the VM tool could not destroy {name} ({start.last(said)}): it is destroyed by hand with the VM tool")
-    lines.append(f"The VM {name} is destroyed: each of its {len(heads.split())} branches' commits is held here, and each of its {len(listing)} records is in {dest}.")
+    lines.append(f"The VM {name} is destroyed: each of its {len(heads.split())} branches' commits is held " + ("on the code host" if inside else "here")
+                 + f", and each of its {len(listing)} records is in {dest}.")
     return lines
 
 
@@ -1107,7 +1315,7 @@ def say_checks(found, out):
 
 
 def main(arguments, out=sys.stdout, machine=None, gh=GH, destroying=None):
-    shapes = {"ready": 2, "write": 2, "owner": 4, "back": 3, "out": 3, "open": 3, "comments": 3, "merged": 3, "verdicts": 3}
+    shapes = {"ready": 2, "write": 2, "owner": 4, "back": 3, "out": 3, "open": (2, 3), "comments": (2, 3), "merged": 3, "verdicts": 3}
     if not arguments or arguments[0] not in (*shapes, "watch"):
         print(__doc__, file=out)
         return 2
@@ -1122,10 +1330,10 @@ def main(arguments, out=sys.stdout, machine=None, gh=GH, destroying=None):
                 print(__doc__, file=out)
                 return 2
             del rest[at:at + 2]
-        if len(rest) != 2:
+        if len(rest) not in (1, 2):
             print(__doc__, file=out)
             return 2
-    elif len(arguments) != shapes[command]:
+    elif len(arguments) not in (shapes[command] if isinstance(shapes[command], tuple) else (shapes[command],)):
         print(__doc__, file=out)
         return 2
     try:
@@ -1167,19 +1375,21 @@ def main(arguments, out=sys.stdout, machine=None, gh=GH, destroying=None):
             listing = copy_out(read, machine, rest[1])
             print(f"{len(listing)} files of the VM's {start.made_in(read)}/ are in {rest[1]}, each as the VM holds it ({OUT}). Next: `request.py open SLICE {rest[1]}`.", file=out)
             return 0
+        given = rest[1] if len(rest) > 1 else None
         if command == "open":
-            held = open_request(read, machine, rest[1], gh)
+            held = open_request(read, machine, given, gh)
             print(f"{'Brought up to date' if held['again'] else 'Opened'}: {held['url']} ({held['branch']} at {held['head'][:7]} into {held['into']}), "
-                  f"with {len(held['issues'])} follow-up issues linked from it. Next: `request.py watch SLICE {rest[1]}`.", file=out)
+                  f"with {len(held['issues'])} follow-up issues linked from it. Next: `request.py watch SLICE{' ' + given if given else ''}`.", file=out)
             return 0
         if command == "watch":
-            green, said = watch(read, machine, rest[1], gh, minutes)
+            green, said = watch(read, machine, given, gh, minutes)
             print("\n".join(said), file=out)
             return 0 if green else 1
         if command == "comments":
-            found = fetch_comments(read, machine, rest[1], gh)
-            print(f"{len(found)} comments of an outside reviewer kept in {pathlib.Path(rest[1]) / COMMENTS}. Next: each is given a verdict against the code as it stands, "
-                  f"one line a comment, checked by `request.py verdicts VERDICTS {pathlib.Path(rest[1]) / COMMENTS}`.", file=out)
+            found = fetch_comments(read, machine, given, gh)
+            kept_in = (pathlib.Path(given) if given else read["made"]) / COMMENTS
+            print(f"{len(found)} comments of an outside reviewer kept in {kept_in}. Next: each is given a verdict against the code as it stands, "
+                  f"one line a comment, checked by `request.py verdicts VERDICTS {kept_in}`.", file=out)
             return 0
         lines = merged(read, machine, rest[1], gh, destroying or (lambda name: machine.tool("rm", "--force", name, timeout=600)))
         print("\n".join(lines), file=out)

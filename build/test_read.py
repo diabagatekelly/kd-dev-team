@@ -270,6 +270,51 @@ class WhatIsHanded(Reading):
         self.assertIn("from S6 by \"Renew it now\": named in tests/test_lapsed.py", said)
         self.assertIn("from S4 by \"Look again\": named by no test", said)
 
+    def audited(self, number, commit, **changes):
+        """The audit's record of a step as `builder.py audit` keeps it: each change (its file, line, words, whether a test noticed it, the row)."""
+        held = {"audit": tb.builder.FORM, "step": number, "commit": commit, "runs": 1, "seconds": 1.0, "tie runs": 0, "tie seconds": 0.0, "findings": [],
+                "changes": {name: {"path": path, "line": line, "was": was, "becomes": becomes, "there": True, "noticed": noticed, "resolved": None, "row": ROW1}
+                            for name, (path, line, was, becomes, noticed) in changes.items()}}
+        (self.made / f"audit-{number}.json").write_text(json.dumps(held), encoding="utf-8")
+
+    def test_the_tests_reader_is_handed_each_steps_survivors_and_the_measures_first_and_the_code_reader_neither(self):
+        """Met on 2026-12-15: the tests reader spent both its tries of thirty minutes making mutation loops of its own over the whole suite, which the
+        audit had made at every step, and was ended with nothing written."""
+        self.two_rows()
+        kept = self.register()
+        kept["steps"] = {"1": {"rows": [ROW1], "commit": "abc"}, "2": {"rows": [ROW2], "commit": "def"}, "3": {"rows": [ROW2], "commit": "fed"}}
+        self.keep(kept)
+        self.audited("1", "abc", a=("playhouse/renewal.py", 5, "if paid >= price:", "if paid > price:", False), b=("playhouse/renewal.py", 6, "x = 1", "x = 2", True))
+        self.audited("2", "def", **{f"c{at}": ("playhouse/box.py", at, "return 1", None, False) for at in range(1, 45)})
+        self.audited("3", "old", d=("playhouse/box.py", 1, "a", "b", False))
+        read = rd.start.load(self.folder)
+        measures = {"form": te.end.MEASURED, "lines": {"tests": 30, "helpers": 4, "product": 10, "to one": 3.4, "of": "the lines the branch added"},
+                    "no mark": [{"file": "tests/test_trivial.py", "why": "it carries 0 marks"}], "running others": [], "helpers repeated": [], "tests repeated": [],
+                    "brittle": {"assertions": 9, "brittle": 1, "tests": 3, "per test": 0.33, "bar": 0.3, "over": True, "kinds": {"markup": 1}, "worst": []},
+                    "markup": [], "fakes": [], "clock": [], "cannot see": te.end.CANNOT_SEE}
+        (self.made / "end.json").write_text(json.dumps({"checks": [{"check": "tests", "findings": [], "not run": [], "looked at": "", "measures": measures}]}), encoding="utf-8")
+        tests = "\n".join(rd.handed(read, tb.start.Machine(self.project), self.register(), tests=True))
+        self.assertLess(tests.index("The audit at each step's commit"), tests.index("Recorded by the builder's script at each step's gate"), "read first")
+        self.assertIn("- step 1: 2 changes, 1 noticed by no test:\n  - playhouse/renewal.py:5: `if paid >= price:` becomes `if paid > price:` (renew-and-pay / 1)", tests)
+        self.assertIn("- step 2: 44 changes, 44 noticed by no test:\n  - playhouse/box.py:1: `return 1` removed", tests)
+        self.assertIn("- and 5 more changes no test noticed: the whole is in building/slice-001/audit-1.json, building/slice-001/audit-2.json", tests)
+        self.assertIn("- step 3: not audited (no record of its commit in building/slice-001/audit-3.json)", tests)
+        self.assertIn("- lines: 30 of tests and 4 of helpers among them, to 10 of the product, 3.4 to one", tests)
+        self.assertIn("  - tests/test_trivial.py: it carries 0 marks", tests)
+        self.assertIn("0.33 a test, over the bar of 0.30", tests)
+        code = "\n".join(rd.handed(read, tb.start.Machine(self.project), self.register()))
+        self.assertNotIn("The audit at each step's commit", code)
+        self.assertNotIn("measured", code)
+        self.assertEqual(self.handed().strip(), tests.strip(), "the command prints the tests reader's")
+        # A record kept by an earlier copy of the scripts (a build carries the plugin again mid-way): said in a line, and the hand-over goes on.
+        earlier = {key: value for key, value in measures.items() if key != "form"} | {"fakes": [{"file": "tests/fake.py", "line": 3, "says": "x", "refused": ""}]}
+        (self.made / "end.json").write_text(json.dumps({"checks": [{"check": "tests", "findings": [], "not run": [], "looked at": "", "measures": earlier}]}), encoding="utf-8")
+        said = self.handed()
+        self.assertIn("- measured by an earlier copy of the scripts: `end.py tests SLICE` measures again", said)
+        self.assertIn("The audit at each step's commit", said, "and the rest is handed as it is")
+        (self.made / "end.json").unlink()
+        self.assertIn("The slice's tests measured: not measured (the end's record, building/slice-001/end.json, holds no `tests` check", self.handed())
+
     def test_with_nothing_recorded_no_survivors_kept_and_no_tests_each_says_so(self):
         self.two_rows()
         said = self.handed()
