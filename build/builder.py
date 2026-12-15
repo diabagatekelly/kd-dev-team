@@ -59,7 +59,10 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
                                                         A fix step's lines the same: its own tests run alone first (each finding's `kd-fixes` test, then
                                                         each criterion's test it corrected), then all.
                                                         What no test noticed is a finding, kept in the step's record in the build's folder. It changes
-                                                        nothing in the project and refuses nothing of the step
+                                                        nothing in the project and refuses nothing of the step. Several changes at a time, each worker
+                                                        in a copy of its own, where each run can be kept apart in a network namespace of its own
+                                                        (`apart.py`); as many as `KD_AUDIT_WORKERS` says, else the processors less two, at most eight.
+                                                        Else, or with KD_AUDIT_WORKERS=1, one at a time. The record is the same either way
     python3 -I builder.py resolve SLICE CHANGE deleted  for whoever handles a finding: the line was not needed, and is deleted,
     python3 -I builder.py resolve SLICE CHANGE test TEST    or TEST, written since, fails on that change
     python3 -I builder.py check SLICE                   the stack's own check, run from the project with the register's made-up settings, and recorded
@@ -209,10 +212,12 @@ import importlib.util
 import json
 import os
 import pathlib
+import queue
 import re
 import shlex
 import sys
 import tempfile
+import threading
 import time
 import zlib
 
@@ -1541,11 +1546,125 @@ def tests_of(kept, held, number):
     return [(row, test) for test, (row, _branch) in sorted(found.items(), key=lambda each: (order(each[1][0]), each[1][1], each[0]))]
 
 
-def audit(read, machine, kept, number, out):
+WORKERS = "KD_AUDIT_WORKERS"     # how many changes the audit tries at once, where commands can be kept apart: 1 tries them one at a time, as before
+MOST_WORKERS, LEFT_FREE = 8, 2     # by default the machine's processors less two, at most eight and at least one
+
+
+def workers_wanted(environ=None):
+    """How many changes the audit may try at once: `KD_AUDIT_WORKERS` where it is a whole number of one or more, else the machine's processors less
+    two, at most eight, at least one."""
+    given = (os.environ if environ is None else environ).get(WORKERS, "").strip()
+    if given.isdigit() and int(given) >= 1:
+        return int(given)
+    return max(1, min(MOST_WORKERS, (os.cpu_count() or 1) - LEFT_FREE))
+
+
+class Slots:
+    """How many of the audit's workers may try a change at once: all of them, or fewer (`lend`) while a builder session runs beside the audit and runs
+    the tests too. `stop` set, no worker takes another change: the one it is trying is finished and recorded, and the audit run again picks up there."""
+
+    def __init__(self, most=None):
+        self.most = workers_wanted() if most is None else max(1, most)
+        self.limit, self.busy, self.held, self.lent = self.most, 0, threading.Condition(), False
+        self.stop = threading.Event()
+        self.unkept = threading.Event()      # set where an audit's runs could not be kept apart: the conductor then starts no session beside an audit
+
+    def lend(self, lent):
+        """Half the workers (at least one) while `lent`, all of them otherwise."""
+        with self.held:
+            self.lent = lent
+            self.limit = max(1, self.most // 2) if lent else self.most
+            self.held.notify_all()
+
+    def unlent(self):
+        """Wait while a session runs beside the audit: what is not kept apart runs with no session beside it."""
+        with self.held:
+            while self.lent:
+                self.held.wait()
+
+    def take(self):
+        with self.held:
+            while self.busy >= self.limit:
+                self.held.wait()
+            self.busy += 1
+
+    def give(self):
+        with self.held:
+            self.busy -= 1
+            self.held.notify_all()
+
+
+_APART = []
+
+
+def isolation(environ):
+    """(a function that runs a command kept apart, or None; why not): each command in a network namespace of its own (`apart.py`), so that copies
+    of the product started at once, each at the register's address, never meet. Asked of the machine once, and kept."""
+    if not _APART:
+        apart = start._load("apart", _HERE / "apart.py")
+        can, why = apart.probe(environ)
+        _APART.extend([apart.run if can else None, why])
+    run = _APART[0]
+    if run is None:
+        return None, _APART[1]
+
+    def kept_apart(command, timeout, at):
+        code, said = run(command, timeout, at, environ)
+        return code, start.quiet(said)
+    return kept_apart, ""
+
+
+def change_tried(run, kept, there, each, alone, row, apart, proven, clean, command):
+    """One change made to one laid-out copy, and put back: (its entry in the record, the runs it took, whether a run ran past its time). The tests
+    tied to its line are run alone first, and all the tests only where none of them fails on it."""
+    by, counts, late, code = "", {"tie runs": 0, "tie seconds": 0.0, "runs": 0, "seconds": 0.0}, False, 0
+    began = time.monotonic()
+    with Altered(there, each["path"], each["text"]):
+        # A test run alone notices a change where it fails on it on what it asserts (with the sign of a failed assertion where one is proven, and at all
+        # where the runner has none): a change that only stops the product starting is left to all the tests together. The batch way: a change sits under
+        # the first row of the step whose own test notices it.
+        for name, test, line in [one for one in alone if apart or one[0] == row]:
+            code, said = run(line, WAIT, there["project"])
+            counts["tie runs"] += 1
+            late = late or code == 124
+            if code not in (0, 124, 127) and (not proven or asserted(kept, said)):
+                row, by = name, test
+                break
+        counts["tie seconds"], began = time.monotonic() - began, time.monotonic()
+        if not by:
+            code, said = run(command, max(30, int(clean * 4) + 10), there["project"])
+            counts["runs"], counts["seconds"] = 1, time.monotonic() - began
+            late = late or code == 124
+    entry = {**{name: each[name] for name in ("path", "line", "was", "becomes", "kind", "key")}, "row": row, "noticed": bool(by) or code != 0, "there": True,
+             "resolved": None, "by": by}
+    return entry, counts, late
+
+
+def counted(record, counts):
+    record["tie runs"] += counts["tie runs"]
+    record["runs"] += counts["runs"]
+    record["tie seconds"] = round(record["tie seconds"] + counts["tie seconds"], 1)
+    record["seconds"] = round(record["seconds"] + counts["seconds"], 1)
+
+
+def in_order(record, found):
+    """The record's changes in the order the changes are found, whatever order they were made in: the same record however many workers made them."""
+    place = {each["id"]: number for number, each in enumerate(found)}
+    record["changes"] = dict(sorted(record["changes"].items(), key=lambda item: place.get(item[0], len(place))))
+
+
+def audit(read, machine, kept, number, out, slots=None):
     """The audit of a committed step, run by the script that conducts, after the step's gate: never by a builder, who neither waits for it nor needs it.
     Each change is made to a copy of the step's commit, laid out alone; the tests tied to its line are run alone first, and all the tests only where
     none of them fails on it. What no test noticed is a finding, written to the step's record in the build's folder for fresh eyes to judge (a test
-    is owed, or the code is right as it is): this command changes nothing in the project, and refuses nothing of the step."""
+    is owed, or the code is right as it is): this command changes nothing in the project, and refuses nothing of the step.
+
+    Several changes at a time where the machine keeps a command apart (`apart.py`: each in a network namespace of its own, so that each copy's
+    product listens at the register's address unseen by the others): as many workers as `slots` allows (`KD_AUDIT_WORKERS`, else the processors
+    less two, at most eight), each with a copy of its own, taking changes from one queue; the record written by this thread alone, after every
+    change, and in the order the changes are found, so that it is the same however many made it. A run that ran past its time beside others is run
+    again alone before its change is recorded: a time ran out under load is never a change noticed. Where commands cannot be kept apart, one at a
+    time, as before, said in a line."""
     held = kept.get("steps", {}).get(number)
     if not held:
         raise Refused(f"'{number}' is no step of this build: the audit is run on a committed step, by its number ({', '.join(kept.get('steps', {})) or 'none is opened yet'})")
@@ -1554,52 +1673,156 @@ def audit(read, machine, kept, number, out):
     command = start.command_of(read, "test")
     if not command:
         raise Refused("the stack names no test command under `## Commands`: that goes back to the stack stage")
+    slots = slots or Slots()
     batch, fix = way_of(held) == "batch", way_of(held) == "fix"
     apart = batch or fix         # each change run against the step's own tests one at a time, and no line tied by a green
     record, tied = audited(read, number, held["commit"]), ({} if apart else rows_of(kept, number))      # the batch way: every red came before the code, so no line is tied by its green
     sign, _other = signs(kept)
     proven = bool(sign.get("value") and sign.get("proven"))
-    with laid(read, machine, held["commit"]) as there:
+    environ = {**machine.environ, **getattr(machine, "settings", {})}      # what each run is given, as `settings_given` gives it
+    alone_run = lambda line, timeout, at: machine.vm(line, timeout=timeout, at=at)      # noqa: E731
+    with contextlib.ExitStack() as copies:
+        there = copies.enter_context(laid(read, machine, held["commit"]))
         found, left, unknown = changes(there, machine, held["base"], held["commit"])
         alone = [(row, test, one_test(read, kept, test)) for row, test in tests_of(kept, held, number) if (there["project"] / test).is_file()]
-        began = time.monotonic()
-        code, said = machine.vm(command, timeout=WAIT, at=there["project"])
-        clean = time.monotonic() - began
-        if code != 0:
-            raise Refused(f"the tests fail on the step's commit with nothing changed (`{command}`: {last(said)}): the step is not as its gate found it")
         todo = [each for each in found if each["id"] not in record["changes"]]
+        many, run, why = max(1, min(slots.most, len(todo))), alone_run, ""
+        if slots.most > 1:
+            apart_run, why = isolation(environ)
+            run, many = (apart_run, many) if apart_run is not None else (alone_run, 1)
+        places, clean = [there], 0.0
+        if run is not alone_run:
+            extra = copies.enter_context(contextlib.ExitStack())
+            places += [extra.enter_context(laid(read, machine, held["commit"])) for _ in range(many - 1)]
+            ran = side_by_side([(lambda place=place: timed(run, command, place["project"])) for place in places])
+            clean = max(seconds for _code, _said, seconds in ran)
+            failed = next((said for code, said, _seconds in ran if code != 0), None)
+            if failed is not None:
+                why, many, run, places = f"the tests fail kept apart on the step's commit ({last(start.quiet(failed))})", 1, alone_run, [there]
+                extra.close()
+        if run is alone_run:         # nothing kept apart: no builder session runs beside it, and the conductor starts none until it has ended
+            slots.unkept.set()
+            slots.unlent()
+            code, said, clean = timed(run, command, there["project"])
+            if code != 0:
+                raise Refused(f"the tests fail on the step's commit with nothing changed (`{command}`: {last(said)}): the step is not as its gate found it")
         print(f"The audit of step {number}, on its commit {held['commit'][:7]}: {len(found)} small changes to the lines it added, {len(todo)} not yet made; the tests take "
               f"{clean:.1f} seconds a run. Each change is run first against " + (
                   "the fix's own tests one at a time, each finding's reproduction, then each criterion's test it corrected" if fix else
                   "the step's own tests one at a time, in the order of its rows" if batch else
                   "the tests of the row its line sits under, one at a time") + ", then against all the tests where none of those fails on it.", file=out)
+        if run is not alone_run or why:
+            print(f"- {many} changes tried at a time, each copy of the commit in a network namespace of its own" if run is not alone_run else
+                  f"- one change at a time: commands cannot be kept apart here ({why}), and two copies of the product at one address would meet", file=out)
         for name in record["changes"]:
             record["changes"][name]["there"] = False
         for each in found:
             if each["id"] in record["changes"]:
                 record["changes"][each["id"]].update(there=True, line=each["line"])
-                continue
-            row, by = ("" if apart else tied.get(each["key"], "")), ""
-            began = time.monotonic()
-            with Altered(there, each["path"], each["text"]):
-                # A test run alone notices a change where it fails on it on what it asserts (with the sign of a failed assertion where one is proven, and at all
-                # where the runner has none): a change that only stops the product starting is left to all the tests together. The batch way: a change sits under
-                # the first row of the step whose own test notices it.
-                for name, test, line in [each for each in alone if apart or each[0] == row]:
-                    code, said = machine.vm(line, timeout=WAIT, at=there["project"])
-                    record["tie runs"] += 1
-                    if code not in (0, 124, 127) and (not proven or asserted(kept, said)):
-                        row, by = name, test
-                        break
-                record["tie seconds"], began = round(record["tie seconds"] + time.monotonic() - began, 1), time.monotonic()
-                if not by:
-                    code, said = machine.vm(command, timeout=max(30, int(clean * 4) + 10), at=there["project"])
-                    record["runs"], record["seconds"] = record["runs"] + 1, round(record["seconds"] + time.monotonic() - began, 1)
-            record["changes"][each["id"]] = {**{name: each[name] for name in ("path", "line", "was", "becomes", "kind", "key")}, "row": row,
-                                             "noticed": bool(by) or code != 0, "there": True, "resolved": None, "by": by}
-            keep_audit(read, record)
+        trying = lambda place, each: change_tried(run, kept, place, each, alone, "" if apart else tied.get(each["key"], ""), apart, proven, clean, command)  # noqa: E731
+        stopped = False
+        if run is alone_run:
+            for each in todo:
+                if slots.stop.is_set():
+                    stopped = True
+                    break
+                entry, counts, _late = trying(there, each)
+                record["changes"][each["id"]] = entry
+                counted(record, counts)
+                keep_audit(read, record)
+        else:
+            late, stopped = workers(places, todo, trying, slots, lambda each, entry, counts: (record["changes"].__setitem__(each["id"], entry), counted(record, counts),
+                                                                                              in_order(record, found), keep_audit(read, record)))
+            if late:
+                slots.unlent()          # run past its time beside others: run again alone, no session beside it, and only then recorded
+            for each in late:
+                if slots.stop.is_set():
+                    stopped = True
+                    break
+                entry, counts, _late = trying(there, each)
+                record["changes"][each["id"]] = entry
+                counted(record, counts)
+                keep_audit(read, record)
+        in_order(record, found)
     keep_audit(read, record)
+    if stopped:
+        print(f"The audit of step {number} was stopped: {len([each for each in found if each['id'] in record['changes']])} of its {len(found)} changes are made and kept, "
+              "and the audit run again picks up where it was.", file=out)
+        return 1
     return say_audit(read, kept, held, record, left, unknown, out)
+
+
+def timed(run, command, at):
+    began = time.monotonic()
+    code, said = run(command, WAIT, at)
+    return code, said, time.monotonic() - began
+
+
+def side_by_side(calls):
+    """Each call made on a thread of its own, all at once: their results, in the order given. An error in one is raised here, once all have ended."""
+    results, errors = [None] * len(calls), []
+
+    def one(at, call):
+        try:
+            results[at] = call()
+        except BaseException as error:     # noqa: BLE001 - raised again on the calling thread
+            errors.append(error)
+    threads = [threading.Thread(target=one, args=(at, call), daemon=True) for at, call in enumerate(calls)]
+    for each in threads:
+        each.start()
+    for each in threads:
+        each.join()
+    if errors:
+        raise errors[0]
+    return results
+
+
+def workers(places, todo, trying, slots, record):
+    """The changes tried by one worker a copy, each taking the next from one queue while `slots` lets it; each result handed to `record` on this
+    thread, as it comes: ([the changes whose runs ran past their time, to be run again alone], whether `slots.stop` ended it early)."""
+    waiting, results = queue.Queue(), queue.Queue()
+    for each in todo:
+        waiting.put(each)
+
+    def work(place):
+        try:
+            while not slots.stop.is_set():
+                slots.take()
+                try:
+                    each = waiting.get_nowait()
+                except queue.Empty:
+                    slots.give()
+                    break
+                try:
+                    results.put(("tried", each, trying(place, each)))
+                finally:
+                    slots.give()
+        except BaseException as error:     # noqa: BLE001 - raised again on the recording thread
+            results.put(("error", None, error))
+        finally:
+            results.put(("ended", None, None))
+    threads = [threading.Thread(target=work, args=(place,), daemon=True) for place in places]
+    for each in threads:
+        each.start()
+    late, ended, error = [], 0, None
+    while ended < len(threads):
+        what, each, said = results.get()
+        if what == "ended":
+            ended += 1
+        elif what == "error":
+            error = error or said
+            slots.stop.set()
+        else:
+            entry, counts, ran_late = said
+            if ran_late:
+                late.append(each)
+            else:
+                record(each, entry, counts)
+    for each in threads:
+        each.join()
+    if error is not None:
+        raise error
+    return late, slots.stop.is_set() and not waiting.empty()
 
 
 def say_audit(read, kept, held, record, left, unknown, out):
@@ -2503,11 +2726,12 @@ def settings_given(machine, kept):
         finally:
             machine.environ = environ
 
-    machine.vm = run
+    machine.vm, machine.settings = run, given          # `settings`: what the audit hands each command it keeps apart, which it runs without `vm`
     try:
         yield
     finally:
         machine.vm = vm
+        del machine.settings
 
 
 def code_hash(read, machine):

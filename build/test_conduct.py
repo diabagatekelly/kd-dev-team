@@ -14,7 +14,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
+from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 
@@ -284,6 +287,108 @@ class TheConductor(Conducted):
         self.machine.leave()
         for arguments in (("cut", "x"), ("run", "--command", "the builder")):
             self.assertEqual(self.conduct(*arguments), (1, f"- REFUSED: {conduct.start.INSIDE_ONLY}\n"))
+
+
+class TheAuditBeside(TheConductor):
+    """Where the audit's commands are kept apart, the audit of step N runs beside step N+1's session. Met on 2026-12-15, in the first build through
+    the plugin on a real machine: the conductor waited four and a half hours for the audits before it started each next builder. Here the audit's
+    runs are the machine's own, handed to it as if kept apart (the made-up product starts nothing that listens); each is held until step 2's session
+    has begun, so that the two are seen to overlap. The conductor's own cases, inherited, hold as well with the audit beside: there nothing is held."""
+
+    def setUp(self):
+        super().setUp()
+        self.begun, self.seen, self.hold = threading.Event(), {}, False
+        patched = mock.patch.object(conduct.builder, "isolation", return_value=(self.kept_apart, ""))
+        patched.start()
+        self.addCleanup(patched.stop)
+
+    def kept_apart(self, command, timeout, at):
+        if self.hold:
+            self.assertTrue(self.begun.wait(60), "step 2's session began while the audit of step 1 waited")
+            time.sleep(0.1)
+        return self.machine.vm(command, timeout=timeout, at=at)
+
+    def second(self):
+        """Step 2's session: the audit of step 1 is running now, as the records and `next` say, and then this session does nothing."""
+        self.seen["conducted"] = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"].get("audit")
+        until = time.monotonic() + 30
+        while not conduct.audit_running(self.read(), "1") and time.monotonic() < until:      # its thread takes the audit's lock as it begins
+            time.sleep(0.02)
+        said = io.StringIO()
+        conduct.where_it_stands(self.read(), self.machine, self.register(), said)
+        self.seen["next"] = said.getvalue()
+        self.begun.set()
+
+    def test_the_audit_of_a_step_runs_beside_the_next_session_and_is_finished_and_counted_before_run_ends(self):
+        self.hold = True
+        self.does["1"], self.does["2"] = self.renew_and_thank, self.second
+        code, said = self.conduct("run", "--command", "the builder", "--audit")
+        self.assertEqual(code, 1, said)
+        self.assertEqual([step for _command, step, *_rest in self.started], ["1", "2"], "step 2's session was started without waiting for the audit")
+        self.assertEqual(set(self.seen["conducted"]), {"running", "began"})
+        self.assertIn("- the steps: next: 1 of 2 committed; the audit of step 1's commit running now (", self.seen["next"])
+        self.assertIn("- the audit of step 1's commit runs beside what follows", said)
+        first = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"]
+        findings = json.loads((self.made / "audit-1.json").read_text(encoding="utf-8"))["findings"]
+        self.assertEqual(first["audit"], {"findings": len(findings), "kept in": "building/slice-001/audit-1.json"})
+        self.assertEqual(self.git("status", "--porcelain"), "", "the audit changed nothing in the project")
+        said = io.StringIO()
+        conduct.where_it_stands(self.read(), self.machine, self.register(), said)
+        self.assertIn("- the steps: next: 1 of 2 committed; next: step 2", said.getvalue())
+
+    def test_the_conductor_stopped_stops_the_audit_cleanly_and_run_called_again_finishes_it(self):
+        self.hold = True
+        def interrupted():
+            self.begun.set()
+            time.sleep(0.2)
+            raise KeyboardInterrupt
+        self.does["1"], self.does["2"] = self.renew_and_thank, interrupted
+        with mock.patch.dict(os.environ, {conduct.builder.WORKERS: "2"}), self.assertRaises(KeyboardInterrupt):
+            self.conduct("run", "--command", "the builder", "--audit")
+        first = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"]["audit"]
+        self.assertIn("stopped before every change was made", first["refused"])
+        made = len(json.loads((self.made / "audit-1.json").read_text(encoding="utf-8"))["changes"])
+        self.assertEqual(self.git("worktree", "list").count("\n"), 0, "no copy is left behind")
+        said = io.StringIO()
+        conduct.where_it_stands(self.read(), self.machine, self.register(), said)
+        self.assertIn(f"the audit of step 1's commit begun and not finished ({made} of its changes made so far); next: step 2", said.getvalue())
+        self.does["2"] = lambda: None
+        self.started.clear()
+        code, said = self.conduct("run", "--command", "the builder", "--audit")
+        self.assertEqual([step for _command, step, *_rest in self.started], ["2"])
+        self.assertIn("The audit of step 1, on its commit", said)
+        self.assertIn(" not yet made", said)
+        self.assertIn("findings", json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"]["audit"])
+
+    def test_an_audit_whose_tests_fail_kept_apart_runs_with_no_session_beside_it(self):
+        failing = lambda command, timeout, at: (1, "FAILED (errors=1): no way out of the namespace")    # noqa: E731
+        self.does["1"] = self.renew_and_thank
+        def second():
+            began = len(self.machine.asked)
+            time.sleep(1.5)
+            self.seen["beside"] = [each for each in self.machine.asked[began:] if each.endswith(tb.CLEAN) and each.startswith("uv run")]   # its copies laid meanwhile, the install run: nothing listens
+        self.does["2"] = second
+        with mock.patch.object(conduct.builder, "isolation", return_value=(failing, "")):
+            code, said = self.conduct("run", "--command", "the builder", "--audit")
+        self.assertIn("- one change at a time: commands cannot be kept apart here (the tests fail kept apart", said)
+        self.assertEqual(self.seen["beside"], [], "nothing of the audit not kept apart ran while step 2's session ran")
+        self.assertIn("findings", json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"]["audit"])
+
+    def test_every_step_committed_waits_for_its_audits_before_it_is_said(self):
+        self.hold = True
+        def rest():
+            self.begun.set()
+            self.ok("step", "2", *self.rest)
+            for name in self.rest:
+                self.ok("gap", name, "answers", "the plan does not say")
+            self.lay({"later.py": "LATER = 2\n"})
+            self.ok("gate", "The rest waits on the plan")
+        self.does["1"], self.does["2"] = self.renew_and_thank, rest
+        code, said = self.conduct("run", "--command", "the builder", "--audit")
+        self.assertIn("The audit of step 1, on its commit", said)
+        self.assertIn("The audit of step 2, on its commit", said)
+        record = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]
+        self.assertEqual([("findings" in record[step]["audit"]) for step in ("1", "2")], [True, True], said)
 
 
 class Handed(Conducted):

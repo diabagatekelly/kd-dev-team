@@ -922,8 +922,8 @@ def vm_thing(read, machine, state, latest):
                          theirs=f"the plan does not say what {gap['row']} needs (\"{gap['missing']}\"): it is settled at the {gap['stage']} stage of planning, and the plan "
                                 f"merged again. The conductor says: {state['next']}",
                          keeps=f"/kd-dev-team:start takes the {gap['stage']} stage up; once the plan is merged again: {own('next', read, '--do')}")
-        return thing("run", VM_SIDE, f"the steps: a fresh builder session for each step not yet committed ({stands['the steps'][1]}), each through its gate, "
-                     "and the audit of each commit", at=at)
+        return thing("run", VM_SIDE, "the steps: a fresh builder session for each step not yet committed, each through its gate, and the audit of each commit "
+                     "(how many are committed, and any audit running, is said under where the build stands)", at=at)
     if stage == "the end":
         if state["owners"]:
             listed = []
@@ -1028,9 +1028,20 @@ def said_next(read, machine, out, as_json=False):
     """`next`: where the build stands, the one next thing and the side it runs on, what was spent. Nothing is changed."""
     being = doing_now(read)
     if being:
-        said = {"slice": read["folder"].name, "being done": being}
-        print(json.dumps(said, indent=2) if as_json else f"Being done now, since {being.get('since')}: {being.get('says')} ({being.get('side')}). `next` again once it ends.",
-              file=out)
+        # What it said when it began is kept, and where the build stands now is read again from the VM's records: met on 2026-12-15, five hours of
+        # "0 of 5 committed" while all five were committed and audited one after another in the VM.
+        state, why = asked_state(read, machine) if being.get("side") == VM_SIDE else (None, "")
+        now = [stood(stage, how, words) for stage, how, words in state.get("stands", [])] if state else []
+        if as_json:
+            print(json.dumps({"slice": read["folder"].name, "being done": being, "stands now": now, **({"unread": why} if why else {})}, indent=2, ensure_ascii=False), file=out)
+            return 0
+        print(f"Being done now, since {being.get('since')}: {being.get('says')} ({being.get('side')}). `next` again once it ends.", file=out)
+        if now:
+            print("Where it stands now, from the VM's records (nothing was run):", file=out)
+            for each in now:
+                print(f"- {each}", file=out)
+        elif why:
+            print(f"Where it stands now could not be read: {why}", file=out)
         return 0
     stands, next_, spent_ = the_next(read, machine, out)
     again = twice(read, next_)

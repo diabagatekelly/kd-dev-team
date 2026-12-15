@@ -376,6 +376,53 @@ VM, so no folder of it is out of reach cheaply; the file is written
 only after the step's session has ended. A tool made for the stack
 (decision 97) is not taken yet.
 
+**The audit side by side (2026-12-15).** In the first build through
+the plugin, on a real machine, the audit took four and a half of a
+slice's five and a half hours: one change at a time, and the next
+builder waited for it. Nothing it finds is given up to make it faster.
+
+- **Several changes at once.** Workers, each with a copy of the commit
+  of its own, take changes from one queue. As many as the machine's
+  processors less two, at most eight, or as `KD_AUDIT_WORKERS` says
+  (1 is one at a time, as before). One thread writes the record, after
+  every change as before, and in the order the changes are found, so
+  `audit-N.json` is the same however many workers made it and in
+  whatever order they finished. A test runs both ways and compares.
+- **The copies kept apart.** Every copy's product listens at the
+  register's address, so two at once would meet there, and a change
+  would look noticed when it was not. Each run is made in a network
+  namespace of its own (`build/apart.py`: `sudo -n unshare -n`, the
+  loopback brought up, then the build's own user again with the same
+  environment). Each copy then has its own loopback and the same port.
+  This is asked of the machine once: a listener here must not be seen
+  inside, and the port must be taken and answered there. Where it is
+  not so (macOS, Windows, a VM without `sudo` or `unshare`), or the
+  tests fail kept apart on the commit as it is (a test that reaches
+  beyond the machine), the audit is one change at a time, as before,
+  and says so in a line.
+- **A time run out under load is no change noticed.** The time for all
+  the tests is measured with every copy running at once. A change
+  with any run past its time beside others is run again alone before
+  it is recorded.
+- **The next step does not wait.** In `conduct.py run`, where the
+  audit's copies are kept apart, the audit of step N runs on a thread
+  of its own while step N+1's builder works. It has half its workers
+  then, since the builder runs the tests too, and none of its copies
+  can meet the builder's product. The audits run one after another.
+  Every one is finished and its findings counted before `run` says
+  every step is committed and audited. A later step that stops the
+  build lets a running audit finish. The conductor itself stopped (an
+  interrupt) lets each worker finish the change it is making. `run`
+  called again finishes any audit begun and not finished. Where the
+  copies cannot be kept apart, each audit runs before the next session,
+  as before. A fix's audit is still waited for, since what follows
+  reads it, but it has every worker.
+- **Not done.** A run of all the tests that stops at the first failure.
+  The stack's document names no such command, and no flag of a runner
+  is guessed. Not kept apart: a file a test writes at a fixed place
+  outside its copy (a database under `/tmp`, say). Copies running at
+  once would share it, so such a project's audit is to be watched.
+
 **The gate as built** makes the commit itself: the step's tree as a
 commit, laid out alone in a folder of its own, the stack's `install`
 then `check` run there, and only then the branch moved to it. A
@@ -916,6 +963,13 @@ VM has none, the stack's install tool, the start. None of it stops for
 the owner. The first real build had the owner wait on a line for the
 sites while the sign-in and the files, which need none, were not done
 yet.
+
+**While a thing is being done.** `next` says what is being done and
+since when, then where the build stands now, read again from the VM's
+records: how many steps are committed, and an audit running or begun
+and not finished. In the first real build it said "0 of 5 committed"
+for five hours, the words kept when `run` began, while all five were
+committed.
 
 **What still stops for the owner.** A line only they can run, a gap
 that goes back to planning, a grave defect, three red rounds, and the

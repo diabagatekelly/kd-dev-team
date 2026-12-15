@@ -834,6 +834,25 @@ class NotTwice(Steering):
         held.close()
         self.assertNotIn("Being done now", self.says("next"))
 
+    def test_while_the_steps_are_being_done_next_says_where_they_stand_now_from_the_vms_records(self):
+        # Met on 2026-12-15: for five hours `next` said "0 of 5 committed; next: step 1", the words kept when `run` began, while all five were committed.
+        self.at_the_state(stands=[["step 0", "done", ""], ["the cut", "done", "5 steps"], ["the steps", "next", "0 of 5 committed; next: step 1"]])
+        thing = self.next_()
+        self.assertEqual(thing["name"], "run")
+        self.assertNotIn("0 of 5", thing["says"], "what is done is said without what stands, which changes while it is done")
+        self.build().mkdir(parents=True, exist_ok=True)
+        held = steer.sessions.hold("doing", self.build())
+        self.addCleanup(held.close)
+        (self.build() / steer.DOING).write_text(json.dumps({"says": thing["says"], "side": "the VM", "since": "2026-12-15T05:00:00Z"}), encoding="utf-8")
+        self.machine.state["stands"][-1] = ["the steps", "next", "every step of the cut committed (5); the audit of step 5's commit running now (40 of its changes made so far)"]
+        said = self.says("next")
+        self.assertIn("Being done now, since 2026-12-15T05:00:00Z: the steps: a fresh builder session for each step not yet committed", said)
+        self.assertIn("Where it stands now, from the VM's records (nothing was run):\n- step 0: done (the build's records say nothing more of it)\n- the cut: done: 5 steps\n"
+                      "- the steps: next: every step of the cut committed (5); the audit of step 5's commit running now (40 of its changes made so far)", said)
+        self.assertEqual(json.loads(self.says("next", "--json"))["stands now"][-1], said.splitlines()[-1][2:])
+        self.machine.state = None
+        self.assertIn("Where it stands now could not be read: the VM could not say where the build stands", self.says("next"))
+
     def test_inside_the_vm_it_is_refused(self):
         self.machine.enter()
         self.assertIn("- REFUSED: this is done from the owner's machine", self.says("next", code=1))
