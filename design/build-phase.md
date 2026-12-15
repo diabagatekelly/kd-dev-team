@@ -217,7 +217,8 @@ stack's commands; one page of rules, the same for every project
 the VM, where a builder calls them. The start does not need it. It
 is settled with how a builder is launched (section 14, steps 4 to 6).
 For the pilot alone the runner lays a copy beside the project for each
-run (`DECISIONS.md`, 94).
+run (`DECISIONS.md`, 94). Settled for the build in the plugin in
+section 15.
 
 ## 4. The build (stages 16 and 17)
 
@@ -836,3 +837,64 @@ seam, tried with stand-ins only: no session was run. Where the design
 was silent: the cut is JSON a session writes; a session is any shell's
 line, since the builder's text is step 8's; findings stop no step, a
 gap and anything the script cannot read stop the build.
+
+## 15. The build in the plugin
+
+Added 2026-12-14, at the owner's word that the build goes into the
+plugin. Built as scripts (`build/steer.py`), not yet released. Its test
+and its bar are `steps/24-conduct/README.md`.
+
+**Who does what.** A session on the owner's machine conducts the
+build. It dispatches and reports, and the scripts decide every step.
+The session calls one script, `steer.py`, which asks the other scripts
+where the build stands and runs each on the side it belongs to.
+
+**Where each thing runs.**
+
+- On the owner's machine, in the project's folder: the check before
+  any work starts, the owner's yes, the start, the records copied out
+  of the VM, the branch sent, the pull request and its issues opened,
+  its checks watched, and after the merge the VM destroyed. The code
+  host's tool is signed in here and nowhere else.
+- In the VM, through the VM tool: the conductor and every session of
+  the build, each signed in with the owner's subscription. No key of
+  the model's service and no sign-in to the code host is ever there.
+- The plugin's own scripts and texts are carried into the VM's home,
+  never into the project's copy, in the layout they have in the
+  plugin. They are stamped with the plugin's version and a digest of
+  every file. A copy in the VM that is not the owner's, file for file,
+  is refused before anything runs there, and carried again.
+
+**The check before any work starts.** It changes nothing. It shows,
+each as yes, no or not shown: the VM tool installed, signed in and
+locked, the project's VM or that it can be made, the stack's sites
+allowed to it, Python, the session's command and the stack's install
+tool in it, no key of the model's service in it, and on the owner's
+machine the code host's tool signed in, the repository reached, and
+leave to push and to open a pull request and an issue. What is
+missing is said in the first minute, with the one line that mends it.
+The lines only the owner can run come all together: installing a tool,
+signing in, turning a lock on, allowing the stack's sites to the VM.
+
+**The one yes.** Before it the owner is told plainly what will be
+installed and made and where, each site the VM may reach and why, and
+that a pull request and issues will be opened. The yes covers all of
+it, and nothing of it is asked again. It is kept in the plugin's data
+folder for that one slice, and the hook lets the build go on without a
+question only once it is there. There is no spending limit. Each
+session keeps its own ceiling as a silent guard, and the running total
+is said at each stop.
+
+**What still stops for the owner.** A line only they can run, a gap
+that goes back to planning, a grave defect, three red rounds, and the
+merge. Each stop says what is theirs to say and the one command that
+keeps their word. Anything that stopped at a point is not done again
+at that point but at their word, since it may start paid sessions
+again.
+
+**Not settled.** How the VM tool passes the subscription's sign-in to
+a session in the VM: the check says it is not shown, and the first
+session shows it. Whether the VM tool takes a rule for a VM not yet
+made: the site's line is given at the start and the build stops for
+it once the VM is made. How a plan merged again after a gap reaches
+the build's branch in the VM.
