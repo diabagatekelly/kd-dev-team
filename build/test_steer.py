@@ -1,0 +1,585 @@
+"""The script that steers a build from the owner's machine: preflight's every line on a machine with nothing installed, with the VM tool and no VM,
+with a lock off and with everything in order (the startup's own machine script run on its stand-in VM tool, for what it says of the machine); this
+plugin's files carried into the VM and refused there when they are not this machine's; the one next thing at each point of a build, on its side, or
+the owner's with the command that keeps their word; what a `--do` does, kept, and never done twice; and where the build stands inside the VM, read
+from real records of the playhouse's plan. Real git and the plan's real documents; the VM tool, the VM and the code host's tool are stood in for at
+the start's one seam. No model, no cost.
+
+    python3 -I -m unittest -q
+"""
+import gzip
+import importlib.util
+import io
+import json
+import os
+import pathlib
+import shutil
+import tarfile
+import unittest
+from unittest import mock
+
+HERE = pathlib.Path(__file__).resolve().parent
+
+
+def _load(name):
+    spec = importlib.util.spec_from_file_location(name, HERE / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+tc = _load("test_conduct")         # the builder's project and machine, and the conductor with one copy of each script
+tb, ts = tc.tb, tc.tb.ts
+steer = _load("steer")
+steer.conduct, steer.start, steer.register, steer.builder = tc.conduct, tb.start, tb.start.register, tb.builder
+steer.requesting, steer.sessions, steer.Refused = tc.conduct.requesting, tc.conduct.sessions, tb.builder.Refused
+start = tb.start
+standin_machine = ts.standin_machine
+HOSTS = ["pypi.org", "files.pythonhosted.org"]                 # the playhouse's stack's
+HOW = "python3 -m pip install uv==0.13.9"                       # how the playhouse's stack says its install tool is installed
+RIGHTS = {"nameWithOwner": "someone/something", "viewerPermission": "WRITE", "hasIssuesEnabled": True}
+
+
+def setUpModule():
+    tb.setUpModule()
+
+
+def tearDownModule():
+    tb.tearDownModule()
+
+
+def inspected(case, tool=True, vm=False, **vm_tool):
+    """What the startup's own machine script says of a made-up machine (`startup/standin_machine.py`): nothing installed, or the VM tool as asked,
+    with the project's VM made where `vm` says so. (what it said, the name it gives the project's VM)."""
+    made = standin_machine.Machine(case)
+    name = made.run("machine.sh", "name").stdout.strip()
+    if tool:
+        made.vm_tool(**vm_tool, **({"vms": [name]} if vm else {}))
+    said = made.run("machine.sh", "inspect")
+    case.assertEqual(said.returncode, 0, said.stderr)
+    return said.stdout.strip(), name
+
+
+class Owner(ts.Fake):
+    """The owner's machine, the project's VM made and in order, the code host's tool installed and signed in, until a test says otherwise. The VM's
+    home is a folder beside its copy of the project: this plugin's files are unpacked there as the VM would unpack them. `state` is what the VM's
+    copy of this script says of the build, where a test gives one; `streamed` keeps each command run in the VM with its lines said as they come."""
+
+    def __init__(self, owner, copy):
+        super().__init__(owner, copy)
+        self.home = copy.parent / "vm-home"
+        self.vm_called = ts.VM
+        self.has, self.keys, self.tool_answers = {"python3", "claude", "git"}, [], True
+        self.gh = {("--version",): (0, "gh version 2.80.0"), ("auth", "status"): (0, "Logged in to github.com"), ("repo", "view"): (0, json.dumps(RIGHTS))}
+        self.remote, self.state, self.streamed, self.made, self.ran = (0, "a1b2c3\tHEAD"), None, [], [], []
+        self.stream_ends = (0, "the conductor's last line")
+
+    def named(self):
+        return 0, self.vm_called
+
+    def plugin(self):
+        return self.home / steer.VM_FOLDER
+
+    def here(self, command, timeout=120, shell=False, given=None, at=None):
+        if not shell and command[0] == "gh":
+            self.asked.append("gh " + " ".join(command[1:]))
+            return next((answer for words, answer in self.gh.items() if tuple(command[1:1 + len(words)]) == words), (1, "made-up gh: no answer"))
+        if not shell and command[0] == "sh" and command[1].endswith("machine.sh"):
+            self.made.append(" ".join(command[2:]))
+            return 0, f"- made-up answer of machine.sh {' '.join(command[2:])}"
+        if not shell and command[:2] == ["git", "ls-remote"]:
+            return self.remote
+        return super().here(command, timeout, shell, given, at)
+
+    def vm(self, command, timeout=1800, at=None):
+        if self.place == "inside":
+            return super().vm(command, timeout, at)
+        if command == steer.PROBE:
+            self.asked.append("the probe")
+            return 0, "".join(f"kd-has {each}\n" for each in sorted(self.has)) + "".join(f"kd-key {each}\n" for each in self.keys)
+        if command.startswith("command -v "):
+            return (0, "/usr/local/bin/uv") if self.tool_answers else (1, "")
+        if 'steer.py" digest' in command:
+            if not (self.plugin() / "build" / "steer.py").is_file():
+                return 2, f"python3: can't open file '{self.plugin()}/build/steer.py': [Errno 2] No such file or directory"
+            return 0, json.dumps(steer.digest_said(self.plugin()))
+        if 'steer.py" state' in command:
+            return (0, json.dumps(self.state)) if self.state is not None else (1, "the VM did not start")
+        return super().vm(command, timeout, at)
+
+    def tool(self, *arguments, timeout=120, given=None):
+        if arguments[:2] == ("exec", "-i"):
+            self.asked.append("sbx exec -i (this plugin's files, on its input)")
+            assert arguments[-1] == steer.UNPACK, arguments
+            shutil.rmtree(self.plugin(), ignore_errors=True)
+            self.plugin().mkdir(parents=True)
+            with tarfile.open(fileobj=io.BytesIO(gzip.decompress(given)), mode="r:") as tar:
+                for member in tar.getmembers():
+                    target = self.plugin() / member.name
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(tar.extractfile(member).read())
+            return 0, ""
+        return super().tool(*arguments, timeout=timeout, given=given)
+
+    def stream(self, command, out):
+        self.streamed.append(command)
+        print("a line of the conductor's", file=out)
+        return self.stream_ends
+
+
+class Steering(ts.Project):
+    """The playhouse's plan merged, on the owner's machine; this plugin's data folder one of the test's own."""
+    machine_ = Owner
+
+    def setUp(self):
+        super().setUp()
+        patched = mock.patch.dict(os.environ, {"CLAUDE_PLUGIN_DATA": (self.top / "data").as_posix()})
+        patched.start()
+        self.addCleanup(patched.stop)
+
+    def steer(self, *arguments):
+        said = io.StringIO()
+        code = steer.main([arguments[0], str(self.folder), *arguments[1:]], said, self.machine)
+        return code, said.getvalue()
+
+    def says(self, *arguments, code=0):
+        found, said = self.steer(*arguments)
+        self.assertEqual(found, code, said)
+        return said
+
+    def as_machine(self, said, name):
+        self.machine.inspected, self.machine.vm_called = (0, said), name
+
+    def all_good(self):
+        self.as_machine(*inspected(self, vm=True))
+
+    def yes(self):
+        self.says("yes")
+
+    def carried(self):
+        self.assertEqual(steer.carry(self.machine, io.StringIO())[0], 0)
+
+    def next_(self):
+        found = json.loads(self.says("next", "--json"))
+        return found["next"]
+
+    def at_the_state(self, **state):
+        self.all_good()
+        self.yes()
+        self.carried()
+        self.machine.state = {"register": "made", "head": "c" * 40, "stands": [], "next": "", "owners": [], "gaps": [], "stopped": "", "written": "",
+                              "reds": {}, "spent": {"sessions": 0, "minutes": 0, "usd": 0, "no cost": 0}, **state}
+
+    def build(self):
+        return steer.build_folder(self.read())
+
+
+class Preflight(Steering):
+    def lines(self, said):
+        return said.split("\nWhat will be installed", 1)[0].splitlines()[1:]
+
+    def test_a_machine_with_nothing_installed_is_told_each_line_it_must_run_and_nothing_is_changed(self):
+        said, name = inspected(self, tool=False)
+        self.as_machine(said, name)
+        self.machine.gh = {}
+        out = self.says("preflight", code=1)
+        lines = self.lines(out)
+        self.assertEqual([line.split(": ", 2)[:2] for line in lines],
+                         [["- yes", "the plan"], ["- yes", "merged"], ["- no", "the VM tool"], ["- not shown", "the project's VM"], ["- not shown", "the stack's sites"],
+                          ["- not shown", "in the VM"], ["- no", "the code host's tool"]])
+        self.assertIn("- no: the VM tool: the VM tool (Docker Sandboxes, `sbx`) is not installed", out)
+        self.assertIn("- not shown: the project's VM: not asked: the VM tool comes first", out)
+        self.assertIn("- no: the code host's tool: `gh` is not installed on this machine", out)
+        yours = out.split("Commands only you can run, in your own terminal, one line each:\n", 1)[1].split("\n\n", 1)[0].splitlines()
+        self.assertEqual(yours, ["  brew trust docker/tap && brew install docker/tap/sbx", f"  sbx policy allow network --sandbox {name} {','.join(HOSTS)}",
+                                 f"  {steer.GH_INSTALL[steer.system_kind()]}"])
+        self.assertIn(f"Your yes is kept with: python3 -I \"{(HERE / 'steer.py').as_posix()}\" yes planning/slice-001", out)
+        self.assertIn("The build does not go past the first no above until it says yes.", out)
+        self.assertFalse([each for each in self.machine.asked if "exec" in each or "put " in each], "nothing is asked of a VM, and nothing is put")
+        self.assertEqual(self.machine.made, [])
+        self.untouched()
+
+    def test_with_the_vm_tool_and_no_vm_the_vm_is_said_to_be_made_by_the_build_and_the_sites_line_given_for_after(self):
+        said, name = inspected(self)
+        self.as_machine(said, name)
+        out = self.says("preflight")
+        self.assertIn("- yes: the VM tool: installed, on macOS 15.1 on arm64", out)
+        self.assertIn("- yes: signed in to the VM tool: signed in", out)
+        self.assertIn("- yes: every lock on: all 5 on: nothing inside a VM can reach your browser", out)
+        self.assertIn(f"- not shown: the project's VM: there is none yet: {name} is made by the build, after your yes", out)
+        self.assertIn("- not shown: the stack's sites: pypi.org, files.pythonhosted.org, which the stack's install fetches from, are allowed to the VM once it is made", out)
+        self.assertIn("- yes: the code host's tool: installed and signed in, on this machine only", out)
+        self.assertIn("- yes: the repository reached: this machine reaches the repository's remote", out)
+        self.assertIn("- yes: a pull request and an issue may be opened: you may push to someone/something (WRITE) and it takes issues. Nothing is opened to show it", out)
+        self.assertIn(f"\n  sbx policy allow network --sandbox {name} pypi.org,files.pythonhosted.org\n", out)
+        self.assertNotIn("The build does not go past", out)
+
+    def test_a_lock_off_is_a_no_with_the_line_that_turns_it_on(self):
+        said, name = inspected(self, locks_off=["clipboard.textCopy"])
+        self.as_machine(said, name)
+        out = self.says("preflight", code=1)
+        self.assertIn("- no: every lock on: a lock is off (It cannot put text on your clipboard (clipboard.textCopy)): turning it on changes the VM tool for every "
+                      "VM, so it is yours", out)
+        self.assertIn(f'\n  sh "{steer.MACHINE_SH.as_posix()}" secure\n', out)
+
+    def test_all_in_order_every_check_holds_but_what_cannot_be_shown_without_paying_and_the_yes_says_what_it_covers(self):
+        self.all_good()
+        self.carried()
+        found = json.loads(self.says("preflight", "--json"))
+        self.assertTrue(found["holds"])
+        answers = {each["what"]: each["answer"] for each in found["checks"]}
+        self.assertEqual(answers, {"the plan": "yes", "merged": "yes", "the VM tool": "yes", "signed in to the VM tool": "yes", "every lock on": "yes",
+                                   "the project's VM": "yes", "the stack's sites": "yes", "Python in the VM": "yes", "a package installed in the VM": "yes",
+                                   "a session signs in, in the VM": "not shown", "this plugin's files in the VM": "yes", "the code host's tool": "yes",
+                                   "the repository reached": "yes", "a pull request and an issue may be opened": "yes"})
+        self.assertEqual(found["yours"], [])
+        self.assertEqual([each["site"] for each in found["sites"]], [host for host, _why in steer.EVERY_VM] + HOSTS)
+        self.assertIn("no spending limit", " ".join(found["yes covers"]))
+        out = self.says("preflight")
+        self.assertIn("Commands only you can run: none.", out)
+        self.assertIn("- not shown: a session signs in, in the VM: the session's command answers there and no key", out)
+        self.assertIn("- pypi.org: the stack's install fetches its packages there (allowed to this VM alone, by your line)", out)
+        self.assertIn("Still yours when it comes: the commands only you can run (above), whenever one is needed; merging the pull request;", out)
+
+    def test_a_key_of_the_models_service_in_the_vm_a_site_refused_and_an_install_tool_no_one_can_install_are_each_a_no(self):
+        self.all_good()
+        self.machine.keys, self.machine.allowed, self.machine.tool_answers = ["ANTHROPIC_API_KEY"], {"pypi.org"}, False
+        with mock.patch.object(steer, "install_tool", return_value=("uv", "")):          # a stack that does not say how its tool is installed
+            out = self.says("preflight", code=1)
+        self.assertIn("- no: a session signs in, in the VM: ANTHROPIC_API_KEY is set in the VM", out)
+        self.assertIn("- no: the stack's sites: the VM is refused files.pythonhosted.org", out)
+        self.assertIn("- no: a package installed in the VM: `uv`, the stack's install tool, does not answer in the VM, and the stack does not say how", out)
+
+    def test_a_code_host_account_that_may_not_push_or_a_repository_with_no_issues_is_a_no(self):
+        self.all_good()
+        self.machine.gh[("repo", "view")] = (0, json.dumps({**RIGHTS, "viewerPermission": "READ"}))
+        self.assertIn("- no: a pull request and an issue may be opened: the account `gh` is signed in as may not push", self.says("preflight", code=1))
+        self.machine.gh[("repo", "view")] = (0, json.dumps({**RIGHTS, "hasIssuesEnabled": False}))
+        out = self.says("preflight", code=1)
+        self.assertIn("takes no issues", out)
+        self.assertIn("\n  gh repo edit someone/something --enable-issues\n", out)
+        self.machine.gh[("auth", "status")] = (1, "You are not logged into any GitHub hosts")
+        self.assertIn("\n  gh auth login\n", self.says("preflight", code=1))
+
+
+class TheCopy(Steering):
+    def test_this_plugins_files_are_carried_whole_stamped_and_found_as_here(self):
+        self.all_good()
+        self.assertEqual(steer.the_copy(self.machine)[0], "none")
+        out = io.StringIO()
+        self.assertEqual(steer.carry(self.machine, out), (0, ""))
+        self.assertIn(f"{len(steer.carried_files())} files of this plugin", out.getvalue())
+        held = sorted(path.relative_to(self.machine.plugin()).as_posix() for path in self.machine.plugin().rglob("*") if path.is_file())
+        self.assertEqual(held, sorted([*steer.carried_files(), steer.STAMP]))
+        self.assertTrue((self.machine.plugin() / "steps" / "17-build" / "eval" / "shape-text.md").is_file(), "the texts beside build/, where the conductor finds them")
+        self.assertFalse([name for name in held if pathlib.PurePosixPath(name).name.startswith(("test_", "standin"))])
+        self.assertEqual(steer.the_copy(self.machine)[0], "as here")
+        self.assertEqual(steer.archive(), steer.archive(), "the same files, the same bytes")
+
+    def test_a_copy_that_is_not_this_machines_is_refused_with_a_plain_line_and_nothing_is_run_in_the_vm(self):
+        self.all_good()
+        self.carried()
+        conductor = self.machine.plugin() / "build" / "conduct.py"
+        conductor.write_text(conductor.read_text(encoding="utf-8") + "\n# changed in the VM\n", encoding="utf-8")
+        found, words = steer.the_copy(self.machine)
+        self.assertEqual(found, "another")
+        self.assertIn("were changed after they were carried", words)
+        stamp = json.loads((self.machine.plugin() / steer.STAMP).read_text(encoding="utf-8"))
+        (self.machine.plugin() / steer.STAMP).write_text(json.dumps({**stamp, "digest": steer.digest(self.machine.plugin()), "version": "0.0.9"}), encoding="utf-8")
+        found, words = steer.the_copy(self.machine)
+        self.assertIn("are not this machine's (there: version", words)
+        with self.assertRaises(steer.Refused) as refused:
+            steer.do(self.read(), self.machine, steer.thing("step0", steer.VM_SIDE, "step 0"), io.StringIO())
+        self.assertIn("Nothing is run in the VM on another copy's scripts: `next` says to carry them again, and `next --do` does", str(refused.exception))
+        self.assertEqual(self.machine.streamed, [])
+        self.yes()
+        self.assertEqual(self.next_()["name"], "carry")
+
+    def test_an_end_of_line_written_otherwise_is_the_same_file(self):
+        root = self.top / "crlf"
+        for name in steer.carried_files():
+            target = root / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes((steer.ROOT / name).read_bytes().replace(b"\n", b"\r\n"))
+        self.assertEqual(steer.digest(root), steer.digest())
+
+
+class TheNextThing(Steering):
+    def test_before_the_yes_nothing_is_done_and_the_yes_is_said_to_be_the_owners(self):
+        self.all_good()
+        out = self.says("next")
+        self.assertIn("Next (yours): the one yes is not given yet", out)
+        self.assertIn(f"the command that keeps your word: python3 -I \"{(HERE / 'steer.py').as_posix()}\" yes planning/slice-001", out)
+        self.assertEqual(self.steer("next", "--do")[0], 1)
+        self.assertEqual((self.machine.made, self.machine.streamed), ([], []))
+        self.yes()
+        kept = json.loads((self.build() / "yes.json").read_text(encoding="utf-8"))
+        self.assertEqual(kept["slice"], self.folder.resolve().as_posix())
+        self.assertIn(f"making the VM {self.machine.vm_called} where it is not there, and locking its web to its list", kept["covers"])
+
+    def test_a_vm_tool_not_ready_is_preflights_with_the_owners_lines(self):
+        said, name = inspected(self, signed_in=False)
+        self.as_machine(said, name)
+        found = self.next_()
+        self.assertEqual((found["name"], found["side"]), ("preflight", "yours"))
+        self.assertIn("not signed in", found["says"])
+
+    def test_after_the_yes_the_vm_is_made_then_locked_then_the_sites_are_the_owners_then_the_plugin_is_carried(self):
+        said, name = inspected(self)
+        self.as_machine(said, name)
+        self.yes()
+        self.assertEqual((self.next_()["name"], self.next_()["side"]), ("create", "this machine"))
+        out = self.says("next", "--do")
+        self.assertEqual(self.machine.made, ["create"])
+        self.assertIn("Done: the project's VM made", out)
+        self.as_machine(said.replace("- VM for this project: none", f"- VM for this project: {name}") + "\n- websites from this VM: any can be read and nothing sent", name)
+        self.assertEqual(self.next_()["name"], "lock")
+        self.says("next", "--do")
+        self.assertEqual(self.machine.made, ["create", "web lock"])
+        self.all_good()
+        self.machine.allowed = set()
+        found = self.next_()
+        self.assertEqual((found["name"], found["side"]), ("sites", "yours"))
+        self.assertTrue(found["keeps"].startswith(f"sbx policy allow network --sandbox {self.machine.vm_called} pypi.org,files.pythonhosted.org, then: "))
+        self.machine.allowed = set(HOSTS)
+        self.assertEqual(self.next_()["name"], "carry")
+        self.says("next", "--do")
+        self.assertEqual(steer.the_copy(self.machine)[0], "as here")
+
+    def test_the_stacks_install_tool_is_installed_in_the_vm_as_the_stack_says(self):
+        self.at_the_state()
+        self.machine.tool_answers = False
+        found = self.next_()
+        self.assertEqual((found["name"], found["side"], found["command"]), ("runtime", "the VM", HOW))
+        self.says("next", "--do")
+        self.assertEqual(self.machine.streamed, [HOW])
+
+    def test_with_no_register_the_start_is_run_here_and_a_stale_one_is_made_again_in_the_vm(self):
+        self.at_the_state(register="none")
+        self.assertEqual((self.next_()["name"], self.next_()["side"]), ("start", "this machine"))
+        self.at_the_state(register="stale")
+        self.assertEqual((self.next_()["name"], self.next_()["side"]), ("register", "the VM"))
+        self.says("next", "--do")
+        self.assertEqual(self.machine.streamed, [f'python3 -I "$HOME/{steer.VM_FOLDER}/build/start.py" register planning/slice-001'])
+
+    def test_each_step_of_the_conductor_is_run_in_the_vm_with_the_one_session_command(self):
+        for stands, name, words in (([["the start", "done", ""], ["step 0", "next", "not proven"]], "step0", "conduct.py\" step0"),
+                                    ([["step 0", "done", ""], ["the cut", "next", "there is no cut yet"]], "cut", "conduct.py\" cut"),
+                                    ([["the cut", "done", ""], ["the steps", "next", "1 of 3 committed; next: step 2"]], "run", "conduct.py\" run"),
+                                    ([["the steps", "done", ""], ["the end", "next", "not conducted"]], "end", "conduct.py\" end")):
+            with self.subTest(name):
+                self.machine.streamed = []
+                self.at_the_state(stands=stands, head=name * 8)
+                found = self.next_()
+                self.assertEqual((found["name"], found["side"]), (name, "the VM"))
+                out = self.says("next", "--do")
+                self.assertIn("a line of the conductor's", out)
+                (command,) = self.machine.streamed
+                self.assertIn(words, command)
+                self.assertTrue(command.endswith(" --command " + steer.shlex.quote(steer.SESSION) + (" --audit" if name == "run" else "")), command)
+        self.assertIn('--model "$KD_MODEL" --max-budget-usd "$KD_MAX_COST"', steer.SESSION)
+        self.assertIn("--permission-mode dontAsk", steer.SESSION)
+
+    def test_a_gap_and_a_grave_defect_are_the_owners_with_the_command_that_keeps_their_word(self):
+        self.at_the_state(stands=[["the cut", "done", ""], ["the steps", "next", "A931 waits on a gap"]], next="the gap is settled at the answers stage",
+                          gaps=[{"row": "A931", "stage": "answers", "missing": "what she is shown when her card has run out"}])
+        found = self.next_()
+        self.assertEqual((found["name"], found["side"]), ("gap", "yours"))
+        self.assertIn("it is settled at the answers stage of planning", found["theirs"])
+        self.assertIn("/kd-dev-team:start takes the answers stage up", found["keeps"])
+        self.assertEqual(self.steer("next", "--do")[0], 1)
+        self.assertEqual(self.machine.streamed, [])
+        self.at_the_state(stands=[["the steps", "done", ""], ["the end", "next", "it stopped"]], stopped="1 grave defects still stand",
+                          owners=[{"defect": "a month that is none is taken", "back to": "the answers stage", "findings": [{"finding": "cold-1:2", "place": "till.py:4", "meets": "it takes month 13"}]}])
+        out = self.says("next")
+        self.assertIn("Next (yours): 1 grave defects still stand", out)
+        self.assertIn("1. a month that is none is taken", out)
+        self.assertIn("Your choice: hold the slice and go back to the answers stage; or ship with it as an issue to be taken next.", out)
+        self.assertIn(f"the command that keeps your word: python3 -I \"{(HERE / 'steer.py').as_posix()}\" owner planning/slice-001 FINDING \"WORDS\"", out)
+
+    def test_the_running_total_is_said_at_each_stop(self):
+        self.at_the_state(stands=[["the steps", "done", ""], ["the end", "next", "not conducted"]], spent={"sessions": 12, "minutes": 95.5, "usd": 7.4, "no cost": 1})
+        self.assertIn("Spent so far, as the build's records hold it: 12 sessions, 95.5 minutes, $7.40 (1 said no cost, so it is more).", self.says("next"))
+        self.assertIn("Spent so far, as the build's records hold it: 12 sessions", self.says("next", "--do"))
+
+
+class ThePullRequest(Steering):
+    DONE = [["the end", "done", ""], ["the pull request", "done", ""]]
+
+    def out(self, number, head, watched=(), opened=True, merged=False):
+        dest = self.build() / f"out-{number}"
+        dest.mkdir(parents=True)
+        for name, held in ((steer.requesting.OUT, {"files": {}}), (steer.requesting.WHAT, {"head": head, "branch": "build/slice-001"})):
+            (dest / name).write_text(json.dumps(held), encoding="utf-8")
+        if opened:
+            (dest / steer.requesting.OPENED).write_text(json.dumps({"url": "https://code.example/pull/1", "head": head, "branch": "build/slice-001"}), encoding="utf-8")
+        if watched:
+            (dest / steer.requesting.WATCHED).write_text("".join(json.dumps(each) + "\n" for each in watched), encoding="utf-8")
+        if merged:
+            (dest / steer.requesting.MERGED).write_text(json.dumps({"url": "https://code.example/pull/1"}), encoding="utf-8")
+        return dest
+
+    def test_what_is_written_is_copied_out_opened_and_watched_each_in_its_turn(self):
+        head = "d" * 40
+        self.at_the_state(stands=[["the end", "done", ""], ["the pull request", "next", "not written"]], head=head)
+        self.assertEqual((self.next_()["name"], self.next_()["side"]), ("write", "the VM"))
+        self.at_the_state(stands=self.DONE, head=head, written=head)
+        self.assertEqual((self.next_()["name"], self.next_()["side"]), ("out", "this machine"))
+        self.out(1, head, opened=False)
+        self.assertEqual(self.next_()["name"], "open")
+        shutil.rmtree(self.build() / "out-1")
+        self.out(1, head)
+        self.assertEqual(self.next_()["name"], "watch")
+        shutil.rmtree(self.build() / "out-1")
+        self.out(1, head, watched=[{"head": head, "result": "not settled"}])
+        self.assertEqual(self.next_()["name"], "watch")
+
+    def test_green_is_the_owners_to_merge_and_after_the_merge_the_vm_is_destroyed_and_the_build_is_over(self):
+        head = "e" * 40
+        self.at_the_state(stands=self.DONE, head=head, written=head)
+        self.out(1, head, watched=[{"head": head, "result": "green"}])
+        self.machine.gh[("pr", "view")] = (0, json.dumps({"state": "OPEN"}))
+        found = self.next_()
+        self.assertEqual((found["name"], found["side"]), ("merge", "yours"))
+        self.assertIn("merging it is yours: https://code.example/pull/1", found["theirs"])
+        self.machine.gh[("pr", "view")] = (0, json.dumps({"state": "MERGED"}))
+        self.assertEqual((self.next_()["name"], self.next_()["side"]), ("merged", "this machine"))
+        (self.build() / "out-1" / steer.requesting.MERGED).write_text(json.dumps({"url": "https://code.example/pull/1"}), encoding="utf-8")
+        self.machine.state = None
+        found = self.next_()
+        self.assertEqual(found["name"], "done")
+        self.assertEqual(self.steer("next", "--do")[0], 0)
+
+    def test_a_red_round_is_carried_into_the_vm_to_one_fixer_then_written_again_and_three_rounds_are_the_owners(self):
+        head = "f" * 40
+        self.at_the_state(stands=self.DONE, head=head, written=head)
+        dest = self.out(1, head, watched=[{"head": head, "result": "red", "round": 1, "failing": "red-1.txt"}])
+        (dest / "red-1.txt").write_text("## check (failed)\n\nit failed\n", encoding="utf-8")
+        found = self.next_()
+        self.assertEqual((found["name"], found["side"]), ("red", "the VM"))
+        self.says("next", "--do")
+        self.assertIn("put building/slice-001/red/red-1.txt", self.machine.asked)
+        self.assertEqual((self.copy / "building" / "slice-001" / "red" / "red-1.txt").read_text(encoding="utf-8"), "## check (failed)\n\nit failed\n")
+        (command,) = self.machine.streamed
+        self.assertIn('conduct.py" red planning/slice-001 building/slice-001/red/red-1.txt --command ', command)
+        self.at_the_state(stands=[["the end", "done", ""], ["the pull request", "next", "written of f, and the branch is at a"]], head="a" * 40, written=head,
+                          reds={"red-1": {"fixed": True, "left": False, "weakened": []}})
+        self.assertEqual(self.next_()["name"], "write")
+        self.at_the_state(stands=self.DONE, head="a" * 40, written="a" * 40, reds={"red-1": {"fixed": True, "left": False, "weakened": ["deleted: tests/test_x.py"]}})
+        found = self.next_()
+        self.assertEqual((found["name"], found["side"]), ("weakened", "yours"))
+        self.assertIn("deleted: tests/test_x.py", found["theirs"])
+        self.at_the_state(stands=self.DONE, head=head, written=head)
+        self.out(2, head, watched=[{"head": "1" * 40, "result": "red", "round": 1}, {"head": "2" * 40, "result": "red", "round": 2},
+                                   {"head": head, "result": "red", "round": 3}])
+        found = self.next_()
+        self.assertEqual((found["name"], found["side"]), ("rounds", "yours"))
+
+    def test_records_copied_out_go_to_a_new_folder_with_the_checks_watched_so_far_so_that_a_red_round_is_counted_across_them(self):
+        # Met while building this script: `request.py out` takes a new folder each time, and `watch` counts a red round from the checks watched in
+        # the folder it is given, so a second round, in a new folder, was counted the first again, and `conduct.py red` found it fixed already.
+        head = "a" * 40
+        self.at_the_state(stands=self.DONE, head=head, written=head)
+        before = self.out(1, "f" * 40, watched=[{"head": "f" * 40, "result": "red", "round": 1}])
+        (self.build() / "out-2").mkdir()          # one a refused copy left half made
+
+        def copied_out(arguments, out, machine):
+            dest = pathlib.Path(arguments[2])
+            dest.mkdir()
+            (dest / steer.requesting.OUT).write_text(json.dumps({"files": {}}), encoding="utf-8")
+            (dest / steer.requesting.WHAT).write_text(json.dumps({"head": head}), encoding="utf-8")
+            print("copied out", file=out)
+            return 0
+        with mock.patch.object(steer.requesting, "main", copied_out):
+            self.says("next", "--do")
+        self.assertEqual((self.build() / "out-3" / steer.requesting.WATCHED).read_text(encoding="utf-8"), (before / steer.requesting.WATCHED).read_text(encoding="utf-8"))
+        self.assertEqual(self.next_()["name"], "open")
+
+
+class NotTwice(Steering):
+    def test_what_stopped_at_a_point_is_not_done_again_there_but_at_the_owners_word(self):
+        self.at_the_state(stands=[["step 0", "done", ""], ["the cut", "next", "no cut"]])
+        self.machine.stream_ends = (1, "The cut stops: the session wrote no cut")
+        self.assertEqual(self.steer("next", "--do")[0], 1)
+        self.assertEqual(len(self.machine.streamed), 1)
+        kept = [json.loads(line) for line in (self.build() / steer.STEERED).read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([(each["name"], each["exit"]) for each in kept], [("cut", 1)])
+        out = self.says("next")
+        self.assertIn("it was done at this same point and stopped", out)
+        self.assertIn("The cut stops: the session wrote no cut", out)
+        self.assertIn(f"\"{(HERE / 'steer.py').as_posix()}\" next planning/slice-001 --again", out)
+        self.assertEqual(self.steer("next", "--do")[0], 1)
+        self.assertEqual(len(self.machine.streamed), 1, "not started again")
+        self.machine.stream_ends = (0, "kept")
+        self.assertEqual(self.steer("next", "--again")[0], 0)
+        self.assertEqual(len(self.machine.streamed), 2)
+
+    def test_one_thing_at_a_time_and_next_says_what_is_being_done(self):
+        self.at_the_state(stands=[["step 0", "done", ""], ["the cut", "next", "no cut"]])
+        self.build().mkdir(parents=True, exist_ok=True)
+        held = steer.sessions.hold("doing", self.build())
+        self.addCleanup(held.close)
+        (self.build() / steer.DOING).write_text(json.dumps({"says": "the cut", "side": "the VM", "since": "2026-12-14T10:00:00Z"}), encoding="utf-8")
+        self.assertIn("Being done now, since 2026-12-14T10:00:00Z: the cut (the VM)", self.says("next"))
+        code, out = self.steer("next", "--do")
+        self.assertEqual(code, 1)
+        self.assertIn("- REFUSED: something is being done already, since 2026-12-14T10:00:00Z: the cut. One thing at a time", out)
+        self.assertEqual(self.machine.streamed, [])
+        held.close()
+        self.assertNotIn("Being done now", self.says("next"))
+
+    def test_inside_the_vm_it_is_refused(self):
+        self.machine.enter()
+        self.assertIn("- REFUSED: this is done from the owner's machine", self.says("next", code=1))
+
+
+class WhereItStands(tc.Conducted):
+    """Inside the VM, on the records the build's own scripts keep: step 0 made and committed."""
+
+    def state(self):
+        said = io.StringIO()
+        self.assertEqual(steer.main(["state", str(self.folder)], said, self.machine), 0, said.getvalue())
+        return json.loads(said.getvalue())
+
+    def test_from_the_cut_to_the_steps_and_a_gap_as_the_conductor_reads_them(self):
+        found = self.state()
+        self.assertEqual(found["register"], "made")
+        self.assertEqual([each[:2] for each in found["stands"]], [["the start", "done"], ["step 0", "done"], ["the cut", "next"]])
+        self.assertEqual(steer.vm_thing(self.read(), self.machine, found, None)["name"], "cut")
+        self.cut_in_two()
+        found = self.state()
+        self.assertEqual(found["stands"][-1][:2], ["the steps", "next"])
+        self.assertEqual(steer.vm_thing(self.read(), self.machine, found, None)["name"], "run")
+        data = self.register()
+        data["steps"] = {"1": {"rows": [tc.ROW1, tc.ROW2], "way": "one", "base": "a" * 40, "commit": "", "waits": [tc.ROW2]}}
+        steer.register.row(data, tc.ROW2)["stamps"].append({"what": "gap", "stage": "answers", "missing": "what she is shown", "plan": data["plan"], "step": "1",
+                                                         "at": "2026-12-14T00:00:00Z"})
+        self.keep(data)
+        found = self.state()
+        self.assertEqual(found["gaps"], [{"row": tc.ROW2, "stage": "answers", "missing": "what she is shown"}])
+        self.assertEqual(steer.vm_thing(self.read(), self.machine, found, None)["name"], "gap")
+
+    def test_the_sessions_spent_are_read_from_the_conductors_records(self):
+        made = self.copy / "building" / "slice-001"
+        (made / "conducted.json").write_text(json.dumps({"step 0": {"session": {"seconds": 120, "cost usd": 0.5}}, "cut": {"session": {"seconds": 60, "cost usd": None}},
+                                                         "steps": {"1": {"session": {"seconds": 600, "cost usd": 1.25}}}}), encoding="utf-8")
+        (made / "end-conducted.json").write_text(json.dumps({"sessions": [{"seconds": 300, "cost usd": 2.0}]}), encoding="utf-8")
+        self.assertEqual(self.state()["spent"], {"sessions": 4, "minutes": 18.0, "usd": 3.75, "no cost": 1})
+
+    def test_outside_the_vm_it_is_refused(self):
+        self.machine.leave()
+        said = io.StringIO()
+        self.assertEqual(steer.main(["state", str(self.folder)], said, self.machine), 1)
+        self.assertIn("- REFUSED: this command reads and writes the build's own records", said.getvalue())
+
+
+class NoRegister(ts.Project):
+    def test_before_the_start_the_vm_says_there_is_no_register(self):
+        self.machine.enter()
+        found = steer.vm_state(start.load(self.folder), self.machine)
+        self.assertEqual(found["register"], "none")
+        self.assertEqual(steer.vm_thing(start.load(self.folder), self.machine, found, None)["name"], "start")
+
+
+if __name__ == "__main__":
+    unittest.main()

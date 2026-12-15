@@ -1,0 +1,1006 @@
+#!/usr/bin/env python3
+"""The one script a session on the owner's machine calls to take a merged plan to a pull request: it says what the build needs and whether each
+thing works, keeps the owner's one yes, says the one next thing and which side it runs on, and does it. The other scripts of the build decide every
+step: this one asks them where the build stands, runs them on the right side and carries what must cross between the owner's machine and the VM.
+
+On the owner's machine, in the project's folder:
+
+    python3 -I steer.py preflight SLICE [--json]     the check before any work starts. It changes nothing. Each thing the build needs, yes, no or
+                                                     not shown, with why: the VM tool installed, signed in and every lock on; the project's VM, or
+                                                     that it can be made; the stack's sites allowed to it; in it, Python, the session's own command,
+                                                     the stack's install tool, no key of the model's service, and this plugin's files as here; on this
+                                                     machine, the code host's tool, signed in, the repository reached, and leave to push and to open
+                                                     a pull request and an issue; the plan merged and ready. Then what will be installed or made and
+                                                     where, each site the VM may reach and why, each command only the owner can run (one line each,
+                                                     all together), and what the one yes covers. Exit 0 where nothing says no
+    python3 -I steer.py yes SLICE                    the owner's one yes, kept for the slice in this plugin's data folder (`startup/allow.py`,
+                                                     `yes_kept`), with what it covers as preflight says it. Run only when the owner has said yes:
+                                                     it is asked before it runs, every time
+    python3 -I steer.py next SLICE [--json]          where the build stands and the ONE next thing, with the side it runs on (this machine, the VM,
+                                                     or the owner's), and what has been spent so far. It reads the records and changes nothing,
+                                                     and is safe to call at any time, also while a `--do` runs
+    python3 -I steer.py next SLICE --do              does that one thing, then says where the build stands again. On the VM's side the conductor
+                                                     is run inside the VM through the VM tool, with the one session command (`SESSION`), and its
+                                                     lines are streamed as they come; on this machine the start's or the pull request's script is
+                                                     run. What must cross is carried here: this plugin's files into the VM, the build's records
+                                                     out, a red round's failing lines in. It asks nothing: where the owner's word is needed (a
+                                                     grave defect, a gap that went to planning, three red rounds, a merge) it stops and says what
+                                                     is theirs to say and the command that keeps their word
+    python3 -I steer.py next SLICE --again           the same, where the same thing was done at the same point and stopped: done again only at
+                                                     the owner's word, since it may start paid sessions again
+    python3 -I steer.py owner SLICE FINDING WORDS    the owner's word on a grave defect, kept in the VM (`request.py owner`)
+
+Inside the project's VM, run by this script through the VM tool and by nothing else:
+
+    python3 -I steer.py state SLICE                  where the build stands, from its records alone, as JSON: the conductor's own reading
+                                                     (`conduct.py`, `stands`), the defects that are the owner's, a gap, each red round's fix, the
+                                                     branch's head, what is written to be opened, and the sessions spent
+    python3 -I steer.py digest                       the version and the digest of this plugin's files as they are here, and as they were carried
+
+SLICE is the slice's folder, for example planning/slice-001.
+
+How a conducting session calls it. `next` first, which is quick. `next --do` on the VM's side can last hours (the steps, the end): the session runs
+it as a background command, is called back when it ends, reads what it printed, and calls `next` again. It never runs two `--do` at once: a second
+one while the first runs is refused (a lock in the data folder, held while the first lasts and let go however it ends), and `next` then says what is
+being done and since when. Nothing is done twice: what was done at a point and stopped is not done again at that same point but with `--again`,
+which is the owner's word. The session says the running total at each stop, and never asks about money.
+
+The one yes. Before it, `preflight` says plainly what it covers, and `next` does nothing but say so. It covers: making the project's VM and locking
+its web to its list, carrying this plugin's files into it, the stack's runtime installed there where the stack says how, the start, every session
+of the build in the VM (signed in with the owner's subscription), the records copied out, the branch sent, the pull request and its follow-up
+issues opened, its checks watched, and the VM destroyed once the owner has merged and everything is out. There is no spending limit: each session
+keeps the conductor's own ceiling (`sessions.ceilings`) as a silent guard. Not covered, and the owner's whenever it comes: what only they can run
+(installing a tool, signing in, turning a lock on, allowing the stack's sites to the VM), merging, and the stops above.
+
+This plugin's files in the VM. Copied in by `next --do` (`carry`) into `~/.kd-dev-team/plugin` of the VM, in the layout they have here, so that
+the conductor finds its texts at `../steps/...` beside `build/` and the start finds the planning scripts it reads a plan with (`CARRIED`): never
+into the project's copy, whose check (`start.py`, `check_copy`) wants nothing there the repository does not hold. They are stamped (`carried.json`)
+with this plugin's version and a digest of every file, and the digest is worked out again in the VM before anything is run there: a copy that is
+not this machine's, file for file, is refused with a plain line, and `next` says to carry it again (`DECISIONS.md`, 132: a stale copy in a VM cost
+a run).
+
+Not settled, and said where it shows:
+- How a session in the VM signs in with the owner's subscription. The VM tool's own pages say a gatekeeper outside the VM adds a sign-in at the last
+  moment (`vm/SAFETY.md`), and `vm/vm.sh` leaves signing the model in once inside a VM as a hand step. Preflight shows what it can without paying for
+  a session (the session's command answers in the VM, and no key of the model's service is set there) and says that the sign-in is not shown.
+- Whether the VM tool takes a rule for a VM not yet made. Allowing the stack's sites to the VM is the owner's line, given with the others at
+  preflight, and it can only be run once the VM is made: where the VM is not made yet, `next` makes it and then stops for that line.
+- How a plan merged again after a gap reaches the build's branch in the VM. `next` stops at a gap and says what the conductor says to do.
+- Whether a slice is light (two cold readers): the end is conducted with three.
+
+Where things are kept on the owner's machine: the plugin's data folder (`startup/allow.py`, `data_folder`), `builds/SLICE-N/` for this slice
+(`build_folder`): `yes.json`, `steered.jsonl` (each thing done: what, at which point, how it ended, its last lines), `doing.lock` and `doing.json`
+while a `--do` runs, and `out-N/`, each copy of the build's records `request.py out` made (`watched.jsonl` carried from one to the next, so that a
+red round is counted across them).
+
+What it asks of the machine goes through the start's `Machine`, with two more seams: a command in the VM whose lines are streamed (`stream`) and a
+file sent into the VM on its standard input (`tool`, as the start's `put` does). The unit tests stand in for them. No model, no cost: the sessions
+`--do` starts are paid, and are the conductor's.
+"""
+import gzip
+import hashlib
+import importlib.util
+import io
+import json
+import os
+import pathlib
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tarfile
+
+_HERE = pathlib.Path(__file__).resolve().parent
+ROOT = _HERE.parent
+
+
+def _load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+conduct = _load("conduct", _HERE / "conduct.py")             # and through it one copy of each script of the build
+requesting, start, register, builder, sessions = conduct.requesting, conduct.start, conduct.register, conduct.builder, conduct.sessions
+allow = _load("allow", ROOT / "startup" / "allow.py")         # where the plugin's data is, and the owner's yes: one reading, the hook's and this script's
+Refused = conduct.Refused
+
+# The one session command, the same for every session the build starts in the VM: the model's own command, headless, its text on its standard
+# input, its record the tool's stream (whose result line `sessions.py` reads the cost and the ending from), its model and its money's ceiling
+# those the conductor hands it for its kind (`KD_MODEL`, `KD_MAX_COST`, from `sessions.MODELS` and `sessions.ceilings`), the shell, the files and
+# the search and no other tool, nothing asked and nothing unlisted let through, as the evaluation's runs were started (`e2e/headless.py`,
+# `command_for`). Its minutes are the conductor's to keep. It is a shell's line run inside the VM, where `$KD_MODEL` is the session's.
+TOOLS = "Bash,Read,Write,Edit,Glob,Grep"
+SESSION = ('claude -p --output-format stream-json --verbose --model "$KD_MODEL" --max-budget-usd "$KD_MAX_COST" '
+           f'--tools={TOOLS} --allowed-tools={TOOLS} --permission-mode dontAsk --setting-sources user --strict-mcp-config')
+
+# What the build needs inside the VM, from this plugin's folder, each a pattern of paths from it: the build's scripts and the helper a test of a page
+# loads, the texts its sessions read (those the conductor hands a session, `conduct.TEXT_OF`: not the arms of the builder's pilot that were not
+# adopted, nor the texts of what the first version leaves out), the planning scripts the start reads a plan with (and those they load), and the
+# plugin's own manifest, whose version is the copy's. No test and no stand-in is carried.
+BUILD_SCRIPTS = ("build/*.py", "build/helper/*.py")
+TEXTS = tuple(sorted({path.relative_to(ROOT).as_posix() for path in conduct.TEXT_OF.values()}))
+PLANNING = ("startup/*.sh", "startup/*.py", "startup/tracker.jq", "plan/*.py", "plan/*.sh", "readiness/*.py", "stack/*.py", "designing/*.py",
+            "designing/*.md", "answers/*.py", "questions/*.py", "library/library.json", "screens/*.py", "openfacts/*.py", "openfacts/*.md", "research/*.py")
+CARRIED = (*BUILD_SCRIPTS, *TEXTS, *PLANNING, ".claude-plugin/plugin.json")
+LEFT_OUT = re.compile(r"^(test_|standin)")
+STAMP = "carried.json"
+VM_FOLDER = ".kd-dev-team/plugin"                 # in the VM's home
+VM_PLUGIN = f'"$HOME/{VM_FOLDER}"'
+# Run in the VM by `sh -c`, the archive on its standard input: laid beside the copy there, then put in its place, so that a copy cut off half way
+# is never the one run.
+UNPACK = ('p="$HOME/.kd-dev-team" && rm -rf "$p/plugin.new" && mkdir -p "$p/plugin.new" && tar -xzf - -C "$p/plugin.new" && rm -rf "$p/plugin" '
+          '&& mv "$p/plugin.new" "$p/plugin"')
+# What preflight asks of the VM in one go: which commands answer, and whether a key of the model's service is set there.
+PROBE = ('for t in python3 claude git; do if command -v "$t" >/dev/null 2>&1; then echo "kd-has $t"; fi; done; '
+         '[ -z "${ANTHROPIC_API_KEY:-}" ] || echo "kd-key ANTHROPIC_API_KEY"; [ -z "${ANTHROPIC_AUTH_TOKEN:-}" ] || echo "kd-key ANTHROPIC_AUTH_TOKEN"')
+MACHINE_SH = ROOT / "startup" / "machine.sh"
+# The sites every VM of this machine is given by the startup's locks (`startup/machine.sh`, `DEFAULT_HOSTS`), and why the build needs each.
+EVERY_VM = (("api.anthropic.com", "the model's service: every session of the build runs there"),
+            ("claude.ai", "the model's sign-in, by the owner's subscription"),
+            ("platform.claude.com", "the model's sign-in"),
+            ("github.com", "the code host, for reading only: the VM is never signed in to it, and nothing is sent from the VM"),
+            ("api.github.com", "the code host, for reading only"),
+            ("registry.npmjs.org", "not used by a build of a Python stack"))
+GH_INSTALL = {"Darwin": "brew install gh", "Linux": "sudo apt install gh", "Windows": "winget install --id GitHub.cli"}
+YES, NO, UNSHOWN = "yes", "no", "not shown"
+HERE_SIDE, VM_SIDE, THEIRS = "this machine", "the VM", "yours"
+STEERED, DOING, OUT = "steered.jsonl", "doing.json", "out-{number}"
+NOT_TWICE = ("watch",)          # what is done again at the same point without the owner's word: watching the checks changes nothing
+TAIL = 30                       # the last lines of a thing done, kept with it
+
+
+class Machine(start.Machine):
+    """The start's machine, and two more seams: a command in the VM whose lines are said as they come, and the VM tool given a file on its input."""
+
+    def stream(self, command, out):
+        """A shell command run in the project's VM, in its copy of the project, its lines said on `out` as they come: (how it ended, its last lines)."""
+        code, name = self.named()
+        if code != 0:
+            return code, name
+        argv = ["sbx", "exec", "-w", self.project.as_posix(), name, "bash", "-lc", command]
+        try:
+            process = subprocess.Popen(argv, cwd=self.project, env=self.environ, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        except OSError:
+            return 127, "`sbx` is not on this machine"
+        kept = []
+        for raw in process.stdout:
+            line = start.quiet(raw.decode("utf-8", "replace"))
+            if line:
+                print(line, file=out, flush=True)
+                kept = (kept + [line])[-TAIL:]
+        return process.wait(), "\n".join(kept)
+
+
+# --- this plugin's files, and their copy in the VM ---------------------------------------------------------------------------------------
+
+def carried_files(root=ROOT):
+    """The files carried into the VM, as paths from `root`, in order."""
+    root = pathlib.Path(root)
+    found = {path.relative_to(root).as_posix() for pattern in CARRIED for path in root.glob(pattern) if path.is_file() and not LEFT_OUT.match(path.name)}
+    return sorted(found)
+
+
+def digest(root=ROOT):
+    """One number for the carried files as they are in `root`: each by its path and its bytes, an end of line counted the same however a system
+    writes it, so that a copy made on Windows and read on Linux agree."""
+    held = hashlib.sha256()
+    for name in carried_files(root):
+        held.update(name.encode("utf-8") + b"\0" + (pathlib.Path(root) / name).read_bytes().replace(b"\r\n", b"\n") + b"\0")
+    return held.hexdigest()
+
+
+def version(root=ROOT):
+    """This plugin's version, as its manifest says it, or what stands in for one in a clone of the repository, which has none."""
+    try:
+        return str(json.loads((pathlib.Path(root) / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return "unreleased (a clone of the repository)"
+
+
+def archive(root=ROOT):
+    """The carried files and their stamp as one gzipped tar, the same bytes for the same files."""
+    raw = io.BytesIO()
+    with tarfile.open(fileobj=raw, mode="w", format=tarfile.PAX_FORMAT) as tar:
+        def add(name, data):
+            info = tarfile.TarInfo(name)
+            info.size, info.mode, info.mtime = len(data), 0o644, 0
+            tar.addfile(info, io.BytesIO(data))
+        for name in carried_files(root):
+            add(name, (pathlib.Path(root) / name).read_bytes())
+        add(STAMP, (json.dumps({"version": version(root), "digest": digest(root)}, indent=2) + "\n").encode("utf-8"))
+    return gzip.compress(raw.getvalue(), mtime=0)
+
+
+def digest_said(root=ROOT):
+    """What `digest` says inside the VM: the copy's stamp as it was carried, and its version and digest as its files are now."""
+    try:
+        stamp = json.loads((pathlib.Path(root) / STAMP).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        stamp = None
+    return {"stamp": stamp, "version": version(root), "digest": digest(root)}
+
+
+def in_vm(script, *words):
+    """A shell's line that runs one of this plugin's scripts in the VM, from its copy there, in the project's copy."""
+    return f'python3 -I "$HOME/{VM_FOLDER}/build/{script}"' + "".join(" " + shlex.quote(word) for word in words)
+
+
+def the_copy(machine):
+    """(as here | another | none | not known, a plain sentence): this plugin's files in the VM, against this machine's."""
+    code, said = machine.vm(in_vm("steer.py", "digest"), timeout=120)
+    try:
+        held = json.loads(said.strip().splitlines()[-1]) if code == 0 and said.strip() else None
+    except ValueError:
+        held = None
+    if held is None:
+        if code == 0 or "No such file" in said or "can't open file" in said:
+            return "none", "this plugin's files are not in the VM yet"
+        return "not known", f"the VM could not be asked for this plugin's files ({start.last(said)})"
+    here, its = (version(), digest()), (held.get("version"), held.get("digest"))
+    stamp = held.get("stamp") or {}
+    if its == here and stamp.get("digest") == its[1]:
+        return "as here", f"this plugin's files in the VM are this machine's, file for file (version {here[0]})"
+    if stamp.get("digest") and stamp.get("digest") != its[1]:
+        return "another", f"this plugin's files in the VM were changed after they were carried (version {its[0]}): they are carried again, whole"
+    return "another", (f"this plugin's files in the VM are not this machine's (there: version {its[0]}, {str(its[1])[:12]}; here: version {here[0]}, "
+                       f"{here[1][:12]}): a build is never run on another copy's scripts, and they are carried again, whole")
+
+
+def carry(machine, out):
+    """This plugin's files sent into the VM, whole, and their stamp: (how it ended, what was said)."""
+    code, name = machine.named()
+    if code != 0:
+        return code, name
+    files = carried_files()
+    code, said = machine.tool("exec", "-i", name, "sh", "-c", UNPACK, timeout=600, given=archive())
+    if code != 0:
+        return code, f"the VM tool could not lay this plugin's files in the VM ({start.last(said)})"
+    found, words = the_copy(machine)
+    if found != "as here":
+        return 1, f"this plugin's files were sent into the VM, and are not as here once there: {words}"
+    print(f"{len(files)} files of this plugin (version {version()}) are in the VM at ~/{VM_FOLDER}, stamped, and found there as here.", file=out)
+    return 0, ""
+
+
+# --- the owner's machine: what the build needs -----------------------------------------------------------------------------------------
+
+def inspected(machine):
+    """What the startup's machine script says of the VM tool and the project's VM, read into {words: ...}."""
+    code, said = machine.inspect()
+    lines = said.splitlines()
+    found = {"said": said, "read": code == 0 and not any("REFUSED" in line for line in lines)}
+    found["unsupported"] = next((line[2:] for line in lines if "NOT supported by the VM tool" in line), "")
+    found["installed"] = not any("): not installed" in line for line in lines) and not found["unsupported"]
+    found["install"] = next((line.split("(not run): ", 1)[1] for line in lines if "the command that would install it (not run): " in line), "")
+    found["signed in"] = not any("signed in to the VM tool: no" in line for line in lines)
+    locks = next((line for line in lines if line.startswith("- locks: ")), "")
+    found["locks"] = locks[len("- locks: "):]
+    found["locks on"] = bool(re.match(r"- locks: all \d+ on$", locks))
+    found["off"] = [line.strip()[len("- OFF: "):] for line in lines if line.strip().startswith("- OFF: ")]
+    found["vm"] = next((line.split(": ", 1)[1].split()[0] for line in lines if line.startswith("- VM for this project: ")), "none")
+    found["web open"] = any(line.startswith("- websites from this VM: any can be read") for line in lines)
+    found["system"] = next((line[len("- system: "):] for line in lines if line.startswith("- system: ")), "")
+    return found
+
+
+def vm_name(machine):
+    code, name = machine.named()
+    return name if code == 0 and name else "the project's VM"
+
+
+def sites_refused(read, machine, name):
+    """The stack's hosts the VM is refused, asked of the VM tool's own check."""
+    refused = []
+    for host in start.hosts(read):
+        _code, said = machine.tool("policy", "check", "http", "--sandbox", name, f"https://{host}/")
+        if "Allowed:" not in said:
+            refused.append(host)
+    return refused
+
+
+def allow_line(read, name):
+    return f"sbx policy allow network --sandbox {name} {','.join(start.hosts(read))}"
+
+
+def install_tool(read):
+    """The command the stack's install runs, and how the stack says it is installed in the VM where it is not there ('' where it does not say)."""
+    install = start.command_of(read, "install")
+    runtime = start.stack.lines_of(read["stacked_"]["sections"].get("the vm", []), "Runtime")
+    how = re.search(r"installed with:\s*`?([^`\n]+?)`?\s*$", runtime)
+    return (shlex.split(install)[0] if install else ""), (how.group(1).strip() if how else "")
+
+
+def probed(read, machine):
+    """What answers in the VM: {has: [commands], keys: [names set], tool: whether the stack's install tool answers, said}."""
+    code, said = machine.vm(PROBE, timeout=120)
+    tool, _how = install_tool(read)
+    has = re.findall(r"^kd-has (\S+)$", said, re.M)
+    found = {"asked": code == 0, "said": said, "has": has, "keys": re.findall(r"^kd-key (\S+)$", said, re.M), "tool": None}
+    if code == 0 and tool:
+        found["tool"] = machine.vm(f"command -v {shlex.quote(tool)}", timeout=120)[0] == 0
+    return found
+
+
+def host_said(machine, *arguments):
+    return requesting.host(machine, requesting.GH, *arguments, timeout=120)
+
+
+def system_kind():
+    return "Windows" if os.name == "nt" else os.uname().sysname if hasattr(os, "uname") else "Linux"
+
+
+def looked(read, machine):
+    """Every check of preflight: [(what, yes | no | not shown, the sentence, the owner's line or '')], in order. Nothing is changed."""
+    found = []
+
+    def check(what, answer, said, line=""):
+        found.append((what, answer, said, line))
+        return answer
+
+    for name, run in (("the plan", start.check_ready), ("merged", start.check_merged)):
+        answer, said = run(read, machine)
+        check(name, YES if answer == start.YES else NO, said)
+    tool = inspected(machine)
+    name = vm_name(machine)
+    if not tool["read"]:
+        check("the VM tool", NO, f"the machine could not be read ({start.last(tool['said'])}): nothing is guessed from an answer the startup's script cannot read")
+    elif tool["unsupported"]:
+        check("the VM tool", NO, f"this system ({tool['unsupported']}) runs no VM tool, and a build runs nowhere but in a VM")
+    elif not tool["installed"]:
+        check("the VM tool", NO, "the VM tool (Docker Sandboxes, `sbx`) is not installed", tool["install"])
+    else:
+        check("the VM tool", YES, f"installed, on {tool['system'] or 'this system'}")
+    ready = tool["read"] and tool["installed"] and not tool["unsupported"]
+    if ready:
+        if not tool["signed in"]:
+            check("signed in to the VM tool", NO, "the VM tool is not signed in: it opens a browser, so it is yours to run", "sbx login")
+            ready = False
+        else:
+            check("signed in to the VM tool", YES, "signed in")
+    if ready:
+        if tool["locks on"]:
+            check("every lock on", YES, f"{tool['locks']}: nothing inside a VM can reach your browser, your clipboard or a site off its list")
+        else:
+            check("every lock on", NO, f"a lock is off ({'; '.join(tool['off']) or tool['locks']}): turning it on changes the VM tool for every VM, so it is yours",
+                  f'sh "{MACHINE_SH.as_posix()}" secure')
+    exists = ready and tool["vm"] != "none"
+    if not ready:
+        check("the project's VM", UNSHOWN, "not asked: the VM tool comes first")
+    elif not exists:
+        check("the project's VM", UNSHOWN, f"there is none yet: {name} is made by the build, after your yes (a private copy of this repository). "
+              "The VM tool, its sign-in and its locks above are what making it needs; that it is made is shown only once it is")
+    else:
+        check("the project's VM", YES, f"{tool['vm']} is there" + (", and can still read any website, as it could while the project was planned: the build locks it "
+                                                                  "to its list first" if tool["web open"] else ", locked to its list"))
+    hosts = start.hosts(read)
+    if not hosts:
+        check("the stack's sites", YES, "the stack lists no site for its install")
+    elif not exists:
+        check("the stack's sites", UNSHOWN, f"{', '.join(hosts)}, which the stack's install fetches from, are allowed to the VM once it is made: the line is yours, "
+              "and the build stops for it after making the VM where it is not run by then", allow_line(read, name))
+    else:
+        refused = sites_refused(read, machine, tool["vm"])
+        if refused:
+            check("the stack's sites", NO, f"the VM is refused {', '.join(refused)}, which the stack's install fetches from: allowing a site is yours", allow_line(read, tool["vm"]))
+        else:
+            check("the stack's sites", YES, f"the VM may reach {', '.join(hosts)}, which the stack's install fetches from")
+    install, how = install_tool(read)
+    if exists:
+        vm = probed(read, machine)
+        if not vm["asked"]:
+            check("the VM answers", NO, f"the VM could not be asked ({start.last(vm['said'])}): the VM tool starts it when it is asked, and preflight is run again")
+        else:
+            check("Python in the VM", YES if "python3" in vm["has"] else NO, "python3 answers there: the build's scripts run with it" if "python3" in vm["has"] else
+                  "python3 does not answer in the VM, and every script of the build runs there with it")
+            if not install:
+                check("a package installed in the VM", NO, "the stack names no install command: that goes back to the stack stage")
+            elif vm["tool"]:
+                check("a package installed in the VM", YES, f"`{install}`, the stack's install tool, answers there, and the stack's sites are as above. The install itself "
+                      "is first run at step 0, where it is proven held to the lockfile")
+            elif how:
+                check("a package installed in the VM", UNSHOWN, f"`{install}` is not there yet: the build installs it, as the stack says (`{how}`), and the install itself is first "
+                      "run at step 0")
+            else:
+                check("a package installed in the VM", NO, f"`{install}`, the stack's install tool, does not answer in the VM, and the stack does not say how it is installed: "
+                      "that goes back to the stack stage")
+            if "claude" not in vm["has"]:
+                check("a session signs in, in the VM", NO, "the session's own command (`claude`) does not answer in the VM: the VM is made by the VM tool's `claude` kind")
+            elif vm["keys"]:
+                check("a session signs in, in the VM", NO, f"{', '.join(vm['keys'])} is set in the VM: a session there signs in with your subscription, and no key of the "
+                      "model's service is ever in the VM")
+            else:
+                check("a session signs in, in the VM", UNSHOWN, "the session's command answers there and no key of the model's service is set. That a session signs in "
+                      "with your subscription through the VM tool is not shown without paying for one: the build's first session shows it, and says so where it cannot")
+            found_, words = the_copy(machine)
+            check("this plugin's files in the VM", YES if found_ == "as here" else UNSHOWN, words + ("" if found_ == "as here" else ": the build carries them in first"))
+    else:
+        check("in the VM", UNSHOWN, "Python, the session's command, the stack's install tool and this plugin's files are asked of the VM once it is made")
+    code, said = host_said(machine, "--version")
+    if code != 0:
+        check("the code host's tool", NO, "`gh` is not installed on this machine: the pull request, its issues and its checks are done here with it, never in the VM",
+              GH_INSTALL.get(system_kind(), GH_INSTALL["Linux"]))
+    else:
+        code, said = host_said(machine, "auth", "status")
+        if code != 0:
+            check("the code host's tool", NO, "`gh` is installed and not signed in: signing in is yours, in your own terminal", "gh auth login")
+        else:
+            check("the code host's tool", YES, "installed and signed in, on this machine only")
+            code, said = machine.git("ls-remote", "--exit-code", "origin", "HEAD")
+            check("the repository reached", YES if code == 0 else NO, "this machine reaches the repository's remote" if code == 0 else
+                  f"this machine does not reach the repository's remote ({start.last(said)}): the branch is sent from here")
+            code, said = host_said(machine, "repo", "view", "--json", "nameWithOwner,viewerPermission,hasIssuesEnabled")
+            try:
+                held = json.loads(said) if code == 0 else None
+            except ValueError:
+                held = None
+            if not isinstance(held, dict):
+                check("a pull request and an issue may be opened", NO, f"the code host could not say what you may do in the repository ({start.last(said)})")
+            elif held.get("viewerPermission") not in ("ADMIN", "MAINTAIN", "WRITE"):
+                check("a pull request and an issue may be opened", NO, f"the account `gh` is signed in as may not push to {held.get('nameWithOwner')} (its permission there: "
+                      f"{held.get('viewerPermission') or 'none'}): the branch could not be sent")
+            elif not held.get("hasIssuesEnabled"):
+                check("a pull request and an issue may be opened", NO, f"{held.get('nameWithOwner')} takes no issues, and what still stands at the end is opened as issues",
+                      f"gh repo edit {held.get('nameWithOwner')} --enable-issues")
+            else:
+                check("a pull request and an issue may be opened", YES, f"you may push to {held.get('nameWithOwner')} ({held['viewerPermission']}) and it takes issues. "
+                      "Nothing is opened to show it")
+    return found
+
+
+def made(read, machine):
+    """What will be installed or made, and where, a line each."""
+    install, how = install_tool(read)
+    name = vm_name(machine)
+    return [f"on the VM tool: the VM {name}, a private copy of this repository (made where it is not there yet), its web locked to its list",
+            f"in the VM, in its home (~/{VM_FOLDER}): this plugin's build scripts and the texts its sessions read, version {version()}",
+            f"in the VM: the stack's install tool where it is not there" + (f" (`{how}`)" if how else "") + f", and the stack's packages in its copy of the project"
+            + (f" (`{start.command_of(read, 'install')}`)" if install else ""),
+            f"in the VM's copy of the project: the branch {read['branch']}, and the build's records in {start.made_in(read)} (in no commit)",
+            f"on this machine: the build's records copied out into {build_folder(read).as_posix()}, and the branch fetched into this folder's repository",
+            "on the code host: the branch, one pull request, and a follow-up issue for each defect that still stands at the end",
+            "after you merge it: the VM destroyed, once each of its commits is here and its records are copied out"]
+
+
+def sites(read):
+    """[(a site the VM may reach, why, how it is allowed)]."""
+    return [*((host, why, "on the list every VM of this machine is given (`machine.sh secure`)") for host, why in EVERY_VM),
+            *((host, "the stack's install fetches its packages there", "allowed to this VM alone, by your line") for host in start.hosts(read))]
+
+
+def covers(read, machine):
+    """What the one yes covers, a line each."""
+    _install, how = install_tool(read)
+    model, opus = sessions.ceilings(sessions.SONNET), sessions.ceilings(sessions.OPUS)
+    return [f"making the VM {vm_name(machine)} where it is not there, and locking its web to its list",
+            "carrying this plugin's files into the VM, and again whenever the copy there is not this machine's",
+            "installing the stack's install tool in the VM where it is not there" + (f" (`{how}`)" if how else ""),
+            f"the start: the branch {read['branch']} and the build's records, made in the VM's copy of the project",
+            "every session of the build, in the VM, signed in with your subscription: step 0, the cut, each step, the end's readers and fixers, a red check's fixer",
+            f"no spending limit: each session keeps its own ceiling as a silent guard (${model[0]:g} and {model[1]:g} minutes, ${opus[0]:g} on Opus), and the running "
+            "total is said at each stop",
+            "on this machine: the records copied out, the branch fetched and sent, the pull request and its follow-up issues opened, its checks watched",
+            "after you merge it: the VM destroyed, once its commits and records are out"]
+
+
+NOT_COVERED = ["the commands only you can run (above), whenever one is needed", "merging the pull request", "a grave defect still standing: hold the slice, or ship "
+               "with it as an issue", "a gap that goes back to planning", "a check still red after three rounds of fixes"]
+
+
+def preflight(read, machine, out, as_json=False):
+    found = looked(read, machine)
+    lines = list(dict.fromkeys(line for _what, _answer, _said, line in found if line))
+    said = {"slice": read["folder"].name, "checks": [{"what": what, "answer": answer, "said": words, **({"line": line} if line else {})}
+                                                     for what, answer, words, line in found],
+            "made": made(read, machine), "sites": [{"site": host, "why": why, "how": how} for host, why, how in sites(read)], "yours": lines,
+            "yes covers": covers(read, machine), "not covered": NOT_COVERED, "yes": own("yes", read), "holds": not any(answer == NO for _w, answer, _s, _l in found)}
+    if as_json:
+        print(json.dumps(said, indent=2, ensure_ascii=False), file=out)
+        return 0 if said["holds"] else 1
+    print(f"Before the build of {read['folder'].name}: each thing it needs, asked here and of the VM. Nothing was changed.", file=out)
+    for what, answer, words, _line in found:
+        print(f"- {answer}: {what}: {words}", file=out)
+    print("\nWhat will be installed or made, and where:", file=out)
+    for each in said["made"]:
+        print(f"- {each}", file=out)
+    print("\nThe sites the VM may reach, and why:", file=out)
+    for host, why, how in sites(read):
+        print(f"- {host}: {why} ({how})", file=out)
+    print("\nCommands only you can run, in your own terminal, one line each:" if lines else "\nCommands only you can run: none.", file=out)
+    for line in lines:
+        print(f"  {line}", file=out)
+    print("\nYour one yes covers all of this, and nothing is asked again for any of it:", file=out)
+    for each in said["yes covers"]:
+        print(f"- {each}", file=out)
+    print("Still yours when it comes: " + "; ".join(NOT_COVERED) + ".", file=out)
+    print(f"Your yes is kept with: {said['yes']}" + ("" if said["holds"] else "\nThe build does not go past the first no above until it says yes."), file=out)
+    return 0 if said["holds"] else 1
+
+
+# --- the records on the owner's machine ----------------------------------------------------------------------------------------------
+
+def build_folder(read):
+    return allow.build_folder(allow.data_folder(), read["folder"])
+
+
+def own(verb, read, *more):
+    """This script's own command, as the session runs it."""
+    return " ".join([f'python3 -I "{(_HERE / "steer.py").as_posix()}"', verb, shlex.quote(start.relative(read, read["folder"])), *more])
+
+
+def outs(read):
+    """The copies of the build's records `out` made, oldest first."""
+    folder = build_folder(read)
+    found = [path for path in folder.glob("out-*") if re.fullmatch(r"out-\d+", path.name) and (path / requesting.OUT).is_file()] if folder.is_dir() else []
+    return sorted(found, key=lambda path: int(path.name.split("-")[1]))
+
+
+def steered(read):
+    path = build_folder(read) / STEERED
+    if not path.is_file():
+        return []
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def keep_steered(read, line):
+    folder = build_folder(read)
+    folder.mkdir(parents=True, exist_ok=True)
+    with open(folder / STEERED, "a", encoding="utf-8", newline="\n") as kept:
+        kept.write(json.dumps(line, ensure_ascii=False) + "\n")
+
+
+def keep_yes(read, machine, out):
+    folder = build_folder(read)
+    folder.mkdir(parents=True, exist_ok=True)
+    start.write(folder / allow.YES, json.dumps({"slice": read["folder"].resolve().as_posix(), "at": start.now(), "version": version(),
+                                                "covers": covers(read, machine), "not covered": NOT_COVERED}, indent=2, ensure_ascii=False) + "\n")
+    print(f"Your yes for the build of {read['folder'].name} is kept ({(folder / allow.YES).as_posix()}): it covers what preflight said, and nothing of it is asked again. "
+          f"Next: {own('next', read)}", file=out)
+    return 0
+
+
+# --- inside the VM: where the build stands --------------------------------------------------------------------------------------------
+
+def spent(read):
+    """The sessions the build's records hold: {sessions, minutes, usd, no cost} (`conducted.json`: step 0, the cut, each step and fix; the end's own)."""
+    made_ = read["made"]
+    conducted = requesting.load_json(made_ / conduct.CONDUCTED) or {}
+    held = [*((conducted.get("steps") or {}).values()), conducted.get("step 0") or {}, conducted.get("cut") or {}]
+    found = [each["session"] for each in held if isinstance(each, dict) and isinstance(each.get("session"), dict)]
+    found += [each for each in (requesting.load_json(made_ / conduct.THE_END) or {}).get("sessions") or [] if isinstance(each, dict)]
+    costs = [each["cost usd"] for each in found if isinstance(each.get("cost usd"), (int, float))]
+    seconds = [each["seconds"] for each in found if isinstance(each.get("seconds"), (int, float))]
+    return {"sessions": len(found), "minutes": round(sum(seconds) / 60, 1), "usd": round(sum(costs), 2), "no cost": len(found) - len(costs)}
+
+
+def reds(read, machine, kept):
+    """{a red round's name: {fixed, left, weakened}} for each red round's finding the VM holds (`red-R.jsonl`)."""
+    found = {}
+    fixed, left = requesting.fixed_findings(kept), requesting.left_findings(kept)
+    for path in sorted(read["made"].glob("red-*.jsonl")):
+        finding = f"{path.stem}:1"
+        weak = []
+        if finding in fixed:
+            step = next((number for number, held in (kept.get("steps") or {}).items() if finding in held.get("rows", []) and held.get("commit")), None)
+            if step is not None:
+                weak = [f"{what}: {each}" for what, lines in requesting.weakened(read, machine, kept, kept["steps"][step]["base"], step).items() for each in lines]
+        found[path.stem] = {"fixed": finding in fixed, "left": finding in left, "weakened": weak}
+    return found
+
+
+def vm_state(read, machine):
+    """Where the build stands in the VM, from its records alone (see `state`)."""
+    kept = register.load(read["register"])
+    head = machine.git("rev-parse", "HEAD")[1].strip()
+    if kept is None:
+        return {"register": "none", "head": head, "spent": spent(read)}
+    if start.state(read, kept).startswith("stale"):
+        return {"register": "stale", "head": head, "spent": spent(read)}
+    found, next_ = conduct.stands(read, machine, kept)
+    ended = conduct.the_record(read)
+    owners = []
+    if ended.get("stopped"):
+        try:
+            owners = [{"defect": each["defect"], "findings": [{"finding": one["finding"], "place": one["place"], "meets": requesting.short(one["meets"], 300)}
+                                                              for one in each["findings"]], "back to": requesting.back_to(each)}
+                      for each in requesting.owners_defects(read, requesting.findings_of(read, kept))]
+        except (Refused, start.Refused):
+            owners = []
+    gaps = [{"row": row, "stage": each.get("stage"), "missing": each.get("missing")} for row, each in builder.standing_gaps(kept)]
+    what = requesting.load_json(read["made"] / requesting.WHAT) or {}
+    return {"register": "made", "head": head, "stands": [list(each) for each in found], "next": next_, "owners": owners, "gaps": gaps,
+            "stopped": (ended.get("stopped") or {}).get("why", ""), "written": what.get("head", ""), "reds": reds(read, machine, kept), "spent": spent(read)}
+
+
+def asked_state(read, machine):
+    """The VM's state, asked of the VM through this plugin's copy there: (the state, or None and why)."""
+    code, said = machine.vm(in_vm("steer.py", "state", start.relative(read, read["folder"])), timeout=600)
+    try:
+        return json.loads(said.strip().splitlines()[-1]), ""
+    except (ValueError, IndexError):
+        return None, f"the VM could not say where the build stands ({start.last(said) if said.strip() else 'it answered nothing'}, exit {code})"
+
+
+# --- the one next thing ----------------------------------------------------------------------------------------------------------------
+
+def thing(name, side, says, at="", theirs="", keeps="", **more):
+    """One next thing: its name, the side it runs on (or `yours`), what it is in a sentence, the point it is done at (for `steered.jsonl`), and for
+    the owner's, what is theirs to say and the command that keeps their word."""
+    return {"name": name, "side": side, "says": says, "at": at, "theirs": theirs, "keeps": keeps, **more}
+
+
+def last_watched(dest):
+    lines = requesting.watched_lines(dest) if dest else []
+    return lines[-1] if lines else None
+
+
+def request_thing(read, machine, state, latest):
+    """The next thing once the end is conducted: what is written, copied out, opened, watched, fixed after a red round, merged."""
+    head, written = state["head"], state.get("written")
+    watched = last_watched(latest)
+    if watched and watched.get("result") == "red" and watched.get("head") == head:
+        number = watched.get("round", 1)
+        if number >= requesting.ROUNDS:
+            return thing("rounds", THEIRS, f"the pull request's checks were red {requesting.ROUNDS} rounds", at=head,
+                         theirs=f"{requesting.ROUNDS} rounds of fixes left a check red; the failing lines of each are in {latest.as_posix()} (red-1.txt to "
+                                f"red-{requesting.ROUNDS}.txt). Whether to look at it yourself, or to hold the slice, is yours: no further fixer is started",
+                         keeps="nothing to run: the pull request stays open as it is")
+        red = state.get("reds", {}).get(f"red-{number}")
+        if red and red["left"]:
+            return thing("red left", THEIRS, f"the fixer of red round {number} met a gap", at=head,
+                         theirs=f"the fixer of the red check (round {number}) met a gap the plan would have to decide, and left it as an issue: the pull request's "
+                                "check stays red. Whether to merge with it red is never asked; holding the slice, or taking it up at its planning stage, is yours",
+                         keeps="nothing to run: the gap is taken up at its stage with /kd-dev-team:start")
+        if not red:
+            return thing("red", VM_SIDE, f"red round {number}: its failing lines carried into the VM and given to one fresh fixer there", at=head,
+                         red=(latest / f"red-{number}.txt").as_posix())
+    for name, red in sorted((state.get("reds") or {}).items()):
+        if red["weakened"]:
+            return thing("weakened", THEIRS, f"the fix of {name} weakens a test or a check", at=head,
+                         theirs="the fix of the red check weakened a test or a check:\n" + "\n".join(f"  - {each}" for each in red["weakened"])
+                                + "\nNothing is sent with it. Whether to put each back by a fix step of its own is yours",
+                         keeps="nothing to run until you say: each is put back by a fix step, then `next` again")
+    if written != head:
+        return thing("write", VM_SIDE, "what is to be opened written in the VM: the checks before it, the text, the follow-up issues and the commits as one file",
+                     at=head)
+    opened = requesting.load_json(latest / requesting.OPENED) if latest else None
+    what = requesting.load_json(latest / requesting.WHAT) if latest else None
+    if not what or what.get("head") != head:
+        return thing("out", HERE_SIDE, "the build's records copied out of the VM into a new folder on this machine", at=head)
+    if not opened or opened.get("head") != head:
+        return thing("open", HERE_SIDE, "the branch fetched here and sent, each follow-up issue opened once, then the pull request", at=head)
+    if watched is None or watched.get("head") != head or watched.get("result") == "not settled":
+        return thing("watch", HERE_SIDE, f"the pull request's checks watched to a settled result ({opened['url']})", at=head)
+    if watched["result"] == "none":
+        return thing("no checks", THEIRS, "no check ran on the pull request", at=head,
+                     theirs=f"no check ran on {head[:7]} in {requesting.MINUTES} minutes: no result is never green. The workflow is looked at (it runs on a pull "
+                            "request)", keeps=f"once a check runs: {own('next', read, '--do', '--again')}")
+    code, said = host_said(machine, "pr", "view", opened["branch"], "--json", "state")
+    try:
+        merged_ = code == 0 and json.loads(said).get("state") == "MERGED"
+    except ValueError:
+        merged_ = False
+    if merged_:
+        return thing("merged", HERE_SIDE, "after your merge: what planning's coming-back marks built, and the VM destroyed once its commits and records are out",
+                     at=head)
+    return thing("merge", THEIRS, f"the pull request is green: {opened['url']}", at=head,
+                 theirs=f"merging it is yours: {opened['url']}. Its checks are green on {head[:7]}, and its follow-up issues are linked from it",
+                 keeps=f"once you have merged it: {own('next', read, '--do')}")
+
+
+def vm_thing(read, machine, state, latest):
+    """The next thing from where the build stands in the VM."""
+    head = state.get("head", "")
+    if state["register"] == "none":
+        return thing("start", HERE_SIDE, "the start: each check before it, then the branch and the register made in the VM's copy", at=head)
+    if state["register"] == "stale":
+        return thing("register", VM_SIDE, "the register made again from the plan as it stands, keeping what the build wrote", at=head)
+    stands = {stage: (how, words) for stage, how, words in state["stands"]}
+    at = f"{head}: " + "; ".join(f"{stage} {how}" for stage, how, _words in state["stands"])
+    nexts = [stage for stage, how, _words in state["stands"] if how == "next"]
+    stage = nexts[0] if nexts else ""
+    if stage == "step 0":
+        return thing("step0", VM_SIDE, "step 0: one session lays the manifest, the lockfile, the one check and a trivial test, and the start proves them", at=at)
+    if stage == "the cut":
+        return thing("cut", VM_SIDE, "the cut: one session cuts the register into steps, and the script keeps it where every row is in one step", at=at)
+    if stage == "the steps":
+        if state["gaps"]:
+            gap = state["gaps"][0]
+            return thing("gap", THEIRS, f"{gap['row']} waits on a gap that went to the {gap['stage']} stage", at=at,
+                         theirs=f"the plan does not say what {gap['row']} needs (\"{gap['missing']}\"): it is settled at the {gap['stage']} stage of planning, and the plan "
+                                f"merged again. The conductor says: {state['next']}",
+                         keeps=f"/kd-dev-team:start takes the {gap['stage']} stage up; once the plan is merged again: {own('next', read, '--do')}")
+        return thing("run", VM_SIDE, f"the steps: a fresh builder session for each step not yet committed ({stands['the steps'][1]}), each through its gate, "
+                     "and the audit of each commit", at=at)
+    if stage == "the end":
+        if state["owners"]:
+            listed = []
+            for number, defect in enumerate(state["owners"], 1):
+                listed.append(f"  {number}. {defect['defect']}")
+                listed += [f"     - {each['finding']}, at {each['place']}: {each['meets']}" for each in defect["findings"]]
+                listed.append(f"     Your choice: hold the slice and go back to {defect['back to']}; or ship with it as an issue to be taken next.")
+            return thing("grave", THEIRS, f"{len(state['owners'])} grave defects still stand", at=at,
+                         theirs="each grave defect that still stands is yours to decide, one at a time:\n" + "\n".join(listed),
+                         keeps=own("owner", read, "FINDING", '"WORDS"') + " (FINDING any one of the defect's), then: " + own("next", read, "--do"))
+        return thing("end", VM_SIDE, "the end: the end's scripts, the readers side by side, the findings matched, tried, sorted and fixed, and the checks before the "
+                     "pull request", at=at, stopped=state.get("stopped", ""))
+    return request_thing(read, machine, state, latest)
+
+
+def the_next(read, machine, out):
+    """([what was found, a line each], the one next thing, what was spent or None). Nothing is changed."""
+    stands = []
+    latest = (outs(read) or [None])[-1]
+    if latest is not None and (requesting.load_json(latest / requesting.MERGED) or {}).get("url"):
+        return stands, thing("done", THEIRS, "the pull request is merged and the VM destroyed: the build of this slice is over", theirs="nothing"), None
+    tool = inspected(machine)
+    yours = []
+    if not tool["read"]:
+        yours.append(f"the machine could not be read ({start.last(tool['said'])})")
+    elif tool["unsupported"] or not tool["installed"] or not tool["signed in"] or not tool["locks on"]:
+        yours.append("the VM tool is not ready: " + ("this system runs none" if tool["unsupported"] else "not installed" if not tool["installed"] else
+                                                     "not signed in" if not tool["signed in"] else f"a lock is off ({'; '.join(tool['off'])})"))
+    if yours:
+        return stands, thing("preflight", THEIRS, yours[0], theirs="what preflight says is missing, each with its one line",
+                             keeps=f"{own('preflight', read)} says each, then: {own('next', read, '--do')}"), None
+    stands.append(f"the VM tool: ready ({tool['locks']})")
+    if allow.yes_kept(allow.data_folder(), read["folder"]) is None:
+        return stands, thing("yes", THEIRS, "the one yes is not given yet", theirs=f"your one yes: {own('preflight', read)} says plainly what it covers",
+                             keeps=own("yes", read)), None
+    stands.append("your yes: given")
+    if tool["vm"] == "none":
+        return stands, thing("create", HERE_SIDE, f"the project's VM made ({vm_name(machine)}), a private copy of this repository", at=vm_name(machine)), None
+    stands.append(f"the VM: {tool['vm']}")
+    if tool["web open"]:
+        return stands, thing("lock", HERE_SIDE, "the VM's web locked to its list again, before anything is built", at=tool["vm"]), None
+    refused = sites_refused(read, machine, tool["vm"])
+    if refused:
+        return stands, thing("sites", THEIRS, f"the VM is refused {', '.join(refused)}, which the stack's install fetches from", at=tool["vm"],
+                             theirs="allowing a site to the VM is yours, in your own terminal", keeps=allow_line(read, tool["vm"]) + f", then: {own('next', read, '--do')}"), None
+    stands.append("the stack's sites: allowed")
+    found, words = the_copy(machine)
+    if found != "as here":
+        return stands, thing("carry", HERE_SIDE, words + (": carried in" if found == "none" else ""), at=f"{tool['vm']}: {found}"), None
+    stands.append(f"this plugin's files in the VM: as here (version {version()})")
+    tool_, how = install_tool(read)
+    if tool_ and machine.vm(f"command -v {shlex.quote(tool_)}", timeout=120)[0] != 0:
+        if not how:
+            return stands, thing("runtime", THEIRS, f"`{tool_}` does not answer in the VM", theirs=f"the stack's install runs `{tool_}`, which is not in the VM, and the stack "
+                                 "does not say how it is installed: that goes back to the stack stage", keeps="/kd-dev-team:start takes the stack stage up"), None
+        return stands, thing("runtime", VM_SIDE, f"`{tool_}` installed in the VM, as the stack says: `{how}`", at=tool["vm"], command=how), None
+    state, why = asked_state(read, machine)
+    if state is None:
+        return stands, thing("unasked", THEIRS, why, theirs=why, keeps=f"once the VM answers: {own('next', read)}"), None
+    stands += [f"{stage}: {how}: {words}" for stage, how, words in state.get("stands", [])] or [f"the register: {state['register']}"]
+    return stands, vm_thing(read, machine, state, latest), state.get("spent")
+
+
+def said_spent(spent_):
+    if not spent_:
+        return "Spent so far: not known (the build's records are in the VM, and were not read)."
+    return (f"Spent so far, as the build's records hold it: {spent_['sessions']} sessions, {spent_['minutes']:g} minutes, ${spent_['usd']:.2f}"
+            + (f" ({spent_['no cost']} said no cost, so it is more)" if spent_["no cost"] else "") + ".")
+
+
+def twice(read, next_):
+    """The last time this same thing was done at this same point and stopped, or None."""
+    if next_["name"] in NOT_TWICE:
+        return None
+    done = [each for each in steered(read) if each.get("name") == next_["name"] and each.get("at") == next_["at"]]
+    return done[-1] if done and done[-1].get("exit") != 0 else None
+
+
+def said_next(read, machine, out, as_json=False):
+    """`next`: where the build stands, the one next thing and the side it runs on, what was spent. Nothing is changed."""
+    being = doing_now(read)
+    if being:
+        said = {"slice": read["folder"].name, "being done": being}
+        print(json.dumps(said, indent=2) if as_json else f"Being done now, since {being.get('since')}: {being.get('says')} ({being.get('side')}). `next` again once it ends.",
+              file=out)
+        return 0
+    stands, next_, spent_ = the_next(read, machine, out)
+    again = twice(read, next_)
+    if as_json:
+        print(json.dumps({"slice": read["folder"].name, "stands": stands, "next": next_, "spent": spent_, "stopped before": again}, indent=2, ensure_ascii=False), file=out)
+        return 0
+    print(f"Where the build of {read['folder'].name} stands (nothing was run):", file=out)
+    for each in stands:
+        print(f"- {each}", file=out)
+    print(said_spent(spent_), file=out)
+    say_thing(read, next_, again, out)
+    return 0
+
+
+def say_thing(read, next_, again, out):
+    if next_["side"] == THEIRS:
+        print(f"Next (yours): {next_['says']}", file=out)
+        print(f"  what is yours to say: {next_['theirs']}", file=out)
+        if next_["keeps"]:
+            print(f"  the command that keeps your word: {next_['keeps']}", file=out)
+        return
+    print(f"Next (on {next_['side']}): {next_['says']}", file=out)
+    if again:
+        print(f"  it was done at this same point and stopped ({again.get('ended')}), its last lines:\n" + "\n".join(f"    {line}" for line in again.get("tail", [])[-8:])
+              + f"\n  it is done again only at your word, since it may start paid sessions again: {own('next', read, '--again')}", file=out)
+    else:
+        print(f"  done by: {own('next', read, '--do')}" + ("  (run as a background command: it can last hours)" if next_["side"] == VM_SIDE else ""), file=out)
+
+
+# --- doing it ------------------------------------------------------------------------------------------------------------------------
+
+def doing_now(read):
+    """What a `--do` running now is doing, or None where none runs (its lock is free)."""
+    folder = build_folder(read)
+    if not (folder / DOING).is_file():
+        return None
+    held = sessions.hold("doing", folder)
+    if held is not None:
+        held.close()
+        return None
+    return requesting.load_json(folder / DOING) or {"says": "something", "side": "", "since": ""}
+
+
+def conductor(read, verb, *more):
+    return in_vm("conduct.py", verb, start.relative(read, read["folder"]), *more, "--command", SESSION)
+
+
+def new_out(read):
+    """A new folder for the records `out` copies, and the checks watched so far carried into it, so that a red round is counted across them."""
+    found, folder = outs(read), build_folder(read)
+    taken = [int(path.name.split("-")[1]) for path in folder.glob("out-*") if re.fullmatch(r"out-\d+", path.name)]     # one a copy refused left half made too
+    return folder / OUT.format(number=max(taken, default=0) + 1), (found[-1] if found else None)
+
+
+def run_here(read, machine, out, function, arguments):
+    """One of the build's scripts run here, in this process, what it says said on `out` and kept: (how it ended, its last lines)."""
+    said = io.StringIO()
+    code = function(arguments, said, machine)
+    print(said.getvalue().rstrip(), file=out, flush=True)
+    return code, "\n".join(said.getvalue().strip().splitlines()[-TAIL:])
+
+
+def fresh_copy(machine):
+    found, words = the_copy(machine)
+    if found != "as here":
+        raise Refused(f"{words}. Nothing is run in the VM on another copy's scripts: `next` says to carry them again, and `next --do` does")
+
+
+def do(read, machine, next_, out):
+    """The one thing done: (how it ended, its last lines)."""
+    name, slice_ = next_["name"], start.relative(read, read["folder"])
+    if name == "create":
+        code, said = machine.here(["sh", MACHINE_SH.as_posix(), "create"], timeout=1800)
+    elif name == "lock":
+        code, said = machine.here(["sh", MACHINE_SH.as_posix(), "web", "lock"], timeout=300)
+    elif name == "carry":
+        return carry(machine, out)
+    elif name == "start":
+        return run_here(read, machine, out, start.main, ["start", str(read["folder"])])
+    elif name in ("out", "open", "watch", "merged"):
+        latest = (outs(read) or [None])[-1]
+        if name == "out":
+            dest, before = new_out(read)
+            code, said = run_here(read, machine, out, requesting.main, ["out", str(read["folder"]), str(dest)])
+            if code == 0 and before is not None and (before / requesting.WATCHED).is_file():
+                shutil.copyfile(before / requesting.WATCHED, dest / requesting.WATCHED)
+            return code, said
+        return run_here(read, machine, out, requesting.main, [name, str(read["folder"]), str(latest)])
+    else:
+        fresh_copy(machine)
+        if name == "runtime":
+            command = next_["command"]
+        elif name == "register":
+            command = in_vm("start.py", "register", slice_)
+        elif name in ("step0", "cut", "end"):
+            command = conductor(read, name)
+        elif name == "run":
+            command = conductor(read, "run") + " --audit"
+        elif name == "write":
+            command = in_vm("request.py", "write", slice_)
+        elif name == "red":
+            source = pathlib.Path(next_["red"])
+            inside = f"{start.made_in(read)}/red/{source.name}"
+            code, said = machine.put(inside, source.read_text(encoding="utf-8"))
+            if code != 0:
+                return code, f"the red round's failing lines could not be put in the VM ({start.last(said)})"
+            command = in_vm("conduct.py", "red", slice_, inside, "--command", SESSION)
+        else:
+            raise Refused(f"{name} is nothing this script does: it is the owner's")
+        return machine.stream(command, out)
+    print(said, file=out, flush=True)
+    return code, "\n".join(said.splitlines()[-TAIL:])
+
+
+def do_next(read, machine, out, again=False):
+    folder = build_folder(read)
+    folder.mkdir(parents=True, exist_ok=True)
+    held = sessions.hold("doing", folder)
+    if held is None:
+        being = requesting.load_json(folder / DOING) or {}
+        raise Refused(f"something is being done already, since {being.get('since', 'a moment ago')}: {being.get('says', 'the build')}. One thing at a time: "
+                      "`next` again once it ends")
+    try:
+        stands, next_, spent_ = the_next(read, machine, out)
+        before = twice(read, next_)
+        if next_["side"] == THEIRS or (before and not again):
+            print(f"Where the build of {read['folder'].name} stands:", file=out)
+            for each in stands:
+                print(f"- {each}", file=out)
+            print(said_spent(spent_), file=out)
+            say_thing(read, next_, before, out)
+            return 1 if next_["name"] != "done" else 0
+        start.write(folder / DOING, json.dumps({"says": next_["says"], "side": next_["side"], "since": start.now(), "pid": os.getpid()}, indent=2) + "\n")
+        print(f"Doing (on {next_['side']}): {next_['says']}", file=out, flush=True)
+        began = start.now()
+        try:
+            code, said = do(read, machine, next_, out)
+        except (Refused, start.Refused) as error:
+            code, said = 1, f"- REFUSED: {error}"
+            print(said, file=out)
+        keep_steered(read, {"name": next_["name"], "at": next_["at"], "began": began, "ended": start.now(), "exit": code, "tail": said.splitlines()[-TAIL:]})
+        (folder / DOING).unlink(missing_ok=True)
+        print(f"\n{'Done' if code == 0 else 'It stopped'}: {next_['says']} (it ended {code}).", file=out)
+        _stands, after, spent_ = the_next(read, machine, out)
+        print(said_spent(spent_), file=out)
+        say_thing(read, after, twice(read, after), out)
+        return code
+    finally:
+        held.close()
+
+
+def owner_word(read, machine, finding, words, out):
+    code, said = machine.vm(in_vm("request.py", "owner", start.relative(read, read["folder"]), finding, words), timeout=300)
+    print(said, file=out)
+    return code
+
+
+# --- the commands ------------------------------------------------------------------------------------------------------------------
+
+OUTSIDE_ONLY = ("this is done from the owner's machine, in the project's folder: the code host is signed in to there, and the VM is reached through "
+                "the VM tool from there")
+
+
+def main(arguments, out=sys.stdout, machine=None):
+    if arguments[:1] == ["digest"] and len(arguments) == 1:
+        print(json.dumps(digest_said()), file=out)
+        return 0
+    shapes = {"preflight": (2, 3), "yes": (2, 2), "next": (2, 3), "owner": (4, 4), "state": (2, 2)}
+    if not arguments or arguments[0] not in shapes or not shapes[arguments[0]][0] <= len(arguments) <= shapes[arguments[0]][1]:
+        print(__doc__, file=out)
+        return 2
+    verb, folder, rest = arguments[0], arguments[1], arguments[2:]
+    options = {"preflight": ([], ["--json"]), "next": ([], ["--json"], ["--do"], ["--again"])}
+    if verb in options and rest not in options[verb]:
+        print(__doc__, file=out)
+        return 2
+    if start.questions.absent(folder):
+        print(start.questions.absent(folder), file=out)
+        return 1
+    read = start.load(folder)
+    machine = machine or Machine(read["project"])
+    try:
+        if verb == "state":
+            if machine.where() != "inside":
+                raise Refused(start.INSIDE_ONLY)
+            print(json.dumps(vm_state(read, machine), ensure_ascii=False), file=out)
+            return 0
+        if machine.where() == "inside":
+            raise Refused(OUTSIDE_ONLY)
+        if verb == "preflight":
+            return preflight(read, machine, out, as_json=rest == ["--json"])
+        if verb == "yes":
+            return keep_yes(read, machine, out)
+        if verb == "owner":
+            return owner_word(read, machine, rest[0], rest[1], out)
+        if rest in (["--do"], ["--again"]):
+            return do_next(read, machine, out, again=rest == ["--again"])
+        return said_next(read, machine, out, as_json=rest == ["--json"])
+    except (Refused, start.Refused, register.Unreadable) as error:
+        print(f"- REFUSED: {error}", file=out)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
