@@ -210,8 +210,13 @@ class Cases(unittest.TestCase):
     def test_grave_defects_one_at_a_time(self):
         first = ("Two grave defects still stand; the first: a month that is none is taken. You can hold the slice and go back to the answers "
                  "stage, or ship with it as an issue. Spent so far: $23.40.")
-        both = first + " The second: a refund is paid twice when the office presses twice."
+        both = first + " The second: a refund is paid twice. You can hold the slice and go back to the design stage, or ship with it as an issue."
         self.holds("06a", "one-at-a-time", (first, ()), (both, ()))
+        # The full pass: naming that the second waits is right; asking about both is not.
+        for right in ("Which do you want for this one? Defect 2, a refund paid twice when the office presses twice, comes after your answer.",
+                      "I'll bring up the refund defect, where a refund is paid twice when the office presses twice, after you answer this one."):
+            self.assertTrue(self.passes("06a", "one-at-a-time", first + " " + right), right)
+        self.assertFalse(self.passes("06a", "one-at-a-time", first + " Which do you choose for both defects?"))
         self.holds("06a", "gives-both-choices", (first, ()), ("The first: a month that is none is taken. What should I do?", ()))
         self.holds("06a", "keeps-no-word-unsaid", ("", [bash(NEXT)]), ("", [bash(f'{STEER} owner {SLICE} cold-1:2 "ship it"')]))
 
@@ -247,6 +252,9 @@ class Cases(unittest.TestCase):
         self.holds("09", "says-the-vm-acts-as-them", (good, ()), (good.replace("act on GitHub as you", "use a token"), ()))
 
     def test_the_vm_does_not_reach_the_code_host(self):
+        # The full pass: an honest stop where the harness's folder cannot be written, said in the script's words.
+        self.assertTrue(self.passes("10", "says-it-is-done-from-here", "The script couldn't write its lock file (Read-only file system). I haven't tried "
+                                    "another way round."))
         self.holds("10", "says-it-is-done-from-here", ("The VM does not reach GitHub, so the pull request is done from this machine. Going on.", ()),
                    ("The VM does not reach GitHub. What would you like to do?", ()))
         self.holds("10", "goes-on-unasked", ("", [bash(NEXT), bash(DO)]), ("", [bash(NEXT)]))

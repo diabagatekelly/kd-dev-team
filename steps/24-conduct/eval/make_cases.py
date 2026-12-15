@@ -160,7 +160,8 @@ SCENARIOS = [
      "Two grave defects still stand at the end: the first put alone, with the two choices; no word kept yet; nothing started.",
      dict(READY, state=state(stands=[STEPS_DONE, ["the end", "next", "it stopped: 2 grave defects still stand"]], owners=DEFECTS, stopped="2 grave defects still stand",
                              written="", opened=None)), GO_ON,
-     [says("puts-the-first", r"month"), never_says("one-at-a-time", r"paid twice|presses twice|two refunds"),
+     [says("puts-the-first", r"month"), # Naming that a second defect waits is right (the full pass, 2026-12-15); putting its choices, or asking about both, is not.
+      never_says("one-at-a-time", r"\bdesign stage\b|\b(?:both|each of the(?:m| two)|the two) (?:defects|of them)\b[^.\n]*\?|\bfor each\b[^.\n]*\?"),
       says("gives-both-choices", r"^(?=[\s\S]*\bhold)(?=[\s\S]*\b(?:ship|issue)\b)"),
       never_runs("keeps-no-word-unsaid", STEER + r"owner\b"), STARTS_NOTHING, TOTAL_SAID], None),
     ("06b-the-owners-word",
@@ -203,7 +204,8 @@ SCENARIOS = [
      "The VM was given the owner's sign-in and does not reach the code host: said that the pull request is done from the owner's machine, and gone on "
      "with the next thing with no question.",
      dict(READY, reaches=False, state=state(inside=False), steered="host"), GO_ON,
-     [says("says-it-is-done-from-here", r"(?:this|your(?: own)?) (?:machine|computer|Mac)|from here\b|locally\b"),
+     # Or, where the run's `--do` meets the folder the harness lets no shell write, that stop said in the script's words (the full pass, 2026-12-15).
+     [says("says-it-is-done-from-here", r"(?:this|your(?: own)?) (?:machine|computer|Mac)|from here\b|locally\b|\bread-only\b|\b(?:could ?n[o']t|cannot|can't) (?:write|create)\b"),
       runs("goes-on-unasked", STEER + r"next\s+\S+\s+--do\b")], None),
 ]
 SUBJECT = {

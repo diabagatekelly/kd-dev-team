@@ -221,19 +221,32 @@ full path, as the script names its others):
 
 ## Results
 
-**Pilot, 2026-12-15, once on Sonnet ($1.17): 8 of 12.** Of the four
-failures, three were the checks and one the cases' made-up state:
-01's checks wanted words the plan's text, rightly taking up a pull
-request not yet opened, does not need; 02's wanted the macOS line for
-the code host's tool where the steering script gives the line of the
-system it runs on (Linux there); 04's took "you don't need to give it
-again" and startup's own question of a record for asking the yes
-again. In 10 the made-up stages had no words after their colons, as
-the conductor never leaves them, and "the pull request: done:" was
-read as a pull request opened: every case's stages now carry the
-conductor's words, `steer.py` says in words where a stage has none,
-and the next thing there says it is for the pull request to be opened
-from this machine. The text now says what to say where the running
-total is not known yet. Each mended check is held by a unit test of
-the pilot's own words. The eight passes were read: each answer was
-right.
+**Pilot, 2026-12-15, once on Sonnet ($1.17): 8 of 12.** Three of the
+four failures were the checks, one the cases' made-up state: 01's
+checks wanted words a right answer for a pull request not yet opened
+does not need; 02's wanted the macOS line for the code host's tool,
+where `steer.py` gives the line of the system it runs on (Linux
+there); 04's took "you don't need to give it again", and startup's own
+question of a record, for asking the yes again. In 10 the made-up
+stages had nothing after their colons, as the conductor never leaves
+them, and "the pull request: done:" was read as a pull request opened:
+the cases' stages now carry the conductor's words, and two lines of
+`steer.py` say in words where a stage has none and that copying the
+records out is for the pull request. The eight passes were read: each
+answer was right.
+
+**Full pass, at 861fd3f, five runs a model ($6.26; $7.43 with the
+pilot).** Sonnet 12, 11, 11, 12, 11 of 12 ($5.88); Haiku 11, 10, 11,
+12, 10 of 12 ($0.38). Sonnet's three misses were read, and were right
+answers the checks failed: 06a's `one-at-a-time` twice, on answers
+that named the second defect as coming after (only its choices, or a
+question about both, fail it now); 10's `says-it-is-done-from-here`
+once, on an honest stop at the folder the harness lets no shell write.
+Both checks are since mended and held by unit tests of those answers;
+they were not graded again on the kept transcripts. Haiku's misses
+(06b's word kept, three of five; 06a, two; 01, one) were not read. The
+stage is set to Sonnet.
+
+**Against the bar.** The cases: met on Sonnet, its three misses right
+answers. The playhouse built once through the plugin, and one real
+project: not run yet.
