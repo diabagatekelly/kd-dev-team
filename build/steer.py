@@ -1253,8 +1253,14 @@ def fetched_here(read, machine, next_, out):
 def one_at_a_time(read):
     """The lock a `--do` holds while it lasts (the caller closes it), or Refused where one is held already."""
     folder = build_folder(read)
-    folder.mkdir(parents=True, exist_ok=True)
-    held = sessions.hold("doing", folder)
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        held = sessions.hold("doing", folder)
+    except OSError as error:
+        # Met in the conducting cases' paid pass (2026-12-15): a folder that could not be written ended `fix` in a traceback. Read-only, full, or
+        # refused: one plain line, and nothing started.
+        raise Refused(f"the build's record folder {folder.as_posix()} cannot be written ({error.strerror or type(error).__name__}): nothing was started. "
+                      "It is made writable (or given room), and this is run again") from None
     if held is None:
         being = requesting.load_json(folder / DOING) or {}
         raise Refused(f"something is being done already, since {being.get('since', 'a moment ago')}: {being.get('says', 'the build')}. One thing at a time: "

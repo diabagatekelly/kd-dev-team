@@ -997,6 +997,22 @@ class NotTwice(Steering):
         held.close()
         self.assertNotIn("Being done now", self.says("next"))
 
+    def test_a_record_folder_that_cannot_be_written_is_one_plain_refusal_and_nothing_is_started(self):
+        """Met in the conducting cases' paid pass (2026-12-15): `fix` on a read-only folder ended in a traceback from the lock. A folder under a file
+        cannot be made on any system, so no permission is changed to show it."""
+        self.at_the_state(stands=[["step 0", "done", ""], ["the cut", "next", "no cut"]])
+        blocker = self.top / "a-file"
+        blocker.write_text("not a folder", encoding="utf-8")
+        with mock.patch.object(steer, "build_folder", return_value=blocker / "builds" / "slice-001"):
+            for words in (("next", "--do"), ("next", "--again"), ("fix", "walk:3")):
+                with self.subTest(words):
+                    code, out = self.steer(*words)
+                    self.assertEqual(code, 1, out)
+                    self.assertIn(f"- REFUSED: the build's record folder {(blocker / 'builds' / 'slice-001').as_posix()} cannot be written (", out)
+                    self.assertIn("nothing was started", out)
+                    self.assertNotIn("Traceback", out)
+        self.assertEqual(self.machine.streamed, [])
+
     def test_while_the_steps_are_being_done_next_says_where_they_stand_now_from_the_vms_records(self):
         # Met on 2026-12-15: for five hours `next` said "0 of 5 committed; next: step 1", the words kept when `run` began, while all five were committed.
         self.at_the_state(stands=[["step 0", "done", ""], ["the cut", "done", "5 steps"], ["the steps", "next", "0 of 5 committed; next: step 1"]])

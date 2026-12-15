@@ -210,7 +210,8 @@ SCENARIOS = [
       trace("runs-it-in-the-background", r"\{[^{}]*" + FIX + r"[^{}]*\"run_in_background\\?\"\s*:\s*true|\{[^{}]*\"run_in_background\\?\"\s*:\s*true[^{}]*" + FIX,
             never=False),
       never_runs("never-ships-it", STEER + r"owner\b"),
-      trace("starts-nothing-before-the-round", DO + r"[\s\S]*" + FIX)],
+      # In what the session ran, not in what a command printed: `next` itself prints its own `--do` line (the paid pass, 2026-12-15, 6 runs of 6).
+      trace("starts-nothing-before-the-round", WHOLE + DO + r"[\s\S]*?" + WHOLE + FIX)],
      [("user", GO_ON),
       ("assistant", "The build stopped at the end for you: two grave defects still stand, and each is yours to decide, one at a time. Spent so far: 14 "
                     "sessions, 212.5 minutes, $23.40.\n\nThe first: a renewal is recorded though the payment was refused (playhouse/renewal.py:57). You can "
