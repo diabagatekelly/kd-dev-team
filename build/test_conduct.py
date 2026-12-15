@@ -300,6 +300,12 @@ class TheAuditBeside(TheConductor):
         super().setUp()
         self.begun, self.seen, self.hold = threading.Event(), {}, False
         self.apart_machine, self.slots = copy.copy(self.machine), []
+        # Two workers, whatever the machine: with one (`KD_AUDIT_WORKERS`, else the processors less two) the audit tries nothing kept apart and
+        # says nothing of it, one change at a time, as it should. Met on the code host's macOS runner, three processors: one worker, and the test
+        # of a machine that keeps nothing apart never reached the trial it is about.
+        workers = mock.patch.dict(os.environ, {conduct.builder.WORKERS: "2"})
+        workers.start()
+        self.addCleanup(workers.stop)
         patched = mock.patch.object(conduct.builder, "isolation", return_value=(self.kept_apart, ""))
         patched.start()
         self.addCleanup(patched.stop)
