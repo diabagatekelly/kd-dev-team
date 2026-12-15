@@ -37,6 +37,12 @@ Only the documents this plugin names are held (`NNN_answers.md`, `NNN_screens/..
 direction's page where the folder they land in is, on disk, the planning folder): any other file of the
 project is the session's and the user's as before.
 
+The build's scripts (`build/`) are asked before each run, but two: `build/steer.py preflight` and `next`, which look
+and change nothing, go without a question. `next` with `--do` or `--again` does the build's next thing (a VM made, a
+session started, a pull request opened): it goes without a question only once the user's one yes for that slice is
+kept (`steer.py yes SLICE`, itself always asked, writes it in the plugin's data folder: `yes_kept` reads it), and is
+asked before every run until then. Every other script of the build is asked, as `steer.py` runs them itself.
+
 A second thing is refused, of the file tool itself: writing again whole an answers, open-facts or design
 document, or a slice's `kept.md`, that is there with something in it. Each of those texts says to change
 the file in place; three Sonnet runs of four wrote the open facts again whole, and one of them lost the
@@ -50,6 +56,7 @@ import pathlib
 import re
 import shlex
 import sys
+import zlib
 
 FILTERS = {"head", "tail", "grep", "cut", "sort", "uniq", "wc"}
 ASKED = {("research/page.py", "fetch"), ("openfacts/openfacts.py", "run"), ("openfacts/openfacts.py", "key"), ("plan/open.sh", None),
@@ -57,6 +64,10 @@ ASKED = {("research/page.py", "fetch"), ("openfacts/openfacts.py", "run"), ("ope
          ("startup/machine.sh", "secure"), ("startup/machine.sh", "web"), ("startup/machine.sh", "door")}
 # What a session's shell may be told before a script of this plugin: where the plugin keeps its data, and which browser opens a page.
 TOLD = re.compile(r"^(CLAUDE_PLUGIN_DATA|KD_BROWSER|KD_SHOW_PORT)=[^$`;&|<>()\n]*$")
+# The build: its scripts are asked, but the one that steers it looking and changing nothing, and doing its next thing once the user's yes is kept.
+BUILD, STEER = "build/", "build/steer.py"
+LOOKS, DOES = ("preflight", "next"), ("--do", "--again")
+YES = "yes.json"
 SEPARATORS = {";", "&&", "||", "|"}
 STAGES = "problem|scope-map|requirements|slices?|approach|research|questions|answers|open-facts|design|screens|stack|readiness|plan"
 DOCUMENT = re.compile(rf"(?:^|/)\d{{3}}_(?:{STAGES})(?:[\w-]*\.md$|/)")            # a stage's document, or a file in its folder
@@ -450,9 +461,58 @@ def parts(command):
     return [*found, current], joins
 
 
-def own_script(words, root):
+def data_folder(environ=None, told=None):
+    """Where this plugin keeps its data, as its other scripts find it: the folder a command or the hook is told (`CLAUDE_PLUGIN_DATA`), else the one
+    the startup hook kept the path of (`~/.kd-dev-team/data-folder`), else `~/.kd-dev-team`."""
+    environ = os.environ if environ is None else environ
+    home = pathlib.Path(environ.get("HOME") or os.path.expanduser("~"))
+    given = told or environ.get("CLAUDE_PLUGIN_DATA") or ""
+    if not given:
+        try:
+            given = (home / ".kd-dev-team" / "data-folder").read_text(encoding="utf-8").strip()
+        except (OSError, UnicodeDecodeError):
+            given = ""
+    return pathlib.Path(given) if given else home / ".kd-dev-team"
+
+
+def build_folder(data, slice_folder):
+    """The folder this plugin keeps a slice's build in, on the user's own machine: the user's yes, what was done, the records copied out of the VM.
+    One for each slice folder, by its full path, so that two projects with a slice of the same name keep apart."""
+    path = pathlib.Path(slice_folder).resolve()
+    name = re.sub(r"[^A-Za-z0-9]+", "-", path.name).strip("-") or "slice"
+    return pathlib.Path(data) / "builds" / f"{name}-{zlib.crc32(path.as_posix().encode('utf-8')):08x}"
+
+
+def yes_kept(data, slice_folder):
+    """The user's one yes for a slice's build, as `steer.py yes` kept it, or None where none is kept."""
+    try:
+        kept = json.loads((build_folder(data, slice_folder) / YES).read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, ValueError):
+        return None
+    return kept if isinstance(kept, dict) and kept.get("slice") == pathlib.Path(slice_folder).resolve().as_posix() else None
+
+
+def steered(words, where, told, environ):
+    """Whether these words of the build's steering script go without a question: `preflight` and `next` look and change nothing, and `next --do`
+    (or `--again`) does the build's next thing once the user's one yes for that slice is kept."""
+    if not words or words[0] not in LOOKS or len(words) < 2:
+        return False
+    doing = [word for word in words[2:] if word in DOES]
+    if not doing:
+        return True
+    if words[0] != "next":
+        return False
+    folder = pathlib.Path(os.path.expanduser(words[1]))
+    folder = folder if folder.is_absolute() else pathlib.Path(where or os.getcwd()) / folder
+    return yes_kept(data_folder(environ, told), folder) is not None
+
+
+def own_script(words, root, where="", environ=None):
     """Whether these words run one script of this plugin, named by its full path, and not one a question is kept for."""
+    told = None
     while words and TOLD.match(words[0]):
+        if words[0].startswith("CLAUDE_PLUGIN_DATA="):
+            told = words[0].split("=", 1)[1]
         words = words[1:]
     if len(words) < 2 or words[0] not in ("sh", "python3", "python"):
         return False
@@ -471,6 +531,8 @@ def own_script(words, root):
         return False
     if not script.is_file() or script.suffix != (".sh" if words[0] == "sh" else ".py"):
         return False
+    if inside.startswith(BUILD):
+        return inside == STEER and steered(rest[1:], where, told, environ)
     first = rest[1] if len(rest) > 1 else None
     return (inside, None) not in ASKED and (inside, first) not in ASKED
 
@@ -480,7 +542,7 @@ def filter_of_its_output(words):
     return bool(words) and words[0] in FILTERS and not any("/" in word or word.startswith(("~", ".")) or "$" in word for word in words[1:])
 
 
-def allowed(command, root):
+def allowed(command, root, where="", environ=None):
     split = parts(command)
     if split is None:
         return False
@@ -490,12 +552,12 @@ def allowed(command, root):
         if piped_into:
             if not filter_of_its_output(words):
                 return False
-        elif not own_script(words, root):
+        elif not own_script(words, root, where, environ):
             return False
     return True
 
 
-def main(given, root, out=sys.stdout):
+def main(given, root, out=sys.stdout, environ=None):
     try:
         asked = json.loads(given)
         if asked.get("tool_name") == "Write":
@@ -510,7 +572,7 @@ def main(given, root, out=sys.stdout):
             json.dump({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                               "permissionDecisionReason": REFUSED}}, out)
             return 0
-        if allowed(command, pathlib.Path(root).resolve()):
+        if allowed(command, pathlib.Path(root).resolve(), asked.get("cwd") or "", environ):
             json.dump({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "allow",
                                               "permissionDecisionReason": "a script of the kd-dev-team plugin, run as its report gives it"}}, out)
     except Exception:   # noqa: BLE001  a hook that fails lets nothing through: the session asks, as it would have

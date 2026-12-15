@@ -1,7 +1,7 @@
-# Handoff (2026-12-14: one real slice built to its pull request; the build is not yet in the plugin)
+# Handoff (2026-12-15: the build is in the plugin, released as 0.1.20)
 
 For whoever takes the work on. `DECISIONS.md` is the record, and its
-last entries (130 to 136) are the ones to read first. This page only
+last entries (130 to 137) are the ones to read first. This page only
 says where things stand. `README.md` and `docs/` say what the plugin
 does, `design/build-phase.md` is the one design page of the build, and
 `e2e/README.md` holds the table of every problem met and whether a
@@ -10,17 +10,20 @@ test holds it.
 ## Where it stands
 
 - **Planning, stages 0 to 14, is released** as the plugin
-  `kd-dev-team`, version 0.1.19 (`plugin/`, named by
+  `kd-dev-team`, version 0.1.20 (`plugin/`, named by
   `.claude-plugin/marketplace.json`; a test holds the two versions
   equal). Since 0.1.18 readiness walks each criterion as its test
   would be written (decision 134). Since 0.1.19 startup offers a
   choice of where to resume, where more than one of the documents,
   an open pull request and the open issues has something waiting
   (decision 136).
-- **The build, steps 0 to 14 of `design/build-phase.md` section 14,
-  is built in `build/`** and is not in the plugin. A build is run
-  from a clone, in a VM, with `python3 -I build/conduct.py next SLICE`
-  saying where it stands and the next command.
+- **The build is released in the plugin since 0.1.20** (decision
+  137). The session that planned a slice conducts its build with
+  `build/steer.py`: preflight, the owner's one yes, then `next` and
+  `next --do` until the pull request, in a VM made for the project.
+  It was tried on the made-up playhouse from first message to pull
+  request, in a throwaway private repository of the owner's. The
+  owner builds the first real project through it themselves.
 - **One real slice has been taken from its first message to its pull
   request** (decisions 130 to 135): the second end-to-end example,
   planned by the released plugin and built in the evaluation VM. Its
@@ -44,10 +47,15 @@ test holds it.
   documents were made with texts that have changed, so each is run
   from its first message, about $40 for three. Owed at the next full
   pass (decision 134).
-- **The build is not released in the plugin.** Nothing in `plugin/`
-  starts a build. What it would take is not designed yet: a skill
-  that conducts, the VM made for the project, and the start's check
-  of that VM, which this run did not hold.
+- **What of the build has run only under unit tests,** each in
+  decision 137: the build allowing its sites and installing the
+  browser, the audit beside a builder's session, a check that never
+  ran run again, a failed check's lines fetched on the owner's
+  machine, the rooms' own ports, and the fixer's sentence for a
+  defect only a browser shows.
+- **The code host's macOS runners** failed to take about one job in
+  five on 2026-12-14 and 15 (the code host's own note: capacity).
+  A job cancelled with no step run is run again; it is not the code.
 - **Texts a model reads that are now behind the scripts,** left
   untouched because a changed text is tested before it is adopted:
   `steps/22-fix/eval/lead-text.md` says a lead is tried before

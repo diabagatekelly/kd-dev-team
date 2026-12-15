@@ -1,8 +1,8 @@
 # kd-dev-team
 
 A Claude Code plugin that takes a person from an idea to a planned
-slice of software, and a set of scripts in this repository that build
-that slice, test first, to a pull request.
+slice of software, and then builds that slice, test first, in a VM, to
+a pull request.
 
 It is for someone who wants a small product built well and wants to
 decide only what is theirs to decide: the problem, the rules of their
@@ -57,12 +57,15 @@ order:
 [docs/phases.md](docs/phases.md) says what each stage is for, what it
 leaves and what its script holds.
 
-### The build, in this repository only
+### The build
 
-Once the plan's pull request is merged, the scripts in `build/` take
-the slice through these steps. The product's code is written and run
-inside a VM, and only the start and the pull request run on the
-owner's machine.
+Once the plan's pull request is merged, the session that planned the
+slice conducts its build with one script, `build/steer.py`: it says
+before anything starts what will be installed and every site the VM
+may reach, asks one yes, and then takes the slice through these
+steps. The product's code is written and run inside a VM made for the
+project, and the pull request is opened from there with the owner's
+own sign-in to the code host.
 
 1. **The start.** Checks before any code (the plan merged and ready,
    nothing blocking open, the VM locked down), then the branch and the
@@ -93,21 +96,23 @@ owner's machine.
 
 | What | Where | Released |
 |---|---|---|
-| Planning, stages 0 to 14: the stage texts as skills, the startup hooks and every planning script | `plugin/`, version 0.1.19 in `plugin/.claude-plugin/plugin.json` | yes |
-| The build: start, step 0, cut, steps, end, pull request | `build/`, with texts under `steps/17-build/`, `steps/18-end/`, `steps/20-readers/`, `steps/22-fix/`, `steps/23-request/` | no |
+| Planning, stages 0 to 14: the stage texts as skills, the startup hooks and every planning script | `plugin/`, version 0.1.20 in `plugin/.claude-plugin/plugin.json` | yes |
+| The build: the skill that conducts it, its scripts, and the texts its sessions read | `plugin/skills/conduct/`, `plugin/build/` and `plugin/steps/`, from `build/` and the texts under `steps/17-build/`, `steps/20-readers/`, `steps/22-fix/`, `steps/23-request/`, `steps/24-conduct/` | yes, since 0.1.20 |
 
 `plugin/` is assembled from the adopted texts and scripts by
 `python3 -I e2e/make_plugin.py --release`. A unit test fails when
 `plugin/` is not what that command builds. Do not edit `plugin/` by
 hand.
 
-The released plugin plans and stops. Asked to go past the plan, it
-says the build is not built in the plugin. A build is run today from a
-clone of this repository, with `python3 -I build/conduct.py next
-SLICE` saying where it stands and the exact next command. One slice
-of a made-up example has been taken this way from its first message
-to its pull request, opened with ten follow-up issues. Merging it is
-the owner's (see [docs/evaluation.md](docs/evaluation.md)).
+Since 0.1.20 the released plugin builds what it planned (decision
+137). A build needs the VM tool the startup names, the owner's
+sign-in to their model and to their code host, and their one yes.
+Two slices of made-up examples have been taken from a first message
+to a pull request, the second through the plugin itself, each opened
+with follow-up issues for what still stood. No real project has been
+built through the released plugin yet, and what has run only under
+unit tests is listed in decision 137 (see also
+[docs/evaluation.md](docs/evaluation.md)).
 
 ## Install and start
 
@@ -166,7 +171,7 @@ What to expect while planning:
 | `.claude-plugin/marketplace.json` | the marketplace entry that names `plugin/` |
 | `startup/` | stage 0's scripts: the machine, the tracker, the next stage, the report, the hooks |
 | `research/`, `questions/`, `library/`, `answers/`, `openfacts/`, `designing/`, `screens/`, `stack/`, `readiness/`, `plan/` | the planning stages' scripts, each with its unit tests |
-| `build/` | the build's scripts and their unit tests (not released) |
+| `build/` | the build's scripts and their unit tests (the scripts are released, the tests are not) |
 | `steps/` | one folder per stage: `README.md` holds its test, the bar set before any run, and the results. `eval/` holds its text, its case builder and its tests |
 | `e2e/` | the plugin assembled, the four end-to-end examples, the tools that run and grade passes, and the table of every problem met |
 | `fixtures/playhouse/` | the made-up product the build is tested on, with held-out tests and a reference build |
