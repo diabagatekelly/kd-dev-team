@@ -144,9 +144,11 @@ def main(folder, trial=None, manifest=TRIAL):
     write(folder / "plan" / "open.sh", (ROOT / "plan" / "open.sh").read_text(encoding="utf-8"), executable=True)
     # The build: its scripts but their tests, the helper a test of a page loads, and the texts its sessions read, where the conductor finds them
     # (`../steps/...` beside `build/`). They are the files the build's steering script carries into the VM, read from its own list, so the two are one.
-    for name in carried():
-        if name.startswith(("build/", "steps/")):
-            write(folder / name, (ROOT / name).read_text(encoding="utf-8"))
+    # They go with the build's text: in every plugin built for the runs, and in the release only once the owner adopts the text.
+    if manifest != RELEASE or "conduct" in SKILLS:
+        for name in carried():
+            if name.startswith(("build/", "steps/")):
+                write(folder / name, (ROOT / name).read_text(encoding="utf-8"))
     for name, source in {**SKILLS, **(trial or {})}.items():
         write(folder / "skills" / name / "SKILL.md", (ROOT / source).read_text(encoding="utf-8"))
     return folder

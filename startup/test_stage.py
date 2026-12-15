@@ -894,7 +894,10 @@ class Stage(unittest.TestCase):
         (plugin / "skills" / "conduct").mkdir(parents=True)
         (plugin / "skills" / "conduct" / "SKILL.md").write_text("---\nname: conduct\n---\n", encoding="utf-8")
         out = report()
-        steer = f'python3 -I "{(plugin / "startup").as_posix()}/../build/steer.py"'
+        # The path as the shell spells it, as the report's other commands are (`/c/Users/...` on Windows, which the shell hands Python as C:/Users/...).
+        (plugin / "here.sh").write_text('cd "$1" && pwd\n', encoding="utf-8", newline="\n")
+        spelled = self.machine.run((plugin / "here.sh").as_posix(), (plugin / "startup").as_posix()).stdout.strip()
+        steer = f'python3 -I "{spelled}/../build/steer.py"'
         self.assertIn("- next stage by the documents: none, slice 1 is planned and ready to build\n"
                       f"  the build: {steer} preflight planning/slice-001 says what it needs and asks nothing; on the user's yes, {steer} yes planning/slice-001, "
                       f"then {steer} next planning/slice-001 takes it one thing at a time\n", out)

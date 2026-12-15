@@ -116,7 +116,8 @@ case "${1:-} ${2:-}" in
       shift
     done
     [ -n "$command" ] || { echo "Error: stdin is not a terminal; pass a value or --command" >&2; exit 1; }
-    case "$command" in /*) ;; *) echo "Error: the command must be an absolute path" >&2; exit 1 ;; esac
+    # Absolute as the owner's own system writes it: from the root on macOS and Linux, from a drive's letter on Windows.
+    case "$command" in /*|[A-Za-z]:/*|[A-Za-z]:\\*) ;; *) echo "Error: the command must be an absolute path" >&2; exit 1 ;; esac
     echo "command resolved successfully"
     [ "$scope" = "(global)" ] || echo "Applied secret to sandbox $scope"
     echo "Saved command secret $name ($scope)"

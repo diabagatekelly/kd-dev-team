@@ -84,6 +84,7 @@ class Owner(ts.Fake):
         self.gh = {("--version",): (0, "gh version 2.80.0"), ("auth", "status"): (0, "Logged in to github.com"), ("repo", "view"): (0, json.dumps(RIGHTS))}
         self.remote, self.state, self.streamed, self.made, self.ran = (0, "a1b2c3\tHEAD"), None, [], [], []
         self.stream_ends = (0, "the conductor's last line")
+        self.kernel = None          # what `uname -s` answers, where a test gives it; the real one otherwise
 
     def named(self):
         return 0, self.vm_called
@@ -100,6 +101,8 @@ class Owner(ts.Fake):
             return 0, f"- made-up answer of machine.sh {' '.join(command[2:])}"
         if not shell and command[:2] == ["git", "ls-remote"]:
             return self.remote
+        if not shell and command == ["uname", "-s"] and self.kernel is not None:
+            return 0, self.kernel
         return super().here(command, timeout, shell, given, at)
 
     def vm(self, command, timeout=1800, at=None):
@@ -166,7 +169,7 @@ class Steering(ts.Project):
             (tools / name).write_text("", encoding="utf-8")
             (tools / name).chmod(0o755)
         self.machine.environ = {**self.machine.environ, "PATH": tools.as_posix() + os.pathsep + self.machine.environ.get("PATH", "")}
-        self.gh = (tools / "gh").resolve().as_posix()
+        self.gh = pathlib.Path(shutil.which("gh", path=tools.as_posix())).resolve().as_posix()     # `gh.exe` on Windows
 
     def steer(self, *arguments):
         said = io.StringIO()
@@ -222,7 +225,7 @@ class Preflight(Steering):
     def test_a_machine_with_nothing_installed_is_told_each_line_it_must_run_and_nothing_is_changed(self):
         said, name = inspected(self, tool=False)
         self.as_machine(said, name)
-        self.machine.gh = {}
+        self.machine.gh, self.machine.kernel = {}, "Darwin"
         out = self.says("preflight", code=1)
         lines = self.lines(out)
         self.assertEqual([line.split(": ", 2)[:2] for line in lines],
@@ -233,12 +236,19 @@ class Preflight(Steering):
         self.assertIn("- no: the code host's tool: `gh` is not installed on this machine", out)
         yours = out.split("Commands only you can run, in your own terminal, one line each:\n", 1)[1].split("\n\n", 1)[0].splitlines()
         self.assertEqual(yours, ["  brew trust docker/tap && brew install docker/tap/sbx", f"  sbx policy allow network --sandbox {name} {','.join(HOSTS)}",
-                                 f"  {steer.GH_INSTALL[steer.system_kind()]}"])
+                                 "  brew install gh"])
         self.assertIn(f"Your yes is kept with: python3 -I \"{(HERE / 'steer.py').as_posix()}\" yes planning/slice-001", out)
         self.assertIn("The build does not go past the first no above until it says yes.", out)
         self.assertFalse([each for each in self.machine.asked if "exec" in each or "put " in each], "nothing is asked of a VM, and nothing is put")
         self.assertEqual(self.machine.made, [])
         self.untouched()
+
+    def test_the_code_hosts_install_line_is_the_one_of_the_system_the_machine_answers_not_of_the_one_running_the_script(self):
+        # Met on 2026-12-14: the conducting cases, a made-up Mac, were told `sudo apt install gh` when built on Linux.
+        for kernel, line in (("Darwin", "brew install gh"), ("Linux", "sudo apt install gh"), ("MINGW64_NT-10.0-22631", "winget install --id GitHub.cli")):
+            with self.subTest(kernel=kernel):
+                self.machine.kernel = kernel
+                self.assertEqual(steer.GH_INSTALL[steer.system_kind(self.machine)], line)
 
     def test_with_the_vm_tool_and_no_vm_the_vm_is_said_to_be_made_by_the_build_and_the_sites_line_given_for_after(self):
         said, name = inspected(self)
@@ -362,7 +372,11 @@ class TheCopy(Steering):
         for name in steer.carried_files():
             target = root / name
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes((steer.ROOT / name).read_bytes().replace(b"\n", b"\r\n"))
+            target.write_bytes((steer.ROOT / name).read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+        self.assertEqual(steer.digest(root), steer.digest())
+        # And the other way: a checkout on Windows has its ends of line as Windows writes them, and a copy made elsewhere has them as Unix does.
+        for name in steer.carried_files():
+            (root / name).write_bytes((steer.ROOT / name).read_bytes().replace(b"\r\n", b"\n"))
         self.assertEqual(steer.digest(root), steer.digest())
 
 
@@ -598,6 +612,14 @@ class TheCodeHostFromTheVM(Steering):
             (inside / name).chmod(0o755)
         self.machine.environ = {**self.machine.environ, "PATH": inside.as_posix() + os.pathsep + self.machine.environ["PATH"]}
         self.assertIn("is in a folder a VM is given", self.says("preflight", code=1))
+
+    def test_the_stand_in_vm_tool_takes_a_command_by_its_full_path_as_each_system_writes_one(self):
+        # Met on 2026-12-14 on Windows: `gh` found at C:/..., refused by the stand-in as not absolute, and the sign-in never kept.
+        for command, code in (("/usr/local/bin/gh auth token", 0), ("C:/Program Files/GitHub CLI/gh.exe auth token", 0),
+                              ("C:\\Program Files\\GitHub CLI\\gh.exe auth token", 0), ("gh auth token", 1)):
+            with self.subTest(command=command):
+                said = self.machine.standin.run("standin/sbx", "secret", "set", "github", "--sandbox", self.machine.vm_called, "--command", command)
+                self.assertEqual(said.returncode, code, said.stdout + said.stderr)
 
     def test_the_vms_copy_fetches_and_sends_over_https_once_the_sign_in_is_kept(self):
         self.all_good()

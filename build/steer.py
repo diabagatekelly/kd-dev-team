@@ -384,8 +384,12 @@ def host_said(machine, *arguments):
     return requesting.host(machine, requesting.GH, *arguments, timeout=120)
 
 
-def system_kind():
-    return "Windows" if os.name == "nt" else os.uname().sysname if hasattr(os, "uname") else "Linux"
+def system_kind(machine):
+    """Darwin | Linux | Windows: the system as the startup's own script asks it (`uname -s` on the machine), so the install line said is the one of
+    the machine the VM tool's line was given for, and Python's own answer only where `uname` does not answer."""
+    code, said = machine.here(["uname", "-s"])
+    kernel = said.strip() if code == 0 and said.strip() else "Windows" if os.name == "nt" else os.uname().sysname
+    return "Windows" if kernel.startswith(("MINGW", "MSYS", "CYGWIN")) else kernel
 
 
 def looked(read, machine):
@@ -484,7 +488,7 @@ def looked(read, machine):
     code, said = host_said(machine, "--version")
     if code != 0:
         check("the code host's tool", NO, "`gh` is not installed on this machine: the pull request, its issues and its checks are done here with it, never in the VM",
-              GH_INSTALL.get(system_kind(), GH_INSTALL["Linux"]))
+              GH_INSTALL.get(system_kind(machine), GH_INSTALL["Linux"]))
     else:
         code, said = host_said(machine, "auth", "status")
         if code != 0:

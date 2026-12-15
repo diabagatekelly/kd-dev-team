@@ -48,6 +48,9 @@ class Plugin(unittest.TestCase):
             self.assertEqual(sorted(path.name for path in (pathlib.Path(tmp) / "plugin" / "skills").iterdir()), sorted([*make_plugin.SKILLS, *make_plugin.ON_TRIAL]))
             released = make_plugin.main(pathlib.Path(tmp) / "released", manifest=make_plugin.RELEASE)
             self.assertFalse([name for name in make_plugin.ON_TRIAL if (released / "skills" / name).exists()])
+            # The build's scripts and the texts its sessions read go with its text: in the runs' plugin, not yet in the release.
+            self.assertTrue((pathlib.Path(tmp) / "plugin" / "build" / "steer.py").exists())
+            self.assertFalse((released / "build").exists() or (released / "steps").exists(), "the build is released with its text, not before")
 
     def test_a_session_cut_down_to_a_summary_is_given_the_report_again_and_its_record_left_alone(self):
         # Met on 2026-12-14: after the cut a planning session no longer knew where the scripts were, searched the disk and ran an old copy.
@@ -117,7 +120,7 @@ class Plugin(unittest.TestCase):
 
     def test_the_plugin_holds_the_build_where_its_conductor_finds_its_texts_and_carries_into_the_vm_what_a_clone_carries(self):
         import importlib.util
-        built = make_plugin.main(pathlib.Path(tempfile.mkdtemp()) / "plugin", manifest=make_plugin.RELEASE)
+        built = make_plugin.main(pathlib.Path(tempfile.mkdtemp()) / "plugin", make_plugin.ON_TRIAL)
         self.addCleanup(shutil.rmtree, built.parent, True)
         names = sorted(path.relative_to(built).as_posix() for path in built.rglob("*") if path.is_file())
         self.assertIn("build/steer.py", names)
@@ -135,7 +138,7 @@ class Plugin(unittest.TestCase):
         self.assertEqual(sorted(set(from_plugin) - {".claude-plugin/plugin.json"}), from_clone, "the VM is given the same files from a clone and from the plugin")
         for name in from_clone:
             self.assertEqual((built / name).read_bytes().replace(b"\r\n", b"\n"), (make_plugin.ROOT / name).read_bytes().replace(b"\r\n", b"\n"), name)
-        self.assertEqual(steer.version(built), make_plugin.RELEASE["version"], "the copy in the VM is stamped with the plugin's version")
+        self.assertEqual(steer.version(built), make_plugin.TRIAL["version"], "the copy in the VM is stamped with the plugin's version")
 
     def test_the_repository_names_its_plugin_for_installing(self):
         import json
