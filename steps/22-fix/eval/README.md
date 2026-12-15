@@ -58,3 +58,17 @@ Every kind has a reader's places (`steps/20-readers/eval/README.md`): `[[out]]` 
 By script: E5 to E8 right or not (above); the share of fixes that broke something, from E7's two measures (a held-out test that passed and
 fails after), and in a build from each fix step's record of its gate's refusals (`fix.py kept`); each session's cost and minutes (`read.json`). What is kept of a slice afterwards: `fix.py kept`, by its unit tests. The bar is
 `design/end-evals.md` section 6's, written before any paid run: E5 to E8 right on the run of each.
+
+## The builder's rules for tests, given to the fixer (2026-12-15)
+
+Met in the first build through the plugin: nearly every test that held a page's shape and not what a person meets came from a fix step,
+whose text had none of the builder's rules for tests. `fix-text.md` now carries them (item 2): a page's sentence from the shown words with
+the test's own data, a message the plan gives no words for asserted by what it carries, nothing of markup or styling as text but for the one
+property of a defect only a browser shows, one test a finding with what an earlier test holds taken from a helper, and no test that only
+runs tests. The bar is `steps/17-build/eval/README.md`'s last section: E7 as it stands, and no assertion on markup or styling in its test.
+
+E7 on K1, once on Sonnet ($0.14, after a run of $0.21 that the gate refused for a port of the runner's that K1's own tests bind, mended in
+the runner): the fix committed by its gate, its reproduction seen red and then green, nothing deleted, loosened or asserting less, no change
+of its lines unnoticed by the audit; its test goes through the product with the helper, takes its two sentences from the shown words with
+its own subscriber and price, and asserts the status and the address reached. Not tried: a defect of styling, which E7 is not; the first
+build with such a finding is where that sentence is first read.
