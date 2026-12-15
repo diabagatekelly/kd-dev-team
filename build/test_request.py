@@ -11,7 +11,9 @@ Python, and nothing is destroyed. No model, no cost.
 import importlib.util
 import io
 import json
+import os
 import pathlib
+import shlex
 import shutil
 import subprocess
 import sys
@@ -52,7 +54,12 @@ GH = textwrap.dedent('''
     def option(name):
         return args[args.index(name) + 1] if name in args else None
     pulls = held("pulls.json", [])
-    if args[:2] == ["pr", "list"]:
+    if args[:2] == ["auth", "status"]:
+        if (state / "signed-out").exists():
+            print("You are not logged into any GitHub hosts.", file=sys.stderr)
+            sys.exit(1)
+        print("code.example\\n  Logged in to code.example account someone (GH_TOKEN)")
+    elif args[:2] == ["pr", "list"]:
         print(json.dumps([{"number": p["number"], "url": p["url"]} for p in pulls if p["head"] == option("--head") and p["state"] == "OPEN"]))
     elif args[:2] == ["pr", "create"]:
         pulls.append({"number": len(pulls) + 1, "url": f"https://code.example/someone/till/pull/{len(pulls) + 1}", "head": option("--head"), "base": option("--base"),
@@ -471,10 +478,13 @@ class BeforeItIsOpened(Requesting):
         for arguments in (("ready", None), ("write", None), ("owner", None, "cold-1:1", "yes"), ("back", None, dest)):
             code, said = self.request(*arguments)
             self.assertEqual((code, said), (1, f"- REFUSED: {start.INSIDE_ONLY}\n"))
-        self.assertEqual(self.request("watch", None)[0], 2)
+        code, said = self.request("watch", None)          # with no DEST: the VM's way, and this is the owner's machine
+        self.assertEqual(code, 1, said)
+        self.assertIn("on the owner's machine, watching the checks is given DEST", said)
+        self.assertEqual(self.request("watch", None, "a", "b")[0], 2)
 
 
-class AfterItIsWritten(Requesting):
+class Written(Requesting):
     """Written in the VM; then, on the owner's machine, a made-up code host and a local bare repository as the remote."""
 
     def setUp(self):
@@ -508,6 +518,9 @@ class AfterItIsWritten(Requesting):
     def checks_answer(self, *answers):
         (self.state / "checks.json").write_text(json.dumps(list(answers)), encoding="utf-8")
 
+
+
+class AfterItIsWritten(Written):
     def test_the_records_are_copied_out_whole_and_the_pull_request_is_opened_from_here_with_the_vms_commits_and_where_the_records_are(self):
         code, said = self.request("out", None, self.dest)
         self.assertEqual(code, 0, said)
@@ -733,6 +746,73 @@ class AfterItIsWritten(Requesting):
         self.assertIn("still to come: renew-and-pay / 2, refund-a-renewal / 1", said)
         self.assertIn(f"The VM {tb.ts.VM} is destroyed", said)
         self.assertEqual(json.loads((self.dest / "merged.json").read_text(encoding="utf-8"))["named"], [ROW1])
+
+
+class InsideTheVM(Written):
+    """The VM reaches the code host itself: its own `gh` signed in there, its copy's `origin` the code host. What follows the pull request's writing is
+    done there, on the build's own folder, with nothing copied out first."""
+
+    def setUp(self):
+        super().setUp()
+        self.git("remote", "set-url", "origin", str(self.remote), where=self.copy)
+        self.machine.enter()
+
+    def gh_in_the_vm(self, command):
+        """The VM's own `gh`, asked from the owner's machine through the VM tool: the made-up code host's tool, run as the VM would run it."""
+        done = subprocess.run([*self.gh, *shlex.split(command)[1:]], capture_output=True, text=True, env={**os.environ, "FAKE_GH": str(self.state)})
+        return done.returncode, done.stdout + done.stderr
+
+    def test_the_pull_request_is_opened_watched_and_read_from_inside_with_nothing_copied_out(self):
+        code, said = self.request("open", None, gh=self.gh)
+        self.assertEqual(code, 0, said)
+        head = self.git("rev-parse", "HEAD", where=self.copy)
+        self.assertIn(f"Opened: https://code.example/someone/till/pull/1 (build/slice-001 at {head[:7]} into main)", said)
+        self.assertIn("Next: `request.py watch SLICE`.", said)
+        self.assertEqual(self.git("rev-parse", "build/slice-001", where=self.remote), head, "the branch is sent from the VM's copy")
+        self.assertFalse([each for each in self.machine.asked if each.startswith("sbx cp")], "nothing is copied out")
+        self.assertIn(rq.IN_THE_VM.format(folder="building/slice-001"), self.pulls()[0]["body"])
+        self.assertEqual(json.loads((self.made / "opened.json").read_text(encoding="utf-8"))["head"], head)
+        self.checks_answer([{"name": "check", "bucket": "fail", "link": "l"}])
+        code, said = self.request("watch", None, "--minutes", "0", gh=self.gh)
+        self.assertEqual(code, 1, said)
+        self.assertIn("round 1 of 3", said)
+        self.assertIn("`conduct.py red SLICE --command COMMAND` there, which reads red-1.txt where it is kept", said)
+        self.assertTrue((self.made / "red-1.txt").is_file())
+        (self.state / "comments.json").write_text(json.dumps([{"id": "IC_2", "author": {"login": "a-reviewer"}, "body": "The till prints its price twice."}]), encoding="utf-8")
+        code, said = self.request("comments", None, gh=self.gh)
+        self.assertEqual(code, 0, said)
+        self.assertTrue((self.made / "comments.jsonl").is_file())
+
+    def test_a_vm_that_does_not_reach_the_code_host_or_a_dest_given_inside_is_refused(self):
+        (self.state / "signed-out").write_text("", encoding="utf-8")
+        code, said = self.request("open", None, gh=self.gh)
+        self.assertEqual(code, 1, said)
+        self.assertIn("this VM does not reach it (`gh auth status` says no here): it is done from the owner's machine, with DEST", said)
+        (self.state / "signed-out").unlink()
+        code, said = self.request("open", None, self.dest, gh=self.gh)
+        self.assertIn("inside the VM, a pull request keeps its records in the build's own folder, building/slice-001: it is given no DEST", said)
+        self.machine.leave()
+        code, said = self.request("watch", None, gh=self.gh)
+        self.assertIn("on the owner's machine, watching the checks is given DEST", said)
+
+    def test_after_the_merge_the_records_are_copied_out_and_the_vm_destroyed_once_its_commits_are_on_the_code_host(self):
+        destroyed = []
+        self.assertEqual(self.request("open", None, gh=self.gh)[0], 0)
+        self.machine.leave()
+        self.machine.told.append(("gh ", self.gh_in_the_vm))
+        pulls = self.pulls()
+        pulls[0].update(state="MERGED", mergedAt="2026-12-15T12:00:00Z")
+        (self.state / "pulls.json").write_text(json.dumps(pulls), encoding="utf-8")
+        self.git("commit", "-q", "--allow-empty", "-m", "A commit not sent", where=self.copy)
+        code, said = self.request("merged", None, self.dest, gh=self.gh, destroying=lambda name: (destroyed.append(name), (0, ""))[1])
+        self.assertEqual(code, 1, said)
+        self.assertIn("1 commits of the VM's copy are not held on the code host", said)
+        self.assertTrue((self.dest / "out.json").is_file(), "the records are copied out first")
+        self.git("reset", "-q", "--hard", "HEAD~1", where=self.copy)
+        code, said = self.request("merged", None, self.dest, gh=self.gh, destroying=lambda name: (destroyed.append(name), (0, ""))[1])
+        self.assertEqual(code, 0, said)
+        self.assertIn("commits is held on the code host", said)
+        self.assertEqual(destroyed, [tb.ts.VM])
 
 
 class TheLaneAfterTheMerge(AfterItIsWritten):
