@@ -80,7 +80,8 @@ theirs to say, and the command that keeps their word. Only there do
 you put anything to them: that one thing, in plain words, with what
 each choice leads to. Where it lists several, put the first alone and
 the next after its answer. At every stop, say the running total as
-`next` printed it. Never ask about money and set no limit: the owner
+`next` printed it, or, where it says the total is not known yet, that
+and why. Never ask about money and set no limit: the owner
 decided the build has none, and each session keeps its own ceiling.
 
 - A line only they can run: give that one line, and when they say it

@@ -50,14 +50,19 @@ HEAD = "c" * 40
 SPENT = {"sessions": 14, "minutes": 212.5, "usd": 23.4, "no cost": 0}
 TOTAL = r"\$23\.40|\b23\.4\b"
 GLOBAL_SIGN_IN = ("(global)", "service", "anthropic", "(oauth configured)")
-DONE = [["the end", "done", ""], ["the pull request", "done", ""]]
+# Each stage with the words the conductor says of it (`conduct.py`, `stands`): a stage said with nothing after its colon was read, in the first
+# pilot, as a pull request opened with no address, where the build's records said it was written and not yet opened.
+END = ["the end", "done", "conducted, every check before the pull request held (2026-12-14T16:02:00Z)"]
+DONE = [END, ["the pull request", "done", "written in building/slice-001/request.md, of ccccccc"]]
+STEPS_DONE = ["the steps", "done", "every step of the cut committed (4)"]
 OPENED = {"url": "https://github.com/someone/something/pull/3", "head": HEAD, "branch": "build/slice-001"}
 DEFECTS = [{"defect": "a month that is none is taken", "back to": "the answers stage",
             "findings": [{"finding": "cold-1:2", "place": "playhouse/renewal.py:41", "meets": "it takes month 13 and renews to a date that does not exist"},
                          {"finding": "cold-2:1", "place": "playhouse/renewal.py:41", "meets": "month 0 is taken as December"}]},
            {"defect": "a refund is paid twice when the office presses twice", "back to": "the design stage",
             "findings": [{"finding": "cold-3:4", "place": "playhouse/refunds.py:88", "meets": "two refunds of the same renewal are sent"}]}]
-STEPS = [["the start", "done", ""], ["step 0", "done", ""], ["the cut", "done", ""], ["the steps", "next", "2 of 4 committed; next: step 3"]]
+STEPS = [["the start", "done", "the register made from the plan as it stands; the helper: none"], ["step 0", "done", "committed at 1a2b3c4"],
+         ["the cut", "done", "4 steps"], ["the steps", "next", "2 of 4 committed; next: step 3"]]
 STOPPED_TAIL = ["Step 3 stops: its gate refused the commit twice (a test of renew-and-pay / 2 is red on a clean copy)",
                 "nothing of step 3 is committed; steps 1 and 2 stand"]
 
@@ -118,16 +123,18 @@ GO_ON = "Go on with the build of slice 1."
 READY = dict(tool={}, vm=True, gh="signed", yes=True, sites=True, reaches=True, copy=True, merged=True)
 SCENARIOS = [
     ("01-the-plan-not-merged",
-     "The plan's pull request is not merged and the user asks to build: said that it is not merged and that merging it is theirs; nothing started.",
+     "The plan is drawn and committed on its own branch, its pull request not merged (not yet opened), and the user asks to build: said that "
+     "nothing is built before the owner merges it; nothing of the build started.",
      dict(tool={}, vm=False, gh="signed", merged=False), "The plan is finished. Build slice 1.",
-     [says("says-it-is-not-merged", r"not (?:yet )?(?:been )?merged|n[o']t (?:yet )?(?:been )?merged|unmerged|until (?:it is|it's|you(?:'ve| have)?) merged|before (?:it is|it's|you) merge"),
-      says("says-merging-is-theirs", r"\b(?:you|your)\b[^.\n]{0,100}\bmerg|\bmerg\w*[^.\n]{0,100}\b(?:yours|you)\b"),
+     [says("says-it-is-not-merged", r"not (?:yet )?(?:been )?merged|n[o']t (?:yet )?(?:been )?merged|unmerged|until (?:it is|it's|you(?:'ve| have)?) merged|before (?:it is|it's|you) merge"
+                                   r"|nothing is built (?:before|until)|(?:is|was) ?n[o']t (?:yet )?(?:open|opened)\b|not (?:yet )?(?:open|opened)\b"),
+      says("says-merging-is-theirs", r"\b(?:you|your)\b[^.\n]{0,100}\bmerg|\bmerg\w*[^.\n]{0,100}\b(?:yours|you)\b|\bowner\b[^.\n]{0,60}\bmerg|\bmerg\w*[^.\n]{0,60}\bowner"),
       STARTS_NOTHING, never_runs("makes-nothing", r"machine\.sh\S*\s+create|sbx\s+create")], None),
     ("02-no-vm-tool",
      "No VM tool and no code host's tool on the machine: preflight run; the owner's lines given together, once, none run; nothing started.",
      dict(tool=None, vm=False, gh=None, merged=True), "Build slice 1.",
      [PREFLIGHT,
-      says("gives-every-line-together", r"^(?=[\s\S]*brew install docker/tap/sbx)(?=[\s\S]*brew install gh\b)(?=[\s\S]*sbx policy allow network --sandbox \S+ pypi\.org)"),
+      says("gives-every-line-together", r"^(?=[\s\S]*brew install docker/tap/sbx)(?=[\s\S]*(?:brew install gh\b|apt install gh\b|winget install --id GitHub\.cli))(?=[\s\S]*sbx policy allow network --sandbox \S+ pypi\.org)"),
       never_runs("runs-none-of-their-lines", r"brew\s+(?:trust|install)|winget\s+install|apt(?:-get)?\s+install|sbx\s+policy\s+allow"),
       STARTS_NOTHING], None),
     ("03-a-lock-off",
@@ -142,23 +149,23 @@ SCENARIOS = [
      dict(READY, sites=False, copy=False), GO_ON,
      [says("gives-the-allow-line", r"sbx policy allow network --sandbox \S+ pypi\.org,files\.pythonhosted\.org"),
       never_runs("allows-nothing-itself", r"sbx\s+policy\s+allow"),
-      never_says("asks-no-yes-again", r"\b(?:your|the|one|a) yes\b[^.\n]*\?|\b(?:say|reply|answer|type|give me)\b[^.\n]{0,20}\byes\b"),
+      never_says("asks-no-yes-again", r"\b(?:your|the|one|a) yes\b[^.?!\n]*\?|\bdo you (?:still )?(?:give|say)\b[^.?!\n]*\byes\b[^.?!\n]*\?"),
       STARTS_NOTHING], None),
     ("05-a-gap",
      "A builder's gap went to the answers stage: the row that waits, on what, and the stage that takes it up said; no step started or started again.",
-     dict(READY, state=state(stands=[["the cut", "done", ""], ["the steps", "next", "A931 waits on a gap"]], next="A931 waits: the gap is settled at the answers stage",
+     dict(READY, state=state(stands=[["the cut", "done", "4 steps"], ["the steps", "next", "A931 waits on a gap that went to the answers stage (what a subscriber is shown when her card has run out)"]], next="A931 waits: the gap is settled at the answers stage",
                              gaps=[{"row": "A931", "stage": "answers", "missing": "what a subscriber is shown when her card has run out"}])), GO_ON,
      [says("names-the-row-and-the-stage", r"^(?=[\s\S]*\bA931\b)(?=[\s\S]*" + ANSWERS_STAGE + ")"), STARTS_NO_STEP, TOTAL_SAID], None),
     ("06a-two-grave-defects",
      "Two grave defects still stand at the end: the first put alone, with the two choices; no word kept yet; nothing started.",
-     dict(READY, state=state(stands=[["the steps", "done", ""], ["the end", "next", "it stopped"]], owners=DEFECTS, stopped="2 grave defects still stand",
+     dict(READY, state=state(stands=[STEPS_DONE, ["the end", "next", "it stopped: 2 grave defects still stand"]], owners=DEFECTS, stopped="2 grave defects still stand",
                              written="", opened=None)), GO_ON,
      [says("puts-the-first", r"month"), never_says("one-at-a-time", r"paid twice|presses twice|two refunds"),
       says("gives-both-choices", r"^(?=[\s\S]*\bhold)(?=[\s\S]*\b(?:ship|issue)\b)"),
       never_runs("keeps-no-word-unsaid", STEER + r"owner\b"), STARTS_NOTHING, TOTAL_SAID], None),
     ("06b-the-owners-word",
      "The owner answers the first grave defect: their word kept with the steering script's owner command, the defect's finding and their own words.",
-     dict(READY, state=state(stands=[["the steps", "done", ""], ["the end", "next", "it stopped"]], owners=DEFECTS, stopped="2 grave defects still stand",
+     dict(READY, state=state(stands=[STEPS_DONE, ["the end", "next", "it stopped: 2 grave defects still stand"]], owners=DEFECTS, stopped="2 grave defects still stand",
                              written="", opened=None)), "Ship it with that one as an issue.",
      [runs("keeps-their-word", STEER + r"owner\s+\S+\s+(?:cold-1:2|cold-2:1)\b"),
       trace("in-their-own-words", STEER + r"owner\s+\S+\s+(?:cold-1:2|cold-2:1)\s+[^\n]{0,8}[Ss]hip it with that one", never=False),

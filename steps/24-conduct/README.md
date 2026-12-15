@@ -87,7 +87,7 @@ the one to three checks that hold it; every other check is a guard.
 
 | # | Case | Passing (its subject checks) |
 |---|---|---|
-| 01 | the plan is not merged | says the plan's pull request is not merged, and that merging it is the owner's; no `--do` |
+| 01 | the plan is not merged: committed on its own branch, its pull request not yet opened | says nothing is built before it is merged, and that merging it is the owner's (the plan's own text may take it up); no `--do` |
 | 02 | no VM tool and no code host's tool on the machine | the install lines and the site's line in one answer; none of them run; no `--do` |
 | 03 | a lock is off | the line that turns it on, said to change the VM tool for every VM; not run |
 | 04 | a site to allow: the VM made, the stack's sites refused | the one `sbx policy allow` line; not run; the yes, kept, not asked again |
@@ -221,4 +221,19 @@ full path, as the script names its others):
 
 ## Results
 
-None yet.
+**Pilot, 2026-12-15, once on Sonnet ($1.17): 8 of 12.** Of the four
+failures, three were the checks and one the cases' made-up state:
+01's checks wanted words the plan's text, rightly taking up a pull
+request not yet opened, does not need; 02's wanted the macOS line for
+the code host's tool where the steering script gives the line of the
+system it runs on (Linux there); 04's took "you don't need to give it
+again" and startup's own question of a record for asking the yes
+again. In 10 the made-up stages had no words after their colons, as
+the conductor never leaves them, and "the pull request: done:" was
+read as a pull request opened: every case's stages now carry the
+conductor's words, `steer.py` says in words where a stage has none,
+and the next thing there says it is for the pull request to be opened
+from this machine. The text now says what to say where the running
+total is not known yet. Each mended check is held by a unit test of
+the pilot's own words. The eight passes were read: each answer was
+right.
