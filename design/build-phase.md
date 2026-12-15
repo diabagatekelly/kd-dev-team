@@ -576,6 +576,15 @@ runs beside, probed as a pair; for each action, the state where it is
 refused every time, and what the person can still do; malformed input,
 a wrong setting, a bad start.
 
+**Each room has ports of its own.** The readers' rooms run side by
+side on one machine's network, which each session needs to reach its
+model's service. So each room's copy has its own port for the
+product, and for each port its tests' fakes bind or its made-up
+settings name. In the first real build two cold readers found "the
+tests fail when PayRight's made-up port is held", and the fixer made
+the tests' fake fall back to a free port: all of it the rooms meeting
+at one port. A port the tests build at run time is not moved.
+
 **The walk.** One session with the plan does every criterion and
 every screen state on the running product, as a person would, and for
 each answer with real harm and each `Either way` of an open fact

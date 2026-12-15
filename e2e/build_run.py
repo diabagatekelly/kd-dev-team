@@ -411,22 +411,11 @@ def fail(running, words):
 hold = sessions.hold
 
 
-BOUND = re.compile(r"(?:127\.0\.0\.1|localhost|0\.0\.0\.0):(\d{4,5})\b|(?<![A-Za-z])port\w*[\"']?\s*[=:]\s*[\"']?(\d{4,5})\b", re.I)
-
-
 def bound_by(project):
-    """The ports a kept build's own files name: its tests' fakes (a fixed address, `PORT = 8601`), its entries and its register. A kept build's tests
-    bind their fake where they were written to, and no port of the run's may be one of them (met on 2026-12-15: K1's tests bind their fake at 8601,
-    the run's stand-in was started there, and the gate's run of the whole suite met "Address already in use" on every test that starts the fake)."""
-    found = set()
-    project = pathlib.Path(project)
-    for path in [*(project / "tests").rglob("*")] if (project / "tests").is_dir() else []:
-        if path.is_file() and path.suffix in (".py", ".js", ".ts", ".mjs", ".cjs", ".json", ".toml"):
-            found |= {int(a or b) for a, b in BOUND.findall(path.read_text(encoding="utf-8", errors="replace"))}
-    for path in (project / start.ENTRIES, project / start.BUILDING / pathlib.Path(place.SLICE).name / "register.json"):
-        if path.is_file():
-            found |= {int(a or b) for a, b in BOUND.findall(path.read_text(encoding="utf-8", errors="replace"))}
-    return sorted(port for port in found if 1024 <= port <= 65535)
+    """The ports a kept build's own files name: its tests' fakes (a fixed address, `PORT = 8601`), its entries and its register (`sessions.bound_by`).
+    A kept build's tests bind their fake where they were written to, and no port of the run's may be one of them (met on 2026-12-15: K1's tests bind
+    their fake at 8601, the run's stand-in was started there, and the gate's run of the whole suite met "Address already in use")."""
+    return sessions.bound_by(project, (start.ENTRIES, f"{start.BUILDING}/{pathlib.Path(place.SLICE).name}/register.json"))
 
 
 def claim(room, asked=None, folder=None, among=PORTS, project=None):

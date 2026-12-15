@@ -163,6 +163,22 @@ def own_number(number):
     return re.compile(rf"(?<![0-9A-Za-z.]){number}(?![0-9A-Za-z.])")
 
 
+BOUND = re.compile(r"(?:127\.0\.0\.1|localhost|0\.0\.0\.0):(\d{4,5})\b|(?<![A-Za-z])port\w*[\"']?\s*[=:]\s*[\"']?(\d{4,5})\b", re.I)
+BOUND_KINDS = (".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".json", ".toml", ".rb", ".go", ".rs", ".java", ".kt", ".php", ".cs", ".ex", ".exs")
+
+
+def bound_by(project, also=()):
+    """The ports a project's tests name, read as text: a fixed address (`http://127.0.0.1:8601`) or a number given a name that holds `port`
+    (`FAKE_PORT = 8601`), in the files under `tests/`, and in the files `also` names (its entries, its register). Where a fake of an outside system
+    binds, written once and kept. Not seen: a port built at run time, or named in another kind of file."""
+    project, found = pathlib.Path(project), set()
+    tests = [path for path in (project / "tests").rglob("*") if path.is_file() and path.suffix in BOUND_KINDS] if (project / "tests").is_dir() else []
+    for path in [*tests, *(project / each for each in also)]:
+        if path.is_file():
+            found |= {int(a or b) for a, b in BOUND.findall(path.read_text(encoding="utf-8", errors="replace"))}
+    return sorted(port for port in found if 1024 <= port <= 65535)
+
+
 def move_port(folder, old, new, skipped=SKIPPED):
     """The port `old` written as `new` in every text file under `folder` (but those `skipped` and a project's own data): [the files changed]."""
     moved, pattern = [], own_number(old)

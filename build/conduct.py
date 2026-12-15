@@ -65,7 +65,10 @@ The end, in its order (`design/build-phase.md`, sections 5 to 7):
    security, reliability, and accessibility where the slice has a screen). Each in a room of its own outside the project, at a port of its own: a
    copy of the project as it stands, its port moved to the room's in no commit (a cold reader's, its cold copy, `read.py cold`), with the stack's
    install run there for every kind that runs code but the cold reader, who follows the README; for the walk, security, reliability and
-   accessibility, the product started there emptied, by the register's `start` with its made-up settings, and stopped after the session. No room
+   accessibility, the product started there emptied, by the register's `start` with its made-up settings, and stopped after the session. The rooms
+   share the machine's network (a session reaches its model's service through it), so each holds ports of its own: the product's, and each port the
+   tests' fakes bind or the made-up settings name (`sessions.bound_by`), moved in the room's copy. Not covered: a port the tests build at run time,
+   or name in a kind of file `bound_by` does not read. No room
    holds the build's `read/` or another session's record. The tests reader's text is handed, first, each step's audit (the changes no test
    noticed) and the slice's tests measured (`end.py tests`), so that it reads the survivors and makes no mutation pass of its own (`read.py
    handed`). Each file checked by `read.py findings` or `read.py walk`, however its session ended: what a reader wrote before it was ended at a
@@ -996,9 +999,19 @@ def own_port(kept):
     return port
 
 
-def laid(read, machine, kind, place, port, own):
+def fakes_of(read, own):
+    """The ports the project's tests bind their fakes at, and those its made-up settings name (`sessions.bound_by`: the tests, the entries, the
+    register), the product's own left out: each moved to one of the room's own, so that a fake bound at a written port and one that reads its address
+    from the made-up settings both move."""
+    return [port for port in sessions.bound_by(read["project"], (start.ENTRIES, f"{start.made_in(read)}/register.json")) if port != own]
+
+
+def laid(read, machine, kind, place, port, own, fakes=()):
     """The place a session starts from, laid at `place` outside the project: a copy of the project as it stands (its `.git` among it, the build's
-    `sessions/` and installed folders not), its port moved to the room's, in no commit; for a cold reader, the cold copy of that (`read.py cold`).
+    `sessions/` and installed folders not), its port moved to the room's, and each port its tests' fakes bind (`fakes`: {the project's: the room's})
+    moved too, in no commit; for a cold reader, the cold copy of that (`read.py cold`). The rooms share the machine's network (a session reaches its
+    model's service through it), so each holds ports of its own: met in the first real build, two cold readers found "the tests fail when PayRight's
+    made-up port is held", and the fixer made the tests' fake fall back to a free port, all of it the rooms meeting at one port.
     The stack's install is run there for every kind that runs code but the cold reader, who follows the README. The plan's folder is left byte for
     byte. (the place's slice, read as the scripts read it, or None for a cold copy)."""
     planning = start.relative(read, read["planning"])
@@ -1012,6 +1025,8 @@ def laid(read, machine, kind, place, port, own):
     copy = place.with_name(place.name + "-whole") if kind == "cold" else place
     shutil.copytree(project, copy, symlinks=True, ignore=left_out)
     sessions.move_port(copy, own, port, skipped=sessions.SKIPPED | {planning.split("/")[0]})
+    for was, now in dict(fakes).items():
+        sessions.move_port(copy, was, now, skipped=sessions.SKIPPED | {planning.split("/")[0]})
     copied = start.load(str(copy / start.relative(read, read["folder"])))
     if kind == "cold":
         reading.cold(copied, place)
@@ -1208,14 +1223,15 @@ class TheEnd:
         out_folder, place = room_at / "out", room_at / "project"
         (out_folder / "work").mkdir(parents=True)
         own = own_port(kept)
+        bound = fakes_of(read, own)
         try:
-            ports, locks = sessions.claim(count=1, never=(own,))
+            ports, locks = sessions.claim(count=1 + len(bound), never=(own, *bound))
         except sessions.Taken as error:
             away(room_at)
             raise Stop(f"{error}: no port could be held for {name}'s product; runs that are over are left to end, and the end is run again") from None
         try:
             self.say(f"- {name} ({kind}, {model}, try {attempt}): its room is laid")
-            laid(read, self.machine, kind, place, ports[0], own)
+            laid(read, self.machine, kind, place, ports[0], own, dict(zip(bound, ports[1:])))
             if given.get("walk left") is not None:        # a late walk: `read.py items` and `walk` in its room keep to the items no walk lists
                 start.write(place / start.made_in(read) / reading.WALK_LEFT, json.dumps(given["walk left"], indent=1) + "\n")
             if kind in ("matching", "lead", "sorting"):
@@ -1295,7 +1311,8 @@ class TheEnd:
         waiting = [name for name in names if not (folder / f"{name}.jsonl").is_file() and len(self.tries(name)) < TRIES]
         if waiting:
             can, why = kept_apart(self.machine.environ)
-            self.say(f"The readers, side by side ({', '.join(waiting)})" + ("" if can else f"; not kept apart from each other here: {why}") + ":")
+            self.say(f"The readers, side by side ({', '.join(waiting)})" + ("" if can else f"; not kept apart from each other here: {why}")
+                     + "; the rooms share the machine's network, so each holds ports of its own, its product's and its tests' fakes':")
         stops, threads = [], []
 
         def run_one(name):

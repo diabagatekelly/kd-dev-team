@@ -247,6 +247,42 @@ class TheWholeEnd(Ending):
         self.assertIn("Its process id is in `/room/product.pid`, and what it prints goes to `/room/product-output.txt`", said)
         self.assertIn("loaded by the register's `load` command, `uv run python -m playhouse.load {tickets}`, on made-up files of your own", said)
 
+    def test_each_room_holds_ports_of_its_own_for_its_product_and_its_tests_fakes(self):
+        """Met in the first real build: the rooms share the machine's network, two cold readers found "the tests fail when PayRight's made-up port is
+        held", and the fixer made the tests' fake fall back to a free port. Each room now moves its tests' fakes' ports as it moves its product's."""
+        self.lay({"tests/fake_payright.py": '# kd-fake: PayRight, the provider, at its wire\nADDRESS = "http://127.0.0.1:8601"\n'})
+        self.git("add", "tests/fake_payright.py")
+        self.git("commit", "-q", "-m", "The provider's fake")
+        seen = {}
+
+        def looking(spec, environ, given, minutes, folder):
+            fake = pathlib.Path(spec["folder"]) / "tests" / "fake_payright.py"
+            if fake.is_file():
+                seen[environ["KD_SESSION"]] = fake.read_text(encoding="utf-8").split(":")[-1].strip('"\n')
+            return self.reading(spec, environ, given, minutes, folder)
+
+        settings = {}
+
+        def looking_too(spec, environ, given, minutes, folder):
+            settings[environ["KD_SESSION"]] = (spec.get("settings") or {}).get("PAYRIGHT_ADDRESS")
+            return looking(spec, environ, given, minutes, folder)
+
+        kept = self.register()      # the provider's address as the first real build's tests read it, from the made-up settings
+        kept["entries"]["made-up-settings"] = {"holds": "", "by": "the builder", "value": "PAYRIGHT_ADDRESS=http://127.0.0.1:8611", "proven": None}
+        self.keep(kept)
+        conduct.reading_session = looking_too
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertIn("the rooms share the machine's network, so each holds ports of its own", said)
+        moved = {name: value for name, value in settings.items() if value}
+        self.assertTrue(moved, "the rooms that start the product are handed the made-up settings")
+        self.assertNotIn("http://127.0.0.1:8611", moved.values(), "a fake that reads its address from the made-up settings moves too")
+        self.assertEqual(len(set(moved.values())), len(moved))
+        self.assertGreaterEqual(len(seen), 8, seen)
+        self.assertNotIn("8601", seen.values(), "no room keeps the project's own port for the fake")
+        self.assertEqual(len(set(seen.values())), len(seen), "each room's fake at a port of its own")
+        self.assertIn('ADDRESS = "http://127.0.0.1:8601"', (self.project / "tests" / "fake_payright.py").read_text(encoding="utf-8"), "the project is left as it is")
+
     def test_a_slice_whose_readers_find_nothing_has_no_matching_lead_sorting_or_fix_session(self):
         code, said = self.end()
         self.assertEqual(code, 0, said)
