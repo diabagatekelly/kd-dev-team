@@ -80,7 +80,9 @@ What a pull request holds is the branch's commits: code, tests, the workflow, th
 completes on a line `Completes: slice N: ...` (the line planning's coming-back reads from a merged pull request: `startup/tracker.sh`), the
 follow-up issues (each defect that still stands, a finding at a time grouped by the matching, gravest first, each linked once opened), what was
 gone since the fixes (a finding the leads tried again on the product as it stands did not meet), the findings not reproduced and those that went
-to a line, the screens shown before and after, each check's line and the measures. Nothing stands in the text that is not in an issue or a line,
+to a line, the screens shown before and after, each check's line and the measures, the slice's tests as built among them (`end.py tests`, in a
+line). A reader of the end that ended on every try with nothing kept is said by name at the top of the text, how each try ended beside it, and in
+the readers' check before it is opened: what it was to read was read by no one. Nothing stands in the text that is not in an issue or a line,
 and no finding is in two issues. The small lane's text is `fix.py`'s (`request`): there is one drawing of each.
 
 The code host is asked through its own tool, `gh`, on the owner's machine only; the unit tests hand a made-up one. The VM is destroyed by its own
@@ -352,6 +354,39 @@ def fix_read(read):
     return found
 
 
+READ_BY = {"tests": "the tests", "code": "the code", "structure": "the structure", "security": "what the security answers forbid",
+           "reliability": "what happens when an outside system fails", "accessibility": "the screens by keyboard alone", "walk": "the criteria on the running product"}
+
+
+def unread(read):
+    """[the words for each read not done]: a reader of the end (a cold reader, the walk, an angle) whose every try ended with no file that holds, and
+    nothing kept as `read/NAME.jsonl`, by name and how each try ended, from the end's record (`end-conducted.json`). Met on 2026-12-15: the tests
+    reader was ended at its minutes' ceiling on both tries, the slice's tests were read by no one, and only the sessions' cost said it."""
+    record = load_json(read["made"] / fixing.END_CONDUCTED) or {}
+    tries = {}
+    for each in record.get("sessions") or []:
+        if isinstance(each, dict) and (each.get("kind") in READ_BY or each.get("kind") == "cold"):
+            tries.setdefault(each["name"], []).append(each)
+    said = []
+    for name, held in tries.items():
+        if (read["made"] / fixing.READ / f"{name}.jsonl").is_file() or any((each.get("file") or {}).get("held") for each in held):
+            continue
+        hows = list(dict.fromkeys(ended_by(each.get("how")) for each in held))
+        times = {1: "", 2: " twice"}.get(len(held), f" {len(held)} times")
+        what = f"the cold reading {name.split('-', 1)[-1]}" if held[0]["kind"] == "cold" else READ_BY[held[0]["kind"]]
+        last_said = (held[-1].get("file") or {}).get("said", "")
+        said.append(f"{what} {'were' if what in ('the tests', 'the screens by keyboard alone', 'the criteria on the running product') else 'was'} read by no one: "
+                    f"its reader ({name}) ended " + (hows[0] + times if len(hows) == 1 else ", then ".join(hows))
+                    + (f", and left no file that holds ({short(last_said, 160)})" if last_said else ""))
+    return said
+
+
+def ended_by(how):
+    """How a session ended (`sessions.ended`), as the words after "ended"."""
+    how = str(how or "")
+    return (f"at {how}" if how.endswith("ceiling") else "of itself" if how == "finished" else f"by {how}" if how.startswith("a fault") else how or "in a way not said")
+
+
 def end_record(read):
     return load_json(read["made"] / end.RECORD)
 
@@ -472,7 +507,7 @@ def check_readers(read, machine, kept):
     held = sum(1 for step in walked if step["result"] == "holds")
     return YES, (f"{len(files)} readers' files ({', '.join(path.stem for path in files)}); the walk: {len(walked)} items, {held} hold"
                  + (f" (walked late, after the plan was drawn again: {', '.join(path.stem for path in walks[1:])})" if len(walks) > 1 else "") + "; "
-                 f"{len(defects)} defects; {lines[-1]}")
+                 f"{len(defects)} defects; {lines[-1]}" + "".join(f"; {each}" for each in unread(read)))
 
 
 def check_findings(read, machine, kept):
@@ -621,6 +656,10 @@ def text_of_slice(read, machine, kept, found):
         lines += [completes(read, kept), ""]
     lines += ["## What was built", "", f"The register's {len(built)} rows, each held by a test that passed alone on the slice as it stands (`end.py done`):", ""]
     lines += [f"- **{row['name']}**: {short(row['criterion'])}" for row in built]
+    not_read = unread(read)
+    if not_read:
+        lines += ["", "## Read by no one", "", "A reader of the end ended on every try with nothing kept, so no session of this build read what it was to read:", ""]
+        lines += [f"- {each}" for each in not_read]
     small = [each for each in held["standing"] if is_line(each)]
     defects = sorted(defects_of(read, carried(held)), key=lambda each: not each["grave"])
     lines += ["", "## Follow-up issues", "", "Each defect that still stands is an issue of its own, opened with this pull request, to be taken next:", ""]
@@ -661,6 +700,9 @@ def text_of_slice(read, machine, kept, found):
     lines += [f"- {name}: {said_measure(value)}" for name, value in measured.items()]
     if over_two(measured["tests to code"]):
         lines.append("- the lines of test are over two to one of the lines of code: said here, as the build's rules ask")
+    tests = (check_of(record, "tests") or {}).get("measures")
+    lines.append(f"- the tests as built (`end.py tests`, the whole in the build's records, `end.json`): {end.tests_short(tests)}" if tests else
+                 "- the tests as built: not measured (the end's record holds no `tests` check)")
     states = sorted(end.states_named(kept))
     lines += ["", "## What only you can judge", "",
               f"How each screen looks, and what a screen reader says of it: {', '.join(states) or 'no state of a screen'}. No script reads either.", "", NOT_LINKED]

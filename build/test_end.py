@@ -570,6 +570,150 @@ class TheMutationTool(Ending):
         self.assertEqual(self.check("mutation")["not run"], ["not run: no tool for this stack (the mutation tool is mutmut, for Python, and this project is not one)"])
 
 
+PLACEHOLDER = "import unittest\n\n\nclass Placeholder(unittest.TestCase):\n    def test_it_runs(self):\n        self.assertEqual('a'.upper(), 'A')\n"
+RUNS_OTHERS = '''# kd-branch: renew-and-pay / 1: every test passes
+import subprocess
+import sys
+import unittest
+
+
+class Everything(unittest.TestCase):
+    def test_the_suite_passes(self):
+        done = subprocess.run([sys.executable, "-m", "unittest", "tests/test_renew.py"], capture_output=True)
+        self.assertEqual(done.returncode, 0)
+'''
+PAGE_TEST = '''// kd-branch: renew-and-pay / 1: the page she is shown
+import { render } from "../pages.js";
+
+function openPage(name) {
+  const page = render(name);
+  page.ready = true;
+  return page;
+}
+
+test("the page is shown", () => {
+  const page = openPage("renew");
+  expect(page.html).toContain("<td class=\\"price\\">180</td>");
+  expect(page.css).toContain("color: #c00;");
+  expect(page.title).toBe("Renew your season ticket now");
+  expect(page.code).toBe("R1");
+});
+'''
+SHOP = "class Shop:\n    def save(self, renewal):\n        return renewal\n\n\ndef price(seats):\n    return seats * 180\n"
+SWAPS = '''# kd-branch: renew-and-pay / 1: the shop keeps what she paid
+import datetime
+import unittest
+from unittest import mock
+
+import shop
+
+
+class Keeps(unittest.TestCase):
+    def test_what_she_paid_is_kept(self):
+        kept = shop.Shop()
+        kept.save = lambda renewal: None
+        self.price = shop.price(1)
+        with mock.patch("shop.price", return_value=1):
+            self.assertEqual(kept.save(1), None, "nothing is kept when she has paid nothing at all")
+        when = datetime.date.today()
+        self.assertTrue(when)
+'''
+
+
+class TheTestsMeasured(Ending):
+    """`end.py tests`: each measure both ways, read as text in any language, and nothing of it a finding."""
+
+    def measured(self):
+        each = self.check("tests")
+        self.assertEqual(each["findings"], [], "a measure is no finding: the tests reader judges")
+        return each["measures"]
+
+    def test_a_suite_with_nothing_wrong_measures_nothing_but_its_lines(self):
+        self.two_rows()
+        self.git("rm", "-q", tb.TRIVIAL)
+        self.committed({tb.RENEW: tb.A_TEST.replace('"Your renewal is recorded."', '"recorded"'), "box.py": tb.BOX, "till.py": tb.TILL})
+        measures = self.measured()
+        self.assertEqual({name: measures[name] for name in ("no mark", "running others", "helpers repeated", "tests repeated", "markup", "clock")},
+                         {"no mark": [], "running others": [], "helpers repeated": [], "tests repeated": [], "markup": [], "clock": []})
+        self.assertEqual((measures["brittle"]["brittle"], measures["brittle"]["over"]), (0, False))
+        self.assertGreater(measures["lines"]["tests"], 0)
+        self.assertGreater(measures["lines"]["product"], 0)
+        self.assertEqual(measures["lines"]["to one"], round((measures["lines"]["tests"] + measures["lines"]["helpers"]) / measures["lines"]["product"], 1))
+
+    def test_a_placeholder_a_test_that_runs_other_tests_and_a_helper_are_told_apart(self):
+        self.two_rows()
+        self.committed({tb.RENEW: tb.A_TEST, "tests/test_placeholder.py": PLACEHOLDER, "tests/test_suite.py": RUNS_OTHERS,
+                        "tests/support.py": "import subprocess\n\n\ndef started():\n    return subprocess.run(['true'])\n", "box.py": tb.BOX, "till.py": tb.TILL})
+        measures = self.measured()
+        self.assertEqual([each["file"] for each in measures["no mark"]], ["tests/test_placeholder.py", tb.TRIVIAL],
+                         "step 0's trivial test, left in, is one; a helper, named so, is none")
+        self.assertEqual([(each["file"], each["line"]) for each in measures["running others"]], [("tests/test_suite.py", 9)],
+                         "a helper that starts a process names no runner, and `import unittest` is no run")
+        self.assertGreater(measures["lines"]["helpers"], 0)
+
+    def test_a_helper_copied_into_two_files_and_two_tests_alike_but_for_their_literals_are_grouped(self):
+        self.two_rows()
+        helper = "def started(name):\n    done = open(name)\n    words = done.read()\n    done.close()\n    return words\n"
+        other = tb.A_TEST.replace("class Renew", "class Again").replace('"renew"', '"again"').replace("Your renewal is recorded.", "Recorded again.")
+        self.committed({tb.RENEW: tb.A_TEST + "\n\n" + helper, "tests/test_again.py": other.replace("renewal_is", "renewal_is_again") + "\n\n" + helper.replace("started", "begun"),
+                        "tests/test_short.py": "# kd-holds: renew-and-pay / 1\n\n\ndef one():\n    return 1\n", "box.py": tb.BOX, "till.py": tb.TILL})
+        measures = self.measured()
+        self.assertEqual(measures["helpers repeated"], [["tests/test_again.py:13 begun", f"{tb.RENEW}:13 started"]], "renamed, the body is the same")
+        self.assertEqual(measures["tests repeated"], [["tests/test_again.py", tb.RENEW]])
+        self.committed({"tests/test_again.py": tb.A_BRANCH.replace("subprocess.run", "subprocess.check_output").replace(", capture_output=True, text=True).stdout", ", text=True)")
+                        .replace("self.assertIn(", "for line in said.splitlines():\n            self.assertTrue(line)\n        self.assertIn(")})
+        self.assertEqual(self.measured()["tests repeated"], [], "a test of another shape is no repeat")
+
+    def test_brittle_assertions_are_counted_a_test_against_the_bar_and_markup_and_styling_named_in_another_language_too(self):
+        self.two_rows()
+        self.committed({tb.RENEW: tb.A_TEST, "tests/page.test.js": PAGE_TEST, "pages.js": "export function render(name) {\n  return {name};\n}\n",
+                        "box.py": tb.BOX, "till.py": tb.TILL})
+        brittle = self.measured()["brittle"]
+        self.assertEqual((brittle["brittle"], brittle["tests"], brittle["per test"], brittle["over"]), (4, 2, 2.0, True))
+        self.assertEqual(brittle["kinds"], {"markup": 1, "prose": 2, "styling": 1})
+        self.assertEqual(brittle["worst"][0], {"file": "tests/page.test.js", "brittle": 3, "assertions": 4})
+        markup = self.measured()["markup"]
+        self.assertEqual([(each["file"], each["line"], each["kind"]) for each in markup], [("tests/page.test.js", 12, "markup"), ("tests/page.test.js", 13, "styling")])
+        self.assertEqual(self.measured()["helpers repeated"], [], "one copy of a helper is no repeat")
+
+    def test_a_message_given_an_assertion_and_a_tests_own_name_are_no_expected_value(self):
+        for statement, kind in (('self.assertEqual(total, 180, "the price she pays for her seat")', ""),
+                                ('self.assertTrue(paid, msg="she has paid for her seat")', ""),
+                                ('assert paid == 180, "she has paid for her seat"', ""),
+                                ('assert.equal(total, 180, "the price she pays for her seat")', ""),
+                                ('it("shows the price she pays", () => expect(total).toBe(180))', ""),
+                                ('self.assertEqual(said, "Your renewal is recorded today")', "prose"),
+                                ('self.assertRegex(said, r"recorded")', "a pattern"),
+                                ('expect(said).toMatch(/recorded/)', "a pattern"),
+                                ('assert.equal(page, "<p>Paid</p>")', "markup")):
+            self.assertEqual(end.brittle(statement), kind, statement)
+
+    def test_every_fake_a_method_of_the_products_swapped_on_an_object_and_todays_date_are_listed(self):
+        self.two_rows()
+        self.committed({"tests/test_keeps.py": SWAPS, "shop.py": SHOP, "box.py": tb.BOX, "till.py": tb.TILL})
+        measures = self.measured()
+        fakes = {each["line"]: each for each in measures["fakes"] if each["file"] == "tests/test_keeps.py"}
+        self.assertIn("`save`, a function of the product's own (shop), swapped on `kept` in the test", fakes[12]["refused"])
+        self.assertIn(14, fakes, "the gate's own list is taken whole")
+        self.assertNotIn(13, fakes, "a value kept on the test itself swaps nothing")
+        self.assertEqual([(each["file"], each["line"]) for each in measures["clock"]], [("tests/test_keeps.py", 16)])
+
+    def test_the_measures_are_printed_each_with_what_it_cannot_see_and_kept_in_the_ends_record(self):
+        self.two_rows()
+        self.committed({tb.RENEW: tb.A_TEST, "tests/test_placeholder.py": PLACEHOLDER, "box.py": tb.BOX, "till.py": tb.TILL})
+        code, said = self.ending("tests")
+        self.assertEqual(code, 0, said)
+        self.assertIn("- files among the tests with no mark of a row, a branch or a fix, and no helper: 2. Not seen:", said)
+        self.assertIn("  - tests/test_placeholder.py: it carries 0 marks", said)
+        self.assertEqual(said.count("Not seen: "), len(end.CANNOT_SEE))
+        listed = end.tests_said(self.measured(), most=0, where="building/slice-001/end.json")
+        self.assertIn("  - and 2 more: the whole is in building/slice-001/end.json", listed)
+        self.assertIn("2 test files with no mark", end.tests_short(self.measured()))
+        self.assertEqual(self.ending("all")[0], 1)
+        record = json.loads((self.made / "end.json").read_text(encoding="utf-8"))
+        self.assertEqual(next(each for each in record["checks"] if each["check"] == "tests")["measures"]["no mark"][0]["file"], "tests/test_placeholder.py")
+
+
 class AllOfThem(Ending):
     def test_every_check_is_run_in_order_and_kept_in_one_record(self):
         self.two_rows()

@@ -25,6 +25,15 @@
                                           the captures kept at an earlier slice's merge (the folder KEPT) beside those of this one (NOW, else the
                                           build's `captures/`): a difference on a state no row of this slice names is a failure; on one a row
                                           names, it is listed for the owner as before and after
+    python3 -I end.py tests SLICE         the slice's tests as built, measured, for the tests reader and the pull request, and no finding:
+                                          lines of tests and of helpers among them to lines of the product; the files among the tests that
+                                          carry no mark and are no helper (a placeholder left in); lines that start the test runner on tests;
+                                          top-level helpers whose body is in several files, and test files alike but for their quoted texts
+                                          and numbers; assertions whose expected value is a pattern, markup, styling or prose of four words or
+                                          more, per test, against a bar of 0.30 (kad's `test-quality-review`); those that expect markup or
+                                          styling, each; every line that fakes something and what it stands for (the gate's list, `builder.py
+                                          fakes`, and a function of the product swapped on an object); today's date or the clock read. Each
+                                          measure says what it cannot see. Read as text, in any language; over the files the branch changed
     python3 -I end.py mutation SLICE      the mutation tool (mutmut) once, on the tests that import the code and start nothing (a criterion's or
                                           a branch's), over the code the slice's commits changed; its survivors are findings, each with its file,
                                           line and the nearest row. Beside them, what the builder's script recorded at each step's gate, each
@@ -62,6 +71,7 @@ No model, no cost. The browser and the mutation tool are each behind one functio
 """
 import ast
 import contextlib
+import difflib
 import importlib.util
 import json
 import os
@@ -93,7 +103,7 @@ source = _load("source", _HERE.parent / "startup" / "source.py")       # reads a
 Refused = builder.Refused
 
 RECORD, PAGES, CAPTURES, ADVISORIES = "end.json", "pages", "captures", "advisories.json"
-ORDER = ("done", "brought", "imports", "scans", "once", "screens", "compare", "mutation")
+ORDER = ("done", "brought", "imports", "scans", "once", "screens", "compare", "tests", "mutation")
 # What passes as no difference between two captures of one state: a share of the pixels at most, each pixel told apart only where a channel
 # moves by more than CHANNEL. Provisional, to be settled on the reference's own pages (`design/end-evals.md`, section 4): written once, here.
 CHANNEL, SHARE = 2, 0.0005
@@ -151,6 +161,8 @@ def say(each, out):
     for key in ("shown to the owner", "new", "not reached"):
         for one in each.get(key, []):
             print(f"- {key.upper()}: " + ", ".join(f"{name} {value}" for name, value in one.items()), file=out)
+    for line in tests_said(each["measures"]) if each.get("measures") else []:
+        print(line, file=out)
     for one in each["not run"]:
         print(f"- NOT RUN: {one}", file=out)
     print(f"Looked at: {each['looked at']}", file=out)
@@ -609,6 +621,335 @@ def imports(read, machine, kept):
     findings += [found(check, builder.said_cycle(cycle), "a module cannot be loaded without the other half-loaded, and neither part can change alone",
                        file=cycle[0][0], line=cycle[0][1], command=ours(read, check)) for cycle in builder.import_cycles(read, paths)]
     return result(check, findings, f"{sum(path.endswith('.py') for path in paths)} Python modules against the design's {len(parts)} parts", not_run)
+
+
+# --- the tests as built, measured -----------------------------------------------------------------------------------------
+
+BAR = 0.30                  # brittle assertions a test above which the share is said over: kad's `test-quality-review` measured 0.61 and 0.57 in two
+                            # suites that broke on every change of words, 0.11 in one that did not
+REPEATS = 0.9               # the share of two test files' words and signs that line up, with every quoted text and number one sign, for them to be repeats
+BODY_AT_LEAST = 3           # lines of a top-level function's body for its copy in another file to be counted: a one-line wrapper is no helper copied
+SHOWN_EACH = 10             # of each list of the measures, in what is printed and handed; the record holds every one
+TEST_CASE = re.compile(r"^\s*(?:async\s+)?def\s+test\w*\s*\(|(?<![\w.])(?:it|test|specify)\s*\(\s*[\"'`]|^\s*(?:it|test|specify)\s+[\"']|^\s*func\s+Test\w*\s*\(|"
+                       r"#\[test\]|@Test\b|@ParameterizedTest\b|^\s*\[(?:Fact|Test|TestMethod)\]")
+ASSERTING = re.compile(r"(?:^|[\s.(;])(?:assert\w*\s*[\s(!.]|expect\s*\(|must_equal\b|require\.\w+\s*\()|\.should\b|\bshould\s*\(")
+LOADING = re.compile(r"^\s*(?:import|from|using|use|require|#include|const\s+\w+\s*=\s*require)\b")
+REGEX_LITERAL = re.compile(r"(?<![\w)\]])/(?:\\.|\[[^\]]*\]|[^/\n\\\[])+/[gimsuy]*(?=\s*[,)])")
+BY_PATTERN = re.compile(r"\b(?:assert(?:Not)?Regexp?(?:Matches)?|assert_match|assert\.(?:match|doesNotMatch)|toMatch|matches|re\.(?:search|match|fullmatch))\s*\(|=~")
+MARKED_UP = re.compile(r"<[a-zA-Z][\w-]*[\s>/]|</[a-zA-Z]|class=[\"']|aria-[\w-]+=|role=[\"']")
+STYLED = re.compile(r"\b\d+(?:\.\d+)?(?:px|rem|em|vh|vw)\b|^#[\w-]+$|^\.[\w-]+(?:\s|$)|\brgba?\(|#[0-9a-fA-F]{3,8}\b|\b[\w-]+\s*:\s*[^;:]+;")
+ONE_ARGUMENT = re.compile(r"(?i)(?:true|false|none|notnone|null|undefined|ok|truthy|falsy|empty)$")
+NAMED_CASE = re.compile(r"(?<![\w.])(?:it|test|describe|specify|context)\s*\(\s*(?:\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'|`[^`]*`)")    # a test's own name, no expected value
+TOP_DEFINED = re.compile(r"^(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:def|function\*?|func|fn|sub)\s+(\w+)|"
+                         r"^(?:export\s+)?(?:const|let|var)\s+(\w+)\s*(?::[^=]*)?=\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*(?::[^=]*)?=>")
+CLOSING = re.compile(r"^[\s)}\];,]*(?:end)?[\s)}\];,]*$")
+TOKENS = re.compile(r"\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`|\d+(?:\.\d+)?|\w+|[^\s\w]")
+RUNNERS = re.compile(r"\b(?:pytest|unittest|nose2|jest|vitest|mocha|jasmine|karma|ava|playwright\s+test|node\s+--test|(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?test|"
+                     r"go\s+test|cargo\s+(?:test|nextest)|rspec|minitest|phpunit|dotnet\s+test|mvn\b[^\"']*\btest|gradlew?\b[^\"']*\btest|mix\s+test|deno\s+test|"
+                     r"ctest|swift\s+test|stack\s+test|cabal\s+test|lein\s+test|busted)\b")
+STARTING = re.compile(r"\b(?:subprocess|Popen|os\.system|os\.exec\w*|spawn\w*|exec(?:Sync|File\w*|a)?\s*\(|child_process|execa|Command::new|exec\.Command|"
+                      r"ProcessBuilder|Runtime\.getRuntime|Process\.Start|system\s*\(|Open3|IO\.popen|shell_exec|proc_open)")
+CLOCK = re.compile(TODAY.pattern + r"|\b(?:timezone\.now|Date\.today|dayjs\(\s*\)|moment\(\s*\)|DateTime\.(?:local|utc)\(\s*\)|Clock\.system\w*|"
+                   r"time\.time\(\s*\)|Time\.current|new\s+Date\(\s*Date\.now)")
+CANNOT_SEE = {
+    "lines": "a line of a kind of file the build does not take for code (`builder.CODE_KINDS`: markup, styling and data are not counted on either side); "
+             "a line the branch did not add, where the register says where the branch was made",
+    "no mark": "a file whose name does not say test or spec and that carries no mark is taken for a helper, so a test left unmarked under such a name is "
+               "not listed; a test whose mark names a row and that asserts nothing of it is not listed either",
+    "running others": "a runner started through a word the list does not know, or through a function of another file; a test that starts the runner on "
+                      "a project of its own making (a test of a test tool) is listed too, and is the reader's to judge",
+    "helpers repeated": "a top-level function of fewer than three lines, one defined inside a class or a block of tests, and a copy whose own names were "
+                        "changed: only the body, all white space taken out, is compared",
+    "tests repeated": "two tests of one thing written in different shapes, and a repeat inside a file that holds more besides: a file is compared whole; "
+                      "two short files of one shape that test different things may be listed, and are the reader's to judge",
+    "brittle": "an assertion's expected value is told by its literal text: one held in a name (a constant of the product, a table of words) is not seen, "
+               "and a message given an assertion is told from its expected value only by its place (the third argument, the second of a one-value "
+               "assertion, `msg=`, or after a bare assert's comma); tests are counted by their usual words, else one a file",
+    "fakes": "a fake written with none of the words of faking (a second class written by hand), and a function of the product swapped on an object "
+             "under a name the product does not define",
+    "clock": "today's date or the clock read through a name of the product's own, or by a call the list does not know; `time.time()` is counted, though "
+             "a test may read it only to wait",
+}
+
+
+def in_scope(read, machine, kept):
+    """The files of code among the tests and of the product that the branch changed (all of them where the register does not say where it was made),
+    and for each the numbers of the lines it added (None: every line)."""
+    changed, base = since(machine, kept), kept.get("from", "")
+    found = {}
+    for tests_ in (True, False):
+        for path in builder.code_files(read, machine, tests=tests_):
+            if changed is None or path in changed:
+                found[path] = set(start.added(machine, base, "HEAD", path)) if base and machine.git("ls-files", "--error-unmatch", "--", path)[0] == 0 else None
+    return found
+
+
+def counted_lines(read, path, added):
+    lines = (start.text_of(read, path) or "").splitlines()
+    return sum(1 for at, line in enumerate(lines, 1) if line.strip() and (added is None or at in added))
+
+
+def outside_comments(path, text):
+    """[(the number from 1, the line)] of a file's lines that are not blank and not all comment."""
+    lines = text.splitlines()
+    quiet, _known = builder.comments(path, lines)
+    return [(at + 1, line) for at, line in enumerate(lines) if at not in quiet]
+
+
+def arguments_of(words):
+    """The arguments of the call `words` opens with its first bracket, split at their top-level commas: quoted text and inner brackets kept whole."""
+    opened = words.find("(")
+    if opened < 0:
+        return []
+    found, depth, part, quote = [], 0, "", None
+    for sign in words[opened + 1:]:
+        if quote:
+            part += sign
+            quote = None if sign == quote and not part.endswith("\\" + sign) else quote
+            continue
+        if sign in "\"'`":
+            quote = sign
+        elif sign in "([{":
+            depth += 1
+        elif sign in ")]}":
+            if depth == 0:
+                break
+            depth -= 1
+        elif sign == "," and depth == 0:
+            found.append(part)
+            part = ""
+            continue
+        part += sign
+    return [*found, part] if part.strip() else found
+
+
+def expected_of(statement):
+    """The part of an assertion that holds what it expects, without the message given it where its place says one: a call's arguments but the
+    third (`assertEqual(a, b, "message")`), the first of a one-value assertion (`assertTrue(x, "message")`), none named `msg=`; a bare assert's
+    words before its comma."""
+    named = re.search(r"\b((?:assert|expect)\w*(?:\.\w+)*)\s*\(", statement)
+    if named and named.group(1) != "expect":
+        given = [each for each in arguments_of(statement[named.start():]) if not re.match(r"\s*msg\s*=", each)]
+        return ", ".join(given[:1] if ONE_ARGUMENT.search(named.group(1)) or named.group(1) == "assert" else given[:2])
+    bare = re.match(r"\s*assert\s+(.*)$", statement, re.S)
+    if bare:
+        held = arguments_of("(" + bare.group(1) + ")")
+        return held[0] if held else bare.group(1)
+    return statement
+
+
+def brittle(statement):
+    """Why an assertion breaks on a change of words or markup that changes no behaviour, or '': its expected value a pattern, markup, styling, or
+    prose of four words or more."""
+    statement = NAMED_CASE.sub("", statement)
+    if BY_PATTERN.search(statement) or REGEX_LITERAL.search(statement):
+        return "a pattern"
+    for found_ in builder.STRING.finditer(expected_of(statement)):
+        said = found_.group(0)[1:-1].strip()
+        if MARKED_UP.search(said):
+            return "markup"
+        if STYLED.search(said):
+            return "styling"
+        if len([word for word in said.split() if re.search(r"[^\W\d_]", word)]) >= 4:
+            return "prose"
+    return ""
+
+
+def assertions(path, text):
+    """[(the line from 1, the statement)] of a file's assertions, each joined to its closing bracket, twelve lines at most."""
+    lines, found = outside_comments(path, text), []
+    at = 0
+    while at < len(lines):
+        number, line = lines[at]
+        if ASSERTING.search(line) and not LOADING.match(line):
+            statement, depth, more = line, line.count("(") - line.count(")"), at
+            while depth > 0 and more + 1 < len(lines) and more - at < 12:
+                more += 1
+                statement += "\n" + lines[more][1]
+                depth += lines[more][1].count("(") - lines[more][1].count(")")
+            found.append((number, statement))
+            at = more + 1
+        else:
+            at += 1
+    return found
+
+
+def top_level(path, text):
+    """[(the line from 1, the function's name, its body as compared)] of each function defined at a file's top level: its line and the lines after it
+    that are blank or set in, and the closing line, all white space and its own name taken out."""
+    lines, found = text.splitlines(), []
+    for at, line in enumerate(lines):
+        defined = TOP_DEFINED.match(line)
+        if not defined:
+            continue
+        name = defined.group(1) or defined.group(2)
+        body, more = [], at + 1
+        while more < len(lines) and (not lines[more].strip() or lines[more][:1].isspace()):
+            body.append(lines[more])
+            more += 1
+        if more < len(lines) and CLOSING.match(lines[more]) and lines[more].strip():
+            body.append(lines[more])
+        kept_ = [each for each in body if each.strip()]
+        if len(kept_) >= BODY_AT_LEAST and not re.match(r"(?i)test", name):
+            found.append((at + 1, name, "".join("".join(each.split()) for each in [line.replace(name, "_", 1), *kept_])))
+    return found
+
+
+def shape(path, text):
+    """A test file's words and signs, every quoted text one sign and every number another; its comments, blank lines and the build's marks taken out."""
+    words = []
+    for _at, line in outside_comments(path, text):
+        if builder.MARK.search(line):
+            continue
+        words += ['"' if each[0] in "\"'`" else "0" if each[0].isdigit() else each for each in TOKENS.findall(line)]
+    return words
+
+
+def repeats(shapes):
+    """[[the files]] of each group of test files whose shapes line up by `REPEATS` or more, two by two; files under thirty words and signs are left out."""
+    names = sorted(name for name, held in shapes.items() if len(held) >= 30)
+    group = {name: name for name in names}
+
+    def first(name):
+        while group[name] != name:
+            name = group[name]
+        return name
+    for at, one in enumerate(names):
+        for other in names[at + 1:]:
+            matcher = difflib.SequenceMatcher(None, shapes[one], shapes[other], autojunk=False)
+            if matcher.real_quick_ratio() >= REPEATS and matcher.quick_ratio() >= REPEATS and matcher.ratio() >= REPEATS:
+                group[first(other)] = first(one)
+    found = {}
+    for name in names:
+        found.setdefault(first(name), []).append(name)
+    return [files for files in found.values() if len(files) > 1]
+
+
+def fakes_listed(read, machine, kept, texts):
+    """[{file, line, says, stands for, refused}] of every line of the tests that fakes, stubs or replaces something (the gate's own list, `builder.py
+    fakes`), and of each assignment that swaps a function the product defines on an object of a test (`shop.save = ...`)."""
+    try:
+        found, _allowed = builder.fakes(read, machine, kept)
+    except (Refused, start.Refused) as error:
+        return None, f"the gate's list of fakes could not be read: {error}"
+    listed = [{"file": path, "line": number, "says": line[:200], "stands for": stands, "refused": why} for path, number, line, stands, why in found]
+    seen = {(each["file"], each["line"]) for each in listed}
+    functions = builder.project_functions(read, machine)
+    for path, text in texts.items():
+        for number, line in outside_comments(path, text):
+            swapped = re.match(r"\s*([A-Za-z_$][\w.$]*)\.(\w+)\s*=(?!=)", line)
+            if swapped and swapped.group(2) in functions and swapped.group(1) not in ("self", "this", "cls") and (path, number) not in seen:
+                listed.append({"file": path, "line": number, "says": line.strip()[:200], "stands for": "",
+                               "refused": f"`{swapped.group(2)}`, a function of the product's own ({functions[swapped.group(2)]}), swapped on `{swapped.group(1)}` in the test"})
+    return listed, ""
+
+
+def tests(read, machine, kept):
+    """The slice's tests as built, measured, deterministic and with no model: lines of tests to lines of the product; the files among the tests that
+    carry no mark and are no helper; those that start the test runner on other tests; top-level helpers copied into several files, and test files
+    that repeat each other but for their literals; assertions whose expected value is a pattern, markup, styling or prose, per test, against a bar;
+    those that expect markup or styling, each; every fake and what it stands for; and today's date or the clock read. Each says what it cannot see
+    (`CANNOT_SEE`). Nothing here is a finding: the tests reader is handed the measures, and judges."""
+    check = "tests"
+    scope = in_scope(read, machine, kept)
+    marked, helpers = builder.tests(read, machine, kept)
+    among = {path: added for path, added in scope.items() if builder.among_tests(path)}
+    texts = {path: start.text_of(read, path) or "" for path in among}
+    lines_ = {"tests": sum(counted_lines(read, path, added) for path, added in among.items() if path not in helpers),
+              "helpers": sum(counted_lines(read, path, added) for path, added in among.items() if path in helpers),
+              "product": sum(counted_lines(read, path, added) for path, added in scope.items() if path not in among)}
+    lines_["to one"] = round((lines_["tests"] + lines_["helpers"]) / lines_["product"], 1) if lines_["product"] else None
+    lines_["of"] = "the lines the branch added" if kept.get("from") else "every line of the project"
+    unmarked = [{"file": path, "why": why[:200]} for path, why in sorted(marked.items()) if isinstance(why, str) and path in among]
+    try:
+        test_command = start.command_of(read, "test")
+    except (KeyError, AttributeError, TypeError):
+        test_command = ""
+    running = []
+    for path, text in texts.items():
+        if not STARTING.search(text):
+            continue
+        for number, line in outside_comments(path, text):
+            quoted = [each.group(0) for each in builder.STRING.finditer(line)]
+            if any(RUNNERS.search(each) or (test_command and test_command in each) for each in quoted):
+                running.append({"file": path, "line": number, "says": line.strip()[:200]})
+    bodies = {}
+    for path, text in texts.items():
+        for number, name, body in top_level(path, text):
+            bodies.setdefault(body, []).append(f"{path}:{number} {name}")
+    copied = [sorted(places) for places in bodies.values() if len({place.split(":")[0] for place in places}) > 1]
+    tests_ = {path: texts[path] for path in among if isinstance(marked.get(path), dict)}
+    alike = repeats({path: shape(path, text) for path, text in tests_.items()})
+    counts, total, worst, markup, cases, kinds = 0, 0, [], [], 0, {}
+    for path, text in sorted(tests_.items()):
+        held = assertions(path, text)
+        why = [(number, statement, brittle(statement)) for number, statement in held]
+        hits = [each for each in why if each[2]]
+        for _number, _statement, kind in hits:
+            kinds[kind] = kinds.get(kind, 0) + 1
+        markup += [{"file": path, "line": number, "says": " ".join(statement.split())[:200], "kind": kind} for number, statement, kind in hits if kind in ("markup", "styling")]
+        cases += max(1, sum(1 for line in text.splitlines() if TEST_CASE.search(line)))
+        counts += len(hits)
+        total += len(held)
+        if hits:
+            worst.append({"file": path, "brittle": len(hits), "assertions": len(held)})
+    share = round(counts / cases, 2) if cases else 0.0
+    worst.sort(key=lambda each: (-each["brittle"], each["file"]))
+    fakes_, not_listed = fakes_listed(read, machine, kept, texts)
+    clock = [{"file": path, "line": number, "says": line.strip()[:200]} for path, text in texts.items() for number, line in outside_comments(path, text) if CLOCK.search(line)]
+    measures = {"lines": lines_, "no mark": unmarked, "running others": running, "helpers repeated": copied, "tests repeated": alike,
+                "brittle": {"assertions": total, "brittle": counts, "tests": cases, "per test": share, "bar": BAR,
+                            "over": share > BAR, "kinds": kinds, "worst": worst},
+                "markup": markup, "fakes": fakes_, "clock": clock, "cannot see": CANNOT_SEE}
+    return result(check, [], f"{len(among)} files among the tests and {len(scope) - len(among)} of the product's code ({lines_['of']}); {len(tests_)} of them tests that carry a mark",
+                  [not_listed] if not_listed else [], measures=measures)
+
+
+def tests_said(measures, most=SHOWN_EACH, where=""):
+    """The measures as lines a person or a session reads: each, its first `most` places, how many more and where the whole is, and what it cannot see."""
+    lines_, brittle_ = measures["lines"], measures["brittle"]
+    more = lambda listed: [f"  - and {len(listed) - most} more" + (f": the whole is in {where}" if where else "")] if len(listed) > most else []    # noqa: E731
+    said = [f"- lines: {lines_['tests']} of tests and {lines_['helpers']} of helpers among them, to {lines_['product']} of the product, "
+            + (f"{lines_['to one']} to one" if lines_["to one"] is not None else "no line of the product") + f" ({lines_['of']}). Not seen: {CANNOT_SEE['lines']}"]
+    said.append(f"- files among the tests with no mark of a row, a branch or a fix, and no helper: {len(measures['no mark'])}. Not seen: {CANNOT_SEE['no mark']}")
+    said += [f"  - {each['file']}: {each['why']}" for each in measures["no mark"][:most]] + more(measures["no mark"])
+    said.append(f"- lines of the tests that start the test runner on tests: {len(measures['running others'])}. Not seen: {CANNOT_SEE['running others']}")
+    said += [f"  - {each['file']}:{each['line']}: `{each['says']}`" for each in measures["running others"][:most]] + more(measures["running others"])
+    said.append(f"- top-level helpers whose body is in more than one file: {len(measures['helpers repeated'])}. Not seen: {CANNOT_SEE['helpers repeated']}")
+    said += [f"  - {', '.join(places)}" for places in measures["helpers repeated"][:most]] + more(measures["helpers repeated"])
+    said.append(f"- groups of test files alike but for their quoted texts and numbers ({int(REPEATS * 100)} in a hundred of their words and signs line up): "
+                f"{len(measures['tests repeated'])}. Not seen: {CANNOT_SEE['tests repeated']}")
+    said += [f"  - {', '.join(files)}" for files in measures["tests repeated"][:most]] + more(measures["tests repeated"])
+    said.append(f"- brittle assertions (expecting a pattern, markup, styling, or prose of four words or more): {brittle_['brittle']} over {brittle_['tests']} tests, "
+                f"{brittle_['per test']:.2f} a test, " + ("over" if brittle_["over"] else "within") + f" the bar of {brittle_['bar']:.2f}"
+                + (f" ({', '.join(f'{kind} {count}' for kind, count in sorted(brittle_['kinds'].items()))})" if brittle_["kinds"] else "")
+                + f". Not seen: {CANNOT_SEE['brittle']}")
+    said += [f"  - {each['file']}: {each['brittle']} of {each['assertions']} assertions" for each in brittle_["worst"][:most]] + more(brittle_["worst"])
+    said.append(f"- assertions whose expected value is markup or styling: {len(measures['markup'])}")
+    said += [f"  - {each['file']}:{each['line']} ({each['kind']}): `{each['says']}`" for each in measures["markup"][:most]] + more(measures["markup"])
+    fakes_ = measures["fakes"]
+    if fakes_ is None:
+        said.append("- fakes: not listed (the gate's list could not be read)")
+    else:
+        said.append(f"- lines of the tests that fake, stub or replace something: {len(fakes_)}, each with what its file says it stands for, or why the gate "
+                    f"would refuse it. Not seen: {CANNOT_SEE['fakes']}")
+        said += [f"  - {each['file']}:{each['line']}: `{each['says']}`: " + (each["refused"] or f"stands for {each['stands for']}") for each in fakes_[:most]] + more(fakes_)
+    said.append(f"- lines of the tests that read today's date or the clock: {len(measures['clock'])}. Not seen: {CANNOT_SEE['clock']}")
+    said += [f"  - {each['file']}:{each['line']}: `{each['says']}`" for each in measures["clock"][:most]] + more(measures["clock"])
+    return said
+
+
+def tests_short(measures):
+    """The measures in one line, for the pull request's text."""
+    lines_, brittle_ = measures["lines"], measures["brittle"]
+    return ("; ".join([(f"{lines_['to one']} lines among the tests to one of the product" if lines_["to one"] is not None else "no line of the product")
+                       + f" ({lines_['tests'] + lines_['helpers']} to {lines_['product']}, {lines_['of']})",
+                       f"{len(measures['no mark'])} test files with no mark", f"{len(measures['running others'])} lines starting the runner on tests",
+                       f"{len(measures['helpers repeated'])} helpers in several files", f"{len(measures['tests repeated'])} groups of test files alike",
+                       f"brittle assertions {brittle_['per test']:.2f} a test ({'over' if brittle_['over'] else 'within'} the bar of {brittle_['bar']:.2f})",
+                       f"{len(measures['markup'])} expecting markup or styling",
+                       "fakes not listed" if measures["fakes"] is None else f"{len(measures['fakes'])} lines faking",
+                       f"{len(measures['clock'])} reading today's date or the clock"]))
 
 
 # --- the scans ------------------------------------------------------------------------------------------------------------
@@ -1122,7 +1463,7 @@ def all_(read, machine, kept, kept_folder=None, advisories=None, out=sys.stdout)
             record["checks"].append(result(check, [], "nothing", ["not run: no captures kept at an earlier merge were named (--kept): a first slice has none"]))
             continue
         try:
-            done_ = {"done": done, "brought": brought, "imports": imports, "once": once, "screens": screens, "mutation": mutation}.get(check)
+            done_ = {"done": done, "brought": brought, "imports": imports, "once": once, "screens": screens, "tests": tests, "mutation": mutation}.get(check)
             each = (done_(read, machine, kept) if done_ else scans(read, machine, kept, advisories) if check == "scans"
                     else compare(read, machine, kept, kept_folder))
         except (Refused, start.Refused) as error:
@@ -1136,7 +1477,7 @@ def all_(read, machine, kept, kept_folder=None, advisories=None, out=sys.stdout)
     return 1 if count or stopped else 0
 
 
-COMMANDS = {"done": 2, "brought": 2, "imports": 2, "scans": 2, "once": 2, "screens": 2, "compare": 3, "mutation": 2, "all": 2}
+COMMANDS = {"done": 2, "brought": 2, "imports": 2, "scans": 2, "once": 2, "screens": 2, "compare": 3, "tests": 2, "mutation": 2, "all": 2}
 OPTIONS = {"scans": ("--advisories",), "compare": ("--captures",), "all": ("--kept", "--advisories")}
 
 
@@ -1178,7 +1519,7 @@ def main(arguments, out=sys.stdout, machine=None):
         elif command == "compare":
             each = compare(read, machine, kept, plain_[0], given.get("--captures"))
         else:
-            each = {"done": done, "brought": brought, "imports": imports, "once": once, "screens": screens, "mutation": mutation}[command](read, machine, kept)
+            each = {"done": done, "brought": brought, "imports": imports, "once": once, "screens": screens, "tests": tests, "mutation": mutation}[command](read, machine, kept)
         say(each, out)
         return 1 if each["findings"] else 0
     except (Refused, start.Refused) as error:

@@ -219,6 +219,25 @@ class BeforeItIsOpened(Requesting):
                          {"branch": "build/slice-001", "into": "main", "head": self.git("rev-parse", "HEAD"), "title": "Slice 1: Renew a season ticket and pay for it", "lane": False})
         self.assertEqual(subprocess.run(["git", "bundle", "verify", str(self.made / "commits.bundle")], cwd=self.project, capture_output=True).returncode, 0)
 
+    def test_the_tests_as_built_are_measured_in_one_line_beside_the_lines_of_test_to_code(self):
+        self.request("write", None)
+        self.assertIn("- the tests as built: not measured (the end's record holds no `tests` check)", (self.made / "request.md").read_text(encoding="utf-8"))
+        record = json.loads((self.made / "end.json").read_text(encoding="utf-8"))
+        measures = {"lines": {"tests": 64, "helpers": 0, "product": 20, "to one": 3.2, "of": "the lines the branch added"},
+                    "no mark": [{"file": "tests/test_trivial.py", "why": "it carries 0 marks"}], "running others": [{"file": "tests/test_all.py", "line": 4, "says": "x"}] * 2,
+                    "helpers repeated": [], "tests repeated": [["tests/test_a.py", "tests/test_b.py"]],
+                    "brittle": {"assertions": 9, "brittle": 3, "tests": 6, "per test": 0.5, "bar": 0.3, "over": True, "kinds": {}, "worst": []},
+                    "markup": [], "fakes": [], "clock": [{"file": "tests/test_a.py", "line": 2, "says": "date.today()"}], "cannot see": te.end.CANNOT_SEE}
+        next(each for each in record["checks"] if each["check"] == "tests")["measures"] = measures
+        (self.made / "end.json").write_text(json.dumps(record), encoding="utf-8")
+        self.request("write", None)
+        text = (self.made / "request.md").read_text(encoding="utf-8")
+        self.assertIn("- the tests as built (`end.py tests`, the whole in the build's records, `end.json`): 3.2 lines among the tests to one of the product (64 to 20, "
+                      "the lines the branch added); 1 test files with no mark; 2 lines starting the runner on tests; 0 helpers in several files; 1 groups of test "
+                      "files alike; brittle assertions 0.50 a test (over the bar of 0.30); 0 expecting markup or styling; 0 lines faking; 1 reading today's date or the clock", text)
+        self.assertLess(text.index("- tests to code:"), text.index("- the tests as built"), "beside the lines of test to code")
+        self.assertNotIn("## Read by no one", text, "no reader failed")
+
     def test_the_completes_line_is_the_one_planning_reads_from_a_merged_pull_request(self):
         """`startup/tracker.jq` takes the words after `Completes:`, and `startup/stage.sh` reads `slice N:` and then each criterion between commas."""
         self.request("write", None)

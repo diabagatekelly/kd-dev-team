@@ -66,8 +66,12 @@ The end, in its order (`design/build-phase.md`, sections 5 to 7):
    copy of the project as it stands, its port moved to the room's in no commit (a cold reader's, its cold copy, `read.py cold`), with the stack's
    install run there for every kind that runs code but the cold reader, who follows the README; for the walk, security, reliability and
    accessibility, the product started there emptied, by the register's `start` with its made-up settings, and stopped after the session. No room
-   holds the build's `read/` or another session's record. Each file checked by `read.py findings` or `read.py walk`; one that does not pass is
-   run once more, then said as failed, and the end goes on without it.
+   holds the build's `read/` or another session's record. The tests reader's text is handed, first, each step's audit (the changes no test
+   noticed) and the slice's tests measured (`end.py tests`), so that it reads the survivors and makes no mutation pass of its own (`read.py
+   handed`). Each file checked by `read.py findings` or `read.py walk`, however its session ended: what a reader wrote before it was ended at a
+   ceiling is kept and used where it passes. One that does not pass is run once more, then said as failed, and the end goes on without it; what
+   it was to read is then said read by no one, by name and how each try ended, in the readers' check before the pull request, at the top of its
+   text and in where the build stands (`request.py`'s `unread`, which `next` and `steer.py next` print).
 3. The matching, by its session (none where no reader found anything), checked by `read.py match`.
 4. The leads tried once, by one session on the running product (none where nothing is to be tried), checked by `fix.py leads`; then the
    sorting, by one session handed only the confirmed findings (none where none is), checked by `fix.py sort`. A file of either that does not
@@ -808,11 +812,12 @@ def stands(read, machine, kept):
     ended = the_record(read)
     ready = ended.get("ready") or {}
     head = machine.git("rev-parse", "HEAD")[1].strip()
+    not_read = "".join(f"; {each}" for each in requesting.unread(read))
     if ended.get("stopped") or not ready.get("holds"):
-        said("the end", "next", f"it stopped: {ended['stopped']['why'][:300]}" if ended.get("stopped") else "not conducted" if not ended["sessions"] else
-             "conducted, and the checks before the pull request said no")
+        said("the end", "next", (f"it stopped: {ended['stopped']['why'][:300]}" if ended.get("stopped") else "not conducted" if not ended["sessions"] else
+                                 "conducted, and the checks before the pull request said no") + not_read)
         return found, f"`{command('conduct.py', 'end')} --command COMMAND`" + (" (once what it said is put right)" if ended.get("stopped") else "")
-    said("the end", "done", f"conducted, every check before the pull request held ({ready['at']})")
+    said("the end", "done", f"conducted, every check before the pull request held ({ready['at']})" + not_read)
     what = requesting.load_json(read["made"] / requesting.WHAT)
     if not what or what.get("head") != head:
         said("the pull request", "next", "not written" if not what else f"written of {str(what.get('head'))[:7]}, and the branch is at {head[:7]}")
@@ -1102,7 +1107,7 @@ def values_of(read, place, kind, out_folder, room, given):
         slice_ = start.relative(read, read["folder"])
         values.update({"slice": slice_, "made": start.made_in(read), "items": f"python3 -I {scripts}/read.py items {slice_}"})
         if kind in ("tests", "code"):
-            values["handed"] = "\n".join(reading.handed(copied, machine, kept))
+            values["handed"] = "\n".join(reading.handed(copied, machine, kept, tests=kind == "tests"))
         values["outside"] = outside_said(copied, machine, kept, room)
     else:       # a cold copy holds no plan and no register: the fakes are read in the project, the settings as the copy's drawn entries hold them
         values["outside"] = outside_said(read, start.Machine(read["project"]), register.load(read["register"]), entries=entries)

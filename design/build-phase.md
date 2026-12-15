@@ -544,7 +544,17 @@ All by script, side by side with the readers of section 6:
   compared with what the fakes pretend;
 - **the scans:** known advisories, the lockfile held, secrets, the
   owner's own data, over every commit to be pushed;
-- **the structure:** who may import whom, from the design's parts.
+- **the structure:** who may import whom, from the design's parts;
+- **the tests measured** (`end.py tests`), for the tests reader and the
+  pull request, and no finding: lines of tests to lines of the product;
+  a file among the tests with no mark that is no helper (a placeholder
+  left from step 0); a test that starts the test runner on other
+  tests; a helper copied into several files, and test files alike but
+  for their literals; assertions expecting a pattern, markup, styling
+  or prose, per test, against kad's bar of 0.30; every fake and what it
+  stands for; today's date or the clock read. Each measure says what
+  it cannot see. They are kad's `test-quality-review` measures, read as
+  text in any language.
 
 ## 6. When the slice stands: the readers (stages 20 and 21)
 
@@ -580,7 +590,7 @@ often, not whether.
 
 | The angle (kad's persona and skill) | Decided before the build | Held by script | Read at the end |
 |---|---|---|---|
-| **Tests** (`tdd-coach`, `test-quality-review`): faked too much, cannot fail, tests the code's shape and not its behaviour, defensive code the tests reveal | the design's `Tests: Real / Faked` | the recorded red, the fake list, the audit, the gate | a test reader: every test file |
+| **Tests** (`tdd-coach`, `test-quality-review`): faked too much, cannot fail, tests the code's shape and not its behaviour, defensive code the tests reveal | the design's `Tests: Real / Faked` | the recorded red, the fake list, the audit, the gate; at the end, the tests measured | a test reader: every test file, handed each step's audit survivors to read (it runs no mutation pass of its own) and the measures |
 | **Code** (`code-reviewer`, `code-review`, `why-comments`): duplication, names, comments, code the change does not need | the stack's checks and limits | format, lint, size, duplication, unused code; the list of what exists | a code reader: the whole change. The cold readers also score it |
 | **Structure** (`software-architect`, `architecture-review`): which side owns what, what sits behind an adapter, names from the business, abstraction too early or missing | the design: its parts and boundaries | the import rule | a structure reader. A change it proposes is never a fix: it goes back to the design stage |
 | **What exists already** (`architecture-cartographer`, the map) | | the list of what exists, handed to every builder; duplication | none: the map never stopped a duplicate in kad, the list and the tool stand where it stood |
@@ -601,6 +611,16 @@ slice; they cost $184 of one build when run at every step in rounds.
 **Their yield is counted per slice:** three of them gave about one
 finding in three runs in kad, and the count is what would say, later,
 that one can go.
+
+**A reader that read nothing is said.** A reader's file is checked
+however its session ended: what it wrote before a ceiling ended it is
+kept where it holds. One that ends with nothing kept on both its tries
+is said by name, with how each try ended, in the readers' check before
+the pull request, at the top of the pull request's text and where the
+build stands: "the tests were read by no one: its reader ended at the
+minutes' ceiling twice". Met in the first build through the plugin: the
+tests reader spent both tries on mutation loops of its own, and only
+the sessions' cost said anything of it.
 
 **Matching.** One fresh session says which findings are one defect; a
 script counts them and prints the estimate of what no reader found,

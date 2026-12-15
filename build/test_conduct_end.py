@@ -430,6 +430,53 @@ class TheStops(Ending):
         self.assertEqual(self.end()[0], 0)
         self.assertNotIn("structure", self.names())
 
+    def test_a_reader_ended_at_its_ceiling_on_both_tries_is_said_by_name_in_the_pull_request_and_where_the_build_stands(self):
+        """Met on 2026-12-15: the tests reader was ended at its thirty minutes on both tries with no file written; the end went on, and only the
+        sessions' cost line said anything of it, so the slice's tests were read by no one and nobody was told."""
+        def ceiling(spec, environ, given, minutes, folder):
+            if environ["KD_SESSION"] == "tests":
+                (folder / "record.jsonl").write_text(lines({"type": "system", "subtype": "init"}), encoding="utf-8")
+                return None, 1800.0
+            return self.reading(spec, environ, given, minutes, folder)
+
+        conduct.reading_session = ceiling
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertEqual([each["how"] for each in self.record()["sessions"] if each["name"] == "tests"], ["the minutes' ceiling"] * 2)
+        words = "the tests were read by no one: its reader (tests) ended at the minutes' ceiling twice, and left no file that holds (the session wrote no findings.jsonl"
+        self.assertIn(words, said, "the checks before the pull request say it")
+        kept = self.register()
+        (self.made / conduct.CUT).write_text(json.dumps({"cut": 1, "plan": kept["plan"], "steps": [{"step": "1", "rows": kept["steps"]["1"]["rows"]}]}), encoding="utf-8")
+        where = io.StringIO()
+        conduct.where_it_stands(start.load(self.folder), self.machine, kept, where)
+        self.assertIn("- the end: done: conducted, every check before the pull request held (", where.getvalue())
+        self.assertIn(words, where.getvalue(), "`steer.py next` prints these lines")
+        written, _what = tq.rq.write_request(start.load(self.folder), self.machine, self.register(), [])
+        text = "\n".join(written)
+        self.assertIn("## Read by no one", text)
+        self.assertIn(f"- {words}", text)
+        self.assertLess(text.index("## Read by no one"), text.index("## Follow-up issues"), "said before anything else that stands")
+
+    def test_findings_a_reader_wrote_before_it_was_ended_at_its_ceiling_are_kept_and_used_where_its_file_holds(self):
+        def ceiling(spec, environ, given, minutes, folder):
+            self.reading(spec, environ, given, minutes, folder)
+            return (None, 1800.0) if environ["KD_SESSION"] == "tests" else (0, 60.0)
+
+        conduct.reading_session = ceiling
+        self.found = {"tests": [SECURITY | {"place": "tests/test_renew.py:7"}]}
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.names().count("tests"), 1, "a file that holds is not tried again")
+        tried = [each for each in self.record()["sessions"] if each["name"] == "tests"]
+        self.assertEqual((tried[0]["how"], tried[0]["file"]["held"]), ("the minutes' ceiling", True))
+        self.assertIn("tests/test_renew.py:7", (self.made / "read" / "tests.jsonl").read_text(encoding="utf-8"))
+        self.assertIn("matching", self.names(), "its finding goes on to the matching as any other")
+        self.assertNotIn("read by no one", said)
+        texts = {each[0]: each[3] for each in self.started if len(each) == 6}
+        self.assertIn("The audit at each step's commit", texts["tests"], "the tests reader is handed the audit's survivors")
+        self.assertIn("The slice's tests measured", texts["tests"])
+        self.assertNotIn("The audit at each step's commit", texts["code"])
+
     def test_a_reader_that_fails_once_is_run_once_more_and_kept(self):
         tries = []
 
