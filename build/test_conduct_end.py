@@ -692,6 +692,29 @@ class TheStops(Ending):
                       said.getvalue())
         self.assertEqual(conduct.builder.standing_gaps(self.register()), [], "nothing is sent back to planning")
 
+    def test_after_the_owners_fix_round_for_a_grave_defect_the_end_run_again_tries_what_stands_and_goes_on_to_the_checks_before_the_pull_request(self):
+        """Met on 2026-12-15: the owner answered "fix" to the grave defects the end stopped on. What follows the round is the end run again, from its
+        records alone: the scripts on the new head, what still stands tried once more, then the checks before the pull request."""
+        self.found = {"security": [{**SECURITY, "grave": True}], "cold-1": [{**COLD, "place": "till.py:3"}]}
+        self.ways = {"security:1": ("the owner", ""), "cold-1:1": ("planning", "answers")}
+        code, said = self.end()
+        self.assertEqual(code, 1, said)
+        self.assertIn("The end stops: 1 grave defects still stand", said)
+        read = start.load(self.folder)
+        (defect,) = tq.rq.owners_defects(read, tq.rq.findings_of(read, self.register()))
+        self.assertEqual([tq.rq.way_back(each) for each in defect["findings"]], [tq.rq.THE_FIX], "a grave defect sent to the owner is held by a fix round")
+        said = io.StringIO()
+        self.assertEqual(conduct.main(["fix", str(self.folder), "security:1", "--command", "the session", "--audit"], said, self.machine), 0, said.getvalue())
+        self.assertEqual(tq.rq.owners_defects(read, tq.rq.findings_of(read, self.register())), [], "nothing is the owner's any more")
+        self.assertIn("stopped", self.record(), "the end's record still says it stopped: it is run again")
+        self.started.clear()
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.names(), ["scripts", "lead-again"], "the scripts on the new head, and what stands tried once more on the product as it stands")
+        self.assertIn("The checks before the pull request (`request.py ready`):", said)
+        self.assertNotIn("stopped", self.record())
+
+
 class TheCommand(Ending):
     def test_the_end_is_written_with_its_command_and_its_options_and_nothing_else(self):
         for arguments in (["end", str(self.folder)], ["end", str(self.folder), "--command"], ["end", str(self.folder), "--light"],

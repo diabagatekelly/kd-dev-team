@@ -320,13 +320,23 @@ def sent_to(each):
     return "a fix" + (", which did not mend it" if each["goes"] == "the fix" else f" ({each['goes']})")
 
 
+THE_FIX = "the fix"
+
+
+def way_back(each):
+    """Where holding the slice goes back to, for one finding of a defect: the stage of the plan that has to decide it (the sorting's, or the one its
+    fixer's gap named), research, or the fix (`THE_FIX`)."""
+    return (f"the {each['gap'].get('stage')} stage" if each.get("gap") else f"the {each['stage']} stage" if each["goes"] == "planning" else
+            "research" if each["goes"] == "research" else THE_FIX)
+
+
 def back_to(defect):
     """Where holding the slice goes back to, for a defect: the stage the sorting named, research, or the fix."""
     ways = []
     for each in defect["findings"]:
-        way = (f"the {each['gap'].get('stage')} stage" if each.get("gap") else f"the {each['stage']} stage" if each["goes"] == "planning" else
-               "research" if each["goes"] == "research" else
-               "the fix, a further round (`conduct.py fix SLICE FINDING --command COMMAND --audit`)")
+        way = way_back(each)
+        if way == THE_FIX:
+            way = "the fix, a further round (`conduct.py fix SLICE FINDING --command COMMAND --audit`)"
         if way not in ways:
             ways.append(way)
     return " and to ".join(ways)

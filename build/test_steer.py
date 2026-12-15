@@ -599,12 +599,13 @@ class TheNextThing(Steering):
         self.assertEqual(self.steer("next", "--do")[0], 1)
         self.assertEqual(self.machine.streamed, [])
         self.at_the_state(stands=[["the steps", "done", ""], ["the end", "next", "it stopped"]], stopped="1 grave defects still stand",
-                          owners=[{"defect": "a month that is none is taken", "back to": "the answers stage", "findings": [{"finding": "cold-1:2", "place": "till.py:4", "meets": "it takes month 13"}]}])
+                          owners=[{"defect": "a month that is none is taken", "back to": "the answers stage",
+                                   "findings": [{"finding": "cold-1:2", "place": "till.py:4", "meets": "it takes month 13", "way": "the answers stage"}]}])
         out = self.says("next")
         self.assertIn("Next (yours): 1 grave defects still stand", out)
         self.assertIn("1. a month that is none is taken", out)
         self.assertIn("Your choice: hold the slice and go back to the answers stage; or ship with it as an issue to be taken next.", out)
-        self.assertIn(f"the command that keeps your word: python3 -I \"{(HERE / 'steer.py').as_posix()}\" owner planning/slice-001 FINDING \"WORDS\"", out)
+        self.assertIn(f"python3 -I \"{(HERE / 'steer.py').as_posix()}\" owner planning/slice-001 FINDING \"WORDS\"", out.split("the command that keeps your word: ")[1])
 
     def test_a_stage_whose_records_say_nothing_more_is_said_so_in_words(self):
         # Met in the first pilot of stage 24: "the pull request: done:" with nothing after it was read as a pull request opened with no address.
@@ -620,8 +621,109 @@ class TheNextThing(Steering):
         self.assertIn("Spent so far, as the build's records hold it: 12 sessions", self.says("next", "--do"))
 
 
+class HoldAndFix(Steering):
+    """Met on 2026-12-15: the end stopped on two grave defects, the owner answered "fix", and no command of their machine did it: `owner` keeps only a
+    word to ship, and the round the words named was the conductor's, run in the VM with a session command the owner's session does not hold."""
+    STOPPED = [["the steps", "done", ""], ["the end", "next", "it stopped: 2 grave defects still stand"]]
+    OWNERS = [{"defect": "a sale is kept twice", "back to": "the fix",
+               "findings": [{"finding": "cold-1:2", "place": "till.py:4", "meets": "a sale sent twice is kept twice", "way": "the fix"},
+                            {"finding": "security:1", "place": "till.py:9", "meets": "the second is not refused", "way": "the fix"}]},
+              {"defect": "the receipt shows another's name", "back to": "the fix", "findings": [{"finding": "walk:3", "place": "receipt", "meets": "Ana's name on Bo's", "way": "the fix"}]},
+              {"defect": "a month that is none is taken", "back to": "the answers stage",
+               "findings": [{"finding": "cold-2:1", "place": "till.py:12", "meets": "it takes month 13", "way": "the answers stage"}]}]
+
+    def stopped(self, **more):
+        self.at_the_state(inside=True, stands=self.STOPPED, stopped="3 grave defects still stand", owners=self.OWNERS, **more)
+
+    def fixing(self, *findings):
+        return (f'python3 -I "$HOME/{steer.VM_FOLDER}/build/conduct.py" fix planning/slice-001 ' + " ".join(findings) + " --command "
+                + steer.shlex.quote(steer.SESSION) + " --audit")
+
+    def test_the_owners_choice_names_the_command_that_fixes_from_their_machine_beside_the_one_that_ships(self):
+        self.stopped()
+        out = self.says("next")
+        mine = f"python3 -I \"{(HERE / 'steer.py').as_posix()}\""
+        self.assertIn(f"Your choice: hold the slice and fix it, a further round in the VM: {mine} fix planning/slice-001 cold-1:2 security:1; or ship with it as an "
+                      "issue to be taken next.", out)
+        self.assertIn(f"Your choice: hold the slice and fix it, a further round in the VM: {mine} fix planning/slice-001 walk:3;", out)
+        self.assertIn("Your choice: hold the slice and go back to the answers stage; or ship with it as an issue to be taken next.", out)
+        self.assertNotIn("conduct.py fix", out, "the conductor's line runs only in the VM, with a command the owner's session does not hold")
+        self.assertNotIn("--command COMMAND", out)
+        keeps = out.split("the command that keeps your word: ")[1]
+        self.assertIn(f"to hold the slice and fix it: {mine} fix planning/slice-001 FINDING ...", keeps)
+        self.assertIn(f"to ship with it as an issue: {mine} owner planning/slice-001 FINDING \"WORDS\"", keeps)
+
+    def test_fix_runs_one_fixer_round_in_the_vm_for_the_findings_named_with_the_session_command_and_the_audit_then_says_what_is_next(self):
+        self.stopped()
+        out = self.says("fix", "cold-1:2", "walk:3", "cold-1:2")
+        self.assertEqual(self.machine.streamed, [self.fixing("cold-1:2", "walk:3")], "the owner said fix to two at once: one round, each finding once")
+        self.assertIn("Doing (on the VM): a further fix round for cold-1:2, walk:3, at your word: one fixer session in the VM, its gate and its audit", out)
+        self.assertIn("a line of the conductor's", out)
+        self.assertIn("Done: a further fix round for cold-1:2, walk:3", out)
+        self.assertIn("Spent so far, as the build's records hold it: 0 sessions", out)
+        self.assertIn("Next (yours): 3 grave defects still stand", out, "the records say where it stands after the round, as `next --do` says it")
+        kept = steer.steered(self.read())[-1]
+        self.assertEqual((kept["name"], kept["exit"]), ("fix", 0))
+        self.assertFalse((self.build() / steer.DOING).exists())
+
+    def test_after_the_round_where_no_grave_defect_stands_the_end_is_run_again_by_next_do(self):
+        self.stopped()
+        stand_in = self.machine.stream
+
+        def fixed(command, out):          # the round committed its fix step: the records say the end is next, and nothing is the owner's
+            self.machine.state = {**self.machine.state, "head": "d" * 40, "owners": [], "stopped": "3 grave defects still stand"}
+            return stand_in(command, out)
+
+        self.machine.stream = fixed
+        out = self.says("fix", "cold-1:2", "security:1", "walk:3")
+        self.assertIn("Next (on the VM): the end: the end's scripts, the readers side by side", out)
+        self.machine.stream = stand_in
+        self.says("next", "--do")
+        self.assertEqual(len(self.machine.streamed), 2)
+        self.assertIn('conduct.py" end planning/slice-001 --command ', self.machine.streamed[-1])
+
+    def test_a_finding_that_is_no_grave_defect_of_the_owners_or_goes_back_to_planning_is_refused_and_nothing_runs(self):
+        self.stopped()
+        out = self.says("fix", "cold-1:2", "cold-1:7", code=1)
+        self.assertIn("- REFUSED: cold-1:7 is no finding of a grave defect of yours that stands; those that are: cold-1:2, security:1, walk:3, cold-2:1", out)
+        out = self.says("fix", "cold-1:2", "cold-2:1", code=1)
+        self.assertIn("- REFUSED: cold-2:1 goes back to the answers stage, not to the fix: holding the slice for it is taken up at that stage with /kd-dev-team:start", out)
+        self.assertIn("No fix round was started", out)
+        self.assertEqual(self.machine.streamed, [])
+        self.assertFalse(steer.steered(self.read()))
+
+    def test_without_the_yes_or_where_the_build_does_not_stop_on_a_grave_defect_it_is_refused(self):
+        self.all_good()
+        self.carried()
+        self.reaching()
+        self.machine.state = {"register": "made", "head": "c" * 40, "reaches": True, "stands": self.STOPPED, "next": "", "owners": self.OWNERS, "gaps": [],
+                              "stopped": "x", "written": "", "opened": None, "watched": None, "reds": {}, "spent": None}
+        out = self.says("fix", "cold-1:2", code=1)
+        self.assertIn("- REFUSED: your one yes is not given yet, and a fix round starts a paid session in the VM under it", out)
+        self.at_the_state(inside=True, stands=[["the cut", "done", ""], ["the steps", "next", "1 of 3 committed"]])
+        out = self.says("fix", "cold-1:2", code=1)
+        self.assertIn("- REFUSED: no grave defect stands for your word: the build's next thing is the steps", out)
+        self.assertEqual(self.machine.streamed, [])
+        self.assertEqual(self.steer("fix")[0], 2, "a finding is named")
+
+    def test_this_plugins_files_changed_here_are_carried_in_before_the_round(self):
+        self.stopped()
+        conductor = self.machine.plugin() / "build" / "conduct.py"
+        conductor.write_text(conductor.read_text(encoding="utf-8") + "\n# changed in the VM\n", encoding="utf-8")
+        out = self.says("fix", "walk:3")
+        self.assertIn("sbx exec -i (this plugin's files, on its input)", self.machine.asked)
+        self.assertEqual(steer.the_copy(self.machine)[0], "as here")
+        self.assertEqual(self.machine.streamed, [self.fixing("walk:3")])
+        self.assertLess(out.index("before the fix round"), out.index("Doing (on the VM): a further fix round"))
+        self.assertEqual([each["name"] for each in steer.steered(self.read())][-2:], ["carry", "fix"])
+
+    def test_inside_the_vm_it_is_refused(self):
+        self.machine.enter()
+        self.assertIn("- REFUSED: this is done from the owner's machine", self.says("fix", "walk:3", code=1))
+
+
 class ThePullRequest(Steering):
-    DONE = [["the end", "done", ""], ["the pull request", "done", ""]]
+    DONE =[["the end", "done", ""], ["the pull request", "done", ""]]
 
     def out(self, number, head, watched=(), opened=True, merged=False):
         dest = self.build() / f"out-{number}"

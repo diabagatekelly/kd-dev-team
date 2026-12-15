@@ -32,7 +32,18 @@ On the owner's machine, in the project's folder:
                                                      is theirs to say and the command that keeps their word
     python3 -I steer.py next SLICE --again           the same, where the same thing was done at the same point and stopped: done again only at
                                                      the owner's word, since it may start paid sessions again
-    python3 -I steer.py owner SLICE FINDING WORDS    the owner's word on a grave defect, kept in the VM (`request.py owner`)
+    python3 -I steer.py owner SLICE FINDING WORDS    the owner's word on a grave defect, to ship with it as an issue, kept in the VM (`request.py owner`)
+    python3 -I steer.py fix SLICE FINDING [FINDING ...]
+                                                     the owner's word to hold the slice and fix grave defects that stand: one further round in the
+                                                     VM for the findings named (the conductor's `fix ... --audit`, with the one session command: one
+                                                     fixer, its gate, its audit), this plugin's files carried in first where the copy there is not
+                                                     this machine's; then where the build stands and the one next thing, as `next --do` says them.
+                                                     Refused without the yes, where the build does not stop on grave defects of the owner's, for a
+                                                     finding of none of them (those that are are said), and for one whose defect goes back to a
+                                                     stage of the plan or to research (where it goes is said). Several findings make one round.
+                                                     After it, `next` reads the records again: a grave defect still standing is said again, and
+                                                     where none is, the end is run again (`next --do`), which tries what stands once more on the
+                                                     product as it stands and goes on to the checks before the pull request
 
 Inside the project's VM, run by this script through the VM tool and by nothing else:
 
@@ -789,8 +800,9 @@ def vm_state(read, machine):
     owners = []
     if ended.get("stopped"):
         try:
-            owners = [{"defect": each["defect"], "findings": [{"finding": one["finding"], "place": one["place"], "meets": requesting.short(one["meets"], 300)}
-                                                              for one in each["findings"]], "back to": requesting.back_to(each)}
+            owners = [{"defect": each["defect"], "findings": [{"finding": one["finding"], "place": one["place"], "meets": requesting.short(one["meets"], 300),
+                                                               "way": requesting.way_back(one)} for one in each["findings"]],
+                       "back to": " and to ".join(dict.fromkeys(requesting.way_back(one) for one in each["findings"]))}
                       for each in requesting.owners_defects(read, requesting.findings_of(read, kept))]
         except (Refused, start.Refused):
             owners = []
@@ -898,6 +910,21 @@ def settled(read, machine, head, opened, watched, inside):
                  keeps=f"once you have merged it: {own('next', read, '--do')}")
 
 
+WORDS = '"WORDS"'
+
+
+def hold(read, defect):
+    """What holding the slice for a grave defect is, in words: its findings that go to the fix fixed by this script's `fix`, run from this machine; the
+    others taken back to the stage of the plan, or to research, that has to decide them. A finding whose way is not said goes where its defect does."""
+    ways = {each["finding"]: each.get("way") or defect.get("back to") or "the stage `next` names" for each in defect["findings"]}
+    fixed = [name for name, way in ways.items() if way == requesting.THE_FIX]
+    away = list(dict.fromkeys(way for way in ways.values() if way != requesting.THE_FIX))
+    fixing = own("fix", read, *map(shlex.quote, fixed)) if fixed else ""
+    if not away:
+        return f"fix it, a further round in the VM: {fixing}"
+    return f"go back to {' and to '.join(away)}" + (f", and fix {', '.join(fixed)} in a further round in the VM: {fixing}" if fixed else "")
+
+
 def vm_thing(read, machine, state, latest):
     """The next thing from where the build stands in the VM."""
     head = state.get("head", "")
@@ -930,10 +957,12 @@ def vm_thing(read, machine, state, latest):
             for number, defect in enumerate(state["owners"], 1):
                 listed.append(f"  {number}. {defect['defect']}")
                 listed += [f"     - {each['finding']}, at {each['place']}: {each['meets']}" for each in defect["findings"]]
-                listed.append(f"     Your choice: hold the slice and go back to {defect['back to']}; or ship with it as an issue to be taken next.")
+                listed.append(f"     Your choice: hold the slice and {hold(read, defect)}; or ship with it as an issue to be taken next.")
             return thing("grave", THEIRS, f"{len(state['owners'])} grave defects still stand", at=at,
                          theirs="each grave defect that still stands is yours to decide, one at a time:\n" + "\n".join(listed),
-                         keeps=own("owner", read, "FINDING", '"WORDS"') + " (FINDING any one of the defect's), then: " + own("next", read, "--do"))
+                         keeps=(f"to hold the slice and fix it: {own('fix', read, 'FINDING', '...')} (the defect's findings that go to the fix), which runs the "
+                                f"round in the VM and says what is next; to ship with it as an issue: {own('owner', read, 'FINDING', WORDS)} (FINDING any "
+                                f"one of the defect's), then: {own('next', read, '--do')}"), owners=state["owners"])
         return thing("end", VM_SIDE, "the end: the end's scripts, the readers side by side, the findings matched, tried, sorted and fixed, and the checks before the "
                      "pull request", at=at, stopped=state.get("stopped", ""))
     return request_thing(read, machine, state, latest)
@@ -1150,6 +1179,8 @@ def do(read, machine, next_, out):
             command = conductor(read, name)
         elif name == "run":
             command = conductor(read, "run") + " --audit"
+        elif name == "fix":
+            command = conductor(read, "fix", *next_["findings"]) + " --audit"
         elif name == "write":
             command = in_vm("request.py", "write", slice_)
         elif name == "red" and not next_.get("red"):
@@ -1170,7 +1201,8 @@ def do(read, machine, next_, out):
     return code, "\n".join(said.splitlines()[-TAIL:])
 
 
-def do_next(read, machine, out, again=False):
+def one_at_a_time(read):
+    """The lock a `--do` holds while it lasts (the caller closes it), or Refused where one is held already."""
     folder = build_folder(read)
     folder.mkdir(parents=True, exist_ok=True)
     held = sessions.hold("doing", folder)
@@ -1178,6 +1210,32 @@ def do_next(read, machine, out, again=False):
         being = requesting.load_json(folder / DOING) or {}
         raise Refused(f"something is being done already, since {being.get('since', 'a moment ago')}: {being.get('says', 'the build')}. One thing at a time: "
                       "`next` again once it ends")
+    return held
+
+
+def doing(read, machine, next_, out):
+    """One thing done, its lock held: said, kept in `steered.jsonl` with its last lines, and where the build stands after it, what was spent and the
+    one next thing said."""
+    folder = build_folder(read)
+    start.write(folder / DOING, json.dumps({"says": next_["says"], "side": next_["side"], "since": start.now(), "pid": os.getpid()}, indent=2) + "\n")
+    print(f"Doing (on {next_['side']}): {next_['says']}", file=out, flush=True)
+    began = start.now()
+    try:
+        code, said = do(read, machine, next_, out)
+    except (Refused, start.Refused) as error:
+        code, said = 1, f"- REFUSED: {error}"
+        print(said, file=out)
+    keep_steered(read, {"name": next_["name"], "at": next_["at"], "began": began, "ended": start.now(), "exit": code, "tail": said.splitlines()[-TAIL:]})
+    (folder / DOING).unlink(missing_ok=True)
+    print(f"\n{'Done' if code == 0 else 'It stopped'}: {next_['says']} (it ended {code}).", file=out)
+    _stands, after, spent_ = the_next(read, machine, out)
+    print(said_spent(spent_), file=out)
+    say_thing(read, after, twice(read, after), out)
+    return code
+
+
+def do_next(read, machine, out, again=False):
+    held = one_at_a_time(read)
     try:
         stands, next_, spent_ = the_next(read, machine, out)
         before = twice(read, next_)
@@ -1188,21 +1246,46 @@ def do_next(read, machine, out, again=False):
             print(said_spent(spent_), file=out)
             say_thing(read, next_, before, out)
             return 1 if next_["name"] != "done" else 0
-        start.write(folder / DOING, json.dumps({"says": next_["says"], "side": next_["side"], "since": start.now(), "pid": os.getpid()}, indent=2) + "\n")
-        print(f"Doing (on {next_['side']}): {next_['says']}", file=out, flush=True)
-        began = start.now()
-        try:
-            code, said = do(read, machine, next_, out)
-        except (Refused, start.Refused) as error:
-            code, said = 1, f"- REFUSED: {error}"
-            print(said, file=out)
-        keep_steered(read, {"name": next_["name"], "at": next_["at"], "began": began, "ended": start.now(), "exit": code, "tail": said.splitlines()[-TAIL:]})
-        (folder / DOING).unlink(missing_ok=True)
-        print(f"\n{'Done' if code == 0 else 'It stopped'}: {next_['says']} (it ended {code}).", file=out)
-        _stands, after, spent_ = the_next(read, machine, out)
-        print(said_spent(spent_), file=out)
-        say_thing(read, after, twice(read, after), out)
-        return code
+        return doing(read, machine, next_, out)
+    finally:
+        held.close()
+
+
+def fix_round(read, machine, findings, out):
+    """`fix`: the owner's word to hold the slice and fix grave defects that stand, one further round in the VM for the findings they named (the
+    conductor's `fix ... --audit`: one fixer session, its gate, its audit), then where the build stands and the one next thing, as `next --do` says
+    them. Only under the yes, only where the build stops for the owner's word on grave defects, and only for findings of those defects that go to
+    the fix: one that goes back to a stage of the plan or to research is refused, with where it goes. This plugin's files are carried in first where
+    the VM's copy is not this machine's. Met on 2026-12-15: the owner answered "fix" to two grave defects, and no command of their machine did it."""
+    if allow.yes_kept(allow.data_folder(), read["folder"]) is None:
+        raise Refused(f"your one yes is not given yet, and a fix round starts a paid session in the VM under it: {own('preflight', read)} says plainly what it "
+                      f"covers, and {own('yes', read)} keeps it")
+    findings = list(dict.fromkeys(findings))
+    held = one_at_a_time(read)
+    try:
+        _stands, next_, _spent = the_next(read, machine, out)
+        if next_["name"] == "carry":
+            next_ = {**next_, "says": next_["says"] + ", before the fix round"}
+            print(f"Doing (on {HERE_SIDE}): {next_['says']}", file=out, flush=True)
+            began = start.now()
+            code, said = carry(machine, out)
+            keep_steered(read, {"name": "carry", "at": next_["at"], "began": began, "ended": start.now(), "exit": code, "tail": said.splitlines()[-TAIL:]})
+            if code != 0:
+                raise Refused(f"{said}: nothing is run in the VM on another copy's scripts, and no fix round was started")
+            _stands, next_, _spent = the_next(read, machine, out)
+        if next_["name"] != "grave":
+            raise Refused(f"no grave defect stands for your word: the build's next thing is {next_['says']} (on {next_['side']}), as "
+                          f"{own('next', read)} says. A fix round is asked for only where the build stops on a grave defect")
+        theirs = {each["finding"]: each for defect in next_["owners"] for each in defect["findings"]}
+        wrong = [name for name in findings if name not in theirs]
+        if wrong:
+            raise Refused(f"{', '.join(wrong)} is no finding of a grave defect of yours that stands; those that are: {', '.join(theirs)}")
+        away = [f"{name} goes back to {theirs[name]['way']}" for name in findings if theirs[name]["way"] != requesting.THE_FIX]
+        if away:
+            raise Refused("; ".join(away) + ", not to the fix: holding the slice for it is taken up at that stage with /kd-dev-team:start, and the plan merged "
+                          f"again; or, to ship with it as an issue: {own('owner', read, 'FINDING', WORDS)}. No fix round was started")
+        return doing(read, machine, thing("fix", VM_SIDE, f"a further fix round for {', '.join(findings)}, at your word: one fixer session in the VM, its gate "
+                                          "and its audit", at=next_["at"], findings=findings), out)
     finally:
         held.close()
 
@@ -1252,7 +1335,7 @@ def main(arguments, out=sys.stdout, machine=None):
     if arguments[:1] == ["digest"] and len(arguments) == 1:
         print(json.dumps(digest_said()), file=out)
         return 0
-    shapes = {"preflight": (2, 3), "yes": (2, 2), "next": (2, 3), "owner": (4, 4), "state": (2, 2)}
+    shapes = {"preflight": (2, 3), "yes": (2, 2), "next": (2, 3), "owner": (4, 4), "fix": (3, 1000), "state": (2, 2)}
     if not arguments or arguments[0] not in shapes or not shapes[arguments[0]][0] <= len(arguments) <= shapes[arguments[0]][1]:
         print(__doc__, file=out)
         return 2
@@ -1280,6 +1363,8 @@ def main(arguments, out=sys.stdout, machine=None):
             return keep_yes(read, machine, out)
         if verb == "owner":
             return owner_word(read, machine, rest[0], rest[1], out)
+        if verb == "fix":
+            return fix_round(read, machine, rest, out)
         if rest in (["--do"], ["--again"]):
             return do_next(read, machine, out, again=rest == ["--again"])
         return said_next(read, machine, out, as_json=rest == ["--json"])

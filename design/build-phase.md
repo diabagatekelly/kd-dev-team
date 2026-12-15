@@ -986,6 +986,22 @@ keeps their word. Anything that stopped at a point is not done again
 at that point but at their word, since it may start paid sessions
 again.
 
+**A grave defect: hold and fix, or ship.** Each word is one command of
+the owner's machine. `steer.py owner SLICE FINDING WORDS` keeps their
+word to ship with it as an issue. `steer.py fix SLICE FINDING ...` holds
+the slice and fixes it: one further round in the VM for the findings
+named, several at once if they say so, with the session command and the
+audit every step gets, the plugin's files carried in first where they
+changed. It is refused without the yes, for a finding of no grave
+defect of theirs that stands, and for one that goes back to a stage of
+the plan or to research, where it says where that goes. Then `next`
+reads the records: a grave defect still standing is said again, and
+where none is, the end is run again. It runs the scripts on the new
+head, tries what still stands once more on the product as it is, and
+goes on to the checks before the pull request. In the first real build
+the owner said "fix" to two grave defects, and the only line given was
+the conductor's own, which runs in the VM alone.
+
 **The sign-in.** The VM tool holds the subscription's sign-in on the
 owner's machine and adds it to the model's requests outside the VM, so
 it never enters the VM. The check reads the tool's list of what it
