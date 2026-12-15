@@ -1074,7 +1074,7 @@ def reader_values(arm, read, project, out_folder, scripts, made, given):
                        "items": f"python3 -I {scripts.resolve().as_posix()}/read.py items {slice_}"})
         try:
             reread = reading.loaded(str(read["folder"]))
-            values["handed"] = "\n".join(reading.handed(reread, reading.start.Machine(project), reading.register_of(reread)))
+            values["handed"] = "\n".join(reading.handed(reread, reading.start.Machine(project), reading.register_of(reread), tests=arm == "tests"))
         except reading.Refused as error:
             raise Fault(f"what the readers are handed could not be read from the place: {error}") from None
     if made is not None:
