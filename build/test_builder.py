@@ -15,6 +15,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from unittest import mock
@@ -665,14 +666,18 @@ class SideBySide(Cycled):
         self.ok("gate", "Renewing: her ticket renewed")
         self.at_once = self.most_at_once = 0
         self.late = set()          # a change whose first whole run, beside others, is said to run past its time
-        self.ran = []
+        self.ran, self.counting = [], threading.Lock()
+        self.meet = threading.Barrier(2, timeout=60)        # the first two runs wait for each other: side by side whatever the machine's load
 
     def kept_apart(self, command, timeout, at):
-        self.ran.append((command, at))
-        self.at_once += 1
-        self.most_at_once = max(self.most_at_once, self.at_once)
+        with self.counting:
+            self.ran.append((command, at))
+            self.at_once += 1
+            self.most_at_once = max(self.most_at_once, self.at_once)
+            first = len(self.ran) <= 2
         try:
-            time.sleep(0.05)          # long enough that the workers' runs overlap
+            if first:
+                self.meet.wait()
             changed = (pathlib.Path(at) / "till.py").read_text(encoding="utf-8")
             for words in self.late:
                 if words in changed and command == "uv run python -m unittest" and words not in self.ran_late:
@@ -680,7 +685,8 @@ class SideBySide(Cycled):
                     return 124, f"no answer after {timeout} seconds"
             return self.machine.vm(command, timeout=timeout, at=at)
         finally:
-            self.at_once -= 1
+            with self.counting:
+                self.at_once -= 1
 
     def both_ways(self, workers, late=()):
         """(the record one change at a time, the record with `workers`, what the second said), each from nothing."""
