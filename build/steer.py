@@ -849,7 +849,8 @@ def request_thing(read, machine, state, latest):
     if watched and watched.get("result") == "never ran" and watched.get("head") == head:
         names = [each["name"] for each in watched.get("checks", []) if each.get("bucket") in ("fail", "cancel")]
         return thing("never ran", THEIRS, f"the check {', '.join(names)} never ran on the code host twice", at=head,
-                     theirs=f"the check {', '.join(names)} never ran on the code host twice: {requesting.NEVER_RAN}. It was run again once, and again no "
+                     theirs=f"the check {', '.join(names)} never ran on the code host twice: {requesting.NEVER_RAN}"
+                            + "".join(requesting.why_never(watched.get("the code host says") or {}, name) for name in names) + ". It was run again once, and again no "
                             "step ran. No fixer is started and no round is counted: what is wrong is on the code host (the workflow's runner, the "
                             "account's minutes), and yours to look at there",
                      keeps=f"once it can run (run it again on the code host, or mend the workflow there): {own('next', read, '--again')}, which "

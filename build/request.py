@@ -1074,6 +1074,28 @@ def failing_lines(machine, gh, check):
 
 
 NEVER_RAN = "cancelled with no step run; that is the code host's or the workflow's, not the code's"
+REASON_MOST = 300               # characters of the code host's own reason for a check that never ran, in a line said
+
+
+def host_says(machine, gh, check):
+    """The code host's own reason for a check that never ran: its annotations' messages (`gh api .../check-runs/JOB/annotations`; a check run's id
+    is its job's), joined and cut to `REASON_MOST`, or '' where none can be fetched. Met on 2026-12-15: "The job was not acquired by Runner of type
+    hosted even after multiple attempts", and a notice that macOS arm64 runners were short."""
+    _run, job = ids_of(check)
+    if not job:
+        return ""
+    code, said = host(machine, gh, "api", f"repos/{{owner}}/{{repo}}/check-runs/{job}/annotations", timeout=120)
+    try:
+        held = json.loads(said) if code == 0 else []
+    except ValueError:
+        held = []
+    words = "; ".join(dict.fromkeys(" ".join(str(each.get("message", "")).split()) for each in held if isinstance(each, dict) and each.get("message")))
+    return short(words.rstrip(". "), REASON_MOST) if words else ""
+
+
+def why_never(reasons, name):
+    """The code host's own words for a check that never ran, as a clause, or none."""
+    return f"; the code host says: {reasons[name]}" if reasons.get(name) else ""
 
 
 def watched_lines(dest):
@@ -1086,7 +1108,7 @@ def watch(read, machine, dest, gh, minutes=MINUTES):
     dest = records_at(read, machine, gh, "watching the checks", dest)
     held = opened_of(dest)
     branch, head = held["branch"], held["head"]
-    until, rerun, before_rerun, told = time.monotonic() + minutes * 60, [], set(), []
+    until, rerun, before_rerun, told, reasons = time.monotonic() + minutes * 60, [], set(), [], {}
     while True:
         code, said = host(machine, gh, "pr", "checks", branch, "--json", "name,bucket,link")
         if code != 0 and "no checks reported" in said:
@@ -1104,7 +1126,9 @@ def watch(read, machine, dest, gh, minutes=MINUTES):
                 for run in runs:
                     host(machine, gh, "run", "rerun", run, "--failed", timeout=120)
                 rerun, before_rerun = [each.get("name", "") for each in failed], {each.get("link", "") for each in failed}
-                told.append(f"{', '.join(rerun)} never ran on {head[:7]} ({NEVER_RAN}): run again once on the code host (`gh run rerun "
+                reasons = {each.get("name", ""): host_says(machine, gh, each) for each in failed}
+                told.append(f"{', '.join(rerun)} never ran on {head[:7]} ({NEVER_RAN}"
+                            + "".join(why_never(reasons, name) for name in rerun) + "): run again once on the code host (`gh run rerun "
                             f"{' '.join(runs) or 'RUN'} --failed`), and watched again")
                 until = time.monotonic() + minutes * 60
                 sleep(PAUSE)
@@ -1120,8 +1144,11 @@ def watch(read, machine, dest, gh, minutes=MINUTES):
     never = [each for each in failed if rerun and steps_ran(machine, gh, each) is False] if settled else []
     if never and len(never) == len(failed):
         line["result"] = "never ran"
-        said = [*told, *(f"The check {each.get('name')} never ran on the code host twice: {NEVER_RAN}. No fixer is started and no round is counted; it is "
-                         "the owner's to look at on the code host (the workflow's runner, the account's minutes)" for each in never)]
+        reasons = {each.get("name", ""): host_says(machine, gh, each) or reasons.get(each.get("name", ""), "") for each in never}
+        line["the code host says"] = {name: words for name, words in reasons.items() if words}
+        said = [*told, *(f"The check {each.get('name')} never ran on the code host twice: {NEVER_RAN}{why_never(reasons, each.get('name', ''))}. "
+                         "No fixer is started and no round is counted; it is the owner's to look at on the code host (the workflow's runner, the "
+                         "account's minutes)" for each in never)]
     elif not checks_:
         line["result"] = "none"
         said = [f"No check ran on {head[:7]}: no result is never green. The workflow is looked at (it runs on a pull request), and `watch` run again"]

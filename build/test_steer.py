@@ -805,11 +805,13 @@ class ThePullRequest(Steering):
         head = "c" * 40
         self.at_the_state(stands=self.DONE, head=head, written=head)
         self.out(1, head, watched=[{"head": head, "result": "never ran", "checks": [{"name": "check (ubuntu-latest)", "bucket": "pass"},
-                                                                                   {"name": "check (macos-latest)", "bucket": "cancel"}]}])
+                                                                                   {"name": "check (macos-latest)", "bucket": "cancel"}],
+                                    "the code host says": {"check (macos-latest)": "The job was not acquired by Runner of type hosted even after multiple attempts"}}])
         found = self.next_()
         self.assertEqual((found["name"], found["side"]), ("never ran", "yours"))
         self.assertIn("the check check (macos-latest) never ran on the code host twice: cancelled with no step run; that is the code host's or the "
-                      "workflow's, not the code's", found["theirs"])
+                      "workflow's, not the code's; the code host says: The job was not acquired by Runner of type hosted even after multiple attempts. It was "
+                      "run again once", found["theirs"])
         self.assertIn("next planning/slice-001 --again", found["keeps"])
         code, said = self.steer("next", "--do")
         self.assertEqual(code, 1, said)

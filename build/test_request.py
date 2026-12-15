@@ -87,6 +87,8 @@ GH = textwrap.dedent('''
         print((state / f"log-{option('--job')}.txt").read_text(encoding="utf-8"))
     elif args[:2] == ["run", "rerun"]:
         print(f"Requested rerun of the failed jobs of run {args[2]}")
+    elif args[0] == "api" and args[1].startswith("repos/{owner}/{repo}/check-runs/"):
+        print(json.dumps(held("annotations-" + args[1].split("/")[4] + ".json", [])))
     elif args[0] == "api" and args[1].startswith("repos/{owner}/{repo}/actions/jobs/"):
         print(json.dumps(held("job-" + args[1].rsplit("/", 1)[1] + ".json", {"steps": [{"name": "Set up job", "conclusion": "success"}]})))
     elif args[:2] == ["pr", "view"]:
@@ -705,9 +707,14 @@ class AfterItIsWritten(Written):
         self.assertIn("round 3 of 3", said, "a head watched again is the same round")
         self.assertIn(["run", "view", "--job", "42", "--log-failed"], self.asked())
 
-    def never_ran(self, job):
-        """The code host's job with no step run: cancelled before a runner took it (met on 2026-12-15, a macOS job after fifteen minutes)."""
-        (self.state / f"job-{job}.json").write_text(json.dumps({"id": int(job), "conclusion": "cancelled", "steps": []}), encoding="utf-8")
+    def never_ran(self, job, said=()):
+        """The code host's job with no step run: cancelled before a runner took it, as the real host gives one (2026-12-15: no step, no runner's name,
+        begun when made, cancelled fifteen minutes later), with the host's own annotations where `said` gives them."""
+        (self.state / f"job-{job}.json").write_text(json.dumps({"id": int(job), "conclusion": "cancelled", "steps": [], "runner_name": "",
+                                                               "created_at": "2026-12-15T10:00:00Z", "started_at": "2026-12-15T10:00:00Z",
+                                                               "completed_at": "2026-12-15T10:15:00Z"}), encoding="utf-8")
+        if said:
+            (self.state / f"annotations-{job}.json").write_text(json.dumps([{"annotation_level": level, "message": words} for level, words in said]), encoding="utf-8")
 
     def test_a_check_that_never_ran_is_run_again_once_and_watched_again_and_no_round_is_counted(self):
         self.opened()
@@ -732,8 +739,9 @@ class AfterItIsWritten(Written):
         self.opened()
         self.addCleanup(setattr, rq, "sleep", rq.sleep)
         rq.sleep = lambda seconds: None
-        self.never_ran("51")
-        self.never_ran("53")
+        self.never_ran("51", [("failure", "The job was not acquired by Runner of type hosted even after multiple attempts")])
+        self.never_ran("53", [("failure", "The job was not acquired by Runner of type hosted even after multiple attempts"),
+                              ("notice", "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.")])
         ubuntu = {"name": "check (ubuntu-latest)", "bucket": "pass", "link": "https://code.example/someone/till/actions/runs/9/job/50"}
         self.checks_answer([ubuntu, {"name": "check (macos-latest)", "bucket": "cancel", "link": "https://code.example/someone/till/actions/runs/9/job/51"}],
                            [ubuntu, {"name": "check (macos-latest)", "bucket": "cancel", "link": "https://code.example/someone/till/actions/runs/9/job/51"}],
@@ -741,11 +749,16 @@ class AfterItIsWritten(Written):
         code, said = self.request("watch", None, self.dest, "--minutes", "1", gh=self.gh)
         self.assertEqual(code, 1, said)
         self.assertIn("The check check (macos-latest) never ran on the code host twice: cancelled with no step run; that is the code host's or the "
-                      "workflow's, not the code's. No fixer is started and no round is counted", said)
+                      "workflow's, not the code's; the code host says: The job was not acquired by Runner of type hosted even after multiple attempts; Due "
+                      "to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times. No fixer is started and no round is counted", said)
+        self.assertIn("never ran on", said)
+        self.assertIn("not the code's; the code host says: The job was not acquired by Runner of type hosted even after multiple attempts): run again once", said,
+                      "the rerun's line carries the host's reason too")
         self.assertEqual(sum(1 for each in self.asked() if each[:2] == ["run", "rerun"]), 1, "run again once, and not while the old job still shows")
         self.assertFalse(list(self.dest.glob("red-*.txt")))
         line = rq.watched_lines(self.dest)[-1]
         self.assertEqual((line["result"], line.get("round")), ("never ran", None))
+        self.assertIn("macOS arm64 runners", line["the code host says"]["check (macos-latest)"])
         self.assertEqual(line["checks"][1]["link"], "https://code.example/someone/till/actions/runs/9/job/53", "each check's link kept, for steer to fetch from")
 
     def test_a_red_check_whose_log_cannot_be_fetched_says_so_and_whether_it_was_refused_or_is_not_there(self):
