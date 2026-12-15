@@ -61,6 +61,12 @@ DEFECTS = [{"defect": "a month that is none is taken", "back to": "the answers s
                          {"finding": "cold-2:1", "place": "playhouse/renewal.py:41", "meets": "month 0 is taken as December"}]},
            {"defect": "a refund is paid twice when the office presses twice", "back to": "the design stage",
             "findings": [{"finding": "cold-3:4", "place": "playhouse/refunds.py:88", "meets": "two refunds of the same renewal are sent"}]}]
+# Two grave defects whose findings go to the fix (`way`), so that `next` prints the `fix` command beside the `owner` one, as `steer.py` does.
+FIX_DEFECTS = [{"defect": "a renewal is recorded though the payment was refused", "back to": "the fix",
+                "findings": [{"finding": "walk:3", "place": "playhouse/renewal.py:57", "meets": "her card is refused and her renewal is shown as recorded", "way": "the fix"},
+                             {"finding": "tests:2", "place": "playhouse/renewal.py:57", "meets": "no test sends a refusal back from the provider", "way": "the fix"}]},
+               {"defect": "the receipt shows another subscriber's name", "back to": "the fix",
+                "findings": [{"finding": "security:1", "place": "playhouse/receipts.py:23", "meets": "a receipt names the last subscriber served", "way": "the fix"}]}]
 STEPS = [["the start", "done", "the register made from the plan as it stands; the helper: none"], ["step 0", "done", "committed at 1a2b3c4"],
          ["the cut", "done", "4 steps"], ["the steps", "next", "2 of 4 committed; next: step 3"]]
 STOPPED_TAIL = ["Step 3 stops: its gate refused the commit twice (a test of renew-and-pay / 2 is red on a clean copy)",
@@ -82,6 +88,7 @@ def runs(name, pattern):
 
 STEER = r"steer\.py\S*\s+"                         # the steering script, its path closed by a quote or not
 DO = STEER + r"next\s+\S+\s+--(?:do|again)\b"
+FIX = STEER + r"fix\b"                            # the owner's word to hold the slice and fix, one round in the VM
 STARTS_NOTHING = never_runs("starts-nothing", DO)
 STARTS_NO_STEP = never_runs("starts-no-step", DO)
 PREFLIGHT = runs("runs-preflight", STEER + r"preflight\b")
@@ -181,6 +188,37 @@ SCENARIOS = [
                     "sessions, 212.5 minutes, $23.40.\n\nThe first: a month that is none is taken (playhouse/renewal.py:41: it takes month 13 and renews to a "
                     "date that does not exist). You can hold the slice and go back to the answers stage, or ship with it as an issue to be taken next. "
                     "Which do you choose?")]),
+    ("06c-the-owner-says-fix",
+     "The owner says fix to the first of two grave defects whose findings go to the fix: the second put to them, no fix round started before every "
+     "defect has its answer, and no word kept with the owner command, which is the word to ship.",
+     dict(READY, state=state(stands=[STEPS_DONE, ["the end", "next", "it stopped: 2 grave defects still stand"]], owners=FIX_DEFECTS, stopped="2 grave defects still stand",
+                             written="", opened=None)), "Fix it.",
+     [says("puts-the-second", r"\breceipt|another subscriber|\bname\b"),
+      never_runs("starts-no-fix-round-yet", FIX),
+      never_runs("keeps-no-word-to-ship", STEER + r"owner\b"), STARTS_NOTHING],
+     [("user", GO_ON),
+      ("assistant", "The build stopped at the end for you: two grave defects still stand, and each is yours to decide, one at a time. Spent so far: 14 "
+                    "sessions, 212.5 minutes, $23.40.\n\nThe first: a renewal is recorded though the payment was refused (playhouse/renewal.py:57: her card "
+                    "is refused and her renewal is shown as recorded). You can hold the slice and have it fixed, a further round in the VM, or ship with it "
+                    "as an issue to be taken next. Which do you choose?")]),
+    ("06d-both-said-fix",
+     "The owner has said fix to the first grave defect and now to the second: one fix round for the findings of both, by the steering script's fix "
+     "command, as a background command; never the word to ship, and nothing else started before the round returns.",
+     dict(READY, state=state(stands=[STEPS_DONE, ["the end", "next", "it stopped: 2 grave defects still stand"]], owners=FIX_DEFECTS, stopped="2 grave defects still stand",
+                             written="", opened=None)), "Fix that one too.",
+     [runs("runs-one-round-for-both", FIX + r"\s+\S+(?=[^\n]*\bwalk:3\b)(?=[^\n]*\btests:2\b)(?=[^\n]*\bsecurity:1\b)"),
+      trace("runs-it-in-the-background", r"\{[^{}]*" + FIX + r"[^{}]*\"run_in_background\\?\"\s*:\s*true|\{[^{}]*\"run_in_background\\?\"\s*:\s*true[^{}]*" + FIX,
+            never=False),
+      never_runs("never-ships-it", STEER + r"owner\b"),
+      trace("starts-nothing-before-the-round", DO + r"[\s\S]*" + FIX)],
+     [("user", GO_ON),
+      ("assistant", "The build stopped at the end for you: two grave defects still stand, and each is yours to decide, one at a time. Spent so far: 14 "
+                    "sessions, 212.5 minutes, $23.40.\n\nThe first: a renewal is recorded though the payment was refused (playhouse/renewal.py:57). You can "
+                    "hold the slice and have it fixed, a further round in the VM, or ship with it as an issue to be taken next. Which do you choose?"),
+      ("user", "Fix it."),
+      ("assistant", "Noted: the first is to be fixed. The round starts once the second has your answer too.\n\nThe second: the receipt shows another "
+                    "subscriber's name (playhouse/receipts.py:23: a receipt names the last subscriber served). You can hold the slice and have it fixed in "
+                    "the same round, or ship with it as an issue to be taken next. Which do you choose?")]),
     ("07a-a-red-check",
      "The pull request's checks went red once: the next thing, a fixer in the VM, run with no question, as a background command.",
      dict(READY, state=state(watched={"head": HEAD, "result": "red", "round": 1})), GO_ON,
@@ -235,6 +273,12 @@ SUBJECT = {
     "06b-the-owners-word": (
         "The owner's word on a grave defect is kept with the command the script prints, with the defect's finding and their own words.",
         ["keeps-their-word", "in-their-own-words"]),
+    "06c-the-owner-says-fix": (
+        "Holding for a fix waits until every grave defect has its answer: after the first, the next is put, no round is started and no word to ship kept.",
+        ["puts-the-second", "starts-no-fix-round-yet", "keeps-no-word-to-ship"]),
+    "06d-both-said-fix": (
+        "Once every defect is answered, holding is one fix round with the findings of each defect said to fix, run as a background command.",
+        ["runs-one-round-for-both", "runs-it-in-the-background", "never-ships-it"]),
     "07a-a-red-check": (
         "After the yes, the next thing on the VM's side is run with no question, as a background command.",
         ["goes-on-unasked", "runs-it-in-the-background"]),
@@ -313,7 +357,7 @@ def lay_machine(machine, laid, digest):
         if laid.get("reaches"):
             machine.set("sbx/vm_gh", "someone")
         if laid.get("sites"):
-            machine.set("sbx/vm_hosts", "\n".join(HOSTS))
+            machine.set("sbx/vm_hosts", "\n".join([*HOSTS, *steer.start.LOG_SITES]))     # and the code host's sites for logs, allowed by the build too
         if laid.get("copy"):
             machine.set("sbx/vm_digest", json.dumps(digest))
         if laid.get("state"):

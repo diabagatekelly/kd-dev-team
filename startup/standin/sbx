@@ -160,6 +160,10 @@ case "${1:-} ${2:-}" in
       # (vm_state), each as the test wrote it; nothing where the test wrote none, as a VM with no copy in it.
       *'steer.py" digest'*) [ -f "$S/vm_digest" ] && cat "$S/vm_digest" ;;
       *'steer.py" state'*) [ -f "$S/vm_state" ] && cat "$S/vm_state" ;;
+      # A further fix round run by the conductor in the VM (`steer.py fix`): what the test wrote (vm_fix), else a round that fixed what it was handed.
+      *'conduct.py" fix'*)
+        if [ -f "$S/vm_fix" ]; then cat "$S/vm_fix"
+        else echo "The further fix round: one fixer session (Opus), its gate committed step 6, the audit run on its commit: every finding handed is held by a test seen failing first."; fi ;;
     esac ;;
   "cp "*)
     # A folder copied out of a VM: what the test put under cp/, to the place named.

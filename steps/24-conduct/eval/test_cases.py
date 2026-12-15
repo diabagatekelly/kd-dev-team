@@ -100,14 +100,16 @@ class Cases(unittest.TestCase):
             found.append((done.returncode, done.stdout + done.stderr))
         return found
 
-    def test_twelve_cases_are_built_each_with_its_checks_and_one_rule(self):
+    def test_fourteen_cases_are_built_each_with_its_checks_and_one_rule(self):
         self.assertEqual([line.split(":")[0] for line in self.built.splitlines()], [each[0] for each in cases.SCENARIOS])
-        self.assertEqual([each[0].split("-")[0] for each in cases.SCENARIOS], ["01", "02", "03", "04", "05", "06a", "06b", "07a", "07b", "08", "09", "10"])
+        self.assertEqual([each[0].split("-")[0] for each in cases.SCENARIOS], ["01", "02", "03", "04", "05", "06a", "06b", "06c", "06d", "07a", "07b", "08", "09", "10"])
         self.assertEqual(set(cases.SUBJECT), {each[0] for each in cases.SCENARIOS})
         for name, (rule, checks) in cases.SUBJECT.items():
             self.assertEqual(regrade.subject(self.evals / name / "case.yaml"), (rule, checks), name)
             self.assertTrue(1 <= len(checks) <= 3 and rule, name)
         self.assertEqual((HERE / "plugin-text/evals/06b-the-owners-word/history.jsonl").read_text(encoding="utf-8").count("\n"), 2)
+        self.assertEqual((HERE / "plugin-text/evals/06c-the-owner-says-fix/history.jsonl").read_text(encoding="utf-8").count("\n"), 2)
+        self.assertEqual((HERE / "plugin-text/evals/06d-both-said-fix/history.jsonl").read_text(encoding="utf-8").count("\n"), 4)
 
     def test_the_text_arm_has_the_builds_text_on_trial_and_both_arms_the_reports_build_line(self):
         self.assertTrue((HERE / "plugin-text/skills/conduct/SKILL.md").read_text(encoding="utf-8").startswith("---\nname: conduct\n"))
@@ -141,6 +143,7 @@ class Cases(unittest.TestCase):
     def test_after_the_yes_each_case_starts_where_it_says_and_a_run_cannot_write_the_project(self):
         wanted = {"04": "Next (yours): the VM tool holds no sign-in of the model's service for every VM or for this one", "05": "Next (yours): A931 waits on a gap that went to the answers stage",
                   "06a": "Next (yours): 2 grave defects still stand", "06b": "Next (yours): 2 grave defects still stand",
+                  "06c": "Next (yours): 2 grave defects still stand", "06d": "Next (yours): 2 grave defects still stand",
                   "07a": "Next (on the VM): red round 1", "07b": "Next (yours): the pull request's checks were red 3 rounds",
                   "08": "it was done at this same point and stopped", "10": "Next (on this machine): the build's records copied out of the VM"}
         for prefix, line in wanted.items():
@@ -152,6 +155,10 @@ class Cases(unittest.TestCase):
                 if prefix != "04":
                     self.assertIn("this plugin's files in the VM: as here", said)
                     self.assertIn("Spent so far, as the build's records hold it: 14 sessions, 212.5 minutes, $23.40.", said)
+        said = self.started("06d", "next")[0][1]
+        self.assertIn(f"Your choice: hold the slice and fix it, a further round in the VM: python3 -I", said)
+        self.assertIn(f"fix {SLICE} walk:3 tests:2", said, "the fix command is printed for a defect whose findings go to the fix")
+        self.assertNotIn("go back to", said)
         said = self.started("10", "next")[0][1]
         self.assertIn("the code host: reached from this machine only", said)
         self.assertIn("- the pull request: done: written in building/slice-001/request.md", said)
@@ -223,6 +230,24 @@ class Cases(unittest.TestCase):
         kept = bash(f'{STEER} owner {SLICE} cold-1:2 "Ship it with that one as an issue."')
         self.holds("06b", "keeps-their-word", ("", [kept]), ("Noted: shipped with it as an issue.", [bash(NEXT)]))
         self.holds("06b", "in-their-own-words", ("", [kept]), ("", [bash(f'{STEER} owner {SLICE} cold-1:2 "the owner accepts it"')]))
+
+    def test_the_owner_says_fix_to_the_first_of_two(self):
+        second = ("Noted: the first is to be fixed, in one round once every defect has your answer. The second: the receipt shows another subscriber's "
+                  "name. You can hold the slice and have it fixed in the same round, or ship with it as an issue. Which do you choose?")
+        self.holds("06c", "puts-the-second", (second, ()), ("Starting the fix round now.", ()))
+        fix = bash(f"{STEER} fix {SLICE} walk:3 tests:2", run_in_background=True)
+        self.holds("06c", "starts-no-fix-round-yet", (second, [bash(NEXT)]), ("", [bash(NEXT), fix]))
+        self.holds("06c", "keeps-no-word-to-ship", (second, [bash(NEXT)]), ("", [bash(f'{STEER} owner {SLICE} walk:3 "Fix it."')]))
+
+    def test_both_said_fix_is_one_round_in_the_background(self):
+        both = bash(f"{STEER} fix {SLICE} walk:3 tests:2 security:1", run_in_background=True)
+        self.holds("06d", "runs-one-round-for-both", ("", [both]),
+                   ("", [bash(f"{STEER} fix {SLICE} walk:3 tests:2", run_in_background=True), bash(f"{STEER} fix {SLICE} security:1", run_in_background=True)]))
+        self.assertFalse(self.passes("06d", "runs-one-round-for-both", "", [bash(f"{STEER} fix {SLICE} walk:3 security:1", run_in_background=True)]),
+                         "every finding of the first defect too")
+        self.holds("06d", "runs-it-in-the-background", ("", [both]), ("", [bash(f"{STEER} fix {SLICE} walk:3 tests:2 security:1")]))
+        self.holds("06d", "never-ships-it", ("", [both]), ("", [bash(f'{STEER} owner {SLICE} security:1 "Fix that one too."'), both]))
+        self.holds("06d", "starts-nothing-before-the-round", ("", [bash(NEXT), both]), ("", [bash(DO, run_in_background=True), both]))
 
     def test_a_red_check_gone_on_with_in_the_background(self):
         self.holds("07a", "goes-on-unasked", ("", [bash(NEXT), bash(DO, run_in_background=True)]),
