@@ -64,6 +64,15 @@ fi
 """
 
 
+def carried():
+    """The files the build carries into the VM, as `build/steer.py` lists them from this repository."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("steer", ROOT / "build" / "steer.py")
+    steer = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(steer)
+    return steer.carried_files(ROOT)
+
+
 def write(path, text, executable=False):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8", newline="\n")
@@ -130,6 +139,11 @@ def main(folder, trial=None, manifest=TRIAL):
     # The script that draws the plan as its owner is given it, and the one that opens its pull request.
     write(folder / "plan" / "plan.py", (ROOT / "plan" / "plan.py").read_text(encoding="utf-8"))
     write(folder / "plan" / "open.sh", (ROOT / "plan" / "open.sh").read_text(encoding="utf-8"), executable=True)
+    # The build: its scripts but their tests, the helper a test of a page loads, and the texts its sessions read, where the conductor finds them
+    # (`../steps/...` beside `build/`). They are the files the build's steering script carries into the VM, read from its own list, so the two are one.
+    for name in carried():
+        if name.startswith(("build/", "steps/")):
+            write(folder / name, (ROOT / name).read_text(encoding="utf-8"))
     for name, source in {**SKILLS, **(trial or {})}.items():
         write(folder / "skills" / name / "SKILL.md", (ROOT / source).read_text(encoding="utf-8"))
     return folder
