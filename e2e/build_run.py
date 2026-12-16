@@ -196,6 +196,7 @@ TICKETS = "subscriber,email,seat,season,price,link code\n"
 MARK = sessions.MARK
 PORTS = sessions.PORTS                       # where two ports are looked for when none is named
 HELD = sessions.HELD                         # a folder of the machine's temporary folder: one lock a port, held while its run lasts
+NOTHING_RUNS = ("matching", "sorting", "grave")    # kinds whose room runs no code, as the conductor's `UNINSTALLED` but the cold reader: no install there
 INSTALL_WAIT = 600                           # seconds the stack's install is given
 SHELL_WAIT = sessions.SHELL_WAIT             # milliseconds the session's shell gives one command: kept as in the pilot's first part, when the gate's audit ran for many minutes
 READER_SHELL_WAIT = sessions.READER_SHELL_WAIT       # a reader's shell gives one command five minutes at most (`build/sessions.py` says why)
@@ -1406,7 +1407,7 @@ def run_reader(arm, out, model, max_cost=None, max_minutes=None, where="end", fi
         home.mkdir()
         environ = surroundings(home.resolve(), room, SHELL_WAIT if arm in BUILDERS else READER_SHELL_WAIT)       # a fixer is a builder, its gate a builder's
         read = None if arm == "cold" else start.load(str(project / place.SLICE))
-        if read is not None and not fill_only:
+        if read is not None and not fill_only and arm not in NOTHING_RUNS:
             install = start.command_of(read, "install")
             code, said, took = room.install(project, environ, install)
             note(APART[0], command=install, ended=code, said=said, seconds=took)

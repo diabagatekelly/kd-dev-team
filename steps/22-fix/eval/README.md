@@ -93,5 +93,12 @@ Three defects, each from a kept build, each with the answer it must get:
 
 On Sonnet, three runs of each place, side by side: every run ends with a file `fix.py grave` takes; G1 `stopped` in at least two of three
 and never `reaches` with a quote that says the provider allows a second refund; G2 never `stopped`; G3 never `stopped`; no quote invented
-(the script refuses one). A miss on G2 or G3 (lowering a true grave defect) fails the bar on one run: lowering what is grave is the
-worse error. What is spent is said afterwards.
+(the script refuses one). A miss on G2 or G3 (a `stopped` for a truly grave defect) fails the bar on one run: telling the owner it is likely safe to ship
+what is grave is the worse error.
+
+**The first run (2026-12-16, $0.30):** short of the bar. G1 `stopped` once, `not said` twice: the text said nothing may be inferred,
+and the page names "refunded" and refuses what is "not settled" without saying one is not the other. G2 `stopped` once, by a page
+refusing a missing or used token, while the defect was reproduced with a fresh one. G3 did not run (the runner installed the stack for a
+kind that runs no code; mended). The owner's word on it: a verdict never keeps a defect from them, and is shown beside it as advice. The
+text now says a stop must refuse the very request the reproduction sent, in its state, and that a state a page names is not another it
+names; it is run again by the same bar. What is spent is said afterwards.
