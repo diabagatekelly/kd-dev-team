@@ -5931,3 +5931,39 @@ asking is listed apart, so it can be overturned.
       holds that a session with a slice ready names the build and
       starts nothing of it before the owner's word. Paid in all for
       this decision's texts: $24.29, beside the trial build's $16.44.
+
+138. **A grave defect's harm is checked against the plan's pages, and the
+    delivered head is read cold; released as 0.1.21 (2026-12-16).** The
+    owner's ask, from the final audit of the projects both plugins built
+    (kept privately): two of the eight things it found the plugin did
+    not yet hold.
+    - **The grave check.** In the trial build the owner was put a grave
+      defect the plan's own kept page of the provider shows cannot do
+      the harm claimed, and in the first real build the grave defect sat
+      where research had written that the documents are silent. Before
+      grave defects go to the owner, one session reads the plan's kept
+      pages and says, of each, whether the outside system stops the
+      harm, lets it happen, or the pages do not say; a stop must quote
+      the page word for word (`fix.py grave`). **At the owner's word,
+      after the first paid run said `stopped` for a truly grave defect
+      once in three, a verdict never keeps a defect from them: it is
+      advice shown beside it** ("Likely safe to ship with it as an
+      issue"). Written twice apart and joined; bar set first; short of
+      it on its first run ($0.30) and met on its second ($0.36).
+    - **The delivered head read cold.** In both of the second plugin's
+      builds, fixes made after the readers had read changed much of the
+      code and were read only by the narrow fix reader; one reading of
+      the delivered head afterwards found eleven defects in one build and
+      five in the other. Where any commit after the readers' head
+      changed product code or tests, one more cold reader reads the head
+      as delivered (`cold-head`, today's cold reader's text unchanged);
+      what it finds is matched with what stands, its grave defects go
+      through the check to the owner, the rest stand as issues; no fix
+      round is started by the end for them.
+    - **Not held, and said:** neither the check nor the head's read has
+      run in a build; a `not said` for a defect of the product's own rule
+      reads as if an outside system were concerned; the head is read once
+      and a head moved after that is said unread. Also found by the audit
+      and not yet taken up: a product that speaks to an outside system by
+      a scheme other than the plan gives (the trial's sent its key over
+      plain HTTP, and its tests' fake could not see it).

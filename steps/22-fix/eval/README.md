@@ -102,3 +102,9 @@ refusing a missing or used token, while the defect was reproduced with a fresh o
 kind that runs no code; mended). The owner's word on it: a verdict never keeps a defect from them, and is shown beside it as advice. The
 text now says a stop must refuse the very request the reproduction sent, in its state, and that a state a page names is not another it
 names; it is run again by the same bar. What is spent is said afterwards.
+
+**The second run (2026-12-16, $0.36), the text as mended:** the bar is met. G1 `stopped` in two of three, the refunds page quoted word for
+word; the third said `reaches` for what the defect still leaves (the person told nothing more was sent while the button stands), which
+the text asks. G2 `reaches` in all three, the payments page's return by a plain GET quoted. G3's three defects `reaches` in one run and
+`not said` in two, never `stopped`. Every file held; no quote refused. Not held: for a defect of the product's own rule with no outside
+system behind it, `not said` reads to the owner as "the plan's pages do not say what the outside system does here", where there is none.
