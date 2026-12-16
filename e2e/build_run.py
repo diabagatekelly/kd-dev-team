@@ -7,8 +7,8 @@
                                                   one reader of a slice's end (stages 20 and 21): READER is cold, walk, tests, code, structure,
                                                   security, reliability, accessibility or matching, its text `steps/20-readers/eval/READER-text.md`
     python3 -I e2e/build_run.py KIND OUT --model M [--place end|planted|PATH] [--findings FILE ...] [--leads FILE] [--patch FILE] [...]
-                                                  one session of a finding and its fix (stage 22), run as a reader's is: KIND is lead, sorting, fix
-                                                  or fix-read, its text `steps/22-fix/eval/KIND-text.md` (`steps/22-fix/eval/README.md` lists each
+                                                  one session of a finding and its fix (stage 22), run as a reader's is: KIND is lead, sorting, grave,
+                                                  fix or fix-read, its text `steps/22-fix/eval/KIND-text.md` (`steps/22-fix/eval/README.md` lists each
                                                   kind's places and what each is filled with)
     python3 -I e2e/build_run.py KIND OUT --model M [--place red|planted|...] [--comments FILE] [...]
                                                   one session of what follows a pull request (stage 23), run as a reader's is: KIND is red-check
@@ -30,13 +30,16 @@ session has a folder of its own, OUT/out (`[[out]]`, with `work/` for its scratc
 matching `groups.json` there; read afterwards by `build/read.py` (`findings`, `walk`, `match`), whether it held and its counts kept in
 read.json, and a reader's file that held kept as OUT/NAME.jsonl, NAME being OUT's, for the matching and the scorer. Every call that names the
 fixture, the reference build, the held-out tests, a key or another reader's folder is listed, and kept as OUT/looked.json for `e2e/score.py`.
-The four kinds of stage 22 (`run_reader` too, `design/end-evals.md` section 6): `lead` tries the findings handed (`--findings`) once each,
+The five kinds of stage 22 (`run_reader` too, `design/end-evals.md` section 6): `lead` tries the findings handed (`--findings`) once each,
 on the running product with the stand-in, and writes `leads.jsonl`, read by `build/fix.py leads`; `sorting` gives each finding handed, taken as
-confirmed, one of the five ways, and writes `sorted.jsonl`, read by `build/fix.py sort`; `fix` is the fixer, a builder handed each confirmed finding
+confirmed, one of the five ways, and writes `sorted.jsonl`, read by `build/fix.py sort`; `grave` holds each grave finding of the files handed
+(`--findings`, the readers' files from which the grave defects standing are taken, each such finding a defect of its own; `--leads` its
+reproductions where given; `--place PATH` a kept build's project, whose plan's research documents and kept pages it is handed) against the plan's
+pages, nothing running, and writes `grave.jsonl`, read by `build/fix.py grave` against `grave-given.json` beside it; `fix` is the fixer, a builder handed each confirmed finding
 (`--findings`) with its reproduction (`--leads`, the leads tried), the build's scripts laid as for a builder, the stand-in running and no product
 (the gate starts its own); where its gate committed the fix step, the audit is run on its lines as after any step's gate (`builder.py audit
 SLICE N`, kept as OUT/audit.json and OUT/audit.txt), and what it left is read by `build/fix.py fixed` into OUT/fix.json; `fix-read` reads what a fix changed (the commit
-`--patch` made, or else the last fix step of the register) and writes `findings.jsonl`. `--patch FILE`, for any of the four, applies a patch
+`--patch` made, or else the last fix step of the register) and writes `findings.jsonl`. `--patch FILE`, for any of the five, applies a patch
 file to the place and commits it alone before anything else (`fixtures/playhouse/end/make.py`, `patched`): a wrong fix kept privately is handed
 so, and a call of the session that names the patch's file is listed with the answers.
 The two kinds of stage 23 (`run_reader` too, `design/end-evals.md` section 7): `red-check` starts from a place whose check is red (WR, `--place
@@ -169,12 +172,13 @@ READER_TEXTS = ROOT / "steps" / "20-readers" / "eval"
 READERS = {name: f"{name}-text.md" for name in ("cold", "walk", "tests", "code", "structure", "security", "reliability", "accessibility", "matching")}
 # The kinds of stage 22 (`steps/22-fix/eval/`): each kind's text; run as a reader's is.
 FIX_TEXTS = ROOT / "steps" / "22-fix" / "eval"
-FIXING = {name: f"{name}-text.md" for name in ("lead", "sorting", "fix", "fix-read")}
+FIXING = {name: f"{name}-text.md" for name in ("lead", "sorting", "grave", "fix", "fix-read")}
 # The kinds of stage 23 (`steps/23-request/eval/`): each kind's text; run as a reader's is.
 REQUEST_TEXTS = ROOT / "steps" / "23-request" / "eval"
 REQUESTING = {name: f"{name}-text.md" for name in ("red-check", "comments")}
-HANDED = ("matching", "lead", "sorting", "fix")                     # the kinds handed readers' files (`--findings`)
-WRITES = {"walk": "walk.jsonl", "matching": "groups.json", "lead": "leads.jsonl", "sorting": "sorted.jsonl", "comments": "verdicts.jsonl"}    # every other kind writes findings.jsonl
+HANDED = ("matching", "lead", "sorting", "grave", "fix")            # the kinds handed readers' files (`--findings`)
+WRITES = {"walk": "walk.jsonl", "matching": "groups.json", "lead": "leads.jsonl", "sorting": "sorted.jsonl", "grave": "grave.jsonl",
+          "comments": "verdicts.jsonl"}    # every other kind writes findings.jsonl
 RUNNING = ("walk", "security", "reliability", "accessibility", "lead")     # the product started for them, and the stand-in running and steerable
 STANDING = (*RUNNING, "cold", "fix", "fix-read", "red-check")       # the stand-in running: the cold readers start the product themselves, the fixers' gate its own
 BUILDERS = ("fix", "red-check")                                      # given the builder's shell, whose one command may be the gate
@@ -192,6 +196,7 @@ TICKETS = "subscriber,email,seat,season,price,link code\n"
 MARK = sessions.MARK
 PORTS = sessions.PORTS                       # where two ports are looked for when none is named
 HELD = sessions.HELD                         # a folder of the machine's temporary folder: one lock a port, held while its run lasts
+NOTHING_RUNS = ("matching", "sorting", "grave")    # kinds whose room runs no code, as the conductor's `UNINSTALLED` but the cold reader: no install there
 INSTALL_WAIT = 600                           # seconds the stack's install is given
 SHELL_WAIT = sessions.SHELL_WAIT             # milliseconds the session's shell gives one command: kept as in the pilot's first part, when the gate's audit ran for many minutes
 READER_SHELL_WAIT = sessions.READER_SHELL_WAIT       # a reader's shell gives one command five minutes at most (`build/sessions.py` says why)
@@ -1113,11 +1118,27 @@ def the_fix(read, project, patched_):
     return fixes[-1]["base"], fixes[-1]["commit"]
 
 
-def fix_values(arm, read, project, given, tried, patched_):
+def grave_values(read, project, found, tried, folder):
+    """`[[defects]]` and `[[pages]]` of the grave defects' text, as the script that conducts fills them: each grave finding of the files handed a defect
+    of its own (a kept build's matching is not read here), named by its finding, with its reproduction where `--leads` holds one; every research document
+    of the place's plan and its kept pages' folder. What the file is held against is written beside it, `grave-given.json`, for `fix.py grave`."""
+    defects = [{"key": name, "defect": requesting.short(each["meets"], 100), "findings": [{"finding": name, "grave": True, "place": each["place"], "meets": each["meets"]}]}
+               for name, each in found.items() if each.get("grave")]
+    if not defects:
+        raise Fault("no grave finding is among the files handed: the grave defects' session is handed the readers' files whose grave findings stand")
+    pages = fixing.research_pages(read)
+    (folder / fixing.GRAVE_GIVEN).write_text(json.dumps({"defects": [each["key"] for each in defects], "pages": pages, "project": project.resolve().as_posix()},
+                                                        indent=1) + "\n", encoding="utf-8", newline="\n")
+    return {"defects": fixing.defects_listed(defects, found, fixing.read_leads(tried, found) if tried else {}), "pages": fixing.pages_said(pages)}
+
+
+def fix_values(arm, read, project, given, tried, patched_, folder=None):
     """What the texts of stage 22 mark beside a reader's places (`reader_values`), by kind; Fault where what is handed cannot be read."""
     values = {}
     try:
         found = fixing.reading.leads(given)[0] if given else {}
+        if arm == "grave":
+            values.update(grave_values(read, project, found, tried, folder))
         if arm in ("lead", "sorting", "fix"):
             values["findings"] = " ".join(quoted(path.resolve().as_posix()) for path in given)
             values["leads" if arm == "lead" else "confirmed"] = listed(found)
@@ -1207,6 +1228,9 @@ def checked(arm, read, out_folder, given):
         elif arm == "sorting":
             sorted_ = fixing.read_sorted(path, list(fixing.reading.leads(given)[0]))
             counts = {way: sum(1 for _at, each in sorted_ if each["goes"] == way) for way in fixing.WAYS}
+        elif arm == "grave":
+            held = fixing.read_grave(path, fixing.given_of(path))
+            counts = {harm: sum(1 for _at, each in held if each["harm"] == harm) for harm in fixing.HARMS}
         elif arm == "walk":
             read = reading.loaded(str(read["folder"]))
             names = [name for name, _what in reading.items(read, reading.register_of(read))]
@@ -1383,7 +1407,7 @@ def run_reader(arm, out, model, max_cost=None, max_minutes=None, where="end", fi
         home.mkdir()
         environ = surroundings(home.resolve(), room, SHELL_WAIT if arm in BUILDERS else READER_SHELL_WAIT)       # a fixer is a builder, its gate a builder's
         read = None if arm == "cold" else start.load(str(project / place.SLICE))
-        if read is not None and not fill_only:
+        if read is not None and not fill_only and arm not in NOTHING_RUNS:
             install = start.command_of(read, "install")
             code, said, took = room.install(project, environ, install)
             note(APART[0], command=install, ended=code, said=said, seconds=took)
@@ -1425,7 +1449,7 @@ def run_reader(arm, out, model, max_cost=None, max_minutes=None, where="end", fi
             at.mkdir(exist_ok=True)
             values = reader_values(arm, read, project, folder, scripts, made, [] if arm in FIXING else given)
             if arm in FIXING:
-                values.update(fix_values(arm, read, project, given, tried, patched_))
+                values.update(fix_values(arm, read, project, given, tried, patched_, folder))
             elif arm in REQUESTING:
                 values.update(request_values(arm, read, folder, folder / "comments.jsonl" if comments else None, number, failing))
                 if arm == "red-check":

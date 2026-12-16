@@ -445,6 +445,103 @@ class TheLeads(unittest.TestCase):
         self.assertEqual(self.fix("sort", "s", handed, "--leads")[0], 2)
 
 
+PAGE = ("URL: https://docs.payright.example/errors\n# Errors\nnot_found (404): there is no payment with that id.\n"
+        "payment_not_settled (422): a refund was asked of a payment\n    that is not settled.\n")
+
+
+class TheGraveHeldAgainstThePages(unittest.TestCase):
+    """A grave defect held against the plan's kept pages (`fix.py grave`): the verdict of each defect listed, a page among the plan's and its words on
+    it word for word, only a run of white space forgiven. Met in a real build: a "grave" second refund the provider's kept page shows it refuses."""
+
+    def setUp(self):
+        self.top = pathlib.Path(tempfile.mkdtemp()).resolve()
+        self.addCleanup(shutil.rmtree, self.top, True)
+        slice_ = self.top / "project" / "planning" / "slice-001"
+        for path, text in (("pages/docs.payright.example-errors.txt", PAGE), ("pages/other.txt", "a refund is made at once, whatever the payment\n"),
+                           ("006_research/payright.md", "# PayRight\nA refund of a payment not settled: not said in the documents.\n"),
+                           ("010_design.md", "The refund is sent once.\n")):
+            (slice_ / path).parent.mkdir(parents=True, exist_ok=True)
+            (slice_ / path).write_text(text, encoding="utf-8")
+        self.read = {"folder": slice_, "project": self.top / "project"}
+        self.pages = fx.research_pages(self.read)
+        (self.top / "out").mkdir()
+        (self.top / "out" / fx.GRAVE_GIVEN).write_text(json.dumps({"defects": ["cold-1:3", "security:2"], "pages": self.pages,
+                                                                    "project": (self.top / "project").as_posix()}), encoding="utf-8")
+
+    def grave(self, *held):
+        path = self.top / "out" / "grave.jsonl"
+        path.write_text(lines(*held), encoding="utf-8")
+        said = io.StringIO()
+        return fx.main(["grave", str(path)], said), said.getvalue()
+
+    STOPPED = {"defect": "cold-1:3", "harm": "stopped", "page": "planning/slice-001/pages/docs.payright.example-errors.txt",
+               "quote": "payment_not_settled (422): a refund was asked of a payment that is not settled.", "why": "The second press asks a refund of a refunded payment."}
+    NOT_SAID = {"defect": "security:2", "harm": "not said", "page": "planning/slice-001/006_research/payright.md",
+                "quote": "A refund of a payment not settled: not said in the documents.", "why": "Research found nothing."}
+
+    def test_the_plans_pages_are_its_research_documents_and_its_kept_pages_folder(self):
+        self.assertEqual(self.pages, ["planning/slice-001/006_research/payright.md", "planning/slice-001/pages/"])
+        self.assertEqual(fx.pages_said(self.pages), "planning/slice-001/006_research/payright.md\nplanning/slice-001/pages/")
+        self.assertIn("the plan keeps no research document and no kept page", fx.pages_said([]))
+
+    def test_each_defect_held_once_with_its_page_quoted_word_for_word_white_space_alone_forgiven(self):
+        code, said = self.grave(self.STOPPED, self.NOT_SAID)
+        self.assertEqual(code, 0, said)
+        self.assertIn("2 grave defects held against the plan's pages: reaches 0, stopped 1, not said 1.", said)
+        self.assertIn("- cold-1:3: stopped (planning/slice-001/pages/docs.payright.example-errors.txt)", said)
+        code, said = self.grave(self.STOPPED, {**self.NOT_SAID, "harm": "reaches", "page": "", "quote": ""})
+        self.assertEqual(code, 0, "a harm that reaches may name no page")
+
+    def test_a_file_not_as_asked_is_refused_with_its_line(self):
+        for held, words in (([self.STOPPED], "leaves 1 defects listed without a line: security:2"),
+                            ([self.STOPPED, self.NOT_SAID, {**self.NOT_SAID, "defect": "walk:1"}], "\"walk:1\" is no defect listed"),
+                            ([self.STOPPED, self.NOT_SAID, self.STOPPED], "\"cold-1:3\" was listed already, at line 1"),
+                            ([{**self.STOPPED, "harm": "harmless"}, self.NOT_SAID], "\"harm\" is \"harmless\""),
+                            ([{**self.STOPPED, "page": "", "quote": ""}, self.NOT_SAID], "\"stopped\" names the page that shows the harm stopped"),
+                            ([{**self.STOPPED, "quote": " "}, self.NOT_SAID], "\"stopped\" names the page"),
+                            ([self.STOPPED, {**self.NOT_SAID, "quote": ""}], "\"page\" and \"quote\" go together"),
+                            ([{**self.STOPPED, "why": ""}, self.NOT_SAID], "\"why\" is empty"),
+                            ([{**self.STOPPED, "more": 1}, self.NOT_SAID], "\"more\" is no key")):
+            with self.subTest(words=words):
+                code, said = self.grave(*held)
+                self.assertEqual(code, 1, said)
+                self.assertIn(words, said)
+
+    def test_a_quote_from_another_page_a_page_outside_the_plans_or_words_changed_are_refused(self):
+        for changed, words in (({"page": "planning/slice-001/pages/other.txt"}, "are not on planning/slice-001/pages/other.txt word for word"),
+                               ({"page": "planning/slice-001/010_design.md", "quote": "The refund is sent once."}, "which is none of the plan's pages handed"),
+                               ({"page": "../outside.txt"}, "a path from the project's folder"),
+                               ({"page": "planning/slice-001/pages/gone.txt"}, "there is no such file in the project"),
+                               ({"quote": "payment_not_settled (422): a refund was asked of any payment that is not settled."}, "word for word"),
+                               ({"quote": "Payment_not_settled (422): a refund was asked of a payment that is not settled."}, "word for word")):
+            with self.subTest(words=words):
+                code, said = self.grave({**self.STOPPED, **changed}, self.NOT_SAID)
+                self.assertEqual(code, 1, said)
+                self.assertIn(words, said)
+        code, said = self.grave({**self.STOPPED, "quote": "  payment_not_settled (422):\ta refund was asked\nof a payment that is not settled. "}, self.NOT_SAID)
+        self.assertEqual(code, 0, "runs of white space, line breaks among them, are one space")
+        code, said = self.grave(self.STOPPED, {**self.NOT_SAID, "page": "planning/slice-001/pages/other.txt"})
+        self.assertEqual(code, 1, "a page given with a harm that is not stopped is checked the same way")
+
+    def test_without_the_given_beside_it_or_written_otherwise_it_is_refused_and_a_command_not_so_is_shown_how(self):
+        (self.top / "out" / fx.GRAVE_GIVEN).unlink()
+        code, said = self.grave(self.STOPPED, self.NOT_SAID)
+        self.assertEqual(code, 1)
+        self.assertIn("grave-given.json cannot be read", said)
+        self.assertEqual(fx.main(["grave"], io.StringIO()), 2)
+        self.assertEqual(fx.main(["grave", "a", "b", "c"], io.StringIO()), 2)
+
+    def test_the_defects_are_listed_with_each_findings_words_its_command_and_its_reproduction(self):
+        defects = [{"key": "cold-1:3", "defect": "a refund sent twice", "findings": [
+            {"finding": "cold-1:3", "grave": True, "place": "refund.py:4", "meets": "a second press\nsends a second refund"},
+            {"finding": "security:2", "grave": False, "place": "refund.py:9", "meets": "no key is sent"}]}]
+        said = fx.defects_listed(defects, {"cold-1:3": {"ran": True, "command": "python3 press.py twice"}, "security:2": {"ran": False, "command": ""}},
+                                 {"security:2": {"result": "reproduced", "command": "curl -X POST /refund", "gave": "two refunds"}})
+        self.assertEqual(said, "1. `cold-1:3`: a refund sent twice\n"
+                               "   - `cold-1:3` (grave), at refund.py:4: a second press sends a second refund\n     its reader ran `python3 press.py twice`\n"
+                               "   - `security:2`, at refund.py:9: no key is sent\n     a lead tried it: `curl -X POST /refund` gave: two refunds")
+
+
 class TheLane(Fixing):
     def merged(self):
         self.git("checkout", "-q", "main")

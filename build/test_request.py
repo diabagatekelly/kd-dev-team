@@ -345,6 +345,46 @@ class BeforeItIsOpened(Requesting):
         self.assertIn("Grave: yes.", issue["body"])
         self.assertIn("The owner's word: \"Ship with it written down: the season number goes in the next slice.\"", issue["body"])
 
+    def test_a_verdict_kept_in_the_ends_record_is_advice_beside_the_owners_defect_and_one_joined_by_a_finding_since_has_none(self):
+        """The owner, 2026-12-16: the grave check's first trial said `stopped` for a truly grave defect in one run of three. A verdict is advice beside
+        the defect, never a reason to keep it from them."""
+        (self.made / "read" / "cold-1.jsonl").write_text(lines({**COLD, "grave": True}, {**COLD, "place": "till.py:3"}), encoding="utf-8")
+        (self.made / "read" / "groups.json").write_text(json.dumps([{"defect": "a number kept for nothing", "findings": ["cold-1:1"]},
+                                                                    {"defect": "another", "findings": ["cold-1:2"]}]), encoding="utf-8")
+        (self.made / "read" / "sorted.jsonl").write_text(lines({"finding": "cold-1:1", "goes": "the owner", "stage": ""},
+                                                               {"finding": "cold-1:2", "goes": "the owner", "stage": ""}), encoding="utf-8")
+        page = "planning/slice-001/pages/docs.payright.example-errors.txt"
+        verdict = {"defect": "cold-1:1", "harm": "stopped", "page": page, "quote": "not_found (404): there is no payment with that id.", "why": "It is refused.",
+                   "findings": ["cold-1:1"], "head": "h"}
+        record = {"end": 1, "sessions": [], "fixes": [], "grave": {"verdicts": [verdict], "failed": []},
+                  "head read": {"head": self.git("rev-parse", "HEAD"), "readers at": "h", "made": False, "why": "the delivered head is the one the cold readers read"}}
+        (self.made / "end-conducted.json").write_text(json.dumps(record), encoding="utf-8")
+        read = start.load(self.folder)
+        held = rq.findings_of(read, self.register())
+        (defect,) = rq.owners_defects(read, held)
+        self.assertEqual((defect["key"], defect["grave"], defect["verdict"]["harm"]), ("cold-1:1", True, "stopped"), "stopped, it is the owner's all the same")
+        self.assertEqual(rq.page_said(defect), f"The check of the plan's pages: `{page}` says \"not_found (404): there is no payment with that id.\", so the outside "
+                                               "system stops this harm (It is refused.). Likely safe to ship with it as an issue.")
+        self.assertIn("Likely safe to ship", rq.owners_said(read, held)[0]["page"])
+        self.assertIn("1 grave defects stand", self.check("the findings")[1])
+        self.assertEqual(self.request("owner", None, "cold-1:1", "Ship it as an issue.")[0], 0)
+        self.request("write", None)
+        text = (self.made / "request.md").read_text(encoding="utf-8")
+        self.assertIn("- a number kept for nothing (grave): {issue:cold-1:1}\n  - The check of the plan's pages: `" + page, text,
+                      "the pull request's list of what the owner shipped with carries the verdict's line")
+        self.assertNotIn("Lowered", text)
+        issue = json.loads((self.made / "issues.json").read_text(encoding="utf-8"))[0]
+        self.assertIn("Grave: yes.\n\nThe check of the plan's pages: `" + page, issue["body"])
+        (self.made / "read" / "owner.jsonl").unlink()
+        self.assertIn("the delivered head was not read cold once more: the delivered head is the one the cold readers read", self.check("the readers")[1])
+        # The matching of the head's read puts a finding with it since: the verdict was not given that finding, so the defect is held again.
+        self.assertEqual(rq.page_said({**defect, "verdict": None, "unheld": True}), "The plan's pages were not checked: its session failed twice.")
+        self.assertEqual(rq.page_said({"verdict": {"harm": "reaches", "page": "", "quote": "", "why": "Nothing stops it."}}),
+                         "The check of the plan's pages: the harm can happen as claimed (Nothing stops it.).")
+        (self.made / "read" / "groups-head.json").write_text(json.dumps([{"defect": "a number kept for nothing", "findings": ["cold-1:1", "cold-1:2"]}]), encoding="utf-8")
+        (theirs,) = rq.owners_defects(read, rq.findings_of(read, self.register()))
+        self.assertEqual(([each["finding"] for each in theirs["findings"]], theirs["verdict"]), (["cold-1:1", "cold-1:2"], None))
+
     def test_a_finding_sent_to_the_fix_and_held_by_no_committed_fix_step_is_a_no_and_one_that_is_fixed_stands_no_more(self):
         (self.made / "read" / "cold-1.jsonl").write_text(lines(COLD, COLD, {**COLD, "place": "till.py:4"}), encoding="utf-8")
         (self.made / "read" / "groups.json").write_text(json.dumps([{"defect": "a", "findings": ["cold-1:1", "cold-1:2", "cold-1:3"]}]), encoding="utf-8")

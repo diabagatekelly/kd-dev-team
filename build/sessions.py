@@ -37,7 +37,7 @@ SONNET, OPUS = "claude-sonnet-5-5", "claude-opus-5-5"
 # The builder of a step is on Sonnet: its text was adopted there and its bar met there, five rounds (decisions 106 and 111 to 118). Step 0 and the cut
 # have no text yet and no decision of their own: they are put with the builder, whose work they are nearest, until their texts are tried.
 MODELS = {"cold": SONNET, "walk": SONNET, "tests": SONNET, "code": SONNET, "structure": SONNET, "security": OPUS, "reliability": SONNET,
-          "accessibility": SONNET, "matching": SONNET, "lead": SONNET, "sorting": SONNET, "fix": OPUS, "fix-read": SONNET,
+          "accessibility": SONNET, "matching": SONNET, "lead": SONNET, "sorting": SONNET, "grave": SONNET, "fix": OPUS, "fix-read": SONNET,
           "build": SONNET, "step0": SONNET, "cut": SONNET}
 READER_MINUTES = 30                                                 # the ceilings of `design/end-evals.md` section 5, by model
 READER_COST = {"haiku": 1.0, "opus": 5.0}

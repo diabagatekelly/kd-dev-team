@@ -65,7 +65,7 @@ class Ending(tq.Requesting):
         self.keep(kept)
         self.items = [name for name, _what in tf.fx.reading.items(start.load(self.folder), self.register())]
         self.found, self.ways, self.tried, self.broke, self.bad, self.grave, self.again, self.walked = {}, {}, {}, [], set(), False, {}, {}
-        self.started, self.fixers, self.scripted, self.places = [], [], 0, {}
+        self.started, self.fixers, self.scripted, self.places, self.verdicts, self.rooms_read = [], [], 0, {}, {}, {}
         rooms = self.top / "rooms"
         rooms.mkdir()
         for name, value in (("reading_session", self.reading), ("scripts_run", self.scripts), ("session", self.fixer), ("ROOMS", str(rooms))):
@@ -95,6 +95,7 @@ class Ending(tq.Requesting):
         name, kind, out = environ["KD_SESSION"], environ["KD_KIND"], pathlib.Path(environ["KD_OUT"])
         self.started.append((name, kind, environ["KD_MODEL"], given, spec, minutes))
         self.places[name] = sorted(os.listdir(spec["folder"]))
+        self.rooms_read[name] = (pathlib.Path(spec["folder"]) / "building" / "slice-001" / "read").exists()
         handed = sorted((out / "findings").glob("*.jsonl")) if (out / "findings").is_dir() else []
         found = tf.fx.reading.leads(handed)[0] if handed else {}
         if name in self.bad:
@@ -116,6 +117,10 @@ class Ending(tq.Requesting):
         elif kind == "sorting":
             (out / "sorted.jsonl").write_text(lines(*({"finding": each, "goes": self.ways.get(each, ("a line", ""))[0], "stage": self.ways.get(each, ("a line", ""))[1]}
                                                       for each in found)), encoding="utf-8")
+        elif kind == "grave":           # each defect listed beside its file given the verdict `verdicts` says, else a harm that reaches
+            listed = json.loads((out / tf.fx.GRAVE_GIVEN).read_text(encoding="utf-8"))["defects"]
+            (out / "grave.jsonl").write_text(lines(*({"defect": each, "harm": "reaches", "page": "", "quote": "", "why": "Nothing stops it.",
+                                                      **self.verdicts.get(each, {})} for each in listed)), encoding="utf-8")
         elif kind == "fix-read":
             (out / "findings.jsonl").write_text(lines(*self.broke), encoding="utf-8")
         else:
@@ -167,7 +172,7 @@ class TheWholeEnd(Ending):
         order = [each[0] for each in self.started]
         self.assertEqual(order[0], "scripts", "the end's scripts run before any reader is paid for")
         self.assertEqual(sorted(order[1:11]), sorted(self.readers()))
-        self.assertEqual(order[11:], ["matching", "lead", "sorting", "fix-2", "fix-read-2", "scripts"])
+        self.assertEqual(order[11:], ["matching", "lead", "sorting", "fix-2", "fix-read-2", "scripts", "cold-head"], "the fix moved the head: it is read cold once more")
         models = {each[0]: each[2] for each in self.started if len(each) > 2}
         self.assertEqual({name for name, model in models.items() if model == sessions.OPUS}, {"security"})
         self.assertEqual({model for name, model in models.items() if name != "security"}, {sessions.SONNET})
@@ -192,7 +197,8 @@ class TheWholeEnd(Ending):
         self.assertIn("- `security:1`: `python3 box.py receipt` gave: None", fixer_text)
         read = self.made / "read"
         self.assertEqual(sorted(path.name for path in read.iterdir()),
-                         sorted([f"{name}.jsonl" for name in self.readers()] + ["groups.json", "leads.jsonl", "sorted.jsonl"]))
+                         sorted([f"{name}.jsonl" for name in self.readers()] + ["groups.json", "leads.jsonl", "sorted.jsonl", "cold-head.jsonl"]))
+        self.assertIn("the grave defects held against the plan's pages: none stands without the owner's word, so no session", said)
         self.assertTrue((self.made / "fix-read-2.jsonl").is_file())
         self.assertEqual(self.scripted, 2, "the scripts run again on the fix")
         self.assertIn("- yes: the findings:", said)
@@ -206,7 +212,7 @@ class TheWholeEnd(Ending):
         self.ways = {"security:1": ("the fix", "")}
         self.assertEqual(self.end()[0], 0)
         record = self.record()
-        self.assertEqual(len(record["sessions"]), 14, [each["name"] for each in record["sessions"]])
+        self.assertEqual(len(record["sessions"]), 15, [each["name"] for each in record["sessions"]])
         for each in record["sessions"]:
             self.assertEqual((each["cost usd"], each["seconds"], each["how"], each["try"]), (0.25, 60.0, "finished", 1), each["name"])
             self.assertEqual(each["ceilings"], {"usd": 5.0 if each["name"] == "security" else 3.0, "minutes": 30})
@@ -217,8 +223,8 @@ class TheWholeEnd(Ending):
         said = io.StringIO()
         self.assertEqual(tf.fx.main(["kept", str(self.folder)], said, self.machine), 0, said.getvalue())
         kept = json.loads((self.made / "kept.json").read_text(encoding="utf-8"))
-        self.assertEqual(kept["cost"], {"usd": round(14 * 0.25 + 1.5, 2), "of": "15 of 15 sessions"})
-        self.assertEqual(kept["time"]["minutes"], round((14 * 60 + 300) / 60, 1))
+        self.assertEqual(kept["cost"], {"usd": round(15 * 0.25 + 1.5, 2), "of": "16 of 16 sessions"})
+        self.assertEqual(kept["time"]["minutes"], round((15 * 60 + 300) / 60, 1))
 
     def test_run_again_it_repeats_no_session_and_no_script_on_a_head_they_have_read(self):
         self.found = {"security": [SECURITY]}
@@ -228,7 +234,7 @@ class TheWholeEnd(Ending):
         code, said = self.end()
         self.assertEqual(code, 0, said)
         self.assertEqual(self.started, [], said)
-        self.assertEqual(len(self.record()["sessions"]), 14)
+        self.assertEqual(len(self.record()["sessions"]), 15)
 
     def test_outside_says_no_stand_in_is_there_and_names_the_made_up_settings_the_fakes_and_how_the_product_was_started(self):
         read, kept = start.load(self.folder), self.register()
@@ -593,7 +599,7 @@ class TheStops(Ending):
         self.again = {"cold-1:1": "not reproduced"}
         code, said = self.end()
         self.assertEqual(code, 0, said)
-        self.assertEqual(self.names()[11:], ["matching", "lead", "sorting", "fix-2", "fix-read-2", "scripts", "lead-again"], said)
+        self.assertEqual(self.names()[11:], ["matching", "lead", "sorting", "fix-2", "fix-read-2", "scripts", "lead-again", "cold-head"], said)
         again = next(each for each in self.started if each[0] == "lead-again")
         self.assertEqual((again[1], again[2]), ("lead", sessions.SONNET))
         self.assertIn("- `cold-1:1`: at till.py:2", again[3])
@@ -614,7 +620,8 @@ class TheStops(Ending):
         self.git("commit", "-q", "--allow-empty", "-m", "Something after the end")
         self.again = {}
         code, said = self.end()
-        self.assertEqual(self.names(), ["scripts", "lead-again"], "the head moved on: what stands is tried again on the product as it stands")
+        self.assertEqual(self.names(), ["scripts", "lead-again", "grave"], "the head moved on: what stands is tried again on the product as it stands, and "
+                         "the grave defect that stands again is held against the plan's pages before it reaches the owner")
         self.assertEqual(code, 1, said)
         self.assertIn("The end stops: 1 grave defects still stand", said)
 
@@ -814,9 +821,220 @@ class TheStops(Ending):
         self.started.clear()
         code, said = self.end()
         self.assertEqual(code, 0, said)
-        self.assertEqual(self.names(), ["scripts", "lead-again"], "the scripts on the new head, and what stands tried once more on the product as it stands")
+        self.assertEqual(self.names(), ["scripts", "lead-again", "cold-head"], "the scripts on the new head, what stands tried once more on the product as it "
+                         "stands, and the head the round moved read cold once more")
         self.assertIn("The checks before the pull request (`request.py ready`):", said)
         self.assertNotIn("stopped", self.record())
+
+
+ERRORS_PAGE = "planning/slice-001/pages/docs.payright.example-errors.txt"
+RESEARCH = "planning/slice-001/006_research/payright.md"
+STOPPED = {"harm": "stopped", "page": ERRORS_PAGE, "quote": "payment_not_settled (422): a refund was asked of a payment that is not settled.",
+           "why": "A second press asks a refund of a payment already refunded, which the provider refuses."}
+REFUND = {"place": "till.py:4", "meets": "a second press of Refund after a lost reply sends a second refund", "command": "python3 box.py refund twice", "ran": True,
+          "grave": True}
+
+
+class TheGraveHeldAgainstThePages(Ending):
+    """Met in a real build: the owner was put a "grave" defect (a second press of Refund after a lost reply sends a second refund) that the plan's own
+    kept page of the provider shows cannot do harm. Each grave defect standing without the owner's word is held against the plan's kept pages by one
+    session before it reaches them, and goes to them whatever it says: the verdict is advice beside it (the owner, 2026-12-16, after the check's
+    first trial said `stopped` for a truly grave defect in one run of three)."""
+
+    def grave_one(self, **verdict):
+        self.found = {"cold-1": [REFUND]}
+        self.ways = {"cold-1:1": ("the owner", "")}
+        self.verdicts = {"cold-1:1": verdict} if verdict else {}
+        return self.end()
+
+    def test_a_defect_the_kept_page_shows_stopped_still_goes_to_the_owner_with_the_page_beside_it_as_advice(self):
+        code, said = self.grave_one(**STOPPED)
+        self.assertEqual(code, 1, said)
+        grave = [each for each in self.started if each[0] == "grave"]
+        self.assertEqual(len(grave), 1)
+        _name, kind, model, text, spec, minutes = grave[0]
+        self.assertEqual((kind, model, minutes), ("grave", sessions.SONNET, 30))
+        self.assertNotIn("start", spec, "nothing runs in its room")
+        self.assertFalse(self.rooms_read["grave"], "its room holds no reader's file")
+        self.assertIn("1. `cold-1:1`: defect 1\n", text, "by the name of its first finding, then its title, the matching's words")
+        self.assertIn("   - `cold-1:1` (grave), at till.py:4: a second press of Refund", text)
+        self.assertIn("     its reader ran `python3 box.py refund twice`", text)
+        self.assertIn(f"{RESEARCH}\n", text)
+        self.assertIn("planning/slice-001/pages/\n", text)
+        self.assertIn("The plan is in `planning/slice-001`: `building/slice-001/handover.md`", text, "the slice and the build's folder filled")
+        self.assertIn(f"- cold-1:1: the outside system stops the harm, by the plan's page {ERRORS_PAGE}: it goes to the owner, this beside it", said)
+        advice = (f"The check of the plan's pages: `{ERRORS_PAGE}` says \"payment_not_settled (422): a refund was asked of a payment that is not settled.\", so "
+                  "the outside system stops this harm (A second press asks a refund of a payment already refunded, which the provider refuses.). Likely safe "
+                  "to ship with it as an issue.")
+        self.assertIn("The end stops: 1 grave defects still stand", said, "a verdict never keeps a defect from the owner")
+        self.assertIn(f"   - cold-1:1 (grave), at till.py:4: a second press of Refund after a lost reply sends a second refund\n   {advice}\n   Your choice:", said)
+        self.assertNotIn("lowered", said)
+        verdict = self.record()["grave"]["verdicts"][0]
+        self.assertEqual((verdict["defect"], verdict["harm"], verdict["findings"], verdict["head"]), ("cold-1:1", "stopped", ["cold-1:1"], self.git("rev-parse", "HEAD")))
+        read = start.load(self.folder)
+        (owner,) = tq.rq.owners_said(read, tq.rq.findings_of(read, self.register()))
+        self.assertEqual(owner["page"], advice, "`steer.py next` shows the advice from the records alone")
+        self.started.clear()
+        self.assertEqual(self.end()[0], 1)
+        self.assertNotIn("grave", self.names(), "a defect held once is not held again")
+        code, words = self.request("owner", None, "cold-1:1", "Ship it as an issue.")
+        self.assertEqual(code, 0, words)
+        self.assertEqual(self.end()[0], 0)
+        self.request("write", None)
+        (issue,) = json.loads((self.made / "issues.json").read_text(encoding="utf-8"))
+        self.assertIn(f"Grave: yes.\n\n{advice}\n", issue["body"])
+        text = (self.made / "request.md").read_text(encoding="utf-8")
+        self.assertIn("- defect 1 (grave): {issue:cold-1:1}\n  - " + advice + "\n", text, "the list of what the owner shipped with carries the verdict's line")
+        self.assertNotIn("Lowered", text)
+        kept = self.register()
+        (self.made / conduct.CUT).write_text(json.dumps({"cut": 1, "plan": kept["plan"], "steps": [{"step": "1", "rows": kept["steps"]["1"]["rows"]}]}), encoding="utf-8")
+        where = io.StringIO()
+        conduct.where_it_stands(read, self.machine, kept, where)
+        self.assertIn("1 grave defects held against the plan's pages: 1 stopped by the outside system, by the page, 0 that can happen as claimed, 0 not said by the pages",
+                      where.getvalue())
+
+    def test_a_harm_that_reaches_stays_grave_and_goes_to_the_owner_with_the_page_quoted(self):
+        code, said = self.grave_one(harm="reaches", page=ERRORS_PAGE, quote="not_found (404): there is no payment with that id.",
+                                    why="The second refund is asked of a payment still settled.")
+        self.assertEqual(code, 1, said)
+        self.assertIn("The end stops: 1 grave defects still stand", said)
+        self.assertIn("   - cold-1:1 (grave), at till.py:4", said)
+        self.assertIn("   The check of the plan's pages: the harm can happen as claimed (The second refund is asked of a payment still settled.); "
+                      f"`{ERRORS_PAGE}` says \"not_found (404): there is no payment with that id.\".\n", said)
+        read = start.load(self.folder)
+        (owner,) = tq.rq.owners_said(read, tq.rq.findings_of(read, self.register()))
+        self.assertIn("the harm can happen as claimed", owner["page"], "`steer.py next` shows the page's line from the records alone")
+        self.started.clear()
+        self.assertEqual(self.end()[0], 1)
+        self.assertNotIn("grave", self.names(), "held once, it is not held again")
+
+    def test_a_harm_the_pages_do_not_say_stays_grave_and_the_owner_is_told_which_document_says_not_said(self):
+        quote = "F3: The reply does not say whether the card was accepted."
+        code, said = self.grave_one(harm="not said", page=RESEARCH, quote=quote, why="Research did not look at a refund asked twice.")
+        self.assertEqual(code, 1, said)
+        self.assertIn(f"   The plan's pages do not say what the outside system does here; `{RESEARCH}` says \"{quote}\" (Research did not look at a refund asked twice.).", said)
+        self.request("owner", None, "cold-1:1", "Ship it as an issue.")
+        self.assertEqual(self.end()[0], 0)
+        self.request("write", None)
+        (issue,) = json.loads((self.made / "issues.json").read_text(encoding="utf-8"))
+        self.assertIn("Grave: yes.", issue["body"])
+        self.assertIn("Grave: yes.\n\nThe plan's pages do not say what the outside system does here", issue["body"])
+        self.assertIn("  - The plan's pages do not say what the outside system does here", (self.made / "request.md").read_text(encoding="utf-8"))
+
+    def test_a_file_refused_twice_is_said_failed_each_defect_goes_to_the_owner_said_unchecked_and_it_is_not_started_again_at_that_head(self):
+        self.verdicts = {"cold-1:1": {**STOPPED, "quote": "a refund of a settled payment is refused"}}     # words that are on no page
+        self.found = {"cold-1": [REFUND]}
+        self.ways = {"cold-1:1": ("the owner", "")}
+        code, said = self.end()
+        self.assertEqual(code, 1, said)
+        self.assertEqual(self.names().count("grave"), 2)
+        self.assertIn("the grave defects' file did not pass twice", said)
+        self.assertIn("word for word", said)
+        self.assertIn("   The plan's pages were not checked: its session failed twice.\n", said)
+        self.assertEqual(self.record()["grave"]["verdicts"], [], "nothing is kept of an unchecked word")
+        self.started.clear()
+        self.assertEqual(self.end()[0], 1)
+        self.assertNotIn("grave", self.names())
+
+    def test_where_no_grave_defect_stands_no_session_is_started_and_it_is_said_in_a_line(self):
+        self.found = {"cold-1": [COLD]}
+        self.ways = {"cold-1:1": ("planning", "answers")}
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertNotIn("grave", self.names())
+        self.assertIn("- the grave defects held against the plan's pages: none stands without the owner's word, so no session", said)
+
+
+class TheDeliveredHeadReadCold(Ending):
+    """Met in both builds of the second plugin: fix steps after the readers changed much of the code and were read only by the fix's narrow reader,
+    and an audit of the delivered head found eleven defects in one and five in the other. The delivered head is read cold once more where it moved."""
+
+    def test_a_head_the_readers_read_is_not_read_again_and_the_pull_request_says_why(self):
+        self.found = {"cold-1": [COLD]}
+        self.ways = {"cold-1:1": ("planning", "answers")}
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertNotIn("cold-head", self.names())
+        self.assertIn("- the cold read of the delivered head: no session: the delivered head is the one the cold readers read", said)
+        answer, line = self.check("the readers")
+        self.assertEqual(answer, "yes", line)
+        self.assertIn("the delivered head was not read cold once more: the delivered head is the one the cold readers read", line)
+        self.request("write", None)
+        self.assertIn("the delivered head was not read cold once more: the delivered head is the one the cold readers read", (self.made / "request.md").read_text(encoding="utf-8"))
+        self.git("commit", "-q", "--allow-empty", "-m", "A red round's fix, after the end")
+        self.assertIn("and the branch has moved since to", self.check("the readers")[1], "a head no cold reader read is never said read")
+
+    def head_found(self, matched=None):
+        self.found = {"security": [SECURITY], "cold-1": [COLD], "cold-head": [
+            {**COLD, "place": "till.py:3"}, {"place": "box.py:9", "meets": "a refund is sent twice", "command": "", "ran": False, "grave": True}]}
+        self.ways = {"security:1": ("the fix", ""), "cold-1:1": ("planning", "answers")}
+        if matched:
+            def matching(spec, environ, given, minutes, folder):
+                code = self.reading(spec, environ, given, minutes, folder)
+                if environ["KD_SESSION"] == "matching-head":
+                    pathlib.Path(environ["KD_OUT"], "groups.json").write_text(json.dumps(matched), encoding="utf-8")
+                return code
+            conduct.reading_session = matching
+        return self.end()
+
+    def test_a_head_a_fix_moved_is_read_cold_once_its_findings_matched_with_those_standing_and_one_defect_is_one_issue(self):
+        code, said = self.head_found([{"defect": "a number kept for nothing", "findings": ["cold-1:1", "cold-head:1"]},
+                                      {"defect": "a refund sent twice", "findings": ["cold-head:2"]}])
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.names()[11:], ["matching", "lead", "sorting", "fix-2", "fix-read-2", "scripts", "lead-again", "cold-head", "matching-head"], said)
+        self.assertIn("files of the product's code or its tests changed since the cold readers read", said)
+        head = next(each for each in self.started if each[0] == "cold-head")
+        self.assertEqual((head[1], head[2]), ("cold", sessions.SONNET))
+        self.assertNotIn("planning", self.places["cold-head"], "its room is a cold reader's: no plan")
+        matching = next(each for each in self.started if each[0] == "matching-head")
+        self.assertIn("(cold-head)", matching[3])
+        self.assertIn("(cold-1)", matching[3])
+        self.assertNotIn("(security)", matching[3], "only the files of what still stands are handed")
+        self.assertTrue((self.made / "read" / "groups-head.json").is_file())
+        self.assertNotIn("The end stops", said, "a lead not run is not put to the owner, however its reader marked it")
+        self.assertNotIn("grave", self.names())
+        answer, line = self.check("the readers")
+        self.assertEqual(answer, "yes", line)
+        self.assertIn("the delivered head read cold once more (cold-head, at", line)
+        self.assertIn(": 2 findings, 1 grave, 1 run", line)
+        self.request("write", None)
+        issues = json.loads((self.made / "issues.json").read_text(encoding="utf-8"))
+        self.assertEqual([(each["key"], each["title"]) for each in issues], [("cold-1:1", "a number kept for nothing"), ("cold-head:2", "a refund sent twice")],
+                         "what the head's read found of a defect standing joins it: one defect, one issue")
+        self.assertIn("- `cold-head:1`, at till.py:3: a number no one reads is kept beside the price (found by the cold read of the delivered head)", issues[0]["body"])
+        self.assertIn("(found by the cold read of the delivered head; a lead, not tried; its reader said it grave", issues[1]["body"])
+        self.assertIn("Where it was sent: a lead, not tried", issues[1]["body"])
+        text = (self.made / "request.md").read_text(encoding="utf-8")
+        self.assertIn("- a refund sent twice (found by the cold read of the delivered head; a lead, not tried;", text)
+        self.started.clear()
+        self.assertEqual(self.end()[0], 0)
+        self.assertEqual(self.started, [], "read once, matched once: nothing is started again")
+
+    def test_a_grave_finding_the_head_read_ran_goes_through_the_grave_step_and_then_to_the_owner(self):
+        self.found = {"security": [SECURITY], "cold-head": [REFUND]}
+        self.ways = {"security:1": ("the fix", "")}
+        code, said = self.end()
+        self.assertEqual(code, 1, said)
+        self.assertEqual(self.names()[-2:], ["cold-head", "grave"], "one finding in all: no matching")
+        self.assertIn("1. `cold-head:1`: a second press of Refund", next(each for each in self.started if each[0] == "grave")[3])
+        self.assertIn("The end stops: 1 grave defects still stand", said)
+        self.assertIn("   - cold-head:1 (grave), at till.py:4", said)
+
+    def test_a_head_read_that_fails_twice_is_said_read_by_no_one(self):
+        self.found = {"security": [SECURITY]}
+        self.ways = {"security:1": ("the fix", "")}
+        self.bad = {"cold-head"}
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.names().count("cold-head"), 2)
+        words = "the delivered head, read cold, was read by no one: its reader (cold-head) ended of itself twice"
+        self.assertIn(words, said)
+        answer, line = self.check("the readers")
+        self.assertIn("the delivered head was to be read cold once more (at", line)
+        self.assertIn(words, line)
+        self.started.clear()
+        self.assertEqual(self.end()[0], 0)
+        self.assertNotIn("cold-head", self.names(), "not read a third time")
 
 
 class TheCommand(Ending):
@@ -933,7 +1151,7 @@ class TheModels(unittest.TestCase):
     def test_which_model_each_session_runs_on_is_one_table(self):
         self.assertEqual({kind for kind, model in sessions.MODELS.items() if model == sessions.OPUS}, {"security", "fix"})
         self.assertEqual(set(sessions.MODELS), {"cold", "walk", "tests", "code", "structure", "security", "reliability", "accessibility", "matching", "lead",
-                                                 "sorting", "fix", "fix-read", "build", "step0", "cut"})
+                                                 "sorting", "grave", "fix", "fix-read", "build", "step0", "cut"})
         self.assertEqual(sessions.ceilings(sessions.OPUS), (5.0, 30))
         self.assertEqual(sessions.ceilings(sessions.SONNET), (3.0, 30))
         self.assertTrue(all(path.is_file() for path in conduct.TEXT_OF.values()))

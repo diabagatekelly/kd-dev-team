@@ -87,8 +87,13 @@ follow-up issues (each defect that still stands, a finding at a time grouped by 
 gone since the fixes (a finding the leads tried again on the product as it stands did not meet), the findings not reproduced and those that went
 to a line, the screens shown before and after, each check's line and the measures, the slice's tests as built among them (`end.py tests`, in a
 line). A reader of the end that ended on every try with nothing kept is said by name at the top of the text, how each try ended beside it, and in
-the readers' check before it is opened: what it was to read was read by no one. Nothing stands in the text that is not in an issue or a line,
-and no finding is in two issues. The small lane's text is `fix.py`'s (`request`): there is one drawing of each.
+the readers' check before it is opened: what it was to read was read by no one. The readers' check names the cold read of the delivered head
+(`read/cold-head.jsonl`, made where a commit after the head the readers read changed the product's code or its tests), or says it was not made
+and why; what it found stands as a follow-up issue labelled so, one it did not run marked a lead, not tried, and its findings are one defect with
+those already standing where its matching put them together (`read/groups-head.json`). Each grave defect is held against the plan's kept pages
+before it reaches the owner (the end's record, `end-conducted.json`, keeps each verdict), and the verdict is advice, never a reason to keep it
+from them (the owner, 2026-12-16): every grave defect standing without their word is theirs, the verdict's line beside it in their list, and in
+the follow-up issue and the pull request's list once they ship with it. Nothing stands in the text that is not in an issue or a line, and no finding is in two issues. The small lane's text is `fix.py`'s (`request`): there is one drawing of each.
 
 The code host is asked through its own tool, `gh`, on the owner's machine only; the unit tests hand a made-up one. The VM is destroyed by its own
 tool (`sbx rm`); the command that destroys it is handed to `merged`, so that a test destroys nothing.
@@ -125,6 +130,7 @@ TEXT, WHAT, BUNDLE, OUT, OPENED, WATCHED, MERGED, OWNER = ("request.md", "reques
                                                           "merged.json", "owner.jsonl")
 MARKER = "kd-defect:"
 ISSUES, AGAIN = "issues.json", "leads-again.jsonl"          # what is opened as issues with the pull request; the leads tried again after the fixes
+HEAD_READ, GROUPS_HEAD = fixing.HEAD_READ, "groups-head.json"  # the cold read of the delivered head, and its findings matched with those still standing
 COMMENTS, VERDICTS_FILE = "comments.jsonl", "verdicts.jsonl"
 VERDICTS = ("fix", "decline", "later", "already done")
 VERDICT = {"comment": str, "verdict": str, "why": str}
@@ -166,7 +172,7 @@ def readers_files(read, late=False):
     fixes), the sorting and the owner's words. A late walk's (`walk-2.jsonl`, walked after the fix rounds) only where `late` is asked: the matching,
     the leads and the sorting were made of the others, and what a late walk finds stands as a fix's reader's does (`late_found`)."""
     folder = read["made"] / fixing.READ
-    return sorted(path for path in folder.glob("*.jsonl") if path.stem not in ("leads", "leads-again", "sorted", "owner")
+    return sorted(path for path in folder.glob("*.jsonl") if path.stem not in fixing.NOT_READERS
                   and (late or not reading.LATE_WALK.fullmatch(path.stem))) if folder.is_dir() else []
 
 
@@ -182,6 +188,26 @@ def late_found(read):
     for path in late_walks(read):
         found.update(reading.leads([path])[0])
     return found
+
+
+def head_found(read):
+    """{"cold-head:LINE": the finding} of the cold read of the delivered head (`read/cold-head.jsonl`, kept by `conduct.py end` after the fix rounds):
+    read after the matching, the leads and the sorting were made, each stands as a fix's reader's finding does: tried no further (a finding its reader
+    ran is confirmed by its run; one it did not is a lead, not tried), and carried as an issue, or put to the owner where grave."""
+    path = read["made"] / fixing.READ / f"{HEAD_READ}.jsonl"
+    return {f"{HEAD_READ}:{at}": each for at, each in reading.read_findings(path)} if path.is_file() else {}
+
+
+def the_end_record(read):
+    """The end's record (`end-conducted.json`), or {}."""
+    held = load_json(read["made"] / fixing.END_CONDUCTED)
+    return held if isinstance(held, dict) else {}
+
+
+def grave_held(read):
+    """(the verdicts kept of grave defects held against the plan's pages, [the findings whose holding failed, with the head]) from the end's record."""
+    held = the_end_record(read).get("grave") or {}
+    return [each for each in held.get("verdicts") or [] if isinstance(each, dict)], [each for each in held.get("failed") or [] if isinstance(each, dict)]
 
 
 def owner_words(read):
@@ -252,10 +278,21 @@ def findings_of(read, kept):
             continue
         standing.append({"finding": name, "goes": "the fix", "stage": "", "grave": False, "place": each["item"], "meets": each["did"],
                          "said": owners.get(name, ""), "left": False, "late": True})
-    again = tried_again(read, {**found, **broke, **late})
+    head = head_found(read)
+    for name, each in head.items():          # what the cold read of the delivered head found: tried no further; one it did not run is a lead
+        if name in fixed:
+            continue
+        standing.append({"finding": name, "goes": "the fix", "stage": "", "grave": each["grave"] and each["ran"], "place": each["place"], "meets": each["meets"],
+                         "said": owners.get(name, ""), "left": name in left, "gap": left.get(name), "head": True, "lead": not each["ran"],
+                         "said grave": each["grave"]})
+    again = tried_again(read, {**found, **broke, **late, **head})
     gone = [each for each in standing if (again.get(each["finding"]) or {}).get("result") == "not reproduced"]
     standing = [each for each in standing if each not in gone]
-    return {"found": found, "tried": tried, "confirmed": sure, "sorted": sorted_, "fixed": fixed, "standing": standing, "gone": gone, "again": again, "files": files}
+    for each in standing:                    # a lead of the head's read that the leads tried again met is confirmed by that run
+        if each.get("lead") and (again.get(each["finding"]) or {}).get("result") == "reproduced":
+            each.update(lead=False, grave=head[each["finding"]]["grave"])
+    return {"found": found, "tried": tried, "confirmed": sure, "sorted": sorted_, "fixed": fixed, "standing": standing, "gone": gone, "again": again, "files": files,
+            "head": head}
 
 
 def tried_again(read, known):
@@ -279,35 +316,80 @@ def carried(held):
     return [each for each in held["standing"] if not is_line(each)]
 
 
+def labelled(each):
+    """What a finding of the cold read of the delivered head is labelled with, beside its words: found by that read, and a lead not tried where its
+    reader did not run it; '' for any other."""
+    if not each.get("head"):
+        return ""
+    return (" (found by the cold read of the delivered head" + ("; a lead, not tried" if each.get("lead") else "")
+            + ("; its reader said it grave, and it was not run, so it is not put to the owner" if each.get("lead") and each.get("said grave") else "") + ")")
+
+
 def defects_of(read, standing):
     """The standing findings as defects, in the order they are first met: [{key, defect, findings, grave, said}], grouped by the matching's groups
     (`read/groups.json`), a finding in no group a defect of its own named by what it met: each finding in exactly one defect. A defect is grave where any of its findings is, and the
     owner's word on any one of its findings is their word on the defect (met on 2026-12-14: 24 findings were put to the owner one by one, and they
     were 9 defects)."""
-    groups = load_json(read["made"] / fixing.READ / "groups.json")
     of = {}
-    for number, group in enumerate(groups if isinstance(groups, list) else []):
-        if isinstance(group, dict) and isinstance(group.get("findings"), list) and isinstance(group.get("defect"), str):
-            for name in group["findings"]:
-                if isinstance(name, str):
-                    # a finding named in two groups is the first one's: no finding is in two defects. A group whose words are its one finding's
-                    # name say nothing of the defect ("Alone: reliability:4", met on 2026-12-14 as an issue's title): what the finding met names it
-                    of.setdefault(name, (number, "" if len(group["findings"]) == 1 and name in group["defect"] else group["defect"]))
+    # The matching of the delivered head's cold read with the findings then standing first (`read/groups-head.json`): where it put a finding with
+    # another, that is its defect, so that what the head's read found of a defect already standing is not a second issue.
+    for which, name_ in (("the head's group", GROUPS_HEAD), ("a group", "groups.json")):
+        groups = load_json(read["made"] / fixing.READ / name_)
+        for number, group in enumerate(groups if isinstance(groups, list) else []):
+            if isinstance(group, dict) and isinstance(group.get("findings"), list) and isinstance(group.get("defect"), str):
+                for name in group["findings"]:
+                    if isinstance(name, str):
+                        # a finding named in two groups is the first one's: no finding is in two defects. A group whose words are its one finding's
+                        # name say nothing of the defect ("Alone: reliability:4", met on 2026-12-14 as an issue's title): what the finding met names it
+                        of.setdefault(name, ((which, number), "" if len(group["findings"]) == 1 and name in group["defect"] else group["defect"]))
     defects = {}
     for each in standing:
         number, words = of.get(each["finding"], (None, ""))
-        key = ("a group", number) if number is not None else ("alone", each["finding"])
+        key = number if number is not None else ("alone", each["finding"])
         defect = defects.setdefault(key, {"key": each["finding"], "defect": short(words or each["meets"], 100), "findings": [], "grave": False, "said": ""})
         defect["findings"].append(each)
         defect["grave"] = defect["grave"] or each["grave"]
         defect["said"] = defect["said"] or each["said"]
+    verdicts, failed = grave_held(read)
+    for defect in defects.values():
+        names = {each["finding"] for each in defect["findings"]}
+        # A verdict holds for a defect whose findings it was given, every one: a finding joined since is held again.
+        defect["verdict"] = next((each for each in reversed(verdicts) if names <= set(each.get("findings") or [])), None)
+        defect["unheld"] = bool(defect["grave"] and defect["verdict"] is None and any(names <= set(each.get("findings") or []) for each in failed))
     return list(defects.values())
 
 
+def page_said(defect):
+    """What holding a grave defect against the plan's pages said of it, in sentences, or '': advice shown beside the defect, never a reason to keep it
+    from the owner (the owner, 2026-12-16: the check's first trial said `stopped` for a truly grave defect in one run of three). The outside system
+    stops the harm, by the page's words; the harm can happen as claimed; the pages do not say; or the check's session failed twice."""
+    verdict = defect.get("verdict") or {}
+    page, quote, why = verdict.get("page"), verdict.get("quote"), verdict.get("why")
+    if verdict.get("harm") == "stopped":
+        return (f"The check of the plan's pages: `{page}` says \"{quote}\", so the outside system stops this harm ({why}). "
+                "Likely safe to ship with it as an issue.")
+    if verdict.get("harm") == "reaches":
+        return f"The check of the plan's pages: the harm can happen as claimed ({why})" + (f"; `{page}` says \"{quote}\"." if page else ".")
+    if verdict.get("harm") == "not said":
+        return f"The plan's pages do not say what the outside system does here" + (f"; `{page}` says \"{quote}\"" if page else "") + f" ({why})."
+    if defect.get("unheld"):
+        return "The plan's pages were not checked: its session failed twice."
+    return ""
+
+
 def owners_defects(read, held):
-    """The defects that are the owner's before any pull request: a grave one still standing whose owner's word is not kept. Nothing else is theirs: what
-    can wait is an issue, and what belongs in the slice is fixed in it."""
+    """The defects that are the owner's before any pull request: a grave one still standing whose owner's word is not kept, whatever holding it against
+    the plan's pages said (that is advice beside it). Nothing else is theirs: what can wait is an issue, and what belongs in the slice is fixed in it."""
     return [each for each in defects_of(read, carried(held)) if each["grave"] and not each["said"]]
+
+
+def owners_said(read, held):
+    """The owner's defects as `steer.py next` shows them: each with its findings, where holding it goes back to, and what holding it against the plan's
+    pages said."""
+    return [{"defect": each["defect"], "findings": [{"finding": one["finding"], "place": one["place"], "meets": short(one["meets"], 300), "way": way_back(one)}
+                                                    for one in each["findings"]],
+             "back to": " and to ".join(dict.fromkeys(way_back(one) for one in each["findings"])), **({"page": page_said(each)} if page_said(each) else {})}
+            for each in owners_defects(read, held)]
 
 
 def sent_to(each):
@@ -324,6 +406,9 @@ def sent_to(each):
         return "the owner: a risk to accept, a cost, or shipping with something known"
     if each.get("late"):
         return "a fix in a later pull request: it was walked after this slice's fix rounds, once the plan drawn again had added what it walks"
+    if each.get("head"):
+        return ("a lead, not tried: the cold read of the delivered head did not run it, and it is tried by whoever takes it" if each.get("lead") else
+                "a fix in a later pull request, or a further round the owner asks for: the cold read of the delivered head found it after this slice's fix rounds")
     return "a fix" + (", which did not mend it" if each["goes"] == "the fix" else f" ({each['goes']})")
 
 
@@ -378,7 +463,7 @@ def unread(read):
             continue
         hows = list(dict.fromkeys(ended_by(each.get("how")) for each in held))
         times = {1: "", 2: " twice"}.get(len(held), f" {len(held)} times")
-        what = f"the cold reading {name.split('-', 1)[-1]}" if held[0]["kind"] == "cold" else READ_BY[held[0]["kind"]]
+        what = ("the delivered head, read cold," if name == HEAD_READ else f"the cold reading {name.split('-', 1)[-1]}") if held[0]["kind"] == "cold" else READ_BY[held[0]["kind"]]
         last_said = (held[-1].get("file") or {}).get("said", "")
         said.append(f"{what} {'were' if what in ('the tests', 'the screens by keyboard alone', 'the criteria on the running product') else 'was'} read by no one: "
                     f"its reader ({name}) ended " + (hows[0] + times if len(hows) == 1 else ", then ".join(hows))
@@ -512,7 +597,45 @@ def check_readers(read, machine, kept):
     held = sum(1 for step in walked if step["result"] == "holds")
     return YES, (f"{len(files)} readers' files ({', '.join(path.stem for path in files)}); the walk: {len(walked)} items, {held} hold"
                  + (f" (walked late, after the plan was drawn again: {', '.join(path.stem for path in walks[1:])})" if len(walks) > 1 else "") + "; "
-                 f"{len(defects)} defects; {lines[-1]}" + "".join(f"; {each}" for each in unread(read)))
+                 f"{len(defects)} defects; {lines[-1]}; {head_said(read, machine)}" + "".join(f"; {each}" for each in unread(read)))
+
+
+def end_said(read, machine=None):
+    """[a line each] of what the end's record says of the cold read of the delivered head and of the grave defects held against the plan's pages,
+    for where the build stands (`conduct.py next`, which `steer.py next` prints)."""
+    record, said = the_end_record(read), []
+    if isinstance(record.get("head read"), dict):
+        said.append(head_said(read, machine))
+    verdicts, failed = grave_held(read)
+    if verdicts:
+        said.append(f"{len(verdicts)} grave defects held against the plan's pages: " + ", ".join(
+            f"{sum(1 for each in verdicts if each.get('harm') == harm)} {words}" for harm, words in
+            (("stopped", "stopped by the outside system, by the page"), ("reaches", "that can happen as claimed"), ("not said", "not said by the pages"))))
+    if failed:
+        said.append(f"the holding of grave defects against the plan's pages left no file that holds, twice ({len(failed)} times): those defects stay grave")
+    return said
+
+
+def head_said(read, machine=None):
+    """The cold read of the delivered head, in words, from the end's record: read and what it found, or not made and why; and, where `machine` is
+    given and the branch has moved since it was read or decided (a red round's fix, a further round), that the head as it stands was not."""
+    held = the_end_record(read).get("head read")
+    if not isinstance(held, dict):
+        return "the delivered head was not read cold once more: the end's record says nothing of it (`conduct.py end` reads it after the fix rounds)"
+    now = machine.git("rev-parse", "HEAD")[1].strip() if machine is not None else held.get("head")
+    if not held.get("made"):
+        if now != held.get("head"):
+            return (f"the delivered head was not read cold once more: it was decided at {str(held.get('head'))[:7]} ({held.get('why')}), and the branch has "
+                    f"moved since to {now[:7]}, which no cold reader read (`conduct.py end` run again decides it again)")
+        return f"the delivered head was not read cold once more: {held.get('why')}"
+    moved = f"; the branch has moved since to {now[:7]}, by commits no cold reader read" if now != held.get("head") else ""
+    where = f"at {str(held.get('head'))[:7]}, after {held.get('changed')} files of the product's code or its tests changed since the cold readers read {str(held.get('readers at'))[:7]}"
+    path = read["made"] / fixing.READ / f"{HEAD_READ}.jsonl"
+    if not path.is_file():
+        return f"the delivered head was to be read cold once more ({where}), and was read by no one (below){moved}"
+    found = reading.read_findings(path)
+    return (f"the delivered head read cold once more ({HEAD_READ}, {where}): {len(found)} findings, {sum(1 for _at, each in found if each['grave'])} grave, "
+            f"{sum(1 for _at, each in found if each['ran'])} run{moved}")
 
 
 def check_findings(read, machine, kept):
@@ -668,8 +791,13 @@ def text_of_slice(read, machine, kept, found):
     small = [each for each in held["standing"] if is_line(each)]
     defects = sorted(defects_of(read, carried(held)), key=lambda each: not each["grave"])
     lines += ["", "## Follow-up issues", "", "Each defect that still stands is an issue of its own, opened with this pull request, to be taken next:", ""]
-    lines += [f"- {short(each['defect'], 160)}{' (grave)' if each['grave'] else ''}: {placeholder(each['key'])}" for each in defects] or [
-        "- None: each confirmed finding was fixed, each by a test seen failing first, or is a line below."]
+    for each in defects:            # a grave defect the owner shipped with carries what the check of the plan's pages said of it
+        lines.append(f"- {short(each['defect'], 160)}{' (grave)' if each['grave'] else ''}"
+                     f"{''.join(dict.fromkeys(labelled(one) for one in each['findings']))}: {placeholder(each['key'])}")
+        if each["grave"] and page_said(each):
+            lines.append(f"  - {page_said(each)}")
+    if not defects:
+        lines.append("- None: each confirmed finding was fixed, each by a test seen failing first, or is a line below.")
     script_found = [(each["check"], one) for each in record.get("checks", []) for one in each.get("findings", [])]
     if script_found:
         # A check's first three, and how many more: the code host takes a text of 65,536 characters at most, and a page of 250 lines of the mutation
@@ -732,8 +860,12 @@ def issues_of(read, kept):
     issues = []
     for defect in defects_of(read, carried(held)):
         first = defect["findings"][0]
-        body = [f"What a person meets: {first['meets']}", "", f"Grave: {'yes' if defect['grave'] else 'no'}.", "", "The findings, each where it was found:", ""]
-        body += [f"- `{each['finding']}`, at {each['place']}: {short(each['meets'], 400)}" + (" (grave)" if each["grave"] else "") for each in defect["findings"]]
+        page = page_said(defect) if defect["grave"] else ""
+        body = [f"What a person meets: {first['meets']}", "", f"Grave: {'yes' if defect['grave'] else 'no'}.", ""]
+        body += [page, ""] if page else []
+        body += ["The findings, each where it was found:", ""]
+        body += [f"- `{each['finding']}`, at {each['place']}: {short(each['meets'], 400)}" + (" (grave)" if each["grave"] else "") + labelled(each)
+                 for each in defect["findings"]]
         body += ["", "Where it was sent: " + "; ".join(dict.fromkeys(sent_to(each) for each in defect["findings"])) + "."]
         if defect["said"]:
             body += ["", f"The owner's word: \"{defect['said']}\""]
