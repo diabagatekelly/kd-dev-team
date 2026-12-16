@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""A finding and its fix (stage 22): a lead tried once, where each confirmed finding goes, the fix's record, the small lane after a merge, and
-what is kept of a slice.
+"""A finding and its fix (stage 22): a lead tried once, where each confirmed finding goes, a grave defect held against the plan's kept pages, the
+fix's record, the small lane after a merge, and what is kept of a slice.
 
     python3 -I fix.py leads TRIED FINDINGS...      a file of leads tried, one line of JSON a lead: {"lead": "READER:LINE", "result": "reproduced" |
                                                    "not reproduced", "command": "the command run", "gave": "what it gave"}, no other key, the command
@@ -23,7 +23,18 @@ what is kept of a slice.
                                                    FINDINGS is taken as handed confirmed. Refused where a line is not so, names a finding not
                                                    confirmed or one already sorted, or a confirmed one is left unsorted. Printed: the count each way,
                                                    and each planning stage named
-    python3 -I fix.py fixed SLICE N                the record of fix step N (`builder.py step SLICE N --fix`), read from the register and from git:
+    python3 -I fix.py grave FILE [GIVEN]           the grave defects held against the plan's pages, one line of JSON a defect: {"defect": "the name of
+                                                   its first finding, as listed", "harm": "reaches" | "stopped" | "not said", "page": "a path of
+                                                   the plan's, from the project's folder, or empty", "quote": "words copied from that page, or
+                                                   empty", "why": "one sentence"}, no other key. GIVEN (`grave-given.json` beside FILE where it is
+                                                   left out, as the script that conducts writes it) holds the defects listed, the plan's pages
+                                                   (each research document, and the kept pages' folder) and the project's folder. Refused where a
+                                                   defect listed has no line or one that is not listed has one, a line is not so, `stopped` names
+                                                   no page or no quote, a page and a quote are not given together, a page is none of the plan's,
+                                                   or its words are not on it word for word (only a run of white space is taken as one space).
+                                                   A defect `stopped` is lowered by the script that conducts: no longer grave, an issue that
+                                                   quotes the page; one that `reaches` or is `not said` stays grave and goes to the owner
+    python3 -I fix.py fixed SLICE N               the record of fix step N (`builder.py step SLICE N --fix`), read from the register and from git:
                                                    each finding's reproduction (its `kd-fixes` test), its red with the code files changed between the
                                                    step's base and that red (none: it was seen red on the build before the fix), and its green after;
                                                    a finding held by the stack's check itself (`builder.py red SLICE --check FINDING`): the check seen
@@ -56,7 +67,9 @@ SLICE is the slice's folder, for example planning/slice-001. A finding's name is
 from 1, as the matching names it.
 
 Where the end of a slice keeps its readers' files, for `kept`: building/SLICE-NAME/read/, each reader's file as NAME.jsonl (a walk's among them),
-the matching's `groups.json`, the leads tried as `leads.jsonl` (and tried again after the fixes as `leads-again.jsonl`), the sorting as `sorted.jsonl`. The sessions' cost and time are read from
+the matching's `groups.json`, the leads tried as `leads.jsonl` (and tried again after the fixes as `leads-again.jsonl`), the sorting as `sorted.jsonl`;
+the cold read of the delivered head (`cold-head.jsonl`, with its matching's `groups-head.json`) and the grave defects held against the plan's pages
+(`grave.jsonl`), both made after the matching and no reader's of it. The sessions' cost and time are read from
 `conducted.json` (the builders' and the fixers') and `end-conducted.json` (the end's other sessions), both kept by `conduct.py`. What is not there
 is said as not recorded.
 
@@ -88,6 +101,12 @@ RESULTS = ("reproduced", "not reproduced")
 SORTED = {"finding": str, "goes": str, "stage": str}
 WAYS = ("the fix", "planning", "research", "the owner", "a line")
 ANGLES = ("tests", "code", "structure", "security", "reliability", "accessibility")
+GRAVE = {"defect": str, "harm": str, "page": str, "quote": str, "why": str}
+HARMS = ("reaches", "stopped", "not said")
+GRAVE_GIVEN = "grave-given.json"         # what a grave defects' file is held against, written beside it in the session's folder
+RESEARCH_FOLDER = re.compile(r"(?:\d+_)?research")
+HEAD_READ = "cold-head"                  # the cold read of the delivered head, kept as read/cold-head.jsonl
+NOT_READERS = ("leads", "leads-again", "sorted", "owner", "grave", HEAD_READ)       # the files of read/ that are no reader's of the matching
 LANE, REQUEST, KEPT, READ = "lane.json", "lane-request.md", "kept.json", "read"
 END_CONDUCTED = "end-conducted.json"         # the end's sessions, as `conduct.py end` keeps them: each reader's, the matching's, the leads', the sorting's, the fix's reader's
 NOT_RECORDED = "not recorded"
@@ -185,6 +204,119 @@ def said_sorted(found):
     return ([f"{len(found)} confirmed findings sorted: " + ", ".join(f"{way} {count}" for way, count in counts.items()) + "."]
             + ([f"Back to planning: " + ", ".join(f"the {stage} stage {count}" for stage, count in stages.items()) + "."] if stages else [])
             + [f"- {each['finding']}: {each['goes']}" + (f" ({each['stage'].strip().lower()})" if each["goes"] == "planning" else "") for _at, each in found])
+
+
+# --- a grave defect held against the plan's kept pages ----------------------------------------------------------------------------
+
+def research_pages(read):
+    """[each file of the plan that holds what research found of an outside system, a path from the project's folder]: the files of the slice's research
+    folder (`research/`, or `NNN_research/` as the stages number it) and its kept pages' folder (`pages/`, named as a folder, with its ending `/`).
+    [] where the plan keeps none."""
+    folder, found = read["folder"], []
+    for each in sorted(folder.iterdir()) if folder.is_dir() else []:
+        if each.is_dir() and RESEARCH_FOLDER.fullmatch(each.name):
+            found += [start.relative(read, path) for path in sorted(each.rglob("*")) if path.is_file()]
+    if (folder / "pages").is_dir():
+        found.append(start.relative(read, folder / "pages") + "/")
+    return found
+
+
+def pages_said(pages):
+    """`[[pages]]`: a path a line, or a plain line that the plan keeps none."""
+    return "\n".join(pages) or "(none: the plan keeps no research document and no kept page of an outside system)"
+
+
+def defects_listed(defects, found, tried):
+    """`[[defects]]`: each grave defect handed, by the name of its first finding, then its title, then its findings as the owner's list shows them, each
+    with what its reader wrote whole, the command its reader ran, and the reproduction where a lead tried it."""
+    lines = []
+    for number, defect in enumerate(defects, 1):
+        lines.append(f"{number}. `{defect['key']}`: {defect['defect']}")
+        for each in defect["findings"]:
+            held, lead = found.get(each["finding"]) or {}, tried.get(each["finding"]) or {}
+            lines.append(f"   - `{each['finding']}`{' (grave)' if each['grave'] else ''}, at {each['place']}: {' '.join(str(each['meets']).split())}")
+            if held.get("ran") and str(held.get("command", "")).strip():
+                lines.append(f"     its reader ran `{held['command']}`")
+            if lead.get("result") == "reproduced":
+                lines.append(f"     a lead tried it: `{lead['command']}` gave: {' '.join(lead['gave'].split())}")
+    return "\n".join(lines)
+
+
+def among(page, pages):
+    """Whether a page is one of `pages`, or a file under a folder of them (a path ending in `/`)."""
+    return any(page == each or (each.endswith("/") and page.startswith(each)) for each in pages)
+
+
+def squeezed(words):
+    """Words with each run of white space made one space: all a quote is forgiven."""
+    return " ".join(str(words).split())
+
+
+def page_wrong(page, quote, pages, project):
+    """Why a page and the words quoted from it do not hold, or '': the page one of the plan's handed, there, and holding the words word for word."""
+    path = pathlib.PurePosixPath(page.replace("\\", "/"))
+    if path.is_absolute() or ".." in path.parts:
+        return f"\"page\" is \"{page}\": a path from the project's folder, as the pages handed are written"
+    name = path.as_posix()
+    if not among(name, pages):
+        return f"\"page\" is \"{page}\", which is none of the plan's pages handed (" + (", ".join(pages) or "none") + ")"
+    where = pathlib.Path(project) / name
+    if not where.is_file():
+        return f"\"page\" is \"{page}\", and there is no such file in the project"
+    if squeezed(quote) not in squeezed(where.read_text(encoding="utf-8", errors="replace")):
+        return f"the words of \"quote\" are not on {name} word for word (only a run of white space is taken as one space): they are copied from the page"
+    return ""
+
+
+def read_grave(path, given):
+    """[(line, the verdict)] of a grave defects' file, against `given` ({defects: [the names listed], pages: [the plan's pages], project: its folder}):
+    each listed defect once, nothing else; `stopped` with a page and its words; a page among those handed, there, and holding the words quoted."""
+    defects, pages, project = list(given["defects"]), list(given["pages"]), given["project"]
+    seen = {}
+
+    def wrong(held, at):
+        if held["defect"] not in defects:
+            return f"\"{held['defect']}\" is no defect listed: each is named by the name of its first finding (" + ", ".join(defects) + ")"
+        if held["defect"] in seen:
+            return f"\"{held['defect']}\" was listed already, at line {seen[held['defect']]}: one line a defect"
+        if held["harm"] not in HARMS:
+            return f"\"harm\" is \"{held['harm']}\", and it is one of " + ", ".join(f'"{each}"' for each in HARMS)
+        if not held["why"].strip():
+            return "\"why\" is empty: one sentence of why"
+        page, quote = held["page"].strip(), held["quote"]
+        if held["harm"] == "stopped" and (not page or not quote.strip()):
+            return "\"stopped\" names the page that shows the harm stopped and copies its words (\"page\" and \"quote\")"
+        if bool(page) != bool(quote.strip()):
+            return "\"page\" and \"quote\" go together: a page is named with the words copied from it, or neither is"
+        why = page_wrong(page, quote, pages, project) if page else ""
+        if why:
+            return why
+        seen[held["defect"]] = at
+        return ""
+
+    found = reading.lines_of(path, GRAVE, wrong)
+    left = [name for name in defects if name not in seen]
+    if left:
+        raise Refused(f"{path} leaves {len(left)} defects listed without a line: " + "; ".join(left) + ": each is held against the plan's pages once")
+    return found
+
+
+def said_grave(found):
+    return ([f"{len(found)} grave defects held against the plan's pages: " + ", ".join(f"{harm} {sum(1 for _at, each in found if each['harm'] == harm)}"
+                                                                                       for harm in HARMS) + "."]
+            + [f"- {each['defect']}: {each['harm']}" + (f" ({each['page']})" if each["page"] else "") for _at, each in found])
+
+
+def given_of(path, named=None):
+    """What a grave defects' file is held against: the file beside it, `grave-given.json`, as the script that conducts writes it in the session's folder."""
+    where = pathlib.Path(named) if named else pathlib.Path(path).parent / GRAVE_GIVEN
+    try:
+        given = json.loads(where.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        raise Refused(f"{where} cannot be read: it is written beside the file by the script that conducts, with the defects listed and the plan's pages") from None
+    if not isinstance(given, dict) or not all(isinstance(given.get(key), want) for key, want in (("defects", list), ("pages", list), ("project", str))):
+        raise Refused(f"{where} is not {{\"defects\": [...], \"pages\": [...], \"project\": \"...\"}}")
+    return given
 
 
 # --- the fix's record ---------------------------------------------------------------------------------------------------------------
@@ -455,8 +587,8 @@ def kept_of(read, kept):
                            "fix steps audited": len(fixes), "changes no test noticed in fix steps": sum(len(each.get("findings", [])) for each in fixes)}
                           if audits else not_recorded("no step was audited (no `audit-N.json` in the build's folder)"))
     folder = made / READ
-    files = sorted(path for path in folder.glob("*.jsonl") if path.stem not in ("leads", "leads-again", "sorted", "owner")
-                   and not reading.LATE_WALK.fullmatch(path.stem)) if folder.is_dir() else []      # a late walk was made after the matching
+    files = sorted(path for path in folder.glob("*.jsonl") if path.stem not in NOT_READERS
+                   and not reading.LATE_WALK.fullmatch(path.stem)) if folder.is_dir() else []      # a late walk and the head's cold read were made after the matching
     groups = folder / "groups.json"
     try:
         _lines, defects = reading.match(groups, files) if files and groups.is_file() else (None, None)
@@ -510,11 +642,14 @@ def main(arguments, out=sys.stdout, machine=None):
     shapes = {"fixed": 3, "request": 2, "kept": 2}
     least = {"leads": 3, "sort": 3, "lane": 4}
     if not arguments or (arguments[0] in shapes and len(arguments) != shapes[arguments[0]]) or (arguments[0] in least and len(arguments) < least[arguments[0]]) \
-            or arguments[0] not in (*shapes, *least):
+            or (arguments[0] == "grave" and len(arguments) not in (2, 3)) or arguments[0] not in (*shapes, *least, "grave"):
         print(__doc__, file=out)
         return 2
     command = arguments[0]
     try:
+        if command == "grave":
+            print("\n".join(said_grave(read_grave(arguments[1], given_of(arguments[1], arguments[2] if len(arguments) == 3 else None)))), file=out)
+            return 0
         if command == "leads":
             found, _readers = reading.leads(arguments[2:])
             print("\n".join(said_leads(found, read_leads(arguments[1], found))), file=out)

@@ -1,0 +1,6 @@
+[[defects]]
+[[slice]]
+[[made]]
+[[pages]]
+[[out]]
+[[scripts]]
