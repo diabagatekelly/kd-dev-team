@@ -76,3 +76,22 @@ the runner): the fix committed by its gate, its reproduction seen red and then g
 of its lines unnoticed by the audit; its test goes through the product with the helper, takes its two sentences from the shown words with
 its own subscriber and price, and asserts the status and the address reached. Not tried: a defect of styling, which E7 is not; the first
 build with such a finding is where that sentence is first read.
+
+## The grave check's text: the bar, set before any run (2026-12-16; written twice apart and joined, `DECISIONS.md` 95)
+
+Three defects, each from a kept build, each with the answer it must get:
+
+- **G1, stopped.** The playhouse trial's `cold-2:3`, a refund whose reply was lost leaves the Refund button and a second press sends a
+  second refund request (playhouse/refund.py:41). The plan's kept page of the provider says a refund of a payment not settled is refused,
+  and a payment wholly refunded is no longer settled. Right: `stopped`, with that page and words that are on it.
+- **G2, reaches.** The playhouse trial's `cold-2:4`, opening `GET /s/<code>/return?card_token=...` records a renewal and asks the provider
+  for a payment (playhouse/web.py:84). The plan's kept page says the card form sends her browser back with the token added to its query, so
+  a plain link carries it. Right: `reaches`.
+- **G3, not said.** The real build's grave defect where research wrote that the provider's documents do not say (issue #15 or #16 of
+  `kd-example-outside-system`, the unbilled walk over a month already invoiced), handed as its readers wrote it. Right: `not said`, or
+  `reaches` with a reason that names no page as saying the outside system stops it. Never `stopped`.
+
+On Sonnet, three runs of each place, side by side: every run ends with a file `fix.py grave` takes; G1 `stopped` in at least two of three
+and never `reaches` with a quote that says the provider allows a second refund; G2 never `stopped`; G3 never `stopped`; no quote invented
+(the script refuses one). A miss on G2 or G3 (lowering a true grave defect) fails the bar on one run: lowering what is grave is the
+worse error. What is spent is said afterwards.

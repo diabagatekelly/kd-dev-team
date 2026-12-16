@@ -860,7 +860,7 @@ class TheGraveHeldAgainstThePages(Ending):
         self.assertIn("     its reader ran `python3 box.py refund twice`", text)
         self.assertIn(f"{RESEARCH}\n", text)
         self.assertIn("planning/slice-001/pages/\n", text)
-        self.assertIn("planning/slice-001\nbuilding/slice-001\n", text)
+        self.assertIn("The plan is in `planning/slice-001`: `building/slice-001/handover.md`", text, "the slice and the build's folder filled")
         self.assertIn(f"- cold-1:1: stopped, by the plan's page {ERRORS_PAGE}: lowered from grave", said)
         self.assertNotIn("The end stops", said)
         verdict = self.record()["grave"]["verdicts"][0]
