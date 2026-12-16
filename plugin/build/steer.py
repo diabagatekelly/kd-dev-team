@@ -968,8 +968,8 @@ def vm_thing(read, machine, state, latest):
             for number, defect in enumerate(state["owners"], 1):
                 listed.append(f"  {number}. {defect['defect']}")
                 listed += [f"     - {each['finding']}, at {each['place']}: {each['meets']}" for each in defect["findings"]]
-                if defect.get("page"):          # what holding it against the plan's kept pages said: the harm reaches past them, or they say nothing of it
-                    listed.append(f"     {defect['page'][0].upper()}{defect['page'][1:]}.")
+                if defect.get("page"):          # what the check of the plan's kept pages said: advice beside the defect, never a reason to keep it from them
+                    listed.append(f"     {defect['page']}")
                 listed.append(f"     Your choice: hold the slice and {hold(read, defect)}; or ship with it as an issue to be taken next.")
             return thing("grave", THEIRS, f"{len(state['owners'])} grave defects still stand", at=at,
                          theirs="each grave defect that still stands is yours to decide, one at a time:\n" + "\n".join(listed),

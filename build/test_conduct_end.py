@@ -838,7 +838,8 @@ REFUND = {"place": "till.py:4", "meets": "a second press of Refund after a lost 
 class TheGraveHeldAgainstThePages(Ending):
     """Met in a real build: the owner was put a "grave" defect (a second press of Refund after a lost reply sends a second refund) that the plan's own
     kept page of the provider shows cannot do harm. Each grave defect standing without the owner's word is held against the plan's kept pages by one
-    session before it reaches them."""
+    session before it reaches them, and goes to them whatever it says: the verdict is advice beside it (the owner, 2026-12-16, after the check's
+    first trial said `stopped` for a truly grave defect in one run of three)."""
 
     def grave_one(self, **verdict):
         self.found = {"cold-1": [REFUND]}
@@ -846,9 +847,9 @@ class TheGraveHeldAgainstThePages(Ending):
         self.verdicts = {"cold-1:1": verdict} if verdict else {}
         return self.end()
 
-    def test_a_defect_the_kept_page_shows_stopped_is_lowered_no_longer_the_owners_and_an_issue_that_quotes_the_page(self):
+    def test_a_defect_the_kept_page_shows_stopped_still_goes_to_the_owner_with_the_page_beside_it_as_advice(self):
         code, said = self.grave_one(**STOPPED)
-        self.assertEqual(code, 0, said)
+        self.assertEqual(code, 1, said)
         grave = [each for each in self.started if each[0] == "grave"]
         self.assertEqual(len(grave), 1)
         _name, kind, model, text, spec, minutes = grave[0]
@@ -861,29 +862,35 @@ class TheGraveHeldAgainstThePages(Ending):
         self.assertIn(f"{RESEARCH}\n", text)
         self.assertIn("planning/slice-001/pages/\n", text)
         self.assertIn("The plan is in `planning/slice-001`: `building/slice-001/handover.md`", text, "the slice and the build's folder filled")
-        self.assertIn(f"- cold-1:1: stopped, by the plan's page {ERRORS_PAGE}: lowered from grave", said)
-        self.assertNotIn("The end stops", said)
+        self.assertIn(f"- cold-1:1: the outside system stops the harm, by the plan's page {ERRORS_PAGE}: it goes to the owner, this beside it", said)
+        advice = (f"The check of the plan's pages: `{ERRORS_PAGE}` says \"payment_not_settled (422): a refund was asked of a payment that is not settled.\", so "
+                  "the outside system stops this harm (A second press asks a refund of a payment already refunded, which the provider refuses.). Likely safe "
+                  "to ship with it as an issue.")
+        self.assertIn("The end stops: 1 grave defects still stand", said, "a verdict never keeps a defect from the owner")
+        self.assertIn(f"   - cold-1:1 (grave), at till.py:4: a second press of Refund after a lost reply sends a second refund\n   {advice}\n   Your choice:", said)
+        self.assertNotIn("lowered", said)
         verdict = self.record()["grave"]["verdicts"][0]
         self.assertEqual((verdict["defect"], verdict["harm"], verdict["findings"], verdict["head"]), ("cold-1:1", "stopped", ["cold-1:1"], self.git("rev-parse", "HEAD")))
         read = start.load(self.folder)
-        self.assertEqual(tq.rq.owners_defects(read, tq.rq.findings_of(read, self.register())), [])
-        code, words = self.request("owner", None, "cold-1:1", "Ship it.")
-        self.assertEqual(code, 1, "a lowered defect is no longer the owner's to give a word on")
+        (owner,) = tq.rq.owners_said(read, tq.rq.findings_of(read, self.register()))
+        self.assertEqual(owner["page"], advice, "`steer.py next` shows the advice from the records alone")
+        self.started.clear()
+        self.assertEqual(self.end()[0], 1)
+        self.assertNotIn("grave", self.names(), "a defect held once is not held again")
+        code, words = self.request("owner", None, "cold-1:1", "Ship it as an issue.")
+        self.assertEqual(code, 0, words)
+        self.assertEqual(self.end()[0], 0)
         self.request("write", None)
         (issue,) = json.loads((self.made / "issues.json").read_text(encoding="utf-8"))
-        self.assertIn(f"Grave: no, lowered from grave: the plan's kept page `{ERRORS_PAGE}` says: \"payment_not_settled (422): a refund was asked", issue["body"])
+        self.assertIn(f"Grave: yes.\n\n{advice}\n", issue["body"])
         text = (self.made / "request.md").read_text(encoding="utf-8")
-        self.assertIn("- defect 1 (lowered from grave): {issue:cold-1:1}", text)
-        self.assertIn(f"## Lowered from grave\n\nEach was marked grave by a reader, and held against the plan's kept pages", text)
-        self.assertIn(f"(`cold-1:1`): the plan's kept page `{ERRORS_PAGE}` says: \"payment_not_settled (422)", text)
-        self.started.clear()
-        code, said = self.end()
-        self.assertEqual((code, self.started), (0, []), "a defect held once is not held again")
+        self.assertIn("- defect 1 (grave): {issue:cold-1:1}\n  - " + advice + "\n", text, "the list of what the owner shipped with carries the verdict's line")
+        self.assertNotIn("Lowered", text)
         kept = self.register()
         (self.made / conduct.CUT).write_text(json.dumps({"cut": 1, "plan": kept["plan"], "steps": [{"step": "1", "rows": kept["steps"]["1"]["rows"]}]}), encoding="utf-8")
         where = io.StringIO()
         conduct.where_it_stands(read, self.machine, kept, where)
-        self.assertIn("1 grave defects held against the plan's pages: 1 lowered (the page shows the harm stopped), 0 reaching the person, 0 not said by the pages",
+        self.assertIn("1 grave defects held against the plan's pages: 1 stopped by the outside system, by the page, 0 that can happen as claimed, 0 not said by the pages",
                       where.getvalue())
 
     def test_a_harm_that_reaches_stays_grave_and_goes_to_the_owner_with_the_page_quoted(self):
@@ -892,11 +899,11 @@ class TheGraveHeldAgainstThePages(Ending):
         self.assertEqual(code, 1, said)
         self.assertIn("The end stops: 1 grave defects still stand", said)
         self.assertIn("   - cold-1:1 (grave), at till.py:4", said)
-        self.assertIn("   Held against the plan's pages, the harm reaches the person: The second refund is asked of a payment still settled. The plan's page "
-                      f"`{ERRORS_PAGE}` says: \"not_found (404): there is no payment with that id.\".", said)
+        self.assertIn("   The check of the plan's pages: the harm can happen as claimed (The second refund is asked of a payment still settled.); "
+                      f"`{ERRORS_PAGE}` says \"not_found (404): there is no payment with that id.\".\n", said)
         read = start.load(self.folder)
         (owner,) = tq.rq.owners_said(read, tq.rq.findings_of(read, self.register()))
-        self.assertIn("the harm reaches the person", owner["page"], "`steer.py next` shows the page's line from the records alone")
+        self.assertIn("the harm can happen as claimed", owner["page"], "`steer.py next` shows the page's line from the records alone")
         self.started.clear()
         self.assertEqual(self.end()[0], 1)
         self.assertNotIn("grave", self.names(), "held once, it is not held again")
@@ -905,15 +912,16 @@ class TheGraveHeldAgainstThePages(Ending):
         quote = "F3: The reply does not say whether the card was accepted."
         code, said = self.grave_one(harm="not said", page=RESEARCH, quote=quote, why="Research did not look at a refund asked twice.")
         self.assertEqual(code, 1, said)
-        self.assertIn(f"   The plan's pages do not say what the outside system does here; `{RESEARCH}` says: \"{quote}\" (Research did not look at a refund asked twice.).", said)
+        self.assertIn(f"   The plan's pages do not say what the outside system does here; `{RESEARCH}` says \"{quote}\" (Research did not look at a refund asked twice.).", said)
         self.request("owner", None, "cold-1:1", "Ship it as an issue.")
         self.assertEqual(self.end()[0], 0)
         self.request("write", None)
         (issue,) = json.loads((self.made / "issues.json").read_text(encoding="utf-8"))
         self.assertIn("Grave: yes.", issue["body"])
-        self.assertIn("The plan's pages: the plan's pages do not say what the outside system does here", issue["body"])
+        self.assertIn("Grave: yes.\n\nThe plan's pages do not say what the outside system does here", issue["body"])
+        self.assertIn("  - The plan's pages do not say what the outside system does here", (self.made / "request.md").read_text(encoding="utf-8"))
 
-    def test_a_file_refused_twice_is_said_failed_each_defect_stays_grave_and_it_is_not_started_again_at_that_head(self):
+    def test_a_file_refused_twice_is_said_failed_each_defect_goes_to_the_owner_said_unchecked_and_it_is_not_started_again_at_that_head(self):
         self.verdicts = {"cold-1:1": {**STOPPED, "quote": "a refund of a settled payment is refused"}}     # words that are on no page
         self.found = {"cold-1": [REFUND]}
         self.ways = {"cold-1:1": ("the owner", "")}
@@ -922,8 +930,8 @@ class TheGraveHeldAgainstThePages(Ending):
         self.assertEqual(self.names().count("grave"), 2)
         self.assertIn("the grave defects' file did not pass twice", said)
         self.assertIn("word for word", said)
-        self.assertIn("   Not held against the plan's pages: the session that holds a grave defect there left no file that holds, twice, so it stays grave.", said)
-        self.assertEqual(self.record()["grave"]["verdicts"], [], "nothing is lowered on an unchecked word")
+        self.assertIn("   The plan's pages were not checked: its session failed twice.\n", said)
+        self.assertEqual(self.record()["grave"]["verdicts"], [], "nothing is kept of an unchecked word")
         self.started.clear()
         self.assertEqual(self.end()[0], 1)
         self.assertNotIn("grave", self.names())

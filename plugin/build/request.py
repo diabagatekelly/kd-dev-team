@@ -19,8 +19,7 @@ Inside the project's VM, in its copy of the project (what a builder wrote is run
                                                    stands and is more than a line, [{"key", "title", "body"}]) and the branch's commits as one
                                                    file (`commits.bundle`), for the owner's machine to fetch. Nothing is sent from the VM
     python3 -I request.py owner SLICE FINDING WORDS
-                                                   the owner's word on a grave defect that still stands (one lowered against the plan's pages is
-                                                   no longer theirs), given by one of its findings (the word on
+                                                   the owner's word on a grave defect that still stands, given by one of its findings (the word on
                                                    one finding is the word on its defect: hold the slice and go back, or ship with it as an issue),
                                                    kept as one line of building/SLICE-NAME/read/owner.jsonl. Nothing else needs their word: `conduct.py
                                                    end` puts only these to them. What a fix's reader ran and no later fix step holds
@@ -91,10 +90,10 @@ line). A reader of the end that ended on every try with nothing kept is said by 
 the readers' check before it is opened: what it was to read was read by no one. The readers' check names the cold read of the delivered head
 (`read/cold-head.jsonl`, made where a commit after the head the readers read changed the product's code or its tests), or says it was not made
 and why; what it found stands as a follow-up issue labelled so, one it did not run marked a lead, not tried, and its findings are one defect with
-those already standing where its matching put them together (`read/groups-head.json`). A grave defect held against the plan's kept pages (the
-end's record, `end-conducted.json`, keeps each verdict) and found stopped there is lowered: no longer the owner's, an issue that quotes the page,
-and listed with its words under "Lowered from grave"; one whose harm reaches the person, or that the pages say nothing of, stays the owner's,
-the page's line beside it. Nothing stands in the text that is not in an issue or a line, and no finding is in two issues. The small lane's text is `fix.py`'s (`request`): there is one drawing of each.
+those already standing where its matching put them together (`read/groups-head.json`). Each grave defect is held against the plan's kept pages
+before it reaches the owner (the end's record, `end-conducted.json`, keeps each verdict), and the verdict is advice, never a reason to keep it
+from them (the owner, 2026-12-16): every grave defect standing without their word is theirs, the verdict's line beside it in their list, and in
+the follow-up issue and the pull request's list once they ship with it. Nothing stands in the text that is not in an issue or a line, and no finding is in two issues. The small lane's text is `fix.py`'s (`request`): there is one drawing of each.
 
 The code host is asked through its own tool, `gh`, on the owner's machine only; the unit tests hand a made-up one. The VM is destroyed by its own
 tool (`sbx rm`); the command that destroys it is handed to `merged`, so that a test destroys nothing.
@@ -357,31 +356,30 @@ def defects_of(read, standing):
         # A verdict holds for a defect whose findings it was given, every one: a finding joined since is held again.
         defect["verdict"] = next((each for each in reversed(verdicts) if names <= set(each.get("findings") or [])), None)
         defect["unheld"] = bool(defect["grave"] and defect["verdict"] is None and any(names <= set(each.get("findings") or []) for each in failed))
-        defect["lowered"] = bool(defect["grave"] and (defect["verdict"] or {}).get("harm") == "stopped")
-        if defect["lowered"]:
-            defect["grave"] = False
     return list(defects.values())
 
 
 def page_said(defect):
-    """What holding a defect against the plan's pages said of it, in a sentence, or '': lowered from grave, with the page and its words; the harm
-    reaching past what the pages say; the pages silent on what the outside system does there; or held by no session that left a file."""
+    """What holding a grave defect against the plan's pages said of it, in sentences, or '': advice shown beside the defect, never a reason to keep it
+    from the owner (the owner, 2026-12-16: the check's first trial said `stopped` for a truly grave defect in one run of three). The outside system
+    stops the harm, by the page's words; the harm can happen as claimed; the pages do not say; or the check's session failed twice."""
     verdict = defect.get("verdict") or {}
-    quoted = f"`{verdict.get('page')}` says: \"{verdict.get('quote')}\"" if verdict.get("page") else ""
-    if defect.get("lowered"):
-        return f"lowered from grave: the plan's kept page {quoted} ({verdict.get('why')})"
+    page, quote, why = verdict.get("page"), verdict.get("quote"), verdict.get("why")
+    if verdict.get("harm") == "stopped":
+        return (f"The check of the plan's pages: `{page}` says \"{quote}\", so the outside system stops this harm ({why}). "
+                "Likely safe to ship with it as an issue.")
     if verdict.get("harm") == "reaches":
-        return f"held against the plan's pages, the harm reaches the person: {verdict.get('why')}" + (f" The plan's page {quoted}" if quoted else "")
+        return f"The check of the plan's pages: the harm can happen as claimed ({why})" + (f"; `{page}` says \"{quote}\"." if page else ".")
     if verdict.get("harm") == "not said":
-        return ("the plan's pages do not say what the outside system does here" + (f"; {quoted}" if quoted else "") + f" ({verdict.get('why')})")
+        return f"The plan's pages do not say what the outside system does here" + (f"; `{page}` says \"{quote}\"" if page else "") + f" ({why})."
     if defect.get("unheld"):
-        return "not held against the plan's pages: the session that holds a grave defect there left no file that holds, twice, so it stays grave"
+        return "The plan's pages were not checked: its session failed twice."
     return ""
 
 
 def owners_defects(read, held):
-    """The defects that are the owner's before any pull request: a grave one still standing whose owner's word is not kept, and that holding it against
-    the plan's pages did not lower. Nothing else is theirs: what can wait is an issue, and what belongs in the slice is fixed in it."""
+    """The defects that are the owner's before any pull request: a grave one still standing whose owner's word is not kept, whatever holding it against
+    the plan's pages said (that is advice beside it). Nothing else is theirs: what can wait is an issue, and what belongs in the slice is fixed in it."""
     return [each for each in defects_of(read, carried(held)) if each["grave"] and not each["said"]]
 
 
@@ -612,7 +610,7 @@ def end_said(read, machine=None):
     if verdicts:
         said.append(f"{len(verdicts)} grave defects held against the plan's pages: " + ", ".join(
             f"{sum(1 for each in verdicts if each.get('harm') == harm)} {words}" for harm, words in
-            (("stopped", "lowered (the page shows the harm stopped)"), ("reaches", "reaching the person"), ("not said", "not said by the pages"))))
+            (("stopped", "stopped by the outside system, by the page"), ("reaches", "that can happen as claimed"), ("not said", "not said by the pages"))))
     if failed:
         said.append(f"the holding of grave defects against the plan's pages left no file that holds, twice ({len(failed)} times): those defects stay grave")
     return said
@@ -793,15 +791,13 @@ def text_of_slice(read, machine, kept, found):
     small = [each for each in held["standing"] if is_line(each)]
     defects = sorted(defects_of(read, carried(held)), key=lambda each: not each["grave"])
     lines += ["", "## Follow-up issues", "", "Each defect that still stands is an issue of its own, opened with this pull request, to be taken next:", ""]
-    lines += [f"- {short(each['defect'], 160)}{' (grave)' if each['grave'] else ' (lowered from grave)' if each['lowered'] else ''}"
-              f"{''.join(dict.fromkeys(labelled(one) for one in each['findings']))}: {placeholder(each['key'])}" for each in defects] or [
-        "- None: each confirmed finding was fixed, each by a test seen failing first, or is a line below."]
-    lowered = [each for each in defects if each["lowered"]]
-    if lowered:
-        lines += ["", "## Lowered from grave", "", "Each was marked grave by a reader, and held against the plan's kept pages of the outside system, which show "
-                  "the harm stopped there: it is no longer grave, and stands as a follow-up issue above.", ""]
-        lines += [f"- {short(each['defect'], 160)} (`{each['key']}`): the plan's kept page `{each['verdict']['page']}` says: \"{short(each['verdict']['quote'], 400)}\""
-                  for each in lowered]
+    for each in defects:            # a grave defect the owner shipped with carries what the check of the plan's pages said of it
+        lines.append(f"- {short(each['defect'], 160)}{' (grave)' if each['grave'] else ''}"
+                     f"{''.join(dict.fromkeys(labelled(one) for one in each['findings']))}: {placeholder(each['key'])}")
+        if each["grave"] and page_said(each):
+            lines.append(f"  - {page_said(each)}")
+    if not defects:
+        lines.append("- None: each confirmed finding was fixed, each by a test seen failing first, or is a line below.")
     script_found = [(each["check"], one) for each in record.get("checks", []) for one in each.get("findings", [])]
     if script_found:
         # A check's first three, and how many more: the code host takes a text of 65,536 characters at most, and a page of 250 lines of the mutation
@@ -864,10 +860,9 @@ def issues_of(read, kept):
     issues = []
     for defect in defects_of(read, carried(held)):
         first = defect["findings"][0]
-        page = page_said(defect)
-        grave = "yes" if defect["grave"] else f"no, {page}" if defect["lowered"] else "no"
-        body = [f"What a person meets: {first['meets']}", "", f"Grave: {grave}.", ""]
-        body += [f"The plan's pages: {page}.", ""] if page and not defect["lowered"] else []
+        page = page_said(defect) if defect["grave"] else ""
+        body = [f"What a person meets: {first['meets']}", "", f"Grave: {'yes' if defect['grave'] else 'no'}.", ""]
+        body += [page, ""] if page else []
         body += ["The findings, each where it was found:", ""]
         body += [f"- `{each['finding']}`, at {each['place']}: {short(each['meets'], 400)}" + (" (grave)" if each["grave"] else "") + labelled(each)
                  for each in defect["findings"]]

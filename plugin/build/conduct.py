@@ -105,12 +105,13 @@ The end, in its order (`design/build-phase.md`, sections 5 to 7):
    `grave` (Sonnet), in a room as the sorting's (nothing running, the plan and the code readable, no `read/`), handed each such defect with its
    findings and every research document of the slice and its kept pages' folder (`fix.py`'s `research_pages`); its file `read/grave.jsonl`,
    checked by `fix.py grave` against what is written beside it (`grave-given.json`). A file that does not pass is run once more, then said as
-   failed, and each defect stays grave. A defect the page shows `stopped` is lowered: no longer grave, not the owner's, a follow-up issue that
-   quotes the page; one whose harm `reaches` the person, or that the pages say nothing of (`not said`), stays grave, with the page's line. Each
-   verdict is kept in the end's record (`grave`), with the findings it was given: a defect held once is not held again, unless a finding joined
+   failed. A verdict is advice and never keeps a defect from the owner (the owner, 2026-12-16: the check's first trial said `stopped` for a truly
+   grave defect in one run of three): every grave defect goes on to step 10 whatever was said, the verdict's line beside it (`stopped`: the page's
+   words, and likely safe to ship with it as an issue; `reaches`: the harm can happen as claimed; `not said`: the pages do not say; failed: the
+   pages were not checked). Each verdict is kept in the end's record (`grave`), with the findings it was given: a defect held once is not held again, unless a finding joined
    it since; a session that failed twice at a head is not started again there. None where no grave defect stands, said in a line.
 10. A grave defect still standing (the findings grouped by the matching's groups), without the owner's word on any of its findings: the end stops
-   with a list for the owner, a defect at a time, each with its findings, what holding it against the pages said, and the two choices: hold the
+   with a list for the owner, a defect at a time, each with its findings, the line of the check of the plan's pages, and the two choices: hold the
    slice and go back, or ship with it as an issue to be taken next. Their word is kept with `request.py owner SLICE FINDING WORDS`. Nothing else
    is put to them: every other defect that stands and is more than a line is a follow-up issue, opened with the pull request (`request.py write`
    and `open`).
@@ -1671,9 +1672,9 @@ class TheEnd:
     def grave(self):
         """Each grave defect standing without the owner's word, held against the plan's kept pages before it reaches them: one session of the kind `grave`
         (Sonnet), in a room as the sorting's, handed each such defect with its findings and every file of the plan that holds what research found of an
-        outside system; its file checked by `fix.py grave`, run once more where it does not pass, then said as failed, each defect staying grave. Each
-        verdict kept in the record (`grave`): `stopped` lowers the defect (no longer grave, an issue that quotes the page), `reaches` and `not said`
-        keep it the owner's, with the page's line. A defect held once is not held again; a session that failed twice at a head is not started again
+        outside system; its file checked by `fix.py grave`, run once more where it does not pass, then said as failed. Each verdict kept in the record
+        (`grave`) is advice shown beside the defect, which goes to the owner whatever it says (the owner, 2026-12-16: the check's first trial said
+        `stopped` for a truly grave defect in one run of three; a verdict is never a reason to keep a defect from them). A defect held once is not held again; a session that failed twice at a head is not started again
         there. Met in a real build: the owner was put a "grave" defect (a second press of Refund after a lost reply sends a second refund) that the
         plan's own kept page of the provider shows cannot do harm (it refuses a refund of a payment no longer settled)."""
         read = self.read
@@ -1700,14 +1701,15 @@ class TheEnd:
         if not ok:
             kept["failed"].append({"head": head, "findings": [each["finding"] for defect in waiting for each in defect["findings"]], "said": said[:400], "at": start.now()})
             self.keep()
-            self.say(f"- the grave defects' file did not pass twice ({said[:300]}): each stays grave, and goes to the owner as it is")
+            self.say(f"- the grave defects' file did not pass twice ({said[:300]}): each goes to the owner, said as not checked against the plan's pages")
             return
         of = {defect["key"]: defect for defect in waiting}
         for _at, each in reading.lines_of(path, fixing.GRAVE):
             kept["verdicts"].append({**each, "findings": [one["finding"] for one in of[each["defect"]]["findings"]], "head": head, "at": start.now()})
-            self.say(f"- {each['defect']}: " + {"stopped": f"stopped, by the plan's page {each['page']}: lowered from grave, an issue that quotes the page",
-                                                 "reaches": "the harm reaches the person: it stays grave, and goes to the owner",
-                                                 "not said": "the plan's pages do not say what the outside system does here: it stays grave, and goes to the owner"}[each["harm"]])
+            self.say(f"- {each['defect']}: " + {"stopped": f"the outside system stops the harm, by the plan's page {each['page']}",
+                                                 "reaches": "the harm can happen as claimed",
+                                                 "not said": "the plan's pages do not say what the outside system does here"}[each["harm"]]
+                     + ": it goes to the owner, this beside it")
         self.keep()
 
     def owners(self):
@@ -1724,7 +1726,7 @@ class TheEnd:
             lines += [f"   - {each['finding']}{' (grave)' if each['grave'] else ''}, at {each['place']}: {requesting.short(each['meets'], 300)}" for each in defect["findings"]]
             page = requesting.page_said(defect)
             if page:
-                lines.append(f"   {page[0].upper()}{page[1:]}.")
+                lines.append(f"   {page}")
             lines.append(f"   Your choice: hold the slice and go back to {requesting.back_to(defect)}; or ship with it as an issue to be taken next.")
         lines.append(f"Their word is kept with `python3 -I {_HERE.as_posix()}/request.py owner {self.folder} FINDING \"WORDS\"`, FINDING any one of the defect's; once each "
                      "is kept, the end run again goes on to the checks before the pull request.")

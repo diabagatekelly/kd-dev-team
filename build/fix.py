@@ -32,8 +32,8 @@ fix's record, the small lane after a merge, and what is kept of a slice.
                                                    defect listed has no line or one that is not listed has one, a line is not so, `stopped` names
                                                    no page or no quote, a page and a quote are not given together, a page is none of the plan's,
                                                    or its words are not on it word for word (only a run of white space is taken as one space).
-                                                   A defect `stopped` is lowered by the script that conducts: no longer grave, an issue that
-                                                   quotes the page; one that `reaches` or is `not said` stays grave and goes to the owner
+                                                   Whatever the verdict, the script that conducts puts each grave defect to the owner: the
+                                                   verdict is advice shown beside it, never a reason to keep it from them
     python3 -I fix.py fixed SLICE N               the record of fix step N (`builder.py step SLICE N --fix`), read from the register and from git:
                                                    each finding's reproduction (its `kd-fixes` test), its red with the code files changed between the
                                                    step's base and that red (none: it was seen red on the build before the fix), and its green after;

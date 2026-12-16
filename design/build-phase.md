@@ -705,10 +705,14 @@ owner, one session with nothing running reads each with its findings
 against the slice's research documents and kept pages, and writes for
 each whether the harm reaches the person, is stopped, or is not said,
 naming the page and copying its words. A script checks the words are
-on that page, word for word. A defect stopped there is lowered: an
-issue that quotes the page, never the owner's. One that reaches, or
-that the pages say nothing of, goes to the owner with that line beside
-it. A file that does not hold twice lowers nothing.
+on that page, word for word. Whatever it says, every grave defect
+still goes to the owner: the verdict is advice beside it ("the
+outside system stops this harm ... likely safe to ship with it as an
+issue", "the harm can happen as claimed", "the pages do not say", or
+"the pages were not checked"), and in the follow-up issue and the
+pull request once they ship with it. Its first trial said `stopped`
+for a truly grave defect in one run of three, and at the owner's word
+a verdict is never a reason to keep a defect from them.
 
 **The owner is asked only what cannot be decided without them:** a
 grave defect still standing, once a defect. They hold the slice and

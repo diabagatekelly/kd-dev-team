@@ -654,15 +654,17 @@ class HoldAndFix(Steering):
         self.assertIn(f"to ship with it as an issue: {mine} owner planning/slice-001 FINDING \"WORDS\"", keeps)
 
     def test_what_holding_a_defect_against_the_plans_pages_said_is_shown_beside_it(self):
-        """A grave defect is held against the plan's kept pages before it reaches the owner: one whose harm reaches past them, or that they say
-        nothing of, is put to the owner with that line; one they show stopped is lowered and never listed here."""
-        owners = [{**self.OWNERS[0], "page": "held against the plan's pages, the harm reaches the person: a second sale is kept. The plan's page "
-                                             "`planning/slice-001/pages/till.txt` says: \"a sale is kept as it is sent\""},
-                  {**self.OWNERS[2], "page": "the plan's pages do not say what the outside system does here (research did not look)"}]
+        """A grave defect is held against the plan's kept pages before it reaches the owner, and goes to them whatever the verdict: its line is advice
+        shown under the defect (the owner, 2026-12-16)."""
+        owners = [{**self.OWNERS[0], "page": "The check of the plan's pages: `planning/slice-001/pages/till.txt` says \"a second sale is refused\", so the "
+                                             "outside system stops this harm (the till refuses it). Likely safe to ship with it as an issue."},
+                  {**self.OWNERS[2], "page": "The plan's pages do not say what the outside system does here (research did not look)."}]
         self.at_the_state(inside=True, stands=self.STOPPED, stopped="2 grave defects still stand", owners=owners)
         out = self.says("next")
-        self.assertIn("     - security:1, at till.py:9: the second is not refused\n     Held against the plan's pages, the harm reaches the person: a second sale "
-                      "is kept. The plan's page `planning/slice-001/pages/till.txt` says: \"a sale is kept as it is sent\".\n     Your choice:", out)
+        self.assertIn("     - security:1, at till.py:9: the second is not refused\n     The check of the plan's pages: `planning/slice-001/pages/till.txt` says "
+                      "\"a second sale is refused\", so the outside system stops this harm (the till refuses it). Likely safe to ship with it as an issue.\n"
+                      "     Your choice:", out)
+        self.assertIn("Next (yours): 2 grave defects still stand", out, "a defect the pages show stopped is the owner's all the same")
         self.assertIn("     The plan's pages do not say what the outside system does here (research did not look).\n", out)
 
     def test_where_no_standing_defect_goes_to_the_fix_the_fix_command_is_not_offered(self):
