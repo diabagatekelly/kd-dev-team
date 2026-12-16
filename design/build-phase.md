@@ -640,6 +640,22 @@ the sessions' cost said anything of it.
 script counts them and prints the estimate of what no reader found,
 which goes in the pull request.
 
+**The delivered head is read cold once.** The readers read the slice
+before any fix; a fix step after them is read only by the fix's own
+narrow reader. So where a commit after the head they read changed the
+product's code or its tests, one more cold reader reads the head as it
+now stands, in a room as the others', after the last fix round. What it
+ran is tried no further; what it did not run stands as a lead, not
+tried. Where it found anything, the matching is run once more over its
+findings and every finding still standing, so that what it found of a
+defect already standing is that defect and not a second issue. Each
+stands as an issue labelled as found by that read; a grave one goes
+to the owner by section 7's way. No fix round is started for them: the
+owner can hold the slice and say fix. Where nothing changed, no session,
+and the pull request says why. Met in both builds of the second
+plugin: one fix step changed 31 rows after the readers, and an audit of
+the delivered heads found eleven defects in one and five in the other.
+
 ## 7. A finding (stage 22)
 
 **Confirmed by a run, or not fixed.** A script's own output; a cold
@@ -677,6 +693,22 @@ fixes, and the pull request names it as gone.
 **One defect, not one finding.** What still stands is grouped by the
 matching: several findings of one defect are one thing to decide. A
 defect is grave if any of its findings is.
+
+**A grave defect is held against the plan's kept pages first.** A
+reader marks a finding grave; nobody had checked the harm it claims
+against what the outside system does. In a real build the owner was put
+a "grave" second refund that the plan's own kept page of the provider
+shows cannot happen (it refuses a refund of a payment no longer
+settled); in another, the grave defect sat exactly where research said
+"not said in the documents". So, before any grave defect reaches the
+owner, one session with nothing running reads each with its findings
+against the slice's research documents and kept pages, and writes for
+each whether the harm reaches the person, is stopped, or is not said,
+naming the page and copying its words. A script checks the words are
+on that page, word for word. A defect stopped there is lowered: an
+issue that quotes the page, never the owner's. One that reaches, or
+that the pages say nothing of, goes to the owner with that line beside
+it. A file that does not hold twice lowers nothing.
 
 **The owner is asked only what cannot be decided without them:** a
 grave defect still standing, once a defect. They hold the slice and
@@ -798,8 +830,9 @@ steps, made-up test data.
   was gone since the fixes, what the fakes assumed, the measures, and
   what only they can judge (how each screen looks, what a screen
   reader says).
-  Or, for each grave defect that stands, one question: hold the slice
-  and go back, or ship with it as an issue to be taken next.
+  Or, for each grave defect that stands once held against the plan's
+  kept pages (section 7), one question: hold the slice and go back, or
+  ship with it as an issue to be taken next.
 - **Merging** is theirs.
 
 ## 11. What it should cost

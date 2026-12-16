@@ -653,6 +653,18 @@ class HoldAndFix(Steering):
         self.assertIn(f"to hold the slice and fix it: {mine} fix planning/slice-001 FINDING ...", keeps)
         self.assertIn(f"to ship with it as an issue: {mine} owner planning/slice-001 FINDING \"WORDS\"", keeps)
 
+    def test_what_holding_a_defect_against_the_plans_pages_said_is_shown_beside_it(self):
+        """A grave defect is held against the plan's kept pages before it reaches the owner: one whose harm reaches past them, or that they say
+        nothing of, is put to the owner with that line; one they show stopped is lowered and never listed here."""
+        owners = [{**self.OWNERS[0], "page": "held against the plan's pages, the harm reaches the person: a second sale is kept. The plan's page "
+                                             "`planning/slice-001/pages/till.txt` says: \"a sale is kept as it is sent\""},
+                  {**self.OWNERS[2], "page": "the plan's pages do not say what the outside system does here (research did not look)"}]
+        self.at_the_state(inside=True, stands=self.STOPPED, stopped="2 grave defects still stand", owners=owners)
+        out = self.says("next")
+        self.assertIn("     - security:1, at till.py:9: the second is not refused\n     Held against the plan's pages, the harm reaches the person: a second sale "
+                      "is kept. The plan's page `planning/slice-001/pages/till.txt` says: \"a sale is kept as it is sent\".\n     Your choice:", out)
+        self.assertIn("     The plan's pages do not say what the outside system does here (research did not look).\n", out)
+
     def test_where_no_standing_defect_goes_to_the_fix_the_fix_command_is_not_offered(self):
         self.at_the_state(inside=True, stands=self.STOPPED, stopped="1 grave defect still stands", owners=self.OWNERS[2:])
         keeps = self.says("next").split("the command that keeps your word: ")[1]

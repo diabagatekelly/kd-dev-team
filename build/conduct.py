@@ -93,16 +93,33 @@ The end, in its order (`design/build-phase.md`, sections 5 to 7):
 7. Nothing stale is carried: where a fix step was committed after the leads were tried, every finding still standing but those that went to a
    line is tried once more on the product as it stands, by one session of the kind `lead` (`lead-again`, its file checked by `fix.py leads` and kept
    as `read/leads-again.jsonl`). One it does not reproduce is gone since the fixes. Not started again for the head it was tried at.
-8. A grave defect still standing (the findings grouped by the matching's groups), without the owner's word on any of its findings: the end stops
-   with a list for the owner, a defect at a time, each with its findings and the two choices: hold the slice and go back, or ship with it as an
-   issue to be taken next. Their word is kept with `request.py owner SLICE FINDING WORDS`. Nothing else is put to them: every other defect that
-   stands and is more than a line is a follow-up issue, opened with the pull request (`request.py write` and `open`).
-9. `request.py ready`, its result said. No pull request is written here: `request.py write SLICE` writes what is to be opened.
+8. The delivered head read cold once: where a commit after the head the readers read (kept as `readers at` when they are first started) changed a
+   file of the product's code or its tests, one more cold reader, `cold-head`, in a room as the other cold readers' (`read.py cold`'s copy of the
+   head as it now stands, its own ports), its file `read/cold-head.jsonl`. What it ran is tried no further; what it did not run stands as a lead,
+   not tried, never put to the owner. Where it found anything, the matching's kind is run once more (`matching-head`) over its findings and every
+   finding still standing that is more than a line, handed only those, its groups kept as `read/groups-head.json` and read before the first
+   matching's, so that one defect is one issue. Each stands as a follow-up issue labelled as found by that read; a grave one goes on to step 9.
+   No fix round is started for them: the owner can hold the slice and say fix. Where nothing changed, no session, said in a line; read once, and
+   never again; where it fails twice, the head is said read by no one, as any reader is.
+9. Each grave defect standing without the owner's word is held against the plan's kept pages before it reaches them: one session of the kind
+   `grave` (Sonnet), in a room as the sorting's (nothing running, the plan and the code readable, no `read/`), handed each such defect with its
+   findings and every research document of the slice and its kept pages' folder (`fix.py`'s `research_pages`); its file `read/grave.jsonl`,
+   checked by `fix.py grave` against what is written beside it (`grave-given.json`). A file that does not pass is run once more, then said as
+   failed, and each defect stays grave. A defect the page shows `stopped` is lowered: no longer grave, not the owner's, a follow-up issue that
+   quotes the page; one whose harm `reaches` the person, or that the pages say nothing of (`not said`), stays grave, with the page's line. Each
+   verdict is kept in the end's record (`grave`), with the findings it was given: a defect held once is not held again, unless a finding joined
+   it since; a session that failed twice at a head is not started again there. None where no grave defect stands, said in a line.
+10. A grave defect still standing (the findings grouped by the matching's groups), without the owner's word on any of its findings: the end stops
+   with a list for the owner, a defect at a time, each with its findings, what holding it against the pages said, and the two choices: hold the
+   slice and go back, or ship with it as an issue to be taken next. Their word is kept with `request.py owner SLICE FINDING WORDS`. Nothing else
+   is put to them: every other defect that stands and is more than a line is a follow-up issue, opened with the pull request (`request.py write`
+   and `open`).
+11. `request.py ready`, its result said. No pull request is written here: `request.py write SLICE` writes what is to be opened.
 
 A session of the end is any shell's line, COMMAND, run in its room by `sessions.py room` (inside a namespace of processes of its own where the
 machine can make one, `unshare`; where it cannot, as on macOS and Windows, the output and the record say the session was not kept apart, and
 why), with its text on its standard input and in its environment: `KD_SESSION` (its name: cold-1, walk, security, matching, lead, sorting,
-walk-N, lead-again, fix-read-N, or for a fixer fix-N), `KD_KIND`, `KD_MODEL` (the model of its kind, from the one table, `sessions.MODELS`: Opus for the security
+walk-N, lead-again, cold-head, matching-head, grave, fix-read-N, or for a fixer fix-N), `KD_KIND`, `KD_MODEL` (the model of its kind, from the one table, `sessions.MODELS`: Opus for the security
 reader and the fixer, Sonnet for every other), `KD_MAX_COST` and `KD_MAX_MINUTES` (its ceilings, `sessions.ceilings`: $3 and 30 minutes on
 Sonnet, $5 on Opus), `KD_SLICE`, `KD_OUT` (the folder it writes its file in; scratch under `KD_OUT/work`) and `KD_REGISTER`; a fixer is handed
 `KD_STEP` and `KD_ROWS` as `fix` hands them. A reader's shell is told to give one command five minutes (`BASH_DEFAULT_TIMEOUT_MS`,
@@ -111,10 +128,13 @@ record says it cost more than its ceiling, is said so.
 
 What the end keeps, in `building/SLICE-NAME/` and in no commit: the readers' files as `read/NAME.jsonl` (the walk's as `read/walk.jsonl`, a late walk's as `read/walk-2.jsonl`), the
 matching's `read/groups.json`, the leads tried as `read/leads.jsonl` (and tried again after the fixes, `read/leads-again.jsonl`), the sorting as `read/sorted.jsonl` (where `request.py` and `fix.py kept`
-read them, beside the owner's `read/owner.jsonl`), each fix's reader's file as `fix-read-N.jsonl`; each session's text, what it printed
+read them, beside the owner's `read/owner.jsonl`), the cold read of the delivered head as `read/cold-head.jsonl` and its matching as
+`read/groups-head.json`, the last grave defects' file as `read/grave.jsonl`, each fix's reader's file as `fix-read-N.jsonl`; each session's text, what it printed
 (`record.jsonl`, `stderr.txt`) and its room's spec in `sessions/NAME/K/`, K its try; and `end-conducted.json`, each session of the end with
 its model, ceilings, cost (from the tool's own result line where the record holds one, else none), seconds, how it ended, whether it was kept
-apart and whether its file held, each fix and what it was for, and where the end last stopped. The fixers' sessions are steps of
+apart and whether its file held, each fix and what it was for, the head the readers read (`readers at`), the cold read of the delivered head
+(`head read`: the head, whether it was made and why not, and its matching), each grave defect's verdict against the plan's pages (`grave`: the
+defect, its findings, the harm, the page and its words, why, the head; and each holding that failed twice), and where the end last stopped. The fixers' sessions are steps of
 `conducted.json`, as any step's.
 
 FILE, the cut, as one session writes it along the design's parts (`design/build-phase.md`, section 4), in JSON:
@@ -815,7 +835,7 @@ def stands(read, machine, kept):
     ended = the_record(read)
     ready = ended.get("ready") or {}
     head = machine.git("rev-parse", "HEAD")[1].strip()
-    not_read = "".join(f"; {each}" for each in requesting.unread(read))
+    not_read = "".join(f"; {each}" for each in [*requesting.unread(read), *requesting.end_said(read, machine)])
     if ended.get("stopped") or not ready.get("holds"):
         said("the end", "next", (f"it stopped: {ended['stopped']['why'][:300]}" if ended.get("stopped") else "not conducted" if not ended["sessions"] else
                                  "conducted, and the checks before the pull request said no") + not_read)
@@ -922,12 +942,13 @@ def where_it_stands(read, machine, kept, out):
 TEXTS = _HERE.parent / "steps"
 TEXT_OF = {**{kind: TEXTS / "20-readers" / "eval" / f"{kind}-text.md" for kind in ("cold", "walk", "tests", "code", "structure", "security", "reliability",
                                                                                    "accessibility", "matching")},
-           **{kind: TEXTS / "22-fix" / "eval" / f"{kind}-text.md" for kind in ("lead", "sorting", "fix", "fix-read")},
+           **{kind: TEXTS / "22-fix" / "eval" / f"{kind}-text.md" for kind in ("lead", "sorting", "grave", "fix", "fix-read")},
            "build": TEXTS / "17-build" / "eval" / "shape-text.md", "step0": TEXTS / "17-build" / "eval" / "step0-text.md", "cut": TEXTS / "17-build" / "eval" / "cut-text.md"}
 ANGLES = ("tests", "code", "structure", "security", "reliability")      # and accessibility, where the slice has a screen
 RUNNING = ("walk", "security", "reliability", "accessibility", "lead")   # the product started for them in their room, emptied, at their own port
-UNINSTALLED = ("cold", "matching", "sorting")                            # no install in their room: the cold reader follows the README, the others run no code
-WRITES = {"walk": "walk.jsonl", "matching": "groups.json", "lead": "leads.jsonl", "sorting": "sorted.jsonl"}      # every other kind writes findings.jsonl
+UNINSTALLED = ("cold", "matching", "sorting", "grave")                   # no install in their room: the cold reader follows the README, the others run no code
+WRITES = {"walk": "walk.jsonl", "matching": "groups.json", "lead": "leads.jsonl", "sorting": "sorted.jsonl", "grave": "grave.jsonl"}      # every other kind writes findings.jsonl
+HEAD_READ = fixing.HEAD_READ                  # the cold read of the delivered head, kept as read/cold-head.jsonl
 TRIES = 2                                     # a session whose file does not pass is run once more, then said as failed
 ROOMS = None                                  # where the rooms are laid, outside the project: the machine's temporary folder, or the unit tests' own
 
@@ -1135,6 +1156,9 @@ def values_of(read, place, kind, out_folder, room, given):
         values["confirmed"] = sessions.listed(given["confirmed"]) if given["confirmed"] else "(none handed: what each said a person met is read in the fix's message and its tests)"
     if kind == "sorting":
         values["stages"] = ", ".join(builder.STAGES)
+    if kind == "grave":
+        values["defects"] = fixing.defects_listed(given["defects"], given["found"], given["tried"])
+        values["pages"] = fixing.pages_said(given["pages"])
     if given.get("fix"):
         base, commit = given["fix"]
         machine_ = start.Machine(place)
@@ -1170,6 +1194,9 @@ def checked(kind, path, given):
         if kind == "sorting":
             sorted_ = fixing.read_sorted(path, list(given["confirmed"]))
             return True, ", ".join(f"{way} {sum(1 for _at, each in sorted_ if each['goes'] == way)}" for way in fixing.WAYS)
+        if kind == "grave":
+            held = fixing.read_grave(path, given["grave given"])
+            return True, ", ".join(f"{harm} {sum(1 for _at, each in held if each['harm'] == harm)}" for harm in fixing.HARMS)
         found = reading.read_findings(path)
         return True, f"{len(found)} findings, {sum(1 for _at, each in found if each['grave'])} grave, {sum(1 for _at, each in found if each['ran'])} run"
     except (reading.Refused, fixing.Refused, start.Refused, Refused) as error:
@@ -1237,6 +1264,10 @@ class TheEnd:
             if kind in ("matching", "lead", "sorting"):
                 files = given_files(given["files"], out_folder / "findings", given.get("keep"))
                 given = {**given, "findings": files}
+            if kind == "grave":           # what its file is held against, beside it, for `fix.py grave` in its room and for the check after it
+                held_against = {"defects": [each["key"] for each in given["defects"]], "pages": given["pages"], "project": place.resolve().as_posix()}
+                start.write(out_folder / fixing.GRAVE_GIVEN, json.dumps(held_against, indent=1, ensure_ascii=False) + "\n")
+                given = {**given, "grave given": held_against}
             room = {"pid": (room_at / "product.pid").as_posix(), "printed": (room_at / "product-output.txt").as_posix()} if kind in RUNNING else None
             text = filled(kind, values_of(read, place, kind, out_folder, room, given))
             start.write(folder / "text.md", text)
@@ -1309,6 +1340,9 @@ class TheEnd:
         folder = read["made"] / fixing.READ
         names = readers_of(read, self.light)
         waiting = [name for name in names if not (folder / f"{name}.jsonl").is_file() and len(self.tries(name)) < TRIES]
+        if waiting and not self.record.get("readers at"):       # the head the readers read: the cold read of the delivered head is made where it moved
+            self.record["readers at"] = self.machine.git("rev-parse", "HEAD")[1].strip()
+            self.keep()
         if waiting:
             can, why = kept_apart(self.machine.environ)
             self.say(f"The readers, side by side ({', '.join(waiting)})" + ("" if can else f"; not kept apart from each other here: {why}")
@@ -1547,9 +1581,10 @@ class TheEnd:
         if not standing:
             self.say("- the leads tried again: nothing stands but lines, so no session")
             return
-        known = {**held["found"], **requesting.fix_read(read), **requesting.late_found(read)}
+        known = {**held["found"], **requesting.fix_read(read), **requesting.late_found(read), **held["head"]}
         leads = {each["finding"]: known[each["finding"]] for each in standing}
-        files = [*held["files"], *(path_ for path_ in [*sorted(read["made"].glob("fix-read-*.jsonl")), *sorted(read["made"].glob("red-*.jsonl")), *requesting.late_walks(read)]
+        files = [*held["files"], *(path_ for path_ in [*sorted(read["made"].glob("fix-read-*.jsonl")), *sorted(read["made"].glob("red-*.jsonl")), *requesting.late_walks(read),
+                                                      read["made"] / fixing.READ / f"{HEAD_READ}.jsonl"]
                                    if any(name.startswith(path_.stem + ":") for name in leads))]
         name = "lead-again"
         tries = [each for each in self.tries(name) if each.get("head") == head]
@@ -1565,6 +1600,116 @@ class TheEnd:
         gone = requesting.findings_of(read, self.kept())["gone"]
         self.say(f"- the leads tried again on the product as it stands: {said}; gone since the fixes: {', '.join(each['finding'] for each in gone) or 'none'}")
 
+    def readers_head(self):
+        """The head the readers read: as the record keeps it since the readers were first started, else where the leads were tried (nothing is committed
+        between), else the base of the end's first fix step; None where none of these is kept (no fix was made, so the head is the readers')."""
+        at = self.record.get("readers at") or self.record.get("leads at")
+        if at:
+            return at
+        steps = self.kept().get("steps") or {}
+        return next((steps[each["step"]]["base"] for each in self.record.get("fixes") or [] if (steps.get(each["step"]) or {}).get("base")), None)
+
+    def head_read(self):
+        """The delivered head read cold once: where a commit after the head the readers read changed a file of the product's code or its tests, one more
+        cold reader (`cold-head`, its file `read/cold-head.jsonl`), in a room as the other cold readers'; then what it found matched once more with every
+        finding still standing (`head_matching`). Not made where nothing changed, said in a line; decided again only where the head has moved since, and
+        never read twice. Met in both builds of the second plugin: fix steps after the readers changed much of the code, read only by the fix's narrow
+        reader, and an audit of the delivered head found eleven defects in one and five in the other."""
+        read = self.read
+        head = self.machine.git("rev-parse", "HEAD")[1].strip()
+        held = self.record.get("head read") or {}
+        if held.get("made"):
+            self.head_matching()
+            return
+        if held.get("head") == head:
+            return
+        base = self.readers_head() or head
+        moved = sorted(path for path in start.changed(self.machine, base, head) if builder.among_tests(path) or not builder.no_code(read, path))
+        if not moved:
+            why = ("the delivered head is the one the cold readers read" if base == head else
+                   f"no commit after the head the cold readers read ({base[:7]}) changed a file of the product's code or its tests")
+            self.record["head read"] = {"head": head, "readers at": base, "made": False, "why": why, "at": start.now()}
+            self.keep()
+            self.say(f"- the cold read of the delivered head: no session: {why}")
+            return
+        self.record["head read"] = {"head": head, "readers at": base, "made": True, "changed": len(moved), "first changed": moved[:5], "at": start.now()}
+        self.keep()
+        self.say(f"The cold read of the delivered head ({head[:7]}): {len(moved)} files of the product's code or its tests changed since the cold readers read "
+                 f"{base[:7]} (the first: {moved[0]})")
+        items = [name for name, _what in reading.items(read, self.kept())]
+        ok, said = self.one(HEAD_READ, "cold", {"items": items}, read["made"] / fixing.READ / f"{HEAD_READ}.jsonl")
+        self.record["head read"]["held"] = ok
+        self.keep()
+        self.say(f"- {HEAD_READ}: " + (said if ok else f"its file did not pass twice ({said[:300]}): the delivered head was read by no one, and it is said so"))
+        if ok:
+            self.head_matching()
+
+    def head_matching(self):
+        """What the cold read of the delivered head found, matched once more with every finding still standing that is more than a line (the matching's
+        kind, handed only those; its groups kept as `read/groups-head.json`, which `request.py`'s defects read first): one defect is one issue, not a
+        second beside one already standing. None where it found nothing that stands, or where one finding stands in all."""
+        read = self.read
+        held_read = self.record.get("head read") or {}
+        path = read["made"] / fixing.READ / f"{HEAD_READ}.jsonl"
+        groups = read["made"] / fixing.READ / requesting.GROUPS_HEAD
+        if not path.is_file() or groups.is_file() or held_read.get("matched"):
+            return
+        held = requesting.findings_of(read, self.kept())
+        names = [each["finding"] for each in requesting.carried(held)]
+        mark = lambda words: (held_read.update(matched=words), self.keep(), self.say(f"- the head's findings matched with those standing: {words}"))   # noqa: E731
+        if not any(name.startswith(HEAD_READ + ":") for name in names):
+            mark("it found nothing that stands, so no session")
+            return
+        if len(names) == 1:
+            mark("one finding stands in all, so no session: it is a defect of its own")
+            return
+        files = [each for each in [*held["files"], *sorted(read["made"].glob("fix-read-*.jsonl")), *sorted(read["made"].glob("red-*.jsonl")),
+                                   *requesting.late_walks(read), path] if any(name.startswith(each.stem + ":") for name in names)]
+        ok, said = self.one("matching-head", "matching", {"files": files, "keep": set(names)}, groups)
+        mark(said if ok else f"its file did not pass twice ({said[:300]}): each finding of the head's read is a defect of its own, unless the first matching grouped it")
+
+    def grave(self):
+        """Each grave defect standing without the owner's word, held against the plan's kept pages before it reaches them: one session of the kind `grave`
+        (Sonnet), in a room as the sorting's, handed each such defect with its findings and every file of the plan that holds what research found of an
+        outside system; its file checked by `fix.py grave`, run once more where it does not pass, then said as failed, each defect staying grave. Each
+        verdict kept in the record (`grave`): `stopped` lowers the defect (no longer grave, an issue that quotes the page), `reaches` and `not said`
+        keep it the owner's, with the page's line. A defect held once is not held again; a session that failed twice at a head is not started again
+        there. Met in a real build: the owner was put a "grave" defect (a second press of Refund after a lost reply sends a second refund) that the
+        plan's own kept page of the provider shows cannot do harm (it refuses a refund of a payment no longer settled)."""
+        read = self.read
+        held = requesting.findings_of(read, self.kept())
+        theirs = requesting.owners_defects(read, held)
+        head = self.machine.git("rev-parse", "HEAD")[1].strip()
+        kept = self.record.setdefault("grave", {"verdicts": [], "failed": []})
+        failed = {name for each in kept["failed"] if each.get("head") == head for name in each.get("findings", [])}
+        waiting = [defect for defect in theirs if defect["verdict"] is None and not {each["finding"] for each in defect["findings"]} <= failed]
+        if not waiting:
+            self.say("- the grave defects held against the plan's pages: " + ("none stands without the owner's word, so no session" if not theirs else
+                                                                              "each standing was held already, so no session"))
+            return
+        found = {**held["found"], **requesting.fix_read(read), **requesting.late_found(read), **requesting.head_found(read)}
+        pages = fixing.research_pages(read)
+        path = read["made"] / fixing.READ / "grave.jsonl"
+        self.say(f"The grave defects held against the plan's pages ({len(waiting)}: {', '.join(each['key'] for each in waiting)}), against "
+                 + (", ".join(pages) if pages else "no page: the plan keeps none"))
+        tries = [each for each in self.tries("grave") if each.get("head") == head]
+        ok, said = False, "not run"
+        while not ok and len(tries) < TRIES:
+            ok, said = self.tried("grave", "grave", {"defects": waiting, "found": found, "tried": held["tried"], "pages": pages}, path, head)
+            tries.append(said)
+        if not ok:
+            kept["failed"].append({"head": head, "findings": [each["finding"] for defect in waiting for each in defect["findings"]], "said": said[:400], "at": start.now()})
+            self.keep()
+            self.say(f"- the grave defects' file did not pass twice ({said[:300]}): each stays grave, and goes to the owner as it is")
+            return
+        of = {defect["key"]: defect for defect in waiting}
+        for _at, each in reading.lines_of(path, fixing.GRAVE):
+            kept["verdicts"].append({**each, "findings": [one["finding"] for one in of[each["defect"]]["findings"]], "head": head, "at": start.now()})
+            self.say(f"- {each['defect']}: " + {"stopped": f"stopped, by the plan's page {each['page']}: lowered from grave, an issue that quotes the page",
+                                                 "reaches": "the harm reaches the person: it stays grave, and goes to the owner",
+                                                 "not said": "the plan's pages do not say what the outside system does here: it stays grave, and goes to the owner"}[each["harm"]])
+        self.keep()
+
     def owners(self):
         """A grave defect still standing, without the owner's word kept on any of its findings: Stop with the list, a defect at a time. Nothing else is
         theirs: what can wait is an issue opened with the pull request, and what belongs in the slice was fixed in it (the owner, 2026-12-14: 24 findings
@@ -1577,6 +1722,9 @@ class TheEnd:
         for number, defect in enumerate(theirs, 1):
             lines.append(f"{number}. {defect['defect']}")
             lines += [f"   - {each['finding']}{' (grave)' if each['grave'] else ''}, at {each['place']}: {requesting.short(each['meets'], 300)}" for each in defect["findings"]]
+            page = requesting.page_said(defect)
+            if page:
+                lines.append(f"   {page[0].upper()}{page[1:]}.")
             lines.append(f"   Your choice: hold the slice and go back to {requesting.back_to(defect)}; or ship with it as an issue to be taken next.")
         lines.append(f"Their word is kept with `python3 -I {_HERE.as_posix()}/request.py owner {self.folder} FINDING \"WORDS\"`, FINDING any one of the defect's; once each "
                      "is kept, the end run again goes on to the checks before the pull request.")
@@ -1636,6 +1784,8 @@ class TheEnd:
         self.the_fix(found, tried, sure)
         self.walk_late()
         self.again()
+        self.head_read()
+        self.grave()
         self.owners()
         self.say("The checks before the pull request (`request.py ready`):")
         code = requesting.main(["ready", str(self.read["folder"])], self.out, self.machine)
@@ -1681,7 +1831,7 @@ def conduct_fix(read, machine, kept, findings, command, out):
     the_end = TheEnd(read, machine, command, out)
     try:
         held = requesting.findings_of(read, kept)
-        found = {**held["found"], **requesting.fix_read(read)}
+        found = {**held["found"], **requesting.fix_read(read), **requesting.late_found(read), **held["head"]}
         wrong = [name for name in findings if name not in found]
         if wrong:
             raise Refused(f"{', '.join(wrong)} is no finding the readers kept: a finding is named by its reader's file, a colon and its line (`cold-1:3`)")

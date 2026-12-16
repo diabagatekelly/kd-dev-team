@@ -802,10 +802,7 @@ def vm_state(read, machine):
     owners = []
     if ended.get("stopped"):
         try:
-            owners = [{"defect": each["defect"], "findings": [{"finding": one["finding"], "place": one["place"], "meets": requesting.short(one["meets"], 300),
-                                                               "way": requesting.way_back(one)} for one in each["findings"]],
-                       "back to": " and to ".join(dict.fromkeys(requesting.way_back(one) for one in each["findings"]))}
-                      for each in requesting.owners_defects(read, requesting.findings_of(read, kept))]
+            owners = requesting.owners_said(read, requesting.findings_of(read, kept))
         except (Refused, start.Refused):
             owners = []
     gaps = [{"row": row, "stage": each.get("stage"), "missing": each.get("missing")} for row, each in builder.standing_gaps(kept)]
@@ -971,6 +968,8 @@ def vm_thing(read, machine, state, latest):
             for number, defect in enumerate(state["owners"], 1):
                 listed.append(f"  {number}. {defect['defect']}")
                 listed += [f"     - {each['finding']}, at {each['place']}: {each['meets']}" for each in defect["findings"]]
+                if defect.get("page"):          # what holding it against the plan's kept pages said: the harm reaches past them, or they say nothing of it
+                    listed.append(f"     {defect['page'][0].upper()}{defect['page'][1:]}.")
                 listed.append(f"     Your choice: hold the slice and {hold(read, defect)}; or ship with it as an issue to be taken next.")
             return thing("grave", THEIRS, f"{len(state['owners'])} grave defects still stand", at=at,
                          theirs="each grave defect that still stands is yours to decide, one at a time:\n" + "\n".join(listed),

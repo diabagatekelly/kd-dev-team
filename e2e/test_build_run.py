@@ -1075,7 +1075,8 @@ FIX_TEXT = "Try it. OUT=[[out]] SCRIPTS=[[scripts]] SLICE=[[slice]] MADE=[[made]
 FIX_TEXTS_OF = {"lead": FIX_TEXT + "FINDINGS=[[findings]]\n[[leads]]\n[[outside]]\n",
                 "sorting": FIX_TEXT + "FINDINGS=[[findings]]\nSTAGES=[[stages]]\n[[confirmed]]\n",
                 "fix": FIX_TEXT + "STEP=[[step]] ARGS=[[step arguments]]\n[[confirmed]]\n[[reproductions]]\n[[outside]]\n",
-                "fix-read": FIX_TEXT + "FIX=[[fix]]\n[[outside]]\n"}
+                "fix-read": FIX_TEXT + "FIX=[[fix]]\n[[outside]]\n",
+                "grave": FIX_TEXT + "DEFECTS:\n[[defects]]\nPAGES:\n[[pages]]\n"}
 WF = """diff --git a/tests/test_wf.py b/tests/test_wf.py
 new file mode 100644
 --- /dev/null
@@ -1093,6 +1094,14 @@ SORTS = '''
 out = re.search(r"OUT=(\\S+)", prompt).group(1)
 write(out + "/sorted.jsonl", json.dumps({"finding": "p-cold-1:1", "goes": "the fix", "stage": ""}) + "\\n"
       + json.dumps({"finding": "p-cold-1:2", "goes": "planning", "stage": "answers"}) + "\\n")
+'''
+
+
+GRAVES = '''
+out = re.search(r"OUT=(\\S+)", prompt).group(1)
+write(out + "/grave.jsonl", json.dumps({"defect": "p-cold-1:1", "harm": "stopped", "page": "planning/slice-001/pages/docs.payright.example-errors.txt",
+                                        "quote": "not_found (404):  there is no payment with that id.", "why": "It is refused."}) + "\\n"
+      + json.dumps({"defect": "p-cold-1:2", "harm": "not said", "page": "", "quote": "", "why": "Nothing says."}) + "\\n")
 '''
 
 
@@ -1160,7 +1169,8 @@ class Fixes(Readers):
         self.assertIn(f"FIX=the commit {head} on {base}: `git diff {base} {head}` in the project shows what it changed, in `tests/test_wf.py`; "
                       "its message: A fix, as it was handed\n", found["text"])
         with mock.patch.object(build_run, "FIX_TEXTS", build_run.ROOT / "steps" / "22-fix" / "eval"):
-            for arm, asked in (("lead", {"findings": [self.handed]}), ("sorting", {"findings": [self.handed]}), ("fix", {"findings": [self.handed], "leads": self.tried}),
+            for arm, asked in (("lead", {"findings": [self.handed]}), ("sorting", {"findings": [self.handed]}), ("grave", {"findings": [self.handed]}),
+                               ("fix", {"findings": [self.handed], "leads": self.tried}),
                                ("fix-read", {"patch": patch})):
                 with self.subTest(arm=arm):
                     self.assertNotIn("[[", self.dry(arm, **asked)["text"])
@@ -1207,6 +1217,33 @@ class Fixes(Readers):
         found, out = self.reader("sorting", SORTS.replace('"stage": "answers"', '"stage": ""'), findings=[self.handed])
         self.assertFalse(found["the session's file"]["held"])
         self.assertIn("names the stage whose it is", found["the session's file"]["said"])
+
+    def test_the_grave_defects_session_is_handed_each_grave_finding_and_the_plans_pages_and_its_file_is_read_by_fix_py(self):
+        text = self.dry("grave", findings=[self.handed], leads=self.tried)["text"]
+        self.assertIn("DEFECTS:\n1. `p-cold-1:1`: anyone's ticket by a seat\n   - `p-cold-1:1` (grave), at playhouse/pages.py:59: anyone's ticket by a seat\n"
+                      "     its reader ran `curl /seat/A1`\n2. `p-cold-1:2`: anyone's ticket by a seat\n", text)
+        self.assertIn("     a lead tried it: `curl /seat/A2` gave: 200 and her ticket\n", text)
+        self.assertIn("PAGES:\nplanning/slice-001/006_research/payright.md\nplanning/slice-001/006_research/states.md\nplanning/slice-001/pages/\n", text)
+        given = json.loads((self.top / f"dry{self.count}" / "out" / build_run.fixing.GRAVE_GIVEN).read_text(encoding="utf-8"))
+        self.assertEqual(given["defects"], ["p-cold-1:1", "p-cold-1:2"])
+        self.assertNotIn("PayRight, is a stand-in", text, "nothing runs for it")
+        kept = self.top / "kept-grave"
+        build_run.place.export(2, kept, None, 8794)
+        room = ReaderVM(where="outside")
+        found = build_run.run_reader("grave", self.top / "dry-grave-kept", "m", where=str(kept), room=room, held=self.held, ports=(8754, 8755),
+                                     command=("no-such-model-command",), fill_only=True, findings=[self.handed])
+        self.assertIn("PAGES:\nplanning/slice-001/006_research/payright.md", found["text"], "a kept build's own plan's pages")
+        found, out = self.reader("grave", GRAVES, findings=[self.handed])
+        self.assertEqual((found["the session's file"]["held"], found["the session's file"]["counts"]), (True, {"reaches": 0, "stopped": 1, "not said": 1}),
+                         found["the session's file"])
+        self.assertTrue((out / f"{out.name}.jsonl").is_file())
+        found, out = self.reader("grave", GRAVES.replace("there is no payment", "there is no refund"), findings=[self.handed])
+        self.assertFalse(found["the session's file"]["held"])
+        self.assertIn("word for word", found["the session's file"]["said"])
+        refused = self.top / "no-grave.jsonl"
+        refused.write_text(json.dumps({"place": "a.py:1", "meets": "x", "command": "", "ran": False, "grave": False}) + "\n", encoding="utf-8")
+        found = self.dry("grave", findings=[refused])
+        self.assertIn("no grave finding is among the files handed", found["ended"]["why"])
 
     def test_the_fixer_is_laid_the_builders_scripts_given_the_builders_shell_and_what_it_left_is_read_by_fix_py(self):
         found, out = self.reader("fix", "", findings=[self.handed], leads=self.tried)
