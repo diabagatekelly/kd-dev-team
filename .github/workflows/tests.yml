@@ -18,7 +18,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # macOS on main only: on pull requests its hosted runners failed to take about one job in five for days (the code host's own note:
+        # capacity), each waiting fifteen minutes and holding the merge; every suite is run on macOS on the owner's machine before a push.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
         # The folders in three parts side by side: the build's tests alone took most of an hour on Windows.
         part: [planning, build, examples]
     runs-on: ${{ matrix.os }}
