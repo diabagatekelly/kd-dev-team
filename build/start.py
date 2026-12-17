@@ -526,10 +526,21 @@ def built(read, machine, branch):
     return [name for name in said.splitlines() if not name.startswith(apart) and name != ".gitignore"] if code == 0 else []
 
 
+COLOURS = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")       # a terminal's colours and moves, which a runner prints even into a file
+
+
 def last(said, most=200):
-    """The last words of what a command said, for a refusal."""
-    lines = [line.strip() for line in said.splitlines() if line.strip()]
-    return (lines[-1] if lines else "it said nothing")[:most]
+    """The last words of what a command said, for a refusal: its colours taken out, and lines with no letter or figure in them (a runner's
+    rule of dashes or box lines) passed over, so the words are the error and not the frame around it. Met on a real build, 2026-12-17: an
+    audit's reason for running one change at a time read only `(⎯⎯⎯⎯⎯⎯)`. Where the command's last lines say what failed, the last of those
+    with the word error or fail in it is given before the last line."""
+    lines = [COLOURS.sub("", line).strip() for line in said.splitlines()]
+    lines = [line for line in lines if any(char.isalnum() for char in line)]
+    if not lines:
+        return "it said nothing"
+    failed = [line for line in lines if re.search(r"error|fail", line, re.I)]
+    told = lines[-1] if not failed or failed[-1] == lines[-1] else f"{failed[-1]} ... {lines[-1]}"
+    return told[:most]
 
 
 # --- what the project holds, a commit checked alone, a secret looked for: step 0's commit and every step's -------

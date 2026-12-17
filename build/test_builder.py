@@ -723,23 +723,25 @@ class SideBySide(Cycled):
 
     def setUp(self):
         super().setUp()
-        self.lay({"till.py": TILL + "\n\ndef thanks():\n    return \"Thank you.\" if PRICE > 100 else \"Thanks.\"\n"})
+        self.till = TILL + "\n\ndef thanks():\n    return \"Thank you.\" if PRICE > 100 else \"Thanks.\"\n"
+        self.lay({"till.py": self.till})
         self.ok("gate", "Renewing: her ticket renewed")
         self.at_once = self.most_at_once = 0
         self.late = set()          # a change whose first whole run, beside others, is said to run past its time
-        self.ran, self.counting = [], threading.Lock()
-        self.meet = threading.Barrier(2, timeout=60)        # the first two runs wait for each other: side by side whatever the machine's load
+        self.ran, self.counting, self.on_changes = [], threading.Lock(), 0
+        self.meet = threading.Barrier(2, timeout=60)        # the first two runs on a change wait for each other: side by side whatever the machine's load
 
     def kept_apart(self, command, timeout, at, more=None):
+        changed = (pathlib.Path(at) / "till.py").read_text(encoding="utf-8")
         with self.counting:
             self.ran.append((command, at))
             self.at_once += 1
             self.most_at_once = max(self.most_at_once, self.at_once)
-            first = len(self.ran) <= 2
+            self.on_changes += changed != self.till
+            first = changed != self.till and self.on_changes <= 2
         try:
             if first:
                 self.meet.wait()
-            changed = (pathlib.Path(at) / "till.py").read_text(encoding="utf-8")
             for words in self.late:
                 if words in changed and command.startswith("uv run python -m unittest") and words not in self.ran_late:
                     self.ran_late.add(words)
@@ -815,6 +817,65 @@ class SideBySide(Cycled):
             said = self.ok("audit", "1")
         self.assertIn(f"{len(alone['changes'])} small changes to the lines it added, {len(alone['changes']) - made} not yet made", said)
         self.assertEqual(json.dumps(self.timeless(self.audit()), indent=1), json.dumps(self.timeless(alone), indent=1))
+
+    def test_all_the_tests_with_nothing_changed_are_run_once_alone_however_many_workers(self):
+        # Met in a real build (2026-12-17): the clean run made in every copy at once overloaded the machine (four suites, a browser each), a test ran past
+        # its time, and every audit went one change at a time: about 73 minutes of runs where 10 were due.
+        whole = []
+
+        def counting(command, timeout, at, more=None):
+            if command == "uv run python -m unittest":
+                with self.counting:
+                    whole.append(self.at_once)
+            return self.kept_apart(command, timeout, at, more)
+        with mock.patch.dict(os.environ, {builder.WORKERS: "4"}), mock.patch.object(builder, "isolation", return_value=(counting, "")):
+            said = self.ok("audit", "1")
+        self.assertEqual(whole, [0], "one run of all the tests, with nothing else running")
+        self.assertIn("- 4 changes tried at a time", said)
+        self.assertNotIn("ONE CHANGE AT A TIME", said)
+
+    def test_a_clean_run_that_fails_once_is_run_again_and_two_that_fail_send_the_audit_one_change_at_a_time_with_the_reason(self):
+        fails = [1]
+
+        def flaky(command, timeout, at, more=None):
+            if command == "uv run python -m unittest" and fails[0] > 0:
+                fails[0] -= 1
+                return 1, "FAIL: test_it (tests.test_renew.Renew)\nTimeoutError: test ran past its 5000 ms"
+            return self.kept_apart(command, timeout, at, more)
+        with mock.patch.dict(os.environ, {builder.WORKERS: "4"}), mock.patch.object(builder, "isolation", return_value=(flaky, "")):
+            said = self.ok("audit", "1")
+        self.assertNotIn("ONE CHANGE AT A TIME", said, "a first clean run that fails and a second that passes keeps the audit side by side")
+        self.assertIn("- 4 changes tried at a time", said)
+        (self.made / "audit-1.json").unlink()
+        fails[0] = 2
+        with mock.patch.dict(os.environ, {builder.WORKERS: "4"}), mock.patch.object(builder, "isolation", return_value=(flaky, "")):
+            said = self.ok("audit", "1")
+        self.assertTrue(said.startswith("ONE CHANGE AT A TIME, NOT 4 SIDE BY SIDE: commands cannot be kept apart here (the tests fail kept apart on the step's "
+                                        "commit (TimeoutError: test ran past its 5000 ms))"), said[:300])
+
+    def test_a_copy_whose_fastest_test_fails_alone_twice_is_left_out_loudly_and_the_findings_are_the_same(self):
+        with mock.patch.dict(os.environ, {builder.WORKERS: "1"}):
+            self.ok("audit", "1")
+        alone = self.audit()
+        (self.made / "audit-1.json").unlink()
+        broken = []
+
+        def one_copy_broken(command, timeout, at, more=None):
+            first = self.ran[0][1] if self.ran else at          # the first run is all the tests, in the first copy
+            if not broken and at != first:
+                broken.append(at)                               # the first other copy run in is the broken one
+            if broken and at == broken[0]:
+                with self.counting:
+                    self.ran.append((command, at))
+                return 1, "ModuleNotFoundError: No module named 'till'"
+            return self.kept_apart(command, timeout, at, more)
+        with mock.patch.dict(os.environ, {builder.WORKERS: "3"}), mock.patch.object(builder, "isolation", return_value=(one_copy_broken, "")):
+            said = self.ok("audit", "1")
+        self.assertIn("- A COPY OF THE COMMIT IS LEFT OUT: ", said)
+        self.assertIn("fails in it alone, twice (ModuleNotFoundError: No module named 'till'), where it passes in the first copy", said)
+        self.assertIn("- 2 changes tried at a time, in the copies that pass", said)
+        self.assertEqual(self.timeless(self.audit()), self.timeless(alone), "no change was made in the broken copy")
+        self.assertEqual(len([command for command, at in self.ran if at == broken[0]]), 2, "its one file, twice, and nothing more")
 
     def test_where_commands_cannot_be_kept_apart_it_is_one_change_at_a_time_and_said_in_a_line(self):
         with mock.patch.dict(os.environ, {builder.WORKERS: "4"}), mock.patch.object(builder, "isolation", return_value=(None, "only Linux makes a network namespace")):

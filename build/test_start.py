@@ -2711,3 +2711,23 @@ class CoveredAtStepZero(Inside):
         self.assertEqual(code, 0, said)
         self.assertIn("- `test-one-covered` is not asked: step 0 was committed before it was", said)
         self.assertEqual(self.register()["step 0"]["commit"], "b" * 40)
+
+
+class LastWords(unittest.TestCase):
+    """Met on a real build, 2026-12-17: the audit's reason for one change at a time read only a runner's rule of dashes."""
+
+    def test_colours_and_a_rule_of_dashes_are_passed_over_and_the_error_given(self):
+        said = ("\x1b[31m FAIL \x1b[39m tests/a2.test.ts > the way in\n"
+                "Error: browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright\n"
+                "\x1b[31m\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\x1b[39m\n")
+        self.assertEqual(start.last(said), "Error: browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright")
+
+    def test_the_last_line_that_failed_is_given_before_the_last_line(self):
+        said = "Error: connect ECONNREFUSED 127.0.0.1:5432\n  at a test\nTest Files  1 failed (20)\n Tests  3 passed"
+        self.assertEqual(start.last(said), "Test Files  1 failed (20) ... Tests  3 passed")
+
+    def test_plain_words_are_as_before(self):
+        self.assertEqual(start.last("one\ntwo\n"), "two")
+        self.assertEqual(start.last("\n \n"), "it said nothing")
+        self.assertEqual(start.last("\u23af\u23af\u23af"), "it said nothing")
+
