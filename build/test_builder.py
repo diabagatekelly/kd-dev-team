@@ -3523,3 +3523,152 @@ class AnEarlierRowsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# --- the outer loop, the inner loop and the journeys at the gate, where the stack picks a client (the owner's method of 2026-12-17) ------------------
+
+THROUGH = '''# kd-holds: renew-and-pay / 1
+import subprocess
+import sys
+import unittest
+import urllib.request
+
+
+class Renewed(unittest.TestCase):
+    def test_she_is_told(self):
+        product = subprocess.Popen([sys.executable, "playhouse/__main__.py"])
+        self.addCleanup(product.kill)
+        self.assertTrue(urllib.request)
+'''
+IMPORTS = "# kd-holds: renew-and-pay / 1\nimport unittest\n\nimport till\n\n\nclass Till(unittest.TestCase):\n    def test_it_answers(self):\n        self.assertTrue(till.answer)\n"
+UNIT = "# kd-branch: renew-and-pay / 1: the price\nimport unittest\n\nfrom till import answer\n\n\nclass Price(unittest.TestCase):\n    def test_it(self):\n        self.assertTrue(answer)\n"
+JOURNEY_FILE = '''"""kd-journey: J1"""
+
+
+def test_j1(page):
+    with page.context.tracing.group("renew-and-pay / 1: her renewal is recorded"):
+        pass
+'''
+
+
+class RunningGates(Building):
+    """The gate's four new checks, each where the stack picks an integration client and only of files the step adds; nothing of them where it picks
+    none, as every plan drawn before them."""
+
+    def setUp(self):
+        super().setUp()
+        self.ok("step", "1", ROW1)
+        self.lay({"playhouse/__init__.py": "", "playhouse/__main__.py": "import till\n\nprint(till.answer('renew'))\n"})
+        self.read_ = start.load(self.folder)
+
+    def picked(self, *names):
+        loaded = start.load
+
+        def load(folder):
+            read = loaded(folder)
+            stacked = read["stacked_"]
+            read["stacked_"] = {**stacked, "blocks": [*stacked["blocks"], *(ts.PICKS[name] for name in names)]}
+            return read
+        start.load = load
+        self.addCleanup(setattr, start, "load", loaded)
+        self.read_ = start.load(self.folder)
+
+    def check(self, gate, moved, held=None):
+        return gate(self.read_, self.machine, self.register(), "1", held or self.register()["steps"]["1"], moved, builder.tree(self.read_, self.machine))
+
+    def test_with_no_client_picked_none_of_them_refuses_anything(self):
+        self.lay({RENEW: IMPORTS, "till.py": TILL, "tests/journeys/test_j1.py": JOURNEY_FILE})
+        moved = {RENEW: "A", "till.py": "A", "tests/journeys/test_j1.py": "A"}
+        for gate in (builder.gate_outer, builder.gate_units, builder.gate_journeys_placed, builder.gate_journeys):
+            self.assertEqual(self.check(gate, moved)[0], [], gate.__name__)
+            self.assertIn(gate, builder.CHECKS)
+
+    def test_a_rows_own_test_goes_through_the_product_with_the_client(self):
+        self.picked("integration")
+        self.lay({RENEW: IMPORTS, "till.py": TILL})
+        self.assertEqual(self.check(builder.gate_outer, {RENEW: "A"})[0],
+                         [f"{RENEW} is {ROW1}'s own test and imports the code without going through the product: the row's own test speaks to the product whole "
+                          f"with urllib.request; what it imports now is a unit test of it, marked `kd-branch: {ROW1}: ...`"])
+        self.assertEqual(self.check(builder.gate_outer, {RENEW: "M"})[0], [], "a test an earlier step committed is left alone")
+        self.lay({RENEW: THROUGH.replace("import urllib.request\n", "").replace("self.assertTrue(urllib.request)", "self.assertTrue(product)")})
+        self.assertIn("neither it nor a helper it uses names the stack's integration client (urllib.request)", self.check(builder.gate_outer, {RENEW: "A"})[0][0])
+        self.lay({RENEW: THROUGH})
+        wrong, said = self.check(builder.gate_outer, {RENEW: "A"})
+        self.assertEqual(wrong, [])
+        self.assertIn("goes through the product with urllib.request", said)
+
+    def test_each_file_of_code_the_step_adds_is_imported_by_a_unit_test(self):
+        self.picked("integration")
+        self.lay({RENEW: THROUGH, "till.py": TILL, "playhouse/words.py": "THANKS = 'Thank you.'\n"})
+        moved = {RENEW: "A", "till.py": "A", "playhouse/__main__.py": "A", "playhouse/words.py": "A", "playhouse/__init__.py": "A"}
+        wrong, _said = self.check(builder.gate_units, moved)
+        self.assertEqual(sorted(wrong), [f"{path} is code the step adds that no unit test imports: a test that imports it and checks what it does, "
+                                         "`kd-branch: ROW: ...`, seen red before it" for path in ("playhouse/words.py", "till.py")],
+                         "the start file is the product's wiring, and the row's own test through the product imports nothing")
+        self.lay({AMOUNT: UNIT, "tests/test_words.py": "# kd-branch: renew-and-pay / 1: the words\nimport unittest\n\nimport playhouse.words\n"})
+        held = self.register()["steps"]["1"]
+        wrong, said = self.check(builder.gate_units, {**moved, AMOUNT: "A", "tests/test_words.py": "A"}, held)
+        self.assertEqual(wrong, [])
+        self.assertIn("names they define no unit test names, counted and never refused", said)
+        self.assertIn("till.py: PRICE", held["exports untested"])
+        self.assertNotIn("till.py: answer", held["exports untested"])
+
+    def test_journeys_are_written_in_their_own_step(self):
+        self.picked("integration", "parser", "journeys")
+        self.assertEqual(self.go("set", start.JOURNEYS_AT, "tests/journeys")[0], 0)
+        self.lay({"tests/journeys/test_j1.py": JOURNEY_FILE, "tests/test_browser.py": "# kd-holds: renew-and-pay / 1\nfrom playwright.sync_api import Page\n"})
+        wrong, _said = self.check(builder.gate_journeys_placed, {"tests/journeys/test_j1.py": "A", "tests/test_browser.py": "A"})
+        self.assertEqual(len(wrong), 2, wrong)
+        self.assertIn("tests/journeys/test_j1.py drives a browser in step 1: journeys are written in their own step, after the rows are built; this row's own "
+                      "test speaks to the product with urllib.request", wrong)
+        self.assertEqual(self.check(builder.gate_journeys_placed, {"tests/journeys/test_j1.py": "A"}, {**self.register()["steps"]["1"], "way": "journeys"})[0], [])
+
+    def test_the_journeys_step_holds_every_drawn_journey_and_every_shown_row_is_a_step(self):
+        self.picked("integration", "parser", "journeys")
+        self.assertEqual(self.go("set", start.JOURNEYS_AT, "tests/journeys")[0], 0)
+        self.lay({".kd/journeys.json": json.dumps({"drawn": "made up", "journeys": {"J1": {"states": ["S1", "S2"], "rows": {"S2": [ROW1]}},
+                                                                                   "J2": {"states": ["S1", "S3"], "rows": {"S3": [ROW2]}}}})})
+        kept = self.register()
+        self.assertEqual(builder.journey_rows(self.read_, kept, "2", []), ["J1", "J2"])
+        self.assertEqual([row["name"] for row in kept["rows"] if row.get("journey")], ["J1", "J2"])
+        self.assertNotIn("J1", [row["name"] for row in start.register.criteria(kept)], "a journey is no criterion of the plan")
+        self.keep(kept)
+        held = {"way": "journeys", "rows": ["J1", "J2"]}
+        self.lay({"tests/journeys/test_j1.py": JOURNEY_FILE})
+        wrong, _said = self.check(builder.gate_journeys, {"tests/journeys/test_j1.py": "A"}, held)
+        self.assertEqual(wrong, ["the journey J2 (S1 to S3) has no file: one file of the journey tool marked `kd-journey: J2`",
+                                 f"{ROW2} is shown at S3 and no journey file the step adds names it as a step: in the file of J2, whose path passes S3, "
+                                 f"`test.step('{ROW2}: what the person sees there', ...)`"])
+        self.lay({"tests/journeys/test_j2.py": JOURNEY_FILE.replace("J1", "J2").replace(ROW1, ROW2)})
+        self.assertEqual(self.check(builder.gate_journeys, {"tests/journeys/test_j1.py": "A", "tests/journeys/test_j2.py": "A"}, held)[0], [])
+        with self.assertRaises(builder.Refused) as said:
+            builder.journey_rows(self.read_, kept, "2", [ROW1])
+        self.assertIn("the journeys step names no row", str(said.exception))
+
+    def test_a_journey_is_run_alone_by_journey_one_its_record_in_the_builds_folder(self):
+        for name, value in ((start.JOURNEYS_AT, "tests/journeys"), (start.JOURNEY_ONE, "uv run pytest {file} --output {out}")):
+            self.assertEqual(self.go("set", name, value)[0], 0)
+        kept = self.register()
+        with self.assertRaises(builder.Refused) as said:
+            builder.one_test(self.read_, kept, "tests/journeys/test_j1.py")
+        self.assertIn("`journey-one` is not proven as it stands: the start's `step0` proves it on the trivial journey", str(said.exception))
+        kept["entries"][start.JOURNEY_ONE]["proven"] = {"at": "now", "how": "made up"}
+        command = builder.one_test(self.read_, kept, "tests/journeys/test_j1.py")
+        self.assertTrue(command.startswith("uv run pytest tests/journeys/test_j1.py --output "), command)
+        self.assertTrue(command.endswith("building/slice-001/journey-run"), command)
+        self.assertEqual(builder.one_test(self.read_, kept, RENEW), f"uv run python -m unittest {RENEW}", "any other test by `test-one`")
+
+    def test_the_journey_tools_settings_are_no_code_and_a_copys_install_fetches_no_browser(self):
+        self.assertEqual(builder.no_code(self.read_, "playwright.config.ts"), "the journey tool's settings")
+        self.assertTrue(builder.TOOL_FILES.search("playwright.config.ts"))
+
+        class Seen:
+            environ = {"KEPT": "1"}
+
+            def vm(self, command, timeout=1800, at=None):
+                self.seen = dict(self.environ)
+                return 0, ""
+        machine = Seen()
+        builder.installed(self.read_, machine, self.top)
+        self.assertEqual(machine.seen.get(builder.NO_BROWSER), "1")
+        self.assertEqual(machine.environ, {"KEPT": "1"})

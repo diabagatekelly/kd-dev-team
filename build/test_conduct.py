@@ -1088,3 +1088,94 @@ class TheSeam(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+RUNNING_PICKS = """
+## P7: Tests speak to the product with supertest
+For: integration
+Kind: package
+Pick: supertest
+
+## P8: Pages are read with cheerio
+For: parser
+Kind: package
+Pick: cheerio
+
+## P9: Playwright walks the screens
+For: journeys
+Kind: package
+Pick: @playwright/test
+"""
+
+
+class RunningStack(AnotherStack):
+    """The npm stack picking the running product's client, parser and journey tool: no helper laid, the readers handed the build's own copy, every
+    place of the new texts filled from the picks, and the journeys' step appended to the cut by script."""
+
+    def picked(self, commands=True):
+        self.stack(*self.NPM, ("\n## Checks", RUNNING_PICKS + "\n## Checks"),
+                   *([("- check: npm run check", "- journeys: pnpm exec playwright test\n- browser: pnpm exec playwright install --with-deps chromium\n- check: npm run check")]
+                     if commands else []))
+
+    def test_no_helper_is_laid_and_the_readers_are_handed_the_builds_own(self):
+        self.picked()
+        read, _machine, kept, said = self.made()
+        self.assertEqual(kept["helper"], {"laid": [], "why": tb.start.NO_HELPER_LAID})
+        drive = (tb.start.HELPER_FROM / "drive.py").as_posix()
+        self.assertEqual([conduct.readers_helper(read, kind) for kind in ("cold", "walk", "accessibility", "lead")], [drive] * 4)
+        self.assertTrue(conduct.readers_helper(read, "tests").startswith("(none: "), "a reader who writes no page-driving is told the register's")
+
+    def test_the_places_of_the_running_product_are_filled_from_the_picks(self):
+        self.picked()
+        read, _machine, kept, _said = self.made()
+        values = conduct.common_values(read, kept)
+        self.assertEqual({place: values[place] for place in ("client", "parser", "journey tool", "journeys", "browser")},
+                         {"client": "supertest", "parser": "cheerio", "journey tool": "@playwright/test", "journeys": "pnpm exec playwright test",
+                          "browser": "pnpm exec playwright install --with-deps chromium"})
+        self.assertEqual(values["journeys at"], "(none: the register's `journeys-at` is not written yet: step 0 writes it)")
+        journey = conduct.journey_values(read, kept, {"step": "5", "rows": ["J1", "J2"], "journeys": True}, 8125)
+        self.assertEqual((journey["row arguments"], journey["flows"], journey["journey names"]), ("--journeys", ".kd/journeys.json", "`J1`, `J2`"))
+
+    def test_a_stack_drawn_before_them_fills_each_with_why_not(self):
+        read, _machine, kept, _said = self.made()
+        values = conduct.common_values(read, kept)
+        for place in ("client", "parser", "journey tool", "journeys", "browser", "journeys at", "journey one"):
+            self.assertTrue(values[place].startswith("(none: "), (place, values[place]))
+        self.assertEqual(conduct.journeys_drawn(read, kept), {})
+
+    def test_the_journeys_step_without_its_text_stops_the_build_for_the_owner(self):
+        missing = self.top / "no-journey-text.md"
+        with mock.patch.dict(conduct.TEXT_OF, {"journey": missing}):
+            with self.assertRaises(conduct.Stop) as said:
+                conduct.filled("journey", {})
+        self.assertIn("is not in this plugin: it comes with a later release, and no session is started without its text. The build stops here for the owner",
+                      str(said.exception))
+
+
+class TheJourneysStep(Conducted):
+    """Where the stack picks the journeys, `cut` appends their step after the cut's own, outside its count, its rows the journeys drawn."""
+
+    def setUp(self):
+        super().setUp()
+        loaded = tb.start.load
+
+        def load(folder):
+            read = loaded(folder)
+            stacked = read["stacked_"]
+            read["stacked_"] = {**stacked, "blocks": [*stacked["blocks"], *tb.ts.PICKS.values()]}
+            return read
+        tb.start.load = load
+        self.addCleanup(setattr, tb.start, "load", loaded)
+
+    def test_the_cut_is_kept_with_the_journeys_step_after_it(self):
+        rest = self.cut_in_two()
+        kept = json.loads((self.made / conduct.CUT).read_text(encoding="utf-8"))
+        self.assertEqual([each["step"] for each in kept["steps"]], ["1", "2", "3"])
+        last = kept["steps"][-1]
+        self.assertTrue(last["journeys"])
+        self.assertEqual(last["ends with"], conduct.JOURNEYS_END)
+        drawn = tb.start.journeys.flows(tb.start.screens.states_words(tb.start.load(self.folder)["readiness"]["screened"]), tb.start.register.criteria(self.register()))
+        self.assertEqual(last["rows"], list(drawn))
+        self.assertTrue(rest)
+        stand, built = conduct.standing(tb.start.load(self.folder), self.register())
+        self.assertEqual(stand, [], "nothing is built yet")

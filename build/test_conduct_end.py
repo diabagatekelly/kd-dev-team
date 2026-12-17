@@ -1154,7 +1154,8 @@ class TheModels(unittest.TestCase):
                                                  "sorting", "grave", "fix", "fix-read", "build", "step0", "cut"})
         self.assertEqual(sessions.ceilings(sessions.OPUS), (5.0, 30))
         self.assertEqual(sessions.ceilings(sessions.SONNET), (3.0, 30))
-        self.assertTrue(all(path.is_file() for path in conduct.TEXT_OF.values()))
+        # The journeys step's text comes with its own pull request; until then the conductor stops for the owner where a build reaches that step.
+        self.assertEqual([kind for kind, path in conduct.TEXT_OF.items() if not path.is_file()], ["journey"])
 
 
 class TheRoomTakenAway(unittest.TestCase):
