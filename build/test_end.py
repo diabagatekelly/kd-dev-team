@@ -813,3 +813,86 @@ class AllOfThem(Ending):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+JOURNEY_FILE = '''"""kd-journey: J1"""
+
+
+def test_j1(page):
+    page.context.tracing.group("renew-and-pay / 1: her renewal is recorded")
+    assert page.get_by_role("heading").inner_text() == "Renewed"
+'''
+
+
+def journey_trace(path, titles, frame=b"\xff\xd8\xff\xe0 frame"):
+    """A trace of the journey tool's form, made up: a group a title, each with a frame before its end."""
+    import zipfile
+    events = [{"type": "context-options", "monotonicTime": 0}]
+    for at, title in enumerate(titles, 1):
+        events += [{"type": "before", "callId": f"g{at}", "startTime": at * 1000, "method": "tracingGroup", "params": {"name": title}},
+                   {"type": "screencast-frame", "sha1": f"f{at}", "timestamp": at * 1000 + 500}, {"type": "after", "callId": f"g{at}", "endTime": at * 1000 + 900}]
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("trace.trace", "\n".join(json.dumps(each) for each in events))
+        for at, _title in enumerate(titles, 1):
+            archive.writestr(f"resources/f{at}", frame)
+
+
+class TheJourneys(Ending):
+    """Each journey run once on a clean copy of the head, its video, trace and a frame of each row kept in the build's folder, one record beside
+    the end's; not run, with its reason, where the stack picks no journey tool."""
+
+    def picked(self):
+        loaded = tb.start.load
+
+        def load(folder):
+            read = loaded(folder)
+            stacked = read["stacked_"]
+            read["stacked_"] = {**stacked, "blocks": [*stacked["blocks"], *tb.ts.PICKS.values()]}
+            return read
+        tb.start.load = load
+        self.addCleanup(setattr, tb.start, "load", loaded)
+        self.entries(**{tb.start.JOURNEY_ONE: "uv run pytest {file} --output {out}", tb.start.JOURNEYS_AT: "tests/journeys"})
+        self.committed({"tests/journeys/test_j1.py": JOURNEY_FILE}, "The first journey")
+        self.passing = True
+        self.machine.told.insert(0, ("uv run pytest tests/journeys/", self.journeyed))
+
+    def journeyed(self, command):
+        out = pathlib.Path(command.split()[-1].strip("'")) / "test-j1-chromium"
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "video.webm").write_bytes(b"\x1aE\xdf\xa3 a video")
+        journey_trace(out / "trace.zip", ["renew-and-pay / 1: her renewal is recorded"])
+        return (0, "1 passed") if self.passing else (1, "FAILED tests/journeys/test_j1.py::test_j1 - AssertionError: 'Renewal failed' != 'Renewed'")
+
+    def test_where_the_stack_picks_none_it_is_not_run_and_says_why(self):
+        each = self.check("journeys")
+        self.assertEqual(each["findings"], [])
+        self.assertEqual(each["not run"], ["not run: the stack picks no journey tool (the stack was drawn before the journeys were asked)"])
+        record = json.loads((self.made / "journeys.json").read_text(encoding="utf-8"))
+        self.assertEqual(record["not run"], "the stack was drawn before the journeys were asked")
+        self.assertIn("journeys", end.ORDER)
+
+    def test_each_journey_keeps_its_video_trace_and_a_frame_of_each_row_and_a_shown_row_with_none_is_found(self):
+        self.two_rows()
+        self.picked()
+        each = self.check("journeys")
+        record = json.loads((self.made / "journeys.json").read_text(encoding="utf-8"))
+        held = record["journeys run"]["J1"]
+        self.assertEqual((held["file"], held["passed"], held["video"], held["trace"]),
+                         ("tests/journeys/test_j1.py", True, "building/slice-001/journeys/J1/video.webm", "building/slice-001/journeys/J1/trace.zip"))
+        row = held["rows"][ROW1]
+        self.assertEqual((row["title"], row["at"], row["frame"]), ("renew-and-pay / 1: her renewal is recorded", 2,
+                                                                     "building/slice-001/journeys/J1/frames/renew-and-pay-1.jpg"))
+        self.assertTrue((self.project / row["frame"]).read_bytes().startswith(b"\xff\xd8\xff"))
+        self.assertFalse((self.made / "journeys" / "J1" / "run").exists(), "what the tool wrote is kept by name, and its own folder taken away")
+        self.assertEqual(self.says(each), [f"{ROW2} is shown at S3 and no journey kept a frame of it"])
+        self.assertEqual(record["commit"], self.git("rev-parse", "HEAD"))
+
+    def test_a_journey_that_fails_is_a_finding_and_its_video_is_kept(self):
+        self.two_rows()
+        self.picked()
+        self.passing = False
+        each = self.check("journeys")
+        self.assertIn("the journey J1 (tests/journeys/test_j1.py) fails: FAILED tests/journeys/test_j1.py::test_j1", self.says(each)[0])
+        record = json.loads((self.made / "journeys.json").read_text(encoding="utf-8"))
+        self.assertFalse(record["journeys run"]["J1"]["passed"])
+        self.assertTrue((self.made / "journeys" / "J1" / "video.webm").is_file())

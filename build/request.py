@@ -81,6 +81,12 @@ Anywhere:
 
 SLICE is the slice's folder, for example planning/slice-001.
 
+Where the stack picks an integration client, the text says, a row each under `## Each row, where to see it`, where to see it: the journey, its
+step's name and the moment in its video (`building/SLICE-NAME/journeys/J1/video.webm`, in the owner's project folder, carried there by `steer.py`
+and ignored by git), or, for a row no screen shows, the tests that hold it, its own through the product first. The checks before it is opened hold
+the journeys (`check_journeys`): run by the end on the head, every one passed, every row a state shows with its frame; where the stack picks no
+journey tool, a yes with its reason.
+
 What a pull request holds is the branch's commits: code, tests, the workflow, the README and `assumed.md`, and never the build's records
 (`building/`), which are copied out and named in its text. Its text says what was built (each row of the register), names the criteria it
 completes on a line `Completes: slice N: ...` (the line planning's coming-back reads from a merged pull request: `startup/tracker.sh`), the
@@ -567,6 +573,68 @@ def check_scripts(read, machine, kept):
     return YES, f"`end.py all` at {head[:7]}: {sum(len(each.get('findings', [])) for each in record['checks'])} findings, none grave ({counts})"
 
 
+def journeys_record(read):
+    return load_json(read["made"] / end.JOURNEYED)
+
+
+def check_journeys(read, machine, kept):
+    """The journeys run on the head by the end (`end.py journeys`): every one passed, and every row a state shows has its frame. Where the stack picks
+    no journey tool, a yes with its reason."""
+    if not start.journeys_of(read):
+        why = start.not_picked_why(read, "journeys") or ("the slice has no screen" if not start.has_screens(read) else "the stack was drawn before the journeys were asked")
+        return YES, f"not run: the stack picks no journey tool ({why})"
+    record = journeys_record(read)
+    head = machine.git("rev-parse", "HEAD")[1].strip()
+    if not isinstance(record, dict) or record.get("commit") != head:
+        return NO, (f"the journeys were not run on the head {head[:7]} ({start.made_in(read)}/{end.JOURNEYED}" + (f" is of {str(record.get('commit'))[:7]}" if isinstance(record, dict) else " is not there")
+                    + "): `end.py all SLICE` runs them")
+    run = record.get("journeys run") or {}
+    failed = [f"{name} ({held.get('file')})" for name, held in run.items() if not held.get("passed")]
+    if failed:
+        return NO, f"{len(failed)} journeys fail on the head: {', '.join(failed)}. Each is mended by a fix step, and `end.py all SLICE` run again"
+    framed = {row for held in run.values() for row, each in (held.get("rows") or {}).items() if each.get("frame")}
+    shown = [row["name"] for row in register_rows_shown(kept) if row["name"] not in framed]
+    if shown:
+        return NO, f"{len(shown)} rows a state shows have no frame of a journey ({', '.join(shown[:5])}): each is a named step of a journey, and `end.py all SLICE` run again"
+    return YES, f"{len(run)} journeys passed on {head[:7]}, each with its video and trace, and every row a state shows has its frame"
+
+
+def register_rows_shown(kept):
+    built = reading.built(kept)
+    return [row for row in start.register.criteria(kept) if row["shown"] and row["name"] in built]
+
+
+def where_to_see(read, kept):
+    """The pull request's lines, a row each, where to see it: the journey, its step and the moment for a row a state shows; the tests that hold it
+    for one no screen shows; then where the videos are. [] where the stack picks no integration client (a build planned before it)."""
+    if not start.client_of(read):
+        return []
+    record = journeys_record(read) or {}
+    run = record.get("journeys run") or {}
+    seen = {row: (name, held, each) for name, held in run.items() for row, each in (held.get("rows") or {}).items()}
+    tests = record.get("not shown") or {}
+    lines = ["", "## Each row, where to see it", ""]
+    for row in reading.built_rows(kept):
+        name = row["name"]
+        if name in seen:
+            journey, held, each = seen[name]
+            lines.append(f"- **{name}**: {journey}, step \"{each['title']}\"" + (f", at about {start.journeys.at_clock(each['at'])}" if each.get("at") is not None else "")
+                         + (f" of `{held['video']}`" if held.get("video") else ""))
+        elif row["shown"]:
+            lines.append(f"- **{name}**: shown at {', '.join(state['state'] for state in row['shown'])}, and no journey kept a step of it")
+        else:
+            held = tests.get(name) or []
+            lines.append(f"- **{name}**: no screen shows it: " + (f"held by {held[0]} (through the product)" + (f" and {', '.join(held[1:])}" if held[1:] else "")
+                                                                   if held else "held by no test the end found"))
+    if run:
+        lines += ["", f"Each journey's video, trace and frames are in the owner's project folder, `{start.made_in(read)}/{end.JOURNEYS}/` (ignored by git, "
+                      "never committed), carried out of the VM by the steer before this pull request was opened; the moment is the build's own run's. A "
+                      "trace opens at trace.playwright.dev, its steps named as above."]
+    elif not start.journeys_of(read):
+        lines += ["", "No journey was recorded: the stack picks no journey tool, and each row is held by the tests named."]
+    return lines
+
+
 def check_screens(read, machine, kept):
     record = end_record(read)
     compared, shown = check_of(record, "compare"), check_of(record, "screens")
@@ -720,7 +788,7 @@ def check_lane(read, machine, kept):
 
 
 SLICE_CHECKS = (("the tree", check_tree), ("a clean clone", check_clone), ("the register", check_register), ("the end's scripts", check_scripts),
-                ("the screens", check_screens), ("the readers", check_readers), ("the findings", check_findings), ("the plan", check_plan), ("what it holds", check_holds))
+                ("the journeys", check_journeys), ("the screens", check_screens), ("the readers", check_readers), ("the findings", check_findings), ("the plan", check_plan), ("what it holds", check_holds))
 LANE_CHECKS = (("the tree", check_tree), ("a clean clone", check_clone), ("the lane", check_lane), ("the plan", check_plan), ("what it holds", check_holds))
 
 
@@ -734,7 +802,8 @@ def one_check(check, read, machine, kept):
 
 def checks(read, machine, kept):
     """[(the check, yes or no, its line)], in order."""
-    return [(name, *one_check(check, read, machine, kept)) for name, check in (LANE_CHECKS if lane_of(read, machine) else SLICE_CHECKS)]
+    return [(name, *one_check(check, read, machine, kept)) for name, check in (LANE_CHECKS if lane_of(read, machine) else SLICE_CHECKS)
+            if check is not check_journeys or start.journeys_of(read)]      # a build whose stack picks no journey tool is checked as before
 
 
 def measures(read, kept):
@@ -788,6 +857,7 @@ def text_of_slice(read, machine, kept, found):
         lines += [completes(read, kept), ""]
     lines += ["## What was built", "", f"The register's {len(built)} rows, each held by a test that passed alone on the slice as it stands (`end.py done`):", ""]
     lines += [f"- **{row['name']}**: {short(row['criterion'])}" for row in built]
+    lines += where_to_see(read, kept)
     not_read = unread(read)
     if not_read:
         lines += ["", "## Read by no one", "", "A reader of the end ended on every try with nothing kept, so no session of this build read what it was to read:", ""]
