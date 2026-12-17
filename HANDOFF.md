@@ -1,7 +1,7 @@
-# Handoff (2026-12-16: 0.1.21, a grave defect's harm checked against the plan's pages, and the delivered head read cold)
+# Handoff (2026-12-16: 0.1.22, the audit by a map of what each test runs, and an open step opened again)
 
 For whoever takes the work on. `DECISIONS.md` is the record, and its
-last entries (130 to 138) are the ones to read first. This page only
+last entries (130 to 139) are the ones to read first. This page only
 says where things stand. `README.md` and `docs/` say what the plugin
 does, `design/build-phase.md` is the one design page of the build, and
 `e2e/README.md` holds the table of every problem met and whether a
@@ -10,7 +10,7 @@ test holds it.
 ## Where it stands
 
 - **Planning, stages 0 to 14, is released** as the plugin
-  `kd-dev-team`, version 0.1.21 (`plugin/`, named by
+  `kd-dev-team`, version 0.1.22 (`plugin/`, named by
   `.claude-plugin/marketplace.json`; a test holds the two versions
   equal). Since 0.1.18 readiness walks each criterion as its test
   would be written (decision 134). Since 0.1.19 startup offers a
