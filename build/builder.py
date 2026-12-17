@@ -57,9 +57,11 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
                                                         builder's: each line the step added changed in a copy of its commit, one small change at a time.
                                                         First, once, a map of which test file runs which line, where the register has `test-one-covered`:
                                                         each test file run alone on the commit with line coverage, its lcov read. A change to a line the map
-                                                        holds runs only the test files that ran it, the fastest first, until one fails; one no test ran is
-                                                        unnoticed, and nothing is run. A line the map does not hold (no map; a file no test loads in its
-                                                        own process; a line no report names) is tried as before: the tests of the line's row run alone
+                                                        names runs only the test files that ran it, the fastest first, until one fails; one no test ran is
+                                                        unnoticed, and nothing is run. A line no report names (an import, a function's declaration line, a
+                                                        statement's later lines) runs the tests of the statement named before it, then every other test
+                                                        that ran its file; an import, or a line taken out, every test that ran its file. A file no test
+                                                        ran in its own process (or no map) is tried as before: the tests of the line's row run alone
                                                         first, and all the tests only where none of them fails on it. A fix step's lines the same: its own
                                                         tests run alone first (each finding's `kd-fixes` test, then each criterion's test it corrected),
                                                         then all. All the tests are each test file alone by `test-one`, side by side, each kept apart, the
@@ -169,7 +171,10 @@ file that noticed it, where that file carries a mark, and else as above.
 
 Why the map does not weaken the audit. A change to a line can alter what a test sees only if that test runs the line, and the map is taken on the
 step's commit unchanged, where everything a test runs up to that line is the same: so a test the map says does not run a line cannot notice a change
-to it. What it can miss, it misses towards more findings, never fewer: a change is noticed only by a real run that failed on it; a test file the
+to it. A line the reports do not name (the tool counts statements, and an import, a function's declaration line or a statement's later lines are
+none) is run by the tests of the statement named before it, then by every test that ran any line of its file: a test that runs nothing of a file
+cannot notice a change in it but by one that breaks the module's loading, which every test that runs anything of it meets; so an import changed or
+a line taken out runs every test of its file. What it can miss, it misses towards more findings, never fewer: a change is noticed only by a real run that failed on it; a test file the
 script cannot name as one, or a line run where the coverage does not look (a child process, a browser), leaves a change unnoticed that all the tests
 might have noticed, and so a finding that fresh eyes judge, never a defect hidden. A file no report shows run at all is not in the map. The same holds
 of all the tests run as each test file alone: a test that fails only beside the others is missed, never invented, since every file passes alone on
@@ -1790,16 +1795,16 @@ class Trial:
 def change_tried(trial, there, each, row, together=True):
     """One change made to one laid-out copy, and put back: (its entry in the record, the runs it took, whether a run ran past its time).
 
-    Where the map holds its line: only the test files that ran that line on the step's commit, the fastest first, until one fails, which noticed it
-    (`covered by N`); where none ran it, nothing is run, and no test notices it (`run by none`). Else, as before the map (`not in the map`, or `no map`
+    Where the map holds its file: only the test files that ran its line (or the statement before it, then the rest of its file's, or its whole
+    file's: `covered_by`) on the step's commit, the fastest first, until one fails, which noticed it (`covered by ...`); where none ran its line,
+    nothing is run, and no test notices it (`run by none`). Else, as before the map (`not in the map`, or `no map`
     where none was made): the tests tied to its line alone first, then all the tests, where none of those fails on it; all the tests are each test
     file alone (`files`), side by side and kept apart, the fastest first, until one fails, where that can be done, and else the stack's command whole.
     `together`: side by side where runs are kept apart; a change run again alone, after a run past its time beside others, is run one file at a time,
     and a run past its time is then a failure, as all the tests' is."""
     counts, timeout = {"tie runs": 0, "tie seconds": 0.0, "runs": 0, "seconds": 0.0}, on_a_change(trial.clean)
     together = together and trial.apart_kept
-    covering = covered_by(trial.found, each) if trial.found else None
-    tried = NO_MAP if not trial.found else NOT_IN_MAP if covering is None else f"covered by {len(covering)}" if covering else RUN_BY_NONE
+    tried, covering = covered_by(trial.found, each) if trial.found else (NO_MAP, None)
     by, late, whole = "", False, 0
     with Altered(there, each["path"], each["text"]):
         if covering is not None:
@@ -2015,16 +2020,9 @@ def mapped(read, machine, kept, there, commit, run, apart_kept, clean, slots):
                    f"{wrong[0]}, run alone with `{COVERED}`, " + ("ran past its time" if wrong[1][0] == 124 else f"failed ({last(start.quiet(wrong[1][1]))})")
                    if wrong else f"{lost}, run alone with `{COVERED}`, wrote no lcov in its folder")
         else:
-            found = {"lines": {}, "loaded": set(), "seconds": {}, "rows": {test: row for test, row in files.items() if row}, "commands": {}}
-            for test, folder, result in zip(files, folders, results):
-                found["seconds"][test], found["commands"][test] = result[2], one_test(read, kept, test)
-                for path, lines in lcov(reports(folder), there["project"]).items():
-                    held = found["lines"].setdefault(path, {})
-                    for number, hits in lines.items():
-                        held.setdefault(number, set())
-                        if hits > 0:
-                            held[number].add(test)
-                            found["loaded"].add(path)
+            found = map_of({test: lcov(reports(folder), there["project"]) for test, folder in zip(files, folders)},
+                           {test: result[2] for test, result in zip(files, results)}, {test: one_test(read, kept, test) for test in files},
+                           {test: row for test, row in files.items() if row})
             seconds = found["seconds"]
             said.append(f"- a map of which test file runs which line, made on the commit in {time.monotonic() - began:.1f} seconds: {len(files)} test files run alone by "
                         f"`{COVERED}`" + (", side by side, each kept apart" if apart_kept else ", one after another") + f"; {len(found['loaded'])} files of the "
@@ -2049,13 +2047,56 @@ def mapped(read, machine, kept, there, commit, run, apart_kept, clean, slots):
     return found, order, said, round(time.monotonic() - began, 1)
 
 
+def map_of(reported, seconds, commands, rows):
+    """The map, from each test file's lcov as `lcov` reads it ({test: {path: {line: hits}}}): {lines: {path: {line: the tests that ran it}}, by file:
+    {path: the tests that ran any line of it}, loaded: the paths some test ran, seconds, commands and rows by test}."""
+    found = {"lines": {}, "loaded": set(), "by file": {}, "seconds": dict(seconds), "rows": dict(rows), "commands": dict(commands)}
+    for test, paths in reported.items():
+        for path, lines in paths.items():
+            held = found["lines"].setdefault(path, {})
+            for number, hits in lines.items():
+                held.setdefault(number, set())
+                if hits > 0:
+                    held[number].add(test)
+                    found["loaded"].add(path)
+                    found["by file"].setdefault(path, set()).add(test)
+    return found
+
+
+IMPORT = re.compile(r"^\s*(import\b|from\s+\S+\s+import\b|export\s+(\*|type\s+)?(\*|\{[^}]*\}|\*\s+as\s+\w+)\s+from\b|(const|let|var)\s+.*=\s*require\s*\(|"
+                    r"use\s+[\w:]+|require(_relative)?\b|#include\b|using\s+[\w.]+\s*;)")      # a line that loads another module, in the usual languages
+
+
 def covered_by(found, each):
-    """The test files that ran a change's line on the step's commit, the fastest first, each with its `test-one`: [] where none ran it; None where
-    the map does not hold the line (its file not run by any test, or the line not one its reports name, as a line only of types)."""
-    lines = found["lines"].get(each["path"])
-    if lines is None or each["path"] not in found["loaded"] or each["line"] not in lines:
-        return None
-    return [(test, found["commands"][test]) for test in sorted(lines[each["line"]], key=lambda test: (found["seconds"][test], test))]
+    """(how a change is tried, [(test, its `test-one`)] in the order they run, or None where it is tried as before the map).
+
+    The lcov a coverage tool writes names only the lines it counts as statements, by the tool's own reading: an import, a function's declaration
+    line and the lines a statement spreads over after its first (an object literal under `return new Response(body, {`) are named in no report. So:
+    - a line the reports name, run by some test: the tests that ran it, the fastest first (`covered by N`); run by none: nothing (`run by none`);
+    - a line they do not name, in a file some test ran: the tests that ran the nearest line named at or before it (the statement it continues, or
+      the one before the body it heads), the fastest first, then every other test that ran any line of the file (`covered by N, by the statement
+      before`); where no line before it is named, every test that ran any line of the file (`covered by the file, N`). A test that runs nothing of
+      a file cannot notice a change in it, but by a change that breaks the module's loading, which every test that runs anything of it meets;
+    - a change that may break the module's loading (a line removed, any change of a line that loads another module, as an import path emptied):
+      every test that ran any line of the file, whatever the reports name (`covered by the file, N`);
+    - a file no report names, or one no test ran any line of (code served to a browser, run in a process of its own, where the coverage does not
+      look): tried as before the map (`not in the map`)."""
+    path, line = each["path"], each["line"]
+    lines, ran = found["lines"].get(path), found["by file"].get(path) or set()
+    if lines is None or not ran:
+        return NOT_IN_MAP, None
+    fastest = lambda tests: sorted(tests, key=lambda test: (found["seconds"][test], test))        # noqa: E731
+    listed = lambda tests: [(test, found["commands"][test]) for test in tests]                     # noqa: E731
+    if each["kind"] == "removed" or IMPORT.match(each["was"]):
+        first = fastest(lines.get(line) or lines.get(max((number for number in lines if number <= line), default=None)) or set())
+        return f"covered by the file, {len(ran)}", listed(first + fastest(ran - set(first)))
+    if line in lines:
+        return (f"covered by {len(lines[line])}" if lines[line] else RUN_BY_NONE), listed(fastest(lines[line]))
+    before = max((number for number in lines if number < line), default=None)
+    if before is None:
+        return f"covered by the file, {len(ran)}", listed(fastest(ran))
+    first = fastest(lines[before])
+    return f"covered by {len(first)}, by the statement before", listed(first + fastest(ran - set(first)))
 
 
 def counted(record, counts):
@@ -2123,7 +2164,8 @@ def audit(read, machine, kept, number, out, slots=None):
         if run is not alone_run:
             extra = copies.enter_context(contextlib.ExitStack())
             places += [extra.enter_context(laid(read, machine, held["commit"])) for _ in range(many - 1)]
-            ran = side_by_side([(lambda place=place: timed(run, command, place["project"])) for place in places])
+            # Each copy's clean run with a temporary folder of its own: a lock or a file a test keeps there is not shared between the copies.
+            ran = side_by_side([(lambda place=place: timed(run, command, place["project"], {"TMPDIR": own_folder(place, "tmp-clean")})) for place in places])
             clean = max(seconds for _code, _said, seconds in ran)
             failed = next((said for code, said, _seconds in ran if code != 0), None)
             if failed is not None:
@@ -2189,9 +2231,9 @@ def audit(read, machine, kept, number, out, slots=None):
     return say_audit(read, kept, held, record, left, unknown, out)
 
 
-def timed(run, command, at):
+def timed(run, command, at, more=None):
     began = time.monotonic()
-    code, said = run(command, WAIT, at)
+    code, said = run(command, WAIT, at, **({"more": more} if more else {}))
     return code, said, time.monotonic() - began
 
 
@@ -2295,9 +2337,11 @@ def say_audit(read, kept, held, record, left, unknown, out):
     if unknown:
         print(f"- this script knows no comment mark for files ending {', '.join(unknown)}: a comment there was changed like any other line", file=out)
     open_ = record["findings"]
-    tried = collections.Counter(("covered" if each["tried"].startswith("covered by") else each["tried"]) for each in there.values() if each.get("tried"))
+    tried = collections.Counter(("file" if each["tried"].startswith("covered by the file") else "before" if each["tried"].endswith("by the statement before") else
+                                 "covered" if each["tried"].startswith("covered by") else each["tried"]) for each in there.values() if each.get("tried"))
     if tried:
-        print(f"- how each change was tried: {tried['covered']} by the test files that ran its line, {tried[RUN_BY_NONE]} run by no test (nothing run), "
+        print(f"- how each change was tried: {tried['covered']} by the test files that ran its line, {tried['before']} by those that ran the statement before "
+              f"it and then the rest of its file's, {tried['file']} by every test file that ran its file, {tried[RUN_BY_NONE]} run by no test (nothing run), "
               f"{tried[NOT_IN_MAP]} not in the map and {tried[NO_MAP]} with no map (the tied tests, then all the tests); the map: {record.get('map', 'not made')}, "
               f"in {record.get('map seconds', 0.0)} seconds", file=out)
     print(f"{record['runs']} runs of all the tests in {record['seconds']} seconds, and {record['tie runs']} runs of one test file alone in {record['tie seconds']} seconds "

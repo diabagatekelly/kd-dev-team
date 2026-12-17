@@ -762,7 +762,7 @@ class SideBySide(Cycled):
                       "address would meet", said)
 
     def test_where_the_tests_fail_kept_apart_on_the_commit_it_is_one_change_at_a_time_not_kept_apart(self):
-        failing = lambda command, timeout, at: (1, "FAILED (errors=1): no way out of the namespace")   # noqa: E731
+        failing = lambda command, timeout, at, more=None: (1, "FAILED (errors=1): no way out of the namespace")   # noqa: E731
         with mock.patch.dict(os.environ, {builder.WORKERS: "4"}), mock.patch.object(builder, "isolation", return_value=(failing, "")):
             said = self.ok("audit", "1")
         self.assertIn("- one change at a time: commands cannot be kept apart here (the tests fail kept apart on the step's commit (FAILED (errors=1): no way out of "
@@ -790,7 +790,7 @@ class SideBySide(Cycled):
             given.append((command, timeout))
             return original_vm(command, timeout=timeout, at=at)
         with mock.patch.dict(os.environ, {builder.WORKERS: "1"}), mock.patch.object(self.machine, "vm", side_effect=recording), \
-                mock.patch.object(builder, "timed", lambda run, command, at: (*original_timed(run, command, at)[:2], measured)):
+                mock.patch.object(builder, "timed", lambda run, command, at, more=None: (*original_timed(run, command, at, more)[:2], measured)):
             self.ok("audit", "1")
         tied = [timeout for command, timeout in given if "test_renew" in command or "test_amount" in command]
         whole = [timeout for command, timeout in given if command == "uv run python -m unittest"]
@@ -917,19 +917,50 @@ class TheMap(Building):
         self.assertEqual(len(whole), 2, "all the tests with nothing changed, and on the one change the map does not hold: none on a change it holds")
         nobody = [name for name, each in self.audit()["changes"].items() if each["tried"] == "run by none"]
         self.assertTrue(set(nobody) <= {each["id"] for each in self.audit()["findings"]})
-        covered = sum(each["tried"].startswith("covered") for each in self.audit()["changes"].values())
-        self.assertIn(f"- how each change was tried: {covered} by the test files that ran its line, {len(nobody)} run by no test (nothing run), 1 not in the map "
-                      "and 0 with no map", said)
+        self.assertEqual(self.tried("def thanks():")["tried"], "covered by the file, 2", "a line taken out may stop the module loading: every test of the file")
+        self.assertIn(f"- how each change was tried: 4 by the test files that ran its line, 0 by those that ran the statement before it and then the rest of its "
+                      f"file's, 2 by every test file that ran its file, {len(nobody)} run by no test (nothing run), 1 not in the map and 0 with no map", said)
         self.assertEqual(self.git("status", "--porcelain"), "M .kd/entries.json", "nothing of the project changed but the entry the scripts draw")
 
-    def test_the_test_files_are_run_the_fastest_first_and_a_line_the_map_does_not_hold_is_none(self):
-        found = {"lines": {"till.py": {6: {IN_PROCESS, PAID}, 7: set()}}, "loaded": {"till.py"}, "seconds": {IN_PROCESS: 2.5, PAID: 0.4},
-                 "rows": {}, "commands": {IN_PROCESS: "one", PAID: "two"}}
-        self.assertEqual(builder.covered_by(found, {"path": "till.py", "line": 6}), [(PAID, "two"), (IN_PROCESS, "one")])
-        self.assertEqual(builder.covered_by(found, {"path": "till.py", "line": 7}), [])
-        self.assertIsNone(builder.covered_by(found, {"path": "till.py", "line": 8}), "a line its reports do not name")
-        self.assertIsNone(builder.covered_by(found, {"path": "loose.py", "line": 1}))
-        self.assertIsNone(builder.covered_by({**found, "loaded": set()}, {"path": "till.py", "line": 6}), "a file no test ran at all")
+    def test_the_test_files_are_run_the_fastest_first_and_a_line_no_report_names_is_tried_by_the_statement_before_it_then_its_file(self):
+        # The shapes of a real report (vitest's v8 provider, 2026-12-16): `src/door.ts` names lines 10, 12, 15, 27, 28 and 31, and not its imports (2 to 8)
+        # nor the lines 16 to 19 of the statement at 15 (an object literal under `return new Response(body, {`); `src/codes.ts` names 4, 8, 9, 14 and 18,
+        # and not 7, 13 and 17, its functions' declaration lines. 23 of 41 changes measured there were not in the map, and ran all the tests.
+        def report(door, codes):
+            return (f"SF:{project}/src/door.ts\n" + "".join(f"DA:{line},{hits}\n" for line, hits in zip((10, 12, 15, 27, 28, 31), door)) + "end_of_record\n"
+                    f"SF:{project}/src/codes.ts\n" + "".join(f"DA:{line},{hits}\n" for line, hits in zip((4, 8, 9, 14, 18), codes)) + "end_of_record\n")
+        project = "/work/copy"
+        reported = {"tests/door.test.ts": builder.lcov(report((1, 1, 1, 1, 0, 0), (1, 0, 0, 0, 0)), project),
+                    "tests/codes.test.ts": builder.lcov(report((1, 0, 0, 0, 0, 0), (1, 1, 1, 1, 0)), project),
+                    "tests/settings.test.ts": builder.lcov(report((0,) * 6, (0,) * 5), project)}
+        found = builder.map_of(reported, {"tests/door.test.ts": 2.5, "tests/codes.test.ts": 0.4, "tests/settings.test.ts": 0.1},
+                               {test: f"run {test}" for test in reported}, {})
+        tried = lambda path, line, was="x = 1;", kind="number": (lambda how, tests: (how, [test for test, _line in tests or []]))(   # noqa: E731
+            *builder.covered_by(found, {"path": path, "line": line, "was": was, "kind": kind}))
+        door, codes = "tests/door.test.ts", "tests/codes.test.ts"
+        self.assertEqual(tried("src/door.ts", 10), ("covered by 2", [codes, door]), "a line named: the tests that ran it, the fastest first")
+        self.assertEqual(tried("src/door.ts", 15), ("covered by 1", [door]))
+        self.assertEqual(tried("src/door.ts", 28), ("run by none", []), "a line named and run by no test: nothing is run")
+        self.assertEqual(tried("src/door.ts", 17, "status: 200,"), ("covered by 1, by the statement before", [door, codes]),
+                         "a line of the statement at 15: that statement's tests first, then every other test that ran the file")
+        self.assertEqual(tried("src/door.ts", 3, 'import { codes } from "./codes";', "string"), ("covered by the file, 2", [codes, door]),
+                         "an import: every test that ran any line of the file")
+        self.assertEqual(tried("src/door.ts", 2, "const x = 1;"), ("covered by the file, 2", [codes, door]), "no line named before it: the file")
+        self.assertEqual(tried("src/codes.ts", 13, "export function check(code: string, limit = 3) {"), ("covered by 1, by the statement before", [codes, door]),
+                         "a function's declaration line: the tests of the statement before it (line 9), then the rest of the file's")
+        self.assertEqual(tried("src/codes.ts", 17, "export function last(code: string, n = 1) {"), ("covered by 1, by the statement before", [codes, door]))
+        self.assertEqual(tried("src/door.ts", 30, "headers: {},"), ("covered by 0, by the statement before", [codes, door]),
+                         "the statement before it (28) ran in no test: every test that ran the file")
+        self.assertEqual(tried("src/door.ts", 31, "return codes.at(-1);", "removed"), ("covered by the file, 2", [codes, door]),
+                         "a line taken out may stop the module loading: every test that ran the file, even where no test ran the line")
+        self.assertEqual(tried("src/view.ts", 1), ("not in the map", []), "a file in no report")
+        found["by file"].pop("src/codes.ts"), found["loaded"].discard("src/codes.ts")
+        self.assertEqual(tried("src/codes.ts", 4), ("not in the map", []), "a file no test ran any line of, as code served to a browser")
+        for line in ('import x from "y";', "from till import answer", "export * from './codes';", "export { a, b } from './c';", "const fs = require('fs');",
+                     "  import os"):
+            self.assertTrue(builder.IMPORT.match(line), line)
+        for line in ("const imported = 1;", "exports.a = 1;", "return fromage;"):
+            self.assertFalse(builder.IMPORT.match(line), line)
 
     def test_where_a_files_run_with_coverage_fails_or_writes_no_lcov_or_the_entry_is_not_set_every_change_is_tried_as_before_said_in_a_line(self):
         said = self.audited(False)

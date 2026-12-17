@@ -452,13 +452,29 @@ code, held every line; it covered only the settings.
   failure is a notice, as all the tests' is, and a run past its time is
   none (the change is run again alone). Where none fails, nothing more
   is run. Where no test ran the line, the change is unnoticed with no
-  run. Where the map does not hold the line (no map; a file no report
-  shows run at all, as code served to a browser or run in a process of
-  its own; a line no report names, as a line of types only), the change
-  is tried as before. The record says how each was tried (`covered by
-  N`, `run by none`, `not in the map`, `no map`), and the summary counts
-  each and the map's seconds. Where `test-one-covered` is not set, or a
-  file's run fails or writes no lcov, there is no map, said in a line.
+  run. Where there is no map, or the file is in no report or run by no
+  test (code served to a browser, run in a process of its own), the
+  change is tried as before. The record says how each was tried
+  (`covered by N`, `run by none`, `not in the map`, `no map`), and the
+  summary counts each and the map's seconds. Where `test-one-covered`
+  is not set, or a file's run fails or writes no lcov, there is no map,
+  said in a line.
+- **A line no report names (corrected the same day).** Measured on the
+  owner's step 1 with the first map: 23 of 41 changes were "not in the
+  map", since vitest's v8 lcov names only statement lines: not an
+  import, not a function's declaration line, not the later lines of a
+  statement spread over several. Now such a line, in a file some test
+  ran, runs the tests of the nearest line named before it (the
+  statement it continues, or the one before the body it heads), then
+  every other test that ran any line of its file (`covered by N, by the
+  statement before`); with no line named before it, every test of its
+  file (`covered by the file, N`). An import, or a line taken out (a
+  change that may stop the module loading), runs every test that ran
+  its file. A line named and run by no test is still "run by none". A
+  test that runs nothing of a file cannot notice a change in it but by
+  one that breaks the module's loading, which every test running
+  anything of it meets. The copies' clean runs side by side are each
+  given a temporary folder of their own too.
 - **Why it weakens nothing.** A change to a line can alter what a test
   sees only if that test runs the line, and the map is taken on the
   unchanged commit, where everything a test runs up to that line is the

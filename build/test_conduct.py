@@ -420,7 +420,7 @@ class TheAuditBeside(TheConductor):
         self.assertIn("findings", json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"]["audit"])
 
     def test_an_audit_whose_tests_fail_kept_apart_runs_with_no_session_beside_it(self):
-        failing = lambda command, timeout, at: (1, "FAILED (errors=1): no way out of the namespace")    # noqa: E731
+        failing = lambda command, timeout, at, more=None: (1, "FAILED (errors=1): no way out of the namespace")    # noqa: E731
         self.does["1"] = self.renew_and_thank
         waiting, unlent = threading.Event(), conduct.builder.Slots.unlent
 
