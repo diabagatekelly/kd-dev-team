@@ -209,6 +209,16 @@ TRIVIAL = "import unittest\n\n\nclass Trivial(unittest.TestCase):\n    def test_
 WORKFLOW = "on: [pull_request]\njobs:\n  check:\n    strategy:\n      matrix:\n        os: [ubuntu-latest, macos-latest]\n    steps:\n      - run: sh check.sh\n"
 INSTALL, CHECK, TEST = "uv sync --frozen", "sh check.sh", "uv run python -m unittest"          # as the playhouse's stack names them
 START, ADDRESS = "uv run python -m playhouse", "http://127.0.0.1:8000"
+COVERED = "uv run kd-cover {file} {out}"        # `test-one-covered`, answered by `covered` below: the stack's runner with line coverage, stood in for
+
+
+def covered(command, project):
+    """A run of `test-one-covered` stood in for: it writes an lcov report in the folder it is given (its last word), naming the project's check script
+    with its first line run, as a coverage tool names a file of the product the trivial test ran."""
+    out = pathlib.Path(shlex.split(command)[-1])
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "lcov.info").write_text(f"TN:\nSF:{pathlib.Path(project).resolve().as_posix()}/check.sh\nDA:1,1\nDA:2,0\nend_of_record\n", encoding="utf-8")
+    return 0, "1 passed"
 NAMES = ["renew-and-pay / 1", "renew-and-pay / 2", "refund-a-renewal / 1", "A931", "A932", "A913"]
 BUILT = ["A933", "A934", "A935", "A936", "A937", "A938", "A939", "A940", "A941", "A942", "A943", "A944"]      # answers with a home in the design and no criterion
 MADE = ["exists.md", "handover.md", "register.json", "register.md"]
@@ -316,6 +326,8 @@ class Fake(start.Machine):
             return done.returncode, start.quiet((done.stdout + done.stderr).decode("utf-8", "replace"))
         if "--screenshot" in command:
             return 0, "KD-CAPTURED 4312"
+        if command.startswith(COVERED.split("{")[0]):
+            return covered(command, self.project)
         if command in TOOLS:
             return TOOLS[command](self.project)
         return 0, ""
@@ -417,7 +429,7 @@ class Project(unittest.TestCase):
             self.lay({"pyproject.toml": "[project]\nname = \"playhouse\"\n", "uv.lock": "version = 1\n", ".github/workflows/check.yml": WORKFLOW,
                       "tests/test_trivial.py": TRIVIAL, "check.sh": "uv run ruff check && uv run python -m unittest\n"})
             self.git("add", "--", ".")            # in no commit: step 0's commit is the gate's to make
-            for name, value in (("start", START), ("address", ADDRESS)):
+            for name, value in (("start", START), ("address", ADDRESS), ("test-one-covered", COVERED)):
                 assert self.go("set", name, value)[0] == 0
 
     @property
@@ -1680,12 +1692,14 @@ class StepZero(Inside):
         self.assertEqual(said, "- yes: the stack's install (`uv sync --frozen`) works, and changes no file the repository holds: it is held to the lockfile\n"
                                "- yes: `sh check.sh` passes\n"
                                "- yes: `sh check.sh` fails when tests/test_trivial.py is broken (FAILED (failures=1)), and the test is put back as it was\n"
+                               "- yes: `test-one-covered` run on tests/test_trivial.py writes an lcov naming check.sh with a line run\n"
                                f"- yes: started by `{START}`, the product answers at {ADDRESS}; it is stopped again\n"
                                "Step 0 is proven, and the register says so. Its commit is the gate's to make, after checking it alone in a new folder and looking through it "
                                "for a secret: builder.py gate SLICE \"what step 0 holds, in a line\".\n")
         asked = [each for each in self.machine.asked if not each.startswith("git ")]
         self.assertEqual(asked[:4] + asked[-2:], ["uv sync --frozen", "sh check.sh", "sh check.sh", "uv run python -m unittest", f"begin {START}", "end"])
-        self.assertEqual(set(asked[4:-2]), {"uv run ruff check", "sh check.sh", "uv run ruff format --check"}, "between them, the rows' commands on the limits' files")
+        self.assertTrue(asked[4].startswith("uv run kd-cover tests/test_trivial.py "), "then `test-one-covered` on the trivial test")
+        self.assertEqual(set(asked[5:-2]), {"uv run ruff check", "sh check.sh", "uv run ruff format --check"}, "between them, the rows' commands on the limits' files")
         self.assertEqual(["assertEqual(1, 2)" in text for text in self.seen][:3], [False, True, True])
         self.assertNotIn(True, ["assertEqual(1, 2)" in text for text in self.seen][3:])
         self.assertEqual(self.test.read_text(encoding="utf-8"), TRIVIAL)
@@ -1978,7 +1992,8 @@ class RunForReal(Project):
         self.assertIn("- yes: `sh check.sh` fails when tests/test_trivial.py is broken (FAILED (failures=1)), and the test is put back as it was", said)
         self.assertIn(f"- yes: started by `{self.serve}`, the product answers at {self.address}; it is stopped again", said)
         self.assertEqual(self.machine.asked[:4], [INSTALL, CHECK, CHECK, TEST])
-        self.assertEqual(set(self.machine.asked[4:]), {"uv run ruff check", CHECK, "uv run ruff format --check"}, "then the rows' commands, on the files of the limits' proof")
+        self.assertTrue(self.machine.asked[4].startswith("uv run kd-cover tests/test_trivial.py "))
+        self.assertEqual(set(self.machine.asked[5:]), {"uv run ruff check", CHECK, "uv run ruff format --check"}, "then the rows' commands, on the files of the limits' proof")
         self.assertEqual(self.test.read_text(encoding="utf-8"), TRIVIAL)
         self.assertIsNone(self.machine.ask(self.address), "the product is stopped once it has answered")
         self.assertEqual(self.go("state"), (0, "step 0 proven\n"))
@@ -2546,9 +2561,9 @@ class EntriesMended(Inside):
         self.assertNotIn("webhook", self.register()["entries"])
         self.assertEqual(self.go("unset", "load")[0], 0)
         self.assertEqual((self.register()["entries"]["load"]["value"], self.register()["entries"]["load"]["holds"][:11]), ("", "the command"))
-        self.assertEqual(set(json.loads((self.project / ".kd" / "entries.json").read_text(encoding="utf-8"))["entries"]), {"start", "address"})
+        self.assertEqual(set(json.loads((self.project / ".kd" / "entries.json").read_text(encoding="utf-8"))["entries"]), {"start", "address", "test-one-covered"})
         code, said = self.go("unset", "webhook")
-        self.assertEqual((code, said), (1, "the register has no entry `webhook` written: the entries written are start, address\n"))
+        self.assertEqual((code, said), (1, "the register has no entry `webhook` written: the entries written are start, address, test-one-covered\n"))
 
     def test_taking_out_how_the_product_is_started_leaves_step_0_to_be_proven_again(self):
         self.machine.told = [("sh check.sh", lambda command: (0, "OK") if "assertEqual(1, 1)" in self.test.read_text(encoding="utf-8") else (1, "FAILED (failures=1)")),
@@ -2633,3 +2648,66 @@ class TheLoadOfAProductThatChecksItsColumns(Loads):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CoveredAtStepZero(Inside):
+    """Step 0 holds `test-one-covered`, proven on the trivial test, so that the audit's map of which test runs which line is there from the first step. Met
+    on 2026-12-16: nothing set it, and a build restarted from step 0 would have had its audit fall back for every change."""
+
+    def test_step_0_is_refused_until_it_is_written_and_says_exactly_what_to_write(self):
+        self.assertEqual(self.go("unset", "test-one-covered")[0], 0)
+        said = self.nothing_run("the register has no `test-one-covered`: it is the stack's own command for one test file with line coverage written as an lcov "
+                                "file, with {file} where the test file goes and {out} where the folder for its lcov goes, written with `start.py set SLICE "
+                                "test-one-covered \"...\"`", "--coverage.thresholds.lines=0", "The stack's own coverage settings must not fail the run",
+                                "it is written `none: WHY`")
+        self.assertIn("--coverage.reportsDirectory={out}", said)
+
+    def test_a_run_that_fails_writes_no_lcov_or_names_no_file_of_the_product_is_refused(self):
+        self.machine.told.insert(0, ("uv run kd-cover", (1, "ERROR: Coverage for lines (12%) does not meet global threshold (80%)")))
+        self.refused("`test-one-covered`, run on tests/test_trivial.py (`uv run kd-cover tests/test_trivial.py ", "does not meet global threshold",
+                     "the stack's own coverage settings must not fail the run, so a threshold is turned off in this command")
+        self.machine.told[0] = ("uv run kd-cover", (0, "1 passed"))
+        self.refused("passes and writes no lcov file under {out}")
+
+        def tests_only(command):
+            out = pathlib.Path(shlex.split(command)[-1])
+            out.mkdir(parents=True, exist_ok=True)
+            (out / "lcov.info").write_text(f"SF:{self.project.resolve().as_posix()}/tests/test_trivial.py\nDA:1,1\nend_of_record\nSF:/elsewhere/x.ts\nDA:1,1\n"
+                                           f"end_of_record\nSF:check.sh\nDA:1,0\nend_of_record\n", encoding="utf-8")
+            return 0, "1 passed"
+        self.machine.told[0] = ("uv run kd-cover", tests_only)
+        self.refused("writes an lcov that names no file of the product with a line run: the trivial test is made to run some of the product's code")
+        self.assertIsNone(self.register()["entries"]["test-one-covered"]["proven"])
+
+    def test_proven_it_is_said_and_the_register_says_so(self):
+        code, said = self.step0()
+        self.assertEqual(code, 0, said)
+        self.assertIn("- yes: `test-one-covered` run on tests/test_trivial.py writes an lcov naming check.sh with a line run", said)
+        entry = self.register()["entries"]["test-one-covered"]
+        self.assertEqual(entry["proven"]["how"], "run on tests/test_trivial.py, it passed and its lcov named check.sh of the product with a line run")
+        self.assertIn("map of which test file runs which line", entry["holds"])
+        self.assertTrue(any(each.startswith("uv run kd-cover tests/test_trivial.py ") for each in self.machine.asked))
+
+    def test_a_stack_with_no_coverage_tool_says_why_and_step_0_holds(self):
+        code, said = self.go("set", "test-one-covered", "none:  ")
+        self.assertEqual(code, 1, said)
+        self.assertIn("says why the stack has no coverage tool", said)
+        self.assertEqual(self.go("set", "test-one-covered", "none: the stack's runner has no line coverage")[0], 0)
+        code, said = self.step0()
+        self.assertEqual(code, 0, said)
+        self.assertIn("- `test-one-covered`: none (the stack's runner has no line coverage): the audit makes no map", said)
+        self.assertFalse(any("kd-cover" in each for each in self.machine.asked))
+        builder = start._load("builder", HERE / "builder.py")
+        builder.start = start
+        self.assertEqual(builder.covered_entry(self.read(), self.register()),
+                         ("", "the stack has no coverage tool, as the register's `test-one-covered` says (the stack's runner has no line coverage)"))
+
+    def test_a_build_whose_step_0_was_committed_before_it_was_asked_is_not_asked_again(self):
+        self.assertEqual(self.go("unset", "test-one-covered")[0], 0)
+        kept = self.register()
+        kept[start.ZERO_COMMIT] = {"base": "a" * 40, "commit": "b" * 40}
+        self.keep(kept)
+        code, said = self.step0()
+        self.assertEqual(code, 0, said)
+        self.assertIn("- `test-one-covered` is not asked: step 0 was committed before it was", said)
+        self.assertEqual(self.register()["step 0"]["commit"], "b" * 40)

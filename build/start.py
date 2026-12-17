@@ -28,7 +28,11 @@ Where each command is run:
                                                        in it to change and NEW what they become, so that it fails. It commits
                                                        nothing: step 0's commit is the builder's script's to make, at its gate
                                                        (`builder.py gate SLICE MESSAGE`, before any step is opened). Among its
-                                                       proofs, each limit the stack gives (below)
+                                                       proofs, each limit the stack gives (below), and `test-one-covered`
+                                                       (how one test file is run with line coverage, written as an lcov file in
+                                                       {out}): run on the trivial test, it passes and its lcov names a file of the
+                                                       product with a line run; or `none: WHY` where the stack has no coverage tool.
+                                                       Not asked of a build whose step 0 was committed before it was
     python3 -I start.py load SLICE FIND AT NAME=FILE   the proof of the load command: a FILE that is made up, for each `{NAME}`
                                                        of the command, FIND a value written in one (free words, a number, an
                                                        amount or a code: a made-up value of the same form is put in its place),
@@ -114,6 +118,7 @@ import importlib.util
 import json
 import os
 import pathlib
+import posixpath
 import re
 import shlex
 import shutil
@@ -183,7 +188,13 @@ ZERO_COMMIT = register.ZERO_COMMIT  # where step 0's commit is kept while step 0
 MADE_UP = "made-up-settings"        # an entry of the builder's: NAME=VALUE for each setting the product needs to start, every value made up
 PROVEN_BY = {"start": "the `step0` command proves it", "address": "the `step0` command proves it", "load": "the `load` command proves it",
              "test-one": "the builder's `prove` command proves it", "asserted": "the builder's `prove` command proves it",
-             "errored": "the builder's `prove` command proves it"}
+             "errored": "the builder's `prove` command proves it", "test-one-covered": "the `step0` command proves it on the trivial test"}
+COVERED, NO_COVERAGE = "test-one-covered", re.compile(r"none:\s*(.*)\Z", re.S)     # how one test file is run with line coverage; or the stack has no coverage tool, and why
+COVERED_HOW = ("the stack's own command for one test file with line coverage written as an lcov file, with {file} where the test file goes and {out} where "
+               "the folder for its lcov goes, written with `start.py set SLICE test-one-covered \"...\"` (for vitest: `pnpm exec vitest run {file} --coverage "
+               "--coverage.reporter=lcov --coverage.reportsDirectory={out} --coverage.thresholds.lines=0 --coverage.thresholds.perFile=false`). The stack's own "
+               "coverage settings must not fail the run: a threshold is turned off in this command, as `--coverage.thresholds.lines=0` does for vitest. Where "
+               "the stack has no coverage tool, it is written `none: WHY`, why in words. The audit reads it, for its map of which test runs which line")
 SECRET_NAME = re.compile(r"(SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE_?KEY)", re.I)     # a variable of this machine whose value is never written in a file
 SECRET_FILE = re.compile(r"^\.env(\.(?!example$|sample$|template$)[\w.-]+)?$|\.pem$|\.key$", re.I)
 SECRETS = (("a private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
@@ -1304,7 +1315,7 @@ def left(read, kept, out):
         entry = kept["entries"].get(name, {})
         if not entry.get("value"):
             print(f"- {name}: not written yet ({own.get(name, 'taken out')})" + ("" if name != "load" else ". Left empty where every test makes what it needs through a page"), file=out)
-        elif name in PROVEN_BY and not entry.get("proven"):
+        elif name in PROVEN_BY and not entry.get("proven") and not (name == COVERED and NO_COVERAGE.match(entry["value"])):
             print(f"- {name}: written (`{entry['value']}`), and not proven as it stands: {PROVEN_BY[name]}" + ("; a step's gate refuses while it is so" if name == "load" else ""), file=out)
         elif entry.get("proven"):
             print(f"- {name}: proven: {entry['proven']['how']}", file=out)
@@ -1349,8 +1360,11 @@ def set_entry(read, kept, name, value, out):
     if not value.strip() or "\n" in value:
         print(f"the entry {name} is one line, and not empty: what is not needed is taken out of the register with the `unset` command, not written as nothing", file=out)
         return 1
-    if name in ("start", "address", "load", "test-one"):
+    if name in ("start", "address", "load", "test-one", "test-one-covered"):
         value = value.strip()            # a command or an address: a space at its end says nothing. Any other entry is kept as written, its ends too
+    if name == COVERED and NO_COVERAGE.match(value) and not NO_COVERAGE.match(value).group(1).strip():
+        print(f"`{COVERED}` written `none:` says why the stack has no coverage tool, in words after it (`none: the stack's runner has no line coverage`)", file=out)
+        return 1
     if name == "address":
         wrong = address_wrong(value)
         if wrong:
@@ -1361,7 +1375,9 @@ def set_entry(read, kept, name, value, out):
     register.save(read["register"], kept)
     keep_entries(read, kept)
     print(f"written: {name}: `{value}`" + (f" (it was `{was}`)" if was and was != value else "")
-          + (f": not proven as it stands; {PROVEN_BY[name]}" if name in PROVEN_BY else ": held as written; no script proves it")
+          + (f": not proven as it stands; {PROVEN_BY[name]}" if name in PROVEN_BY else
+             ": held as written; the audit runs it on each test file of a step's commit, and says where it fails" if name in register.KNOWN else
+             ": held as written; no script proves it")
           + f". It is in {ENTRIES} too, which the next commit holds" + (f"\n{said}" if said else ""), file=out)
     return 0
 
@@ -1477,6 +1493,8 @@ def not_there(read, kept, test, old, new):
     absent = missing(kept, "start", "address")
     if absent:
         lacking.append(f"the register does not say how the product is started ({' and '.join(absent)} not written): the builder writes them with the `set` command")
+    if covered_asked(kept) and missing(kept, COVERED):
+        lacking.append(f"the register has no `{COVERED}`: it is {COVERED_HOW}")
     path = (project / test).resolve()
     if project not in path.parents or not path.is_file():
         lacking.append(f"there is no test file '{test}' in the project: the path of the one trivial test is given from the project's folder")
@@ -1486,6 +1504,97 @@ def not_there(read, kept, test, old, new):
             lacking.append(f"the words to change (\"{old}\") are in {test} {times} times and become \"{new}\": "
                            "they name one place in the test, and become something else there, so that what the test asserts no longer holds")
     return lacking
+
+
+def covered_asked(kept):
+    """Whether step 0 holds `test-one-covered`: not where its commit was made already (a build started before it was asked keeps going)."""
+    return not ((kept.get("step 0") or {}).get("commit") or (kept.get(ZERO_COMMIT) or {}).get("commit"))
+
+
+def covered_proven(read, machine, kept, test, out):
+    """`test-one-covered` proven on the trivial test, as `builder.py prove` proves `test-one`: run on it, it passes and writes an lcov report under
+    {out} that names at least one file of the product (in the project, not among the tests) with a line run. Proven, the register says so; '' then,
+    else what is wrong. Written `none: WHY`, nothing is run and it is said. Asked at step 0 alone: a build whose step 0 was committed before this
+    was asked is not asked again, and its audit tries every change as before."""
+    if not covered_asked(kept):
+        print(f"- `{COVERED}` is not asked: step 0 was committed before it was, and the audit tries every change as before where it is not set", file=out)
+        return ""
+    value = kept["entries"][COVERED]["value"]
+    if NO_COVERAGE.match(value):
+        print(f"- `{COVERED}`: none ({NO_COVERAGE.match(value).group(1).strip()}): the audit makes no map of which test runs which line, says so, and tries every change "
+              "as before", file=out)
+        return ""
+    first = (command_of(read, "test") or "").split()[:1]
+    if "{out}" not in value or "{file}" not in value or (first and value.split()[:1] != first):
+        return f"the register's `{COVERED}` ('{value}') is not it: it is {COVERED_HOW}"
+    project = read["project"].resolve()
+    test = relative(read, project / test)
+    with tempfile.TemporaryDirectory(prefix="kd-covered-") as folder:
+        command = value.replace("{file}", shlex.quote(test)).replace("{out}", shlex.quote(pathlib.Path(folder).as_posix()))
+        code, said = machine.vm(command, timeout=600)
+        report = reports(folder)
+    if code != 0:
+        return (f"`{COVERED}`, run on {test} (`{command}`), fails ({last(said)}): the stack's own coverage settings must not fail the run, so a threshold is turned "
+                f"off in this command, as `--coverage.thresholds.lines=0` does for vitest. It is {COVERED_HOW}")
+    if report is None:
+        return f"`{COVERED}`, run on {test} (`{command}`), passes and writes no lcov file under {{out}}: it is {COVERED_HOW}"
+    ran = sorted(path for path, lines in lcov(report, project).items()
+                 if not TESTS.search(path) and (project / path).is_file() and any(hits > 0 for hits in lines.values()))
+    if not ran:
+        return (f"`{COVERED}`, run on {test}, writes an lcov that names no file of the product with a line run: the trivial test is made to run some of the "
+                f"product's code (it loads the product's module, as its tests will), or the command is put right. It is {COVERED_HOW}")
+    register.proved(kept, COVERED, now(), f"run on {test}, it passed and its lcov named {ran[0]}" + (f" and {len(ran) - 1} more files" if len(ran) > 1 else "")
+                    + " of the product with a line run")
+    print(f"- yes: `{COVERED}` run on {test} writes an lcov naming {', '.join(ran[:3])} with a line run", file=out)
+    return ""
+
+
+def lcov(text, project):
+    """{a file of the project, taken from its folder: {a line: how many times it ran}} of an lcov report: `SF:` opens a file's record, `DA:LINE,HITS`
+    is one line, `end_of_record` closes it; every other line is passed over. A path is taken from the project's folder whatever form it is written in
+    (absolute, relative, with back slashes, as a `file://` address); a file outside the project is left out."""
+    found, path = {}, None
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("SF:"):
+            path = of_project(line[3:], project)
+            if path is not None:
+                found.setdefault(path, {})
+        elif line.startswith("DA:") and path is not None:
+            parts = line[3:].split(",")
+            try:
+                number, hits = int(parts[0]), int(float(parts[1]))
+            except (IndexError, ValueError):
+                continue
+            found[path][number] = found[path].get(number, 0) + hits
+        elif line == "end_of_record":
+            path = None
+    return found
+
+
+def of_project(name, project):
+    """A path an lcov report names, taken from the project's folder, or None where it is outside it."""
+    name = name.strip().replace("\\", "/")
+    if name.startswith("file://"):
+        name = urllib.parse.unquote(name[len("file://"):])
+        name = name[1:] if re.match(r"/[A-Za-z]:/", name) else name
+    drive = bool(re.match(r"[A-Za-z]:/", name))
+    if name.startswith("/") or drive:
+        for root in dict.fromkeys(each.replace("\\", "/").rstrip("/") for each in (pathlib.Path(project).as_posix(), os.path.realpath(project))):
+            head = name[:len(root)]
+            if (head.lower() == root.lower() if drive else head == root) and name[len(root):len(root) + 1] == "/":
+                name = name[len(root) + 1:]
+                break
+        else:
+            return None
+    name = posixpath.normpath(name)
+    return None if name in (".", "..") or name.startswith("../") else name
+
+
+def reports(folder):
+    """The text of every lcov report a run wrote in its folder (empty where a test ran none of the project's code), or None where it wrote none."""
+    found = sorted(path for path in pathlib.Path(folder).rglob("*") if path.is_file() and (path.name == "lcov.info" or path.suffix in (".info", ".lcov")))
+    return "\n".join(path.read_text(encoding="utf-8", errors="replace") for path in found) if found else None
 
 
 # --- each limit the stack gives, shown to refuse a small file written to break it (`DECISIONS.md`, 110 and 111) ------------------------
@@ -1791,7 +1900,7 @@ def step0(read, machine, kept, test, old, new, out):
     if lacking:
         print("\n".join(f"- NO: {each}" for each in lacking) + "\nStep 0 is refused: no step is built on it until every proof holds. Nothing was run.", file=out)
         return 1
-    wrong = install_held(read, machine, out) or check_refuses(read, machine, test, old, new, out)
+    wrong = install_held(read, machine, out) or check_refuses(read, machine, test, old, new, out) or covered_proven(read, machine, kept, test, out)
     if wrong:
         return refuse(wrong)
     gaps = prove_limits(read, machine, kept, out)

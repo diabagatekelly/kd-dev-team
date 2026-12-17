@@ -21,8 +21,12 @@ builder after another, a step each; and the end of the slice, from the end's scr
                                                          it as the cut says. With --audit, the audit is then run on that commit: where its copies of the
                                                          product are kept apart (`apart.py`), beside the next step's session, every audit finished and
                                                          its findings counted before every step is said committed and audited; else before the next
-                                                         session. Run again, it finishes any audit begun and not finished. Stops at the first thing
-                                                         it cannot handle, and says it in plain words, for the owner's session
+                                                         session. Run again, it finishes any audit begun and not finished. A step left open from the
+                                                         plan as it was (the register made again since it was opened, or its rows not the cut's) is
+                                                         set aside and opened again with the cut's rows by script before its session (`builder.py
+                                                         reopen`), said in a line; where something is in the way (a change of the product's code or
+                                                         tests in no commit, a gap, a cut not made again), it stops and says what. Stops at the first
+                                                         thing it cannot handle, and says it in plain words, for the owner's session
     python3 -I conduct.py fix SLICE FINDING... --command COMMAND [--audit]
                                                          the fix (stage 22): one fixer session (COMMAND, handed the next step's number and the FINDINGs
                                                          as `KD_STEP` and `KD_ROWS`), which opens that step with `builder.py step SLICE N --fix
@@ -209,7 +213,7 @@ fixing, reading, ending, builder = requesting.fixing, requesting.reading, reques
 start, register, last = builder.start, builder.register, builder.last
 sessions = _load("sessions", _HERE / "sessions.py")
 
-CUT, CONDUCTED, SESSIONS, THE_END = "cut.json", "conducted.json", "sessions", fixing.END_CONDUCTED
+CUT, CONDUCTED, SESSIONS, THE_END = builder.CUT, "conducted.json", "sessions", fixing.END_CONDUCTED
 FEWEST, MOST = 2, 8          # steps a slice is cut into
 CUT_WRITTEN = "cut-written.json"     # what the cut's session writes, in its own folder of `sessions/cut/K/`, for `cut` to check
 CUT_FORM = '{"steps": [{"rows": ["ROW", ...], "ends with": "what runs at the end of the step, in a line"}, ...]}'
@@ -419,7 +423,7 @@ def unfinished(record, number):
 class Beside:
     """The audits of the steps' commits on a thread of their own, one after another, each beside the next step's builder session, whose builder
     neither waits for it nor needs it. Only where the audit's commands are kept apart (`builder.isolation`): each copy of the product it starts
-    listens in a network namespace of its own, so none meets the builder's own. While a session runs, the audit has half its workers (`lend`),
+    listens in a network namespace of its own, so none meets the builder's own. While a session runs, the audit has three quarters of its workers (`lend`),
     since the builder runs the tests too. What each audit said is printed, and kept in `conducted.json`, as it is collected, on the conducting
     thread alone: `collect` after each step, `finish` before `run` ends, however it ends."""
 
@@ -584,6 +588,17 @@ def run(read, machine, kept, command, out, audited=False):
 
 def steps_run(read, machine, kept, command, out, audited, record, steps, beside):
     stop = lambda words: (print(f"The build stops at step {step['step']}: {words}", file=out), keep(read, record), 1)[2]   # noqa: E731
+    stale = builder.stale_step(read, machine, kept)
+    if stale and stale["wrong"]:
+        print(f"The build stops at step {stale['step']}: it {stale['why']}, and it cannot be opened again by script: " + "; and ".join(stale["wrong"]), file=out)
+        keep(read, record)
+        return 1
+    if stale:
+        said = io.StringIO()
+        builder.reopen(read, machine, kept, stale["step"], said)
+        kept = register.load(read["register"])
+        print(f"- step {stale['step']} {stale['why']}: its record is set aside and it is opened again with the cut's rows from the branch's head, by script "
+              "(`builder.py reopen`), before its session", file=out)
     for step in steps:
         held = kept.get("steps", {}).get(step["step"])
         if held and held.get("commit"):
@@ -825,8 +840,15 @@ def stands(read, machine, kept):
     held = kept.get("steps") or {}
     left = [step["step"] for step in steps if not (held.get(step["step"]) or {}).get("commit")]
     audits = audits_left(read, kept, steps)
+    stale = builder.stale_step(read, machine, kept, draw=False) if left else None
+    if stale and stale["wrong"]:
+        said("the steps", "next", f"{len(steps) - len(left)} of {len(steps)} committed; step {stale['step']} {stale['why']}, and it cannot be opened again by script: "
+             + "; and ".join(stale["wrong"]))
+        return found, (f"what is in the way is put right, then `{command('conduct.py', 'run')} --command COMMAND --audit`, which opens step {stale['step']} again "
+                       f"(`{command('builder.py', 'reopen')} {stale['step']}` alone)")
     if left:
-        said("the steps", "next", f"{len(steps) - len(left)} of {len(steps)} committed; " + "".join(f"{each}; " for each in audits) + f"next: step {left[0]}")
+        said("the steps", "next", f"{len(steps) - len(left)} of {len(steps)} committed; " + "".join(f"{each}; " for each in audits) + f"next: step {left[0]}"
+             + (f" (it {stale['why']}: `run` sets its record aside and opens it again with the cut's rows, by script, before its session)" if stale else ""))
         return found, f"`{command('conduct.py', 'run')} --command COMMAND --audit`"
     if audits:
         said("the steps", "next", f"every step of the cut committed ({len(steps)}); " + "; ".join(audits))
@@ -871,9 +893,10 @@ def audits_left(read, kept, steps):
         commit = ((kept.get("steps") or {}).get(step["step"]) or {}).get("commit")
         if not commit or not unfinished(record, step["step"]):
             continue
-        made = len(builder.audited(read, step["step"], commit)["changes"])
+        audit = builder.audited(read, step["step"], commit)
         found.append(f"the audit of step {step['step']}'s commit " + ("running now" if audit_running(read, step["step"]) else "begun and not finished")
-                     + f" ({made} of its changes made so far)")
+                     + f" ({len(audit['changes'])} of its changes made so far)"
+                     + (f", ONE CHANGE AT A TIME: commands could not be kept apart ({audit['one at a time']})" if audit.get("one at a time") else ""))
     return found
 
 

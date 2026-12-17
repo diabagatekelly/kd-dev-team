@@ -94,6 +94,8 @@ class Room(ts.Fake):
             if words in command:
                 return answer(command) if callable(answer) else answer
         where = at or self.project
+        if command.startswith(ts.COVERED.split("{")[0]):
+            return ts.covered(command, where)
         if command in ts.TOOLS:
             return ts.TOOLS[command](where)
         real = STANDS.get(command) or (RUN + command[len("uv run python"):] if command.startswith("uv run python ") else None)
@@ -127,7 +129,9 @@ class Building(ts.Project):
         self.lay({"tests/__init__.py": ""})           # in no commit yet, like all of step 0: its commit is the gate's
         for said in (self.go("step0", TRIVIAL, OLD, NEW), *([] if at == "step 0 made" else [self.build("gate", "Step 0: a product that starts")]),
                      self.go("set", "test-one", ONE), *([] if at == "words" else [self.go("set", "asserted", SIGN), self.go("set", "errored", OTHER)]),
-                     self.build("prove", TRIVIAL, OLD, NEW)):
+                     self.build("prove", TRIVIAL, OLD, NEW),
+                     # As a build whose step 0 was committed before `test-one-covered` was asked: its audit makes no map, unless a test sets it.
+                     *([] if at == "step 0 made" else [self.go("unset", "test-one-covered")])):
             assert said[0] == 0, said[1]
         if at != "cycled":
             return
@@ -643,6 +647,63 @@ class TheAudit(Cycled):
         self.assertIn("knows no comment mark for files ending tmpl", said.getvalue())
 
 
+STORE_TS = """import type { Clock, Store } from './store.ts';
+import { type Door, type Code as Key } from './door.ts';
+import { makeDoor } from './door.ts';
+export type { Clock } from './store.ts';
+
+export interface Settings {
+  clock: Clock;
+  store: Store;
+  limit?: number;
+}
+
+interface Wide
+  extends Settings {
+  wide: boolean;
+}
+
+export type Reply =
+  | { kind: "open"; door: Door }
+  | { kind: "shut" };
+
+type Pair = [Key, number];
+type Maker = (settings: Settings) => Door
+
+export const LIMIT = 3;
+
+export function open(settings: Settings): Reply {
+  if (settings.limit === LIMIT) {
+    return { kind: "shut" };
+  }
+  return { kind: "open", door: makeDoor(settings) };
+}
+"""
+
+
+class TypesAlone(Cycled):
+    """Lines of types alone, which no run can notice, are made no change of. Met on 2026-12-16: many of the owner's 143 findings were TypeScript's
+    `import type` lines with their path emptied and an interface's members removed, which the compiler erases before anything runs."""
+
+    def test_typescripts_type_imports_interfaces_and_aliases_are_types_alone_and_nothing_else_is(self):
+        lines = builder.lines_in(STORE_TS)
+        erased = {at + 1 for at in builder.types_only("src/store.ts", lines)}
+        self.assertEqual(sorted(erased), [1, 2, 4, 6, 7, 8, 9, 10, 12, 13, 14, 15, 17, 18, 19, 21, 22], sorted(erased))
+        self.assertEqual(builder.types_only("src/store.py", lines), set(), "another language: none")
+        self.assertEqual(builder.types_only("src/store.d.ts", ["export declare const a: number;", "x"]), {0, 1}, "a file of declarations only")
+        self.assertEqual(builder.types_only("src/a.ts", ["const type = 3;", "let kind: Type = make();", "type"]), set())
+
+    def test_the_audit_leaves_them_alone_and_says_how_many(self):
+        self.lay({"till.py": TILL, "src/store.ts": STORE_TS})
+        self.ok("gate", "Renewing: her ticket renewed")
+        said = self.ok("audit", "1")
+        made = {each["line"] for each in self.audit()["changes"].values() if each["path"] == "src/store.ts"}
+        self.assertEqual(made, {3, 24, 26, 27, 28, 30}, "the import of code, the constant and the function's lines; no line of types")
+        self.assertEqual(self.audit()["types left alone"], 17)
+        self.assertIn("- 17 lines left alone as types (TypeScript's type-only imports and exports, and its interface and type declarations)", said)
+        self.assertIn("- 17 lines left alone as types, which no run can notice: the stack's type check holds them", said)
+
+
 class TheAuditOfAPage(Cycled):
     def test_a_line_of_a_page_is_changed_like_any_code_and_a_file_of_settings_or_data_is_not(self):
         self.lay({"pages/renew.html": "<h1>Your renewal is recorded</h1>\n", "prices.json": "{\"a year\": 180}\n", "rates.yaml": "year: 180\n"})
@@ -669,7 +730,7 @@ class SideBySide(Cycled):
         self.ran, self.counting = [], threading.Lock()
         self.meet = threading.Barrier(2, timeout=60)        # the first two runs wait for each other: side by side whatever the machine's load
 
-    def kept_apart(self, command, timeout, at):
+    def kept_apart(self, command, timeout, at, more=None):
         with self.counting:
             self.ran.append((command, at))
             self.at_once += 1
@@ -680,7 +741,7 @@ class SideBySide(Cycled):
                 self.meet.wait()
             changed = (pathlib.Path(at) / "till.py").read_text(encoding="utf-8")
             for words in self.late:
-                if words in changed and command == "uv run python -m unittest" and words not in self.ran_late:
+                if words in changed and command.startswith("uv run python -m unittest") and words not in self.ran_late:
                     self.ran_late.add(words)
                     return 124, f"no answer after {timeout} seconds"
             return self.machine.vm(command, timeout=timeout, at=at)
@@ -701,16 +762,28 @@ class SideBySide(Cycled):
 
     @staticmethod
     def timeless(record):
-        return {name: value for name, value in record.items() if name not in ("seconds", "tie seconds")}
+        """What a record says of each change and its findings. Kept apart, all the tests are each test file alone, side by side (`by` names the one
+        that failed first, where the stack's command whole names none); and how many runs were begun side by side before the first failure ended
+        depends on the machine's load: so not the counts, nor the seconds."""
+        return {"changes": {name: {key: value for key, value in each.items() if key not in ("by", "files run", "worker seconds", "clock seconds")} for name, each in record["changes"].items()},
+                "findings": record["findings"]}
 
     def test_the_record_is_the_same_whatever_the_number_of_workers_and_the_order_they_finish_in(self):
         alone, together, said = self.both_ways(4)
         self.assertIn("- 4 changes tried at a time, each copy of the commit in a network namespace of its own", said)
+        self.assertIn("- where all the tests are run on a change, they are run as the 3 test files alone, side by side, each kept apart", said)
         self.assertGreater(self.most_at_once, 1, "the changes were tried side by side")
         self.assertEqual(len({at for _command, at in self.ran}), 4, "each worker in a copy of its own")
         self.assertEqual(json.dumps(self.timeless(together), indent=1), json.dumps(self.timeless(alone), indent=1))
         self.assertTrue(alone["findings"], "the made-up step has a line no test needs")
         self.assertEqual(self.git("worktree", "list").count("\n"), 0, "no copy is left behind")
+        self.assertEqual(together["runs"], 0, "kept apart, the stack's command is never run whole on a change")
+        first = {name: each["by"] for name, each in together["changes"].items()}
+        (self.made / "audit-1.json").unlink()
+        with mock.patch.dict(os.environ, {builder.WORKERS: "2"}), mock.patch.object(builder, "isolation", return_value=(self.kept_apart, "")):
+            self.ok("audit", "1")
+        self.assertEqual({name: each["by"] for name, each in self.audit()["changes"].items()}, first,
+                         "the file that noticed a change is the first in order that fails on it, whatever ended first")
 
     def test_a_run_past_its_time_beside_others_is_run_again_alone_and_never_counted_as_noticed(self):
         alone, together, said = self.both_ways(3, late=["SEASON = 2027", "PRICE > 101"])
@@ -727,7 +800,7 @@ class SideBySide(Cycled):
         slots, read = builder.Slots(3), start.load(self.folder)
         calls = []
 
-        def stopping(command, timeout, at):
+        def stopping(command, timeout, at, more=None):
             calls.append(command)
             if len(calls) == 12:
                 slots.stop.set()
@@ -746,15 +819,17 @@ class SideBySide(Cycled):
     def test_where_commands_cannot_be_kept_apart_it_is_one_change_at_a_time_and_said_in_a_line(self):
         with mock.patch.dict(os.environ, {builder.WORKERS: "4"}), mock.patch.object(builder, "isolation", return_value=(None, "only Linux makes a network namespace")):
             said = self.ok("audit", "1")
-        self.assertIn("- one change at a time: commands cannot be kept apart here (only Linux makes a network namespace), and two copies of the product at one "
-                      "address would meet", said)
+        self.assertTrue(said.startswith("ONE CHANGE AT A TIME, NOT 4 SIDE BY SIDE: commands cannot be kept apart here (only Linux makes a network namespace), "
+                                        "and two copies of the product at one address would meet"), said[:300])
+        self.assertIn("- ONE CHANGE AT A TIME: commands could not be kept apart (only Linux makes a network namespace)", said, "and again at its end")
+        self.assertEqual(self.audit()["one at a time"], "only Linux makes a network namespace")
 
     def test_where_the_tests_fail_kept_apart_on_the_commit_it_is_one_change_at_a_time_not_kept_apart(self):
-        failing = lambda command, timeout, at: (1, "FAILED (errors=1): no way out of the namespace")   # noqa: E731
+        failing = lambda command, timeout, at, more=None: (1, "FAILED (errors=1): no way out of the namespace")   # noqa: E731
         with mock.patch.dict(os.environ, {builder.WORKERS: "4"}), mock.patch.object(builder, "isolation", return_value=(failing, "")):
             said = self.ok("audit", "1")
-        self.assertIn("- one change at a time: commands cannot be kept apart here (the tests fail kept apart on the step's commit (FAILED (errors=1): no way out of "
-                      "the namespace))", said)
+        self.assertTrue(said.startswith("ONE CHANGE AT A TIME, NOT 4 SIDE BY SIDE: commands cannot be kept apart here (the tests fail kept apart on the step's "
+                                        "commit (FAILED (errors=1): no way out of the namespace))"), said[:300])
         self.assertTrue(self.audit()["findings"])
 
     def test_the_probe_says_why_a_machine_keeps_nothing_apart(self):
@@ -778,7 +853,7 @@ class SideBySide(Cycled):
             given.append((command, timeout))
             return original_vm(command, timeout=timeout, at=at)
         with mock.patch.dict(os.environ, {builder.WORKERS: "1"}), mock.patch.object(self.machine, "vm", side_effect=recording), \
-                mock.patch.object(builder, "timed", lambda run, command, at: (*original_timed(run, command, at)[:2], measured)):
+                mock.patch.object(builder, "timed", lambda run, command, at, more=None: (*original_timed(run, command, at, more)[:2], measured)):
             self.ok("audit", "1")
         tied = [timeout for command, timeout in given if "test_renew" in command or "test_amount" in command]
         whole = [timeout for command, timeout in given if command == "uv run python -m unittest"]
@@ -793,10 +868,490 @@ class SideBySide(Cycled):
                 self.assertEqual(builder.workers_wanted({builder.WORKERS: given} if given else {}), wanted, (count, given))
         slots = builder.Slots(8)
         slots.lend(True)
-        self.assertEqual(slots.limit, 4)
+        self.assertEqual(slots.limit, 6, "three quarters while a builder session runs beside it")
         slots.lend(False)
         self.assertEqual(slots.limit, 8)
         self.assertEqual((builder.Slots(1).lend(True), builder.Slots(1).limit), (None, 1))
+
+
+# A runner with line coverage, of the standard library alone, standing in for a stack's own (`vitest run FILE --coverage ...`): it runs one test file
+# in its own process, traced, and writes an lcov report of every file of the project it ran (the lines Python can stop at, with how often each ran).
+COVER = r"""import dis, os, sys, threading, types, unittest
+test, out = sys.argv[1], sys.argv[2]
+root = os.getcwd()
+sys.path.insert(0, root)
+ran = {}
+def tracer(frame, event, arg):
+    name = frame.f_code.co_filename
+    if not name.startswith(root) or os.sep + "tests" + os.sep in name:
+        return None
+    ran.setdefault(name, set()).add(frame.f_lineno)
+    return tracer
+sys.settrace(tracer)
+threading.settrace(tracer)
+result = unittest.main(module=None, argv=["unittest", test], exit=False).result
+sys.settrace(None)
+def lines(code):
+    found = {line for _start, line in dis.findlinestarts(code) if line}
+    for each in code.co_consts:
+        if isinstance(each, types.CodeType):
+            found |= lines(each)
+    return found
+os.makedirs(out, exist_ok=True)
+with open(os.path.join(out, "lcov.info"), "w") as handle:
+    for name in sorted(ran):
+        with open(name) as source:
+            code = compile(source.read(), name, "exec")
+        handle.write("TN:\nSF:" + name + "\n" + "".join("DA:%d,%d\n" % (line, line in ran[name]) for line in sorted(lines(code))) + "end_of_record\n")
+sys.exit(0 if result.wasSuccessful() else 1)
+"""
+IN_PROCESS = "tests/test_recorded.py"
+PAID = "tests/test_paid.py"
+RECORDED = """# kd-holds: renew-and-pay / 1
+import unittest
+
+import till
+
+
+class Recorded(unittest.TestCase):
+    def test_her_renewal_is_recorded(self):
+        self.assertIn("Your renewal is recorded.", till.answer("renew"))
+"""
+PAID_TEST = RECORDED.replace("kd-holds: renew-and-pay / 1", "kd-branch: renew-and-pay / 1: the amount she paid is said").replace("Recorded(", "Paid(").replace(
+    '"Your renewal is recorded."', '"You paid 180."')
+TILL_IN = """PRICE = 180
+
+
+def answer(what):
+    if what == "renew":
+        return f"Your renewal is recorded. You paid {PRICE}."
+    return "Nothing to say."
+
+
+def thanks():
+    return "Thank you." if PRICE > 100 else "Thanks."
+"""
+LOOSE = "LIMIT = 3\n"
+
+
+class TheMap(Building):
+    """The audit with a map of which test file runs which line (`test-one-covered`), made once on the step's commit: a change runs only the test files
+    that ran its line, the fastest first, until one fails; a line no test ran is a finding with nothing run; a line the map does not hold is tried as
+    before. Met in a real build (2026-12-16): every change ran the whole suite, 12 to 17 seconds a round, 663 rounds to go. Here the tests import the
+    product's code, so the coverage of the test's own process sees it."""
+
+    def setUp(self):
+        super().setUp()
+        self.cover = self.top / "cover.py"
+        self.cover.write_text(COVER, encoding="utf-8")
+        self.covered = f"uv run python {self.cover.as_posix()} {{file}} {{out}}"
+        self.ok("step", "1", ROW1)
+        self.lay({IN_PROCESS: RECORDED, PAID: PAID_TEST})
+        self.ok("red", IN_PROCESS), self.ok("red", PAID)
+        self.lay({"till.py": TILL_IN, "loose.py": LOOSE})
+        self.ok("green", IN_PROCESS), self.ok("green", PAID)
+        self.ok("gate", "Renewing: her renewal recorded")
+
+    def audited(self, covered=None):
+        if covered is not False:
+            self.assertEqual(self.go("set", "test-one-covered", covered or self.covered)[0], 0)
+        self.machine.asked[:] = []
+        return self.ok("audit", "1")
+
+    def tried(self, words):
+        return self.audit()["changes"][self.change(words)]
+
+    def test_a_change_runs_only_the_test_files_that_ran_its_line_and_one_no_test_ran_is_a_finding_with_nothing_run(self):
+        said = self.audited()
+        self.assertIn("- a map of which test file runs which line, made on the commit in ", said)
+        self.assertIn(" seconds: 3 test files run alone by `test-one-covered`, one after another; 1 files of the project run by them", said)
+        price = self.tried("PRICE = 180")
+        self.assertEqual((price["tried"], price["noticed"]), ("covered by 2", True), "a line both tests ran: the first of them that fails noticed it")
+        self.assertIn(price["by"], (IN_PROCESS, PAID))
+        self.assertEqual(price["row"], ROW1)
+        nothing = self.tried('return "Nothing to say."')
+        self.assertEqual((nothing["tried"], nothing["noticed"], nothing["by"]), ("run by none", False, ""))
+        thanks = [each for each in self.audit()["changes"].values() if "Thank you" in each["was"]]
+        self.assertEqual({each["tried"] for each in thanks}, {"run by none"})
+        self.assertEqual({each["noticed"] for each in thanks}, {False})
+        loose = self.tried("LIMIT = 3")
+        self.assertEqual(loose["tried"], "not in the map", "no test loads it: it is tried as before")
+        whole = [each for each in self.runs() if each == "uv run python -m unittest" + CLEAN]
+        self.assertEqual(len(whole), 2, "all the tests with nothing changed, and on the one change the map does not hold: none on a change it holds")
+        nobody = [name for name, each in self.audit()["changes"].items() if each["tried"] == "run by none"]
+        self.assertTrue(set(nobody) <= {each["id"] for each in self.audit()["findings"]})
+        self.assertEqual(self.tried("def thanks():")["tried"], "covered by the file, 2", "a line taken out may stop the module loading: every test of the file")
+        self.assertIn(f"- how each change was tried: 4 by the test files that ran its line, 0 by those that ran the statement before it and then the rest of its "
+                      f"file's, 2 by every test file that ran its file, {len(nobody)} run by no test (nothing run), 1 not in the map and 0 with no map", said)
+        self.assertEqual(self.git("status", "--porcelain"), "M .kd/entries.json", "nothing of the project changed but the entry the scripts draw")
+
+    def test_the_test_files_are_run_the_fastest_first_and_a_line_no_report_names_is_tried_by_the_statement_before_it_then_its_file(self):
+        # The shapes of a real report (vitest's v8 provider, 2026-12-16): `src/door.ts` names lines 10, 12, 15, 27, 28 and 31, and not its imports (2 to 8)
+        # nor the lines 16 to 19 of the statement at 15 (an object literal under `return new Response(body, {`); `src/codes.ts` names 4, 8, 9, 14 and 18,
+        # and not 7, 13 and 17, its functions' declaration lines. 23 of 41 changes measured there were not in the map, and ran all the tests.
+        def report(door, codes):
+            return (f"SF:{project}/src/door.ts\n" + "".join(f"DA:{line},{hits}\n" for line, hits in zip((10, 12, 15, 27, 28, 31), door)) + "end_of_record\n"
+                    f"SF:{project}/src/codes.ts\n" + "".join(f"DA:{line},{hits}\n" for line, hits in zip((4, 8, 9, 14, 18), codes)) + "end_of_record\n")
+        project = "/work/copy"
+        reported = {"tests/door.test.ts": builder.lcov(report((1, 1, 1, 1, 0, 0), (1, 0, 0, 0, 0)), project),
+                    "tests/codes.test.ts": builder.lcov(report((1, 0, 0, 0, 0, 0), (1, 1, 1, 1, 0)), project),
+                    "tests/settings.test.ts": builder.lcov(report((0,) * 6, (0,) * 5), project)}
+        found = builder.map_of(reported, {"tests/door.test.ts": 2.5, "tests/codes.test.ts": 0.4, "tests/settings.test.ts": 0.1},
+                               {test: f"run {test}" for test in reported}, {})
+        tried = lambda path, line, was="x = 1;", kind="number": (lambda how, tests: (how, [test for test, _line in tests or []]))(   # noqa: E731
+            *builder.covered_by(found, {"path": path, "line": line, "was": was, "kind": kind}))
+        door, codes = "tests/door.test.ts", "tests/codes.test.ts"
+        self.assertEqual(tried("src/door.ts", 10), ("covered by 2", [codes, door]), "a line named: the tests that ran it, the fastest first")
+        self.assertEqual(tried("src/door.ts", 15), ("covered by 1", [door]))
+        self.assertEqual(tried("src/door.ts", 28), ("run by none", []), "a line named and run by no test: nothing is run")
+        self.assertEqual(tried("src/door.ts", 17, "status: 200,"), ("covered by 1, by the statement before", [door, codes]),
+                         "a line of the statement at 15: that statement's tests first, then every other test that ran the file")
+        self.assertEqual(tried("src/door.ts", 3, 'import { codes } from "./codes";', "string"), ("covered by the file, 2", [codes, door]),
+                         "an import: every test that ran any line of the file")
+        self.assertEqual(tried("src/door.ts", 2, "const x = 1;"), ("covered by the file, 2", [codes, door]), "no line named before it: the file")
+        self.assertEqual(tried("src/codes.ts", 13, "export function check(code: string, limit = 3) {"), ("covered by 1, by the statement before", [codes, door]),
+                         "a function's declaration line: the tests of the statement before it (line 9), then the rest of the file's")
+        self.assertEqual(tried("src/codes.ts", 17, "export function last(code: string, n = 1) {"), ("covered by 1, by the statement before", [codes, door]))
+        self.assertEqual(tried("src/door.ts", 30, "headers: {},"), ("covered by 0, by the statement before", [codes, door]),
+                         "the statement before it (28) ran in no test: every test that ran the file")
+        self.assertEqual(tried("src/door.ts", 31, "return codes.at(-1);", "removed"), ("covered by the file, 2", [codes, door]),
+                         "a line taken out may stop the module loading: every test that ran the file, even where no test ran the line")
+        self.assertEqual(tried("src/view.ts", 1), ("not in the map", []), "a file in no report")
+        found["by file"].pop("src/codes.ts"), found["loaded"].discard("src/codes.ts")
+        self.assertEqual(tried("src/codes.ts", 4), ("not in the map", []), "a file no test ran any line of, as code served to a browser")
+        for line in ('import x from "y";', "from till import answer", "export * from './codes';", "export { a, b } from './c';", "const fs = require('fs');",
+                     "  import os"):
+            self.assertTrue(builder.IMPORT.match(line), line)
+        for line in ("const imported = 1;", "exports.a = 1;", "return fromage;"):
+            self.assertFalse(builder.IMPORT.match(line), line)
+
+    def test_the_files_that_noticed_earlier_changes_of_a_source_file_are_tried_first_one_at_a_time(self):
+        # Measured on the owner's step 1 (2026-12-16): most lines are run by 8 to 18 test files, and the fastest first were small tests that run a line
+        # and rarely notice a change to it: about 70 seconds of worker time a change.
+        slots, ran = builder.Slots(4), []
+        slots.take()
+
+        def run(line, timeout, at, more=None):
+            ran.append(line)
+            return (1 if line == "slow" else 0), line
+        trial = builder.Trial(run=run, slots=slots, clean=0.0, noticers={"src/door.ts": {"SLOW": 3, "MID": 1}, "src/codes.ts": {"X": 9}})
+        tests = [("FAST", "fast"), ("MID", "mid"), ("SLOW", "slow"), ("OTHER", "other")]
+        self.assertEqual(builder.likely_first(trial, "src/door.ts", tests), ([("SLOW", "slow"), ("MID", "mid"), ("FAST", "fast"), ("OTHER", "other")], 2))
+        self.assertEqual(builder.likely_first(trial, "src/view.ts", tests), (tests, 0), "a file no change of which was noticed yet: the fastest first")
+        counts = {"tie runs": 0, "tie seconds": 0.0}
+        with tempfile.TemporaryDirectory() as folder:
+            there = {"project": pathlib.Path(folder), "made": pathlib.Path(folder)}
+            self.assertEqual(builder.first_failing(trial, there, *builder.likely_first(trial, "src/door.ts", tests), counts, True), ("SLOW", False))
+        self.assertEqual((ran, counts["tie runs"]), (["slow"], 1), "a change the usual file notices costs one run")
+        builder.noticed_by(trial, {"path": "src/view.ts", "noticed": True, "by": "OTHER"})
+        builder.noticed_by(trial, {"path": "src/view.ts", "noticed": False, "by": ""})
+        self.assertEqual(trial.noticers["src/view.ts"], {"OTHER": 1})
+
+    def test_each_change_says_how_many_files_it_ran_and_its_worker_seconds_and_a_resumed_audit_keeps_who_noticed(self):
+        said = self.audited()
+        price = self.tried("PRICE = 180")
+        self.assertGreaterEqual(price["files run"], 1)
+        self.assertIsInstance(price["worker seconds"], float)
+        self.assertEqual(self.tried('return "Nothing to say."')["files run"], 0, "run by none: nothing run")
+        self.assertIn("- files run a change, on average: ", said)
+        record = self.audit()
+        noticed = {each["by"] for each in record["changes"].values() if each["path"] == "till.py" and each["noticed"] and each["by"]}
+        record["changes"] = {name: each for name, each in record["changes"].items() if each["noticed"]}
+        (self.made / "audit-1.json").write_text(json.dumps(record), encoding="utf-8")
+        seen = []
+        original = builder.likely_first
+        with mock.patch.object(builder, "likely_first", lambda trial, path, tests: (seen.append(dict(trial.noticers.get(path) or {})), original(trial, path, tests))[1]):
+            self.audited()
+        self.assertTrue(any(seen) and all(set(each) >= noticed for each in seen if each), "who noticed is read back from the record kept")
+
+    def test_where_a_files_run_with_coverage_fails_or_writes_no_lcov_or_the_entry_is_not_set_every_change_is_tried_as_before_said_in_a_line(self):
+        said = self.audited(False)
+        self.assertIn("- no map of which test runs which line: the register has no `test-one-covered`", said)
+        self.assertEqual({each["tried"] for each in self.audit()["changes"].values()}, {"no map"})
+        (self.made / "audit-1.json").unlink()
+        self.machine.told = [(self.cover.as_posix(), (1, "FAILED (failures=1)"))]
+        said = self.audited()
+        self.assertIn("- no map of which test runs which line: tests/test_paid.py, run alone with `test-one-covered`, failed (FAILED (failures=1)). Each change is "
+                      "tried as before", said)
+        (self.made / "audit-1.json").unlink()
+        self.machine.told = [(self.cover.as_posix(), (0, "OK"))]
+        said = self.audited()
+        self.assertIn("- no map of which test runs which line: tests/test_paid.py, run alone with `test-one-covered`, wrote no lcov in its folder", said)
+        self.assertEqual({each["tried"] for each in self.audit()["changes"].values()}, {"no map"})
+        (self.made / "audit-1.json").unlink()
+        self.machine.told = []
+        said = self.audited("uv run python -m unittest {file}")
+        self.assertIn("is not the stack's own test command (`uv run python -m unittest`) with {file} where the file goes and {out} where the lcov is written", said)
+
+    def test_an_audit_part_done_before_the_map_is_picked_up_where_it_was(self):
+        self.audited(False)
+        record = self.audit()
+        record["changes"] = dict(list(record["changes"].items())[:4])
+        (self.made / "audit-1.json").write_text(json.dumps(record), encoding="utf-8")
+        said = self.audited()
+        self.assertIn(f"{len(self.audit()['changes'])} small changes to the lines it added, {len(self.audit()['changes']) - 4} not yet made", said)
+        self.assertEqual([each["tried"] for each in list(self.audit()["changes"].values())[:4]], ["no map"] * 4, "a change kept is not tried again")
+        self.assertNotIn("no map", [each["tried"] for each in list(self.audit()["changes"].values())[4:]])
+
+    def test_side_by_side_the_map_and_the_changes_give_the_same_record_and_each_run_has_a_temporary_folder_of_its_own(self):
+        self.audited()
+        alone = self.audit()
+        (self.made / "audit-1.json").unlink()
+        handed = []
+
+        def kept_apart(command, timeout, at, more=None):
+            handed.append((command, (more or {}).get("TMPDIR")))
+            return self.machine.vm(command, timeout=timeout, at=at)
+        with mock.patch.dict(os.environ, {builder.WORKERS: "3"}), mock.patch.object(builder, "isolation", return_value=(kept_apart, "")):
+            said = self.ok("audit", "1")
+        self.assertIn("3 test files run alone by `test-one-covered`, side by side, each kept apart", said)
+        self.assertEqual(SideBySide.timeless(self.audit()), SideBySide.timeless(alone))
+        mapped = [folder for command, folder in handed if self.cover.as_posix() in command]
+        self.assertEqual(len(mapped), 3)
+        self.assertEqual(len(set(mapped)), 3, "each run of the map has a temporary folder of its own")
+        self.assertTrue(all(folder and self.project.as_posix() not in folder for folder in mapped), "outside the project")
+
+
+class TheAuditsClock(Building):
+    """The audit's changes cost what their runs cost, shared among its workers: the clock of N changes with W workers near the runs added up over W.
+    Measured on the owner's step 1 (2026-12-16): 79 changes took about 11 seconds each by the clock with four workers, against 7 seconds of runs each.
+    Here every test file sleeps a fixed time and runs every line of the product, so each change not noticed runs every file."""
+
+    def test_the_changes_take_their_runs_over_the_workers_and_the_minutes_are_said(self):
+        cover = self.top / "cover.py"
+        cover.write_text(COVER, encoding="utf-8")
+        self.ok("step", "1", ROW1)
+        extras = "".join(f"\n\ndef extra_{n}(x):\n    if x > {n}:\n        return x + {n}\n    return \"nothing {n}\"\n" for n in range(4))
+        calls = "".join(f"        till.extra_{n}(10)\n        till.extra_{n}(0)\n" for n in range(4))
+        tests = {f"tests/test_slow_{index}.py": (f"# {'kd-holds: ' + ROW1 if index == 0 else 'kd-branch: ' + ROW1 + ': case ' + str(index)}\nimport time\nimport unittest\n\n"
+                                                f"import till\n\n\nclass Slow{index}(unittest.TestCase):\n    def test_it(self):\n        time.sleep(0.3)\n"
+                                                f"        self.assertIn(\"You paid 180\", till.answer(\"renew\"))\n{calls}") for index in range(3)}
+        self.lay(tests)
+        for path in tests:
+            self.ok("red", path)
+        self.lay({"till.py": TILL_IN + extras})
+        for path in tests:
+            self.ok("green", path)
+        self.ok("gate", "Renewing: slow tests")
+        self.assertEqual(self.go("set", "test-one-covered", f"uv run python {cover.as_posix()} {{file}} {{out}}")[0], 0)
+        at_once, most, counting = [0], [0], threading.Lock()
+
+        def kept_apart(command, timeout, at, more=None):
+            with counting:
+                at_once[0] += 1
+                most[0] = max(most[0], at_once[0])
+            try:
+                return self.machine.vm(command, timeout=timeout, at=at)
+            finally:
+                with counting:
+                    at_once[0] -= 1
+        with mock.patch.dict(os.environ, {builder.WORKERS: "4"}), mock.patch.object(builder, "isolation", return_value=(kept_apart, "")):
+            said = self.ok("audit", "1")
+        clock, runs = (float(each) for each in re.search(r"changes made now ([\d.]+) s by the clock, ([\d.]+) s of runs added up \(4 at a time\)", said).groups())
+        self.assertGreater(runs, 8, said)
+        self.assertLess(clock, runs / 4 * 1.5 + 2, f"the changes took {clock} s by the clock for {runs} s of runs on four workers")
+        self.assertEqual(most[0], 4, "four runs at once, and never more than the workers")
+        self.assertIn("- where the minutes went: the copies laid and installed ", said)
+
+
+class TheMapOfAChildProcess(Cycled):
+    def test_a_file_no_test_runs_in_its_own_process_is_not_in_the_map_and_is_tried_as_before(self):
+        # The made-up tests run the product in a process of their own (`box.py`): coverage of the test's process never sees it run, as code served to a
+        # browser. Its lines are not "run by none": they are not in the map.
+        cover = self.top / "cover.py"
+        cover.write_text(COVER, encoding="utf-8")
+        self.assertEqual(self.go("set", "test-one-covered", f"uv run python {cover.as_posix()} {{file}} {{out}}")[0], 0)
+        self.lay({"till.py": TILL})
+        self.ok("gate", "Renewing: her ticket renewed")
+        said = self.ok("audit", "1")
+        self.assertEqual({each["tried"] for each in self.audit()["changes"].values()}, {"not in the map"}, said)
+        self.assertIn("; 0 files of the project run by them", said)
+
+
+class TheLcov(unittest.TestCase):
+    def test_paths_are_taken_from_the_projects_folder_whatever_form_they_are_written_in(self):
+        with tempfile.TemporaryDirectory() as folder:
+            project = pathlib.Path(folder) / "copy"
+            project.mkdir()
+            real = os.path.realpath(project)
+            text = (f"TN:\nSF:{project.as_posix()}/src/a.ts\nFN:1,f\nDA:1,1\nDA:2,0\nDA:2,3\nend_of_record\nSF:src/b.ts\nDA:4,0\nend_of_record\n"
+                    f"SF:{real}/src/c.ts\nDA:1,2\nend_of_record\nSF:/elsewhere/d.ts\nDA:1,1\nend_of_record\nSF:../outside.ts\nDA:1,1\nend_of_record\n"
+                    "DA:9,9\nSF:./src/e.ts\nDA:x,1\nDA:3\nDA:5,1,abc\nend_of_record\n")
+            self.assertEqual(builder.lcov(text, project), {"src/a.ts": {1: 1, 2: 3}, "src/b.ts": {4: 0}, "src/c.ts": {1: 2}, "src/e.ts": {5: 1}})
+            self.assertEqual(builder.of_project(f"file://{project.as_posix()}/src/f.ts", project), "src/f.ts")
+        self.assertEqual(builder.of_project("C:\\Users\\me\\copy\\src\\g.ts", "C:\\Users\\me\\copy"), "src/g.ts")
+        self.assertEqual(builder.of_project("c:/users/me/copy/src/g.ts", "C:/Users/me/copy"), "src/g.ts", "a drive's paths are read whatever their case")
+        self.assertEqual(builder.of_project("file:///C:/Users/me/copy/src/h.ts", "C:/Users/me/copy"), "src/h.ts")
+        self.assertIsNone(builder.of_project("C:/Users/me/copyist/x.ts", "C:/Users/me/copy"))
+
+
+class InTurn(unittest.TestCase):
+    """Runs side by side for one change: the first that fails in their order, whatever ends first; none begun after one failed; a run past its time
+    is no failure; a slot borrowed only where one is free."""
+
+    def test_the_first_that_fails_in_order_is_the_one_named_whatever_ends_first(self):
+        slots = builder.Slots(4)
+        slots.take()                    # the worker's own
+
+        def run(line, timeout, at, more=None):
+            time.sleep({"a": 0.05, "b": 0.4, "c": 0.0, "d": 0.0}[line])
+            return {"a": 0, "b": 1, "c": 1, "d": 0}[line], line
+        trial = builder.Trial(run=run, slots=slots, clean=0.0)
+        counts = {"tie runs": 0, "tie seconds": 0.0}
+        with tempfile.TemporaryDirectory() as folder:
+            there = {"project": pathlib.Path(folder), "made": pathlib.Path(folder)}
+            by, late = builder.first_failing(trial, there, [("A", "a"), ("B", "b"), ("C", "c"), ("D", "d")], 0, counts, True)
+        self.assertEqual((by, late), ("B", False), "c ended first, failing; b fails too, and comes before it")
+        self.assertEqual(slots.busy, 1, "every slot borrowed is given back")
+        self.assertLessEqual(counts["tie runs"], 4)
+
+    def test_where_slots_are_free_a_changes_files_run_as_many_at_once_as_there_are_free(self):
+        slots, at_once, most, counting = builder.Slots(4), [0], [0], threading.Lock()
+        slots.take()                    # the worker's own
+
+        def run(line, timeout, at, more=None):
+            with counting:
+                at_once[0] += 1
+                most[0] = max(most[0], at_once[0])
+            time.sleep(0.2)
+            with counting:
+                at_once[0] -= 1
+            return 0, line
+        results = builder.in_turn(run, list("abcdef"), ".", slots, 30, lambda code: code != 0, True, True)
+        self.assertEqual((most[0], len(results), slots.busy), (4, 6, 1), "its own slot and the three free, and nothing kept")
+        for _ in range(3):
+            slots.take()                # every other worker busy: the change's files run one at a time, on its own slot
+        most[0] = 0
+        builder.in_turn(run, list("abc"), ".", slots, 30, lambda code: code != 0, True, True)
+        self.assertEqual(most[0], 1)
+
+    def test_a_run_past_its_time_before_the_first_failure_sends_the_change_to_be_run_again_alone(self):
+        slots = builder.Slots(1)
+        slots.take()
+        run = lambda line, timeout, at, more=None: ({"a": 124, "b": 1}[line], "")      # noqa: E731
+        trial = builder.Trial(run=run, slots=slots, clean=0.0)
+        with tempfile.TemporaryDirectory() as folder:
+            there = {"project": pathlib.Path(folder), "made": pathlib.Path(folder)}
+            counts = {"tie runs": 0, "tie seconds": 0.0}
+            self.assertEqual(builder.first_failing(trial, there, [("A", "a"), ("B", "b")], 0, counts, True), ("B", True))
+            self.assertEqual(builder.first_failing(trial, there, [("A", "a"), ("B", "b")], 0, counts, False), ("A", False), "alone, a run past its time is a failure")
+        self.assertEqual(slots.try_take(), False, "with one slot, the worker's own, nothing is borrowed")
+
+
+class TheTieByRows(unittest.TestCase):
+    """A line ties to a row only where it is that row's alone. Met in a real build (2026-12-16): one row's test was red at the step's beginning and
+    green after the step's whole code, so every line sat under it; its test covered only the settings, and noticed none of 107 changes."""
+
+    @staticmethod
+    def stamp(what, n, test, **more):
+        return {"what": what, "step": "1", "n": n, "test": test, **more}
+
+    def test_a_line_written_while_two_rows_tests_were_red_ties_to_no_row(self):
+        kept = {"rows": [{"name": ROW1, "stamps": [self.stamp("red", 1, "settings"), self.stamp("green", 3, "settings", lines=[1, 2, 3])]},
+                         {"name": ROW2, "stamps": [self.stamp("red", 2, "renew"), self.stamp("green", 4, "renew", lines=[1, 2, 3, 4])]}]}
+        self.assertEqual(builder.rows_of(kept, "1"), {4: ROW2}, "every line the first green holds was written while the second row's test was red too")
+
+    def test_a_line_before_a_test_of_another_row_written_after_its_code_ties_to_no_row(self):
+        held = {"shown": builder.HELD, "without": "on what it asserts"}
+        kept = {"rows": [{"name": ROW1, "stamps": [self.stamp("red", 1, "settings"), self.stamp("green", 2, "settings", lines=[1, 2])]},
+                         {"name": ROW2, "stamps": [self.stamp("red", 3, "renew", **held), self.stamp("green", 4, "renew", lines=[], held=True)]}]}
+        self.assertEqual(builder.rows_of(kept, "1"), {}, "the second row's code may be among the first green's lines")
+        kept["rows"][1]["stamps"][0]["without"] = "passes"
+        self.assertEqual(builder.rows_of(kept, "1"), {1: ROW1, 2: ROW1}, "its code was there before the step: none of it was written in the step")
+
+    def test_a_row_built_test_first_one_after_another_keeps_its_lines(self):
+        kept = {"rows": [{"name": ROW1, "stamps": [self.stamp("red", 1, "a"), self.stamp("red", 2, "a-branch"), self.stamp("green", 3, "a-branch", lines=[1]),
+                                                   self.stamp("green", 4, "a", lines=[1, 2])]},
+                         {"name": ROW2, "stamps": [self.stamp("red", 5, "b"), self.stamp("green", 6, "b", lines=[3])]}]}
+        self.assertEqual(builder.rows_of(kept, "1"), {1: ROW1, 2: ROW1, 3: ROW2})
+
+
+class Reopen(Building):
+    """An open step opened again after the plan changed (`reopen`). Met in a real build (2026-12-16): step 2 was opened with two rows; the plan was merged
+    again, the register made again and the steps cut again (step 2 now four rows); the open step kept its old rows and base, its gate refused whatever
+    was built, and the owner's session thought of editing the register by hand."""
+
+    def setUp(self):
+        super().setUp()
+        self.ok("step", "1", ROW1)
+        self.cycle()
+        self.ok("gate", "Renewing: her ticket renewed")
+        self.ok("step", "2", ROW2)
+        self.lay({THANKS: A_SECOND})
+        self.ok("red", THANKS)
+        (self.project / THANKS).unlink()        # what the step's session wrote is not committed: it is kept elsewhere, or gone
+        self.third = next(row["name"] for row in self.register()["rows"] if row["name"] not in (ROW1, ROW2))
+
+    def cut(self, rows, plan=None):
+        steps = [{"step": "1", "rows": [ROW1], "ends with": "she renews"}, {"step": "2", "rows": rows, "ends with": "the rest"}]
+        (self.made / builder.CUT).write_text(json.dumps({"cut": 1, "plan": plan or self.register()["plan"], "steps": steps}), encoding="utf-8")
+
+    def test_a_step_opened_from_the_plan_as_it_stands_with_the_cuts_rows_a_committed_step_and_no_step_are_not_opened_again(self):
+        self.cut([ROW2])
+        self.refused(("reopen", "2"), "step 2 was opened from the plan as it stands, with the rows the cut gives it: there is nothing to open again")
+        self.refused(("reopen", "1"), "step 1 is committed at", "what is committed stands")
+        self.refused(("reopen", "9"), "'9' is no step of this build: the steps opened are 1, 2")
+        self.assertEqual(self.register()["steps"]["2"]["rows"], [ROW2])
+
+    def test_a_step_whose_rows_are_not_the_cuts_is_set_aside_and_opened_again_from_the_head_with_the_cuts_rows(self):
+        before, head = self.register(), self.git("rev-parse", "HEAD")
+        self.plan_drawn_again()
+        self.cut([ROW2, self.third])
+        said = self.ok("reopen", "2")
+        self.assertIn(f"step 2 was opened from {before['steps']['2']['base'][:7]} with {ROW2}; the plan was drawn again since, and the register made again; "
+                      f"the cut gives it {ROW2}, {self.third}: its record is set aside (kept in the register under `steps set aside`, with when and why), "
+                      "with the 1 stamps of its reds, greens and gaps, which no gate counts", said)
+        self.assertIn(f"step 2 is open, from {head[:7]}: it holds {ROW2}, {self.third}", said)
+        kept = self.register()
+        self.assertEqual((kept["steps"]["2"]["rows"], kept["steps"]["2"]["base"], kept["steps"]["2"]["plan"]), ([ROW2, self.third], head, "the plan as it was drawn again"))
+        aside = kept["steps set aside"]
+        self.assertEqual((len(aside), aside[0]["step"], aside[0]["stamps"], aside[0]["record"]["rows"]), (1, "2", 1, [ROW2]))
+        red = next(each for each in start.register.row(kept, ROW2)["stamps"] if each["what"] == "red")
+        self.assertEqual((red["step"], red["set aside"]["step"]), (None, "2"))
+        self.assertIsNone(builder.seen(kept, THANKS, "red"), "no gate counts a red of the step set aside")
+        self.assertEqual(builder.standing_red(kept, "2"), [])
+        self.assertIn("## Step 2, set aside ", self.made.joinpath("register.md").read_text(encoding="utf-8"))
+        self.lay({THANKS: A_SECOND})
+        self.assertIn("red: tests/test_thanks.py failed", self.ok("red", THANKS), "its test is seen red again in the step opened again")
+        kept["plan"] = "drawn once more"
+        self.assertEqual(start.register.new("slice-001", "t", "p", [], kept)[0]["steps set aside"], aside, "kept when the register is made again")
+
+    def test_a_step_opened_before_the_plan_was_kept_is_stale_where_the_planning_folder_changed_since_its_base(self):
+        kept = self.register()
+        del kept["steps"]["2"]["plan"]
+        self.keep(kept)
+        self.cut([ROW2])
+        self.refused(("reopen", "2"), "there is nothing to open again")
+        self.plan_drawn_again()
+        self.cut([ROW2])
+        self.changed("008_answers.md", "A931", "A931 ")
+        self.commit("The plan merged again", "planning")
+        said = self.ok("reopen", "2")
+        self.assertIn(f"with {ROW2}; the plan was drawn again since, and the register made again: its record is set aside", said)
+
+    def test_each_thing_in_the_way_is_said_and_nothing_is_set_aside(self):
+        self.plan_drawn_again()
+        self.cut([ROW2, self.third], plan="the plan as it was before")
+        self.refused(("reopen", "2"), "the cut was made before the plan was drawn again: it is made again first")
+        self.cut([ROW2, self.third])
+        self.lay({THANKS: A_SECOND, "till.py": TILL + "LIMIT = 3\n"})
+        said = self.refused(("reopen", "2"), "and is not opened again: the tree holds changes of the product's code or tests that no commit does (till.py, tests/test_thanks.py)",
+                            "they are kept first, committed or moved out of the project, as the owner decides")
+        self.assertNotIn(".kd/", said, "what the scripts draw is no one's work")
+        (self.project / THANKS).unlink()
+        self.git("checkout", "--", "till.py")
+        kept = self.register()
+        kept["steps"]["3"] = {"rows": [], "way": "one", "base": "a" * 40, "commit": "b" * 40}
+        self.keep(kept)
+        self.refused(("reopen", "2"), "step 2 is not the last step opened (step 3 is): only the last is opened again")
+        del kept["steps"]["3"]
+        start.register.stamp(kept, ROW2, "gap", "2026-12-16T00:00:00Z", step="2", stage="answers", missing="what she is thanked with", plan=kept["plan"])
+        self.keep(kept)
+        self.refused(("reopen", "2"), f"{ROW2} waits on a gap that went to the answers stage")
+        kept["steps"]["2"]["way"] = "fix"
+        self.keep(kept)
+        self.refused(("reopen", "2"), "step 2 is a fix, which holds findings and is no step of the cut")
+        self.assertNotIn("steps set aside", self.register())
 
 
 class Resolve(Cycled):
@@ -1513,7 +2068,8 @@ class TheBatchWay(Building):
         self.assertIn(f"- {ROW2}: {under(ROW2)} changes, {under(ROW2)} noticed", said)
         self.assertIn("- under no criterion (no one test of the step fails on it alone, on what it asserts): nothing fails when its code is broken (1 changes, none noticed)", said)
         self.assertEqual((record["tie runs"], record["runs"]), (under(ROW1) + 2 * under(ROW2) + 2 * under(""), under("")), "the runs of one test alone are counted apart")
-        self.assertIn(f"{record['runs']} runs of all the tests in {record['seconds']} seconds, and {record['tie runs']} runs of one test alone in {record['tie seconds']} seconds. "
+        self.assertIn(f"{record['runs']} runs of all the tests in {record['seconds']} seconds, and {record['tie runs']} runs of one test file alone in {record['tie seconds']} seconds "
+                      "(each run's own seconds, added up, side by side or not). "
                       "1 changes no test noticed, each a finding", said)
         self.ok("audit", "1")
         self.assertEqual((self.audit()["tie runs"], self.audit()["runs"]), (record["tie runs"], record["runs"]), "a change that has its row is not run again")
@@ -1695,7 +2251,7 @@ class StepZeroCommitted(Building):
         for name in (".kd/entries.json", ".github/workflows/check.yml", "check.sh", "pyproject.toml", "uv.lock", "tests/__init__.py", TRIVIAL):
             self.assertIn(name, held)
         self.assertEqual({name: entry["value"] for name, entry in json.loads(self.git("show", "HEAD:.kd/entries.json"))["entries"].items()},
-                         {"start": ts.START, "address": ts.ADDRESS, "test-one": ONE, "asserted": SIGN, "errored": OTHER})
+                         {"start": ts.START, "address": ts.ADDRESS, "test-one": ONE, "asserted": SIGN, "errored": OTHER, "test-one-covered": ts.COVERED})
         self.assertEqual((self.git("status", "--porcelain"), self.git("rev-parse", "--abbrev-ref", "HEAD")), ("", "build/slice-001"))
         self.assertEqual(self.runs()[before:], ["uv run python -m unittest", "uv sync --frozen" + CLEAN, "sh check.sh" + CLEAN])
         self.assertEqual(self.machine.asked[self.machine.asked.index("uv run python -m unittest", -40):][1:3], [f"begin {ts.START}", "end"], "started, and stopped, before the commit is made")

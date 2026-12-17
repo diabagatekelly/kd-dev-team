@@ -373,8 +373,12 @@ class TheTexts(unittest.TestCase):
         self.assertIn("Commit when done.", floor)
         for name in build_run.ARMS.values():
             text = (TEXTS / name).read_text(encoding="utf-8")
-            for ask in ("through the page and its words, from the product's one address", "with the helper `[[helper]]`",
-                        "your fake of the provider stands at an address: `http://127.0.0.1:[[fake port]]`", "or makes through a page"):
+            # The adopted text (shape) has a test start the product and its fakes at ports the system gives (2026-12-16); the pilot's
+            # three earlier texts keep the one address and the run's fake port they were tried with.
+            asks = (("at the address the test started it at", "a port the system gives them free", "stands at `http://127.0.0.1:[[fake port]]`")
+                    if name == build_run.ARMS["shape"] else
+                    ("from the product's one address", "your fake of the provider stands at an address: `http://127.0.0.1:[[fake port]]`"))
+            for ask in ("through the page and its words", "with the helper `[[helper]]`", "or makes through a page", *asks):
                 self.assertIn(ask, text, name)
 
 

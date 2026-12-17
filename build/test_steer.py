@@ -1085,6 +1085,23 @@ class WhereItStands(tc.Conducted):
         self.assertEqual(found["gaps"], [{"row": tc.ROW2, "stage": "answers", "missing": "what she is shown"}])
         self.assertEqual(steer.vm_thing(self.read(), self.machine, found, None)["name"], "gap")
 
+    def test_a_step_opened_from_the_plan_as_it_was_is_opened_again_by_the_run_or_what_is_in_the_way_is_the_owners(self):
+        # Met in a real build (2026-12-16): the owner's session thought of editing the register by hand to restart such a step.
+        self.cut_in_two()
+        data = self.register()
+        data["steps"] = {"1": {"rows": [tc.ROW1], "way": "one", "base": self.git("rev-parse", "HEAD"), "commit": "", "plan": "the plan as it was"}}
+        self.keep(data)
+        found = self.state()
+        self.assertEqual((found["stale"]["step"], found["stale"]["wrong"]), ("1", []))
+        thing = steer.vm_thing(self.read(), self.machine, found, None)
+        self.assertEqual(thing["name"], "run")
+        self.assertTrue(thing["says"].startswith(f"step 1 was opened from {data['steps']['1']['base'][:7]} with {tc.ROW1}; the plan was drawn again since"), thing["says"])
+        self.lay({"stray.py": "x = 1\n"})
+        found = self.state()
+        thing = steer.vm_thing(self.read(), self.machine, found, None)
+        self.assertEqual((thing["name"], thing["side"]), ("reopen", steer.THEIRS))
+        self.assertIn("the tree holds changes of the product's code or tests that no commit does (stray.py)", thing["theirs"])
+
     def test_the_sessions_spent_are_read_from_the_conductors_records(self):
         made = self.copy / "building" / "slice-001"
         (made / "conducted.json").write_text(json.dumps({"step 0": {"session": {"seconds": 120, "cost usd": 0.5}}, "cut": {"session": {"seconds": 60, "cost usd": None}},

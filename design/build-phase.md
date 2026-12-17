@@ -414,8 +414,8 @@ builder waited for it. Nothing it finds is given up to make it faster.
   to an hour.
 - **The next step does not wait.** In `conduct.py run`, where the
   audit's copies are kept apart, the audit of step N runs on a thread
-  of its own while step N+1's builder works. It has half its workers
-  then, since the builder runs the tests too, and none of its copies
+  of its own while step N+1's builder works. It has three quarters of its workers
+  then (half until 2026-12-16), since the builder runs the tests too, and none of its copies
   can meet the builder's product. The audits run one after another.
   Every one is finished and its findings counted before `run` says
   every step is committed and audited. A later step that stops the
@@ -430,6 +430,171 @@ builder waited for it. Nothing it finds is given up to make it faster.
   is guessed. Not kept apart: a file a test writes at a fixed place
   outside its copy (a database under `/tmp`, say). Copies running at
   once would share it, so such a project's audit is to be watched.
+
+**The audit by the map (2026-12-16).** In the owner's first real
+build (a TypeScript product, 20 test files, the whole suite about 29
+seconds), the test tied to a line noticed none of step 1's first 107
+changes, so every change ran the whole suite: 12 to 17 seconds a round
+with four workers, 663 rounds to go. The tie was wrong: a green holds
+every line added between its test's red and its green, and one row's
+test, red at the step's beginning and green after the step's whole
+code, held every line; it covered only the settings.
+
+- **A map of which test file runs which line,** made once per audit
+  on the step's commit before any change: each test file run alone
+  with line coverage by the register's `test-one-covered` (the stack's
+  own command for one file, writing an lcov report in a folder `{out}`
+  of its own), side by side where runs are kept apart. A small reader
+  of lcov (`SF:`, `DA:line,hits`, `end_of_record`) takes every path
+  from the copy's project folder, whatever form it is written in.
+- **A change then runs only the test files that ran its line,** the
+  fastest first (by the map's own seconds), until one fails: any
+  failure is a notice, as all the tests' is, and a run past its time is
+  none (the change is run again alone). Where none fails, nothing more
+  is run. Where no test ran the line, the change is unnoticed with no
+  run. Where there is no map, or the file is in no report or run by no
+  test (code served to a browser, run in a process of its own), the
+  change is tried as before. The record says how each was tried
+  (`covered by N`, `run by none`, `not in the map`, `no map`), and the
+  summary counts each and the map's seconds. Where `test-one-covered`
+  is not set, or a file's run fails or writes no lcov, there is no map,
+  said in a line.
+- **A line no report names (corrected the same day).** Measured on the
+  owner's step 1 with the first map: 23 of 41 changes were "not in the
+  map", since vitest's v8 lcov names only statement lines: not an
+  import, not a function's declaration line, not the later lines of a
+  statement spread over several. Now such a line, in a file some test
+  ran, runs the tests of the nearest line named before it (the
+  statement it continues, or the one before the body it heads), then
+  every other test that ran any line of its file (`covered by N, by the
+  statement before`); with no line named before it, every test of its
+  file (`covered by the file, N`). An import, or a line taken out (a
+  change that may stop the module loading), runs every test that ran
+  its file. A line named and run by no test is still "run by none". A
+  test that runs nothing of a file cannot notice a change in it but by
+  one that breaks the module's loading, which every test running
+  anything of it meets. The copies' clean runs side by side are each
+  given a temporary folder of their own too.
+- **Why it weakens nothing.** A change to a line can alter what a test
+  sees only if that test runs the line, and the map is taken on the
+  unchanged commit, where everything a test runs up to that line is the
+  same. What it can get wrong, it gets wrong towards more findings,
+  never fewer: a change is noticed only by a real run that failed on
+  it, and a test the script cannot name, or a line run where coverage
+  does not look, leaves a finding for fresh eyes, never a defect hidden.
+- **More than one test file is never run one after another** where
+  runs are kept apart (the owner's tests bind fixed ports and run their
+  files one at a time inside a run of the suite: 29 seconds whole, one to
+  three seconds a file). The map's runs go side by side; a change's test
+  files go side by side in its worker's copy (they only read the changed
+  line), each in a namespace and a temporary folder (`TMPDIR`) of its
+  own, each borrowing a slot only where one is free, so a builder
+  session beside the audit keeps its half; none is begun after one has
+  failed, and every one begun is let end, so the file named is the
+  first in order that fails, whatever ended first. And "all the tests"
+  is each test file alone by `test-one`, the fastest first, until one
+  fails, once every file has passed alone on the commit. Where runs
+  cannot be kept apart (macOS, Windows, no `sudo`), the stack's command
+  runs whole, as before: it cannot be asked to stop at its first
+  failure, since an unknown runner is not told how. Not ruled out: a
+  file a test writes at a fixed place inside the copy (the runner's
+  cache, a coverage folder its settings turn on for every run, the
+  product's data folder), which runs side by side in one copy share.
+- **A line ties to a row only where it is that row's alone**
+  (`rows_of`): not where another row's test was red too while it was
+  written, nor where a test of another row written after its code was
+  seen red after the first green's test was. Such a line ties to no row,
+  rather than to a wrong one.
+- **The gate's own run of the tests is unchanged:** it is the stack's
+  command, as the stack decided it.
+
+**Who noticed goes first (2026-12-16).** Measured next on the owner's
+step 1, with every change tried by the map: about 18 seconds a change
+by the clock, 70 of worker time, since most lines are run by 8 to 18
+test files (every browser test starts the whole product) and the
+fastest first were small tests that run a line and rarely notice a
+change to it. Now the files that noticed earlier changes of the same
+source file go first, the most notices first, one at a time, kept per
+source file and read back from the record (a resumed audit keeps it);
+then the rest, the fastest first, side by side. It changes which file
+is named, never whether one is: a change no test notices still runs
+every file that ran its line. Each change records how many files it
+ran and its worker seconds; the summary says the mean files run for
+the noticed and for the rest. No change is capped, sampled or dropped.
+
+**Where the minutes go (2026-12-16).** Measured next on the owner's
+step 1: 79 changes in about 855 seconds with four workers, against
+about 7 seconds of runs a change, so about 80% of the clock outside the
+changes' runs. A harness that runs the real audit on a made-up project
+whose every test file sleeps a fixed time, its runs kept apart by a
+stand-in, timed every part of a worker's change (taking a change,
+writing and restoring the file, `moved_on`, borrowing slots, each run,
+waiting on the runs beside it, the record written): with 4 workers, 46
+changes and 114 seconds of runs took 28.7 seconds by the clock, the
+runs over the workers (28.6); nothing else in a change took more than a
+hundredth of a second, the record's writing is on its own thread and no
+worker waits on it, and `moved_on` only sets a file's time. What the
+harness could not show, the audit now says at its end: the copies laid
+and installed, all the tests with nothing changed, the map, the changes
+by the clock against their runs and their own clocks added up, and the
+copies taken away. One cost was found by reading and mended: the
+copies' installs ran one after another; they now run side by side. A
+test holds the clock of the changes near their runs over the workers.
+
+**What no run can notice, and saying it loud (2026-12-16).** With 8
+workers the owner's step 1 was audited whole: 663 changes, 143
+findings, the last 105 changes in 313 seconds (3 a change). Many of the
+findings were TypeScript types: an `import type` line with its path
+emptied, a member of an `interface` taken out. The compiler erases them
+before anything runs; the stack's type check holds them, not a test, and
+a reader would judge each equivalent. Such lines are now made no change
+of, read as text as the import pattern is (`types_only`): `import type`
+and `export type {...}` lines, an import whose every name is marked
+`type`, and an `interface` or `type` declaration from its own line to
+its end; a `.d.ts` file throughout. Left as they are: any other
+language's static declarations (a Go or Rust interface, a Java one, a
+C header) are compiled, so a change that breaks the compile is noticed
+by every run; Python's are run (a class is made when its module loads).
+The summary says how many lines were left alone as types. And the slow
+audit before had run one change at a time, its tests failing kept apart,
+said in one line among others: now that is the first line the audit
+prints, in capitals, again at its end, in the record and in `next`.
+While a builder session runs beside it, the audit now keeps three
+quarters of its workers, not half: a session spends most of its time
+waiting on its model, not on the processor.
+
+**Step 0 holds the map's command (2026-12-16).** Nothing set
+`test-one-covered`, so a build restarted from step 0 would have had its
+audit fall back for every change. The start's `step0` now refuses step
+0 until it is written and proven, as `test-one` is: run on the trivial
+test, it passes and writes an lcov under `{out}` that names at least
+one file of the product with a line run (the trivial test loads some of
+the product's code). The refusal says exactly what to write, and that
+the stack's own coverage settings must not fail the run (a threshold
+turned off in the command, as `--coverage.thresholds.lines=0` does for
+vitest). A stack with no coverage tool writes `none: WHY` (an empty
+why is refused), and the audit says so in its one line. A build whose
+step 0 was committed before this was asked is not asked again; its
+audit's fallback stays.
+
+**An open step opened again (2026-12-16).** In the same build, step 2
+was opened with two rows; then the plan was merged again, the register
+made again and the steps cut again (step 2 now four rows). The open
+step kept its old rows and base, its gate refused whatever was built,
+and no command opened it again: the owner's session thought of editing
+the register by hand. `builder.py reopen SLICE N` opens it again where
+it is open, the last opened, and stale (the register made again since
+it was opened, by the plan's mark kept with the step or, for an older
+record, the planning folder changed since its base; or its rows are not
+the cut's), and nothing is in the way: no gap standing, the cut made
+for the plan as it stands, and no change of the product's code or tests
+in no commit (each such file named, to be kept first). Its record is set
+aside in the register (`steps set aside`, with when and why), every
+stamp recorded in it marked set aside so no gate counts it, and the
+step opened again with the cut's rows from the branch's head, as `step`
+opens one. `conduct.py run` does it before the step's session, said in
+a line, and stops saying what is in the way where it cannot; `next` and
+`steer.py next` say either.
 
 **The gate as built** makes the commit itself: the step's tree as a
 commit, laid out alone in a folder of its own, the stack's `install`

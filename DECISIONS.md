@@ -5967,3 +5967,48 @@ asking is listed apart, so it can be overturned.
       and not yet taken up: a product that speaks to an outside system by
       a scheme other than the plan gives (the trial's sent its key over
       plain HTTP, and its tests' fake could not see it).
+
+139. **The audit runs the tests that run a changed line, and an open
+    step is opened again after the plan changes; released as 0.1.22
+    (2026-12-16).** The owner's first real build through the plugin
+    paused: step 1's audit had done 107 of 663 changes in 1 hour 40
+    minutes, and step 2 could not start. The owner: "a slice really
+    can't take 8 hrs to build"; the audit is kept, made affordable.
+    - **Why it was slow.** The tie by rows gave every line of step 1
+      to one row whose test covers only the settings (a line went to
+      the first green after it, and the step's code came before it);
+      so the whole suite ran for each change.
+    - **The map.** Each test file is run once alone with line
+      coverage (`test-one-covered`, an entry step 0 now sets and
+      proves); a change then runs only the files that ran its line,
+      those that noticed earlier changes of its file first, stopping at
+      the first that fails. A line the report does not name takes the
+      statement before it, then its file's tests; an import or a
+      removed line, its file's. A test that does not run a line cannot
+      notice a change to it, so nothing is weakened. Where runs can be
+      kept apart, all the tests run as single files side by side. Lines
+      only the type check holds (TypeScript's type imports, interfaces
+      and aliases) are left alone. Measured on the owner's step 1 with
+      8 at a time: 3.0 seconds a change against 12 to 17, a caught
+      change running 1.6 files on average. A build session beside an
+      audit now takes a quarter of its workers, not half. An audit
+      that falls back to one change at a time says so first, loudly.
+    - **An open step opened again** (`builder.py reopen`, and by the
+      conductor before a step's session): where the plan was drawn
+      again since it was opened, with nothing of the product's code or
+      tests left uncommitted; its record is set aside, not deleted.
+      Tried on a copy of the owner's step 2.
+    - **A test's ports and a fake's store.** The builder's text said a
+      fake stands at the run's port, so the owner's tests used fixed
+      ports and ran one file at a time; its fake's database was made
+      again for every test. The text now says a test's product and
+      fakes take ports the system gives, and a fake's store is made once
+      a file and emptied before each test (three runs, $2.46: the bar
+      met). Mended by hand in the owner's build at their word, the
+      suite went from 17 to 19 seconds to 11 to 12.
+    - **Not held, and said:** step 0's added clause for the coverage
+      command has not been read by a session (the script refuses step 0
+      without the entry, and says how); the audit beside a builder
+      session has not run in a build since these changes; the estimate
+      given the owner, about 4 to 4.5 hours for their slice of 78 rows,
+      rests on step 1 alone.

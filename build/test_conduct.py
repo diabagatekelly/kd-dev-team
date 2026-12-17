@@ -284,6 +284,63 @@ class TheConductor(Conducted):
         self.assertEqual(self.conduct("run", "--command")[0], 2)
         self.assertEqual(self.started, [])
 
+    def test_an_audit_running_one_change_at_a_time_is_said_so_by_next(self):
+        # Met on 2026-12-16: an audit ran one change at a time for hours, its tests failing kept apart, and the line saying so was passed over.
+        self.does["1"] = self.renew_and_thank
+        self.conduct("run", "--command", "the builder")
+        record = conduct.builder.audited(self.read(), "1", self.register()["steps"]["1"]["commit"])
+        record["one at a time"] = "the tests fail kept apart on the step's commit (EADDRINUSE 127.0.0.1:8600)"
+        conduct.builder.keep_audit(self.read(), record)
+        kept = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))
+        kept["steps"]["1"]["audit"] = {"running": True, "began": "2026-12-16T00:00:00Z"}
+        (self.made / conduct.CONDUCTED).write_text(json.dumps(kept), encoding="utf-8")
+        said = io.StringIO()
+        conduct.where_it_stands(self.read(), self.machine, self.register(), said)
+        self.assertIn("the audit of step 1's commit begun and not finished (0 of its changes made so far), ONE CHANGE AT A TIME: commands could not be kept apart "
+                      "(the tests fail kept apart on the step's commit (EADDRINUSE 127.0.0.1:8600))", said.getvalue())
+
+    def opened_before_the_plan_changed(self):
+        """Step 1 committed; step 2 opened with one row of the rest; then the plan drawn again and the rest cut again into one step."""
+        self.does["1"] = self.renew_and_thank
+        self.conduct("run", "--command", "the builder")
+        self.ok("step", "2", self.rest[0])
+        self.plan_drawn_again()
+        code, said = self.conduct("cut", self.write_cut([{"rows": self.rest, "ends with": "the rest of the slice"}]))
+        self.assertEqual(code, 0, said)
+        self.started.clear()
+
+    def test_a_step_opened_from_the_plan_as_it_was_is_set_aside_and_opened_again_by_script_before_its_session(self):
+        # Met in a real build (2026-12-16): step 2 kept its old rows and base after the plan was merged again, and its gate refused whatever was built.
+        self.opened_before_the_plan_changed()
+        base = self.register()["steps"]["2"]["base"]
+        said = io.StringIO()
+        conduct.where_it_stands(self.read(), self.machine, self.register(), said)
+        self.assertIn(f"next: step 2 (it was opened from {base[:7]} with {self.rest[0]}; the plan was drawn again since, and the register made again; the cut gives it "
+                      f"{', '.join(self.rest)}: `run` sets its record aside and opens it again with the cut's rows, by script, before its session)", said.getvalue())
+        code, said = self.conduct("run", "--command", "the builder")
+        self.assertIn(f"- step 2 was opened from {base[:7]} with {self.rest[0]}; the plan was drawn again since, and the register made again; the cut gives it "
+                      f"{', '.join(self.rest)}: its record is set aside and it is opened again with the cut's rows from the branch's head, by script", said)
+        self.assertEqual([(step, rows) for _command, step, rows, *_rest in self.started], [("2", self.rest)])
+        kept = self.register()
+        self.assertEqual((kept["steps"]["2"]["rows"], kept["steps"]["2"]["base"], kept["steps set aside"][0]["record"]["rows"]),
+                         (self.rest, self.git("rev-parse", "HEAD"), [self.rest[0]]))
+        self.assertNotIn("the cut gives it", said.split("the gate's result")[-1], "the session's step is as the cut says")
+
+    def test_where_something_is_in_the_way_the_build_stops_and_says_it_and_no_session_is_started(self):
+        self.opened_before_the_plan_changed()
+        self.lay({"stray.py": "x = 1\n"})
+        code, said = self.conduct("run", "--command", "the builder")
+        self.assertEqual(code, 1, said)
+        self.assertIn(f"The build stops at step 2: it was opened from ", said)
+        self.assertIn("and it cannot be opened again by script: the tree holds changes of the product's code or tests that no commit does (stray.py)", said)
+        self.assertEqual(self.started, [])
+        self.assertEqual(self.register()["steps"]["2"]["rows"], [self.rest[0]], "nothing is set aside")
+        said = io.StringIO()
+        conduct.where_it_stands(self.read(), self.machine, self.register(), said)
+        self.assertIn("and it cannot be opened again by script: the tree holds changes", said.getvalue())
+        self.assertIn("Next: what is in the way is put right, then `", said.getvalue())
+        self.assertIn("builder.py reopen planning/slice-001 2` alone)", said.getvalue())
+
     def test_every_command_refuses_outside_the_vm(self):
         self.machine.leave()
         for arguments in (("cut", "x"), ("run", "--command", "the builder")):
@@ -310,7 +367,7 @@ class TheAuditBeside(TheConductor):
         patched.start()
         self.addCleanup(patched.stop)
 
-    def kept_apart(self, command, timeout, at):
+    def kept_apart(self, command, timeout, at, more=None):
         if self.hold:
             self.assertTrue(self.begun.wait(60), "step 2's session began while the audit of step 1 waited")
         if self.slots:              # held until the conductor has stopped the audit: a change is begun, and never all of them
@@ -378,7 +435,7 @@ class TheAuditBeside(TheConductor):
         self.assertIn("findings", json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"]["audit"])
 
     def test_an_audit_whose_tests_fail_kept_apart_runs_with_no_session_beside_it(self):
-        failing = lambda command, timeout, at: (1, "FAILED (errors=1): no way out of the namespace")    # noqa: E731
+        failing = lambda command, timeout, at, more=None: (1, "FAILED (errors=1): no way out of the namespace")    # noqa: E731
         self.does["1"] = self.renew_and_thank
         waiting, unlent = threading.Event(), conduct.builder.Slots.unlent
 
@@ -393,7 +450,7 @@ class TheAuditBeside(TheConductor):
         self.does["2"] = second
         with mock.patch.object(conduct.builder, "isolation", return_value=(failing, "")), mock.patch.object(conduct.builder.Slots, "unlent", told):
             code, said = self.conduct("run", "--command", "the builder", "--audit")
-        self.assertIn("- one change at a time: commands cannot be kept apart here (the tests fail kept apart", said)
+        self.assertIn("ONE CHANGE AT A TIME, NOT 2 SIDE BY SIDE: commands cannot be kept apart here (the tests fail kept apart", said)
         # By the order of what was run, not by a time slept: the session ends only once the audit waits for it, and no run of the audit not kept
         # apart falls between its beginning and its end.
         begins, ends = self.machine.asked.index("step 2's session begins"), self.machine.asked.index("step 2's session ends")
@@ -501,7 +558,8 @@ class ZeroAndTheCut(Handed):
         """What a session of step 0 does, through the scripts, as `Building` lays it out."""
         self.lay({"pyproject.toml": "[project]\nname = \"playhouse\"\n", "uv.lock": "version = 1\n", ".github/workflows/check.yml": tb.ts.WORKFLOW,
                   tb.TRIVIAL: tb.ts.TRIVIAL, "check.sh": "uv run ruff check && uv run python -m unittest\n", "tests/__init__.py": ""})
-        for said in (self.go("set", "start", tb.ts.START), self.go("set", "address", tb.ts.ADDRESS), self.go("step0", tb.TRIVIAL, tb.OLD, tb.NEW),
+        for said in (self.go("set", "start", tb.ts.START), self.go("set", "address", tb.ts.ADDRESS), self.go("set", "test-one-covered", tb.ts.COVERED),
+                     self.go("step0", tb.TRIVIAL, tb.OLD, tb.NEW),
                      self.build("gate", "Step 0: a product that starts"), self.go("set", "test-one", tb.ONE), self.go("set", "asserted", tb.SIGN),
                      self.go("set", "errored", tb.OTHER), self.build("prove", tb.TRIVIAL, tb.OLD, tb.NEW)):
             self.assertEqual(said[0], 0, said[1])
@@ -541,8 +599,9 @@ class ZeroAndTheCut(Handed):
 
         def proven_only():
             self.lay({"pyproject.toml": "[project]\nname = \"playhouse\"\n", "uv.lock": "version = 1\n", ".github/workflows/check.yml": tb.ts.WORKFLOW,
-                      tb.TRIVIAL: tb.ts.TRIVIAL, "tests/__init__.py": ""})
-            for said_ in (self.go("set", "start", tb.ts.START), self.go("set", "address", tb.ts.ADDRESS), self.go("step0", tb.TRIVIAL, tb.OLD, tb.NEW)):
+                      tb.TRIVIAL: tb.ts.TRIVIAL, "tests/__init__.py": "", "check.sh": "uv run python -m unittest\n"})
+            for said_ in (self.go("set", "start", tb.ts.START), self.go("set", "address", tb.ts.ADDRESS), self.go("set", "test-one-covered", tb.ts.COVERED),
+                          self.go("step0", tb.TRIVIAL, tb.OLD, tb.NEW)):
                 self.assertEqual(said_[0], 0, said_[1])
         self.does["step-0"] = proven_only
         code, said = self.conduct("step0", "--command", "a session that proves and stops")

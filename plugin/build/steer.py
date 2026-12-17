@@ -806,12 +806,13 @@ def vm_state(read, machine):
         except (Refused, start.Refused):
             owners = []
     gaps = [{"row": row, "stage": each.get("stage"), "missing": each.get("missing")} for row, each in builder.standing_gaps(kept)]
+    stale = builder.stale_step(read, machine, kept, draw=False)
     what = requesting.load_json(read["made"] / requesting.WHAT) or {}
     watched = requesting.watched_lines(read["made"])
     return {"register": "made", "head": head, "reaches": reached, "stands": [list(each) for each in found], "next": next_, "owners": owners, "gaps": gaps,
             "plan newer": bool(gaps) and conduct.newer_plan(read, machine), "stopped": (ended.get("stopped") or {}).get("why", ""),
             "written": what.get("head", ""), "opened": requesting.load_json(read["made"] / requesting.OPENED), "watched": watched[-1] if watched else None,
-            "reds": reds(read, machine, kept), "spent": spent(read)}
+            "reds": reds(read, machine, kept), "spent": spent(read), "stale": {name: stale[name] for name in ("step", "why", "wrong")} if stale else None}
 
 
 def asked_state(read, machine):
@@ -958,8 +959,14 @@ def vm_thing(read, machine, state, latest):
                          theirs=f"the plan does not say what {gap['row']} needs (\"{gap['missing']}\"): it is settled at the {gap['stage']} stage of planning, and the plan "
                                 f"merged again. The conductor says: {state['next']}",
                          keeps=f"/kd-dev-team:start takes the {gap['stage']} stage up; once the plan is merged again: {own('next', read, '--do')}")
-        return thing("run", VM_SIDE, "the steps: a fresh builder session for each step not yet committed, each through its gate, and the audit of each commit "
-                     "(how many are committed, and any audit running, is said under where the build stands)", at=at)
+        stale = state.get("stale")
+        if stale and stale["wrong"]:
+            return thing("reopen", THEIRS, f"step {stale['step']} {stale['why']}, and it cannot be opened again by script", at=at,
+                         theirs=f"what is in the way of opening step {stale['step']} again with the cut's rows: " + "; and ".join(stale["wrong"]),
+                         keeps=f"once it is put right: {own('next', read, '--do')}, which opens it again by script and starts its session")
+        return thing("run", VM_SIDE, (f"step {stale['step']} {stale['why']}: its record is set aside and it is opened again with the cut's rows, by script; then "
+                                      if stale else "") + "the steps: a fresh builder session for each step not yet committed, each through its gate, and the audit of "
+                     "each commit (how many are committed, and any audit running, is said under where the build stands)", at=at)
     if stage == "the end":
         if state["owners"]:
             listed = []
