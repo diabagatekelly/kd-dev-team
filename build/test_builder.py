@@ -1258,7 +1258,7 @@ import pathlib
 def address():
     return json.loads(pathlib.Path(".kd/entries.json").read_text(encoding="utf-8"))["entries"]["address"]["value"]
 '''
-PAGE = '''# kd-branch: renew-and-pay / 1: she is thanked on the page
+PAGE = '''# kd-holds: renew-and-pay / 1
 import unittest
 
 import till
@@ -1294,7 +1294,7 @@ class UnitTestsOnly(Building):
     def test_a_step_with_integration_and_unit_tests_is_audited_with_its_unit_tests_alone(self):
         said = self.audited()
         record, ran = self.audit(), self.runs()
-        self.assertEqual(record["integration tests"], {PAGE_TEST: f"it loads {DRIVING}, which drives the running product"})
+        self.assertEqual(record["integration tests"], {PAGE_TEST: f"it uses {DRIVING}, which drives the running product"})
         self.assertFalse([each for each in ran if "test_page" in each], "no run of the audit's is an integration test's: " + "\n".join(ran))
         self.assertNotIn("uv run python -m unittest" + CLEAN, ran, "the clean run is the unit test files, each alone, and never the stack's command whole")
         self.assertIn(f"uv run python -m unittest {IN_PROCESS}" + CLEAN, ran)
@@ -1302,7 +1302,7 @@ class UnitTestsOnly(Building):
                       "done, on a clean copy before it is delivered); 3 unit test files", said)
         self.assertIn(" seconds: 3 unit test files run alone by `test-one-covered`, one after another", said)
         self.assertIn("- where all the tests are run on a change, they are the 3 unit test files alone, the fastest first, one after another", said)
-        self.assertIn(f"- 1 integration tests, run by no change: {PAGE_TEST} (it loads {DRIVING}, which drives the running product)", said)
+        self.assertIn(f"- 1 integration tests, run by no change: {PAGE_TEST} (it uses {DRIVING}, which drives the running product)", said)
 
     def test_a_line_only_an_integration_test_runs_is_counted_apart_and_never_tried(self):
         said = self.audited()
@@ -1336,29 +1336,68 @@ class UnitTestsOnly(Building):
         self.assertEqual([each for each in self.runs() if "tests/" in each and TRIVIAL not in each], [], "only step 0's trivial test, a unit test, is run")
         self.assertIn("Every change tried is noticed or resolved.", said)
 
+    def test_the_gate_refuses_a_branchs_test_the_step_adds_that_goes_through_the_product_and_never_one_committed_before(self):
+        # The build's method (the owner, 2026-12-17): the row's own test goes through the product, the outer loop; beneath it, a branch's tests import
+        # the code, the inner loop, and only they are mutated.
+        branch = "tests/test_thanks_page.py"
+        self.lay({branch: PAGE.replace("# kd-holds: renew-and-pay / 1", "# kd-branch: renew-and-pay / 1: she is thanked on the page")})
+        read = start.load(self.folder)
+        now = builder.tree(read, self.machine)
+        wrong, _said = builder.gate_inner(read, self.machine, self.register(), "2", {}, {branch: "A"}, now)
+        self.assertEqual(wrong, [f"{branch} is a test of a branch of {ROW1}, and it goes through the running product (it uses {DRIVING}, which drives the "
+                                 "running product): a branch's test imports the code it checks and calls it directly, with what it needs made in the test (a "
+                                 "fake of an outside system where one is faked), and the product as a whole is left to the row's own test, marked "
+                                 f"`kd-holds: {ROW1}`"])
+        self.assertEqual(builder.gate_inner(read, self.machine, self.register(), "2", {}, {branch: "M"}, now)[0], [], "a test an earlier step committed is left alone")
+        self.lay({branch: PAGE.replace("# kd-holds: renew-and-pay / 1", "# kd-branch: renew-and-pay / 1: she is thanked").replace("from tests import driving\n", "")
+                  .replace("        self.assertTrue(callable(driving.address))\n", "")})
+        self.assertEqual(builder.gate_inner(read, self.machine, self.register(), "2", {}, {branch: "A"}, builder.tree(read, self.machine))[0], [],
+                         "a branch's test that imports the code")
+        self.assertIn(builder.gate_inner, builder.CHECKS)
+
     def test_which_test_drives_the_running_product_is_read_as_text_in_any_language(self):
+        # The shape of the owner's real build (2026-12-17), made up here: no browser library, and the tests start the product through helpers. One
+        # serves the product it makes with the server the start file uses; one spawns the start file; one builds on the first. Many unit tests load
+        # the same helpers for a constant or a list. The first rule, by the driver's name and the entries alone, found none of 72 such tests.
+        files = {
+            "local/serve.ts": "import { listen } from './listen.ts';\nimport { makeShop } from '../src/make.ts';\nimport { said } from '../src/words.ts';\n"
+                              "listen(() => makeShop(), 8600);\n",
+            "local/listen.ts": "import { createServer } from 'node:http';\nexport function listen(answer, port) {\n  return createServer(answer).listen(port);\n}\n",
+            "src/make.ts": "import { door } from './door.ts';\nimport { said } from './words.ts';\nexport function makeShop() {\n  return door;\n}\n",
+            "src/door.ts": "import { said } from './words.ts';\nexport const door = () => said;\n",
+            "src/words.ts": "export const said = 'Open';\n",
+            "src/pay.ts": "export function pay() {\n  return 1;\n}\n",
+            "tests/serve-it.ts": "import { listen } from '../local/listen.ts';\nimport { makeShop } from '../src/make.ts';\nexport const HOUR = 3600;\n"
+                                "export async function startShop() {\n  return listen(() => makeShop(), 0);\n}\nexport function shown(page) {\n  return page;\n}\n",
+            "tests/spawned.ts": "import { spawn } from 'node:child_process';\nexport const madeUp = { PORT: '0' };\nexport function startChild() {\n"
+                                "  return spawn(process.execPath, ['local/serve.ts']);\n}\n",
+            "tests/bank.ts": "import { startShop, type Shop } from './serve-it.ts';\nexport const NAMES = ['a'];\nexport async function startBank() {\n"
+                             "  return await startShop();\n}\n",
+            "tests/agents.ts": "import { shown } from './serve-it.ts';\nexport const AGENTS = { phone: 'x' };\nexport function headings(page) {\n  return shown(page);\n}\n",
+            "tests/r1.test.ts": "// kd-holds: R1\nimport { startBank } from './bank.ts';\ntest('it', async () => {\n  await startBank();\n});\n",
+            "tests/r2.test.ts": "// kd-holds: R2\nimport { startChild, madeUp } from './spawned.ts';\ntest('it', () => {\n  startChild();\n});\n",
+            "tests/r3.test.ts": "// kd-holds: R3\nimport { createServer } from 'node:http';\nimport { makeShop } from '../src/make.ts';\n"
+                                "test('it', () => {\n  createServer(makeShop()).listen(0);\n});\n",
+            "tests/whole.test.ts": "// kd-holds: R4\nimport * as bank from './bank.ts';\ntest('it', () => bank.startBank());\n",
+            "tests/e2e/pay.spec.ts": "import { chromium } from 'playwright';\n",
+            "tests/settings.test.ts": "// kd-branch: R1: a setting\nimport { madeUp } from './spawned.ts';\nimport { said } from '../src/words.ts';\n",
+            "tests/agent-name.test.ts": "// kd-branch: R1: a name\nimport { AGENTS } from './agents.ts';\nimport { HOUR } from './serve-it.ts';\n",
+            "tests/made.test.ts": "// kd-branch: R1: made of its parts\nimport { makeShop } from '../src/make.ts';\ntest('it', () => makeShop()('x'));\n",
+            "tests/fake.test.ts": "// kd-branch: R1: the provider\nimport { createServer } from 'node:http';\nimport { pay } from '../src/pay.ts';\n"
+                                  "test('it', () => {\n  createServer(() => {}).listen(0);\n  pay();\n});\n",
+            "tests/typed.test.ts": "// kd-branch: R1: types\nimport type { startShop } from './serve-it.ts';\nimport {\n  door,\n} from '../src/door.ts';\n",
+            "tests/address.test.ts": "// kd-branch: R1: an address\nexpect(own('http://127.0.0.1:8600/')).toBe(true);\n",
+            # Python: the register's helper, a helper that reads the entries, loaded by name and relatively, and a test with a fake of its own
+            "tests/drive.py": "import urllib.request\n",
+            "tests/support.py": "import json\nfrom tests import drive\nENTRIES = '.kd/entries.json'\ndef said():\n    return json.load(open(ENTRIES))['entries']['address']\n",
+            "tests/test_her_link.py": "import unittest\n\nfrom tests import support\n",
+            "tests/test_relative.py": "from .support import said\n\nADDRESS = said()\n",
+            "tests/test_page.py": "from tests.drive import Person\n\nPerson().opens('/')\n",
+            "tests/test_fake.py": "import http.server\nimport unittest\n\nimport till\nfrom tests.fake_pay import FakePay\n",
+            "tests/fake_pay.py": "import http.server\nclass FakePay:\n    pass\n",
+        }
         with tempfile.TemporaryDirectory() as folder:
             project = pathlib.Path(folder)
-            files = {
-                # TypeScript: a page driven by Playwright through a helper of the tests, which starts the product from the entries
-                "tests/e2e/support/app.ts": "import { readFileSync } from 'node:fs';\nconst { start } = JSON.parse(readFileSync('.kd/entries.json', 'utf8')).entries;\n",
-                "tests/e2e/renew.spec.ts": "import { startApp } from './support/app';\nimport { expect, it } from 'vitest';\n",
-                "tests/e2e/pay.spec.ts": "import { chromium } from 'playwright';\n",
-                # a unit test that fakes the provider with a server of its own and imports the code: a unit test, though a helper of the same stem drives
-                "tests/helpers/app.ts": "import { chromium } from 'playwright';\n",
-                "tests/unit/total.test.ts": "import { startFake } from '../fakes/provider';\nimport { app } from '../../src/app';\n",
-                "tests/fakes/provider.ts": "import { createServer } from 'node:http';\nexport function startFake() { return createServer().listen(0); }\n",
-                "tests/unit/many.test.ts": "import {\n  total,\n} from '../../src/cart';\n",
-                # Python: a helper loaded by name, the register's own helper, and an in-process fake
-                "tests/support.py": "from tests import drive\n",
-                "tests/drive.py": "import urllib.request\n",
-                "tests/test_her_link.py": "import unittest\n\nfrom tests import support\n",
-                "tests/test_fake.py": "import http.server\nimport unittest\n\nimport till\nfrom tests.fake_pay import FakePay\n",
-                "tests/fake_pay.py": "import http.server\n",
-                "tests/test_address.py": "URL = 'http://127.0.0.1:8000/renew'\n",
-                "tests/test_relative.py": "from .support import Product\n",
-                "tests/test_said.py": "# a driver is not named here\nimport till\n",
-            }
             for path, text in files.items():
                 (project / path).parent.mkdir(parents=True, exist_ok=True)
                 (project / path).write_text(text, encoding="utf-8")
@@ -1367,14 +1406,34 @@ class UnitTestsOnly(Building):
                 def git(self, *words):
                     return 0, "\0".join(files)
             there = {"project": project, "planning": project / "planning"}
-            kept = {"helper": {"laid": ["tests/drive.py"]}, "entries": {"address": {"value": "http://127.0.0.1:8000"}}}
+            kept = {"helper": {"laid": ["tests/drive.py"]}, "entries": {"start": {"value": "node local/serve.ts"}, "address": {"value": "http://127.0.0.1:8600"}}}
+            self.assertEqual(builder.wiring(there, kept, [path for path in files if not builder.among_tests(path)]),
+                             ("local/serve.ts", {"local/listen.ts": True, "src/make.ts": False}), "the start file's own wiring, not its words")
             found = builder.integration_tests(there, Listing(), kept, there, "HEAD", [path for path in files if builder.named_test(path)])
         self.assertEqual(found, {
+            "tests/r1.test.ts": "it uses tests/bank.ts's `startBank`, which starts the product",
+            "tests/r2.test.ts": "it uses tests/spawned.ts's `startChild`, which starts the product",
+            "tests/r3.test.ts": "it uses src/make.ts, which local/serve.ts makes the product with, and opens a port",
+            "tests/whole.test.ts": "it uses tests/bank.ts's `startBank`, which starts the product",
             "tests/e2e/pay.spec.ts": "it names playwright, which drives a browser",
-            "tests/e2e/renew.spec.ts": "it loads tests/e2e/support/app.ts, which drives the running product",
-            "tests/test_address.py": "it names the register's `address` (http://127.0.0.1:8000)",
-            "tests/test_her_link.py": "it loads tests/support.py, which drives the running product",
-            "tests/test_relative.py": "it loads tests/support.py, which drives the running product"})
+            "tests/test_her_link.py": "it uses tests/support.py, which drives the running product",
+            "tests/test_relative.py": "it uses tests/support.py, which drives the running product",
+            "tests/test_page.py": "it uses tests/drive.py, which drives the running product"})
+        self.assertEqual(builder.start_file(there, {"entries": {"start": {"value": "uv run python -m playhouse"}}}, {"playhouse/__main__.py"}), "playhouse/__main__.py")
+
+    def test_the_playhouses_reference_build_has_two_unit_tests_and_twelve_integration_tests(self):
+        project = HERE.parent / "fixtures" / "playhouse" / "reference" / "step-2"
+        files = sorted(path.relative_to(project).as_posix() for path in project.rglob("*") if path.is_file())
+
+        class Listing:
+            def git(self, *words):
+                return 0, "\0".join(files)
+        there = {"project": project, "planning": project / "planning"}
+        kept = json.loads((project / ".kd" / "entries.json").read_text(encoding="utf-8"))
+        tests = [path for path in files if builder.among_tests(path) and builder.named_test(path)]
+        found = builder.integration_tests(there, Listing(), kept, there, "HEAD", tests)
+        self.assertEqual(sorted(set(tests) - set(found)), ["tests/test_season_last_day.py", "tests/test_trivial.py"])
+        self.assertEqual(len(found), 12)
 
 
 class TheLcov(unittest.TestCase):
@@ -1702,7 +1761,7 @@ class TheGate(Cycled):
         base = self.git("rev-parse", "HEAD")
         (self.project / ".env").write_text("PAYRIGHT_ADDRESS=http://127.0.0.1:9\n", encoding="utf-8")       # ignored: it is in no commit and no clean copy
         said = self.ok("gate", "Renewing: she is shown her renewal is recorded")
-        self.assertEqual(said.count("- yes: "), 15, said)
+        self.assertEqual(said.count("- yes: "), 16, said)
         self.assertIn("- yes: no line the step added to the product's code holds one of the 24 examples the plan's pages mark", said)
         self.assertNotIn("- NO", said)
         self.assertIn("- yes: each of the 2 tests the step added or changed has its recorded red, on the content it has now, and its green", said)
@@ -1790,7 +1849,7 @@ class TheGate(Cycled):
     def test_a_check_that_fails_from_a_clean_state_refuses_and_nothing_is_committed(self):
         self.machine.told = [("sh check.sh", (1, "FAILED (failures=1)"))]
         said = self.no("- NO: the stack's check is not green from a clean state: `sh check.sh` fails there: FAILED (failures=1)")
-        self.assertEqual(said.count("- yes: "), 14)
+        self.assertEqual(said.count("- yes: "), 15)
         self.assertEqual(self.git("status", "--porcelain").count("\n"), 4, "the step's files are as they were, in no commit")
 
     def test_a_project_that_changed_while_the_gate_checked_it_is_refused(self):
@@ -1800,7 +1859,7 @@ class TheGate(Cycled):
     def test_tests_that_do_not_pass_as_the_step_stands_are_refused_before_any_commit_is_made(self):
         (self.project / "box.py").unlink()
         said = self.no("- NO: the tests do not pass as the step stands (`uv run python -m unittest`: FAILED (failures=2)): they are made to pass first")
-        self.assertEqual((said.count("- yes: "), self.runs()), (12, ["uv run python -m unittest"]))
+        self.assertEqual((said.count("- yes: "), self.runs()), (13, ["uv run python -m unittest"]))
 
     def test_a_test_changed_after_its_red_and_a_test_with_no_red_are_refused(self):
         self.lay({RENEW: A_TEST.replace("recorded.", "recorded and kept."), "tests/test_more.py": A_BRANCH.replace("the amount", "more of the amount"), "tests/test_bare.py": "import unittest\n"})
@@ -1842,7 +1901,7 @@ class TheGate(Cycled):
         self.lay({"tests/checks.py": hidden, "tests/support/__init__.py": "", "tests/support/unused.txt": "made up\n"})
         said = self.no("- NO: tests/checks.py is among the tests, carries no mark, and the tests pass without it", "where nothing needs it, it is taken out",
                        "- NO: tests/support/unused.txt is among the tests, carries no mark, and the tests pass without it")
-        self.assertEqual((said.count("- yes: "), said.count("- NO: ")), (12, 2), "an empty file holds no test, and is not tried")
+        self.assertEqual((said.count("- yes: "), said.count("- NO: ")), (13, 2), "an empty file holds no test, and is not tried")
         self.assertEqual(self.runs(), ["uv run python -m unittest"] * 3, "the tests as the step stands, and once without each")
         self.assertEqual((self.project / "tests" / "checks.py").read_text(encoding="utf-8"), hidden, "each is put back")
         for name in ("tests/checks.py", "tests/support/unused.txt", "tests/support/__init__.py"):

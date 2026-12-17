@@ -620,23 +620,38 @@ should run the integration tests to make sure they pass."
 
 - **Which test is which, by script, in any language
   (`integration_tests`).** A test file is an integration test where it
-  drives the running product: it is or loads the register's helper that
-  drives pages; it names a library that drives a browser (Playwright,
-  Puppeteer, Selenium, WebDriver, Cypress and a few more: a pattern);
-  it reads `start`, `address` or `load` from `.kd/entries.json`, as the
-  builder's text has a test that starts the product do; or it names the
-  value of one of them. A file that loads one that does is one too,
-  however many helpers lie between (the playhouse's tests reach the
-  product through `tests/support.py`). Every other test file is a unit
-  test, a test that fakes an outside system with a server of its own
-  and imports the code among them. Read as text, nothing run. On the
-  playhouse's reference build, 12 of its 14 test files are integration
-  tests, and the two unit tests are the trivial test and the last day of
-  a season's branch. Wrong where: a test that starts the product by a
-  command it writes out itself and drives it by requests of its own is
-  taken for a unit test (the audit runs it, as before); a driver named
-  only in a comment, or a helper loaded for another of its parts, makes
-  an integration test of a unit test.
+  drives the running product: it uses the register's helper that drives
+  pages, a library that drives a browser (a pattern: Playwright,
+  Puppeteer, Selenium, WebDriver, Cypress and a few more), or the
+  entries' `start`, `address` or `load`; or it starts the product as the
+  register's `start` does (`start_file`, `wiring`): it names or loads
+  the file that command runs; it uses a module that file loads to open
+  the product's port and that nothing else of the product loads; or it
+  uses the module that file makes the product with (one that loads other
+  parts) and opens a port itself. Through helpers it is read a name at a
+  time: a test that takes from a helper only what does not start the
+  product (a constant of made-up settings, a list of names) stays a unit
+  test. Every other test file is a unit test, one with a real database
+  in its own process or a fake outside system at a port of its own
+  among them. Read as text, nothing run. The first form of the rule (the
+  driver's name and the entries alone) found none of the 72 test files
+  of the owner's real build, whose tests start the product through
+  helpers: one serves the product it makes with the start file's own
+  server, one spawns the start file. Now 41 of them are integration
+  tests (36 of 40 rows' own tests, 5 of 31 branches'), and 31 are unit
+  tests. On the playhouse's reference build, 12 of its 14 test files
+  are integration tests, and the two unit tests are the trivial test and
+  the last day of a season's branch. Wrong where: a test that starts the
+  product by wiring of its own the start file does not use is taken for
+  a unit test (the audit runs it, as before); a load the patterns do not
+  read errs either way.
+- **The inner loop at the gate (`gate_inner`).** The build follows
+  outside-in TDD: one test through the product for each row, and beneath
+  it unit tests that import the code. A `kd-branch` test file the step
+  adds that is an integration test by that rule is refused, with what to
+  do: import the code it checks, and leave the product to the row's own
+  test. A file an earlier step committed is never refused, so a build
+  under way is refused nothing it has committed.
 - **The audit runs the unit tests alone.** The map is made of the unit
   test files alone, by `test-one-covered` (one file a run, so nothing
   starts the product a page needs); the tests tied to a line, the step's
