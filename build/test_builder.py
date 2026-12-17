@@ -648,6 +648,7 @@ class TheAudit(Cycled):
         self.ok("step", "2", ROW2)
         self.refused(("audit", "2"), "step 2 is not committed: the audit runs on a step's commit, once its gate has made it")
         self.machine.told = [("uv run python -m unittest", (1, "FAILED (failures=1)"))]
+        (self.made / "audit-1.json").unlink()        # an audit with nothing left to make runs nothing
         self.refused(("audit", "1"), "the tests fail on the step's commit with nothing changed", "the step is not as its gate found it")
         self.assertEqual(self.git("worktree", "list").count("\n"), 0)
 
@@ -1039,7 +1040,7 @@ class TheMap(Building):
     def tried(self, words):
         return self.audit()["changes"][self.change(words)]
 
-    def test_a_change_runs_only_the_test_files_that_ran_its_line_and_one_no_test_ran_is_a_finding_with_nothing_run(self):
+    def test_a_change_runs_only_the_test_files_that_ran_its_line_and_one_no_test_ran_is_counted_apart_with_nothing_run(self):
         said = self.audited()
         self.assertIn("- a map of which test file runs which line, made on the commit in ", said)
         self.assertIn(" seconds: 3 test files run alone by `test-one-covered`, one after another; 1 files of the project run by them", said)
@@ -1047,20 +1048,19 @@ class TheMap(Building):
         self.assertEqual((price["tried"], price["noticed"]), ("covered by 2", True), "a line both tests ran: the first of them that fails noticed it")
         self.assertIn(price["by"], (IN_PROCESS, PAID))
         self.assertEqual(price["row"], ROW1)
-        nothing = self.tried('return "Nothing to say."')
-        self.assertEqual((nothing["tried"], nothing["noticed"], nothing["by"]), ("run by none", False, ""))
-        thanks = [each for each in self.audit()["changes"].values() if "Thank you" in each["was"]]
-        self.assertEqual({each["tried"] for each in thanks}, {"run by none"})
-        self.assertEqual({each["noticed"] for each in thanks}, {False})
-        loose = self.tried("LIMIT = 3")
-        self.assertEqual(loose["tried"], "not in the map", "no test loads it: it is tried as before")
+        # A line no test runs is no longer tried, nor a finding: no unit test runs it, and it is counted apart (the owner, 2026-12-17). It was a finding
+        # with nothing run, and a file no test loads was tried by all the tests.
+        apart = self.audit()[builder.NO_UNIT]
+        places = {(each["path"], each["line"]) for each in apart.values()}
+        self.assertEqual(places, {("till.py", 7), ("till.py", 11), ("loose.py", 1)}, "`Nothing to say` and `thanks`'s body, run by no test; a file no test loads")
+        self.assertFalse(set(apart) & set(self.audit()["changes"]), "nothing counted apart is tried")
+        self.assertFalse(set(apart) & {each["id"] for each in self.audit()["findings"]}, "nor a finding")
         whole = [each for each in self.runs() if each == "uv run python -m unittest" + CLEAN]
-        self.assertEqual(len(whole), 2, "all the tests with nothing changed, and on the one change the map does not hold: none on a change it holds")
-        nobody = [name for name, each in self.audit()["changes"].items() if each["tried"] == "run by none"]
-        self.assertTrue(set(nobody) <= {each["id"] for each in self.audit()["findings"]})
+        self.assertEqual(len(whole), 1, "all the tests with nothing changed, and none on a change")
         self.assertEqual(self.tried("def thanks():")["tried"], "covered by the file, 2", "a line taken out may stop the module loading: every test of the file")
-        self.assertIn(f"- how each change was tried: 4 by the test files that ran its line, 0 by those that ran the statement before it and then the rest of its "
-                      f"file's, 2 by every test file that ran its file, {len(nobody)} run by no test (nothing run), 1 not in the map and 0 with no map", said)
+        self.assertIn("- how each change was tried: 4 by the test files that ran its line, 0 by those that ran the statement before it and then the rest of its "
+                      "file's, 2 by every test file that ran its file, and 0 with no map", said)
+        self.assertIn(f"- no unit test runs 3 lines of the step ({len(apart)} changes): not tried, and no finding; by file, loose.py (1), till.py (2)", said)
         self.assertEqual(self.git("status", "--porcelain"), "M .kd/entries.json", "nothing of the project changed but the entry the scripts draw")
 
     def test_the_test_files_are_run_the_fastest_first_and_a_line_no_report_names_is_tried_by_the_statement_before_it_then_its_file(self):
@@ -1130,7 +1130,7 @@ class TheMap(Building):
         price = self.tried("PRICE = 180")
         self.assertGreaterEqual(price["files run"], 1)
         self.assertIsInstance(price["worker seconds"], float)
-        self.assertEqual(self.tried('return "Nothing to say."')["files run"], 0, "run by none: nothing run")
+        self.assertIn(("till.py", 7), [(each["path"], each["line"]) for each in self.audit()[builder.NO_UNIT].values()], "run by none: counted apart, and nothing run")
         self.assertIn("- files run a change, on average: ", said)
         record = self.audit()
         noticed = {each["by"] for each in record["changes"].values() if each["path"] == "till.py" and each["noticed"] and each["by"]}
@@ -1167,7 +1167,8 @@ class TheMap(Building):
         record["changes"] = dict(list(record["changes"].items())[:4])
         (self.made / "audit-1.json").write_text(json.dumps(record), encoding="utf-8")
         said = self.audited()
-        self.assertIn(f"{len(self.audit()['changes'])} small changes to the lines it added, {len(self.audit()['changes']) - 4} not yet made", said)
+        whole = len(self.audit()["changes"]) + len(self.audit()[builder.NO_UNIT])
+        self.assertIn(f"{whole} small changes to the lines it added, {whole - 4} not yet made", said)
         self.assertEqual([each["tried"] for each in list(self.audit()["changes"].values())[:4]], ["no map"] * 4, "a change kept is not tried again")
         self.assertNotIn("no map", [each["tried"] for each in list(self.audit()["changes"].values())[4:]])
 
@@ -1233,17 +1234,208 @@ class TheAuditsClock(Building):
 
 
 class TheMapOfAChildProcess(Cycled):
-    def test_a_file_no_test_runs_in_its_own_process_is_not_in_the_map_and_is_tried_as_before(self):
+    def test_a_file_no_test_runs_in_its_own_process_is_not_in_the_map_and_is_counted_apart(self):
         # The made-up tests run the product in a process of their own (`box.py`): coverage of the test's process never sees it run, as code served to a
-        # browser. Its lines are not "run by none": they are not in the map.
+        # browser. Its lines are not in the map: no unit test runs them, as far as the map sees, and they are counted apart, not tried (the owner,
+        # 2026-12-17). Until then they were tried as before the map.
         cover = self.top / "cover.py"
         cover.write_text(COVER, encoding="utf-8")
         self.assertEqual(self.go("set", "test-one-covered", f"uv run python {cover.as_posix()} {{file}} {{out}}")[0], 0)
         self.lay({"till.py": TILL})
         self.ok("gate", "Renewing: her ticket renewed")
         said = self.ok("audit", "1")
-        self.assertEqual({each["tried"] for each in self.audit()["changes"].values()}, {"not in the map"}, said)
+        self.assertEqual((self.audit()["changes"], self.audit()["findings"], len(self.audit()[builder.NO_UNIT])), ({}, [], 9), said)
         self.assertIn("; 0 files of the project run by them", said)
+        self.assertIn("- no unit test runs 8 lines of the step (9 changes): not tried, and no finding; by file, box.py (3), till.py (5)", said)
+
+
+PAGE_TEST, DRIVING = "tests/test_page.py", "tests/driving.py"
+DRIVING_HELPER = '''"""What a test through the running product needs: where the build's register says the product answers."""
+import json
+import pathlib
+
+
+def address():
+    return json.loads(pathlib.Path(".kd/entries.json").read_text(encoding="utf-8"))["entries"]["address"]["value"]
+'''
+PAGE = '''# kd-holds: renew-and-pay / 1
+import unittest
+
+import till
+from tests import driving
+
+
+class Page(unittest.TestCase):
+    def test_she_is_thanked(self):
+        self.assertTrue(callable(driving.address))
+        self.assertEqual(till.thanks(), "Thank you.")
+'''
+
+
+class UnitTestsOnly(Building):
+    """The audit runs unit tests only (the owner, 2026-12-17: "mutation test inside the slice should be unit tests only"). Met in the owner's real
+    build: the browser test files were among those the map ran on a change, in every copy at once; the VM's load reached 22 on 10 processors and a
+    builder's gate waited behind an audit. Here a test that loads a helper of the tests reading the register's `address` from the entries is an
+    integration test, and the one line it alone runs, `thanks`'s body, is counted apart and never tried."""
+    audited, tried = TheMap.audited, TheMap.tried
+
+    def setUp(self):
+        Building.setUp(self)
+        self.cover = self.top / "cover.py"
+        self.cover.write_text(COVER, encoding="utf-8")
+        self.covered = f"uv run python {self.cover.as_posix()} {{file}} {{out}}"
+        self.ok("step", "1", ROW1)
+        self.lay({IN_PROCESS: RECORDED, PAID: PAID_TEST, PAGE_TEST: PAGE, DRIVING: DRIVING_HELPER})
+        self.ok("red", IN_PROCESS), self.ok("red", PAID), self.ok("red", PAGE_TEST)
+        self.lay({"till.py": TILL_IN, "loose.py": LOOSE})
+        self.ok("green", IN_PROCESS), self.ok("green", PAID), self.ok("green", PAGE_TEST)
+        self.ok("gate", "Renewing: her renewal recorded")
+
+    def test_a_step_with_integration_and_unit_tests_is_audited_with_its_unit_tests_alone(self):
+        said = self.audited()
+        record, ran = self.audit(), self.runs()
+        self.assertEqual(record["integration tests"], {PAGE_TEST: f"it uses {DRIVING}, which drives the running product"})
+        self.assertFalse([each for each in ran if "test_page" in each], "no run of the audit's is an integration test's: " + "\n".join(ran))
+        self.assertNotIn("uv run python -m unittest" + CLEAN, ran, "the clean run is the unit test files, each alone, and never the stack's command whole")
+        self.assertIn(f"uv run python -m unittest {IN_PROCESS}" + CLEAN, ran)
+        self.assertIn("- 1 test files drive the running product and are run by no change (integration tests, run by each step's gate and, once the slice is "
+                      "done, on a clean copy before it is delivered); 3 unit test files", said)
+        self.assertIn(" seconds: 3 unit test files run alone by `test-one-covered`, one after another", said)
+        self.assertIn("- where all the tests are run on a change, they are the 3 unit test files alone, the fastest first, one after another", said)
+        self.assertIn(f"- 1 integration tests, run by no change: {PAGE_TEST} (it uses {DRIVING}, which drives the running product)", said)
+
+    def test_a_line_only_an_integration_test_runs_is_counted_apart_and_never_tried(self):
+        said = self.audited()
+        record = self.audit()
+        thanks = {name for name, each in record[builder.NO_UNIT].items() if each["path"] == "till.py" and each["line"] == 11}
+        self.assertTrue(thanks, record[builder.NO_UNIT])
+        self.assertFalse(thanks & set(record["changes"]), "a change counted apart is not tried")
+        self.assertFalse([each for each in record["findings"] if each["line"] == 11 or each["file"] == "loose.py"], "and is no finding")
+        loose = [each for each in record[builder.NO_UNIT].values() if each["path"] == "loose.py"]
+        self.assertEqual(len(loose), 1, "a file no unit test loads: no unit test runs it")
+        places = {(each["path"], each["line"]) for each in record[builder.NO_UNIT].values()}
+        self.assertIn(f"- no unit test runs {len(places)} lines of the step ({len(record[builder.NO_UNIT])} changes): not tried, and no finding; by file, "
+                      f"loose.py (1), till.py ({len(places) - 1})", said)
+        self.assertIn(f"more not tried, as no unit test runs their lines", said)
+        price = self.tried("PRICE = 180")
+        self.assertEqual((price["tried"], price["noticed"]), ("covered by 2", True), "a line a unit test runs is tried as before")
+        self.assertEqual(self.ok("audit", "1").count("0 not yet made"), 1, "run again, nothing is made again and nothing is run")
+
+    def test_where_every_test_but_the_trivial_one_drives_the_product_nothing_of_the_step_is_tried(self):
+        for path in (IN_PROCESS, PAID):
+            self.lay({path: (self.project / path).read_text(encoding="utf-8").replace("import till\n", "import till\nfrom tests import driving\n")})
+        self.git("add", "-A"), self.git("commit", "-q", "-m", "Every test through the product")
+        kept = self.register()
+        kept["steps"]["1"]["commit"] = self.git("rev-parse", "HEAD")
+        self.keep(kept)
+        said = self.audited()
+        record = self.audit()
+        self.assertEqual(sorted(record["integration tests"]), sorted([PAID, PAGE_TEST, IN_PROCESS]))
+        self.assertEqual((record["changes"], record["findings"]), ({}, []))
+        self.assertTrue(record[builder.NO_UNIT])
+        self.assertEqual([each for each in self.runs() if "tests/" in each and TRIVIAL not in each], [], "only step 0's trivial test, a unit test, is run")
+        self.assertIn("Every change tried is noticed or resolved.", said)
+
+    def test_the_gate_refuses_a_branchs_test_the_step_adds_that_goes_through_the_product_and_never_one_committed_before(self):
+        # The build's method (the owner, 2026-12-17): the row's own test goes through the product, the outer loop; beneath it, a branch's tests import
+        # the code, the inner loop, and only they are mutated.
+        branch = "tests/test_thanks_page.py"
+        self.lay({branch: PAGE.replace("# kd-holds: renew-and-pay / 1", "# kd-branch: renew-and-pay / 1: she is thanked on the page")})
+        read = start.load(self.folder)
+        now = builder.tree(read, self.machine)
+        wrong, _said = builder.gate_inner(read, self.machine, self.register(), "2", {}, {branch: "A"}, now)
+        self.assertEqual(wrong, [f"{branch} is a test of a branch of {ROW1}, and it goes through the running product (it uses {DRIVING}, which drives the "
+                                 "running product): a branch's test imports the code it checks and calls it directly, with what it needs made in the test (a "
+                                 "fake of an outside system where one is faked), and the product as a whole is left to the row's own test, marked "
+                                 f"`kd-holds: {ROW1}`"])
+        self.assertEqual(builder.gate_inner(read, self.machine, self.register(), "2", {}, {branch: "M"}, now)[0], [], "a test an earlier step committed is left alone")
+        self.lay({branch: PAGE.replace("# kd-holds: renew-and-pay / 1", "# kd-branch: renew-and-pay / 1: she is thanked").replace("from tests import driving\n", "")
+                  .replace("        self.assertTrue(callable(driving.address))\n", "")})
+        self.assertEqual(builder.gate_inner(read, self.machine, self.register(), "2", {}, {branch: "A"}, builder.tree(read, self.machine))[0], [],
+                         "a branch's test that imports the code")
+        self.assertIn(builder.gate_inner, builder.CHECKS)
+
+    def test_which_test_drives_the_running_product_is_read_as_text_in_any_language(self):
+        # The shape of the owner's real build (2026-12-17), made up here: no browser library, and the tests start the product through helpers. One
+        # serves the product it makes with the server the start file uses; one spawns the start file; one builds on the first. Many unit tests load
+        # the same helpers for a constant or a list. The first rule, by the driver's name and the entries alone, found none of 72 such tests.
+        files = {
+            "local/serve.ts": "import { listen } from './listen.ts';\nimport { makeShop } from '../src/make.ts';\nimport { said } from '../src/words.ts';\n"
+                              "listen(() => makeShop(), 8600);\n",
+            "local/listen.ts": "import { createServer } from 'node:http';\nexport function listen(answer, port) {\n  return createServer(answer).listen(port);\n}\n",
+            "src/make.ts": "import { door } from './door.ts';\nimport { said } from './words.ts';\nexport function makeShop() {\n  return door;\n}\n",
+            "src/door.ts": "import { said } from './words.ts';\nexport const door = () => said;\n",
+            "src/words.ts": "export const said = 'Open';\n",
+            "src/pay.ts": "export function pay() {\n  return 1;\n}\n",
+            "tests/serve-it.ts": "import { listen } from '../local/listen.ts';\nimport { makeShop } from '../src/make.ts';\nexport const HOUR = 3600;\n"
+                                "export async function startShop() {\n  return listen(() => makeShop(), 0);\n}\nexport function shown(page) {\n  return page;\n}\n",
+            "tests/spawned.ts": "import { spawn } from 'node:child_process';\nexport const madeUp = { PORT: '0' };\nexport function startChild() {\n"
+                                "  return spawn(process.execPath, ['local/serve.ts']);\n}\n",
+            "tests/bank.ts": "import { startShop, type Shop } from './serve-it.ts';\nexport const NAMES = ['a'];\nexport async function startBank() {\n"
+                             "  return await startShop();\n}\n",
+            "tests/agents.ts": "import { shown } from './serve-it.ts';\nexport const AGENTS = { phone: 'x' };\nexport function headings(page) {\n  return shown(page);\n}\n",
+            "tests/r1.test.ts": "// kd-holds: R1\nimport { startBank } from './bank.ts';\ntest('it', async () => {\n  await startBank();\n});\n",
+            "tests/r2.test.ts": "// kd-holds: R2\nimport { startChild, madeUp } from './spawned.ts';\ntest('it', () => {\n  startChild();\n});\n",
+            "tests/r3.test.ts": "// kd-holds: R3\nimport { createServer } from 'node:http';\nimport { makeShop } from '../src/make.ts';\n"
+                                "test('it', () => {\n  createServer(makeShop()).listen(0);\n});\n",
+            "tests/whole.test.ts": "// kd-holds: R4\nimport * as bank from './bank.ts';\ntest('it', () => bank.startBank());\n",
+            "tests/e2e/pay.spec.ts": "import { chromium } from 'playwright';\n",
+            "tests/settings.test.ts": "// kd-branch: R1: a setting\nimport { madeUp } from './spawned.ts';\nimport { said } from '../src/words.ts';\n",
+            "tests/agent-name.test.ts": "// kd-branch: R1: a name\nimport { AGENTS } from './agents.ts';\nimport { HOUR } from './serve-it.ts';\n",
+            # the product made whole in the test's own process and answering a request, no port: through the whole product, the outer loop's
+            "tests/made.test.ts": "// kd-branch: R1: made of its parts\nimport { makeShop } from '../src/make.ts';\ntest('it', () => makeShop()('x'));\n",
+            "tests/fake.test.ts": "// kd-branch: R1: the provider\nimport { createServer } from 'node:http';\nimport { pay } from '../src/pay.ts';\n"
+                                  "test('it', () => {\n  createServer(() => {}).listen(0);\n  pay();\n});\n",
+            "tests/typed.test.ts": "// kd-branch: R1: types\nimport type { startShop } from './serve-it.ts';\nimport {\n  door,\n} from '../src/door.ts';\n",
+            "tests/address.test.ts": "// kd-branch: R1: an address\nexpect(own('http://127.0.0.1:8600/')).toBe(true);\n",
+            # Python: the register's helper, a helper that reads the entries, loaded by name and relatively, and a test with a fake of its own
+            "tests/drive.py": "import urllib.request\n",
+            "tests/support.py": "import json\nfrom tests import drive\nENTRIES = '.kd/entries.json'\ndef said():\n    return json.load(open(ENTRIES))['entries']['address']\n",
+            "tests/test_her_link.py": "import unittest\n\nfrom tests import support\n",
+            "tests/test_relative.py": "from .support import said\n\nADDRESS = said()\n",
+            "tests/test_page.py": "from tests.drive import Person\n\nPerson().opens('/')\n",
+            "tests/test_fake.py": "import http.server\nimport unittest\n\nimport till\nfrom tests.fake_pay import FakePay\n",
+            "tests/fake_pay.py": "import http.server\nclass FakePay:\n    pass\n",
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            project = pathlib.Path(folder)
+            for path, text in files.items():
+                (project / path).parent.mkdir(parents=True, exist_ok=True)
+                (project / path).write_text(text, encoding="utf-8")
+
+            class Listing:
+                def git(self, *words):
+                    return 0, "\0".join(files)
+            there = {"project": project, "planning": project / "planning"}
+            kept = {"helper": {"laid": ["tests/drive.py"]}, "entries": {"start": {"value": "node local/serve.ts"}, "address": {"value": "http://127.0.0.1:8600"}}}
+            self.assertEqual(builder.wiring(there, kept, [path for path in files if not builder.among_tests(path)]),
+                             ("local/serve.ts", {"local/listen.ts": True, "src/make.ts": False}), "the start file's own wiring, not its words")
+            found = builder.integration_tests(there, Listing(), kept, there, "HEAD", [path for path in files if builder.named_test(path)])
+        self.assertEqual(found, {
+            "tests/r1.test.ts": "it uses tests/bank.ts's `startBank`, which starts the product",
+            "tests/r2.test.ts": "it uses tests/spawned.ts's `startChild`, which starts the product",
+            "tests/r3.test.ts": "it uses src/make.ts, which local/serve.ts makes the product whole with",
+            "tests/made.test.ts": "it uses src/make.ts, which local/serve.ts makes the product whole with",
+            "tests/whole.test.ts": "it uses tests/bank.ts's `startBank`, which starts the product",
+            "tests/e2e/pay.spec.ts": "it names playwright, which drives a browser",
+            "tests/test_her_link.py": "it uses tests/support.py, which drives the running product",
+            "tests/test_relative.py": "it uses tests/support.py, which drives the running product",
+            "tests/test_page.py": "it uses tests/drive.py, which drives the running product"})
+        self.assertEqual(builder.start_file(there, {"entries": {"start": {"value": "uv run python -m playhouse"}}}, {"playhouse/__main__.py"}), "playhouse/__main__.py")
+
+    def test_the_playhouses_reference_build_has_two_unit_tests_and_twelve_integration_tests(self):
+        project = HERE.parent / "fixtures" / "playhouse" / "reference" / "step-2"
+        files = sorted(path.relative_to(project).as_posix() for path in project.rglob("*") if path.is_file())
+
+        class Listing:
+            def git(self, *words):
+                return 0, "\0".join(files)
+        there = {"project": project, "planning": project / "planning"}
+        kept = json.loads((project / ".kd" / "entries.json").read_text(encoding="utf-8"))
+        tests = [path for path in files if builder.among_tests(path) and builder.named_test(path)]
+        found = builder.integration_tests(there, Listing(), kept, there, "HEAD", tests)
+        self.assertEqual(sorted(set(tests) - set(found)), ["tests/test_season_last_day.py", "tests/test_trivial.py"])
+        self.assertEqual(len(found), 12)
 
 
 class TheLcov(unittest.TestCase):
@@ -1571,7 +1763,7 @@ class TheGate(Cycled):
         base = self.git("rev-parse", "HEAD")
         (self.project / ".env").write_text("PAYRIGHT_ADDRESS=http://127.0.0.1:9\n", encoding="utf-8")       # ignored: it is in no commit and no clean copy
         said = self.ok("gate", "Renewing: she is shown her renewal is recorded")
-        self.assertEqual(said.count("- yes: "), 15, said)
+        self.assertEqual(said.count("- yes: "), 16, said)
         self.assertIn("- yes: no line the step added to the product's code holds one of the 24 examples the plan's pages mark", said)
         self.assertNotIn("- NO", said)
         self.assertIn("- yes: each of the 2 tests the step added or changed has its recorded red, on the content it has now, and its green", said)
@@ -1659,7 +1851,7 @@ class TheGate(Cycled):
     def test_a_check_that_fails_from_a_clean_state_refuses_and_nothing_is_committed(self):
         self.machine.told = [("sh check.sh", (1, "FAILED (failures=1)"))]
         said = self.no("- NO: the stack's check is not green from a clean state: `sh check.sh` fails there: FAILED (failures=1)")
-        self.assertEqual(said.count("- yes: "), 14)
+        self.assertEqual(said.count("- yes: "), 15)
         self.assertEqual(self.git("status", "--porcelain").count("\n"), 4, "the step's files are as they were, in no commit")
 
     def test_a_project_that_changed_while_the_gate_checked_it_is_refused(self):
@@ -1669,7 +1861,7 @@ class TheGate(Cycled):
     def test_tests_that_do_not_pass_as_the_step_stands_are_refused_before_any_commit_is_made(self):
         (self.project / "box.py").unlink()
         said = self.no("- NO: the tests do not pass as the step stands (`uv run python -m unittest`: FAILED (failures=2)): they are made to pass first")
-        self.assertEqual((said.count("- yes: "), self.runs()), (12, ["uv run python -m unittest"]))
+        self.assertEqual((said.count("- yes: "), self.runs()), (13, ["uv run python -m unittest"]))
 
     def test_a_test_changed_after_its_red_and_a_test_with_no_red_are_refused(self):
         self.lay({RENEW: A_TEST.replace("recorded.", "recorded and kept."), "tests/test_more.py": A_BRANCH.replace("the amount", "more of the amount"), "tests/test_bare.py": "import unittest\n"})
@@ -1711,7 +1903,7 @@ class TheGate(Cycled):
         self.lay({"tests/checks.py": hidden, "tests/support/__init__.py": "", "tests/support/unused.txt": "made up\n"})
         said = self.no("- NO: tests/checks.py is among the tests, carries no mark, and the tests pass without it", "where nothing needs it, it is taken out",
                        "- NO: tests/support/unused.txt is among the tests, carries no mark, and the tests pass without it")
-        self.assertEqual((said.count("- yes: "), said.count("- NO: ")), (12, 2), "an empty file holds no test, and is not tried")
+        self.assertEqual((said.count("- yes: "), said.count("- NO: ")), (13, 2), "an empty file holds no test, and is not tried")
         self.assertEqual(self.runs(), ["uv run python -m unittest"] * 3, "the tests as the step stands, and once without each")
         self.assertEqual((self.project / "tests" / "checks.py").read_text(encoding="utf-8"), hidden, "each is put back")
         for name in ("tests/checks.py", "tests/support/unused.txt", "tests/support/__init__.py"):

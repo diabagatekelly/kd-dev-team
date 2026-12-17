@@ -6012,3 +6012,68 @@ asking is listed apart, so it can be overturned.
       session has not run in a build since these changes; the estimate
       given the owner, about 4 to 4.5 hours for their slice of 78 rows,
       rests on step 1 alone.
+
+140. **The build is outside-in: the audit mutates unit tests only, and
+    the integration tests run, to pass, at each gate and at the slice's
+    end; released as 0.1.26 (2026-12-17). The owner's decision.** In the
+    owner's real build (TypeScript, vitest, tests through the running
+    product) the audit ran the test files that start the product on its
+    changes, in every copy at once: the VM's load reached 22 on 10
+    processors, the owner's laptop was at full processor, and a builder's
+    gate waited behind an audit. The owner: "mutation test inside the
+    slice should be unit tests only. Once the slice is done and its unit
+    tests mutation findings have been noted or addressed, then we should
+    run the integration tests to make sure they pass." The method, in the
+    owner's words recorded: the build follows outside-in TDD (double-loop,
+    acceptance-test-driven). For each row, one integration test through
+    the product, the outer loop; beneath it, unit tests that import the
+    code directly for every unit the row's code adds, the inner loop.
+    Mutation testing is on unit tests only, of the lines each step
+    changed. Integration tests are run, to pass, at each gate and at the
+    slice's end, never mutated. The owner's bars: a step's audit about 10
+    minutes or less; no gate waits behind an audit; clean, DRY,
+    extensible code; meaningful coverage; nothing against the method.
+    - **Which is which, by script.** A test file is an integration test
+      where it drives the running product: it uses the register's helper
+      that drives pages, a library that drives a browser, or the entries'
+      `start`, `address` or `load`; or it starts the product as the
+      register's `start` does: it names or loads the file that command
+      runs, uses a module that file opens the port with (one nothing else
+      of the product loads), or uses the module that file makes the
+      product whole with, port or no port. Through helpers it is read a
+      name at a time, so a test that takes only a constant from a helper
+      that starts the product stays a unit test. Read as text, in any
+      language the patterns read. The first form (a driver's name and the
+      entries) found none of the owner's 72 test files; this one finds 42
+      (36 of 40 rows' own tests, 6 of 31 branches'), and the playhouse's
+      reference keeps 12 of 14. A test with a real database in its own
+      process, or a fake outside system at a port of its own, that
+      imports the code is a unit test.
+    - **The inner loop at the gate.** A `kd-branch` test file a step adds
+      that goes through the product is refused, with what to do: import
+      the code it checks, and leave the product to the row's own test. A
+      file an earlier step committed is never refused.
+    - **The audit.** The map, the tied tests, all the tests on a change
+      and the clean run are the unit test files alone, each by
+      `test-one` where the slice has integration tests. A line no unit
+      test runs, by the map, is not tried and is no finding: it is
+      counted apart in the step's record, said by file and under each
+      row, and handed to the tests reader. A line no test of any kind
+      runs, a finding until now, is counted apart with them: the
+      integration tests run with no coverage, so the two are not told
+      apart. With no map, changes are tried by the unit tests and a line
+      only an integration test reaches is then a finding.
+    - **Once the slice is done.** Each step's gate still runs every test
+      before its commit, unchanged; `request.py ready`, after the steps,
+      their audits and the fix stage, now runs the stack's whole test
+      command too on a clean copy of the head, with the made-up
+      settings, and says no unless every test passes.
+    - **Load.** Each run of a test file holds one of the audit's slots
+      (the processors less two, at most eight), so no more test files
+      run at once than that; no product is started by the audit. Step 3
+      of the owner's build, 418 changes, took 18 minutes with every
+      covering file; with 31 unit files of 72 the estimate is about 5
+      minutes, not yet measured.
+    - **Not held, and said:** the rule and the gate's refusal have not
+      run in a build; the builder's text does not yet say the inner
+      loop's words, so a builder learns it at the gate.

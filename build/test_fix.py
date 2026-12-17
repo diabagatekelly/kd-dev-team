@@ -113,7 +113,7 @@ class TheFixStep(Fixing):
         red = [each for each in start.register.row(kept, FINDING)["stamps"] if each["what"] == "red"][0]
         self.assertEqual((red["kind"], red["shown"], red["test"]), ("fixes", "sign", REPRO_AT))
         said = self.ok("gate", MESSAGE)
-        self.assertEqual(said.count("- yes: "), 15, "every line of a step's gate")
+        self.assertEqual(said.count("- yes: "), 16, "every line of a step's gate")
         self.assertNotIn("- NO", said)
         self.assertIn(f"Step 2 is committed: {self.git('rev-parse', 'HEAD')[:7]} {MESSAGE}", said)
         code, said = self.fix("fixed", None, "2")

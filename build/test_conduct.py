@@ -201,7 +201,7 @@ class TheConductor(Conducted):
                          ({"ended": 0, "seconds": 1.5, "cost usd": None, "turns": 0, "how": "finished", "why": "its command ended 0",
                            "kept in": "building/slice-001/sessions/step-1/1"}, True, head, []))
         findings = json.loads((self.made / "audit-1.json").read_text(encoding="utf-8"))["findings"]
-        self.assertEqual(first["audit"], {"findings": len(findings), "kept in": "building/slice-001/audit-1.json"})
+        self.assertEqual(first["audit"], {"findings": len(findings), "no unit test runs it": 0, "kept in": "building/slice-001/audit-1.json"})
         self.assertIn("SEASON", " ".join(each["change"] for each in findings), "the line written ahead of any test is a finding, and refused nothing")
         self.assertEqual(record["steps"]["2"]["gate"], {"holds": False, "wrong": ["step 2 was never opened: the session ended before `builder.py step`"]})
         self.assertEqual(self.git("status", "--porcelain"), "", "the audit changed nothing in the project")
@@ -538,7 +538,7 @@ class TheAuditBeside(TheConductor):
         self.assertIn("- the audit of step 1's commit runs beside what follows", said)
         first = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"]
         findings = json.loads((self.made / "audit-1.json").read_text(encoding="utf-8"))["findings"]
-        self.assertEqual(first["audit"], {"findings": len(findings), "kept in": "building/slice-001/audit-1.json"})
+        self.assertEqual(first["audit"], {"findings": len(findings), "no unit test runs it": 0, "kept in": "building/slice-001/audit-1.json"})
         self.assertEqual(self.git("status", "--porcelain"), "", "the audit changed nothing in the project")
         said = io.StringIO()
         conduct.where_it_stands(self.read(), self.machine, self.register(), said)
