@@ -2110,6 +2110,38 @@ IMPORT = re.compile(r"^\s*(import\b|from\s+\S+\s+import\b|export\s+(\*|type\s+)?
                     r"use\s+[\w:]+|require(_relative)?\b|#include\b|using\s+[\w.]+\s*;)")      # a line that loads another module, in the usual languages
 
 
+def copies_checked(read, machine, kept, commit, places, run, files, mapping, clean, out):
+    """The copies beside the first, each shown to pass the fastest test file alone by `test-one`, kept apart, side by side (one file each, so as not to
+    load the machine as all the tests in every copy did), and once more alone where it fails: [the copies kept]. Since 2026-12-17 all the tests run
+    with nothing changed in the first copy alone, so a copy whose install or folder is not as the first's would otherwise be met only by its first run
+    on a change, which would fail on every change made there and take each for noticed: such a copy is left out, said in capitals, and its changes
+    are made in the copies that pass."""
+    there = places[0]
+    if files:
+        test = files[0][0]
+    elif mapping and mapping["seconds"]:
+        test = min(sorted(mapping["seconds"]), key=mapping["seconds"].get)
+    else:
+        test = next(iter(test_files(read, machine, kept, there, commit)), None)
+    if test is None:
+        return places
+    line, timeout = one_test(read, kept, test), on_a_change(clean)
+    tried = lambda place: run(line, timeout, place["project"], more={"TMPDIR": own_folder(place, "tmp-copy")})      # noqa: E731
+    results = side_by_side([(lambda place=place: tried(place)) for place in places[1:]])
+    found = [there]
+    for place, (code, said) in zip(places[1:], results):
+        if code != 0:
+            code, said = tried(place)
+        if code == 0:
+            found.append(place)
+        else:
+            print(f"- A COPY OF THE COMMIT IS LEFT OUT: {test} fails in it alone, twice ({last(start.quiet(said))}), where it passes in the first copy: its install "
+                  "or its folder is not as the first's, and every change made there would be taken for noticed", file=out)
+    if len(found) < len(places):
+        print(f"- {len(found)} changes tried at a time, in the copies that pass", file=out)
+    return found
+
+
 def covered_by(found, each):
     """(how a change is tried, [(test, its `test-one`)] in the order they run, or None where it is tried as before the map).
 
@@ -2236,10 +2268,17 @@ def audit(read, machine, kept, number, out, slots=None):
             places += [extra.enter_context(laid(read, machine, held["commit"], install=False)) for _ in range(many - 1)]
             side_by_side([(lambda place=place: installed(read, machine, place["project"])) for place in places])
             phases["copies"] = time.monotonic()
-            # Each copy's clean run with a temporary folder of its own: a lock or a file a test keeps there is not shared between the copies.
-            ran = side_by_side([(lambda place=place: timed(run, command, place["project"], {"TMPDIR": own_folder(place, "tmp-clean")})) for place in places])
-            clean = max(seconds for _code, _said, seconds in ran)
-            failed = next((said for code, said, _seconds in ran if code != 0), None)
+            # One clean run, kept apart, alone, with a temporary folder of its own, and once more where it fails: the copies are the same commit,
+            # and all the tests run in every copy at once overloaded a real build's machine (four suites, each running its files side by side and
+            # starting a browser each), a test ran past its own time, and the audit took the copies for not kept apart and went one change at a
+            # time for an hour (2026-12-17). A suite that fails alone twice is not kept apart; one that fails only beside others never was the
+            # copies' fault.
+            failed = None
+            for _try in range(2):
+                code, said, clean = timed(run, command, places[0]["project"], {"TMPDIR": own_folder(places[0], "tmp-clean")})
+                failed = said if code != 0 else None
+                if failed is None:
+                    break
             if failed is not None:
                 why, many, run, places = f"the tests fail kept apart on the step's commit ({last(start.quiet(failed))})", 1, alone_run, [there]
                 extra.close()
@@ -2270,9 +2309,12 @@ def audit(read, machine, kept, number, out, slots=None):
         phases["clean"] = time.monotonic()
         mapping, files, said, record["map seconds"] = (mapped(read, machine, kept, there, held["commit"], run, run is not alone_run, clean, slots) if todo
                                                        else (None, None, [], record.get("map seconds", 0.0)))
-        phases["map"] = time.monotonic()
         for line in said:
             print(line, file=out)
+        if run is not alone_run and len(places) > 1 and todo:
+            places = copies_checked(read, machine, kept, held["commit"], places, run, files, mapping, clean, out)
+            many = len(places)
+        phases["map"] = time.monotonic()
         if todo:
             record["map"] = (f"made of {len(mapping['seconds'])} test files" if mapping else "not made") + (", all the tests run a file at a time" if files else "")
         for name in record["changes"]:

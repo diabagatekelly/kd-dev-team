@@ -401,7 +401,8 @@ builder waited for it. Nothing it finds is given up to make it faster.
   beyond the machine), the audit is one change at a time, as before,
   and says so in a line.
 - **A time run out under load is no change noticed.** The time for all
-  the tests is measured with every copy running at once. A change
+  the tests was measured with every copy running at once (since
+  2026-12-17: once, alone, in the first copy; see below). A change
   with any run past its time beside others is run again alone before
   it is recorded.
 - **The time a run on a change is given.** Every run on a change, all
@@ -562,6 +563,20 @@ prints, in capitals, again at its end, in the record and in `next`.
 While a builder session runs beside it, the audit now keeps three
 quarters of its workers, not half: a session spends most of its time
 waiting on its model, not on the processor.
+
+**All the tests unchanged, once and alone (2026-12-17).** In the
+owner's second build every audit fell back to one change at a time:
+the clean run of all the tests was made in every copy at once, four
+suites (each running its files side by side, a browser each)
+overloaded the machine, a test ran past its own time, and the copies
+were taken for not kept apart. The suite passes kept apart alone in 9
+seconds. Now it is run once, alone, kept apart, in the first copy, and
+once more where it fails; only two failures send the audit one change
+at a time, with the reason. Since the other copies no longer run it,
+each is shown to pass the fastest test file alone (side by side, one
+file each, and once more where it fails); a copy that does not is left
+out, said in capitals, so that no change is taken for noticed in a
+broken copy.
 
 **Step 0 holds the map's command (2026-12-16).** Nothing set
 `test-one-covered`, so a build restarted from step 0 would have had its
