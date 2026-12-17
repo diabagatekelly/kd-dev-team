@@ -315,6 +315,26 @@ class WhatIsHanded(Reading):
         (self.made / "end.json").unlink()
         self.assertIn("The slice's tests measured: not measured (the end's record, building/slice-001/end.json, holds no `tests` check", self.handed())
 
+    def test_the_tests_reader_is_told_how_many_lines_no_unit_test_runs_and_where_as_not_tried(self):
+        # The audit runs unit tests only (the owner, 2026-12-17): a line no unit test runs is not tried, and the reader is told where they are.
+        self.two_rows()
+        kept = self.register()
+        kept["steps"] = {"1": {"rows": [ROW1], "commit": "abc"}, "2": {"rows": [ROW2], "commit": "def"}}
+        self.keep(kept)
+        self.audited("1", "abc", a=("playhouse/renewal.py", 5, "if paid >= price:", "if paid > price:", True))
+        record = json.loads((self.made / "audit-1.json").read_text(encoding="utf-8"))
+        record[tb.builder.NO_UNIT] = {"x": {"path": "playhouse/pages.py", "line": 3, "row": ROW1}, "y": {"path": "playhouse/pages.py", "line": 3, "row": ROW1},
+                                      "z": {"path": "playhouse/box.py", "line": 9, "row": ""}}
+        (self.made / "audit-1.json").write_text(json.dumps(record), encoding="utf-8")
+        self.audited("2", "def")
+        record = json.loads((self.made / "audit-2.json").read_text(encoding="utf-8"))
+        record[tb.builder.NO_UNIT] = {"w": {"path": "playhouse/box.py", "line": 2, "row": ""}}
+        (self.made / "audit-2.json").write_text(json.dumps(record), encoding="utf-8")
+        said = self.handed()
+        self.assertIn("- step 1: 1 changes, 0 noticed by no test; 3 more not tried, on 2 lines no unit test runs (only an integration test can reach them, or no "
+                      "test does), in playhouse/box.py (1), playhouse/pages.py (1)", said)
+        self.assertIn("- step 2: 0 changes, 0 noticed by no test; 1 more not tried", said, "a step whose every line no unit test runs is audited, not unaudited")
+
     def test_with_nothing_recorded_no_survivors_kept_and_no_tests_each_says_so(self):
         self.two_rows()
         said = self.handed()

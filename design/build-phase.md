@@ -520,7 +520,7 @@ code, held every line; it covered only the settings.
   files go side by side in its worker's copy (they only read the changed
   line), each in a namespace and a temporary folder (`TMPDIR`) of its
   own, each borrowing a slot only where one is free, so a builder
-  session beside the audit keeps its half; none is begun after one has
+  session beside the audit keeps its quarter; none is begun after one has
   failed, and every one begun is let end, so the file named is the
   first in order that fails, whatever ended first. And "all the tests"
   is each test file alone by `test-one`, the fastest first, until one
@@ -607,6 +607,77 @@ each is shown to pass the fastest test file alone (side by side, one
 file each, and once more where it fails); a copy that does not is left
 out, said in capitals, so that no change is taken for noticed in a
 broken copy.
+
+**Unit tests only (2026-12-17, the owner's; `DECISIONS.md`, 140).** In
+the owner's real build (TypeScript, vitest, tests that drive pages in
+Chromium through the running product) the browser test files were among
+those the map ran on a change, in every copy at once: the VM's load
+reached 22 on 10 processors, the owner's laptop was at full processor,
+and a builder's gate waited behind an audit. The owner: "mutation test
+inside the slice should be unit tests only. Once the slice is done and
+its unit tests mutation findings have been noted or addressed, then we
+should run the integration tests to make sure they pass."
+
+- **Which test is which, by script, in any language
+  (`integration_tests`).** A test file is an integration test where it
+  drives the running product: it is or loads the register's helper that
+  drives pages; it names a library that drives a browser (Playwright,
+  Puppeteer, Selenium, WebDriver, Cypress and a few more: a pattern);
+  it reads `start`, `address` or `load` from `.kd/entries.json`, as the
+  builder's text has a test that starts the product do; or it names the
+  value of one of them. A file that loads one that does is one too,
+  however many helpers lie between (the playhouse's tests reach the
+  product through `tests/support.py`). Every other test file is a unit
+  test, a test that fakes an outside system with a server of its own
+  and imports the code among them. Read as text, nothing run. On the
+  playhouse's reference build, 12 of its 14 test files are integration
+  tests, and the two unit tests are the trivial test and the last day of
+  a season's branch. Wrong where: a test that starts the product by a
+  command it writes out itself and drives it by requests of its own is
+  taken for a unit test (the audit runs it, as before); a driver named
+  only in a comment, or a helper loaded for another of its parts, makes
+  an integration test of a unit test.
+- **The audit runs the unit tests alone.** The map is made of the unit
+  test files alone, by `test-one-covered` (one file a run, so nothing
+  starts the product a page needs); the tests tied to a line, the step's
+  own tests the batch way and a fix's are the unit ones; and where the
+  slice has integration tests, "all the tests", on a change and in the
+  clean run, are the unit test files each alone by `test-one`, side by
+  side and kept apart where runs can be, else one after another, the
+  stack's command whole never run. A slice with no integration test is
+  audited as before.
+- **A line no unit test runs is not tried, and is no finding.** By the
+  map, a line named and run by no unit test, or a file no unit test's
+  report names, is counted apart in the record (`no unit test runs it`,
+  each change with its line and row) and said beside the findings: how
+  many lines and changes, by file, and under each row how many more were
+  not tried. It is handed to the tests reader with each step's survivors
+  and said in a fix's record. Given up: a line no test of any kind runs
+  was a finding until now, and is counted apart too (the integration
+  tests run with no coverage, so the two are not told apart). With no
+  map, each change is tried by the unit tests as before, and a line only
+  an integration test reaches is then a finding.
+- **The integration tests run, to pass, once the slice is done.** Before:
+  each step's gate ran the stack's whole test command (every test) before
+  its commit, a fix step's gate too; the end's `done` ran each row's own
+  test alone, at the end's beginning and after each fix; the walk drove
+  the product in a browser; and `request.py ready` ran the stack's
+  install and check on a clean copy of the head, with the tests only
+  where the check command runs them. Now `request.py ready`, the last
+  checks before the pull request is written (after the steps, their
+  audits and the fix stage), runs the stack's whole test command too, on
+  that clean copy, with the register's made-up settings, and the slice is
+  not delivered unless every test passes, the integration tests among
+  them. The gate is unchanged: it still runs every test at every step.
+- **Load.** Each run of a test file holds one of the audit's slots
+  (`Slots`: the processors less two, at most eight, three quarters while
+  a builder session runs beside it), whichever worker begins it, so no
+  more test files run at once than that, and one runner on one file is
+  about one processor. A browser and the product it drives are gone from
+  the audit. Not held: a stack whose command for one file still spreads
+  over many processors (a runner told to, in its own settings), and the
+  builder's gate beside an audit, which runs every test with its
+  runner's own spread, as before.
 
 **Step 0 holds the map's command (2026-12-16).** Nothing set
 `test-one-covered`, so a build restarted from step 0 would have had its

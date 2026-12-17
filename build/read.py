@@ -67,6 +67,7 @@ no defect found; that is said in its place. It is a floor, said as about so many
 The exit is 0 where the file read holds (whatever it says of the build), 1 where it is refused, 2 for a command not written as above. No model,
 no cost.
 """
+import collections
 import importlib.util
 import json
 import os
@@ -440,12 +441,18 @@ def survivors(read, kept, most=SURVIVORS_SHOWN):
     for number, step in sorted(gated(kept).items(), key=lambda each: int(each[0])):
         record = builder.audited(read, number, step["commit"])
         where = start.relative(read, builder.audit_file(read, number))
-        if not record["changes"]:
+        apart = record.get(builder.NO_UNIT) or {}
+        if not record["changes"] and not apart:
             lines.append(f"- step {number}: not audited (no record of its commit in {where})")
             continue
         records.append(where)
         found = builder.findings(record)
-        lines.append(f"- step {number}: {len(record['changes'])} changes, {len(found)} noticed by no test" + (":" if found else ""))
+        places = sorted({(each["path"], each["line"]) for each in apart.values()})
+        files = collections.Counter(path for path, _line in places)
+        lines.append(f"- step {number}: {len(record['changes'])} changes, {len(found)} noticed by no test"
+                     + (f"; {len(apart)} more not tried, on {len(places)} lines no unit test runs (only an integration test can reach them, or no test "
+                        "does), in " + ", ".join(f"{path} ({count})" for path, count in sorted(files.items())[:10])
+                        + (f" and {len(files) - 10} more files" if len(files) > 10 else "") if apart else "") + (":" if found else ""))
         for each in found:
             if shown < most:
                 lines.append(f"  - {each['file']}:{each['line']}: {each['change']}" + (f" ({each['row']})" if each["row"] else ""))

@@ -54,25 +54,34 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
                                                         Met after the row's red, the row's tests are taken out: it holds up no other row's red,
                                                         and the step is committed without it. A setting's name is no gap: it is the build's own (`made-up-settings`)
     python3 -I builder.py audit SLICE N                 the audit of committed step N, for the script that conducts, after the step's gate, and never a
-                                                        builder's: each line the step added changed in a copy of its commit, one small change at a time.
-                                                        First, once, a map of which test file runs which line, where the register has `test-one-covered`:
-                                                        each test file run alone on the commit with line coverage, its lcov read. A change to a line the map
-                                                        names runs only the test files that ran it, the fastest first, until one fails; one no test ran is
-                                                        unnoticed, and nothing is run. A line no report names (an import, a function's declaration line, a
+                                                        builder's: each line the step added changed in a copy of its commit, one small change at a time,
+                                                        and run against the unit tests alone (`DECISIONS.md`, 140, the owner's): a test file that drives the
+                                                        running product (it loads the register's helper, names a library that drives a browser, reads
+                                                        `start`, `address` or `load` from `.kd/entries.json` or names one's value, or loads a file of the
+                                                        tests that does: `integration_tests`) is an integration test, run by each step's gate and, once the
+                                                        slice is done, on a clean copy by `request.py ready`, and by no change here; every other is a unit test.
+                                                        First, once, a map of which unit test file runs which line, where the register has `test-one-covered`:
+                                                        each unit test file run alone on the commit with line coverage, its lcov read. A change to a line the
+                                                        map names runs only the test files that ran it, the fastest first, until one fails. A line no unit
+                                                        test runs (by the map: one it names run by none, or a file no unit test's report names) is not tried
+                                                        and is no finding: it is counted apart, in the record (`no unit test runs it`) and said beside the
+                                                        findings, its lines by file. A line no report names (an import, a function's declaration line, a
                                                         statement's later lines) runs the tests of the statement named before it, then every other test
-                                                        that ran its file; an import, or a line taken out, every test that ran its file. A file no test
-                                                        ran in its own process (or no map) is tried as before: the tests of the line's row run alone
-                                                        first, and all the tests only where none of them fails on it. A fix step's lines the same: its own
-                                                        tests run alone first (each finding's `kd-fixes` test, then each criterion's test it corrected),
-                                                        then all. All the tests are each test file alone by `test-one`, side by side, each kept apart, the
-                                                        fastest first, until one fails, where runs can be kept apart (`apart.py`), and else the stack's test
-                                                        command whole. Each run on a change is given four times what all the tests take with nothing
-                                                        changed, and ten seconds, at least 30.
+                                                        that ran its file; an import, or a line taken out, every test that ran its file. With no map, each
+                                                        change is tried as before: the unit tests of the line's row run alone first, and all the unit tests
+                                                        only where none of them fails on it. A fix step's lines the same: its own unit tests run alone first
+                                                        (each finding's `kd-fixes` test, then each criterion's test it corrected), then all. All the tests
+                                                        are each unit test file alone by `test-one`, the fastest first, until one fails: side by side and
+                                                        each kept apart where runs can be kept apart (`apart.py`), else one after another; where the slice
+                                                        has no integration test, kept apart, the same, and else the stack's test command whole. Each run on
+                                                        a change is given four times what all the tests take with nothing changed, and ten seconds, at least 30.
                                                         What no test noticed is a finding, kept in the step's record in the build's folder. It changes
                                                         nothing in the project and refuses nothing of the step. Several changes at a time, each worker
                                                         in a copy of its own, where each run can be kept apart in a network namespace of its own
                                                         (`apart.py`); as many as `KD_AUDIT_WORKERS` says, else the processors less two, at most eight.
-                                                        Else, or with KD_AUDIT_WORKERS=1, one at a time. What it finds is the same either way
+                                                        Each run of a test file holds one of those slots, whichever worker begins it, so no more test files
+                                                        run at once than that, under the machine's processors. Else, or with KD_AUDIT_WORKERS=1, one at a
+                                                        time. What it finds is the same either way
     python3 -I builder.py reopen SLICE N                the open step N opened again after the plan changed: refused unless it is open, the last opened, and
                                                         the register was made again since it was opened or its rows are not the cut's for it; refused too
                                                         where the tree holds changes of the product's code or tests that no commit does (each named: they
@@ -176,11 +185,15 @@ step's commit unchanged, where everything a test runs up to that line is the sam
 to it. A line the reports do not name (the tool counts statements, and an import, a function's declaration line or a statement's later lines are
 none) is run by the tests of the statement named before it, then by every test that ran any line of its file: a test that runs nothing of a file
 cannot notice a change in it but by one that breaks the module's loading, which every test that runs anything of it meets; so an import changed or
-a line taken out runs every test of its file. What it can miss, it misses towards more findings, never fewer: a change is noticed only by a real run that failed on it; a test file the
-script cannot name as one, or a line run where the coverage does not look (a child process, a browser), leaves a change unnoticed that all the tests
-might have noticed, and so a finding that fresh eyes judge, never a defect hidden. A file no report shows run at all is not in the map. The same holds
-of all the tests run as each test file alone: a test that fails only beside the others is missed, never invented, since every file passes alone on
-the commit before any change is made.
+a line taken out runs every test of its file. A change is noticed only by a real run that failed on it; a test file the script cannot name as one
+leaves a change unnoticed that all the tests might have noticed, and so a finding that fresh eyes judge, never a defect hidden. The same holds of all
+the tests run as each test file alone: a test that fails only beside the others is missed, never invented, since every file passes alone on the
+commit before any change is made.
+
+What running unit tests alone gives up (`DECISIONS.md`, 140, the owner's): a line only an integration test runs, or one the coverage does not see
+run (a child process, a page served to a browser), is not tried at all, and so no finding: it is counted apart, by file, for the readers. Where no
+test of any kind runs it, that is not told from one only an integration test runs, since the integration tests are run with no coverage. With no
+map, each change is still tried by the unit tests, and a line only an integration test reaches is then a finding.
 
 Why the audit is no builder's (`DECISIONS.md`, 97): in the pilot it was most of a step's minutes, it pushed builders to delete code worth keeping,
 and its file was within a session's reach. The gate no longer refuses a change no test noticed: such a change is a finding, judged with fresh eyes.
@@ -271,7 +284,9 @@ register, stack, last = start.register, start.stack, start.last
 AUDIT, AUDITS, FORM = "audit.json", "audit-{number}.json", 2      # the audit's record of a step: `audit.json` was its name while a builder ran it, in the pilot's first part
 ONE, ASSERTED, ERRORED = "test-one", "asserted", "errored"
 COVERED, OUT = "test-one-covered", "{out}"      # how one test file is run alone with line coverage written as an lcov file in the folder {out}: the audit's map
-RUN_BY_NONE, NOT_IN_MAP, NO_MAP = "run by none", "not in the map", "no map"      # how a change was tried, besides `covered by N`
+RUN_BY_NONE, NOT_IN_MAP, NO_MAP = "run by none", "not in the map", "no map"      # how a change was tried, besides `covered by N`; the first two are no longer tried
+SHOWN = 5                          # integration tests named in the audit's summary; the files whose lines no unit test runs, four times as many
+NO_UNIT = "no unit test runs it"   # the audit's record of each change to a line no unit test runs, by the map: {id: {path, line, row}}, not tried and no finding
 CUT = "cut.json"                   # the cut into steps, as the script that conducts keeps it in the build's folder (`conduct.py`)
 SET_ASIDE = register.SET_ASIDE      # each open step set aside by `reopen`, kept in the register with when and why
 REGISTER_AT = start.REGISTER_AT    # handed to every run this script makes: where the register is
@@ -1856,10 +1871,11 @@ def change_tried(trial, there, each, row, together=True):
     """One change made to one laid-out copy, and put back: (its entry in the record, the runs it took, whether a run ran past its time).
 
     Where the map holds its file: only the test files that ran its line (or the statement before it, then the rest of its file's, or its whole
-    file's: `covered_by`) on the step's commit, the fastest first, until one fails, which noticed it (`covered by ...`); where none ran its line,
-    nothing is run, and no test notices it (`run by none`). Else, as before the map (`not in the map`, or `no map`
-    where none was made): the tests tied to its line alone first, then all the tests, where none of those fails on it; all the tests are each test
-    file alone (`files`), side by side and kept apart, the fastest first, until one fails, where that can be done, and else the stack's command whole.
+    file's: `covered_by`) on the step's commit, the fastest first, until one fails, which noticed it (`covered by ...`). A change no unit test runs
+    by the map (`run by none`, `not in the map`) is never handed here: the audit counts it apart. With no map (`no map`): the tests tied to its line
+    alone first, then all the tests, where none of those fails on it; all the tests are each test file alone (`files`: the unit test files, where
+    the slice has integration tests), the fastest first, until one fails, side by side and kept apart where that can be done, and else the stack's
+    command whole.
     `together`: side by side where runs are kept apart; a change run again alone, after a run past its time beside others, is run one file at a time,
     and a run past its time is then a failure, as all the tests' is."""
     counts, timeout, began_change = {"tie runs": 0, "tie seconds": 0.0, "runs": 0, "seconds": 0.0}, on_a_change(trial.clean), time.monotonic()
@@ -2011,20 +2027,109 @@ def covered_entry(read, kept):
     return value, ""
 
 
+def among_tests_at(machine, there, commit):
+    """Every file of code among the tests that the commit holds and the laid-out copy `there` has: test files and helpers alike."""
+    code, said = machine.git("ls-tree", "-r", "-z", "--name-only", commit)
+    if code != 0:
+        return []
+    return [path for path in sorted(filter(None, said.split("\0")))
+            if among_tests(path) and not no_code(there, path) and (pathlib.Path(there["project"]) / path).is_file()]
+
+
 def test_files(read, machine, kept, there, commit):
     """{each test file the step's commit holds: the row its mark names, or ''}, by path: a file among the tests that names itself a test or carries a
     mark, as the gate finds them; no helper, nothing the plan's, no settings, data or prose."""
-    code, said = machine.git("ls-tree", "-r", "-z", "--name-only", commit)
-    if code != 0:
-        return {}
     names, found = [row["name"] for row in kept["rows"]], {}
-    for path in sorted(filter(None, said.split("\0"))):
-        if not among_tests(path) or no_code(there, path) or not (pathlib.Path(there["project"]) / path).is_file():
-            continue
+    for path in among_tests_at(machine, there, commit):
         held = [mark for mark in marks(text_of(there, path) or "", names) if mark["kind"] != "fake"]
         if held or named_test(path):
             found[path] = (held[0]["row"] or "") if len(held) == 1 else ""
     return found
+
+
+# --- unit tests and integration tests (`DECISIONS.md`, 140) ---------------------------------------------------------------------
+
+# A library that drives a browser, by its name, in the usual languages: a test that names one drives pages, whatever the register's helper is. A pattern,
+# and said to be one.
+DRIVERS = re.compile(r"\b(?:playwright|puppeteer|selenium|webdriver(?:io)?|cypress|chromedp|capybara|splinter|nightwatch|testcafe)\b", re.I)
+# A line that loads another file, in the usual languages: Python's `import` and `from ... import`, JavaScript's `import`, `export ... from`, a
+# `from '...'` that ends an import of many lines, `require(...)` and `import(...)`, and `use`, `#include`, `using` and `require_relative`.
+LOADING = re.compile(r"^\s*(?:import\b|from\s+\S+\s+import\b|export\b.*\bfrom\b|use\s|#\s*include\b|using\s|require(?:_relative)?\b)|"
+                     r"\bfrom\s*[\"']|\brequire(?:_relative)?\s*\(|\bimport\s*\(")
+ENTRY_READ = re.compile(r"[\"'](?:start|address|load)[\"']|\.(?:start|address|load)\b|\{[^}]*\b(?:start|address|load)\b[^}]*\}")    # an entry read by its name
+ENDINGS = re.compile(r"\.(?:py|[cm]?[jt]sx?|rb|go|rs|java|kt|cs|php|ex|exs|h|hpp)$")
+
+
+def drives(kept, path, text):
+    """Why one file among the tests drives the running product by its own words, or '': it is the register's helper that drives pages; it names a
+    library that drives a browser; it reads the register's `start`, `address` or `load` from the entries the commits hold (`.kd/entries.json`), as a
+    test that starts the product does; or it names the value of one of them (the product's address, the command that starts it or loads its data)."""
+    if path in ((kept.get("helper") or {}).get("laid") or []):
+        return "the register's helper that drives pages"
+    hit = DRIVERS.search(text)
+    if hit:
+        return f"it names {hit.group(0)}, which drives a browser"
+    if start.ENTRIES.rsplit("/", 1)[-1] in text and ENTRY_READ.search(text):
+        return f"it reads the register's `start`, `address` or `load` from {start.ENTRIES}"
+    for name in ("address", "start", "load"):
+        value = ((kept.get("entries") or {}).get(name) or {}).get("value", "").strip().rstrip("/")
+        if len(value) >= 6 and value in text:
+            return f"it names the register's `{name}` ({value})"
+    return ""
+
+
+def loaded_names(path, line):
+    """The files a line that loads others names, each as a path from the project's folder without its ending where it can be told (a relative path
+    taken from the file's own folder, a dotted module written with slashes, and each name a Python `from` takes from its module), else as written."""
+    folder, names = posixpath.dirname(path), set()
+    for quoted in re.findall(r"[\"']([^\"'\s]+)[\"']", line):
+        names.add(posixpath.normpath(posixpath.join(folder, quoted)) if quoted.startswith(".") else quoted)
+    hit = re.match(r"\s*from\s+(\.*)([\w.]*)\s+import\s+(.+)", line)
+    if hit:
+        root = folder
+        for _up in range(max(0, len(hit.group(1)) - 1)):
+            root = posixpath.dirname(root)
+        module = (posixpath.join(root, hit.group(2).replace(".", "/")) if hit.group(1) else hit.group(2).replace(".", "/")).strip("/")
+        names |= {module, *(posixpath.join(module, each) for each in re.findall(r"\w+", hit.group(3).split("#")[0]) if each != "as")}
+    hit = re.match(r"\s*import\s+([\w.]+(?:\s*,\s*[\w.]+)*)", line)
+    if hit:
+        names |= {each.strip().replace(".", "/") for each in hit.group(1).split(",")}
+    return {ENDINGS.sub("", name) for name in names if name and name != "."}
+
+
+def loads(path, text, other):
+    """Whether a file loads another among the tests, by a line that loads (`LOADING`) naming it: its path without its ending, or the end of it."""
+    target = ENDINGS.sub("", other)
+    for line in text.splitlines():
+        if LOADING.search(line) and any(name == target or target.endswith("/" + name) or name.endswith("/" + target) for name in loaded_names(path, line)):
+            return True
+    return False
+
+
+def integration_tests(read, machine, kept, there, commit, tests):
+    """{each of `tests` that drives the running product: why}, the integration tests; every other test file is a unit test. A file among the tests
+    drives it where its own words do (`drives`), or where it loads one that does, however many files lie between: a test reaches the product through
+    a helper of the tests as often as by itself (the playhouse's tests through `tests/support.py`, which reads the entries and loads the helper).
+
+    Why this rule. What drives a running product is the same in every stack: something drives a page, or something starts the product. The register
+    names the first only where it laid its helper (Python alone), so a library that drives a browser is named here too, as the owner's TypeScript
+    build drove pages with Playwright; and the builder's text has a test that starts the product read `start` and `address` from the entries the
+    commits hold, and load its data by `load`. All of it is read as text, in any language, and nothing is run. A test that fakes an outside system
+    with a server of its own and imports the product's code names none of it, and is a unit test. What it gets wrong: a test that starts the product
+    by a command it writes out itself, never reading the entries, and drives it by requests of its own, is taken for a unit test (the audit then runs
+    it, as before); a file that names a driver or the entries only in a comment, or loads a helper that starts the product and uses only another part
+    of it, is taken for an integration test, and the lines only it runs are counted apart, not tried."""
+    texts = {path: text_of(there, path) or "" for path in among_tests_at(machine, there, commit)}
+    why = {path: said for path, text in texts.items() for said in [drives(kept, path, text)] if said}
+    loaded = {path: [other for other in texts if other != path and loads(path, text, other)] for path, text in texts.items()}
+    grown = True
+    while grown:
+        grown = False
+        for path in texts:
+            reached = next((other for other in loaded[path] if other in why), None)
+            if path not in why and reached:
+                why[path], grown = f"it loads {reached}, which drives the running product", True
+    return {path: why[path] for path in tests if path in why}
 
 
 def lcov(text, project):
@@ -2039,18 +2144,20 @@ def reports(folder):
     return start.reports(folder)
 
 
-def mapped(read, machine, kept, there, commit, run, apart_kept, clean, slots):
+def mapped(read, machine, kept, there, files, run, apart_kept, clean, slots, ordered=None):
     """(the map, or None; the test files and their `test-one`, the fastest first, to run one by one in place of all the tests, or None; what to say,
-    a line each; the map's seconds). Made once, on the step's commit before any change: each test file run alone by `test-one-covered`, side by side
-    and kept apart where runs can be (else one after another), each writing its lcov in a folder of its own. The map holds, for each file a test
-    loaded, each line its reports name: the test files that ran it. A file no report shows run at all (served to a browser, run in a process of its
-    own) is not in it. Where a run fails, runs past its time or writes no lcov, there is no map, and each change is tried as before. Where runs are
-    kept apart, every test file's `test-one` must pass alone on the commit (the coverage runs show it, else a run of each), for all the tests to be
-    run one file at a time; else the stack's command runs them whole."""
+    a line each; the map's seconds). Made once, on the step's commit before any change, of the unit test files alone (`files`, by path: the
+    integration tests are run by no change, `integration_tests`): each run alone by `test-one-covered`, side by side and kept apart where runs can
+    be (else one after another), each writing its lcov in a folder of its own. The map holds, for each file a test loaded, each line its reports
+    name: the test files that ran it. A file no report shows run at all (served to a browser, run in a process of its own) is not in it. Where a run
+    fails, runs past its time or writes no lcov, there is no map, and each change is tried as before. `ordered`, where the slice has integration
+    tests: the unit test files already run alone with nothing changed, the fastest first, which are all the tests on a change whether runs are kept
+    apart or not. Else, where runs are kept apart, every test file's `test-one` must pass alone on the commit (the coverage runs show it, else a run
+    of each), for all the tests to be run one file at a time; else the stack's command runs them whole."""
     value, why = covered_entry(read, kept)
-    files, said, began = test_files(read, machine, kept, there, commit), [], time.monotonic()
+    said, began = [], time.monotonic()
     if not files:
-        return None, None, ["- no map of which test runs which line: the commit holds no test file the script can name"], 0.0
+        return None, None, ["- no map of which test runs which line: the commit holds no unit test file the script can name"], 0.0
     timeout, found, seconds = on_a_change(clean), None, {}
     if value:
         folders = [own_folder(there, f"covered-{index}") for index in range(len(files))]
@@ -2067,12 +2174,18 @@ def mapped(read, machine, kept, there, commit, run, apart_kept, clean, slots):
                            {test: result[2] for test, result in zip(files, results)}, {test: one_test(read, kept, test) for test in files},
                            {test: row for test, row in files.items() if row})
             seconds = found["seconds"]
-            said.append(f"- a map of which test file runs which line, made on the commit in {time.monotonic() - began:.1f} seconds: {len(files)} test files run alone by "
-                        f"`{COVERED}`" + (", side by side, each kept apart" if apart_kept else ", one after another") + f"; {len(found['loaded'])} files of the "
-                        "project run by them. A change to a line the map holds runs only the test files that ran it, the fastest first, until one fails: a test "
-                        "that does not run a line cannot notice a change to it")
+            said.append(f"- a map of which test file runs which line, made on the commit in {time.monotonic() - began:.1f} seconds: {len(files)} "
+                        + ("unit " if ordered is not None else "") + f"test files run alone by `{COVERED}`" + (", side by side, each kept apart" if apart_kept else ", one after another")
+                        + f"; {len(found['loaded'])} files of the project run by them. A change to a line the map holds runs only the test files that ran it, the "
+                        "fastest first, until one fails: a test that does not run a line cannot notice a change to it. A line no unit test runs is not tried")
     if not found:
-        said.append(f"- no map of which test runs which line: {why}. Each change is tried as before: the tests tied to its line alone, then all the tests")
+        said.append(f"- no map of which test runs which line: {why}. Each change is tried as before: the tests tied to its line alone, then all the "
+                    + ("unit " if ordered is not None else "") + "tests")
+    if ordered is not None:
+        said.append(f"- where all the tests are run on a change, they are the {len(ordered)} unit test files alone, the fastest first, "
+                    + ("side by side, each kept apart and given a temporary folder of its own, " if apart_kept else "one after another, ")
+                    + "and none begun once one has failed: no integration test is run on a change")
+        return found, ordered, said, round(time.monotonic() - began, 1)
     order = None
     if apart_kept:
         if not seconds:
@@ -2110,8 +2223,8 @@ IMPORT = re.compile(r"^\s*(import\b|from\s+\S+\s+import\b|export\s+(\*|type\s+)?
                     r"use\s+[\w:]+|require(_relative)?\b|#include\b|using\s+[\w.]+\s*;)")      # a line that loads another module, in the usual languages
 
 
-def copies_checked(read, machine, kept, commit, places, run, files, mapping, clean, out):
-    """The copies beside the first, each shown to pass the fastest test file alone by `test-one`, kept apart, side by side (one file each, so as not to
+def copies_checked(read, kept, places, run, files, mapping, units, clean, out):
+    """The copies beside the first, each shown to pass the fastest unit test file alone by `test-one`, kept apart, side by side (one file each, so as not to
     load the machine as all the tests in every copy did), and once more alone where it fails: [the copies kept]. Since 2026-12-17 all the tests run
     with nothing changed in the first copy alone, so a copy whose install or folder is not as the first's would otherwise be met only by its first run
     on a change, which would fail on every change made there and take each for noticed: such a copy is left out, said in capitals, and its changes
@@ -2122,7 +2235,7 @@ def copies_checked(read, machine, kept, commit, places, run, files, mapping, cle
     elif mapping and mapping["seconds"]:
         test = min(sorted(mapping["seconds"]), key=mapping["seconds"].get)
     else:
-        test = next(iter(test_files(read, machine, kept, there, commit)), None)
+        test = next(iter(units), None)
     if test is None:
         return places
     line, timeout = one_test(read, kept, test), on_a_change(clean)
@@ -2198,10 +2311,14 @@ def in_order(record, found):
 
 def audit(read, machine, kept, number, out, slots=None):
     """The audit of a committed step, run by the script that conducts, after the step's gate: never by a builder, who neither waits for it nor needs it.
-    Each change is made to a copy of the step's commit, laid out alone. Where the register has `test-one-covered`, a map of which test file runs which
-    line is made first, once (`mapped`), and a change to a line it holds runs only the test files that ran that line, the fastest first, until one
-    fails; a line no test ran is unnoticed with nothing run (why that weakens nothing: the module's docstring, and `design/build-phase.md`). Every
-    other change: the tests tied to its line alone first, and all the tests only where none of them fails on it. What no test noticed is a finding,
+    Each change is made to a copy of the step's commit, laid out alone, and run against unit tests alone (the owner, 2026-12-17: `DECISIONS.md`, 140):
+    the integration tests (`integration_tests`, kept in the record by path with why) are run by no change, and run instead by each step's gate and,
+    once the slice is done, on a clean copy before it is delivered (`request.py ready`). Where the register has `test-one-covered`, a map of which unit
+    test file runs which line is made first, once (`mapped`), and a change to a line it holds runs only the test files that ran that line, the fastest
+    first, until one fails (why that weakens nothing: the module's docstring, and `design/build-phase.md`); a line no unit test runs is not tried and
+    is no finding, but kept apart (`NO_UNIT`) and said, by file. With no map, each change: the unit tests tied to its line alone first, and all the
+    unit tests only where none of them fails on it. Where the slice has integration tests, all the tests are the unit test files each alone by
+    `test-one`, the clean run with nothing changed among them, so that nothing a page needs is started. What no test noticed is a finding,
     written to the step's record in the build's folder for fresh eyes to judge (a test is owed, or the code is right as it is): this command changes
     nothing in the project, and refuses nothing of the step. A record begun before is picked up where it was: a change kept is not tried again.
 
@@ -2210,8 +2327,9 @@ def audit(read, machine, kept, number, out, slots=None):
     less two, at most eight), each with a copy of its own, taking changes from one queue; the record written by this thread alone, after every
     change, and in the order the changes are found. Where runs are kept apart, more than one test file is never run one after another: the map's
     runs side by side, and a change's test files side by side in its worker's copy (they only read the changed line), each in a namespace and a
-    temporary folder of its own, borrowing a slot each where one is free, so a builder session beside the audit keeps its half (`Slots.lend`); and
-    all the tests are each test file alone by `test-one` in place of the stack's command, once every file passes alone on the commit. A run that ran
+    temporary folder of its own, borrowing a slot each where one is free, so a builder session beside the audit keeps its quarter (`Slots.lend`); and
+    all the tests are each test file alone by `test-one` in place of the stack's command, once every file passes alone on the commit. Every run of a
+    test file holds a slot, so no more test files run at once than `slots` allows, the processors less two at most. A run that ran
     past its time beside others sends its change to be run again alone, one file at a time, before it is recorded: a time ran out under load is
     never a change noticed. Where commands cannot be kept apart, one change and one run at a time, and all the tests are the stack's command whole,
     as before, said in a line. The stack's command whole cannot be asked to stop at its first failure: an unknown runner is not told how.
@@ -2254,8 +2372,33 @@ def audit(read, machine, kept, number, out, slots=None):
         there = copies.enter_context(laid(read, machine, held["commit"], install=False))
         typed = []
         found, left, unknown = changes(there, machine, held["base"], held["commit"], typed)
-        alone = [(row, test, one_test(read, kept, test)) for row, test in tests_of(kept, held, number) if (there["project"] / test).is_file()]
-        todo = [each for each in found if each["id"] not in record["changes"]]
+        listed = test_files(read, machine, kept, there, held["commit"])
+        integration = integration_tests(read, machine, kept, there, held["commit"], listed)
+        units = {test: row for test, row in listed.items() if test not in integration}
+        record["integration tests"] = integration
+        unit_lines, whole_why = [], ""
+        if integration:
+            try:
+                unit_lines = [(test, one_test(read, kept, test)) for test in units]
+            except Refused as error:
+                whole_why = str(error)
+        alone = [(row, test, one_test(read, kept, test)) for row, test in tests_of(kept, held, number) if (there["project"] / test).is_file() and test not in integration]
+        apart_lines = record.setdefault(NO_UNIT, {})
+        if integration and not units:          # every test drives the product: no unit test runs any line, and nothing is run
+            for each in found:
+                if each["id"] not in record["changes"]:
+                    apart_lines.setdefault(each["id"], {"path": each["path"], "line": each["line"], "row": "" if apart else tied.get(each["key"], "")})
+        todo = [each for each in found if each["id"] not in record["changes"] and each["id"] not in apart_lines]
+        if not todo:         # nothing left to run: no copy installed, no test run
+            here = {each["id"]: each for each in found}
+            record[NO_UNIT] = {name: each for name, each in apart_lines.items() if name in here}
+            for name, each in record["changes"].items():
+                each.update(there=name in here, **({"line": here[name]["line"]} if name in here else {}))
+            record["types left alone"] = len(typed)
+            keep_audit(read, record)
+            print(f"The audit of step {number}, on its commit {held['commit'][:7]}: {len(found)} small changes to the lines it added, 0 not yet made"
+                  + (": every test file drives the running product, and the audit runs only unit tests" if integration and not units else "") + ".", file=out)
+            return say_audit(read, kept, held, record, left, unknown, out)
         many, run, why = max(1, min(slots.most, len(todo))), alone_run, ""
         if slots.most > 1:
             apart_run, why = isolation(environ)
@@ -2273,14 +2416,14 @@ def audit(read, machine, kept, number, out, slots=None):
             # starting a browser each), a test ran past its own time, and the audit took the copies for not kept apart and went one change at a
             # time for an hour (2026-12-17). A suite that fails alone twice is not kept apart; one that fails only beside others never was the
             # copies' fault.
+            # Where the slice has integration tests, all the tests are the unit test files alone, side by side in the first copy (`clean_run`).
             failed = None
             for _try in range(2):
-                code, said, clean = timed(run, command, places[0]["project"], {"TMPDIR": own_folder(places[0], "tmp-clean")})
-                failed = said if code != 0 else None
+                failed, clean, seconds = clean_run(run, places[0], command, unit_lines, slots, True)
                 if failed is None:
                     break
             if failed is not None:
-                why, many, run, places = f"the tests fail kept apart on the step's commit ({last(start.quiet(failed))})", 1, alone_run, [there]
+                why, many, run, places = f"the tests fail kept apart on the step's commit ({failed})", 1, alone_run, [there]
                 extra.close()
         else:
             installed(read, machine, there["project"])
@@ -2288,35 +2431,49 @@ def audit(read, machine, kept, number, out, slots=None):
         if run is alone_run:         # nothing kept apart: no builder session runs beside it, and the conductor starts none until it has ended
             slots.unkept.set()
             slots.unlent()
-            code, said, clean = timed(run, command, there["project"])
-            if code != 0:
-                raise Refused(f"the tests fail on the step's commit with nothing changed (`{command}`: {last(said)}): the step is not as its gate found it")
+            failed, clean, seconds = clean_run(run, there, command, unit_lines, slots, False)
+            if failed is not None:
+                raise Refused(f"the {'unit ' if unit_lines else ''}tests fail on the step's commit with nothing changed ("
+                              + (failed if unit_lines else f"`{command}`: {failed}") + "): the step is not as its gate found it")
+        ordered = [(test, line) for test, line in sorted(unit_lines, key=lambda each: (seconds[each[0]], each[0]))] if unit_lines else None
         record["one at a time"] = why if run is alone_run and why else ""
         if record["one at a time"]:      # first, and loud: met on 2026-12-16, an audit one change at a time for hours, its line passed over among the others
             print(f"ONE CHANGE AT A TIME, NOT {slots.most} SIDE BY SIDE: commands cannot be kept apart here ({why}), and two copies of the product at one "
                   "address would meet. It is said again at the end, and by `conduct.py next` while it runs", file=out)
         record["types left alone"] = len(typed)
-        print(f"The audit of step {number}, on its commit {held['commit'][:7]}: {len(found)} small changes to the lines it added, {len(todo)} not yet made; the tests take "
+        unit = "unit " if unit_lines else ""
+        print(f"The audit of step {number}, on its commit {held['commit'][:7]}: {len(found)} small changes to the lines it added, {len(todo)} not yet made; the {unit}tests take "
               f"{clean:.1f} seconds a run. Each change is run first against " + (
                   "the fix's own tests one at a time, each finding's reproduction, then each criterion's test it corrected" if fix else
                   "the step's own tests one at a time, in the order of its rows" if batch else
-                  "the tests of the row its line sits under, one at a time") + ", then against all the tests where none of those fails on it.", file=out)
+                  "the tests of the row its line sits under, one at a time") + f", then against all the {unit}tests where none of those fails on it.", file=out)
+        if integration:
+            print(f"- {len(integration)} test files drive the running product and are run by no change (integration tests, run by each step's gate and, once the "
+                  f"slice is done, on a clean copy before it is delivered); {len(units)} unit test files" + (
+                      f". The stack cannot run one test file alone here ({whole_why}): all the tests on a change are its command whole, the integration tests among "
+                      "them" if whole_why else ""), file=out)
         if run is not alone_run:
             print(f"- {many} changes tried at a time, each copy of the commit in a network namespace of its own", file=out)
         if typed:
             print(f"- {len(typed)} lines left alone as types (TypeScript's type-only imports and exports, and its interface and type declarations): "
                   "erased before anything runs, so no run can notice a change to one; the stack's type check holds them", file=out)
         phases["clean"] = time.monotonic()
-        mapping, files, said, record["map seconds"] = (mapped(read, machine, kept, there, held["commit"], run, run is not alone_run, clean, slots) if todo
-                                                       else (None, None, [], record.get("map seconds", 0.0)))
+        mapping, files, said, record["map seconds"] = mapped(read, machine, kept, there, units, run, run is not alone_run, clean, slots, ordered)
         for line in said:
             print(line, file=out)
+        if mapping:          # a line no unit test runs, by the map: not tried, and counted apart (the owner, 2026-12-17)
+            for each in todo:
+                _how, covering = covered_by(mapping, each)
+                if not covering:
+                    apart_lines[each["id"]] = {"path": each["path"], "line": each["line"], "row": "" if apart else tied.get(each["key"], "")}
+            todo = [each for each in todo if each["id"] not in apart_lines]
         if run is not alone_run and len(places) > 1 and todo:
-            places = copies_checked(read, machine, kept, held["commit"], places, run, files, mapping, clean, out)
+            places = copies_checked(read, kept, places, run, files, mapping, units, clean, out)
             many = len(places)
         phases["map"] = time.monotonic()
-        if todo:
-            record["map"] = (f"made of {len(mapping['seconds'])} test files" if mapping else "not made") + (", all the tests run a file at a time" if files else "")
+        record["map"] = (f"made of {len(mapping['seconds'])} {unit}test files" if mapping else "not made") + (f", all the {unit}tests run a file at a time" if files else "")
+        here = {each["id"] for each in found}
+        record[NO_UNIT] = {name: each for name, each in apart_lines.items() if name in here}
         for name in record["changes"]:
             record["changes"][name]["there"] = False
         for each in found:
@@ -2372,6 +2529,23 @@ def timed(run, command, at, more=None):
     began = time.monotonic()
     code, said = run(command, WAIT, at, **({"more": more} if more else {}))
     return code, said, time.monotonic() - began
+
+
+def clean_run(run, place, command, lines, slots, together):
+    """All the tests with nothing changed, once, in one laid-out copy and no other: (why it failed, or None; the seconds they took by the clock; {each
+    test file: its seconds}). `lines` ([(test, its `test-one`)], the unit test files, where the slice has integration tests): each file alone, side by
+    side where `together` (each kept apart and given a temporary folder of its own, as many at once as `slots` lets), else one after another, none
+    begun once one has failed, so that no integration test runs and nothing starts the product a page needs. Else the stack's command whole."""
+    if not lines:
+        code, said, seconds = timed(run, command, place["project"], {"TMPDIR": own_folder(place, "tmp-clean")} if together else None)
+        return (last(start.quiet(said)) if code != 0 else None), seconds, {}
+    began = time.monotonic()
+    results = in_turn(run, [line for _test, line in lines], place["project"], slots, WAIT, fails=lambda code: code != 0, together=together,
+                      more=(lambda index: {"TMPDIR": own_folder(place, f"tmp-clean-{index}")}) if together else None)
+    wrong = next(((test, result) for (test, _line), result in zip(lines, results) if result is None or result[0] != 0), None)
+    if wrong:
+        return f"{wrong[0]}: " + (last(start.quiet(wrong[1][1])) if wrong[1] else "not run, the audit was stopped"), 0.0, {}
+    return None, time.monotonic() - began, {test: result[2] for (test, _line), result in zip(lines, results)}
 
 
 def side_by_side(calls):
@@ -2451,17 +2625,22 @@ def say_audit(read, kept, held, record, left, unknown, out):
               "Not said this way: which criterion a line was written for", file=out)
     if fix:
         print("- a fix: a change sits under the first finding, or the criterion whose test it corrected, whose test, run alone, fails on it on what it asserts", file=out)
+    apart_lines = record.get(NO_UNIT) or {}
     for row in [*named, ""]:
         under = {name: each for name, each in there.items() if (each["row"] if each["row"] in named else "") == row}
         missed = {name: each for name, each in under.items() if not each["noticed"]}
-        if not row and not under:
+        skipped = sum(1 for each in apart_lines.values() if (each.get("row") if each.get("row") in named else "") == row)
+        if not row and not under and not skipped:
             continue
         title = row or ("under no finding (no test of the fix fails on it alone, on what it asserts)" if fix else
                         "under no criterion (no one test of the step fails on it alone, on what it asserts)" if batch else "under no criterion (lines added outside any red to green)")
+        more = f"; {skipped} {'more ' if under else ''}not tried, as no unit test runs their lines" if skipped else ""
         if under and len(missed) == len(under):
-            print(f"- {title}: nothing fails when its code is broken ({len(under)} changes, none noticed)", file=out)
+            print(f"- {title}: nothing fails when its code is broken ({len(under)} changes, none noticed{more})", file=out)
+        elif not under and skipped:
+            print(f"- {title}: no change tried{more[1:] and ':' + more[1:]}", file=out)
         else:
-            print(f"- {title}: {len(under)} changes, {len(under) - len(missed)} noticed" + ("" if under else ": it waits on a gap" if row in waits else
+            print(f"- {title}: {len(under)} changes, {len(under) - len(missed)} noticed{more}" + ("" if under else ": it waits on a gap" if row in waits else
                   ": held by the stack's check, which the audit does not run on each change" if fix and held_by_check(kept, row, record["step"]) else
                   ": no test of the fix, run alone, is the first to fail on any change" if fix else
                   ": no line of code was added under it" if not batch else ": its own test, run alone, is the first to fail on what it asserts on no change: an earlier row's test "
@@ -2482,9 +2661,18 @@ def say_audit(read, kept, held, record, left, unknown, out):
                                  "covered" if each["tried"].startswith("covered by") else each["tried"]) for each in there.values() if each.get("tried"))
     if tried:
         print(f"- how each change was tried: {tried['covered']} by the test files that ran its line, {tried['before']} by those that ran the statement before "
-              f"it and then the rest of its file's, {tried['file']} by every test file that ran its file, {tried[RUN_BY_NONE]} run by no test (nothing run), "
-              f"{tried[NOT_IN_MAP]} not in the map and {tried[NO_MAP]} with no map (the tied tests, then all the tests); the map: {record.get('map', 'not made')}, "
-              f"in {record.get('map seconds', 0.0)} seconds", file=out)
+              f"it and then the rest of its file's, {tried['file']} by every test file that ran its file, and {tried[NO_MAP]} with no map (the tied tests, then "
+              f"all the tests); the map: {record.get('map', 'not made')}, in {record.get('map seconds', 0.0)} seconds", file=out)
+    integration = record.get("integration tests") or {}
+    if integration:
+        print(f"- {len(integration)} integration tests, run by no change: " + "; ".join(f"{path} ({why})" for path, why in list(sorted(integration.items()))[:SHOWN])
+              + (f"; and {len(integration) - SHOWN} more, in the record" if len(integration) > SHOWN else ""), file=out)
+    if apart_lines:
+        places = sorted({(each["path"], each["line"]) for each in apart_lines.values()})
+        by_file = collections.Counter(path for path, _line in places)
+        print(f"- no unit test runs {len(places)} lines of the step ({len(apart_lines)} changes): not tried, and no finding; by file, "
+              + ", ".join(f"{path} ({count})" for path, count in sorted(by_file.items())[:SHOWN * 4])
+              + (f", and {len(by_file) - SHOWN * 4} more files, in the record" if len(by_file) > SHOWN * 4 else ""), file=out)
     mean = lambda noticed: [each["files run"] for each in there.values() if "files run" in each and bool(each["noticed"]) == noticed]     # noqa: E731
     if mean(True) or mean(False):
         print(f"- files run a change, on average: {sum(mean(True)) / max(1, len(mean(True))):.1f} for the {len(mean(True))} noticed, "
@@ -2494,7 +2682,7 @@ def say_audit(read, kept, held, record, left, unknown, out):
           "(each run's own seconds, added up, side by side or not). "
           + (f"{len(open_)} changes no test noticed, each a finding, kept in {start.relative(read, audit_file(read, record['step']))}: judged with fresh eyes, a test is owed "
              "(`resolve CHANGE test TEST`, once it is written) or the code is right as it is, or the line was not needed (`resolve CHANGE deleted`, once it is gone)."
-             if open_ else "Every change is noticed or resolved."), file=out)
+             if open_ else "Every change tried is noticed or resolved." if apart_lines else "Every change is noticed or resolved."), file=out)
     return 0
 
 

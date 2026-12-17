@@ -206,7 +206,7 @@ class BeforeItIsOpened(Requesting):
         self.assertEqual(code, 0, said)
         self.assertEqual(said.count("- yes: "), 9, said)
         self.assertIn("- yes: the tree: the tree is clean, on build/slice-001, 2 commits on main", said)
-        self.assertIn("passes on the commit itself, in a new folder that held what the commit holds and nothing else", said)
+        self.assertIn("pass on the commit itself, in a new folder that held what the commit holds and nothing else", said)
         self.assertIn("- yes: the screens: a first slice: no screens were kept at an earlier merge", said)
         self.assertIn("- yes: the findings: 0 leads tried (0 reproduced, 0 not); 1 confirmed: the fix 0, planning 0, research 0, the owner 0, a line 1", said)
         self.assertIn("- measure: cost: not recorded: no record of the build holds what a session cost", said)
@@ -271,6 +271,17 @@ class BeforeItIsOpened(Requesting):
     def test_a_clean_clone_whose_check_fails_is_a_no(self):
         self.machine.told.append(("check.sh", (1, "FAILED (failures=1)")))
         self.no("a clean clone", "fails there", "mended by a fix step")
+
+    def test_once_the_slice_is_done_every_test_runs_on_a_clean_copy_the_integration_tests_among_them_and_must_pass(self):
+        # The owner, 2026-12-17: the audit at each step runs unit tests only; once the slice is done and the findings fixed, the integration tests are
+        # run, to pass, before it is delivered.
+        answer, said = self.check("a clean clone")
+        self.assertEqual(answer, "yes", said)
+        self.assertIn("`sh check.sh` and `uv run python -m unittest` (every test, the integration tests among them) pass on the commit itself", said)
+        ran = [(command, at) for command, at, _register in self.machine.handed if command == "uv run python -m unittest"]
+        self.assertTrue(ran and all(at and pathlib.Path(at).resolve() != self.project.resolve() for _command, at in ran), "in a clean copy, not the project")
+        self.machine.told.append(("uv run python -m unittest", (1, "FAIL: test_she_is_thanked (tests.test_page.Page)")))
+        self.no("a clean clone", "`uv run python -m unittest` fails there: FAIL: test_she_is_thanked (tests.test_page.Page)", "mended by a fix step")
 
     def test_an_open_step_a_standing_gap_or_a_row_no_step_holds_is_a_no(self):
         kept = self.register()

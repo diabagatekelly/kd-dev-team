@@ -5,8 +5,9 @@ and back.
 Inside the project's VM, in its copy of the project (what a builder wrote is run nowhere else):
 
     python3 -I request.py ready SLICE              each check before a pull request is opened, a yes or a no and its line, then the measures:
-                                                   the tree clean and not the default branch; the stack's install and check on a clean copy of
-                                                   the commit; the register complete; the end's scripts (stages 18 and 19) run on the slice as it
+                                                   the tree clean and not the default branch; the stack's install, check and every test (the
+                                                   integration tests among them, which the audit runs on no change) on a clean copy of the
+                                                   commit, with the register's made-up settings; the register complete; the end's scripts (stages 18 and 19) run on the slice as it
                                                    stands; the screens shown before and after; the readers (stages 20 and 21); the findings
                                                    tried, sorted and fixed (stage 22), no grave defect standing without the owner's word; the plan
                                                    as the default branch holds it where the branch last took it in; what it
@@ -515,7 +516,10 @@ def check_tree(read, machine, kept):
 
 
 def check_clone(read, machine, kept):
-    code, said = start.clean_check(read, machine, "HEAD")
+    """The stack's install, check and every test on a clean copy of the head, with the register's made-up settings: the integration tests, which the
+    audit at each step's commit runs on no change, run here once the slice is done and its findings fixed, and must pass (the owner, 2026-12-17)."""
+    with builder.settings_given(machine, kept):
+        code, said = start.clean_check(read, machine, "HEAD", tests=True)
     if code != 0:
         return NO, f"{said}: the branch is mended by a fix step, which its gate commits, and this is run again"
     return YES, said
