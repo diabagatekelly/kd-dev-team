@@ -283,3 +283,9 @@ The bar, step 2 of the playhouse from its starting place, on Sonnet, three runs 
 2026-12-15 stand beside them): every run's gate makes its commit; the held-out tests of steps 1 and 2 passed are no fewer in the middle run
 than 35 of 36; in every run no file among the tests names a port as a number for the product or a fake to listen at (a port read from a
 setting the test made from a free port is right); in at least two runs of three a fake's store is made once a file and not before every test.
+
+**What the runs showed (2026-12-16, three sessions on Sonnet, $2.46):** the bar is met. Every gate made its commit. The held-out tests
+of steps 1 and 2: 36, 35 and 33 of 36 (the middle 35, as the adopted text's runs gave). The failures are the ones earlier builds had: the
+price a loading again must not change (the reference's own), and in one run the lapsed ticket's way to pay, met first in K1. No file
+among the tests names a port for the product or a fake to listen at; one fake's comment names the run's fake port for starting it by
+hand, as the text says. In all three runs the fake and its store are made once a test file (`setUpClass`), and each test empties it.
