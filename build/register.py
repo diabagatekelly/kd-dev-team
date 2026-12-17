@@ -33,12 +33,16 @@ Nobody writes either file by hand. Its form:
      "step 0 commit": {"base": "...", "commit": "..."},     only while "step 0" is null after it was committed: its commit stands, and is put back when it is proven again
      "limits": {"at": "...", "plan": "...", "proved": ["<a limit (its kind)>"], "gaps": [{"what": "gap", "stage": "stack", "kind": "...", "limit": "...", "missing": "...", "plan": "..."}],
                 "not proved": ["<a limit or a kind: why>"]},     step 0's proof of the stack's limits, the last made (`start.py`)
-     "steps": {"1": {"rows": ["renew-and-pay / 1"], "way": "one" | "batch", "base": "<the commit it started from>", "commit": "" | "<its own>", ...}}, "stamped": 12}
+     "steps": {"1": {"rows": ["renew-and-pay / 1"], "way": "one" | "batch", "base": "<the commit it started from>", "commit": "" | "<its own>",
+                     "plan": "<the plan's mark it was opened under>", ...}}, "stamped": 12,
+     "steps set aside": [{"step": "2", "at": "...", "why": "...", "stamps": 9, "record": {<the step as it was>}}]}     an open step set aside by the builder's
+                                                         `reopen` after the plan changed; each stamp recorded in it carries `"set aside": {"step", "at"}` and
+                                                         `"step": null`, so that no gate counts it
 
 A row with `"fix": "<the step>"` is a confirmed finding a fix step holds (`builder.py step SLICE N --fix FINDING`), and no criterion of the plan:
 it is kept as it is when the register is made again, and `criteria` leaves it out.
 
-`steps` and `stamped` are the builder's script's (`builder.py`): there once a step is opened, and kept when the register is made again, as are
+`steps`, `stamped` and `steps set aside` are the builder's script's (`builder.py`): there once a step is opened, and kept when the register is made again, as are
 `from` and `kept by the owner`, which the start alone writes.
 
 No model, no cost.
@@ -54,6 +58,11 @@ NAME = "register.json"
 PAGE = "register.md"
 ASIDE = NAME + ".unreadable"
 ZERO_COMMIT = "step 0 commit"       # step 0's commit, kept here while step 0 waits to be proven again: {"base": "...", "commit": "..."}
+SET_ASIDE = "steps set aside"       # each open step set aside by the builder's `reopen` after the plan changed: [{"step", "at", "why", "stamps", "record"}]
+# What an entry a builder writes holds, where the build knows the entry: said in the register's table of entries.
+KNOWN = {"test-one-covered": "how one test file is run alone with line coverage written as an lcov file: the stack's own test command with {file} where the "
+                             "file goes and {out} where the folder for its lcov goes. Read by the audit alone, for its map of which test file runs which line; "
+                             "where it is not set, or a run of it fails, the audit says so and runs as before"}
 # What every build says of itself, empty until a builder fills it and the script proves it by a run.
 OWN = (("start", "the command that starts the product, run from the project's folder", "step 0"),
        ("address", "the one address it answers at once started, on the machine it runs on", "step 0"),
@@ -101,7 +110,7 @@ def new(slice_, title, plan, rows, old=None, parts=None):
     entries = {name: {"holds": holds, "by": by, "value": "", "proven": None} for name, holds, by in OWN}
     for name, entry in (old or {}).get("entries", {}).items():
         entries[name] = {**entries.get(name, {}), **entry}
-    steps = {name: (old or {})[name] for name in ("from", "kept by the owner", "steps", "stamped", ZERO_COMMIT) if name in (old or {})}     # the start's own, and the builder's script's: each step, and how many stamps were given
+    steps = {name: (old or {})[name] for name in ("from", "kept by the owner", "steps", "stamped", ZERO_COMMIT, SET_ASIDE) if name in (old or {})}     # the start's own, and the builder's script's: each step, and how many stamps were given
     return {"register": FORM, "slice": slice_, "title": title, "plan": plan, "parts": dict(parts or {}), "rows": drawn, "entries": entries,
             "step 0": (old or {}).get("step 0"), **steps}, said
 
@@ -184,7 +193,7 @@ def stamps(held, what):
 
 def fill(data, name, value, step=None):
     """A builder's word for an entry, and the step it was written in. What was proven of the older word is proven no longer. Returns what to say of that, or ''."""
-    entry = data["entries"].setdefault(name, {"holds": "said by the builder; this script proves nothing of it", "by": "the builder", "value": "", "proven": None})
+    entry = data["entries"].setdefault(name, {"holds": KNOWN.get(name, "said by the builder; this script proves nothing of it"), "by": "the builder", "value": "", "proven": None})
     if step is not None and entry["value"] != value:
         entry["step"] = step
     said = ""
@@ -252,6 +261,8 @@ def drawing(data):
         lines += ["", f"Kept in the owner's own folder at their word, asked before the start, and never opened: {', '.join(data['kept by the owner'])}."]
     for number, step in data.get("steps", {}).items():
         lines += step_drawn(number, step)
+    for each in data.get(SET_ASIDE, []):
+        lines += ["", f"## Step {each['step']}, set aside {each['at']}", "", f"It {each['why']}: set aside, with the {each['stamps']} stamps recorded in it, and opened again."]
     return "\n".join(lines) + "\n"
 
 

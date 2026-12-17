@@ -284,6 +284,48 @@ class TheConductor(Conducted):
         self.assertEqual(self.conduct("run", "--command")[0], 2)
         self.assertEqual(self.started, [])
 
+    def opened_before_the_plan_changed(self):
+        """Step 1 committed; step 2 opened with one row of the rest; then the plan drawn again and the rest cut again into one step."""
+        self.does["1"] = self.renew_and_thank
+        self.conduct("run", "--command", "the builder")
+        self.ok("step", "2", self.rest[0])
+        self.plan_drawn_again()
+        code, said = self.conduct("cut", self.write_cut([{"rows": self.rest, "ends with": "the rest of the slice"}]))
+        self.assertEqual(code, 0, said)
+        self.started.clear()
+
+    def test_a_step_opened_from_the_plan_as_it_was_is_set_aside_and_opened_again_by_script_before_its_session(self):
+        # Met in a real build (2026-12-16): step 2 kept its old rows and base after the plan was merged again, and its gate refused whatever was built.
+        self.opened_before_the_plan_changed()
+        base = self.register()["steps"]["2"]["base"]
+        said = io.StringIO()
+        conduct.where_it_stands(self.read(), self.machine, self.register(), said)
+        self.assertIn(f"next: step 2 (it was opened from {base[:7]} with {self.rest[0]}; the plan was drawn again since, and the register made again; the cut gives it "
+                      f"{', '.join(self.rest)}: `run` sets its record aside and opens it again with the cut's rows, by script, before its session)", said.getvalue())
+        code, said = self.conduct("run", "--command", "the builder")
+        self.assertIn(f"- step 2 was opened from {base[:7]} with {self.rest[0]}; the plan was drawn again since, and the register made again; the cut gives it "
+                      f"{', '.join(self.rest)}: its record is set aside and it is opened again with the cut's rows from the branch's head, by script", said)
+        self.assertEqual([(step, rows) for _command, step, rows, *_rest in self.started], [("2", self.rest)])
+        kept = self.register()
+        self.assertEqual((kept["steps"]["2"]["rows"], kept["steps"]["2"]["base"], kept["steps set aside"][0]["record"]["rows"]),
+                         (self.rest, self.git("rev-parse", "HEAD"), [self.rest[0]]))
+        self.assertNotIn("the cut gives it", said.split("the gate's result")[-1], "the session's step is as the cut says")
+
+    def test_where_something_is_in_the_way_the_build_stops_and_says_it_and_no_session_is_started(self):
+        self.opened_before_the_plan_changed()
+        self.lay({"stray.py": "x = 1\n"})
+        code, said = self.conduct("run", "--command", "the builder")
+        self.assertEqual(code, 1, said)
+        self.assertIn(f"The build stops at step 2: it was opened from ", said)
+        self.assertIn("and it cannot be opened again by script: the tree holds changes of the product's code or tests that no commit does (stray.py)", said)
+        self.assertEqual(self.started, [])
+        self.assertEqual(self.register()["steps"]["2"]["rows"], [self.rest[0]], "nothing is set aside")
+        said = io.StringIO()
+        conduct.where_it_stands(self.read(), self.machine, self.register(), said)
+        self.assertIn("and it cannot be opened again by script: the tree holds changes", said.getvalue())
+        self.assertIn("Next: what is in the way is put right, then `", said.getvalue())
+        self.assertIn("builder.py reopen planning/slice-001 2` alone)", said.getvalue())
+
     def test_every_command_refuses_outside_the_vm(self):
         self.machine.leave()
         for arguments in (("cut", "x"), ("run", "--command", "the builder")):
@@ -310,7 +352,7 @@ class TheAuditBeside(TheConductor):
         patched.start()
         self.addCleanup(patched.stop)
 
-    def kept_apart(self, command, timeout, at):
+    def kept_apart(self, command, timeout, at, more=None):
         if self.hold:
             self.assertTrue(self.begun.wait(60), "step 2's session began while the audit of step 1 waited")
         if self.slots:              # held until the conductor has stopped the audit: a change is begun, and never all of them

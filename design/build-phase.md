@@ -431,6 +431,86 @@ builder waited for it. Nothing it finds is given up to make it faster.
   outside its copy (a database under `/tmp`, say). Copies running at
   once would share it, so such a project's audit is to be watched.
 
+**The audit by the map (2026-12-16).** In the owner's first real
+build (a TypeScript product, 20 test files, the whole suite about 29
+seconds), the test tied to a line noticed none of step 1's first 107
+changes, so every change ran the whole suite: 12 to 17 seconds a round
+with four workers, 663 rounds to go. The tie was wrong: a green holds
+every line added between its test's red and its green, and one row's
+test, red at the step's beginning and green after the step's whole
+code, held every line; it covered only the settings.
+
+- **A map of which test file runs which line,** made once per audit
+  on the step's commit before any change: each test file run alone
+  with line coverage by the register's `test-one-covered` (the stack's
+  own command for one file, writing an lcov report in a folder `{out}`
+  of its own), side by side where runs are kept apart. A small reader
+  of lcov (`SF:`, `DA:line,hits`, `end_of_record`) takes every path
+  from the copy's project folder, whatever form it is written in.
+- **A change then runs only the test files that ran its line,** the
+  fastest first (by the map's own seconds), until one fails: any
+  failure is a notice, as all the tests' is, and a run past its time is
+  none (the change is run again alone). Where none fails, nothing more
+  is run. Where no test ran the line, the change is unnoticed with no
+  run. Where the map does not hold the line (no map; a file no report
+  shows run at all, as code served to a browser or run in a process of
+  its own; a line no report names, as a line of types only), the change
+  is tried as before. The record says how each was tried (`covered by
+  N`, `run by none`, `not in the map`, `no map`), and the summary counts
+  each and the map's seconds. Where `test-one-covered` is not set, or a
+  file's run fails or writes no lcov, there is no map, said in a line.
+- **Why it weakens nothing.** A change to a line can alter what a test
+  sees only if that test runs the line, and the map is taken on the
+  unchanged commit, where everything a test runs up to that line is the
+  same. What it can get wrong, it gets wrong towards more findings,
+  never fewer: a change is noticed only by a real run that failed on
+  it, and a test the script cannot name, or a line run where coverage
+  does not look, leaves a finding for fresh eyes, never a defect hidden.
+- **More than one test file is never run one after another** where
+  runs are kept apart (the owner's tests bind fixed ports and run their
+  files one at a time inside a run of the suite: 29 seconds whole, one to
+  three seconds a file). The map's runs go side by side; a change's test
+  files go side by side in its worker's copy (they only read the changed
+  line), each in a namespace and a temporary folder (`TMPDIR`) of its
+  own, each borrowing a slot only where one is free, so a builder
+  session beside the audit keeps its half; none is begun after one has
+  failed, and every one begun is let end, so the file named is the
+  first in order that fails, whatever ended first. And "all the tests"
+  is each test file alone by `test-one`, the fastest first, until one
+  fails, once every file has passed alone on the commit. Where runs
+  cannot be kept apart (macOS, Windows, no `sudo`), the stack's command
+  runs whole, as before: it cannot be asked to stop at its first
+  failure, since an unknown runner is not told how. Not ruled out: a
+  file a test writes at a fixed place inside the copy (the runner's
+  cache, a coverage folder its settings turn on for every run, the
+  product's data folder), which runs side by side in one copy share.
+- **A line ties to a row only where it is that row's alone**
+  (`rows_of`): not where another row's test was red too while it was
+  written, nor where a test of another row written after its code was
+  seen red after the first green's test was. Such a line ties to no row,
+  rather than to a wrong one.
+- **The gate's own run of the tests is unchanged:** it is the stack's
+  command, as the stack decided it.
+
+**An open step opened again (2026-12-16).** In the same build, step 2
+was opened with two rows; then the plan was merged again, the register
+made again and the steps cut again (step 2 now four rows). The open
+step kept its old rows and base, its gate refused whatever was built,
+and no command opened it again: the owner's session thought of editing
+the register by hand. `builder.py reopen SLICE N` opens it again where
+it is open, the last opened, and stale (the register made again since
+it was opened, by the plan's mark kept with the step or, for an older
+record, the planning folder changed since its base; or its rows are not
+the cut's), and nothing is in the way: no gap standing, the cut made
+for the plan as it stands, and no change of the product's code or tests
+in no commit (each such file named, to be kept first). Its record is set
+aside in the register (`steps set aside`, with when and why), every
+stamp recorded in it marked set aside so no gate counts it, and the
+step opened again with the cut's rows from the branch's head, as `step`
+opens one. `conduct.py run` does it before the step's session, said in
+a line, and stops saying what is in the way where it cannot; `next` and
+`steer.py next` say either.
+
 **The gate as built** makes the commit itself: the step's tree as a
 commit, laid out alone in a folder of its own, the stack's `install`
 then `check` run there, and only then the branch moved to it. A

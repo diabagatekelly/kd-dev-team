@@ -1349,7 +1349,7 @@ def set_entry(read, kept, name, value, out):
     if not value.strip() or "\n" in value:
         print(f"the entry {name} is one line, and not empty: what is not needed is taken out of the register with the `unset` command, not written as nothing", file=out)
         return 1
-    if name in ("start", "address", "load", "test-one"):
+    if name in ("start", "address", "load", "test-one", "test-one-covered"):
         value = value.strip()            # a command or an address: a space at its end says nothing. Any other entry is kept as written, its ends too
     if name == "address":
         wrong = address_wrong(value)
@@ -1361,7 +1361,9 @@ def set_entry(read, kept, name, value, out):
     register.save(read["register"], kept)
     keep_entries(read, kept)
     print(f"written: {name}: `{value}`" + (f" (it was `{was}`)" if was and was != value else "")
-          + (f": not proven as it stands; {PROVEN_BY[name]}" if name in PROVEN_BY else ": held as written; no script proves it")
+          + (f": not proven as it stands; {PROVEN_BY[name]}" if name in PROVEN_BY else
+             ": held as written; the audit runs it on each test file of a step's commit, and says where it fails" if name in register.KNOWN else
+             ": held as written; no script proves it")
           + f". It is in {ENTRIES} too, which the next commit holds" + (f"\n{said}" if said else ""), file=out)
     return 0
 
