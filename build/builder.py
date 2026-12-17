@@ -1667,9 +1667,10 @@ def arrow(change):
 
 
 @contextlib.contextmanager
-def laid(read, machine, commit):
+def laid(read, machine, commit, install=True):
     """A committed step laid out alone in a new folder, the stack's install run there: a `read` of that folder, whose files the audit changes and puts
-    back, and the project and its build's folder left untouched. What a change keeps aside while it is made is kept in the new folder too."""
+    back, and the project and its build's folder left untouched. What a change keeps aside while it is made is kept in the new folder too. With
+    `install` false the install is the caller's (`installed`), so that several copies install side by side."""
     install = start.command_of(read, "install")
     with tempfile.TemporaryDirectory(prefix="kd-audit-") as folder:
         copy, aside = pathlib.Path(folder).resolve() / "copy", pathlib.Path(folder).resolve() / "aside"
@@ -1679,13 +1680,20 @@ def laid(read, machine, commit):
             raise Refused(f"the step's commit could not be laid out in a folder of its own ({last(said)}): it is put right in the VM's copy, and the audit run again")
         try:
             if install:
-                code, said = machine.vm(install, at=copy)
-                if code != 0:
-                    raise Refused(f"`{install}` fails in a copy of the step's commit ({last(said)}): the step is not as its gate found it")
+                installed(read, machine, copy)
             yield {**read, "project": copy, "planning": copy / start.relative(read, read["planning"]), "made": aside}
         finally:
             machine.git("worktree", "remove", "--force", str(copy))
             machine.git("worktree", "prune")
+
+
+def installed(read, machine, copy):
+    """The stack's install run in a laid-out copy; refused where it fails."""
+    install = start.command_of(read, "install")
+    if install:
+        code, said = machine.vm(install, at=copy)
+        if code != 0:
+            raise Refused(f"`{install}` fails in a copy of the step's commit ({last(said)}): the step is not as its gate found it")
 
 
 def tests_of(kept, held, number):
@@ -1804,7 +1812,7 @@ def change_tried(trial, there, each, row, together=True):
     file alone (`files`), side by side and kept apart, the fastest first, until one fails, where that can be done, and else the stack's command whole.
     `together`: side by side where runs are kept apart; a change run again alone, after a run past its time beside others, is run one file at a time,
     and a run past its time is then a failure, as all the tests' is."""
-    counts, timeout = {"tie runs": 0, "tie seconds": 0.0, "runs": 0, "seconds": 0.0}, on_a_change(trial.clean)
+    counts, timeout, began_change = {"tie runs": 0, "tie seconds": 0.0, "runs": 0, "seconds": 0.0}, on_a_change(trial.clean), time.monotonic()
     together = together and trial.apart_kept
     tried, covering = covered_by(trial.found, each) if trial.found else (NO_MAP, None)
     by, late, whole = "", False, 0
@@ -1835,7 +1843,7 @@ def change_tried(trial, there, each, row, together=True):
                 late = late or whole == 124
     entry = {**{name: each[name] for name in ("path", "line", "was", "becomes", "kind", "key")}, "row": row, "noticed": bool(by) or whole != 0, "there": True,
              "resolved": None, "by": by, "tried": tried, "files run": counts["tie runs"] + counts["runs"],
-             "worker seconds": round(counts["tie seconds"] + counts["seconds"], 1)}
+             "worker seconds": round(counts["tie seconds"] + counts["seconds"], 1), "clock seconds": round(time.monotonic() - began_change, 1)}
     return entry, counts, late
 
 
@@ -2130,6 +2138,11 @@ def audit(read, machine, kept, number, out, slots=None):
     (`likely_first`, read back from the record, so a resumed audit keeps it), then the rest, the fastest first, side by side: a change noticed
     usually costs one run, and one no test notices runs every file it must. Each change records how many files it ran and its worker seconds.
 
+    The copies are laid one after another and installed side by side. At its end the audit says where its minutes went: the copies laid and installed,
+    all the tests with nothing changed, the map, the changes by the clock against their runs added up and their own clocks added up, and the copies
+    taken away. Each change records its files run, its worker seconds (its runs added up) and its clock seconds (on its worker, from its first write
+    to its last run's end).
+
     The record's counts: `runs` and `seconds` are the runs of the stack's command whole; `tie runs` and `tie seconds` every run of one test file
     alone on a change (tied, by the map, or one of all the tests run a file at a time), each run's own seconds added up, so that side by side they
     are more than the minutes it took; `map seconds` the minutes of the map's making, as the clock says."""
@@ -2149,8 +2162,9 @@ def audit(read, machine, kept, number, out, slots=None):
     proven = bool(sign.get("value") and sign.get("proven"))
     environ = {**machine.environ, **getattr(machine, "settings", {})}      # what each run is given, as `settings_given` gives it
     alone_run = lambda line, timeout, at, more=None: machine.vm(line, timeout=timeout, at=at)      # noqa: E731
+    phases = {"began": time.monotonic()}       # when each part of the audit ended, said at its end: where the minutes went
     with contextlib.ExitStack() as copies:
-        there = copies.enter_context(laid(read, machine, held["commit"]))
+        there = copies.enter_context(laid(read, machine, held["commit"], install=False))
         found, left, unknown = changes(there, machine, held["base"], held["commit"])
         alone = [(row, test, one_test(read, kept, test)) for row, test in tests_of(kept, held, number) if (there["project"] / test).is_file()]
         todo = [each for each in found if each["id"] not in record["changes"]]
@@ -2161,7 +2175,11 @@ def audit(read, machine, kept, number, out, slots=None):
         places, clean = [there], 0.0
         if run is not alone_run:
             extra = copies.enter_context(contextlib.ExitStack())
-            places += [extra.enter_context(laid(read, machine, held["commit"])) for _ in range(many - 1)]
+            # Laid one after another (git's own worktree list is one), installed side by side: measured, the installs one after another were minutes
+            # of a short audit.
+            places += [extra.enter_context(laid(read, machine, held["commit"], install=False)) for _ in range(many - 1)]
+            side_by_side([(lambda place=place: installed(read, machine, place["project"])) for place in places])
+            phases["copies"] = time.monotonic()
             # Each copy's clean run with a temporary folder of its own: a lock or a file a test keeps there is not shared between the copies.
             ran = side_by_side([(lambda place=place: timed(run, command, place["project"], {"TMPDIR": own_folder(place, "tmp-clean")})) for place in places])
             clean = max(seconds for _code, _said, seconds in ran)
@@ -2169,6 +2187,9 @@ def audit(read, machine, kept, number, out, slots=None):
             if failed is not None:
                 why, many, run, places = f"the tests fail kept apart on the step's commit ({last(start.quiet(failed))})", 1, alone_run, [there]
                 extra.close()
+        else:
+            installed(read, machine, there["project"])
+            phases["copies"] = time.monotonic()
         if run is alone_run:         # nothing kept apart: no builder session runs beside it, and the conductor starts none until it has ended
             slots.unkept.set()
             slots.unlent()
@@ -2183,8 +2204,10 @@ def audit(read, machine, kept, number, out, slots=None):
         if run is not alone_run or why:
             print(f"- {many} changes tried at a time, each copy of the commit in a network namespace of its own" if run is not alone_run else
                   f"- one change at a time: commands cannot be kept apart here ({why}), and two copies of the product at one address would meet", file=out)
+        phases["clean"] = time.monotonic()
         mapping, files, said, record["map seconds"] = (mapped(read, machine, kept, there, held["commit"], run, run is not alone_run, clean, slots) if todo
                                                        else (None, None, [], record.get("map seconds", 0.0)))
+        phases["map"] = time.monotonic()
         for line in said:
             print(line, file=out)
         if todo:
@@ -2225,7 +2248,14 @@ def audit(read, machine, kept, number, out, slots=None):
                 noticed_by(trial, entry)
                 keep_audit(read, record)
         in_order(record, found)
+        phases["changes"] = time.monotonic()
     keep_audit(read, record)
+    tried = [record["changes"][each["id"]] for each in todo if each["id"] in record["changes"]]
+    print(f"- where the minutes went: the copies laid and installed {phases['copies'] - phases['began']:.1f} s, all the tests with nothing changed "
+          f"{phases['clean'] - phases['copies']:.1f} s, the map {phases['map'] - phases['clean']:.1f} s, the {len(tried)} changes made now "
+          f"{phases['changes'] - phases['map']:.1f} s by the clock, {sum(each.get('worker seconds', 0) for each in tried):.1f} s of runs added up "
+          f"({many} at a time), each change's own clock added up {sum(each.get('clock seconds', 0) for each in tried):.1f} s, the copies taken away "
+          f"{time.monotonic() - phases['changes']:.1f} s", file=out)
     if stopped:
         print(f"The audit of step {number} was stopped: {len([each for each in found if each['id'] in record['changes']])} of its {len(found)} changes are made and kept, "
               "and the audit run again picks up where it was.", file=out)

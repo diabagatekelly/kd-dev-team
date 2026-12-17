@@ -522,6 +522,25 @@ every file that ran its line. Each change records how many files it
 ran and its worker seconds; the summary says the mean files run for
 the noticed and for the rest. No change is capped, sampled or dropped.
 
+**Where the minutes go (2026-12-16).** Measured next on the owner's
+step 1: 79 changes in about 855 seconds with four workers, against
+about 7 seconds of runs a change, so about 80% of the clock outside the
+changes' runs. A harness that runs the real audit on a made-up project
+whose every test file sleeps a fixed time, its runs kept apart by a
+stand-in, timed every part of a worker's change (taking a change,
+writing and restoring the file, `moved_on`, borrowing slots, each run,
+waiting on the runs beside it, the record written): with 4 workers, 46
+changes and 114 seconds of runs took 28.7 seconds by the clock, the
+runs over the workers (28.6); nothing else in a change took more than a
+hundredth of a second, the record's writing is on its own thread and no
+worker waits on it, and `moved_on` only sets a file's time. What the
+harness could not show, the audit now says at its end: the copies laid
+and installed, all the tests with nothing changed, the map, the changes
+by the clock against their runs and their own clocks added up, and the
+copies taken away. One cost was found by reading and mended: the
+copies' installs ran one after another; they now run side by side. A
+test holds the clock of the changes near their runs over the workers.
+
 **Step 0 holds the map's command (2026-12-16).** Nothing set
 `test-one-covered`, so a build restarted from step 0 would have had its
 audit fall back for every change. The start's `step0` now refuses step

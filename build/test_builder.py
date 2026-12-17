@@ -708,7 +708,7 @@ class SideBySide(Cycled):
         """What a record says of each change and its findings. Kept apart, all the tests are each test file alone, side by side (`by` names the one
         that failed first, where the stack's command whole names none); and how many runs were begun side by side before the first failure ended
         depends on the machine's load: so not the counts, nor the seconds."""
-        return {"changes": {name: {key: value for key, value in each.items() if key not in ("by", "files run", "worker seconds")} for name, each in record["changes"].items()},
+        return {"changes": {name: {key: value for key, value in each.items() if key not in ("by", "files run", "worker seconds", "clock seconds")} for name, each in record["changes"].items()},
                 "findings": record["findings"]}
 
     def test_the_record_is_the_same_whatever_the_number_of_workers_and_the_order_they_finish_in(self):
@@ -1053,6 +1053,48 @@ class TheMap(Building):
         self.assertTrue(all(folder and self.project.as_posix() not in folder for folder in mapped), "outside the project")
 
 
+class TheAuditsClock(Building):
+    """The audit's changes cost what their runs cost, shared among its workers: the clock of N changes with W workers near the runs added up over W.
+    Measured on the owner's step 1 (2026-12-16): 79 changes took about 11 seconds each by the clock with four workers, against 7 seconds of runs each.
+    Here every test file sleeps a fixed time and runs every line of the product, so each change not noticed runs every file."""
+
+    def test_the_changes_take_their_runs_over_the_workers_and_the_minutes_are_said(self):
+        cover = self.top / "cover.py"
+        cover.write_text(COVER, encoding="utf-8")
+        self.ok("step", "1", ROW1)
+        extras = "".join(f"\n\ndef extra_{n}(x):\n    if x > {n}:\n        return x + {n}\n    return \"nothing {n}\"\n" for n in range(4))
+        calls = "".join(f"        till.extra_{n}(10)\n        till.extra_{n}(0)\n" for n in range(4))
+        tests = {f"tests/test_slow_{index}.py": (f"# {'kd-holds: ' + ROW1 if index == 0 else 'kd-branch: ' + ROW1 + ': case ' + str(index)}\nimport time\nimport unittest\n\n"
+                                                f"import till\n\n\nclass Slow{index}(unittest.TestCase):\n    def test_it(self):\n        time.sleep(0.3)\n"
+                                                f"        self.assertIn(\"You paid 180\", till.answer(\"renew\"))\n{calls}") for index in range(3)}
+        self.lay(tests)
+        for path in tests:
+            self.ok("red", path)
+        self.lay({"till.py": TILL_IN + extras})
+        for path in tests:
+            self.ok("green", path)
+        self.ok("gate", "Renewing: slow tests")
+        self.assertEqual(self.go("set", "test-one-covered", f"uv run python {cover.as_posix()} {{file}} {{out}}")[0], 0)
+        at_once, most, counting = [0], [0], threading.Lock()
+
+        def kept_apart(command, timeout, at, more=None):
+            with counting:
+                at_once[0] += 1
+                most[0] = max(most[0], at_once[0])
+            try:
+                return self.machine.vm(command, timeout=timeout, at=at)
+            finally:
+                with counting:
+                    at_once[0] -= 1
+        with mock.patch.dict(os.environ, {builder.WORKERS: "4"}), mock.patch.object(builder, "isolation", return_value=(kept_apart, "")):
+            said = self.ok("audit", "1")
+        clock, runs = (float(each) for each in re.search(r"changes made now ([\d.]+) s by the clock, ([\d.]+) s of runs added up \(4 at a time\)", said).groups())
+        self.assertGreater(runs, 8, said)
+        self.assertLess(clock, runs / 4 * 1.5 + 2, f"the changes took {clock} s by the clock for {runs} s of runs on four workers")
+        self.assertEqual(most[0], 4, "four runs at once, and never more than the workers")
+        self.assertIn("- where the minutes went: the copies laid and installed ", said)
+
+
 class TheMapOfAChildProcess(Cycled):
     def test_a_file_no_test_runs_in_its_own_process_is_not_in_the_map_and_is_tried_as_before(self):
         # The made-up tests run the product in a process of their own (`box.py`): coverage of the test's process never sees it run, as code served to a
@@ -1103,6 +1145,26 @@ class InTurn(unittest.TestCase):
         self.assertEqual((by, late), ("B", False), "c ended first, failing; b fails too, and comes before it")
         self.assertEqual(slots.busy, 1, "every slot borrowed is given back")
         self.assertLessEqual(counts["tie runs"], 4)
+
+    def test_where_slots_are_free_a_changes_files_run_as_many_at_once_as_there_are_free(self):
+        slots, at_once, most, counting = builder.Slots(4), [0], [0], threading.Lock()
+        slots.take()                    # the worker's own
+
+        def run(line, timeout, at, more=None):
+            with counting:
+                at_once[0] += 1
+                most[0] = max(most[0], at_once[0])
+            time.sleep(0.2)
+            with counting:
+                at_once[0] -= 1
+            return 0, line
+        results = builder.in_turn(run, list("abcdef"), ".", slots, 30, lambda code: code != 0, True, True)
+        self.assertEqual((most[0], len(results), slots.busy), (4, 6, 1), "its own slot and the three free, and nothing kept")
+        for _ in range(3):
+            slots.take()                # every other worker busy: the change's files run one at a time, on its own slot
+        most[0] = 0
+        builder.in_turn(run, list("abc"), ".", slots, 30, lambda code: code != 0, True, True)
+        self.assertEqual(most[0], 1)
 
     def test_a_run_past_its_time_before_the_first_failure_sends_the_change_to_be_run_again_alone(self):
         slots = builder.Slots(1)
