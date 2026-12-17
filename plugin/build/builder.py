@@ -19,6 +19,12 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
                                                         earlier fixes' reproductions its tests ran again, and where the tests fail, each test that
                                                         passed when the step began is run alone and named (an earlier fix's reproduction as its
                                                         finding come back), and kept in the step's record (`broke`) as what the fix broke on the way
+    python3 -I builder.py step SLICE N --journeys       the journeys step (where the stack picks the journeys, appended by `conduct.py cut`): it holds
+                                                        every journey `.kd/journeys.json` draws, each a row of the register marked `journey`
+                                                        (`J1`, no criterion of the plan); each journey one file of the journey tool under
+                                                        `journeys-at`, marked `kd-journey: J1`, every row its states show one named step
+                                                        (`test.step('ROW: ...')`, or the binding's `tracing.group`), seen red by words and
+                                                        green as any test, run alone by `journey-one`
     python3 -I builder.py prove SLICE TEST OLD NEW      prove `test-one` (how one test file is run alone) and, where the register has them, `asserted`
                                                         and `errored` (what the runner prints when a test fails on what it asserts, and when it fails
                                                         otherwise). TEST is step 0's trivial test, OLD the words in it to change and NEW what they
@@ -112,6 +118,15 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
                                                         the tests, the product started, and step 0's commit, made and checked alone in a new folder
 
 SLICE is the slice's folder, for example planning/slice-001. TEST is a file's path, taken from the project's folder.
+
+Where the stack picks an integration client (`For: integration`, the owner's method of 2026-12-17), the gate holds the method too, each only on the
+files the step adds, so that a build planned before keeps going: the row's own test goes through the product, and it or a helper it uses names
+the client (`gate_outer`); each file of the product's code the step adds is imported by a unit test the step adds or changed, the start file, its
+wiring, an empty file and types alone left out, and the names no unit test names counted in the step's record as `exports untested`, never refused
+(`gate_units`); in the journeys step, every drawn journey has its file and every row a state shows is a named step of one (`gate_journeys`); in any
+other step but a fix, a test that names a browser's driver or sits under `journeys-at` is refused (`gate_journeys_placed`). The journey tool's
+settings (`playwright.config.*`) are no code the audit changes, and a loosened timeout there is a loosened check; no copy of the audit fetches a
+browser (`PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` at its install).
 
 A test changed after code was written under its red (a long line or a name found at the tidy) is seen red again with the same command, `red SLICE TEST`,
 and no code is taken out by hand: this script lays the project out as it stood at the test's first red, in a folder of its own, with the tests as they
@@ -298,9 +313,12 @@ CUT = "cut.json"                   # the cut into steps, as the script that cond
 SET_ASIDE = register.SET_ASIDE      # each open step set aside by `reopen`, kept in the register with when and why
 REGISTER_AT = start.REGISTER_AT    # handed to every run this script makes: where the register is
 BATCH, UNREACHED, FIX, CHECKED = "--batch", "--unreached", "--fix", "--check"
+JOURNEYS = "--journeys"            # the journeys step (`conduct.py cut` appends it where the stack picks the journeys): each journey of `.kd/journeys.json` a row
+NO_BROWSER = "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD"     # set for an install in the audit's copies: no copy fetches a browser (they have no network either)
+JOURNEY_RUN = "journey-run"        # in the build's folder: where `red` and `green` of a journey let the journey tool write its video and trace
 BY_CHECK = "check"                 # the kind of a red and a green the stack's check shows, for a finding of a fix step that no test runs (a lint line, a type error)
 BROKE = "broke"                    # a fix step's record of each gate refusal that named a test which passed when the step began: what the fix broke on the way
-OWN =("holds", "fixes")           # the marks of a test that is a row's own: a criterion's, or a finding's reproduction in a fix step
+OWN = ("holds", "fixes", "journey")     # the marks of a test that is a row's own: a criterion's, a finding's reproduction in a fix step, a journey in the journeys step
 FINDING = re.compile(r"[^\s:]+:[1-9]\d*")     # a finding's name, as the matching names it: its reader's file's name, a colon, its line
 ASSERTS = re.compile(r"\bassert\w*\b|\bexpect\(|\.should\b")       # an assertion, by its usual words: a pattern, and said to be one
 ALLOWED = 3                        # the most lines of code that may go, net, between a test seen not red and its red: lines merged, a guard or a print dropped while its
@@ -309,7 +327,7 @@ SEEN = "seen not red"              # the open step's record of where the script 
 BY_WORDS = ("red SLICE TEST OLD NEW, OLD the words in the test to turn round and NEW what they become, so that it passes on the code as it stands "
             "(as `assertEqual` and `assertNotEqual`), a pair for each thing it asserts that fails")
 PLACES = ("{file}", "{folder}", "{name}", "{stem}")
-MARK = re.compile(r"\bkd-(holds|branch|fake|fixes):[ \t]*(.*)$")
+MARK = re.compile(r"\bkd-(holds|branch|fake|fixes|journey):[ \t]*(.*)$")
 CLOSES = re.compile(r"\s*(\*/|-->|\*\)|--\]\]|#>|%>|\}\}|-\}|\"{3}|'{3})\s*$")       # what ends a comment after a mark
 NAMED = re.compile(r"(^|[_.-])(tests?|specs?)([_.-]|$)", re.I)             # a file whose own name says it is a test
 CAMEL = re.compile(r"[a-z0-9](Tests?|Specs?|IT)\.[^.]+$|^Tests?[A-Z]")
@@ -365,7 +383,8 @@ SILENCES = re.compile(r"#\s*(?i:noqa|ruff:\s*noqa|flake8:\s*noqa|type:\s*ignore|
                       r"\bNOSONAR\b|swiftlint:disable|phpcs:(ignore|disable)|@phpstan-ignore|@psalm-suppress")
 # A file that holds a tool's settings, by its name. The manifest is read for its tool sections instead (`tool_section`), and the stack's check
 # command for the files it names.
-TOOL_FILES = re.compile(r"(^|/)(setup\.cfg|tox\.ini|\.?ruff\.toml|\.flake8|\.?pylintrc|\.?mypy\.ini|pyrightconfig\.json|\.coveragerc|\.bandit|\.editorconfig|"
+JOURNEY_SETTINGS = re.compile(r"^playwright\.config\.[^/]+$")       # the journey tool's settings: no code the audit changes, and a loosened timeout there is a loosened check
+TOOL_FILES = re.compile(r"(^|/)(playwright\.config\.[^/]+|setup\.cfg|tox\.ini|\.?ruff\.toml|\.flake8|\.?pylintrc|\.?mypy\.ini|pyrightconfig\.json|\.coveragerc|\.bandit|\.editorconfig|"
                         r"\.pre-commit-config\.ya?ml|[jt]sconfig[^/]*\.json|\.eslintrc[^/]*|eslint\.config\.[^/]+|\.prettierrc[^/]*|prettier\.config\.[^/]+|"
                         r"\.stylelintrc[^/]*|stylelint\.config\.[^/]+|jest\.config\.[^/]+|vitest\.config\.[^/]+|\.c8rc[^/]*|\.nycrc[^/]*|biome\.jsonc?|knip\.jsonc?|"
                         r"\.jscpd\.json|\.golangci\.(ya?ml|toml|json)|\.?clippy\.toml|\.?rustfmt\.toml|\.rubocop[^/]*\.ya?ml|phpstan\.neon(\.dist)?|phpcs\.xml(\.dist)?|"
@@ -436,6 +455,8 @@ def no_code(read, path):
         return "the stack's"
     if PROSE.search(path):
         return "prose"
+    if JOURNEY_SETTINGS.search(name):
+        return "the journey tool's settings"
     return "settings or data" if SETTINGS.search(name) else ""
 
 
@@ -676,7 +697,14 @@ def code_lines(read, machine, old, new):
 # --- running one test ------------------------------------------------------------------------------------------------
 
 def one_test(read, kept, test, proven=True):
-    """The command that runs one test file alone, from the register's `test-one`."""
+    """The command that runs one test file alone, from the register's `test-one`; a journey (a file under the register's `journeys-at`) by
+    `journey-one`, its video and trace written in the build's folder (`journey-run`), so that `red` and `green` work on journeys too."""
+    at = (kept["entries"].get(start.JOURNEYS_AT) or {}).get("value", "").strip().strip("/")
+    journey = (kept["entries"].get(start.JOURNEY_ONE) or {}).get("value", "")
+    if at and journey and test.startswith(at + "/"):
+        if proven and not kept["entries"][start.JOURNEY_ONE].get("proven"):
+            raise Refused(f"`{start.JOURNEY_ONE}` is not proven as it stands: the start's `step0` proves it on the trivial journey, before any red leans on it")
+        return placed(journey, test, read["made"] / JOURNEY_RUN)
     entry = kept["entries"].get(ONE, {})
     value, whole = entry.get("value", ""), start.command_of(read, "test")
     if not whole:
@@ -835,7 +863,7 @@ def loose_files(read, machine, kept, draw=True):
 
 
 def way_of(held):
-    """one | batch | fix: how a step is built. A step opened before there was a choice was built a criterion at a time."""
+    """one | batch | fix | journeys: how a step is built. A step opened before there was a choice was built a criterion at a time."""
     return held.get("way", "one")
 
 
@@ -873,11 +901,53 @@ def found_rows(kept, number, findings):
     return list(dict.fromkeys(findings))
 
 
+def journeys_at(kept):
+    """The register's `journeys-at`, the folder the journeys live in, or ''."""
+    return (kept["entries"].get(start.JOURNEYS_AT) or {}).get("value", "").strip().strip("/")
+
+
+def drawn_journeys(read):
+    """{a journey: {states, rows}} of `.kd/journeys.json` as the commits hold it; Refused where it cannot be read."""
+    try:
+        held = json.loads((read["project"] / start.JOURNEYS).read_text(encoding="utf-8"))["journeys"]
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise Refused(f"{start.JOURNEYS} cannot be read ({type(error).__name__}): the start draws it where the stack picks the journeys, before every commit") from None
+    if not isinstance(held, dict):
+        raise Refused(f"{start.JOURNEYS} holds no journeys: it is drawn again by the start's `register`")
+    return held
+
+
+def journey_rows(read, kept, number, named):
+    """The journeys the journeys step holds, each a row of the register marked `journey` (made where it is not one yet): their names. Every journey
+    `.kd/journeys.json` draws, and nothing else: none is named on the command."""
+    if named:
+        raise Refused(f"the journeys step names no row: it holds every journey {start.JOURNEYS} draws (`step SLICE N {JOURNEYS}`)")
+    if not start.journeys_of(read):
+        raise Refused("the stack picks no journey tool (`For: journeys`), so there is no journeys step: a test that drives a browser is a journey's, and none is written")
+    drawn = drawn_journeys(read)
+    if not drawn:
+        raise Refused(f"{start.JOURNEYS} draws no journey: no row of the register is shown on a screen, and there is nothing for a journey to show")
+    names = {row["name"]: row for row in kept["rows"]}
+    for name, held in drawn.items():
+        criterion = (f"the journey {name}: through {', '.join(held.get('states', []))}; its steps: "
+                     + "; ".join(f"{state}: {', '.join(rows)}" for state, rows in held.get("rows", {}).items()))
+        row = {"name": name, "criterion": criterion, "from": f"the journeys, step {number}", "under": "", "homes": [], "no home": "a journey, and no row of the plan",
+               "shown": [{"state": state, "title": ""} for state in held.get("rows", {})], "not shown": "", "harm": "", "journey": number}
+        if name in names and not names[name].get("journey"):
+            raise Refused(f"{name} is a row of the plan already, and a journey of {start.JOURNEYS} is named so too: the journeys are drawn again")
+        if name in names:
+            names[name].update({key: value for key, value in row.items() if key != "journey"})
+        else:
+            kept["rows"].append({**row, "mark": register.row_mark(row), "stamps": []})
+    return list(drawn)
+
+
 def step(read, machine, kept, number, rows, out):
-    way = "fix" if FIX in rows else "batch" if BATCH in rows else "one"
-    if FIX in rows and BATCH in rows:
-        raise Refused(f"a step is built the batch way or is a fix, and not both: step SLICE N {FIX} FINDING ...")
-    rows = [row for row in rows if row not in (BATCH, FIX)]
+    way = "journeys" if JOURNEYS in rows else "fix" if FIX in rows else "batch" if BATCH in rows else "one"
+    if sum(each in rows for each in (FIX, BATCH, JOURNEYS)) > 1:
+        raise Refused(f"a step is built the batch way or is a fix, and not both, and the journeys' step is neither: step SLICE N {FIX} FINDING ..., "
+                      f"or step SLICE N {JOURNEYS}")
+    rows = [row for row in rows if row not in (BATCH, FIX, JOURNEYS)]
     steps = kept.setdefault("steps", {})
     if not re.fullmatch(r"[1-9]\d*", number) or number in steps:
         raise Refused(f"'{number}' is not the number of a new step: steps are numbered from 1, and {', '.join(steps) or 'none'} is opened already")
@@ -892,12 +962,14 @@ def step(read, machine, kept, number, rows, out):
     for row, each in standing_gaps(kept)[:1]:
         raise Refused(f"the build stopped at a gap ({row}: {each['missing']}), which went to the {each['stage']} stage: no step is opened until it is settled and drawn again there, "
                       "and the register made again with the start's `register` command")
-    names = [row["name"] for row in kept["rows"] if not row.get("fix")]
-    unknown = [name for name in rows if name not in names] if way != "fix" else []
-    if unknown or (not rows and way != "fix"):
+    names = [row["name"] for row in kept["rows"] if not row.get("fix") and not row.get("journey")]
+    unknown = [name for name in rows if name not in names] if way not in ("fix", "journeys") else []
+    if unknown or (not rows and way not in ("fix", "journeys")):
         raise Refused(f"{', '.join(unknown) or 'no row'} is no row of the register: a step names the rows it holds, as the register names them: {', '.join(names)}")
     if way == "fix":
         rows = found_rows(kept, number, rows)
+    if way == "journeys":
+        rows = journey_rows(read, kept, number, rows)
     for name in rows:
         for other, held in steps.items():
             if name in held["rows"] and name not in held.get("waits", []) and (register.row(kept, name) or {}).get("stamps"):
@@ -914,6 +986,9 @@ def step(read, machine, kept, number, rows, out):
     steps[number] = {"rows": list(dict.fromkeys(rows)), "way": way, "base": head.strip(), "opened": start.now(), "commit": "", "plan": kept["plan"]}
     register.save(read["register"], kept)
     print(f"step {number} is open, from {head.strip()[:7]}: it holds {', '.join(steps[number]['rows'])}. " + (
+          "It is the journeys: for each journey of " + start.JOURNEYS + ", one file of the journey tool in `" + journeys_at(kept) + "`, marked `kd-journey: J1`, "
+          "that goes through each state of its path as a person does, every row its states show one named step (`test.step('ROW: what she sees', ...)`, or "
+          "the binding's `tracing.group`), and its `red` by words (`red SLICE TEST OLD NEW`, the code being there), then `green`." if way == "journeys" else
           "It is a fix: for each finding, its reproduction made a test, one file marked `kd-fixes: FINDING`, and its `red` on the build as it stands, before any "
           "change of the fix; then the least change that passes it, and `green`. A criterion's own test that should have caught it is corrected, keeps what it "
           "asserted, and is seen `red` too. A change of structure is no fix: it goes back to the design." if way == "fix" else
@@ -1762,7 +1837,12 @@ def installed(read, machine, copy):
     """The stack's install run in a laid-out copy; refused where it fails."""
     install = start.command_of(read, "install")
     if install:
-        code, said = machine.vm(install, at=copy)
+        environ = machine.environ
+        machine.environ = {**environ, NO_BROWSER: "1"}      # a copy's install never fetches the journey tool's browser: it is in the user's cache already
+        try:
+            code, said = machine.vm(install, at=copy)
+        finally:
+            machine.environ = environ
         if code != 0:
             raise Refused(f"`{install}` fails in a copy of the step's commit ({last(said)}): the step is not as its gate found it")
 
@@ -4027,6 +4107,114 @@ def gate_inner(read, machine, kept, number, held, moved, now):
             f"each of the {len(marked)} tests of a branch the step adds imports the code it checks, and none goes through the running product")
 
 
+# --- the outer loop, the inner loop and the journeys, at the gate (the owner's method of 2026-12-17), where the stack picks a client --------------
+
+def helpers_text(read, machine, path, among=None):
+    """A test file's text with the text of each file among the tests it uses, however many lie between, read as `uses_of` reads them."""
+    among = [each for each in files(machine) if among_tests(each)] if among is None else among
+    seen, todo = {}, [path]
+    while todo:
+        each = todo.pop()
+        if each in seen:
+            continue
+        seen[each] = text_of(read, each) or ""
+        todo += [other for other, _names in uses_of(each, seen[each], among)]
+    return "\n".join(seen.values())
+
+
+def names_pick(text, pick):
+    return any(re.search(r"(?<![\w.@/-])" + re.escape(name) + r"(?![\w-])", text) for name in pick["names"])
+
+
+def gate_outer(read, machine, kept, number, held, moved, now):
+    """The outer loop: each row's own test (`kd-holds`) the step adds goes through the product (`integration_tests`), and it, or a helper it uses,
+    names the stack's integration client. Only where the stack picks one; only files the step adds."""
+    client = start.client_of(read)
+    if not client:
+        return [], ""
+    marked = {path: mark for path, mark in tests(read, machine, kept)[0].items() if isinstance(mark, dict) and mark["kind"] == "holds" and moved.get(path) == "A"}
+    through = integration_tests(read, machine, kept, read, now, list(marked)) if marked else {}
+    wrong = [f"{path} is {marked[path]['row']}'s own test and imports the code without going through the product: the row's own test speaks to the product "
+             f"whole with {client['pick']}; what it imports now is a unit test of it, marked `kd-branch: {marked[path]['row']}: ...`" for path in sorted(marked) if path not in through]
+    among = [each for each in files(machine) if among_tests(each)]
+    wrong += [f"{path} goes through the product and neither it nor a helper it uses names the stack's integration client ({client['pick']}): a row's own test "
+              f"speaks to the product with it" for path in sorted(through) if not names_pick(helpers_text(read, machine, path, among), client)]
+    return wrong, f"each of the {len(marked)} rows' own tests the step adds goes through the product with {client['pick']}"
+
+
+def gate_units(read, machine, kept, number, held, moved, now):
+    """The inner loop: each file of the product's code the step adds is imported by at least one unit test the step adds or changed. Left out: the
+    start file and its wiring, an empty file, files of types alone, markup, styles, data and settings. The names a file exports that no unit test names are counted,
+    said and kept in the step's record (`exports untested`), never refused. Only where the stack picks an integration client."""
+    if not start.client_of(read):
+        return [], ""
+    product = among_tests_at(machine, read, now, tests=False)
+    begun, wired = wiring(read, kept, product)
+    def something(path):
+        """Whether a file holds what runs: not empty (a package's `__init__.py`), nor types alone."""
+        lines = lines_in(text_of(read, path) or "")
+        written = [line for line in lines if line.strip()]
+        return bool(written) and len(types_only(path, lines)) < len(written)
+    added = [path for path in product if moved.get(path) == "A" and path.rsplit(".", 1)[-1].lower() in CODE_KINDS and path != begun and path not in wired
+             and something(path)]
+    if not added:
+        return [], "the step adds no file of the product's code that a unit test must import"
+    mine = [path for path, how in moved.items() if how in ("A", "M") and among_tests(path) and not no_code(read, path) and (read["project"] / path).is_file()]
+    through = integration_tests(read, machine, kept, read, now, mine) if mine else {}
+    units = [path for path in mine if path not in through and (named_test(path) or marks(text_of(read, path) or "", [row["name"] for row in kept["rows"]]))]
+    every = [*product, *[each for each in files(machine) if among_tests(each)]]
+    taken = {}
+    for unit in units:
+        for other, names in uses_of(unit, text_of(read, unit) or "", every):
+            if other in added:
+                taken.setdefault(other, set()).update(names or {"*"})
+    wrong = [f"{path} is code the step adds that no unit test imports: a test that imports it and checks what it does, `kd-branch: ROW: ...`, seen red "
+             "before it" for path in added if path not in taken]
+    untested = []
+    for path in added:
+        if path in taken and "*" not in taken[path]:
+            untested += [f"{path}: {name}" for name in definitions(text_of(read, path) or "") if name and not name.startswith("\0") and name not in taken[path]]
+    held["exports untested"] = untested
+    return wrong, (f"each of the {len(added)} files of the product's code the step adds is imported by a unit test"
+                   + (f"; {len(untested)} names they define no unit test names, counted and never refused" if untested else ""))
+
+
+def journey_files(read, machine, kept, moved=None):
+    """{each journey file among the tests (under `journeys-at`, or naming a browser's driver): its text}; with `moved`, only those the step adds."""
+    at = journeys_at(kept)
+    return {path: text_of(read, path) or "" for path in files(machine) if among_tests(path) and (moved is None or moved.get(path) == "A")
+            and not no_code(read, path) and ((at and path.startswith(at + "/")) or DRIVERS.search(text_of(read, path) or ""))}
+
+
+def gate_journeys(read, machine, kept, number, held, moved, now):
+    """The journeys step: every journey `.kd/journeys.json` draws has its file (`kd-journey: J1`), and every row a state shows is a named step of a
+    journey file the step adds, in the journey whose path passes its state. Seen red and green as any test (`gate_tests`)."""
+    if way_of(held) != "journeys":
+        return [], ""
+    drawn = drawn_journeys(read)
+    found = journey_files(read, machine, kept, moved)
+    names = [row["name"] for row in kept["rows"]]
+    marked = {mark["row"]: path for path, text in found.items() for mark in marks(text, names) if mark["kind"] == "journey"}
+    stepped = {row for text in found.values() for row, _title in start.journeys.step_marks(text, names)}
+    wrong = [f"the journey {name} ({' to '.join(held_['states'])}) has no file: one file of the journey tool marked `kd-journey: {name}`" for name, held_ in drawn.items() if name not in marked]
+    for name, held_ in drawn.items():
+        for state, rows in held_.get("rows", {}).items():
+            wrong += [f"{row} is shown at {state} and no journey file the step adds names it as a step: in {marked.get(name, 'the file of ' + name)}, whose path "
+                      f"passes {state}, `test.step('{row}: what the person sees there', ...)`" for row in rows if row not in stepped]
+    return wrong, f"each of the {len(drawn)} journeys has its file, and every row a state shows is a named step of one"
+
+
+def gate_journeys_placed(read, machine, kept, number, held, moved, now):
+    """Journeys are written in their own step, after the rows are built: a test file the step adds that names a browser's driver, or sits under
+    `journeys-at`, is refused in any other step but a fix. Only where the stack picks an integration client."""
+    client = start.client_of(read)
+    if not client or way_of(held) in ("journeys", "fix"):
+        return [], "" if not client else "journeys are written in their own step"
+    found = journey_files(read, machine, kept, moved)
+    return ([f"{path} drives a browser in step {number}: journeys are written in their own step, after the rows are built; this row's own test speaks to "
+             f"the product with {client['pick']}" for path in sorted(found)], "no test the step adds drives a browser: journeys are written in their own step")
+
+
 def gate_plan(read, machine, kept, number, held, moved, now):
     inside = start.relative(read, read["planning"]) + "/"
     names = [path for path in moved if path.startswith(inside)]
@@ -4108,7 +4296,7 @@ def idle(read, machine, kept, moved):
     return found
 
 
-CHECKS = (gate_tests, gate_inner, gate_names, gate_fakes, gate_plan, gate_secrets, gate_entries, gate_loosened, gate_comments, gate_imports, gate_defaults, gate_examples,
+CHECKS = (gate_tests, gate_inner, gate_outer, gate_units, gate_journeys, gate_journeys_placed, gate_names, gate_fakes, gate_plan, gate_secrets, gate_entries, gate_loosened, gate_comments, gate_imports, gate_defaults, gate_examples,
           gate_handover)
 
 
@@ -4155,7 +4343,8 @@ def refused_by(read, machine, kept, number, held, moved, now, checks, out):
     """Each of a gate's checks said, a line each; then why the gate goes no further before the tests are run, or '' where nothing stops it."""
     found = [check(read, machine, kept, number, held, moved, now) for check in checks]
     for wrong, said in found:
-        print("\n".join(f"- NO: {each}" for each in wrong) if wrong else f"- yes: {said}", file=out)
+        if wrong or said:       # a check that does not apply to this build (the method's, where the stack picks no client) says nothing
+            print("\n".join(f"- NO: {each}" for each in wrong) if wrong else f"- yes: {said}", file=out)
     if any(wrong for wrong, _said in found):
         return "The tests and the stack's check were not run: what is refused above is put right first, each as its line says, then the `gate` again"
     if not moved:

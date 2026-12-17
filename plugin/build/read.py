@@ -9,7 +9,8 @@
                                            `row NAME` for each row built (below); `state S1` for each state of `.kd/shown-words.json`, or
                                            `state S1 way N` for each way in where the screens give more than one (their `Enters by:` with
                                            its ways written "...; or ..."); `answer A913` for each answer whose harm is high or medium; and
-                                           `either way T1` for each open fact's `Either way:`. An answer an open fact names is walked by that
+                                           `either way T1` for each open fact's `Either way:`; and `frame ROW` for each row a journey kept a
+                                           still frame of (`end.py journeys`), with the picture's path, judged from the picture alone. An answer an open fact names is walked by that
                                            fact's `Either way` and not listed again. All are cut to the rows built: a row of the plan not built
                                            is no item, nor an answer that is such a row, nor a state that only such rows name (a state no row
                                            names stays). Where the build's folder holds `walk-left.json` (laid by the end in the room of a
@@ -222,6 +223,25 @@ def items(read, kept):
             found.append((f"answer {answer['name']}", f"{answer['title']} (harm {harm}): {start.one(answer, 'Says')}"))
     for name, block in by_fact.items():
         found.append((f"either way {block['name']}", f"{start.one(block, 'Either way')} (answer {name})"))
+    done = {row["name"]: row for row in built_rows(kept)}
+    for row, path in frames(read).items():
+        if row in done:
+            found.append((f"frame {row}", f"the picture {path}, taken where the journey's step `{row}` ended: it shows {done[row]['criterion']}"))
+    return found
+
+
+def frames(read):
+    """{a row: its frame's path} of the end's record of the journeys (`journeys.json`), each path whole, in the build's folder; {} where there is
+    none (the stack picks no journey tool, or the end has not run them)."""
+    try:
+        record = json.loads((read["made"] / end.JOURNEYED).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    found = {}
+    for held in (record.get("journeys run") or {}).values():
+        for row, each in (held.get("rows") or {}).items():
+            if isinstance(each, dict) and each.get("frame"):
+                found.setdefault(row, (read["project"] / each["frame"]).as_posix())
     return found
 
 
@@ -528,6 +548,10 @@ def handed(read, machine, kept, tests=False):
             said.append(f"from {other} by \"{words}\": " + (f"named in {', '.join(named)}" if named else "named by no test"))
         many.append(f"- {state} ({title}), entered {len(ways)} ways: " + ("; ".join(said) if said else "no other state of the slice leads in"))
     lines += many or ["- none"]
+    pictures = frames(read)
+    lines += ["", "The journeys' frames, a picture of each row a person sees, taken where its step ended (`end.py journeys`; the walk judges each as "
+                  "its item `frame ROW`):"]
+    lines += [f"- {row}: {path}" for row, path in pictures.items()] or ["- none: the stack picks no journey tool, or the end has not run the journeys"]
     return lines
 
 

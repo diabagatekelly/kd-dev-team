@@ -21,6 +21,15 @@
     python3 -I end.py screens SLICE      each page the build's tests saved for a state (`building/SLICE-NAME/pages/STATE.html`), measured as
                                           planning measured its pages, captured in the browser (`captures/STATE.png`), and every state the
                                           register's rows name reached
+    python3 -I end.py journeys SLICE     where the stack picks the journeys: each journey file (under the register's `journeys-at`, marked
+                                          `kd-journey: J1`) run once, alone, by `journey-one` on a clean copy of the head with the made-up
+                                          settings; its video and trace kept in building/SLICE-NAME/journeys/J1/ (`video.webm`, `trace.zip`),
+                                          passed or not, and for each row it names as a step a still frame (`frames/ROW.jpg`, the picture the
+                                          trace holds at the step's end, taken out with Python's own zipfile: no tool is needed) and its
+                                          moment in seconds from the video's start; one record, `journeys.json`, beside `end.json`, with each
+                                          row no screen shows and the tests that hold it. A journey that fails is a finding (grave where a row
+                                          it shows is of high harm); a shown row with no frame is one. Where the stack picks none: not run,
+                                          with its reason. The files are carried to the owner's project folder by `steer.py`, never committed
     python3 -I end.py compare SLICE KEPT [--captures NOW]
                                           the captures kept at an earlier slice's merge (the folder KEPT) beside those of this one (NOW, else the
                                           build's `captures/`): a difference on a state no row of this slice names is a failure; on one a row
@@ -81,6 +90,7 @@ import os
 import pathlib
 import re
 import shlex
+import shutil
 import struct
 import subprocess
 import sys
@@ -106,7 +116,9 @@ source = _load("source", _HERE.parent / "startup" / "source.py")       # reads a
 Refused = builder.Refused
 
 RECORD, PAGES, CAPTURES, ADVISORIES = "end.json", "pages", "captures", "advisories.json"
-ORDER = ("done", "brought", "imports", "scans", "once", "screens", "compare", "tests", "mutation")
+JOURNEYS, JOURNEYED, FRAMES = "journeys", "journeys.json", "frames"       # each journey's video, trace and frames in `journeys/J1/`; the record beside end.json
+ORDER = ("done", "brought", "imports", "scans", "once", "screens", "journeys", "compare", "tests", "mutation")
+JOURNEY_MARK = re.compile(r"\bkd-journey:[ \t]*([\w-]+)")
 # What passes as no difference between two captures of one state: a share of the pixels at most, each pixel told apart only where a channel
 # moves by more than CHANNEL. Provisional, to be settled on the reference's own pages (`design/end-evals.md`, section 4): written once, here.
 CHANNEL, SHARE = 2, 0.0005
@@ -1283,6 +1295,110 @@ def screens(read, machine, kept):
     return result(check, findings, f"{len(saved)} saved pages measured, {drawn} captured; {len(named_)} states the register's rows name", not_run)
 
 
+# --- the journeys, each run once on the head with its video, its trace and a frame of each row (the owner's method of 2026-12-17) -----------------------
+
+def journey_files(copy, at):
+    """{a journey: its file, as a path from the project's folder} of the files under `at` in a copy, each by its `kd-journey:` mark."""
+    found = {}
+    for path in sorted((copy / at).rglob("*")) if at and (copy / at).is_dir() else []:
+        if path.is_file():
+            hit = JOURNEY_MARK.search(path.read_text(encoding="utf-8", errors="replace"))
+            if hit:
+                found.setdefault(hit.group(1), path.relative_to(copy).as_posix())
+    return found
+
+
+def not_shown(read, machine, kept):
+    """{a row no state shows: [its tests: the row's own (through the product) and the tests of its branches]}, from the marks the project holds."""
+    rows = [row["name"] for row in register.criteria(kept) if not row["shown"]]
+    held = {row: [] for row in rows}
+    for path, mark in sorted(builder.tests(read, machine, kept)[0].items()):
+        if isinstance(mark, dict) and mark["row"] in held and mark["kind"] in ("holds", "branch"):
+            held[mark["row"]].insert(0, path) if mark["kind"] == "holds" else held[mark["row"]].append(path)
+    return held
+
+
+def kept_file(folder, name, data):
+    path = folder / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    return path
+
+
+def journeys(read, machine, kept):
+    """Each journey file run alone on a clean copy of the head by `journey-one`, with the made-up settings: its video and its trace kept in the build's
+    folder (`journeys/J1/video.webm`, `trace.zip`), passed or not, and for each row it names as a step a still frame (`frames/ROW.jpg`, the frame as
+    the trace holds it) and the moment, in seconds from the video's start. One record, `journeys.json`, beside the end's. A journey that fails is a
+    finding, grave where a row it shows is of high harm; a shown row with no frame is a finding. Where the stack picks no journey tool, not run, with
+    its reason, and no finding."""
+    check, findings, not_run = "journeys", [], []
+    base, head = read["made"] / JOURNEYS, machine.git("rev-parse", "HEAD")[1].strip()
+    record = {"journeys": 1, "at": start.now(), "commit": head, "journeys run": {}, "not shown": not_shown(read, machine, kept)}
+    tool = start.journeys_of(read)
+    if not tool:
+        why = start.not_picked_why(read, "journeys") or ("the slice has no screen" if not start.has_screens(read) else "the stack was drawn before the journeys were asked")
+        record["not run"] = why
+        start.write(read["made"] / JOURNEYED, json.dumps(record, indent=2, ensure_ascii=False) + "\n")
+        return result(check, [], "nothing", [f"not run: the stack picks no journey tool ({why})"])
+    value, at = entry(kept, start.JOURNEY_ONE), entry(kept, start.JOURNEYS_AT).strip().strip("/")
+    if "{file}" not in value or "{out}" not in value or not at:
+        raise Refused(f"the register's `{start.JOURNEY_ONE}` and `{start.JOURNEYS_AT}` are not both written: step 0 writes and proves them")
+    shown = {row["name"]: row for row in register.criteria(kept) if row["shown"]}
+    names, given = list(shown), start.made_up_settings(kept) or {}
+    if base.exists():
+        shutil.rmtree(base)
+    environ = machine.environ
+    machine.environ = {**environ, **given, builder.NO_BROWSER: "1"}
+    try:
+        with clean_copy(machine) as copy:
+            install = start.command_of(read, "install")
+            if install:
+                code, said = machine.vm(install, timeout=1800, at=copy)
+                if code != 0:
+                    raise Refused(f"`{install}` fails in a clean copy of the head ({last(said)}): the journeys cannot be run on it")
+            files = journey_files(copy, at)
+            for name, path in files.items():
+                folder, began = base / name, time.monotonic()
+                code, said = machine.vm(builder.placed(value, path, folder / "run"), timeout=1800, at=copy)
+                videos, traces = start.journeys.recorded(folder / "run")
+                held = {"file": path, "passed": code == 0, "seconds": round(time.monotonic() - began), "rows": {}}
+                if videos:
+                    held["video"] = start.relative(read, kept_file(folder, "video.webm", videos[0].read_bytes()))
+                if traces:
+                    held["trace"] = start.relative(read, kept_file(folder, "trace.zip", traces[0].read_bytes()))
+                shutil.rmtree(folder / "run", ignore_errors=True)
+                trace = None
+                try:
+                    trace = start.journeys.read_trace(folder / "trace.zip") if traces else None
+                except ValueError as error:
+                    not_run.append(f"{name}'s trace could not be read: {error}")
+                text = (copy / path).read_text(encoding="utf-8", errors="replace")
+                for row, title in start.journeys.step_marks(text, names):
+                    frame = start.journeys.frame_of(trace, title) if trace else None
+                    held["rows"][row] = {"title": title, "at": start.journeys.moment(trace, title) if trace else None,
+                                         **({"frame": start.relative(read, kept_file(folder / FRAMES, f"{frame_name(row)}.jpg", frame))} if frame else {})}
+                if code != 0:
+                    harms = [shown[row]["harm"] for row in held["rows"] if row in shown]
+                    findings.append(found(check, f"the journey {name} ({path}) fails: {last(said)}", "a person going this way through the screens meets "
+                                          "what the journey's failing step says", file=path, command=builder.placed(value, path, "OUT"), run=True,
+                                          grave="high" in harms, row=next(iter(held["rows"]), "")))
+                record["journeys run"][name] = held
+    finally:
+        machine.environ = environ
+    framed = {row for held in record["journeys run"].values() for row, each in held["rows"].items() if each.get("frame")}
+    for row in shown:
+        if row not in framed:
+            findings.append(found(check, f"{row} is shown at {', '.join(each['state'] for each in shown[row]['shown'])} and no journey kept a frame of it",
+                                  "what the row says is shown is seen by nobody before the merge", row=row, command=ours(read, check)))
+    start.write(read["made"] / JOURNEYED, json.dumps(record, indent=2, ensure_ascii=False) + "\n")
+    return result(check, findings, f"{len(record['journeys run'])} journeys run on {head[:7]}, {len(framed)} of {len(shown)} shown rows with a frame", not_run)
+
+
+def frame_name(row):
+    """A row's name as a file's: `renew-and-pay / 1` is `renew-and-pay-1`."""
+    return re.sub(r"[^\w.-]+", "-", row).strip("-")
+
+
 def pixels(path):
     """(width, height, the pixels as bytes, four a pixel) of a PNG of eight bits a channel, not interlaced, as a browser writes one."""
     data = pathlib.Path(path).read_bytes()
@@ -1533,7 +1649,7 @@ def all_(read, machine, kept, kept_folder=None, advisories=None, out=sys.stdout)
             record["checks"].append(result(check, [], "nothing", ["not run: no captures kept at an earlier merge were named (--kept): a first slice has none"]))
             continue
         try:
-            done_ = {"done": done, "brought": brought, "imports": imports, "once": once, "screens": screens, "tests": tests, "mutation": mutation}.get(check)
+            done_ = {"done": done, "brought": brought, "imports": imports, "once": once, "screens": screens, "journeys": journeys, "tests": tests, "mutation": mutation}.get(check)
             each = (done_(read, machine, kept) if done_ else scans(read, machine, kept, advisories) if check == "scans"
                     else compare(read, machine, kept, kept_folder))
         except (Refused, start.Refused) as error:
@@ -1547,7 +1663,7 @@ def all_(read, machine, kept, kept_folder=None, advisories=None, out=sys.stdout)
     return 1 if count or stopped else 0
 
 
-COMMANDS = {"done": 2, "brought": 2, "imports": 2, "scans": 2, "once": 2, "screens": 2, "compare": 3, "tests": 2, "mutation": 2, "all": 2}
+COMMANDS = {"done": 2, "brought": 2, "imports": 2, "scans": 2, "once": 2, "screens": 2, "journeys": 2, "compare": 3, "tests": 2, "mutation": 2, "all": 2}
 OPTIONS = {"scans": ("--advisories",), "compare": ("--captures",), "all": ("--kept", "--advisories")}
 
 
@@ -1589,7 +1705,7 @@ def main(arguments, out=sys.stdout, machine=None):
         elif command == "compare":
             each = compare(read, machine, kept, plain_[0], given.get("--captures"))
         else:
-            each = {"done": done, "brought": brought, "imports": imports, "once": once, "screens": screens, "tests": tests, "mutation": mutation}[command](read, machine, kept)
+            each = {"done": done, "brought": brought, "imports": imports, "once": once, "screens": screens, "journeys": journeys, "tests": tests, "mutation": mutation}[command](read, machine, kept)
         say(each, out)
         return 1 if each["findings"] else 0
     except (Refused, start.Refused) as error:

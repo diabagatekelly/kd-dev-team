@@ -13,7 +13,12 @@ builder after another, a step each; and the end of the slice, from the end's scr
     python3 -I conduct.py cut SLICE --command COMMAND    the cut by one session (its text `cut-text.md`), which writes it as FILE below in its own folder;
                                                          then checked and kept as `cut SLICE FILE` keeps one
     python3 -I conduct.py cut SLICE FILE                 check the cut a session wrote (FILE, below) and keep it as the build's: two to eight steps,
-                                                         each naming the register's rows it holds, and every row in one step, never none or two
+                                                         each naming the register's rows it holds, and every row in one step, never none or two.
+                                                         Where the stack picks the journeys (`For: journeys`), one step more is appended by
+                                                         script after the cut's own and outside its count: the journeys' step, its rows the
+                                                         journeys `.kd/journeys.json` draws (`J1`, ...), `"journeys": true`; its session is
+                                                         handed `journey-text.md` (and where this plugin holds none yet, the build stops for
+                                                         the owner with that said), opened by `builder.py step SLICE N --journeys`
     python3 -I conduct.py run SLICE --command COMMAND [--audit] [--again]
                                                          for each step of the cut not yet committed, in order: start a builder session (COMMAND, a shell's
                                                          line, run in the project's folder, the builder's adopted text `shape-text.md` filled from the
@@ -273,12 +278,28 @@ def cut(read, kept, path, out):
     kept_cut = {"cut": 1, "plan": kept["plan"], "at": start.now(),
                 "steps": [*stand, *({"step": str(number), "rows": list(dict.fromkeys(each["rows"])), "ends with": each["ends with"].strip()}
                                     for number, each in enumerate(steps, after(kept) + 1))]}
+    drawn = journeys_drawn(read, kept)
+    if drawn:
+        kept_cut["steps"].append({"step": str(after(kept) + len(steps) + 1), "rows": list(drawn), "journeys": True, "ends with": JOURNEYS_END})
     start.write(read["made"] / CUT, json.dumps(kept_cut, indent=2, ensure_ascii=False) + "\n")
     for each in kept_cut["steps"]:
         print(f"- step {each['step']}: {', '.join(each['rows'])}; it ends with: {each['ends with']}", file=out)
     print(f"The cut is kept: {len(kept_cut['steps'])} steps, every one of the register's {len(names) + len(built)} rows in one"
-          + (f" ({len(stand)} steps built already, which stand; {len(names)} rows were left to cut)" if stand else "") + ".", file=out)
+          + (f" ({len(stand)} steps built already, which stand; {len(names)} rows were left to cut)" if stand else "")
+          + (f", and the journeys' step after them, appended by script: {len(drawn)} journeys of {start.JOURNEYS}, outside the cut's count" if drawn else "") + ".", file=out)
     return 0
+
+
+JOURNEYS_END = "every journey runs in a real browser and leaves its video and its trace"
+
+
+def journeys_drawn(read, kept):
+    """The journeys the journeys step will hold, as `.kd/journeys.json` draws them from the plan as it stands (the same function the start draws it
+    with), where the stack picks the journeys and no journeys step is committed yet; {} otherwise. Appended to the cut by script, after the cut's own
+    steps and outside their count: a journey crosses several steps' rows, so it is written once they are built (`design/build-phase.md`)."""
+    if not start.journeys_of(read) or any((held.get("way") == "journeys" and held.get("commit")) for held in (kept.get("steps") or {}).values()):
+        return {}
+    return start.journeys.flows(start.screens.states_words(read["readiness"]["screened"]), register.criteria(kept))
 
 
 def standing(read, kept):
@@ -294,7 +315,7 @@ def standing(read, kept):
     for number, held in sorted((kept.get("steps") or {}).items(), key=lambda each: int(each[0])):
         if not held.get("commit"):
             break
-        if held.get("way") == "fix":
+        if held.get("way") in ("fix", "journeys"):
             continue
         stand.append({"step": number, "rows": list(held["rows"]), "ends with": said.get(number) or "built and committed"})
         built.update({row: number for row in held["rows"] if row not in held.get("waits", []) and row not in again})
@@ -556,7 +577,26 @@ def common_values(read, kept):
     the files every commit holds, and the stack's commands as the hand-over holds them."""
     return {"slice": start.relative(read, read["folder"]), "made": start.made_in(read), "scripts": _HERE.as_posix(), "helper": start.helper_said(kept),
             "entries": start.ENTRIES, "shown words": start.SHOWN_WORDS, **start.stack_values(read),
-            **{name: start.command_of(read, name) or f"(none: the stack names no `{name}` command)" for name in ("check", "test")}}
+            **{name: start.command_of(read, name) or f"(none: the stack names no `{name}` command)" for name in ("check", "test")},
+            **journey_places(read, kept)}
+
+
+def journey_places(read, kept):
+    """The running product's places every text may mark (`start.picks_said`: `[[client]]`, `[[parser]]`, `[[journey tool]]`, `[[journeys]]`,
+    `[[browser]]`), and the register's `[[journeys at]]` and `[[journey one]]`, each `(none: WHY)` where it is not there."""
+    said = start.picks_said(read)
+    none = said["journey tool"] if said["journey tool"].startswith("(none") else None
+    for place, name in (("journeys at", start.JOURNEYS_AT), ("journey one", start.JOURNEY_ONE)):
+        value = ((kept or {}).get("entries", {}).get(name) or {}).get("value", "")
+        said[place] = value or none or f"(none: the register's `{name}` is not written yet: step 0 writes it)"
+    return said
+
+
+def journey_values(read, kept, step, fake_port, open_step=""):
+    """The places of the journeys step's text (`journey-text.md`): the builder's, with the journeys drawn (`[[flows]]`, the file's path), the
+    journey tool, the folder journeys live in and how one is run, and `--journeys` in place of the rows on the step's command."""
+    return {**builder_values(read, kept, step, fake_port, open_step), "row arguments": builder.JOURNEYS, "flows": start.JOURNEYS,
+            "journey names": ", ".join(f"`{name}`" for name in step["rows"])}
 
 
 def builder_values(read, kept, step, fake_port, open_step=""):
@@ -691,7 +731,7 @@ def builder_session(read, machine, kept, command, out, audited, record, step, be
     if beside is not None:
         beside.slots.lend(True)
     try:
-        text = filled("build", builder_values(read, kept, step, fake_port, words))
+        text = filled("journey", journey_values(read, kept, step, fake_port, words)) if step.get("journeys") else filled("build", builder_values(read, kept, step, fake_port, words))
         print(f"step {number} ({', '.join(step['rows'])}): a builder session is started" + (" again, for the step left open with its work in it" if left else "")
               + f" ({model}, {minutes:g} minutes at most, its fake's port {fake_port})", file=out)
         kept, wrong = conducted(read, machine, step, command, said, audited and beside is None, out, text,
@@ -857,6 +897,8 @@ def zero_wrong(read, machine, kept):
     """What step 0 lacks once its session has ended, a line each: none where it is proven by `start.py step0`, committed by the gate, the branch at that
     commit, nothing left in no commit, and `test-one` written and proven by `builder.py prove`, which every red leans on."""
     done = kept.get("step 0") or {}
+    if kept.get(start.FOR_THE_OWNER):
+        return [f"step 0 stops for the owner: {kept[start.FOR_THE_OWNER]['why']}"]
     if not done:
         unwritten = [name for name in ("start", "address") if not kept["entries"].get(name, {}).get("value")]
         return [("the register's " + " and ".join(f"`{name}`" for name in unwritten) + " is not written, and " if unwritten else "")
@@ -871,6 +913,12 @@ def zero_wrong(read, machine, kept):
     loose = builder.not_committed(read, machine, kept)
     if loose:
         wrong.append(f"{len(loose)} files are changed and in no commit after step 0's gate (the first: {loose[0][3:]})")
+    if start.journeys_of(read) and done.get("integration"):       # proven where the stack picks the client: the journeys with it
+        journey = kept["entries"].get(start.JOURNEY_ONE, {})
+        if not journey.get("value"):
+            wrong.append(f"`{start.JOURNEY_ONE}` is not written: the stack picks the journeys, and one journey is run alone by it")
+        elif not done.get("journey") or not journey.get("proven"):
+            wrong.append("no trivial journey is proven: `start.py step0 SLICE TEST OLD NEW --integration TEST2 OLD2 NEW2 --journey TEST3 OLD3 NEW3`")
     one = kept["entries"].get(builder.ONE, {})
     if not one.get("value") or not one.get("proven"):
         wrong.append(f"`{builder.ONE}` is not " + ("proven as it stands" if one.get("value") else "written")
@@ -1164,7 +1212,8 @@ TEXTS = _HERE.parent / "steps"
 TEXT_OF = {**{kind: TEXTS / "20-readers" / "eval" / f"{kind}-text.md" for kind in ("cold", "walk", "tests", "code", "structure", "security", "reliability",
                                                                                    "accessibility", "matching")},
            **{kind: TEXTS / "22-fix" / "eval" / f"{kind}-text.md" for kind in ("lead", "sorting", "grave", "fix", "fix-read")},
-           "build": TEXTS / "17-build" / "eval" / "shape-text.md", "step0": TEXTS / "17-build" / "eval" / "step0-text.md", "cut": TEXTS / "17-build" / "eval" / "cut-text.md"}
+           "build": TEXTS / "17-build" / "eval" / "shape-text.md", "step0": TEXTS / "17-build" / "eval" / "step0-text.md", "cut": TEXTS / "17-build" / "eval" / "cut-text.md",
+           "journey": TEXTS / "17-build" / "eval" / "journey-text.md"}
 ANGLES = ("tests", "code", "structure", "security", "reliability")      # and accessibility, where the slice has a screen
 RUNNING = ("walk", "security", "reliability", "accessibility", "lead")   # the product started for them in their room, emptied, at their own port
 UNINSTALLED = ("cold", "matching", "sorting", "grave")                   # no install in their room: the cold reader follows the README, the others run no code
@@ -1350,10 +1399,22 @@ def reproductions(names, found, tried):
     return "\n".join(lines)
 
 
+READERS_HELPER = ("cold", "walk", "accessibility", "lead")       # the kinds that drive the product's pages to read it, and write none of its tests
+
+
+def readers_helper(read, kind):
+    """The helper a reader's text names (`[[helper]]`): where the stack picks an integration client, for a reader that drives the product's pages and
+    writes none of its tests, the build's own copy outside the project (`helper/drive.py` of this plugin, run by the session's own `python3`), which
+    drives any product over HTTP whatever the stack's language; else the register's, as before."""
+    if start.client_of(read) and kind in READERS_HELPER:
+        return (start.HELPER_FROM / start.HELPER[0]).as_posix()
+    return start.helper_said(register.load(read["register"]))
+
+
 def values_of(read, place, kind, out_folder, room, given):
     """What a text marks, filled for a real build, by the name it marks it with. `given` is what the kind is handed: {findings, leads, confirmed, fix}."""
     scripts = _HERE.as_posix()
-    values = {"out": out_folder.resolve().as_posix(), "scripts": scripts, "helper": start.helper_said(register.load(read["register"]))}
+    values = {"out": out_folder.resolve().as_posix(), "scripts": scripts, "helper": readers_helper(read, kind)}
     entries = json.loads((place / start.ENTRIES).read_text(encoding="utf-8")).get("entries", {}) if (place / start.ENTRIES).is_file() else {}
     values["address"] = ((entries.get("address") or {}).get("value") or "").rstrip("/")
     copied = start.load(str(place / start.relative(read, read["folder"]))) if kind != "cold" else None
@@ -1390,6 +1451,9 @@ def values_of(read, place, kind, out_folder, room, given):
 
 
 def filled(kind, values):
+    if not TEXT_OF[kind].is_file():
+        raise Stop(f"the text a {kind} session is handed, {TEXT_OF[kind].name}, is not in this plugin: it comes with a later "
+                   "release, and no session is started without its text. The build stops here for the owner")
     text = TEXT_OF[kind].read_text(encoding="utf-8")
     unknown, text = sessions.fill(text, values)
     if unknown:
@@ -1653,7 +1717,7 @@ class TheEnd:
             values = {"step": number, "step arguments": f"{number} {builder.FIX} " + " ".join(names), "slice": self.folder, "made": start.made_in(read),
                       "scripts": _HERE.as_posix(), "helper": start.helper_said(kept),
                       "confirmed": sessions.listed({name: found[name] for name in names}), "reproductions": reproductions(names, found, tried),
-                      "outside": outside_said(read, self.machine, kept)}
+                      "outside": outside_said(read, self.machine, kept), **journey_places(read, kept)}
             return filled("fix", values)
 
         more = {"KD_SESSION": f"fix-{step}", "KD_KIND": "fix", "KD_MODEL": model, "KD_MAX_COST": f"{max_cost:g}", "KD_MAX_MINUTES": f"{minutes:g}",

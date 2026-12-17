@@ -39,6 +39,10 @@ Nobody writes either file by hand. Its form:
                                                          `reopen` after the plan changed; each stamp recorded in it carries `"set aside": {"step", "at"}` and
                                                          `"step": null`, so that no gate counts it
 
+A row with `"journey": "<the step>"` is a journey of `.kd/journeys.json` the journeys step holds (`builder.py step SLICE N --journeys`), its name the
+journey's (`J1`), its states and the rows it shows in its criterion: no criterion of the plan, kept as a fix's row is, and left out by `criteria`.
+`browser` is the journey tool's own browser as step 0 installed it, where the stack picks the journeys: {"at", "command", "seconds", "megabytes"}.
+
 A row with `"fix": "<the step>"` is a confirmed finding a fix step holds (`builder.py step SLICE N --fix FINDING`), and no criterion of the plan:
 it is kept as it is when the register is made again, and `criteria` leaves it out.
 
@@ -58,12 +62,19 @@ NAME = "register.json"
 PAGE = "register.md"
 ASIDE = NAME + ".unreadable"
 ZERO_COMMIT = "step 0 commit"       # step 0's commit, kept here while step 0 waits to be proven again: {"base": "...", "commit": "..."}
+BROWSER = "browser"                 # the journey tool's own browser, installed at step 0 where the stack picks the journeys: {"at", "seconds", "megabytes", "command"}
 SET_ASIDE = "steps set aside"       # each open step set aside by the builder's `reopen` after the plan changed: [{"step", "at", "why", "stamps", "record"}]
 # What an entry a builder writes holds, where the build knows the entry: said in the register's table of entries.
 KNOWN = {"test-one-covered": "how one test file is run alone with line coverage written as an lcov file: the stack's own test command with {file} where the "
                              "file goes and {out} where the folder for its lcov goes, or `none: WHY` where the stack has no coverage tool. Proven by the `step0` command "
                              "on the trivial test, which refuses step 0 without it. Read by the audit, for its map of which test file runs which line; where it "
-                             "is not set, is none, or a run of it fails, the audit says so and runs as before"}
+                             "is not set, is none, or a run of it fails, the audit says so and runs as before",
+         "journey-one": "how one journey file is run alone by the journey tool, with its video and its trace written in a folder: the stack's own journeys "
+                        "command with {file} where the file goes and {out} where that folder goes (`pnpm exec playwright test {file} --output {out}`, its "
+                        "settings recording a video and a trace of every test). Proven by the `step0` command on the trivial journey where the stack picks "
+                        "the journeys; read by the builder's script (`red` and `green` of a journey) and by the end's `journeys`",
+         "journeys-at": "the folder the journeys live in, among the tests (`tests/journeys`), which the unit runner is told not to run. Proven by the "
+                        "`step0` command with the trivial journey in it; read by the gate, which keeps the journeys to their own step"}
 # What every build says of itself, empty until a builder fills it and the script proves it by a run.
 OWN = (("start", "the command that starts the product, run from the project's folder", "step 0"),
        ("address", "the one address it answers at once started, on the machine it runs on", "step 0"),
@@ -104,14 +115,14 @@ def new(slice_, title, plan, rows, old=None, parts=None):
             said.append(f"{row['name']}: the plan says it differently now, so its {len(before['stamps'])} stamps are dropped: its test is seen red again")
         drawn.append(row)
     for name, before in list(kept.items()):
-        if before.get("fix"):          # a finding a fix step holds: the build's own, no row of the plan, and kept as it is
+        if before.get("fix") or before.get("journey"):      # a finding a fix step holds, or a journey the journeys step holds: the build's own, no row of the plan
             drawn.append(kept.pop(name))
     for name, before in kept.items():
         said.append(f"{name}: no longer a criterion of the plan, so its row is gone" + (f", with its {len(before['stamps'])} stamps" if before.get("stamps") else ""))
     entries = {name: {"holds": holds, "by": by, "value": "", "proven": None} for name, holds, by in OWN}
     for name, entry in (old or {}).get("entries", {}).items():
         entries[name] = {**entries.get(name, {}), **entry}
-    steps = {name: (old or {})[name] for name in ("from", "kept by the owner", "steps", "stamped", ZERO_COMMIT, SET_ASIDE) if name in (old or {})}     # the start's own, and the builder's script's: each step, and how many stamps were given
+    steps = {name: (old or {})[name] for name in ("from", "kept by the owner", "steps", "stamped", ZERO_COMMIT, SET_ASIDE, BROWSER) if name in (old or {})}     # the start's own, and the builder's script's: each step, and how many stamps were given
     return {"register": FORM, "slice": slice_, "title": title, "plan": plan, "parts": dict(parts or {}), "rows": drawn, "entries": entries,
             "step 0": (old or {}).get("step 0"), **steps}, said
 
@@ -174,8 +185,8 @@ def row(data, name):
 
 
 def criteria(data):
-    """The rows that are the plan's criteria: every row but the findings a fix step holds (`fix`)."""
-    return [each for each in data["rows"] if not each.get("fix")]
+    """The rows that are the plan's criteria: every row but the findings a fix step holds (`fix`) and the journeys the journeys step holds (`journey`)."""
+    return [each for each in data["rows"] if not each.get("fix") and not each.get("journey")]
 
 
 def stamp(data, name, what, at, **said):
@@ -270,7 +281,8 @@ def drawing(data):
 def step_drawn(number, step):
     """A step's lines on the page: what it holds, its commit or that it is open, and each limit knowingly not met in it, with why."""
     lines = ["", f"## Step {number}", "", f"Holds: {', '.join(step['rows'])}." + (" Built the batch way: every test red first, then the code in one pass." if step.get("way") == "batch" else
-                                                                             " A fix: each finding's reproduction made a test, seen red before the fix." if step.get("way") == "fix" else ""), ""]
+                                                                             " A fix: each finding's reproduction made a test, seen red before the fix." if step.get("way") == "fix" else
+                                                                             " The journeys: each drawn journey a file of the journey tool, every row it shows a named step." if step.get("way") == "journeys" else ""), ""]
     lines += ([f"Committed {step.get('at', '')}: {step['commit']}.", *([f"Waiting on a gap: {', '.join(step['waits'])}."] if step.get("waits") else []), step.get("said", "")]
               if step.get("commit") else [f"Open since {step.get('opened', '')}, from {step.get('base', '')}: not committed yet."])
     unmet, unseen = step.get("unmet", []), step.get("not seen failing", [])
