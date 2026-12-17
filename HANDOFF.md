@@ -24,9 +24,10 @@ test holds it.
   It was tried on the made-up playhouse from first message to pull
   request, in a throwaway private repository of the owner's. The
   owner builds the first real project through it themselves. Since
-  0.1.26 the audit at each step runs unit tests only, and every test,
-  the integration tests among them, runs on a clean copy before the
-  slice is delivered (decision 140, the owner's).
+  0.1.26 the build is outside-in: the audit at each step mutates unit
+  tests only, the gate refuses a branch's test that goes through the
+  product, and every test, the integration tests among them, runs on a
+  clean copy before the slice is delivered (decision 140, the owner's).
 - **One real slice has been taken from its first message to its pull
   request** (decisions 130 to 135): the second end-to-end example,
   planned by the released plugin and built in the evaluation VM. Its

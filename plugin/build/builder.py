@@ -56,10 +56,11 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
     python3 -I builder.py audit SLICE N                 the audit of committed step N, for the script that conducts, after the step's gate, and never a
                                                         builder's: each line the step added changed in a copy of its commit, one small change at a time,
                                                         and run against the unit tests alone (`DECISIONS.md`, 140, the owner's): a test file that drives the
-                                                        running product (it loads the register's helper, names a library that drives a browser, reads
-                                                        `start`, `address` or `load` from `.kd/entries.json` or names one's value, or loads a file of the
-                                                        tests that does: `integration_tests`) is an integration test, run by each step's gate and, once the
-                                                        slice is done, on a clean copy by `request.py ready`, and by no change here; every other is a unit test.
+                                                        running product (it uses the register's helper, a library that drives a browser, the entries'
+                                                        `start`, `address` or `load`, the file the register's `start` runs, what that file serves or makes
+                                                        the product with, or a helper of the tests that does: `integration_tests`) is an integration test,
+                                                        run by each step's gate and, once the slice is done, on a clean copy by `request.py ready`, and by
+                                                        no change here; every other is a unit test.
                                                         First, once, a map of which unit test file runs which line, where the register has `test-one-covered`:
                                                         each unit test file run alone on the commit with line coverage, its lcov read. A change to a line the
                                                         map names runs only the test files that ran it, the fastest first, until one fails. A line no unit
@@ -229,6 +230,12 @@ What the gate refuses besides, at every step's commit and not at step 0's, read 
                             test corrected keeps what it asserted (met at stage 22, where a fix may correct a criterion's test). Counted by
                             Python's syntax tree (`assert`, and a call whose name begins `assert` or `expect`), else by the usual words of an
                             assertion (`ASSERTS`): a pattern, and said to be one. Said with the tests' own refusals (`gate_tests`)
+
+And at every step's commit, the inner loop of the build's method (`gate_inner`, `DECISIONS.md`, 140):
+
+    a branch through the product   a `kd-branch` test file the step adds that drives the running product, as the audit reads it
+                            (`integration_tests`): a branch's test imports the code it checks, and the product whole is the row's own
+                            test's. A file an earlier step committed is never refused
 
 And at every step's commit and at step 0's, the build's own import rule (`gate_imports`, the one `end.py imports` runs again once the slice stands):
 
@@ -2027,13 +2034,14 @@ def covered_entry(read, kept):
     return value, ""
 
 
-def among_tests_at(machine, there, commit):
-    """Every file of code among the tests that the commit holds and the laid-out copy `there` has: test files and helpers alike."""
+def among_tests_at(machine, there, commit, tests=True):
+    """Every file of code among the tests that the commit holds and the laid-out copy `there` has: test files and helpers alike. With `tests`
+    false, every file of the product's code instead."""
     code, said = machine.git("ls-tree", "-r", "-z", "--name-only", commit)
     if code != 0:
         return []
     return [path for path in sorted(filter(None, said.split("\0")))
-            if among_tests(path) and not no_code(there, path) and (pathlib.Path(there["project"]) / path).is_file()]
+            if among_tests(path) == tests and not no_code(there, path) and (pathlib.Path(there["project"]) / path).is_file()]
 
 
 def test_files(read, machine, kept, there, commit):
@@ -2057,13 +2065,18 @@ DRIVERS = re.compile(r"\b(?:playwright|puppeteer|selenium|webdriver(?:io)?|cypre
 LOADING = re.compile(r"^\s*(?:import\b|from\s+\S+\s+import\b|export\b.*\bfrom\b|use\s|#\s*include\b|using\s|require(?:_relative)?\b)|"
                      r"\bfrom\s*[\"']|\brequire(?:_relative)?\s*\(|\bimport\s*\(")
 ENTRY_READ = re.compile(r"[\"'](?:start|address|load)[\"']|\.(?:start|address|load)\b|\{[^}]*\b(?:start|address|load)\b[^}]*\}")    # an entry read by its name
+# What opens a port and answers on it, in the usual languages: a server made or told to listen. A pattern, and said to be one.
+OPENS = re.compile(r"\bcreateServer\s*\(|\.listen\s*\(|\blisten\s*\(|\b(?:Threading)?HTTPServer\s*\(|\bserve_forever\b|\bsocketserver\b|"
+                   r"\bListenAndServe\b|\bnet\.Listen\b|\bTcpListener\b|\buvicorn\.run\b|\bapp\.run\s*\(|\bBun\.serve\b|\bDeno\.serve\b")
+RUNNERS = re.compile(r"(?:npm|pnpm|yarn|bun)$")
 ENDINGS = re.compile(r"\.(?:py|[cm]?[jt]sx?|rb|go|rs|java|kt|cs|php|ex|exs|h|hpp)$")
 
 
 def drives(kept, path, text):
     """Why one file among the tests drives the running product by its own words, or '': it is the register's helper that drives pages; it names a
     library that drives a browser; it reads the register's `start`, `address` or `load` from the entries the commits hold (`.kd/entries.json`), as a
-    test that starts the product does; or it names the value of one of them (the product's address, the command that starts it or loads its data)."""
+    test that starts the product does; or it names the command that loads the product's data. Not the address's value: a unit test of a check of
+    addresses holds it as data (met in the owner's real build)."""
     if path in ((kept.get("helper") or {}).get("laid") or []):
         return "the register's helper that drives pages"
     hit = DRIVERS.search(text)
@@ -2071,10 +2084,9 @@ def drives(kept, path, text):
         return f"it names {hit.group(0)}, which drives a browser"
     if start.ENTRIES.rsplit("/", 1)[-1] in text and ENTRY_READ.search(text):
         return f"it reads the register's `start`, `address` or `load` from {start.ENTRIES}"
-    for name in ("address", "start", "load"):
-        value = ((kept.get("entries") or {}).get(name) or {}).get("value", "").strip().rstrip("/")
-        if len(value) >= 6 and value in text:
-            return f"it names the register's `{name}` ({value})"
+    value = (((kept.get("entries") or {}).get("load") or {}).get("value") or "").strip()
+    if len(value) >= 6 and value in text:
+        return f"it names the register's `load` ({value})"
     return ""
 
 
@@ -2106,30 +2118,184 @@ def loads(path, text, other):
     return False
 
 
-def integration_tests(read, machine, kept, there, commit, tests):
-    """{each of `tests` that drives the running product: why}, the integration tests; every other test file is a unit test. A file among the tests
-    drives it where its own words do (`drives`), or where it loads one that does, however many files lie between: a test reaches the product through
-    a helper of the tests as often as by itself (the playhouse's tests through `tests/support.py`, which reads the entries and loads the helper).
+def start_file(there, kept, product):
+    """The file of the product the register's `start` runs, or '': a word of the command that is a file of `product` (`node local/serve.ts`), a
+    module run by `-m` (`python -m playhouse`: its `__main__`), or, for a package runner's script (`pnpm start`, `npm run serve`), the same read in
+    that script of `package.json`. Read as text; nothing is run."""
+    words = shlex.split(((kept.get("entries") or {}).get("start") or {}).get("value", ""), posix=True) if kept else []
+    for _again in range(2):
+        for at, word in enumerate(words):
+            name = posixpath.normpath(word.lstrip("./") if word.startswith("./") else word)
+            if name in product:
+                return name
+            if at and words[at - 1] == "-m":
+                found = next((each for each in (f"{word.replace('.', '/')}/__main__.py", f"{word.replace('.', '/')}.py") if each in product), "")
+                if found:
+                    return found
+        runner = next((at for at, word in enumerate(words) if RUNNERS.match(posixpath.basename(word))), None)
+        if runner is None or runner + 1 >= len(words):
+            return ""
+        script = words[runner + 2] if words[runner + 1] == "run" and runner + 2 < len(words) else words[runner + 1]
+        try:
+            manifest = json.loads((pathlib.Path(there["project"]) / "package.json").read_text(encoding="utf-8"))
+            words = shlex.split((manifest.get("scripts") or {}).get(script, ""), posix=True)
+        except (OSError, ValueError):
+            return ""
+    return ""
 
-    Why this rule. What drives a running product is the same in every stack: something drives a page, or something starts the product. The register
-    names the first only where it laid its helper (Python alone), so a library that drives a browser is named here too, as the owner's TypeScript
-    build drove pages with Playwright; and the builder's text has a test that starts the product read `start` and `address` from the entries the
-    commits hold, and load its data by `load`. All of it is read as text, in any language, and nothing is run. A test that fakes an outside system
-    with a server of its own and imports the product's code names none of it, and is a unit test. What it gets wrong: a test that starts the product
-    by a command it writes out itself, never reading the entries, and drives it by requests of its own, is taken for a unit test (the audit then runs
-    it, as before); a file that names a driver or the entries only in a comment, or loads a helper that starts the product and uses only another part
-    of it, is taken for an integration test, and the lines only it runs are counted apart, not tried."""
+
+def wiring(there, kept, product):
+    """(the file the register's `start` runs, {each file of the product it loads that no other file of the product loads: whether it opens a port}):
+    what starts the product, apart from its logic. The start file of the owner's real build loads `local/listen.ts` (Node's server, which opens the
+    port) and `src/start.ts` (which makes the product of its parts); the product's own modules load neither. A module other parts of the product
+    load too (its words, its logic) is no wiring, nor one that opens no port and loads no other part (the playhouse's client of the provider):
+    a test that loads it is a unit test."""
+    texts = {path: text_of(there, path) or "" for path in product}
+    begun = start_file(there, kept, set(product))
+    if not begun:
+        return "", {}
+    loaded_by = {path: [other for other in product if other != path and loads(path, texts[path], other)] for path in product}
+    wired = {each: bool(OPENS.search(texts[each])) for each in loaded_by[begun] if not any(each in loaded_by[path] for path in product if path not in (begun, each))}
+    return begun, {each: opens for each, opens in wired.items() if opens or loaded_by[each]}
+
+
+JS_IMPORT = re.compile(r"^[ \t]*import\s+(type\s+)?([^'\";]*?)\s+from\s+['\"]([^'\"]+)['\"]", re.M)
+JS_WHOLE = re.compile(r"^[ \t]*import\s+['\"]([^'\"]+)['\"]|\brequire(?:_relative)?\s*\(?\s*['\"]([^'\"]+)['\"]|\bimport\s*\(\s*['\"]([^'\"]+)['\"]|"
+                      r"^[ \t]*export\s+[^'\";]*?\s+from\s+['\"]([^'\"]+)['\"]", re.M)
+PY_FROM = re.compile(r"^[ \t]*from\s+(\.*[\w.]*)\s+import\s+(\([^)]*\)|[^\n#]+)", re.M)
+PY_IMPORT = re.compile(r"^[ \t]*import\s+([\w.]+(?:\s+as\s+\w+)?(?:\s*,\s*[\w.]+(?:\s+as\s+\w+)?)*)\s*$", re.M)
+DEFINES = re.compile(r"(?:export\s+)?(?:default\s+)?(?:declare\s+)?(?:async\s+)?(?:function\*?\s+|class\s+|const\s+|let\s+|var\s+|def\s+|enum\s+)(\w+)|"
+                     r"(?:export\s+)?(?:type|interface)\s+(\w+)|(\w+)\s*(?::[^=\n]*)?=(?!=)")
+
+
+def file_of(path, spec, files):
+    """The file of `files` a load from `path` names (`./support/app`, `tests.support`, `.support`, `../local/listen.ts`), or None."""
+    if re.fullmatch(r"\.+[\w.]*", spec):          # Python's relative module
+        names = {name for name in loaded_names(path, f"from {spec} import _") if not name.endswith("/_")}
+    else:
+        names = loaded_names(path, f"import '{spec}'") | (loaded_names(path, f"import {spec}") if re.fullmatch(r"[\w.]+", spec) else set())
+    for name in names:
+        found = next((each for each in files if ENDINGS.sub("", each) in (name, name + "/__init__")
+                      or ENDINGS.sub("", each).endswith("/" + name) or (name.endswith("/" + ENDINGS.sub("", each)))), None)
+        if found:
+            return found
+    return None
+
+
+def uses_of(path, text, files):
+    """[(a file of `files` this one loads, the names it takes from it, or None where it takes the whole)], read as text: JavaScript's and
+    TypeScript's `import`s (a `type` import left out: it is erased before anything runs), `require` and `export ... from`, and Python's `import`
+    and `from ... import` (a name that is a module of its own is that module whole)."""
+    found = []
+    for typed, clause, spec in JS_IMPORT.findall(text):
+        other = file_of(path, spec, files)
+        if other is None or typed:
+            continue
+        braces = re.search(r"\{([^}]*)\}", clause)
+        names = {each.split(" as ")[-1].strip() for each in (braces.group(1).split(",") if braces else []) if each.strip() and not each.strip().startswith("type ")}
+        found.append((other, None if not braces or re.search(r"\*\s+as|^\s*\w+\s*,", clause) else names))
+    for groups in JS_WHOLE.findall(text):
+        other = file_of(path, next(each for each in groups if each), files)
+        if other is not None:
+            found.append((other, None))
+    for base, names in PY_FROM.findall(text):
+        taken = [each.split(" as ")[-1].strip() for each in names.strip("() \n").replace("\n", " ").split(",") if each.strip()]
+        whole = {name: file_of(path, (base + "." + name) if base.strip(".") else base + name, files) for name in taken}
+        found += [(other, None) for other in whole.values() if other]
+        other = file_of(path, base, files) if base.strip(".") else None
+        if other is not None and any(not whole[name] for name in taken):
+            found.append((other, {name for name in taken if not whole[name]}))
+    for listed in PY_IMPORT.findall(text):
+        for each in listed.split(","):
+            other = file_of(path, each.split(" as ")[0].strip(), files)
+            if other is not None:
+                found.append((other, None))
+    return found
+
+
+def unloaded(text):
+    """A file's text without its loads: what is left is what it does."""
+    text = JS_IMPORT.sub("", text)
+    return "\n".join(line for line in text.splitlines() if not LOADING.search(line) and not PY_FROM.match(line))
+
+
+def definitions(text):
+    """{a name defined at a file's top level: the lines of its definition}, and '' for the rest of its top level (what runs when it is loaded; a
+    test file's tests): read as text, a definition running from its own line to the next line at the margin that is no closing bracket."""
+    found, name = {"": []}, ""
+    for line in unloaded(text).splitlines():
+        hit = DEFINES.match(line) if line[:1].strip() else None
+        if hit:
+            name = hit.group(1) or hit.group(3) or "\0" + hit.group(2)
+            found[name] = []
+        elif line[:1].strip() and line[:1] not in "})]":
+            name = ""
+        found.setdefault(name, []).append(line)
+    return {each: "\n".join(lines) for each, lines in found.items()}
+
+
+def integration_tests(read, machine, kept, there, commit, tests):
+    """{each of `tests` that drives the running product: why}, the integration tests; every other test file is a unit test.
+
+    A file among the tests starts or drives the product as a whole where its own words do (`drives`: the register's helper that drives pages, a
+    library that drives a browser, the entries' `start`, `address` or `load` read, the command that loads the product's data named). Else, a
+    definition at its top level (a function, a class, a constant) does where it names the file the register's `start` runs (`start_file`); uses
+    what that file serves the product with (`wiring`: a module it loads that opens a port, which nothing else of the product loads); uses what that
+    file makes the product with and opens a port itself; or uses a definition of another file among the tests that does, however many lie between.
+    A test file is an integration test where it does so itself, or uses such a definition, or loads whole a file that holds one. The owner's real
+    build's tests reach the product through helpers (`tests/let-in.ts` serves the product it makes; `tests/product.ts` spawns the start file), and
+    many unit tests load the same helpers for a constant (the made-up settings) or a list: taking only what a test uses tells them apart.
+
+    Why this rule. An integration test is one that drives the product whole from outside (the outer loop of the build's method), and in every stack
+    that means a page driven, or the product started as the register's `start` starts it and spoken to at a port. The start file says, in the
+    project's own code, what serves the product, so nothing is guessed by a tool's or a folder's name. Read as text, in any language the patterns
+    read (`uses_of`), and nothing is run. A test that imports the product's code, even with a real database in its own process or a fake outside
+    system at a port of its own, is a unit test. What it gets wrong: a test that starts the product by wiring of its own that the start file does
+    not use is taken for a unit test (the audit then runs it, as before); a definition that names the start file or a driver without starting
+    anything, or a load the patterns do not read (a dynamic one), errs one way or the other."""
     texts = {path: text_of(there, path) or "" for path in among_tests_at(machine, there, commit)}
-    why = {path: said for path, text in texts.items() for said in [drives(kept, path, text)] if said}
-    loaded = {path: [other for other in texts if other != path and loads(path, text, other)] for path, text in texts.items()}
+    product = among_tests_at(machine, there, commit, tests=False)
+    begun, wired = wiring(there, kept, product)
+    files = [*texts, *product]
+    uses = {path: uses_of(path, text, files) for path, text in texts.items()}
+    whole = {path: said for path, text in texts.items() for said in [drives(kept, path, text)] if said}
+    parts = {path: definitions(text) for path, text in texts.items()}
+    starting = {}         # (file, name) -> why
+
+    def reaches(path, chunk, own):
+        """Why a piece of a file's text starts the product, or ''."""
+        if begun and begun in chunk:
+            return f"it starts {begun}, the file the register's `start` runs"
+        used = lambda names: names is None or any(re.search(r"(?<![\w.])" + re.escape(name) + r"\b", chunk) for name in names)   # noqa: E731
+        for other, names in uses[path]:
+            if other == begun and used(names):
+                return f"it loads {begun}, the file the register's `start` runs"
+            if other in wired and used(names) and (wired[other] or OPENS.search(chunk)):
+                return f"it uses {other}, which {begun} " + ("serves the product with" if wired[other] else "makes the product with, and opens a port")
+            if other in whole and used(names):
+                return f"it uses {other}, which drives the running product"
+            if other in parts:
+                hit = next((name for name in (parts[other] if names is None else names) if (other, name) in starting and used([name] if names is not None else None)), None)
+                if hit is not None:
+                    return f"it uses {other}" + (f"'s `{hit}`" if hit else "") + ", which starts the product"
+        hit = next((name for name in own if name and (path, name) in starting and re.search(r"(?<![\w.])" + re.escape(name) + r"\b", chunk)), None)
+        return starting[(path, hit)] if hit else ""
     grown = True
     while grown:
         grown = False
-        for path in texts:
-            reached = next((other for other in loaded[path] if other in why), None)
-            if path not in why and reached:
-                why[path], grown = f"it loads {reached}, which drives the running product", True
-    return {path: why[path] for path in tests if path in why}
+        for path, defined in parts.items():
+            for name, chunk in defined.items():
+                if (path, name) not in starting and not name.startswith("\0"):
+                    said = whole.get(path) or reaches(path, chunk, defined)
+                    if said:
+                        starting[(path, name)], grown = said, True
+    found = {}
+    for path in tests:
+        if path in whole:
+            found[path] = whole[path]
+        elif any(each[0] == path for each in starting):
+            found[path] = next(why for (each, _name), why in starting.items() if each == path)
+    return found
 
 
 def lcov(text, project):
@@ -3848,6 +4014,18 @@ def gate_fakes(read, machine, kept, number, held, moved, now):
             f"{len(found)} lines of the tests fake something, none a stand-in for a part of the project (the design's `Faked:` line names " + (", ".join(allowed) or "nothing") + ")")
 
 
+def gate_inner(read, machine, kept, number, held, moved, now):
+    """The inner loop of the build's method (`DECISIONS.md`, 140, the owner's): a test of a branch (`kd-branch`) imports the code it checks, and the
+    row's own test is the one that goes through the product. Refused: a `kd-branch` test file the step adds that drives the running product, by the
+    audit's own reading (`integration_tests`). Only files the step adds: a test an earlier step committed is never refused after the fact."""
+    marked = {path: mark for path, mark in tests(read, machine, kept)[0].items() if isinstance(mark, dict) and mark["kind"] == "branch" and moved.get(path) == "A"}
+    through = integration_tests(read, machine, kept, read, now, list(marked)) if marked else {}
+    return ([f"{path} is a test of a branch of {marked[path]['row']}, and it goes through the running product ({why}): a branch's test imports the code it "
+             "checks and calls it directly, with what it needs made in the test (a fake of an outside system where one is faked), and the product as a "
+             f"whole is left to the row's own test, marked `kd-holds: {marked[path]['row']}`" for path, why in sorted(through.items())],
+            f"each of the {len(marked)} tests of a branch the step adds imports the code it checks, and none goes through the running product")
+
+
 def gate_plan(read, machine, kept, number, held, moved, now):
     inside = start.relative(read, read["planning"]) + "/"
     names = [path for path in moved if path.startswith(inside)]
@@ -3929,7 +4107,7 @@ def idle(read, machine, kept, moved):
     return found
 
 
-CHECKS = (gate_tests, gate_names, gate_fakes, gate_plan, gate_secrets, gate_entries, gate_loosened, gate_comments, gate_imports, gate_defaults, gate_examples,
+CHECKS = (gate_tests, gate_inner, gate_names, gate_fakes, gate_plan, gate_secrets, gate_entries, gate_loosened, gate_comments, gate_imports, gate_defaults, gate_examples,
           gate_handover)
 
 
