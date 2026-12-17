@@ -4006,8 +4006,37 @@ def said_committed(number, commit, message, waits, held):
                "once it is settled there and the register made again, a step is opened for it." if waits else ""))
 
 
+def row_held(kept, number, row):
+    """Whether a row of a step is held in it: a test of its own (a criterion's, or a finding's reproduction) seen red in the step and green after it,
+    or, for a finding, the stack's check seen red and then green."""
+    tests_ = {each["test"] for each in (register.row(kept, row) or {"stamps": []})["stamps"] if each.get("what") == "red" and each.get("kind") in OWN
+              and each.get("step") == number and each.get("test") and not each.get("set aside")}
+    return any((seen(kept, test, "green") or {}).get("n", 0) > (seen(kept, test, "red") or {}).get("n", 0) for test in tests_) or held_by_check(kept, row, number)
+
+
+def rows_lacking(kept, number, held):
+    """The rows of a step neither held in it (`row_held`) nor waiting on a gap."""
+    waits = waiting(kept, number)
+    return [row for row in held["rows"] if row not in waits and not row_held(kept, number, row)]
+
+
+def closing(read, machine, kept, number):
+    """An open step as it stands for its closing: {held, lacking, waits, wrong, files, stamped}, `held` its rows held or waiting on a gap, `lacking` the
+    others, `wrong` what the gate's checks refuse that can be seen without a run, `files` the files changed since it was opened (but what the scripts
+    draw), `stamped` how many reds, greens and gaps are recorded in it. What the script that conducts reads to close a step a session left open
+    (`conduct.py run`): where nothing lacks and nothing is refused, the gate alone closes it. Nothing is run or recorded."""
+    held = kept["steps"][number]
+    now = tree(read, machine)
+    moved = changed(machine, held["base"], now)
+    lacking = rows_lacking(kept, number, held)
+    stamped = sum(1 for row in kept["rows"] for each in row["stamps"] if each.get("step") == number and not each.get("set aside"))
+    return {"held": [row for row in held["rows"] if row not in lacking], "lacking": lacking, "waits": waiting(kept, number), "files": sorted(path for path in moved if not path.startswith(start.DRAWN)),
+            "wrong": [each for check in CHECKS for each in check(read, machine, kept, number, held, moved, now)[0]], "stamped": stamped}
+
+
 def next_(read, machine, kept, out):
-    """What the open step lacks that can be seen without a run, and where each of its tests stands. Nothing is recorded."""
+    """What the open step lacks that can be seen without a run (each row neither held nor waiting on a gap, and each refusal of the gate's checks), and
+    where each of its tests stands. Nothing is recorded."""
     number = next((number for number, step in kept.get("steps", {}).items() if not step.get("commit")), None)
     if number is None:
         gaps = standing_gaps(kept)
@@ -4028,8 +4057,12 @@ def next_(read, machine, kept, out):
             names = "no mark that holds" if isinstance(mark, str) else f"holds {mark['row']}" if mark["kind"] == "holds" else f"fixes {mark['row']}" if mark["kind"] == "fixes" else f"a branch of {mark['row']}: {mark['words']}"
             print(f"- {path}: {names}: {standing(read, kept, path)}", file=out)
     wrong = [each for check in CHECKS for each in check(read, machine, kept, number, held, moved, now)[0]]
-    print("\n".join(f"- NO: {each}" for each in wrong) if wrong else
-          "- nothing is lacking that can be seen without a run: the `gate` runs the tests, and the stack's check from a clean state", file=out)
+    unheld = [] if lacking else rows_lacking(kept, number, held)
+    if wrong or not (lacking or unheld):
+        print("\n".join(f"- NO: {each}" for each in wrong) if wrong else
+              "- nothing is lacking that can be seen without a run: the `gate` runs the tests, and the stack's check from a clean state", file=out)
+    if unheld:
+        print(f"- no test of its own seen red and then green in this step, and no gap recorded: {', '.join(unheld)}", file=out)
     waits = waiting(kept, number)
     if waits:
         print(f"- waiting on a gap, and left out of this step's commit: {', '.join(waits)}", file=out)

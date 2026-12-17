@@ -163,8 +163,18 @@ class TheConductor(Conducted):
 
     def session(self, command, project, environ, **more):
         self.started.append((command, environ["KD_STEP"], environ["KD_ROWS"].split("\n"), environ.get("KD_REGISTER"), pathlib.Path(project)))
+        self.handed.append({name: environ.get(name) for name in ("KD_OPEN_STEP", "KD_MAX_MINUTES")})
         self.does.get(environ["KD_STEP"], lambda: None)()
-        return 0, 1.5
+        return self.ends.get(environ["KD_STEP"], 0), 1.5
+
+    @property
+    def handed(self):
+        return self.__dict__.setdefault("handed_", [])
+
+    @property
+    def ends(self):
+        """How each step's stand-in session ends: 0, or None where it was ended at its minutes' ceiling."""
+        return self.__dict__.setdefault("ends_", {})
 
     def renew_and_thank(self):
         self.ok("step", "1", ROW1, ROW2)
@@ -345,6 +355,135 @@ class TheConductor(Conducted):
         self.machine.leave()
         for arguments in (("cut", "x"), ("run", "--command", "the builder")):
             self.assertEqual(self.conduct(*arguments), (1, f"- REFUSED: {conduct.start.INSIDE_ONLY}\n"))
+
+
+class TheStepLeftOpen(Conducted):
+    """Met in the owner's real build (2026-12-17): a step of 18 rows had every row red and green, one on a gap, when its session was ended at its
+    thirty minutes, before its gate; 43 files stood in no commit, and nothing said what to do or did it. A step left open with its work in it is
+    closed by its gate run by script where nothing lacks, or by one session started again for it; a second is the owner's word. The conductor's
+    stand-in sessions, without its own cases."""
+
+    session, handed, ends, renew_and_thank = TheConductor.session, TheConductor.handed, TheConductor.ends, TheConductor.renew_and_thank
+
+    def setUp(self):
+        super().setUp()
+        self.rest = self.cut_in_two()
+        self.started, self.does = [], {}
+        self.addCleanup(setattr, conduct, "session", conduct.session)
+        conduct.session = self.session
+
+    def built_not_gated(self):
+        """Both rows red and green, and no gate: what a session ended at its ceiling leaves."""
+        self.ok("step", "1", ROW1, ROW2)
+        self.cycle()
+        self.thanked()
+
+    def thanked(self):
+        self.lay({tb.THANKS: tb.A_SECOND})
+        self.ok("red", tb.THANKS)
+        self.lay({"till.py": tb.TILL_THANKS})
+        self.ok("green", tb.THANKS)
+
+    def next_said(self):
+        said = io.StringIO()
+        conduct.where_it_stands(self.read(), self.machine, self.register(), said)
+        return said.getvalue()
+
+    def test_an_open_step_with_every_row_held_is_gated_by_the_conductor_and_the_build_goes_on(self):
+        self.does["1"], self.ends["1"] = self.built_not_gated, None
+        code, said = self.conduct("run", "--command", "the builder")
+        self.assertEqual(code, 1, said)
+        self.assertIn("- the session was ended at its ceiling of 30 minutes", said)
+        message = f"Step 1 holds {ROW1} and {ROW2}"
+        self.assertIn(f"step 1 was left open with its work in it by a session that was ended at its ceiling of 30 minutes, and nothing lacking can be seen "
+                      f"without a run: its gate is run by script, with the message \"{message}\"", said)
+        head = self.git("rev-parse", "HEAD")
+        self.assertIn(f"- the gate committed step 1 at {head[:7]}", said)
+        self.assertEqual(self.git("log", "-1", "--format=%s"), message)
+        self.assertEqual([step for _command, step, *_rest in self.started], ["1", "2"], "no session is started again for step 1, and the build goes on")
+        self.assertIn("The build stops at step 2: the gate's result is not as the cut says:\n- step 2 was never opened", said)
+        record = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"]
+        self.assertEqual((record["closed"]["by"], record["closed"]["message"], record["gate"]["commit"]), ("its gate, run by script", message, head))
+
+    def test_next_says_how_many_rows_are_held_and_that_the_gate_alone_closes_it_and_never_offers_bring(self):
+        self.built_not_gated()
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {"1": {"rows": [ROW1, ROW2], "ceilings": {"minutes": 30},
+                                                                                                "session": {"ended": None}}}}), encoding="utf-8")
+        said = self.next_said()
+        self.assertIn("- the steps: next: 0 of 2 committed; step 1 is open with its work in it (", said)
+        self.assertIn("files changed since it was opened), left by a session that was ended at its ceiling of 30 minutes: 2 of 2 rows held; nothing lacking can "
+                      "be seen without a run, so its gate alone closes it, run by script", said)
+        self.assertIn("conduct.py run planning/slice-001 --command COMMAND --audit`, which closes step 1 first (its gate run by script) and goes on with the "
+                      "steps; on the owner's machine `steer.py next --do` does it", said)
+        self.assertNotIn("bring", said)
+
+    def test_an_open_step_lacking_a_green_gets_one_session_again_told_so_and_is_then_gated(self):
+        def first():
+            self.ok("step", "1", ROW1, ROW2)
+            self.cycle()
+        self.does["1"] = first
+        sessions_ = iter([first, lambda: (self.thanked(), self.ok("gate", "Renewing, and a word of thanks"))])
+        self.does["1"] = lambda: next(sessions_)()
+        code, said = self.conduct("run", "--command", "the builder")
+        self.assertEqual([step for _command, step, *_rest in self.started], ["1", "1", "2"], said)
+        self.assertIn("step 1 (" + f"{ROW1}, {ROW2}): a builder session is started again, for the step left open with its work in it", said)
+        self.assertEqual(self.handed[0]["KD_OPEN_STEP"], "", "a step not yet opened is told nothing of it")
+        words = self.handed[1]["KD_OPEN_STEP"]
+        self.assertTrue(words.startswith("Step 1 is open already, with work in it from an earlier session that ended without a commit: it is not opened "
+                                         "again, and nothing of it is undone."), words)
+        self.assertIn(f"builder.py next planning/slice-001` says what it still lacks ({ROW2} with no test of its own seen red and then green, and no gap "
+                      "recorded; ", words)
+        self.assertTrue(words.endswith("); that is finished, and then the step is gated."), words)
+        self.assertIn("- the gate committed step 1 at", said)
+        record = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"]
+        self.assertEqual((record["again"], len(record["before"]), record["gate"]["holds"]), (1, 1, True))
+
+    def test_a_step_still_open_after_its_session_started_again_stops_for_the_owner_and_their_word_starts_one_more(self):
+        self.does["1"] = lambda: (self.ok("step", "1", ROW1, ROW2), self.cycle()) if "1" not in self.register().get("steps", {}) else None
+        code, said = self.conduct("run", "--command", "the builder")
+        self.assertEqual(code, 1, said)
+        self.assertEqual([step for _command, step, *_rest in self.started], ["1", "1"], "one session started again, and no second on its own")
+        stop = (f"The build stops at step 1: step 1 is still open after 1 session started again for it (the last ended without a commit): 1 of 2 rows held; "
+                f"it lacks {ROW2} with no test of its own seen red and then green, and no gap recorded; ")
+        owners = ("No session is started again on its own: what its sessions printed is in building/slice-001/sessions/step-1/. One more session for it is "
+                  "started only at the owner's word: `steer.py next --again` on the owner's machine")
+        self.assertIn(stop, said)
+        self.assertIn(owners, said)
+        self.started.clear()
+        code, said = self.conduct("run", "--command", "the builder")
+        self.assertEqual((code, self.started), (1, []), said)
+        self.assertIn(stop, said)
+        self.assertIn(owners, said)
+        self.assertIn("a session was started again for it already, and one more is started only at the owner's word", self.next_said())
+        self.assertIn("one more session for it only at the owner's word: `steer.py next --again`", self.next_said())
+        self.does["1"] = lambda: (self.thanked(), self.ok("gate", "Renewing, and a word of thanks"))
+        code, said = self.conduct("run", "--command", "the builder", "--again")
+        self.assertIn("- one more session for step 1, at the owner's word", said)
+        self.assertEqual([step for _command, step, *_rest in self.started], ["1", "2"])
+        self.assertEqual(json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"]["again"], 2)
+        self.assertEqual(self.conduct("fix", "cold-1:3", "--command", "x", "--again")[0], 2, "`--again` is the run's alone")
+
+    def test_a_gate_run_by_script_that_refuses_is_said_and_the_step_gets_its_one_session_again(self):
+        def built_and_broken():
+            if self.register().get("steps"):
+                return                  # the session started again does nothing
+            self.built_not_gated()
+            self.lay({"till.py": tb.TILL_THANKS + "\nraise SystemExit('broken after its green')\n"})
+        self.does["1"], self.ends["1"] = built_and_broken, None
+        code, said = self.conduct("run", "--command", "the builder")
+        self.assertIn("its gate is run by script", said)
+        self.assertIn("- its gate refused, and nothing is committed: ", said)
+        self.assertEqual([step for _command, step, *_rest in self.started], ["1", "1"], said)
+        self.assertIn("The build stops at step 1: step 1 is still open after 1 session started again for it (the last was ended at its ceiling of", said)
+
+    def test_a_builders_ceiling_grows_with_its_steps_rows(self):
+        self.assertEqual([conduct.sessions.ceilings(conduct.sessions.SONNET, rows=rows) for rows in (1, 6, 7, 18, 21, 60)],
+                         [(3.0, 30), (3.0, 30), (3.4, 34), (7.8, 78), (9.0, 90), (9.0, 90)])
+        self.assertEqual(conduct.sessions.ceilings(conduct.sessions.SONNET), (3.0, 30), "a reader's is as it was")
+        self.assertEqual(conduct.of_kind("build", "step-4", rows=18)[3]["KD_MAX_MINUTES"], "78")
+        self.does["1"] = self.renew_and_thank
+        self.conduct("run", "--command", "the builder")
+        self.assertEqual([each["KD_MAX_MINUTES"] for each in self.handed], ["30", f"{conduct.sessions.builder_minutes(len(self.rest)):g}"])
 
 
 class TheAuditBeside(TheConductor):
@@ -799,6 +938,39 @@ class TheDefaultBroughtIn(Conducted):
         self.assertIn("Drawn again after the gap.", (self.copy / "planning" / "000_problem.md").read_text(encoding="utf-8"))
         self.assertTrue(conduct.start.state(self.read(), self.register()).startswith("stale"), "the register is made again next")
         self.assertIn("the register is made again first", self.conduct("bring")[1], "brought in once: what comes next is the register")
+
+    def test_a_step_left_open_with_its_work_is_closed_before_the_plan_is_brought_in_and_never_bring_first(self):
+        # Met in the owner's real build (2026-12-17): `bring` was chosen with a step left open, and refused twice with only why.
+        scripts, folder = conduct._HERE.as_posix(), "planning/slice-001"
+        self.ok("step", "1", ROW1, ROW2)
+        self.cycle()
+        self.ok("gap", ROW2, "answers", "the plan does not say what she is shown")
+        self.merged_again()
+        self.git("fetch", "-q", "origin")
+        code, said = self.conduct("next")
+        self.assertIn("step 1 is open with its work in it", said)
+        self.assertIn("2 of 2 rows held (1 of them waiting on a gap)", said)
+        self.assertIn(f"Next: `python3 -I {scripts}/conduct.py run {folder} --command COMMAND --audit`, which closes step 1 first (its gate run by script) and goes "
+                      "on with the steps, then the plan merged again on the code host is brought in", said)
+        self.assertNotIn("bring", said)
+        before = self.git("rev-parse", "HEAD")
+        code, said = self.conduct("bring")
+        self.assertEqual(code, 1, said)
+        self.assertIn("- REFUSED: step 1 is open, with its work in it (", said)
+        self.assertIn(f": it is closed first, then the plan brought in. `python3 -I {scripts}/conduct.py run {folder} --command COMMAND --audit` closes it (its gate "
+                      "run by script where nothing lacks, else one session started again to finish it and gate it)", said)
+        self.assertEqual(self.git("rev-parse", "HEAD"), before)
+        self.addCleanup(setattr, conduct, "session", conduct.session)
+        conduct.session = lambda *given, **more: self.fail("no session: the gate alone closes it")
+        code, said = self.conduct("run", "--command", "the builder", "--audit")
+        self.assertEqual(code, 1, said)
+        self.assertIn(f"The build stops at step 1: {ROW2} waits on a gap", said)
+        self.assertEqual(self.git("log", "-1", "--format=%s"), f"Step 1 holds {ROW1}; {ROW2} waits on a gap")
+        code, said = self.conduct("next")
+        self.assertIn(f"Next: inside the VM: `python3 -I {scripts}/conduct.py bring {folder}` brings the default branch in", said)
+        code, said = self.conduct("bring")
+        self.assertEqual(code, 0, said)
+        self.assertIn("main is brought into the build's branch from the code host", said)
 
     def test_the_tree_holding_what_no_commit_does_is_refused_and_nothing_is_merged(self):
         self.gap()

@@ -245,6 +245,36 @@ thing it cannot handle, and at a gap. Not held: that the cut follows
 the design's parts; how a row that waited finds its later step (the
 cut is made again by hand); the builder's text, which is step 8's.
 
+**A step left open (2026-12-17).** Met in the owner's real build: a
+step of 18 rows had every row red and green and one on a gap when its
+session was ended at the readers' 30 minutes, before its gate; 43 files
+stood in no commit, the plan was merged again meanwhile, `next` chose
+to bring it in, and `bring` refused twice with only why. Now a step a
+session left open with its work in it is closed before anything else
+of the steps, and before the plan is brought in (`bring` is refused
+while a step is open, saying what comes first and the command). Where
+nothing lacks that can be seen without a run (every row's own test
+seen red and then green, or a gap recorded, and nothing the gate's
+checks refuse), the conductor runs the step's gate itself, with a
+message drawn from its rows ("Step 4 holds A, B, C and 14 more; D
+waits on a gap"), and goes on. Where something lacks, or that gate
+refuses, one builder session is started again for the step, told that
+it is open with work in it from a session that was ended at its
+ceiling or ended without a commit; it finishes and gates it. A second
+is never started on its own: the build stops for the owner, who may
+give their word for one more (`steer.py next --again`). `next` says, of
+such a step, how many rows are held, how many lack, and whether the
+gate alone closes it or a session is needed. A builder's ceiling now
+grows with its step: 30 minutes up to 6 rows, 4 more for each row
+after (about twice the pace that session kept, so that the gate still
+fits), 90 at most, its money in the same proportion ($7.80 and 78
+minutes for 18 rows on Sonnet). The cut caps no step's rows: it is two
+to eight steps, and its text asks only that a step be small enough
+for one builder to hold whole. A cap is not added: a plan of 120
+criteria in eight steps is 15 rows a step at the least, so a cap
+below that would refuse every cut of it; the grown ceiling is what
+holds a large step.
+
 **The cycle, a criterion at a time.**
 
 1. **Red.** One test for the criterion, at the outermost level the
@@ -1240,8 +1270,8 @@ for five hours, the words kept when `run` began, while all five were
 committed.
 
 **What still stops for the owner.** A line only they can run, a gap
-that goes back to planning, a grave defect, three red rounds, and the
-merge. Each stop says what is theirs to say and the one command that
+that goes back to planning, a grave defect, three red rounds, a step
+still open after a session started again for it, and the merge. Each stop says what is theirs to say and the one command that
 keeps their word. Anything that stopped at a point is not done again
 at that point but at their word, since it may start paid sessions
 again.

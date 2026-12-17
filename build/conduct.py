@@ -14,7 +14,7 @@ builder after another, a step each; and the end of the slice, from the end's scr
                                                          then checked and kept as `cut SLICE FILE` keeps one
     python3 -I conduct.py cut SLICE FILE                 check the cut a session wrote (FILE, below) and keep it as the build's: two to eight steps,
                                                          each naming the register's rows it holds, and every row in one step, never none or two
-    python3 -I conduct.py run SLICE --command COMMAND [--audit]
+    python3 -I conduct.py run SLICE --command COMMAND [--audit] [--again]
                                                          for each step of the cut not yet committed, in order: start a builder session (COMMAND, a shell's
                                                          line, run in the project's folder, the builder's adopted text `shape-text.md` filled from the
                                                          build's records on its standard input), wait for it to end, and see that the step's gate committed
@@ -25,8 +25,16 @@ builder after another, a step each; and the end of the slice, from the end's scr
                                                          plan as it was (the register made again since it was opened, or its rows not the cut's) is
                                                          set aside and opened again with the cut's rows by script before its session (`builder.py
                                                          reopen`), said in a line; where something is in the way (a change of the product's code or
-                                                         tests in no commit, a gap, a cut not made again), it stops and says what. Stops at the first
-                                                         thing it cannot handle, and says it in plain words, for the owner's session
+                                                         tests in no commit, a gap, a cut not made again), it stops and says what. A step a session
+                                                         left open with its work in it (ended at its ceiling, or without a commit: `left_open`) is
+                                                         closed first: where nothing lacks that can be seen without a run (every row's own test seen
+                                                         red and then green, or a gap recorded, and nothing the gate's checks refuse), by its gate,
+                                                         run by this script with a message drawn from its rows (`message_of`: "Step N holds A, B, C
+                                                         and K more; D waits on a gap"); else by one builder session started again for it, told so
+                                                         (`open_words`, as `[[open step]]` and `KD_OPEN_STEP`). A second session started again for
+                                                         the same step is never started on its own: it stops for the owner, and --again is their
+                                                         word for one more. Stops at the first thing it cannot handle, and says it in plain words,
+                                                         for the owner's session
     python3 -I conduct.py fix SLICE FINDING... --command COMMAND [--audit]
                                                          the fix (stage 22): one fixer session (COMMAND, handed the next step's number and the FINDINGs
                                                          as `KD_STEP` and `KD_ROWS`), which opens that step with `builder.py step SLICE N --fix
@@ -49,9 +57,11 @@ builder after another, a step each; and the end of the slice, from the end's scr
     python3 -I conduct.py bring SLICE                    after a builder's gap was settled by planning and the plan merged again on the code host: the
                                                          default branch fetched from the code host (`origin`, over https, which the VM reaches) and merged
                                                          into the build's branch, so that the register can be made again from the plan as merged (`start.py
-                                                         register`). Refused where the tree holds what no commit does, and where the merge meets a
-                                                         conflict (it is taken back, and the conflict looked at by hand). `next` names it where a gap stands
-                                                         and the plan on the code host, as last fetched, is newer than the branch's
+                                                         register`). Refused where a step is open (it is closed first, by `run`, and the refusal
+                                                         says so with the command), where the tree holds what no commit does, and where the merge
+                                                         meets a conflict (it is taken back, and the conflict looked at by hand). `next` names it
+                                                         where a gap stands, no step is open with its work in it, and the plan on the code host, as
+                                                         last fetched, is newer than the branch's
     python3 -I conduct.py end SLICE --command COMMAND [--light] [--kept KEPT] [--advisories FILE]
                                                          the end of a built slice (stages 18 to 22), each session through COMMAND, and it stops where
                                                          the pull request is to be written (below). Run again after any stop, it goes on from what its
@@ -150,11 +160,13 @@ The steps are numbered from 1 in the order given; step 0 is the start's. A row i
 
 The builder session is started by one seam, `session`: COMMAND, in the project's folder, with its text on its standard input and what the step is
 in its environment (`KD_SLICE`, `KD_STEP`, `KD_ROWS`, a row a line, `KD_REGISTER`, `KD_SESSION` as step-N, `KD_KIND` as build, `KD_MODEL`,
-`KD_MAX_COST`, `KD_MAX_MINUTES`, and `KD_FAKE_PORT`, the port held for its fake of an outside system while it lasts). Its text is the builder's
+`KD_MAX_COST`, `KD_MAX_MINUTES`, `KD_FAKE_PORT`, the port held for its fake of an outside system while it lasts, and `KD_OPEN_STEP`, empty but
+for a session started again for a step left open, which it tells of). Its text is the builder's
 adopted text, `steps/17-build/eval/shape-text.md`, with every place filled from the build's records (`builder_values`: the step, its rows and as a
-shell's words, the slice, the build's folder, this folder, the helper the register names, the fake's port); a place with no value stops the build
-before any session is paid for. The model and the ceilings are the one table's (`sessions.MODELS`, `sessions.ceilings`: the builder on Sonnet, $3
-and 30 minutes; its shell gives one command an hour, as the gate may take many minutes). Step 0's session and the cut's are started the same way,
+shell's words, the slice, the build's folder, this folder, the helper the register names, the fake's port, and for a session started again for a
+step left open, what that is); a place with no value stops the build before any session is paid for. The model and the ceilings are the one
+table's (`sessions.MODELS`, `sessions.ceilings`: the builder on Sonnet, $3 and 30 minutes for a step of up to 6 rows, 4 minutes more for each row
+after, at most 90, its money in the same proportion; its shell gives one command an hour, as the gate may take many minutes). Step 0's session and the cut's are started the same way,
 each with its own text (`step0-text.md`, `cut-text.md`; `steps/17-build/eval/README.md` lists each one's places, what fills each, what the session
 must leave, and which command checks it), `KD_OUT` its own folder of `sessions/`. This script reads nothing a session says: what a step did is read
 from the register the builder's script keeps, and from git.
@@ -374,6 +386,12 @@ def conducted(read, machine, step, command, said, audited, out, given=None, more
     said.update(ended=start.now(), session={"ended": code, "seconds": seconds, **of_the_record(folder, max_cost, code), "kept in": start.relative(read, folder)})
     if code is None:
         print(f"- the session was ended at its ceiling of {minutes} minutes: {start.relative(read, folder)} keeps what it printed", file=out)
+    return gate_checked(read, machine, step, said, audited, out)
+
+
+def gate_checked(read, machine, step, said, audited, out):
+    """The gate's result for a step checked once its session ended, or once its gate was run by script, and the audit run on its commit where it is
+    asked for: (the register as it stands, why the build stops, or '' where it goes on)."""
     try:
         kept = register.load(read["register"])
     except register.Unreadable as error:
@@ -505,10 +523,11 @@ def conducting(read):
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"conducted": 1, "steps": {}}
 
 
-def of_kind(kind, name):
-    """(the model of a kind of session, its money's ceiling, its minutes', what its environment is handed of them): the one table, `sessions.MODELS`."""
+def of_kind(kind, name, rows=None):
+    """(the model of a kind of session, its money's ceiling, its minutes', what its environment is handed of them): the one table, `sessions.MODELS`.
+    A builder's ceilings grow with its step's `rows` (`sessions.builder_minutes`)."""
     model = sessions.MODELS[kind]
-    max_cost, minutes = sessions.ceilings(model)
+    max_cost, minutes = sessions.ceilings(model, rows=rows)
     return model, max_cost, minutes, {"KD_SESSION": name, "KD_KIND": kind, "KD_MODEL": model, "KD_MAX_COST": f"{max_cost:g}", "KD_MAX_MINUTES": f"{minutes:g}",
                                       "BASH_DEFAULT_TIMEOUT_MS": str(sessions.SHELL_WAIT), "BASH_MAX_TIMEOUT_MS": str(sessions.SHELL_WAIT)}
 
@@ -539,15 +558,188 @@ def common_values(read, kept):
             **{name: start.command_of(read, name) or f"(none: the stack names no `{name}` command)" for name in ("check", "test")}}
 
 
-def builder_values(read, kept, step, fake_port):
+def builder_values(read, kept, step, fake_port, open_step=""):
     """The places of the builder's text (`shape-text.md`), each from the build's records: the step and its rows, the rows as a shell's words, the
-    slice, the build's folder, the scripts', the helper, the port the session's fake of an outside system stands at."""
+    slice, the build's folder, the scripts', the helper, the port the session's fake of an outside system stands at, and, for a session started
+    again for a step left open with its work in it, what that is (`open_words`; none for a step not yet opened)."""
     rows = step["rows"]
     return {**common_values(read, kept), "step": step["step"], "rows": ", ".join(f"`{row}`" for row in rows), "row arguments": shlex.join(rows),
-            "fake port": str(fake_port)}
+            "fake port": str(fake_port), "open step": open_step}
 
 
-def run(read, machine, kept, command, out, audited=False):
+# --- a step left open with its work in it ------------------------------------------------------------------------------------
+
+AGAIN = 1          # sessions started again on their own for a step left open with work in it; one more only at the owner's word, each time
+
+
+def named(names, most=3):
+    """Names as a sentence lists them: 'a, b and c', or the first `most` and how many more."""
+    names = list(names)
+    if len(names) > most:
+        return f"{', '.join(names[:most])} and {len(names) - most} more"
+    return " and ".join([", ".join(names[:-1]), names[-1]]) if len(names) > 1 else "".join(names)
+
+
+def ended_words(said):
+    """How the last session of a step ended, in the run's own words, from what `conducted.json` keeps of it."""
+    session = (said or {}).get("session") or {}
+    if session and session.get("ended") is None:
+        minutes = ((said or {}).get("ceilings") or {}).get("minutes")
+        return f"was ended at its ceiling of {minutes:g} minutes" if isinstance(minutes, (int, float)) else "was ended at its ceiling"
+    return "ended without a commit"
+
+
+def left_open(read, machine, kept, record=None):
+    """The step of the cut a session left open with its work in it, as its closing sees it: {step, rows, held, lacking, waits, wrong, files, ended,
+    again, gate alone, owner}, `held` its rows held or waiting on a gap and `lacking` the others (`builder.closing`), `wrong` what the gate's checks
+    refuse that can be seen without a run, `files` the files changed since it was opened, `ended` how its last session ended, `again` the sessions
+    started again for it so far, `gate alone` whether its gate alone may close it (nothing lacks, nothing is refused), `owner` whether only the
+    owner's word starts a session for it now. None where no step is open, where the open one is a fix, was opened from the plan as it was
+    (`builder.stale_step`, which `run` opens again by script) or holds no work (no file changed and nothing recorded in it). Nothing is run or
+    written. Met in the owner's real build (2026-12-17): a step of 18 rows, every row red and green, its session ended at its ceiling before its
+    gate, 43 files in no commit; `bring` refused, and nothing said what to do."""
+    number, held = next(((number, held) for number, held in (kept.get("steps") or {}).items() if not held.get("commit")), (None, None))
+    if number is None or builder.way_of(held) == "fix" or builder.stale_step(read, machine, kept, draw=False):
+        return None
+    found = builder.closing(read, machine, kept, number)
+    if not found["files"] and not found["stamped"]:
+        return None
+    said = ((conducting(read) if record is None else record).get("steps") or {}).get(number) or {}
+    again = said.get("again", 0)
+    alone = not found["lacking"] and not found["wrong"] and bool(found["files"])
+    return {"step": number, "rows": list(held["rows"]), **{name: found[name] for name in ("held", "lacking", "waits", "wrong", "files")},
+            "ended": ended_words(said), "again": again, "gate alone": alone, "owner": not alone and again >= AGAIN}
+
+
+def lacks(left):
+    """What a step left open lacks, in a line."""
+    found = ([f"{named(left['lacking'])} with no test of {'their' if len(left['lacking']) > 1 else 'its'} own seen red and then green, and no gap recorded"]
+             if left["lacking"] else []) + left["wrong"][:3] + ([f"and {len(left['wrong']) - 3} more refusals of the gate's checks"] if len(left["wrong"]) > 3 else [])
+    return "; ".join(found) or "nothing that can be seen without a run"
+
+
+def open_said(left):
+    """A step left open with its work in it, as `next` says it: how many rows are held, how many lack, and whether its gate alone closes it or a
+    session is needed."""
+    n = left["step"]
+    return (f"step {n} is open with its work in it ({len(left['files'])} files changed since it was opened), left by a session that {left['ended']}: "
+            f"{len(left['held'])} of {len(left['rows'])} rows held" + (f" ({len(left['waits'])} of them waiting on a gap)" if left["waits"] else "")
+            + (f", {len(left['lacking'])} lacking" if left["lacking"] else "") + (f", {len(left['wrong'])} refused by the gate's checks" if left["wrong"] else "")
+            + ("; nothing lacking can be seen without a run, so its gate alone closes it, run by script" if left["gate alone"] else
+               f"; it lacks {lacks(left)}: " + ("a session was started again for it already, and one more is started only at the owner's word" if left["owner"]
+                                                else "one session is started again to finish it and gate it")))
+
+
+def open_words(read, left):
+    """What a builder session started again for a step left open is told (its text's `[[open step]]`, and `KD_OPEN_STEP`)."""
+    return (f"Step {left['step']} is open already, with work in it from an earlier session that {left['ended']}: it is not opened again, and nothing "
+            f"of it is undone. `python3 -I {_HERE.as_posix()}/builder.py next {start.relative(read, read['folder'])}` says what it still lacks "
+            f"({lacks(left)}); that is finished, and then the step is gated.")
+
+
+def message_of(left):
+    """The commit's message of a step closed by its gate run by script, drawn from its rows: those built, and those left waiting on a gap."""
+    built = [row for row in left["rows"] if row not in left["waits"]]
+    waits = f"{named(left['waits'])} {'waits' if len(left['waits']) == 1 else 'wait'} on a gap"
+    if not built:
+        return f"Step {left['step']} builds no row: {waits}"
+    return f"Step {left['step']} holds {named(built)}" + (f"; {waits}" if left["waits"] else "")
+
+
+def owners_words(read, left):
+    """Why the build stops for the owner at a step still open after a session started again for it, and the one thing to do."""
+    n = left["step"]
+    return (f"step {n} is still open after {left['again']} session{'s' * (left['again'] > 1)} started again for it (the last {left['ended']}): "
+            f"{len(left['held'])} of {len(left['rows'])} rows held; it lacks {lacks(left)}. No session is started again on its own: what its sessions "
+            f"printed is in {start.made_in(read)}/{SESSIONS}/step-{n}/. One more session for it is started only at the owner's word: `steer.py next "
+            f"--again` on the owner's machine (in the VM: `python3 -I {_HERE.as_posix()}/conduct.py run {start.relative(read, read['folder'])} --command "
+            "COMMAND --audit --again`)")
+
+
+def gated_by_script(read, machine, step, left, said, audited, out):
+    """A step left open with nothing lacking closed by its gate, run by this script with a message drawn from its rows (`message_of`): (the register,
+    why the build stops or '', None) once committed and checked as a session's gate is; (the register, '', [what the gate refused]) where it refused."""
+    message = message_of(left)
+    print(f"step {step['step']} was left open with its work in it by a session that {left['ended']}, and nothing lacking can be seen without a run: its "
+          f"gate is run by script, with the message \"{message}\"", file=out)
+    given = io.StringIO()
+    code = builder.main(["gate", str(read["folder"]), message], given, machine)
+    print(given.getvalue().rstrip(), file=out)
+    said["closed"] = {"by": "its gate, run by script", "message": message, "at": start.now(), "ended": code}
+    if code != 0:
+        refused = [line[len("- NO: "):] for line in given.getvalue().splitlines() if line.startswith("- NO: ")]
+        return register.load(read["register"]), "", refused or [last(given.getvalue())]
+    kept, wrong = gate_checked(read, machine, step, said, audited, out)
+    return kept, wrong, None
+
+
+def builder_session(read, machine, kept, command, out, audited, record, step, beside, left=None):
+    """One builder session for a step: (what `conducted.json` keeps of it, the register, why the build stops or ''). Where `left` is a step left open
+    with its work in it, the session is started again for it, told so (`open_words`), and the record of the sessions before it kept under `before`."""
+    number = step["step"]
+    model, max_cost, minutes, more = of_kind("build", f"step-{number}", rows=len(step["rows"]))
+    before = record["steps"].get(number) if left else None
+    said = record["steps"][number] = {"rows": step["rows"], "began": start.now(), "model": model, "ceilings": {"usd": max_cost, "minutes": minutes}}
+    if left:
+        said.update(again=left["again"] + 1, before=[*(before or {}).get("before", []), *([{k: v for k, v in before.items() if k != "before"}] if before else [])])
+    words = open_words(read, left) if left else ""
+    try:
+        fake_port, locks = a_port(kept, "the builder's fake of an outside system")
+    except Refused as error:
+        return said, kept, str(error)
+    if beside is not None:
+        beside.slots.lend(True)
+    try:
+        text = filled("build", builder_values(read, kept, step, fake_port, words))
+        print(f"step {number} ({', '.join(step['rows'])}): a builder session is started" + (" again, for the step left open with its work in it" if left else "")
+              + f" ({model}, {minutes:g} minutes at most, its fake's port {fake_port})", file=out)
+        kept, wrong = conducted(read, machine, step, command, said, audited and beside is None, out, text,
+                                {**more, "KD_FAKE_PORT": str(fake_port), "KD_OPEN_STEP": words}, minutes, max_cost)
+    except Stop as error:
+        return said, kept, str(error)
+    finally:
+        for lock in locks:
+            lock.close()
+        if beside is not None:
+            beside.slots.lend(False)
+    return said, kept, wrong
+
+
+def step_closed(read, machine, kept, command, out, audited, record, step, beside, again=False):
+    """One step of the cut not yet committed brought to its commit: (what `conducted.json` keeps of it, the register, why the build stops or '').
+    A step a session left open with its work in it (`left_open`) is closed by its gate run by script where nothing lacks; else one session is started
+    again for it, told so. A step not opened is given its session; where that session too leaves it open with its work in it, the same follows in the
+    same run. A second session started again is never started on its own: the build stops for the owner, who may give their word for one more
+    (`again`)."""
+    number, started, said, wrong = step["step"], 0, record["steps"].get(step["step"]), ""
+    while True:
+        if kept is None:
+            return said, kept, wrong
+        left = left_open(read, machine, kept, record) if (kept.get("steps") or {}).get(number) else None
+        if left and left["step"] != number:
+            left = None
+        if left and left["gate alone"]:
+            said = record["steps"].setdefault(number, {"rows": step["rows"], "began": start.now()})
+            kept, wrong, refused = gated_by_script(read, machine, step, left, said, audited and beside is None, out)
+            if refused is None:
+                return said, kept, wrong
+            print(f"- its gate refused, and nothing is committed: {refused[0]}", file=out)
+            left = {**left, "gate alone": False, "wrong": refused, "owner": left["again"] >= AGAIN}
+        if started and not left:
+            return said, kept, wrong
+        if left and left["owner"]:
+            if not again:
+                return said, kept, owners_words(read, left)
+            again = False                   # the owner's word: one session more
+            print(f"- one more session for step {number}, at the owner's word", file=out)
+        said, kept, wrong = builder_session(read, machine, kept, command, out, audited, record, step, beside, left)
+        started += 1
+        if not wrong or kept is None or ((kept.get("steps") or {}).get(number) or {}).get("commit"):
+            return said, kept, wrong
+        keep(read, record)
+
+
+def run(read, machine, kept, command, out, audited=False, again=False):
     """Each step of the cut not yet committed, in order: its builder session, then its gate's result checked; with `audited`, the audit of each commit.
     Where the audit's commands are kept apart, the audit of step N runs beside step N+1's session (`Beside`), and every audit is finished and its
     findings counted before `run` says every step is committed and audited; else each audit runs before the next session, as before. A stop at a
@@ -567,7 +759,7 @@ def run(read, machine, kept, command, out, audited=False):
         if beside is None:
             print(f"- each audit runs before the next step's session, as before: its copies of the product cannot be kept apart from the builder's here ({why})", file=out)
     try:
-        code = steps_run(read, machine, kept, command, out, audited, record, steps, beside)
+        code = steps_run(read, machine, kept, command, out, audited, record, steps, beside, again)
     except BaseException:
         if beside is not None:
             beside.finish(record, out, halt=True)
@@ -586,7 +778,7 @@ def run(read, machine, kept, command, out, audited=False):
     return code
 
 
-def steps_run(read, machine, kept, command, out, audited, record, steps, beside):
+def steps_run(read, machine, kept, command, out, audited, record, steps, beside, again=False):
     stop = lambda words: (print(f"The build stops at step {step['step']}: {words}", file=out), keep(read, record), 1)[2]   # noqa: E731
     stale = builder.stale_step(read, machine, kept)
     if stale and stale["wrong"]:
@@ -617,25 +809,7 @@ def steps_run(read, machine, kept, command, out, audited, record, steps, beside)
         if beside is not None and beside.slots.unkept.is_set():     # an audit runs not kept apart: no session beside it, as before
             beside.finish(record, out)
             keep(read, record)
-        model, max_cost, minutes, more = of_kind("build", f"step-{step['step']}")
-        said = record["steps"][step["step"]] = {"rows": step["rows"], "began": start.now(), "model": model, "ceilings": {"usd": max_cost, "minutes": minutes}}
-        try:
-            fake_port, locks = a_port(kept, "the builder's fake of an outside system")
-        except Refused as error:
-            return stop(str(error))
-        if beside is not None:
-            beside.slots.lend(True)
-        try:
-            text = filled("build", builder_values(read, kept, step, fake_port))
-            print(f"step {step['step']} ({', '.join(step['rows'])}): a builder session is started ({model}, its fake's port {fake_port})", file=out)
-            kept, wrong = conducted(read, machine, step, command, said, audited and beside is None, out, text, {**more, "KD_FAKE_PORT": str(fake_port)}, minutes, max_cost)
-        except Stop as error:
-            return stop(str(error))
-        finally:
-            for lock in locks:
-                lock.close()
-            if beside is not None:
-                beside.slots.lend(False)
+        said, kept, wrong = step_closed(read, machine, kept, command, out, audited, record, step, beside, again)
         if beside is not None:
             beside.collect(record, out)
         if wrong:
@@ -827,6 +1001,19 @@ def stands(read, machine, kept):
         return found, f"`{command('conduct.py', 'cut')} --command COMMAND` (or a cut written by hand: `{command('conduct.py', 'cut')} FILE`)"
     said("the cut", "done", f"{len(steps)} steps")
     gaps = builder.standing_gaps(kept)
+    left = left_open(read, machine, kept)
+    if left:
+        # Before the plan is brought in: a step left open with its work in it is closed first (met in the owner's real build, 2026-12-17).
+        committed = sum(1 for step in steps if ((kept.get("steps") or {}).get(step["step"]) or {}).get("commit"))
+        said("the steps", "next", f"{committed} of {len(steps)} committed; " + open_said(left))
+        then = ", then the plan merged again on the code host is brought in" if gaps and newer_plan(read, machine) else ""
+        if left["owner"]:
+            return found, (f"what step {left['step']} lacks is looked at (its sessions' records are in {start.made_in(read)}/{SESSIONS}/step-{left['step']}/); one "
+                           f"more session for it only at the owner's word: `steer.py next --again` on the owner's machine, or here `{command('conduct.py', 'run')} "
+                           "--command COMMAND --audit --again`")
+        return found, (f"`{command('conduct.py', 'run')} --command COMMAND --audit`, which closes step {left['step']} first ("
+                       + ("its gate run by script" if left["gate alone"] else "one session started again to finish it and gate it")
+                       + f") and goes on with the steps{then}; on the owner's machine `steer.py next --do` does it")
     if gaps and newer_plan(read, machine):
         row, each = gaps[0]
         said("the steps", "next", f"{row} waits on a gap that went to the {each['stage']} stage, and the plan on the code host is newer than the branch's")
@@ -914,15 +1101,24 @@ def newer_plan(read, machine):
 
 def bring(read, machine, kept, out):
     """The default branch brought into the build's branch from the code host, after the plan was merged again there."""
+    loose = builder.not_committed(read, machine, kept)
+    opened = [number for number, held in (kept.get("steps") or {}).items() if not held.get("commit")]
+    if opened:
+        # Met in the owner's real build (2026-12-17): refused twice with only why, and nothing said what comes first or did it.
+        raise Refused(f"step {opened[0]} is open" + (f", with its work in it ({len(loose)} files changed and in no commit, the first: {loose[0][3:]})" if loose else "")
+                      + ": it is closed first, then the plan brought in. `python3 -I "
+                      f"{_HERE.as_posix()}/conduct.py run {start.relative(read, read['folder'])} --command COMMAND --audit` closes it (its gate run by script where "
+                      "nothing lacks, else one session started again to finish it and gate it) and goes on with the steps; on the owner's machine `steer.py next "
+                      "--do` does it, then brings the plan in")
+    if loose:
+        raise Refused(f"{len(loose)} files are changed and in no commit (the first: {loose[0][3:]}), and no step is open: they are committed with the step they "
+                      "belong to, or removed, then this is run again")
     default = start.default_branch(read, machine)
     if not default:
         raise Refused("no default branch is known in the VM's copy: it is named by the stack's `Branch:`, and fetched from the code host")
     code, said = machine.git("fetch", "-q", "origin", default)
     if code != 0:
         raise Refused(f"{default} could not be fetched from the code host ({last(said)}): the VM reaches it over https (`gh auth status` there), and this is run again")
-    loose = builder.not_committed(read, machine, kept)
-    if loose:
-        raise Refused(f"{len(loose)} files are changed and in no commit (the first: {loose[0][3:]}): a step left open is closed by its gate first")
     there = f"refs/remotes/origin/{default}"
     if machine.git("merge-base", "--is-ancestor", there, "HEAD")[0] == 0:
         print(f"The build's branch holds {default} as the code host has it already: nothing is brought in.", file=out)
@@ -1959,7 +2155,8 @@ def main(arguments, out=sys.stdout, machine=None):
     findings = rest[:rest.index("--command")] if command == "fix" and "--command" in rest else []
     if command == "fix":
         rest = rest[len(findings):]
-    if (command in ("run", "fix") and (rest[:1] != ["--command"] or len(rest) < 2 or rest[2:] not in ([], ["--audit"]))) or (command == "fix" and not findings):
+    options = ([], ["--audit"]) + ((["--again"], ["--audit", "--again"]) if command == "run" else ())
+    if (command in ("run", "fix") and (rest[:1] != ["--command"] or len(rest) < 2 or rest[2:] not in options)) or (command == "fix" and not findings):
         print(__doc__, file=out)
         return 2
     if command == "red" and not (len(rest) == 3 and rest[1] == "--command" or len(rest) == 2 and rest[0] == "--command"):
@@ -2013,7 +2210,7 @@ def main(arguments, out=sys.stdout, machine=None):
         if command == "end":
             options = [word for name in ("--kept", "--advisories") if name in given for word in (name, given[name])]
             return conduct_end(read, machine, given["--command"], out, light=given.get("--light", False), options=options)
-        return run(read, machine, kept, rest[1], out, audited=rest[2:] == ["--audit"])
+        return run(read, machine, kept, rest[1], out, audited="--audit" in rest[2:], again="--again" in rest[2:])
     except (Refused, start.Refused) as error:
         print(f"- REFUSED: {error}", file=out)
         return 1

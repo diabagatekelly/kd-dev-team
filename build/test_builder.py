@@ -506,6 +506,23 @@ class Next(Building):
         self.assertFalse((self.made / "audit-1.json").exists())
 
 
+    def test_a_row_with_no_test_of_its_own_red_and_green_is_said_lacking_and_the_closing_reads_the_same(self):
+        # What the script that conducts reads to close a step a session left open (the owner's real build, 2026-12-17).
+        self.ok("step", "1", ROW1, ROW2)
+        self.cycle()
+        said = self.ok("next")
+        self.assertIn(f"- no test of its own seen red and then green in this step, and no gap recorded: {ROW2}\n", said)
+        self.assertNotIn("nothing is lacking", said)
+        found = builder.closing(self.read(), self.machine, self.register(), "1")
+        self.assertEqual((found["held"], found["lacking"], found["waits"], found["files"]), ([ROW1], [ROW2], [], sorted(["box.py", RENEW, "till.py"])))
+        self.assertEqual(found["stamped"], 2, "its red and its green")
+        self.ok("gap", ROW2, "answers", "the plan does not say what she is shown")
+        found = builder.closing(self.read(), self.machine, self.register(), "1")
+        self.assertEqual((found["held"], found["lacking"], found["waits"], found["wrong"]), ([ROW1, ROW2], [], [ROW2], []))
+        self.assertTrue(self.ok("next").rstrip().endswith(f"waiting on a gap, and left out of this step's commit: {ROW2}"))
+        self.assertIn("- nothing is lacking that can be seen without a run", self.ok("next"))
+
+
 class Gap(Building):
     def test_a_gap_records_the_criterion_the_stage_and_what_is_missing_and_says_what_follows(self):
         self.ok("step", "1", ROW1, ROW2)
