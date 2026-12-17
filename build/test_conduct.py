@@ -543,7 +543,8 @@ class ZeroAndTheCut(Handed):
         """What a session of step 0 does, through the scripts, as `Building` lays it out."""
         self.lay({"pyproject.toml": "[project]\nname = \"playhouse\"\n", "uv.lock": "version = 1\n", ".github/workflows/check.yml": tb.ts.WORKFLOW,
                   tb.TRIVIAL: tb.ts.TRIVIAL, "check.sh": "uv run ruff check && uv run python -m unittest\n", "tests/__init__.py": ""})
-        for said in (self.go("set", "start", tb.ts.START), self.go("set", "address", tb.ts.ADDRESS), self.go("step0", tb.TRIVIAL, tb.OLD, tb.NEW),
+        for said in (self.go("set", "start", tb.ts.START), self.go("set", "address", tb.ts.ADDRESS), self.go("set", "test-one-covered", tb.ts.COVERED),
+                     self.go("step0", tb.TRIVIAL, tb.OLD, tb.NEW),
                      self.build("gate", "Step 0: a product that starts"), self.go("set", "test-one", tb.ONE), self.go("set", "asserted", tb.SIGN),
                      self.go("set", "errored", tb.OTHER), self.build("prove", tb.TRIVIAL, tb.OLD, tb.NEW)):
             self.assertEqual(said[0], 0, said[1])
@@ -583,8 +584,9 @@ class ZeroAndTheCut(Handed):
 
         def proven_only():
             self.lay({"pyproject.toml": "[project]\nname = \"playhouse\"\n", "uv.lock": "version = 1\n", ".github/workflows/check.yml": tb.ts.WORKFLOW,
-                      tb.TRIVIAL: tb.ts.TRIVIAL, "tests/__init__.py": ""})
-            for said_ in (self.go("set", "start", tb.ts.START), self.go("set", "address", tb.ts.ADDRESS), self.go("step0", tb.TRIVIAL, tb.OLD, tb.NEW)):
+                      tb.TRIVIAL: tb.ts.TRIVIAL, "tests/__init__.py": "", "check.sh": "uv run python -m unittest\n"})
+            for said_ in (self.go("set", "start", tb.ts.START), self.go("set", "address", tb.ts.ADDRESS), self.go("set", "test-one-covered", tb.ts.COVERED),
+                          self.go("step0", tb.TRIVIAL, tb.OLD, tb.NEW)):
                 self.assertEqual(said_[0], 0, said_[1])
         self.does["step-0"] = proven_only
         code, said = self.conduct("step0", "--command", "a session that proves and stops")

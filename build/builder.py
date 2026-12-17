@@ -144,8 +144,10 @@ What a builder writes that this script reads, in any language, since it is read 
     test-one-covered          an entry step 0 writes and the audit alone reads: the stack's own command for one test file with line coverage
                               written as an lcov file, with {file} and {out} (the folder the lcov is written in); for vitest, `pnpm exec vitest run
                               {file} --coverage --coverage.reporter=lcov --coverage.reportsDirectory={out} --coverage.thresholds.lines=0
-                              --coverage.thresholds.perFile=false`. Not proven: where it is not set, or a run of it fails or writes no lcov, the audit
-                              says so in a line and tries every change as before
+                              --coverage.thresholds.perFile=false`. Proven by the start's `step0` on the trivial test (it passes, and its lcov names a file
+                              of the product with a line run), which refuses step 0 without it; `none: WHY` where the stack has no coverage tool.
+                              Where it is not set (a build whose step 0 was committed before it was asked), is `none`, or a run of it fails or
+                              writes no lcov, the audit says so in a line and tries every change as before
     made-up-settings          an entry a builder writes once the product needs a setting to start: NAME=VALUE for each, a space between, every
                               value made up. A setting's name is the build's own to choose and record here, and no gap. The gate starts the product
                               with them when it makes step 0's proof of `start` again
@@ -1923,6 +1925,8 @@ def in_turn(run, lines, at, slots, timeout, fails=None, held=False, together=Tru
 def covered_entry(read, kept):
     """(the register's `test-one-covered`, '') or ('', why the audit makes no map with it)."""
     value, whole = kept["entries"].get(COVERED, {}).get("value", "").strip(), start.command_of(read, "test") or ""
+    if start.NO_COVERAGE.match(value):
+        return "", f"the stack has no coverage tool, as the register's `{COVERED}` says ({start.NO_COVERAGE.match(value).group(1).strip()})"
     if not value:
         return "", (f"the register has no `{COVERED}` (the stack's own command for one test file with line coverage written as an lcov file, with {{file}} "
                     f"and {{out}}, written with `start.py set SLICE {COVERED} \"...\"`)")
@@ -1949,51 +1953,15 @@ def test_files(read, machine, kept, there, commit):
 
 
 def lcov(text, project):
-    """{a file of the project, taken from its folder: {a line: how many times it ran}} of an lcov report: `SF:` opens a file's record, `DA:LINE,HITS`
-    is one line, `end_of_record` closes it; every other line is passed over. A path is taken from the project's folder whatever form it is written in
-    (absolute, relative, with back slashes, as a `file://` address); a file outside the project is left out."""
-    found, path = {}, None
-    for line in text.splitlines():
-        line = line.strip()
-        if line.startswith("SF:"):
-            path = of_project(line[3:], project)
-            if path is not None:
-                found.setdefault(path, {})
-        elif line.startswith("DA:") and path is not None:
-            parts = line[3:].split(",")
-            try:
-                number, hits = int(parts[0]), int(float(parts[1]))
-            except (IndexError, ValueError):
-                continue
-            found[path][number] = found[path].get(number, 0) + hits
-        elif line == "end_of_record":
-            path = None
-    return found
+    return start.lcov(text, project)
 
 
 def of_project(name, project):
-    """A path an lcov report names, taken from the project's folder, or None where it is outside it."""
-    name = name.strip().replace("\\", "/")
-    if name.startswith("file://"):
-        name = urllib.parse.unquote(name[len("file://"):])
-        name = name[1:] if re.match(r"/[A-Za-z]:/", name) else name
-    drive = bool(re.match(r"[A-Za-z]:/", name))
-    if name.startswith("/") or drive:
-        for root in dict.fromkeys(each.replace("\\", "/").rstrip("/") for each in (pathlib.Path(project).as_posix(), os.path.realpath(project))):
-            head = name[:len(root)]
-            if (head.lower() == root.lower() if drive else head == root) and name[len(root):len(root) + 1] == "/":
-                name = name[len(root) + 1:]
-                break
-        else:
-            return None
-    name = posixpath.normpath(name)
-    return None if name in (".", "..") or name.startswith("../") else name
+    return start.of_project(name, project)
 
 
 def reports(folder):
-    """The text of every lcov report a run wrote in its folder (empty where a test ran none of the project's code), or None where it wrote none."""
-    found = sorted(path for path in pathlib.Path(folder).rglob("*") if path.is_file() and (path.name == "lcov.info" or path.suffix in (".info", ".lcov")))
-    return "\n".join(path.read_text(encoding="utf-8", errors="replace") for path in found) if found else None
+    return start.reports(folder)
 
 
 def mapped(read, machine, kept, there, commit, run, apart_kept, clean, slots):

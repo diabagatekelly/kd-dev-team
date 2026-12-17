@@ -508,6 +508,20 @@ code, held every line; it covered only the settings.
 - **The gate's own run of the tests is unchanged:** it is the stack's
   command, as the stack decided it.
 
+**Step 0 holds the map's command (2026-12-16).** Nothing set
+`test-one-covered`, so a build restarted from step 0 would have had its
+audit fall back for every change. The start's `step0` now refuses step
+0 until it is written and proven, as `test-one` is: run on the trivial
+test, it passes and writes an lcov under `{out}` that names at least
+one file of the product with a line run (the trivial test loads some of
+the product's code). The refusal says exactly what to write, and that
+the stack's own coverage settings must not fail the run (a threshold
+turned off in the command, as `--coverage.thresholds.lines=0` does for
+vitest). A stack with no coverage tool writes `none: WHY` (an empty
+why is refused), and the audit says so in its one line. A build whose
+step 0 was committed before this was asked is not asked again; its
+audit's fallback stays.
+
 **An open step opened again (2026-12-16).** In the same build, step 2
 was opened with two rows; then the plan was merged again, the register
 made again and the steps cut again (step 2 now four rows). The open

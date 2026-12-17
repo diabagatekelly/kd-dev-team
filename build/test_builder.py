@@ -94,6 +94,8 @@ class Room(ts.Fake):
             if words in command:
                 return answer(command) if callable(answer) else answer
         where = at or self.project
+        if command.startswith(ts.COVERED.split("{")[0]):
+            return ts.covered(command, where)
         if command in ts.TOOLS:
             return ts.TOOLS[command](where)
         real = STANDS.get(command) or (RUN + command[len("uv run python"):] if command.startswith("uv run python ") else None)
@@ -127,7 +129,9 @@ class Building(ts.Project):
         self.lay({"tests/__init__.py": ""})           # in no commit yet, like all of step 0: its commit is the gate's
         for said in (self.go("step0", TRIVIAL, OLD, NEW), *([] if at == "step 0 made" else [self.build("gate", "Step 0: a product that starts")]),
                      self.go("set", "test-one", ONE), *([] if at == "words" else [self.go("set", "asserted", SIGN), self.go("set", "errored", OTHER)]),
-                     self.build("prove", TRIVIAL, OLD, NEW)):
+                     self.build("prove", TRIVIAL, OLD, NEW),
+                     # As a build whose step 0 was committed before `test-one-covered` was asked: its audit makes no map, unless a test sets it.
+                     *([] if at == "step 0 made" else [self.go("unset", "test-one-covered")])):
             assert said[0] == 0, said[1]
         if at != "cycled":
             return
@@ -2087,7 +2091,7 @@ class StepZeroCommitted(Building):
         for name in (".kd/entries.json", ".github/workflows/check.yml", "check.sh", "pyproject.toml", "uv.lock", "tests/__init__.py", TRIVIAL):
             self.assertIn(name, held)
         self.assertEqual({name: entry["value"] for name, entry in json.loads(self.git("show", "HEAD:.kd/entries.json"))["entries"].items()},
-                         {"start": ts.START, "address": ts.ADDRESS, "test-one": ONE, "asserted": SIGN, "errored": OTHER})
+                         {"start": ts.START, "address": ts.ADDRESS, "test-one": ONE, "asserted": SIGN, "errored": OTHER, "test-one-covered": ts.COVERED})
         self.assertEqual((self.git("status", "--porcelain"), self.git("rev-parse", "--abbrev-ref", "HEAD")), ("", "build/slice-001"))
         self.assertEqual(self.runs()[before:], ["uv run python -m unittest", "uv sync --frozen" + CLEAN, "sh check.sh" + CLEAN])
         self.assertEqual(self.machine.asked[self.machine.asked.index("uv run python -m unittest", -40):][1:3], [f"begin {ts.START}", "end"], "started, and stopped, before the commit is made")

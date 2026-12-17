@@ -61,8 +61,9 @@ ZERO_COMMIT = "step 0 commit"       # step 0's commit, kept here while step 0 wa
 SET_ASIDE = "steps set aside"       # each open step set aside by the builder's `reopen` after the plan changed: [{"step", "at", "why", "stamps", "record"}]
 # What an entry a builder writes holds, where the build knows the entry: said in the register's table of entries.
 KNOWN = {"test-one-covered": "how one test file is run alone with line coverage written as an lcov file: the stack's own test command with {file} where the "
-                             "file goes and {out} where the folder for its lcov goes. Read by the audit alone, for its map of which test file runs which line; "
-                             "where it is not set, or a run of it fails, the audit says so and runs as before"}
+                             "file goes and {out} where the folder for its lcov goes, or `none: WHY` where the stack has no coverage tool. Proven by the `step0` command "
+                             "on the trivial test, which refuses step 0 without it. Read by the audit, for its map of which test file runs which line; where it "
+                             "is not set, is none, or a run of it fails, the audit says so and runs as before"}
 # What every build says of itself, empty until a builder fills it and the script proves it by a run.
 OWN = (("start", "the command that starts the product, run from the project's folder", "step 0"),
        ("address", "the one address it answers at once started, on the machine it runs on", "step 0"),
