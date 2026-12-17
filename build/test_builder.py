@@ -708,7 +708,7 @@ class SideBySide(Cycled):
         """What a record says of each change and its findings. Kept apart, all the tests are each test file alone, side by side (`by` names the one
         that failed first, where the stack's command whole names none); and how many runs were begun side by side before the first failure ended
         depends on the machine's load: so not the counts, nor the seconds."""
-        return {"changes": {name: {key: value for key, value in each.items() if key != "by"} for name, each in record["changes"].items()},
+        return {"changes": {name: {key: value for key, value in each.items() if key not in ("by", "files run", "worker seconds")} for name, each in record["changes"].items()},
                 "findings": record["findings"]}
 
     def test_the_record_is_the_same_whatever_the_number_of_workers_and_the_order_they_finish_in(self):
@@ -966,6 +966,45 @@ class TheMap(Building):
         for line in ("const imported = 1;", "exports.a = 1;", "return fromage;"):
             self.assertFalse(builder.IMPORT.match(line), line)
 
+    def test_the_files_that_noticed_earlier_changes_of_a_source_file_are_tried_first_one_at_a_time(self):
+        # Measured on the owner's step 1 (2026-12-16): most lines are run by 8 to 18 test files, and the fastest first were small tests that run a line
+        # and rarely notice a change to it: about 70 seconds of worker time a change.
+        slots, ran = builder.Slots(4), []
+        slots.take()
+
+        def run(line, timeout, at, more=None):
+            ran.append(line)
+            return (1 if line == "slow" else 0), line
+        trial = builder.Trial(run=run, slots=slots, clean=0.0, noticers={"src/door.ts": {"SLOW": 3, "MID": 1}, "src/codes.ts": {"X": 9}})
+        tests = [("FAST", "fast"), ("MID", "mid"), ("SLOW", "slow"), ("OTHER", "other")]
+        self.assertEqual(builder.likely_first(trial, "src/door.ts", tests), ([("SLOW", "slow"), ("MID", "mid"), ("FAST", "fast"), ("OTHER", "other")], 2))
+        self.assertEqual(builder.likely_first(trial, "src/view.ts", tests), (tests, 0), "a file no change of which was noticed yet: the fastest first")
+        counts = {"tie runs": 0, "tie seconds": 0.0}
+        with tempfile.TemporaryDirectory() as folder:
+            there = {"project": pathlib.Path(folder), "made": pathlib.Path(folder)}
+            self.assertEqual(builder.first_failing(trial, there, *builder.likely_first(trial, "src/door.ts", tests), counts, True), ("SLOW", False))
+        self.assertEqual((ran, counts["tie runs"]), (["slow"], 1), "a change the usual file notices costs one run")
+        builder.noticed_by(trial, {"path": "src/view.ts", "noticed": True, "by": "OTHER"})
+        builder.noticed_by(trial, {"path": "src/view.ts", "noticed": False, "by": ""})
+        self.assertEqual(trial.noticers["src/view.ts"], {"OTHER": 1})
+
+    def test_each_change_says_how_many_files_it_ran_and_its_worker_seconds_and_a_resumed_audit_keeps_who_noticed(self):
+        said = self.audited()
+        price = self.tried("PRICE = 180")
+        self.assertGreaterEqual(price["files run"], 1)
+        self.assertIsInstance(price["worker seconds"], float)
+        self.assertEqual(self.tried('return "Nothing to say."')["files run"], 0, "run by none: nothing run")
+        self.assertIn("- files run a change, on average: ", said)
+        record = self.audit()
+        noticed = {each["by"] for each in record["changes"].values() if each["path"] == "till.py" and each["noticed"] and each["by"]}
+        record["changes"] = {name: each for name, each in record["changes"].items() if each["noticed"]}
+        (self.made / "audit-1.json").write_text(json.dumps(record), encoding="utf-8")
+        seen = []
+        original = builder.likely_first
+        with mock.patch.object(builder, "likely_first", lambda trial, path, tests: (seen.append(dict(trial.noticers.get(path) or {})), original(trial, path, tests))[1]):
+            self.audited()
+        self.assertTrue(any(seen) and all(set(each) >= noticed for each in seen if each), "who noticed is read back from the record kept")
+
     def test_where_a_files_run_with_coverage_fails_or_writes_no_lcov_or_the_entry_is_not_set_every_change_is_tried_as_before_said_in_a_line(self):
         said = self.audited(False)
         self.assertIn("- no map of which test runs which line: the register has no `test-one-covered`", said)
@@ -1060,7 +1099,7 @@ class InTurn(unittest.TestCase):
         counts = {"tie runs": 0, "tie seconds": 0.0}
         with tempfile.TemporaryDirectory() as folder:
             there = {"project": pathlib.Path(folder), "made": pathlib.Path(folder)}
-            by, late = builder.first_failing(trial, there, [("A", "a"), ("B", "b"), ("C", "c"), ("D", "d")], counts, True)
+            by, late = builder.first_failing(trial, there, [("A", "a"), ("B", "b"), ("C", "c"), ("D", "d")], 0, counts, True)
         self.assertEqual((by, late), ("B", False), "c ended first, failing; b fails too, and comes before it")
         self.assertEqual(slots.busy, 1, "every slot borrowed is given back")
         self.assertLessEqual(counts["tie runs"], 4)
@@ -1073,8 +1112,8 @@ class InTurn(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             there = {"project": pathlib.Path(folder), "made": pathlib.Path(folder)}
             counts = {"tie runs": 0, "tie seconds": 0.0}
-            self.assertEqual(builder.first_failing(trial, there, [("A", "a"), ("B", "b")], counts, True), ("B", True))
-            self.assertEqual(builder.first_failing(trial, there, [("A", "a"), ("B", "b")], counts, False), ("A", False), "alone, a run past its time is a failure")
+            self.assertEqual(builder.first_failing(trial, there, [("A", "a"), ("B", "b")], 0, counts, True), ("B", True))
+            self.assertEqual(builder.first_failing(trial, there, [("A", "a"), ("B", "b")], 0, counts, False), ("A", False), "alone, a run past its time is a failure")
         self.assertEqual(slots.try_take(), False, "with one slot, the worker's own, nothing is borrowed")
 
 

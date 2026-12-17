@@ -508,6 +508,20 @@ code, held every line; it covered only the settings.
 - **The gate's own run of the tests is unchanged:** it is the stack's
   command, as the stack decided it.
 
+**Who noticed goes first (2026-12-16).** Measured next on the owner's
+step 1, with every change tried by the map: about 18 seconds a change
+by the clock, 70 of worker time, since most lines are run by 8 to 18
+test files (every browser test starts the whole product) and the
+fastest first were small tests that run a line and rarely notice a
+change to it. Now the files that noticed earlier changes of the same
+source file go first, the most notices first, one at a time, kept per
+source file and read back from the record (a resumed audit keeps it);
+then the rest, the fastest first, side by side. It changes which file
+is named, never whether one is: a change no test notices still runs
+every file that ran its line. Each change records how many files it
+ran and its worker seconds; the summary says the mean files run for
+the noticed and for the rest. No change is capped, sampled or dropped.
+
 **Step 0 holds the map's command (2026-12-16).** Nothing set
 `test-one-covered`, so a build restarted from step 0 would have had its
 audit fall back for every change. The start's `step0` now refuses step

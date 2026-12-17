@@ -1810,7 +1810,7 @@ def change_tried(trial, there, each, row, together=True):
     by, late, whole = "", False, 0
     with Altered(there, each["path"], each["text"]):
         if covering is not None:
-            by, late = first_failing(trial, there, covering, counts, together)
+            by, late = first_failing(trial, there, *likely_first(trial, each["path"], covering), counts, together)
             row = trial.found["rows"].get(by) or row          # the row of the test file that noticed it, where it carries a mark
         else:
             began = time.monotonic()
@@ -1826,7 +1826,7 @@ def change_tried(trial, there, each, row, together=True):
                     break
             counts["tie seconds"] += time.monotonic() - began
             if not by and trial.files:
-                by, ran_late = first_failing(trial, there, trial.files, counts, together)
+                by, ran_late = first_failing(trial, there, *likely_first(trial, each["path"], trial.files), counts, together)
                 late = late or ran_late
             elif not by:
                 began = time.monotonic()
@@ -1834,17 +1834,34 @@ def change_tried(trial, there, each, row, together=True):
                 counts["runs"], counts["seconds"] = 1, time.monotonic() - began
                 late = late or whole == 124
     entry = {**{name: each[name] for name in ("path", "line", "was", "becomes", "kind", "key")}, "row": row, "noticed": bool(by) or whole != 0, "there": True,
-             "resolved": None, "by": by, "tried": tried}
+             "resolved": None, "by": by, "tried": tried, "files run": counts["tie runs"] + counts["runs"],
+             "worker seconds": round(counts["tie seconds"] + counts["seconds"], 1)}
     return entry, counts, late
 
 
-def first_failing(trial, there, tests, counts, together):
+def likely_first(trial, path, tests):
+    """(the tests in the order they are tried, how many come first and one at a time): first the test files that noticed earlier changes of the same
+    source file, the most notices first (`trial.noticers`, kept from the record, so a resumed audit keeps it), each run alone, one after another; then
+    the rest in their order (the fastest first), side by side. Most changes of one file are caught by the same one or two test files, so a change
+    noticed usually costs one run; a change no test notices runs every one, as it must. The order changes which file is named, never whether one is."""
+    seen = trial.noticers.get(path) or {}
+    ahead = sorted((each for each in tests if seen.get(each[0])), key=lambda each: -seen[each[0]])
+    return ahead + [each for each in tests if not seen.get(each[0])], len(ahead)
+
+
+def first_failing(trial, there, tests, ahead, counts, together):
     """(the first of `tests`, [(test, command)] in their order, that fails on the change, or ''; whether a run before it ran past its time beside
-    others). Side by side where `together`, each kept apart and given a temporary folder of its own; none begun after one failed. Each run counted
-    as a run of one test alone, its own seconds added (side by side, the seconds counted are more than the minutes it took)."""
+    others). The first `ahead` one at a time; the rest side by side where `together`, each kept apart and given a temporary folder of its own; none
+    begun after one failed. Each run counted as a run of one test alone, its own seconds added (side by side, the seconds counted are more than the
+    minutes it took)."""
     fails = lambda code: code != 0 and (code != 124 or not together)       # noqa: E731
     more = (lambda index: {"TMPDIR": own_folder(there, f"tmp-{index}")}) if together else None
-    results = in_turn(trial.run, [line for _test, line in tests], there["project"], trial.slots, on_a_change(trial.clean), fails, True, together, more)
+    lines, timeout = [line for _test, line in tests], on_a_change(trial.clean)
+    results = in_turn(trial.run, lines[:ahead], there["project"], trial.slots, timeout, fails, True, False, more)
+    if not any(result is not None and fails(result[0]) for result in results):
+        later = (lambda index: more(ahead + index)) if more else None
+        results += in_turn(trial.run, lines[ahead:], there["project"], trial.slots, timeout, fails, True, together, later)
+    results += [None] * (len(lines) - len(results))
     for result in results:
         if result is not None:
             counts["tie runs"] += 1
@@ -2067,6 +2084,15 @@ def covered_by(found, each):
     return f"covered by {len(first)}, by the statement before", listed(first + fastest(ran - set(first)))
 
 
+def noticed_by(trial, entry):
+    """A change recorded: the test file that noticed it counted for its source file, so later changes of that file try it first. Made only on the
+    thread that writes the record; a worker reads a copy as it begins a change."""
+    if entry.get("noticed") and entry.get("by") and entry.get("there", True):
+        seen = dict(trial.noticers.get(entry["path"]) or {})
+        seen[entry["by"]] = seen.get(entry["by"], 0) + 1
+        trial.noticers[entry["path"]] = seen         # replaced whole, never changed in place, so a worker reading it meanwhile sees one or the other
+
+
 def counted(record, counts):
     record["tie runs"] += counts["tie runs"]
     record["runs"] += counts["runs"]
@@ -2099,6 +2125,10 @@ def audit(read, machine, kept, number, out, slots=None):
     past its time beside others sends its change to be run again alone, one file at a time, before it is recorded: a time ran out under load is
     never a change noticed. Where commands cannot be kept apart, one change and one run at a time, and all the tests are the stack's command whole,
     as before, said in a line. The stack's command whole cannot be asked to stop at its first failure: an unknown runner is not told how.
+
+    Within a change's test files, those that noticed earlier changes of the same source file go first, the most notices first, one at a time
+    (`likely_first`, read back from the record, so a resumed audit keeps it), then the rest, the fastest first, side by side: a change noticed
+    usually costs one run, and one no test notices runs every file it must. Each change records how many files it ran and its worker seconds.
 
     The record's counts: `runs` and `seconds` are the runs of the stack's command whole; `tie runs` and `tie seconds` every run of one test file
     alone on a change (tied, by the map, or one of all the tests run a file at a time), each run's own seconds added up, so that side by side they
@@ -2165,7 +2195,9 @@ def audit(read, machine, kept, number, out, slots=None):
             if each["id"] in record["changes"]:
                 record["changes"][each["id"]].update(there=True, line=each["line"])
         trial = Trial(run=run, apart_kept=run is not alone_run, kept=kept, alone=alone, apart=apart, proven=proven, clean=clean, command=command, slots=slots,
-                      found=mapping, files=files)
+                      found=mapping, files=files, noticers={})
+        for each in record["changes"].values():
+            noticed_by(trial, each)
         trying = lambda place, each, together=True: change_tried(trial, place, each, "" if apart else tied.get(each["key"], ""), together)  # noqa: E731
         stopped = False
         if run is alone_run:
@@ -2176,10 +2208,11 @@ def audit(read, machine, kept, number, out, slots=None):
                 entry, counts, _late = trying(there, each)
                 record["changes"][each["id"]] = entry
                 counted(record, counts)
+                noticed_by(trial, entry)
                 keep_audit(read, record)
         else:
             late, stopped = workers(places, todo, trying, slots, lambda each, entry, counts: (record["changes"].__setitem__(each["id"], entry), counted(record, counts),
-                                                                                              in_order(record, found), keep_audit(read, record)))
+                                                                                              noticed_by(trial, entry), in_order(record, found), keep_audit(read, record)))
             if late:
                 slots.unlent()          # run past its time beside others: run again alone, no session beside it, and only then recorded
             for each in late:
@@ -2189,6 +2222,7 @@ def audit(read, machine, kept, number, out, slots=None):
                 entry, counts, _late = trying(there, each, False)
                 record["changes"][each["id"]] = entry
                 counted(record, counts)
+                noticed_by(trial, entry)
                 keep_audit(read, record)
         in_order(record, found)
     keep_audit(read, record)
@@ -2312,6 +2346,11 @@ def say_audit(read, kept, held, record, left, unknown, out):
               f"it and then the rest of its file's, {tried['file']} by every test file that ran its file, {tried[RUN_BY_NONE]} run by no test (nothing run), "
               f"{tried[NOT_IN_MAP]} not in the map and {tried[NO_MAP]} with no map (the tied tests, then all the tests); the map: {record.get('map', 'not made')}, "
               f"in {record.get('map seconds', 0.0)} seconds", file=out)
+    mean = lambda noticed: [each["files run"] for each in there.values() if "files run" in each and bool(each["noticed"]) == noticed]     # noqa: E731
+    if mean(True) or mean(False):
+        print(f"- files run a change, on average: {sum(mean(True)) / max(1, len(mean(True))):.1f} for the {len(mean(True))} noticed, "
+              f"{sum(mean(False)) / max(1, len(mean(False))):.1f} for the {len(mean(False))} not noticed; worker seconds a change: "
+              f"{sum(each.get('worker seconds', 0) for each in there.values() if 'files run' in each) / max(1, len(mean(True)) + len(mean(False))):.1f}", file=out)
     print(f"{record['runs']} runs of all the tests in {record['seconds']} seconds, and {record['tie runs']} runs of one test file alone in {record['tie seconds']} seconds "
           "(each run's own seconds, added up, side by side or not). "
           + (f"{len(open_)} changes no test noticed, each a finding, kept in {start.relative(read, audit_file(read, record['step']))}: judged with fresh eyes, a test is owed "
