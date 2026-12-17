@@ -721,3 +721,89 @@ class NoSuchFolder(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# The running product's picks (the owner's method of 2026-12-17): asked of a stack that names any of them, and of no stack drawn before them.
+CLIENT = """
+## P7: Tests speak to the product with the runtime's own client
+For: integration
+Kind: built-in
+Pick: urllib.request
+Because: the product is started at a port the system gives, and one request and its answer are all a row's test needs.
+Instead of: requests: a package for what the runtime's client does.
+Gives up: sessions and retries written for us.
+"""
+PARSER = """
+## P8: Pages are read with the runtime's own parser
+For: parser
+Kind: built-in
+Pick: html.parser
+Because: the product answers with pages, and a test reads a heading and a sentence of one.
+Instead of: BeautifulSoup: a package for what the runtime's parser does.
+Gives up: selectors written for us.
+"""
+JOURNEYS = """
+## P9: Playwright walks the screens in its own browser
+For: journeys
+Kind: package
+Pick: pytest-playwright
+Version: not read
+Read at: not read: no page of Playwright's was kept for this made-up stack
+Because: a journey goes through the screens as a person does, and leaves a video and a trace.
+Instead of: Selenium: no trace of named steps.
+Gives up: a browser of the system's own.
+Built-in: no runtime drives a browser.
+Licence: Apache-2.0
+Advisories: not read: no list of advisories was looked at for this made-up stack
+"""
+COMMANDS_TOO = "- journeys: uv run pytest tests/journeys\n- browser: uv run playwright install --with-deps chromium\n"
+NONE_TOO = "- journeys: not picked: the slice has no screen\n- browser: not picked: the slice has no screen\n"
+
+
+class Running(Slice):
+    def with_(self, *blocks, commands="", not_picked=""):
+        text = STACK.replace("\n## O1:", "".join(blocks) + "\n## O1:").replace("\n## The VM", commands + "\n## The VM")
+        return text + not_picked
+
+    def no_screen(self):
+        self.lay({"slice-001/011_screens.md": "No screen: the slice is a service other programs call; nobody sees a page.\n"})
+
+    def test_a_stack_that_names_none_of_them_is_drawn_as_before(self):
+        self.assertEqual(self.go()[0], 0)
+        self.assertIn("none named, so none asked", self.go("next", STACK)[1])
+
+    def test_a_screen_slice_lacking_each_pick_is_refused(self):
+        self.refused(self.with_(CLIENT), "nothing is picked for parser: a standard HTML parser", "nothing is picked for journeys: the journey tool",
+                     "`## Commands` gives `- journeys: not picked: <why>`, since the journeys are not picked")
+        self.refused(self.with_(CLIENT, PARSER, JOURNEYS), "`## Commands` gives `- journeys:` exactly as it is typed, since the journeys are picked",
+                     "`## Commands` gives `- browser:` exactly as it is typed")
+        self.refused(self.with_(CLIENT, PARSER, commands=NONE_TOO, not_picked="- journeys: not wanted\n"),
+                     "the slice has a screen, so the journeys are picked (`For: journeys`)")
+        self.refused(self.with_(PARSER, JOURNEYS, commands=COMMANDS_TOO), "nothing is picked for integration: the stack's standard way a test speaks")
+        self.refused(self.with_(CLIENT, PARSER, JOURNEYS, commands=COMMANDS_TOO, not_picked="- parser:\n"), "parser is picked (P8) and under `## Not picked` too")
+
+    def test_a_screen_slice_with_all_three_and_their_commands_is_drawn(self):
+        code, said = self.go("draw", self.with_(CLIENT, PARSER, JOURNEYS, commands=COMMANDS_TOO))
+        self.assertEqual(code, 0, said)
+        drawn = (self.folder / "012_stacked.md").read_text(encoding="utf-8")
+        for each in ("| integration | urllib.request | built-in |", "| journeys | pytest-playwright | package |", "- journeys: uv run pytest tests/journeys"):
+            self.assertIn(each, drawn)
+        said = self.go("next", self.with_(CLIENT, PARSER, JOURNEYS, commands=COMMANDS_TOO))[1]
+        self.assertIn("integration: P7; parser: P8; journeys: P9", said)
+
+    def test_an_api_slice_with_parser_and_journeys_not_picked_is_drawn(self):
+        self.no_screen()
+        text = self.with_(CLIENT, commands=NONE_TOO, not_picked="- parser: the product answers with JSON alone, read by the runtime's own parser\n"
+                                                                "- journeys: the slice has no screen\n")
+        code, said = self.go("draw", text)
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.go("draw", self.with_(CLIENT, commands=NONE_TOO))[0], 0, "with no screen, neither is asked")
+        self.refused(self.with_(CLIENT), "`## Commands` gives `- journeys: not picked: <why>`")
+
+    def test_a_command_line_slice_with_a_process_runner_client_is_drawn(self):
+        self.no_screen()
+        runner = CLIENT.replace("urllib.request", "subprocess").replace("the product is started at a port the system gives", "the product is a command")
+        code, said = self.go("draw", self.with_(runner, commands=NONE_TOO))
+        self.assertEqual(code, 0, said)
+        self.assertIn("| integration | subprocess | built-in |", (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
+        self.refused(self.with_(commands=NONE_TOO, not_picked="- integration: none\n"), "the integration client is always picked where the product runs")
