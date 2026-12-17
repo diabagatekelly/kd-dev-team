@@ -62,6 +62,7 @@ they are, and finds no place left):
 | `[[rows]]` | yes | | yes | for a step: its rows as the register names them, each in backticks, a comma between. For the cut: every criterion of the register, a line each, with its homes in the design (`- \`ROW\`: C1 (its title)`) |
 | `[[row arguments]]` | yes | | | the step's rows as a shell's words |
 | `[[fake port]]` | yes | | | the port held for the session's fake of an outside system while it lasts (`KD_FAKE_PORT` too): one no run holds and nothing answers at, never the product's |
+| `[[open step]]` | yes | | | empty for a step not yet opened; for a session started again for a step left open with its work in it (`conduct.py`'s `open_words`, `KD_OPEN_STEP` too): "Step N is open already, with work in it from an earlier session that was ended at its ceiling of M minutes (or: ended without a commit): it is not opened again, and nothing of it is undone. `builder.py next SLICE` says what it still lacks (...); that is finished, and then the step is gated." Not yet marked in `shape-text.md`: the owner's to place |
 | `[[port]]` | | yes | | a port no run holds and nothing answers at when the session starts, for the product's address (`KD_PORT` too) |
 | `[[stack document]]` | | yes | | the stack's document, from the project's folder: its picks, `## Checks`, `## Commands` and `## Repository` |
 | `[[parts]]` | | | yes | the design's parts, a line each (`- C1: its title`) |

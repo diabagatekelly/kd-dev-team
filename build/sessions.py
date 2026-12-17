@@ -69,11 +69,24 @@ class Taken(Exception):
         self.port, self.among = port, among
 
 
-def ceilings(model, max_cost=None, max_minutes=None):
+# A builder's minutes grow with its step's rows. Met in the owner's real build (2026-12-17): a step of 18 rows had every row red and green and
+# one on a gap when its session was ended at the readers' 30 minutes, before its gate. 30 minutes hold a step of up to 6 rows; each row more is
+# given 4, about twice what that session took a row, so that the gate (the tests whole, the check from a clean state) still fits; 90 at most,
+# reached at 21 rows. The money's ceiling grows with the minutes, in the same proportion.
+BUILDER_ROWS, BUILDER_A_ROW, BUILDER_MOST = 6, 4, 90
+
+
+def builder_minutes(rows):
+    """The minutes' ceiling of a builder whose step holds `rows` rows."""
+    return min(BUILDER_MOST, READER_MINUTES + BUILDER_A_ROW * max(0, rows - BUILDER_ROWS))
+
+
+def ceilings(model, max_cost=None, max_minutes=None, rows=None):
     """(the money's ceiling in dollars, the minutes'): `design/end-evals.md` section 5's where none is given: $3 and 30 minutes a session, $1 on Haiku,
-    $5 on Opus."""
+    $5 on Opus. For a builder, `rows` its step's rows: its minutes grow with them (`builder_minutes`), and its money in the same proportion."""
     named = next((cost for word, cost in READER_COST.items() if word in model.lower()), READER_COST_ELSE)
-    return (named if max_cost is None else max_cost), (READER_MINUTES if max_minutes is None else max_minutes)
+    minutes = READER_MINUTES if rows is None else builder_minutes(rows)
+    return (round(named * minutes / READER_MINUTES, 2) if max_cost is None else max_cost), (minutes if max_minutes is None else max_minutes)
 
 
 def quoted(word):

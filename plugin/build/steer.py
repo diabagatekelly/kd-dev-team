@@ -30,10 +30,13 @@ On the owner's machine, in the project's folder:
                                                      the VM reaches the code host (below). On this machine: making the VM and giving the VM tool the
                                                      owner's sign-in for it, the start, and after the merge the records copied out and the VM
                                                      destroyed. It asks nothing: where the owner's word is needed (a
-                                                     grave defect, a gap that went to planning, three red rounds, a merge) it stops and says what
-                                                     is theirs to say and the command that keeps their word
+                                                     grave defect, a gap that went to planning, three red rounds, a merge, a step still open after
+                                                     a session started again for it) it stops and says what is theirs to say and the command that
+                                                     keeps their word
     python3 -I steer.py next SLICE --again           the same, where the same thing was done at the same point and stopped: done again only at
-                                                     the owner's word, since it may start paid sessions again
+                                                     the owner's word, since it may start paid sessions again. For a step still open after a
+                                                     session started again for it, the owner's word for one more session (the conductor's `run
+                                                     ... --again`)
     python3 -I steer.py owner SLICE FINDING WORDS    the owner's word on a grave defect, to ship with it as an issue, kept in the VM (`request.py owner`)
     python3 -I steer.py fix SLICE FINDING [FINDING ...]
                                                      the owner's word to hold the slice and fix grave defects that stand: one further round in the
@@ -61,6 +64,12 @@ it as a background command, is called back when it ends, reads what it printed, 
 one while the first runs is refused (a lock in the data folder, held while the first lasts and let go however it ends), and `next` then says what is
 being done and since when. Nothing is done twice: what was done at a point and stopped is not done again at that same point but with `--again`,
 which is the owner's word. The session says the running total at each stop, and never asks about money.
+
+A step left open with its work in it (its builder session ended at its ceiling or without a commit; `conduct.left_open`) is closed before anything
+else of the steps, and before a plan merged again is brought in (`bring` is refused while a step is open): `next` says how many of its rows are
+held, how many lack, and whether its gate alone closes it or a session is needed, and `next --do` runs the conductor's `run`, which runs the gate by
+script, or starts one session again for it. Met in the owner's real build (2026-12-17): `bring` was chosen and refused twice, and nothing said or
+did what came first.
 
 The code host, from inside the VM (the owner's decision, 2026-12-15: nothing moved in and out by hand). After the VM is made, the VM tool is given
 the owner's own sign-in to the code host for that VM alone, read by running their `gh` on this machine whenever the VM's requests need it
@@ -660,7 +669,7 @@ def covers(read, machine, browser=None):
     _install, how = install_tool(read)
     browser = browser_needed(read, machine, inspected(machine)) if browser is None else browser
     hosts, name = wanted_hosts(read, browser), vm_name(machine)
-    model, opus = sessions.ceilings(sessions.SONNET), sessions.ceilings(sessions.OPUS)
+    model, opus, most = sessions.ceilings(sessions.SONNET), sessions.ceilings(sessions.OPUS), sessions.ceilings(sessions.SONNET, rows=10 ** 6)
     return [f"making the VM {vm_name(machine)} where it is not there, and locking its web to its list",
             f"giving the VM tool your code host's sign-in for that VM alone, and its copy the code host as `origin` over https: {AS_YOU}",
             "carrying this plugin's files into the VM, and again whenever the copy there is not this machine's",
@@ -671,8 +680,8 @@ def covers(read, machine, browser=None):
             "installing the stack's install tool in the VM where it is not there" + (f" (`{how}`)" if how else ""),
             f"the start: the branch {read['branch']} and the build's records, made in the VM's copy of the project",
             "every session of the build, in the VM, signed in with your subscription: step 0, the cut, each step, the end's readers and fixers, a red check's fixer",
-            f"no spending limit: each session keeps its own ceiling as a silent guard (${model[0]:g} and {model[1]:g} minutes, ${opus[0]:g} on Opus), and the running "
-            "total is said at each stop",
+            f"no spending limit: each session keeps its own ceiling as a silent guard (${model[0]:g} and {model[1]:g} minutes, ${opus[0]:g} on Opus; "
+            f"a builder's grows with its step's rows, to ${most[0]:g} and {most[1]:g} minutes at most), and the running total is said at each stop",
             "from the VM: the branch sent, the pull request and its follow-up issues opened, its checks watched (from this machine instead, where the VM does "
             "not reach the code host)",
             "after you merge it: the VM destroyed, once its commits and records are out",
@@ -763,7 +772,8 @@ def spent(read):
     """The sessions the build's records hold: {sessions, minutes, usd, no cost} (`conducted.json`: step 0, the cut, each step and fix; the end's own)."""
     made_ = read["made"]
     conducted = requesting.load_json(made_ / conduct.CONDUCTED) or {}
-    held = [*((conducted.get("steps") or {}).values()), conducted.get("step 0") or {}, conducted.get("cut") or {}]
+    steps = [each for each in (conducted.get("steps") or {}).values() if isinstance(each, dict)]
+    held = [*steps, *(earlier for each in steps for earlier in each.get("before") or []), conducted.get("step 0") or {}, conducted.get("cut") or {}]
     found = [each["session"] for each in held if isinstance(each, dict) and isinstance(each.get("session"), dict)]
     found += [each for each in (requesting.load_json(made_ / conduct.THE_END) or {}).get("sessions") or [] if isinstance(each, dict)]
     costs = [each["cost usd"] for each in found if isinstance(each.get("cost usd"), (int, float))]
@@ -807,12 +817,14 @@ def vm_state(read, machine):
             owners = []
     gaps = [{"row": row, "stage": each.get("stage"), "missing": each.get("missing")} for row, each in builder.standing_gaps(kept)]
     stale = builder.stale_step(read, machine, kept, draw=False)
+    left = conduct.left_open(read, machine, kept) if stale is None else None
     what = requesting.load_json(read["made"] / requesting.WHAT) or {}
     watched = requesting.watched_lines(read["made"])
     return {"register": "made", "head": head, "reaches": reached, "stands": [list(each) for each in found], "next": next_, "owners": owners, "gaps": gaps,
             "plan newer": bool(gaps) and conduct.newer_plan(read, machine), "stopped": (ended.get("stopped") or {}).get("why", ""),
             "written": what.get("head", ""), "opened": requesting.load_json(read["made"] / requesting.OPENED), "watched": watched[-1] if watched else None,
-            "reds": reds(read, machine, kept), "spent": spent(read), "stale": {name: stale[name] for name in ("step", "why", "wrong")} if stale else None}
+            "reds": reds(read, machine, kept), "spent": spent(read), "stale": {name: stale[name] for name in ("step", "why", "wrong")} if stale else None,
+            "open": left}
 
 
 def asked_state(read, machine):
@@ -951,6 +963,20 @@ def vm_thing(read, machine, state, latest):
     if stage == "the cut":
         return thing("cut", VM_SIDE, "the cut: one session cuts the register into steps, and the script keeps it where every row is in one step", at=at)
     if stage == "the steps":
+        left = state.get("open")
+        if left and left.get("owner"):
+            return thing("open", THEIRS, f"step {left['step']} is still open after a session started again for it", at=at,
+                         theirs=f"step {left['step']} was left open with its work in it, and a session started again for it ({left['ended']}) did not close it: "
+                                f"{len(left['held'])} of {len(left['rows'])} rows held; it lacks {conduct.lacks(left)}. No session is started again on its own. "
+                                "Whether one more session tries it is yours; else what it lacks is looked at with its sessions' records in the VM "
+                                f"({start.made_in(read)}/{conduct.SESSIONS}/step-{left['step']}/)",
+                         keeps=f"for one more session for step {left['step']}: {own('next', read, '--again')}")
+        if left:
+            # Before the plan merged again is brought in: `bring` is refused while a step is open with its work in it (the owner's real build, 2026-12-17).
+            return thing("close", VM_SIDE, f"step {left['step']}, left open with its work in it, closed first: " + (
+                "its gate run by script, nothing lacking" if left["gate alone"] else "one session started again to finish it and gate it")
+                         + ", then the steps go on" + (", and the plan merged again on the code host is brought in after it" if state["gaps"] and state.get("plan newer") else ""),
+                         at=at)
         if state["gaps"] and state.get("plan newer"):
             return thing("bring", VM_SIDE, "the plan merged again on the code host brought into the build's branch, before the register is made again", at=at)
         if state["gaps"]:
@@ -1198,8 +1224,8 @@ def do(read, machine, next_, out):
             command = in_vm("start.py", "register", slice_)
         elif name in ("step0", "cut", "end"):
             command = conductor(read, name)
-        elif name == "run":
-            command = conductor(read, "run") + " --audit"
+        elif name in ("run", "close"):
+            command = conductor(read, "run") + " --audit" + (" --again" if next_.get("again") else "")
         elif name == "fix":
             command = conductor(read, "fix", *next_["findings"]) + " --audit"
         elif name == "write":
@@ -1302,6 +1328,8 @@ def do_next(read, machine, out, again=False):
         stands, next_, spent_ = the_next(read, machine, out)
         if next_["name"] == "never ran" and again:      # the owner's word that the check can run now: it is watched again, and nothing else
             next_ = thing("watch", next_["watch"], "the pull request's checks watched again, at the owner's word, after a check that never ran", at=next_["at"])
+        if next_["name"] == "open" and again:           # the owner's word for one more session for a step still open
+            next_ = thing("close", VM_SIDE, f"{next_['says']}: one more session for it, at the owner's word, to finish it and gate it", at=next_["at"], again=True)
         before = twice(read, next_)
         if next_["side"] == THEIRS or (before and not again):
             print(f"Where the build of {read['folder'].name} stands:", file=out)

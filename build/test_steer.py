@@ -981,6 +981,42 @@ class TheCodeHostFromTheVM(Steering):
         self.assertEqual(self.machine.streamed, [f'python3 -I "$HOME/{steer.VM_FOLDER}/build/conduct.py" bring planning/slice-001'])
 
 
+class TheStepLeftOpen(Steering):
+    """Met in the owner's real build (2026-12-17): with a step left open with its work in it and the plan merged again, `next --do` chose `bring`,
+    which was refused twice, and nothing said or did what comes first."""
+
+    def left(self, **more):
+        return {"step": "4", "rows": [f"row {n}" for n in range(18)], "held": [f"row {n}" for n in range(18)], "lacking": [], "waits": ["row 17"], "wrong": [],
+                "files": ["src/door.ts"] * 43, "ended": "was ended at its ceiling of 30 minutes", "again": 0, "gate alone": True, "owner": False, **more}
+
+    def test_an_open_step_is_closed_first_by_the_conductors_run_and_bring_comes_after(self):
+        self.at_the_state(inside=True, stands=[["the cut", "done", ""], ["the steps", "next", "step 4 is open with its work in it"]],
+                          gaps=[{"row": "row 17", "stage": "answers", "missing": "what she is shown"}], open=self.left(), **{"plan newer": True})
+        found = self.next_()
+        self.assertEqual((found["name"], found["side"]), ("close", "the VM"))
+        self.assertEqual(found["says"], "step 4, left open with its work in it, closed first: its gate run by script, nothing lacking, then the steps go on, and the "
+                                        "plan merged again on the code host is brought in after it")
+        self.assertIn("- the steps: next: step 4 is open with its work in it", self.says("next"))
+        self.says("next", "--do")
+        (command,) = self.machine.streamed
+        self.assertIn('conduct.py" run planning/slice-001 --command ', command)
+        self.assertTrue(command.endswith(" --audit"), command)
+
+    def test_a_step_still_open_after_its_session_started_again_is_the_owners_and_their_word_starts_one_more(self):
+        self.at_the_state(inside=True, stands=[["the steps", "next", "step 4 is open"]],
+                          open=self.left(held=["row 0"], lacking=["row 1"], again=1, **{"gate alone": False, "owner": True}))
+        found = self.next_()
+        self.assertEqual((found["name"], found["side"]), ("open", steer.THEIRS))
+        self.assertIn("1 of 18 rows held; it lacks row 1 with no test of its own seen red and then green, and no gap recorded. No session is started again on "
+                      "its own.", found["theirs"])
+        self.assertIn("next planning/slice-001 --again", found["keeps"])
+        self.assertEqual(self.steer("next", "--do")[0], 1)
+        self.assertEqual(self.machine.streamed, [])
+        self.says("next", "--again")
+        (command,) = self.machine.streamed
+        self.assertTrue(command.endswith(" --audit --again"), command)
+
+
 class NotTwice(Steering):
     def test_what_stopped_at_a_point_is_not_done_again_there_but_at_the_owners_word(self):
         self.at_the_state(stands=[["step 0", "done", ""], ["the cut", "next", "no cut"]])
@@ -1077,7 +1113,8 @@ class WhereItStands(tc.Conducted):
         self.assertEqual(found["stands"][-1][:2], ["the steps", "next"])
         self.assertEqual(steer.vm_thing(self.read(), self.machine, found, None)["name"], "run")
         data = self.register()
-        data["steps"] = {"1": {"rows": [tc.ROW1, tc.ROW2], "way": "one", "base": "a" * 40, "commit": "", "waits": [tc.ROW2]}}
+        head = self.git("rev-parse", "HEAD")             # committed by its gate without the row that waits: a step still open is closed first (below)
+        data["steps"] = {"1": {"rows": [tc.ROW1, tc.ROW2], "way": "one", "base": head, "commit": head, "waits": [tc.ROW2]}}
         steer.register.row(data, tc.ROW2)["stamps"].append({"what": "gap", "stage": "answers", "missing": "what she is shown", "plan": data["plan"], "step": "1",
                                                          "at": "2026-12-14T00:00:00Z"})
         self.keep(data)
@@ -1101,6 +1138,31 @@ class WhereItStands(tc.Conducted):
         thing = steer.vm_thing(self.read(), self.machine, found, None)
         self.assertEqual((thing["name"], thing["side"]), ("reopen", steer.THEIRS))
         self.assertIn("the tree holds changes of the product's code or tests that no commit does (stray.py)", thing["theirs"])
+
+    def test_a_step_left_open_with_its_work_is_said_with_its_rows_and_closed_before_anything_else(self):
+        self.cut_in_two()
+        self.ok("step", "1", tc.ROW1, tc.ROW2)
+        self.cycle()
+        found = self.state()
+        self.assertEqual((found["open"]["held"], found["open"]["lacking"], found["open"]["gate alone"], found["open"]["owner"]), ([tc.ROW1], [tc.ROW2], False, False))
+        self.assertIn("1 of 2 rows held, 1 lacking", found["stands"][-1][2])
+        thing = steer.vm_thing(self.read(), self.machine, found, None)
+        self.assertEqual((thing["name"], thing["says"]), ("close", "step 1, left open with its work in it, closed first: one session started again to finish it "
+                                                                   "and gate it, then the steps go on"))
+        (self.made / "conducted.json").write_text(json.dumps({"steps": {"1": {"again": 1, "session": {"ended": 0, "seconds": 60, "cost usd": 1.0},
+                                                                              "before": [{"session": {"ended": None, "seconds": 1800, "cost usd": 3.0}}]}}}),
+                                                  encoding="utf-8")
+        found = self.state()
+        self.assertEqual(steer.vm_thing(self.read(), self.machine, found, None)["name"], "open")
+        self.assertEqual(found["spent"], {"sessions": 2, "minutes": 31.0, "usd": 4.0, "no cost": 0}, "the sessions before it are counted")
+        self.lay({tb.THANKS: tb.A_SECOND})
+        self.ok("red", tb.THANKS)
+        self.lay({"till.py": tb.TILL_THANKS})
+        self.ok("green", tb.THANKS)
+        found = self.state()
+        self.assertTrue(found["open"]["gate alone"])
+        found.update(gaps=[{"row": tc.ROW2, "stage": "answers", "missing": "what she is shown"}], **{"plan newer": True})
+        self.assertEqual(steer.vm_thing(self.read(), self.machine, found, None)["name"], "close", "never `bring` while a step is open with its work in it")
 
     def test_the_sessions_spent_are_read_from_the_conductors_records(self):
         made = self.copy / "building" / "slice-001"
