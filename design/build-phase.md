@@ -414,8 +414,8 @@ builder waited for it. Nothing it finds is given up to make it faster.
   to an hour.
 - **The next step does not wait.** In `conduct.py run`, where the
   audit's copies are kept apart, the audit of step N runs on a thread
-  of its own while step N+1's builder works. It has half its workers
-  then, since the builder runs the tests too, and none of its copies
+  of its own while step N+1's builder works. It has three quarters of its workers
+  then (half until 2026-12-16), since the builder runs the tests too, and none of its copies
   can meet the builder's product. The audits run one after another.
   Every one is finished and its findings counted before `run` says
   every step is committed and audited. A later step that stops the
@@ -540,6 +540,28 @@ by the clock against their runs and their own clocks added up, and the
 copies taken away. One cost was found by reading and mended: the
 copies' installs ran one after another; they now run side by side. A
 test holds the clock of the changes near their runs over the workers.
+
+**What no run can notice, and saying it loud (2026-12-16).** With 8
+workers the owner's step 1 was audited whole: 663 changes, 143
+findings, the last 105 changes in 313 seconds (3 a change). Many of the
+findings were TypeScript types: an `import type` line with its path
+emptied, a member of an `interface` taken out. The compiler erases them
+before anything runs; the stack's type check holds them, not a test, and
+a reader would judge each equivalent. Such lines are now made no change
+of, read as text as the import pattern is (`types_only`): `import type`
+and `export type {...}` lines, an import whose every name is marked
+`type`, and an `interface` or `type` declaration from its own line to
+its end; a `.d.ts` file throughout. Left as they are: any other
+language's static declarations (a Go or Rust interface, a Java one, a
+C header) are compiled, so a change that breaks the compile is noticed
+by every run; Python's are run (a class is made when its module loads).
+The summary says how many lines were left alone as types. And the slow
+audit before had run one change at a time, its tests failing kept apart,
+said in one line among others: now that is the first line the audit
+prints, in capitals, again at its end, in the record and in `next`.
+While a builder session runs beside it, the audit now keeps three
+quarters of its workers, not half: a session spends most of its time
+waiting on its model, not on the processor.
 
 **Step 0 holds the map's command (2026-12-16).** Nothing set
 `test-one-covered`, so a build restarted from step 0 would have had its

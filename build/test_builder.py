@@ -647,6 +647,63 @@ class TheAudit(Cycled):
         self.assertIn("knows no comment mark for files ending tmpl", said.getvalue())
 
 
+STORE_TS = """import type { Clock, Store } from './store.ts';
+import { type Door, type Code as Key } from './door.ts';
+import { makeDoor } from './door.ts';
+export type { Clock } from './store.ts';
+
+export interface Settings {
+  clock: Clock;
+  store: Store;
+  limit?: number;
+}
+
+interface Wide
+  extends Settings {
+  wide: boolean;
+}
+
+export type Reply =
+  | { kind: "open"; door: Door }
+  | { kind: "shut" };
+
+type Pair = [Key, number];
+type Maker = (settings: Settings) => Door
+
+export const LIMIT = 3;
+
+export function open(settings: Settings): Reply {
+  if (settings.limit === LIMIT) {
+    return { kind: "shut" };
+  }
+  return { kind: "open", door: makeDoor(settings) };
+}
+"""
+
+
+class TypesAlone(Cycled):
+    """Lines of types alone, which no run can notice, are made no change of. Met on 2026-12-16: many of the owner's 143 findings were TypeScript's
+    `import type` lines with their path emptied and an interface's members removed, which the compiler erases before anything runs."""
+
+    def test_typescripts_type_imports_interfaces_and_aliases_are_types_alone_and_nothing_else_is(self):
+        lines = builder.lines_in(STORE_TS)
+        erased = {at + 1 for at in builder.types_only("src/store.ts", lines)}
+        self.assertEqual(sorted(erased), [1, 2, 4, 6, 7, 8, 9, 10, 12, 13, 14, 15, 17, 18, 19, 21, 22], sorted(erased))
+        self.assertEqual(builder.types_only("src/store.py", lines), set(), "another language: none")
+        self.assertEqual(builder.types_only("src/store.d.ts", ["export declare const a: number;", "x"]), {0, 1}, "a file of declarations only")
+        self.assertEqual(builder.types_only("src/a.ts", ["const type = 3;", "let kind: Type = make();", "type"]), set())
+
+    def test_the_audit_leaves_them_alone_and_says_how_many(self):
+        self.lay({"till.py": TILL, "src/store.ts": STORE_TS})
+        self.ok("gate", "Renewing: her ticket renewed")
+        said = self.ok("audit", "1")
+        made = {each["line"] for each in self.audit()["changes"].values() if each["path"] == "src/store.ts"}
+        self.assertEqual(made, {3, 24, 26, 27, 28, 30}, "the import of code, the constant and the function's lines; no line of types")
+        self.assertEqual(self.audit()["types left alone"], 17)
+        self.assertIn("- 17 lines left alone as types (TypeScript's type-only imports and exports, and its interface and type declarations)", said)
+        self.assertIn("- 17 lines left alone as types, which no run can notice: the stack's type check holds them", said)
+
+
 class TheAuditOfAPage(Cycled):
     def test_a_line_of_a_page_is_changed_like_any_code_and_a_file_of_settings_or_data_is_not(self):
         self.lay({"pages/renew.html": "<h1>Your renewal is recorded</h1>\n", "prices.json": "{\"a year\": 180}\n", "rates.yaml": "year: 180\n"})
@@ -762,15 +819,17 @@ class SideBySide(Cycled):
     def test_where_commands_cannot_be_kept_apart_it_is_one_change_at_a_time_and_said_in_a_line(self):
         with mock.patch.dict(os.environ, {builder.WORKERS: "4"}), mock.patch.object(builder, "isolation", return_value=(None, "only Linux makes a network namespace")):
             said = self.ok("audit", "1")
-        self.assertIn("- one change at a time: commands cannot be kept apart here (only Linux makes a network namespace), and two copies of the product at one "
-                      "address would meet", said)
+        self.assertTrue(said.startswith("ONE CHANGE AT A TIME, NOT 4 SIDE BY SIDE: commands cannot be kept apart here (only Linux makes a network namespace), "
+                                        "and two copies of the product at one address would meet"), said[:300])
+        self.assertIn("- ONE CHANGE AT A TIME: commands could not be kept apart (only Linux makes a network namespace)", said, "and again at its end")
+        self.assertEqual(self.audit()["one at a time"], "only Linux makes a network namespace")
 
     def test_where_the_tests_fail_kept_apart_on_the_commit_it_is_one_change_at_a_time_not_kept_apart(self):
         failing = lambda command, timeout, at, more=None: (1, "FAILED (errors=1): no way out of the namespace")   # noqa: E731
         with mock.patch.dict(os.environ, {builder.WORKERS: "4"}), mock.patch.object(builder, "isolation", return_value=(failing, "")):
             said = self.ok("audit", "1")
-        self.assertIn("- one change at a time: commands cannot be kept apart here (the tests fail kept apart on the step's commit (FAILED (errors=1): no way out of "
-                      "the namespace))", said)
+        self.assertTrue(said.startswith("ONE CHANGE AT A TIME, NOT 4 SIDE BY SIDE: commands cannot be kept apart here (the tests fail kept apart on the step's "
+                                        "commit (FAILED (errors=1): no way out of the namespace))"), said[:300])
         self.assertTrue(self.audit()["findings"])
 
     def test_the_probe_says_why_a_machine_keeps_nothing_apart(self):
@@ -809,7 +868,7 @@ class SideBySide(Cycled):
                 self.assertEqual(builder.workers_wanted({builder.WORKERS: given} if given else {}), wanted, (count, given))
         slots = builder.Slots(8)
         slots.lend(True)
-        self.assertEqual(slots.limit, 4)
+        self.assertEqual(slots.limit, 6, "three quarters while a builder session runs beside it")
         slots.lend(False)
         self.assertEqual(slots.limit, 8)
         self.assertEqual((builder.Slots(1).lend(True), builder.Slots(1).limit), (None, 1))

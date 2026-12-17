@@ -423,7 +423,7 @@ def unfinished(record, number):
 class Beside:
     """The audits of the steps' commits on a thread of their own, one after another, each beside the next step's builder session, whose builder
     neither waits for it nor needs it. Only where the audit's commands are kept apart (`builder.isolation`): each copy of the product it starts
-    listens in a network namespace of its own, so none meets the builder's own. While a session runs, the audit has half its workers (`lend`),
+    listens in a network namespace of its own, so none meets the builder's own. While a session runs, the audit has three quarters of its workers (`lend`),
     since the builder runs the tests too. What each audit said is printed, and kept in `conducted.json`, as it is collected, on the conducting
     thread alone: `collect` after each step, `finish` before `run` ends, however it ends."""
 
@@ -893,9 +893,10 @@ def audits_left(read, kept, steps):
         commit = ((kept.get("steps") or {}).get(step["step"]) or {}).get("commit")
         if not commit or not unfinished(record, step["step"]):
             continue
-        made = len(builder.audited(read, step["step"], commit)["changes"])
+        audit = builder.audited(read, step["step"], commit)
         found.append(f"the audit of step {step['step']}'s commit " + ("running now" if audit_running(read, step["step"]) else "begun and not finished")
-                     + f" ({made} of its changes made so far)")
+                     + f" ({len(audit['changes'])} of its changes made so far)"
+                     + (f", ONE CHANGE AT A TIME: commands could not be kept apart ({audit['one at a time']})" if audit.get("one at a time") else ""))
     return found
 
 

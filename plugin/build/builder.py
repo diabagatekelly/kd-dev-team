@@ -1574,15 +1574,61 @@ def small_changes(path, line):
     return found
 
 
-def changes(read, machine, base, now):
+TYPED = frozenset("ts tsx mts cts".split())          # TypeScript: what its compiler erases before anything runs is read by `types_only`
+TYPE_IMPORT = re.compile(r"^\s*import\s+type\b|^\s*export\s+type\s*[{*]|^\s*(import|export)\s*\{\s*(type\s+[\w$]+(\s+as\s+[\w$]+)?\s*,\s*)*type\s+[\w$]+(\s+as\s+[\w$]+)?\s*,?\s*\}\s*from\b")
+TYPE_DECLARED = re.compile(r"^\s*(export\s+)?(default\s+)?(declare\s+)?(interface\s+[\w$]+|type\s+[\w$]+\s*(<[^=]*>)?\s*=)")
+TYPE_GOES_ON = re.compile(r"^\s*(\||&|\?|:|=>|\.|>|\}|\]|\))")
+
+
+def types_only(path, lines):
+    """The numbers (from 0) of a file's lines that are types alone, erased before anything runs: in TypeScript, an `import type`/`export type` line (or
+    one whose every name is marked `type`), and the lines of an `interface` or a `type` alias, from its own line to its end (the brace that closes
+    its body at depth 0, or for an alias without one, the line its expression ends on: a `;`, or the next line beginning no continuation). A change
+    to one can alter what the stack's type check says, never what a test sees: no run can notice it, and the audit leaves it alone. A file of
+    declarations only (`.d.ts`) is types throughout. Any other language: none (its static declarations are compiled, and a change that breaks the
+    compile is noticed by every run; or they run, as Python's classes do)."""
+    ending = path.rsplit(".", 1)[-1].lower() if "." in path.rsplit("/", 1)[-1] else ""
+    if ending not in TYPED:
+        return set()
+    if path.endswith(".d.ts"):
+        return set(range(len(lines)))
+    found, at = set(), 0
+    while at < len(lines):
+        line = without_comment(path, lines[at])
+        if TYPE_IMPORT.match(line):
+            found.add(at)
+            depth = line.count("{") - line.count("}")
+            while depth > 0 and at + 1 < len(lines):        # an import of types over several lines
+                at += 1
+                found.add(at)
+                depth += lines[at].count("{") - lines[at].count("}")
+        elif TYPE_DECLARED.match(line):
+            interface, depth, opened = "interface" in line.split("=")[0].split(), 0, False
+            while at < len(lines):
+                text = without_comment(path, STRING.sub('""', lines[at])).rstrip()
+                depth += sum(text.count(each) for each in "{([") - sum(text.count(each) for each in "})]")
+                opened = opened or "{" in text
+                found.add(at)
+                rest = next((each for each in lines[at + 1:] if each.strip()), "")
+                if depth <= 0 and (text.endswith(";") or (opened if interface else not text.endswith(("=", "|", "&", "=>", ",", "<", "?", ":"))
+                                                          and not TYPE_GOES_ON.match(rest))):
+                    break
+                at += 1
+        at += 1
+    return found
+
+
+def changes(read, machine, base, now, typed=None):
     """Every small change to a line the step added: ([{id, path, line, was, becomes, kind, key}], {a file left alone: why}, the kinds of file whose
     comments are not known). An id is made of the file, the line's own words, which of the same lines it is and the kind of change:
-    it stays when a line above is added or deleted."""
+    it stays when a line above is added or deleted. Where `typed` is a list, a line that is types alone (`types_only`) is made no change of, and
+    added to it as (path, its number)."""
     lines_of, left = code_lines(read, machine, base, now)
     found, unknown = [], set()
     for path, held in sorted(lines_of.items()):
         whole = lines_in(text_of(read, path))
         quiet, known = comments(path, whole)
+        erased = types_only(path, whole) if typed is not None else set()
         times = {}
         for number, line in held:
             if number - 1 in quiet:
@@ -1590,6 +1636,9 @@ def changes(read, machine, base, now):
             if not known:
                 unknown.add(path.rsplit(".", 1)[-1] if "." in path else path)
             nth = times[line.strip()] = times.get(line.strip(), 0) + 1
+            if number - 1 in erased:
+                typed.append((path, number))
+                continue
             for kind, becomes in small_changes(path, line):
                 name = "c" + hashlib.sha1(f"{path}\x1f{line.strip()}\x1f{nth}\x1f{kind}".encode("utf-8")).hexdigest()[:8]
                 found.append({"id": name, "path": path, "line": number, "was": line.strip(), "becomes": None if becomes is None else becomes.strip(), "kind": kind,
@@ -1732,10 +1781,11 @@ class Slots:
         self.unkept = threading.Event()      # set where an audit's runs could not be kept apart: the conductor then starts no session beside an audit
 
     def lend(self, lent):
-        """Half the workers (at least one) while `lent`, all of them otherwise."""
+        """Three quarters of the workers (at least one) while `lent`, all of them otherwise. A builder session spends most of its time waiting on its
+        model, not on the processor: one worker in four is lent to the tests it runs now and then (it was half, until the owner's first build)."""
         with self.held:
             self.lent = lent
-            self.limit = max(1, self.most // 2) if lent else self.most
+            self.limit = max(1, self.most * 3 // 4) if lent else self.most
             self.held.notify_all()
 
     def unlent(self):
@@ -2138,6 +2188,11 @@ def audit(read, machine, kept, number, out, slots=None):
     (`likely_first`, read back from the record, so a resumed audit keeps it), then the rest, the fastest first, side by side: a change noticed
     usually costs one run, and one no test notices runs every file it must. Each change records how many files it ran and its worker seconds.
 
+    Lines of types alone are made no change of (`types_only`): TypeScript's type-only imports and exports and its interface and type declarations,
+    erased before anything runs, so no run can notice a change to one; the stack's type check holds them. How many is said, and kept as `types left
+    alone`. Where commands cannot be kept apart, that is the first line the audit prints, in capitals, said again at its end, kept in the record (`one
+    at a time`) and said by `conduct.py next` while it runs: met on 2026-12-16, an audit ran one change at a time for hours and its line was passed over.
+
     The copies are laid one after another and installed side by side. At its end the audit says where its minutes went: the copies laid and installed,
     all the tests with nothing changed, the map, the changes by the clock against their runs added up and their own clocks added up, and the copies
     taken away. Each change records its files run, its worker seconds (its runs added up) and its clock seconds (on its worker, from its first write
@@ -2165,7 +2220,8 @@ def audit(read, machine, kept, number, out, slots=None):
     phases = {"began": time.monotonic()}       # when each part of the audit ended, said at its end: where the minutes went
     with contextlib.ExitStack() as copies:
         there = copies.enter_context(laid(read, machine, held["commit"], install=False))
-        found, left, unknown = changes(there, machine, held["base"], held["commit"])
+        typed = []
+        found, left, unknown = changes(there, machine, held["base"], held["commit"], typed)
         alone = [(row, test, one_test(read, kept, test)) for row, test in tests_of(kept, held, number) if (there["project"] / test).is_file()]
         todo = [each for each in found if each["id"] not in record["changes"]]
         many, run, why = max(1, min(slots.most, len(todo))), alone_run, ""
@@ -2196,14 +2252,21 @@ def audit(read, machine, kept, number, out, slots=None):
             code, said, clean = timed(run, command, there["project"])
             if code != 0:
                 raise Refused(f"the tests fail on the step's commit with nothing changed (`{command}`: {last(said)}): the step is not as its gate found it")
+        record["one at a time"] = why if run is alone_run and why else ""
+        if record["one at a time"]:      # first, and loud: met on 2026-12-16, an audit one change at a time for hours, its line passed over among the others
+            print(f"ONE CHANGE AT A TIME, NOT {slots.most} SIDE BY SIDE: commands cannot be kept apart here ({why}), and two copies of the product at one "
+                  "address would meet. It is said again at the end, and by `conduct.py next` while it runs", file=out)
+        record["types left alone"] = len(typed)
         print(f"The audit of step {number}, on its commit {held['commit'][:7]}: {len(found)} small changes to the lines it added, {len(todo)} not yet made; the tests take "
               f"{clean:.1f} seconds a run. Each change is run first against " + (
                   "the fix's own tests one at a time, each finding's reproduction, then each criterion's test it corrected" if fix else
                   "the step's own tests one at a time, in the order of its rows" if batch else
                   "the tests of the row its line sits under, one at a time") + ", then against all the tests where none of those fails on it.", file=out)
-        if run is not alone_run or why:
-            print(f"- {many} changes tried at a time, each copy of the commit in a network namespace of its own" if run is not alone_run else
-                  f"- one change at a time: commands cannot be kept apart here ({why}), and two copies of the product at one address would meet", file=out)
+        if run is not alone_run:
+            print(f"- {many} changes tried at a time, each copy of the commit in a network namespace of its own", file=out)
+        if typed:
+            print(f"- {len(typed)} lines left alone as types (TypeScript's type-only imports and exports, and its interface and type declarations): "
+                  "erased before anything runs, so no run can notice a change to one; the stack's type check holds them", file=out)
         phases["clean"] = time.monotonic()
         mapping, files, said, record["map seconds"] = (mapped(read, machine, kept, there, held["commit"], run, run is not alone_run, clean, slots) if todo
                                                        else (None, None, [], record.get("map seconds", 0.0)))
@@ -2369,6 +2432,10 @@ def say_audit(read, kept, held, record, left, unknown, out):
     if unknown:
         print(f"- this script knows no comment mark for files ending {', '.join(unknown)}: a comment there was changed like any other line", file=out)
     open_ = record["findings"]
+    if record.get("one at a time"):
+        print(f"- ONE CHANGE AT A TIME: commands could not be kept apart ({record['one at a time']})", file=out)
+    if record.get("types left alone"):
+        print(f"- {record['types left alone']} lines left alone as types, which no run can notice: the stack's type check holds them", file=out)
     tried = collections.Counter(("file" if each["tried"].startswith("covered by the file") else "before" if each["tried"].endswith("by the statement before") else
                                  "covered" if each["tried"].startswith("covered by") else each["tried"]) for each in there.values() if each.get("tried"))
     if tried:

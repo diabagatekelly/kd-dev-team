@@ -284,6 +284,21 @@ class TheConductor(Conducted):
         self.assertEqual(self.conduct("run", "--command")[0], 2)
         self.assertEqual(self.started, [])
 
+    def test_an_audit_running_one_change_at_a_time_is_said_so_by_next(self):
+        # Met on 2026-12-16: an audit ran one change at a time for hours, its tests failing kept apart, and the line saying so was passed over.
+        self.does["1"] = self.renew_and_thank
+        self.conduct("run", "--command", "the builder")
+        record = conduct.builder.audited(self.read(), "1", self.register()["steps"]["1"]["commit"])
+        record["one at a time"] = "the tests fail kept apart on the step's commit (EADDRINUSE 127.0.0.1:8600)"
+        conduct.builder.keep_audit(self.read(), record)
+        kept = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))
+        kept["steps"]["1"]["audit"] = {"running": True, "began": "2026-12-16T00:00:00Z"}
+        (self.made / conduct.CONDUCTED).write_text(json.dumps(kept), encoding="utf-8")
+        said = io.StringIO()
+        conduct.where_it_stands(self.read(), self.machine, self.register(), said)
+        self.assertIn("the audit of step 1's commit begun and not finished (0 of its changes made so far), ONE CHANGE AT A TIME: commands could not be kept apart "
+                      "(the tests fail kept apart on the step's commit (EADDRINUSE 127.0.0.1:8600))", said.getvalue())
+
     def opened_before_the_plan_changed(self):
         """Step 1 committed; step 2 opened with one row of the rest; then the plan drawn again and the rest cut again into one step."""
         self.does["1"] = self.renew_and_thank
@@ -435,7 +450,7 @@ class TheAuditBeside(TheConductor):
         self.does["2"] = second
         with mock.patch.object(conduct.builder, "isolation", return_value=(failing, "")), mock.patch.object(conduct.builder.Slots, "unlent", told):
             code, said = self.conduct("run", "--command", "the builder", "--audit")
-        self.assertIn("- one change at a time: commands cannot be kept apart here (the tests fail kept apart", said)
+        self.assertIn("ONE CHANGE AT A TIME, NOT 2 SIDE BY SIDE: commands cannot be kept apart here (the tests fail kept apart", said)
         # By the order of what was run, not by a time slept: the session ends only once the audit waits for it, and no run of the audit not kept
         # apart falls between its beginning and its end.
         begins, ends = self.machine.asked.index("step 2's session begins"), self.machine.asked.index("step 2's session ends")
