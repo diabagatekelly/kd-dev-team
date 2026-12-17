@@ -671,18 +671,20 @@ def first_failure(said):
     return f"{heading.group(0).strip().strip('_ ')}: {raised[-1].strip() if raised else last(block)}"[:300]
 
 
-def clean_check(read, machine, commit):
-    """The stack's check run on the commit itself, in a new folder that holds what the commit holds and nothing else: (how it ended, what it said)."""
-    install, check = command_of(read, "install"), command_of(read, "check")
-    if not install or not check:
-        return 1, "the stack names no install or no check command under `## Commands`: that goes back to the stack stage"
+def clean_check(read, machine, commit, tests=False):
+    """The stack's check run on the commit itself, in a new folder that holds what the commit holds and nothing else: (how it ended, what it said).
+    With `tests`, the stack's test command too, after the check: every test, the integration tests among them (`request.py ready`, before a slice is
+    delivered)."""
+    install, check, test = command_of(read, "install"), command_of(read, "check"), command_of(read, "test")
+    if not install or not check or (tests and not test):
+        return 1, f"the stack names no install, no check{' or no test' if tests else ''} command under `## Commands`: that goes back to the stack stage"
     with tempfile.TemporaryDirectory(prefix="kd-clean-") as folder:
         copy = pathlib.Path(folder).resolve() / "copy"
         code, said = machine.git("worktree", "add", "--detach", str(copy), commit)
         if code != 0:
             return code, f"a clean copy of the commit could not be made ({last(said)})"
         try:
-            for command in (install, check):
+            for command in (install, check, *([test] if tests else [])):
                 code, said = machine.vm(command, at=copy)
                 if code != 0:
                     first = first_failure(said)
@@ -690,7 +692,8 @@ def clean_check(read, machine, commit):
         finally:
             machine.git("worktree", "remove", "--force", str(copy))
             machine.git("worktree", "prune")
-    return 0, f"`{check}` passes on the commit itself, in a new folder that held what the commit holds and nothing else, after `{install}`"
+    passed = f"`{check}` and `{test}` (every test, the integration tests among them) pass" if tests else f"`{check}` passes"
+    return 0, f"{passed} on the commit itself, in a new folder that held what the commit holds and nothing else, after `{install}`"
 
 
 def named(machine):

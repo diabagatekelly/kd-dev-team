@@ -6012,3 +6012,54 @@ asking is listed apart, so it can be overturned.
       session has not run in a build since these changes; the estimate
       given the owner, about 4 to 4.5 hours for their slice of 78 rows,
       rests on step 1 alone.
+
+140. **The audit runs unit tests only, and the integration tests run,
+    to pass, once the slice is done; released as 0.1.26 (2026-12-17).
+    The owner's decision.** In the owner's real build (TypeScript,
+    vitest, tests through the running product in Chromium) the audit
+    ran the browser test files on its changes, in every copy at once:
+    the VM's load reached 22 on 10 processors, the owner's laptop was at
+    full processor, and a builder's gate waited behind an audit. The
+    owner: "mutation test inside the slice should be unit tests only.
+    Once the slice is done and its unit tests mutation findings have
+    been noted or addressed, then we should run the integration tests
+    to make sure they pass." Mutation testing is not done with
+    integration or end-to-end tests.
+    - **Which is which, by script.** A test file is an integration test
+      where it drives the running product: it is or loads the
+      register's helper that drives pages, names a library that drives
+      a browser (a pattern: Playwright, Puppeteer, Selenium, WebDriver,
+      Cypress and a few more), reads `start`, `address` or `load` from
+      `.kd/entries.json`, or names one's value; or it loads a file of
+      the tests that does, through any number of helpers. Read as text,
+      in any language. Chosen over the register's helper alone, which
+      is laid for Python only (the owner's TypeScript build had none),
+      and over a run of each test, which would cost what it saves. A
+      test that fakes an outside system with a server of its own and
+      imports the code is a unit test. Wrong where a test starts the
+      product by a command it writes itself (taken for a unit test) or
+      names a driver only in a comment (taken for an integration test).
+    - **The audit.** The map, the tied tests, all the tests on a change
+      and the clean run are the unit test files alone, each by
+      `test-one` where the slice has integration tests. A line no unit
+      test runs, by the map, is not tried and is no finding: it is
+      counted apart in the step's record, said by file and under each
+      row, and handed to the tests reader. A line no test of any kind
+      runs, a finding until now, is counted apart with them: the
+      integration tests run with no coverage, so the two are not told
+      apart. With no map, changes are tried by the unit tests and a line
+      only an integration test reaches is then a finding.
+    - **Once the slice is done.** Each step's gate still runs every test
+      before its commit, unchanged; `request.py ready`, after the steps,
+      their audits and the fix stage, now runs the stack's whole test
+      command too on a clean copy of the head, with the made-up
+      settings, and says no unless every test passes.
+    - **Load.** Each run of a test file holds one of the audit's slots
+      (the processors less two, at most eight), so no more test files
+      run at once than that; no browser and no product a page needs is
+      started by the audit.
+    - **Not held, and said:** the rule has not been run on the owner's
+      build; on the playhouse's reference build 12 of 14 test files are
+      integration tests, so a Python slice written as the builder's text
+      asks is now audited mostly by counting its lines apart, and its
+      tests are read by the tests reader and the walk.

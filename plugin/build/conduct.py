@@ -428,8 +428,9 @@ def audit_said(read, machine, kept, number, out, slots=None):
             lock.close()
     if code != 0:
         return {"refused": "it was stopped before every change was made; what it made is kept, and `run` called again finishes it"}
-    findings = json.loads(builder.audit_file(read, number).read_text(encoding="utf-8"))["findings"]
-    return {"findings": len(findings), "kept in": start.relative(read, builder.audit_file(read, number))}
+    record = json.loads(builder.audit_file(read, number).read_text(encoding="utf-8"))
+    return {"findings": len(record["findings"]), builder.NO_UNIT: len(record.get(builder.NO_UNIT) or {}),
+            "kept in": start.relative(read, builder.audit_file(read, number))}
 
 
 def unfinished(record, number):

@@ -388,7 +388,8 @@ def audit_left(read, number, commit):
     if not commit or not record or record.get("commit") != commit:
         return not_recorded(f"its lines were not audited at its commit (`builder.py audit SLICE {number}`, run by the script that conducts after the gate)")
     there = [each for each in record.get("changes", {}).values() if each.get("there")]
-    return {"changes": len(there), "noticed": sum(1 for each in there if each.get("noticed")), "no test noticed": record.get("findings", [])}
+    return {"changes": len(there), "noticed": sum(1 for each in there if each.get("noticed")), "no test noticed": record.get("findings", []),
+            "no unit test runs it": len(record.get(builder.NO_UNIT) or {})}
 
 
 def said_red(red):
@@ -419,6 +420,7 @@ def said_fixed(found):
         lines.append(f"- the audit: not recorded: {audit[NOT_RECORDED]}")
     elif audit:
         lines.append(f"- the audit of its lines: {audit['changes']} small changes, {audit['noticed']} noticed; {len(audit['no test noticed'])} no test noticed, each a finding"
+                     + (f"; {audit['no unit test runs it']} more not tried, on lines no unit test runs" if audit.get("no unit test runs it") else "")
                      + "".join(f"\n  - {each['file']}:{each['line']} {each['change']}" for each in audit["no test noticed"]))
     return lines
 

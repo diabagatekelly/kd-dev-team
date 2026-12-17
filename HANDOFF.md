@@ -10,7 +10,7 @@ test holds it.
 ## Where it stands
 
 - **Planning, stages 0 to 14, is released** as the plugin
-  `kd-dev-team`, version 0.1.25 (`plugin/, named by
+  `kd-dev-team`, version 0.1.26 (`plugin/, named by
   `.claude-plugin/marketplace.json`; a test holds the two versions
   equal). Since 0.1.18 readiness walks each criterion as its test
   would be written (decision 134). Since 0.1.19 startup offers a
@@ -23,7 +23,10 @@ test holds it.
   `next --do` until the pull request, in a VM made for the project.
   It was tried on the made-up playhouse from first message to pull
   request, in a throwaway private repository of the owner's. The
-  owner builds the first real project through it themselves.
+  owner builds the first real project through it themselves. Since
+  0.1.26 the audit at each step runs unit tests only, and every test,
+  the integration tests among them, runs on a clean copy before the
+  slice is delivered (decision 140, the owner's).
 - **One real slice has been taken from its first message to its pull
   request** (decisions 130 to 135): the second end-to-end example,
   planned by the released plugin and built in the evaluation VM. Its
