@@ -45,13 +45,14 @@ The same script's other commands:
 
 Each refusal of the script says what to do next.
 
-Three things hold for the tests of this step:
+Four things hold for the tests of this step:
 
-- a test through the running product goes through the page and its words, from the product's one address (the register's `address`), with the helper `[[helper]]`. What a page says is asserted by taking the one sentence it needs from `[[shown words]]`, putting the test's own data in that sentence's places (a name, a price, a date), never the example's, and comparing it with what the product's page says: no sentence of a page or of a message is typed into a test, and of a message the plan gives no words for, a test asserts what it carries (a number, a name), not its wording;
-- your fake of the provider stands at an address: `http://127.0.0.1:[[fake port]]`;
+- a test through the running product goes through the page and its words, at the address the test started it at, with the helper `[[helper]]`. What a page says is asserted by taking the one sentence it needs from `[[shown words]]`, putting the test's own data in that sentence's places (a name, a price, a date), never the example's, and comparing it with what the product's page says: no sentence of a page or of a message is typed into a test, and of a message the plan gives no words for, a test asserts what it carries (a number, a name), not its wording;
+- in a test, the product and each fake of an outside system listen at a port the system gives them free, never a fixed one, so that test files run side by side; a fake's store is made once a test file and emptied before each test;
+- a fake of the provider you start yourself, to try something by hand, stands at `http://127.0.0.1:[[fake port]]`;
 - what a test needs to be there first, it loads with the register's `load` command or makes through a page.
 
-No other port of this machine is used.
+Outside a test, no port of this machine is used but the register's `address` and that one.
 
 No test asserts on markup or styling as text (a tag, an attribute's exact spelling, a rule of a stylesheet): what a person meets of them is asserted through the helper (a button that can be pressed, a field by its label, a row by its first cell), and what only a browser can show is left to the walk of the slice at the end of the build. No test asserts a constant of the product against its own value, and none only runs other tests.
 

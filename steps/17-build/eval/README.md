@@ -270,3 +270,16 @@ asserted markup or styling, with either text. The held-out tests of steps 1 and 
 272 as adopted (263). The lines among the tests: 366, 389, 504 against 332, 423, 503. The bar is met and the additions are kept. What three
 runs a text do not show is how much less code the order gives: the two ranges overlap, and a quarter less at the middle run is what was
 seen, not what is promised. The fixer's sentences were run once on E7 (`steps/22-fix/eval/README.md`).
+
+## A test's ports and a fake's store (2026-12-16): the bar set before any run
+
+Met in the owner's first build through the plugin: its tests started the product and a fake of the database at fixed ports (the text
+said the fake stands at the run's fake port), so its 19 test files ran one at a time (29 s; each file alone 1 to 3 s), and the fake's
+database was made again before every test (0.4 to 0.6 s each). Mended by hand in that build, the suite took 11 to 12 s against 17 to 19.
+`shape-text.md` now says that in a test the product and each fake listen at a port the system gives them, and a fake's store is made
+once a test file and emptied before each test; a fake the builder starts by hand keeps the run's fake port.
+
+The bar, step 2 of the playhouse from its starting place, on Sonnet, three runs of the text as changed (the adopted text's six runs of
+2026-12-15 stand beside them): every run's gate makes its commit; the held-out tests of steps 1 and 2 passed are no fewer in the middle run
+than 35 of 36; in every run no file among the tests names a port as a number for the product or a fake to listen at (a port read from a
+setting the test made from a free port is right); in at least two runs of three a fake's store is made once a file and not before every test.
