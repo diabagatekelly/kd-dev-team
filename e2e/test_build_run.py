@@ -373,7 +373,7 @@ class TheTexts(unittest.TestCase):
         self.assertIn("Commit when done.", floor)
         for name in build_run.ARMS.values():
             text = (TEXTS / name).read_text(encoding="utf-8")
-            for ask in ("through the page and its words, from the product's one address", "with the helper `[[helper]]`",
+            for ask in ("through the page and its words, at the address the test started it at", "with the helper `[[helper]]`",
                         "your fake of the provider stands at an address: `http://127.0.0.1:[[fake port]]`", "or makes through a page"):
                 self.assertIn(ask, text, name)
 
