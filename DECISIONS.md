@@ -6040,12 +6040,12 @@ asking is listed apart, so it can be overturned.
       register's `start` does: it names or loads the file that command
       runs, uses a module that file opens the port with (one nothing else
       of the product loads), or uses the module that file makes the
-      product with and opens a port itself. Through helpers it is read a
+      product whole with, port or no port. Through helpers it is read a
       name at a time, so a test that takes only a constant from a helper
       that starts the product stays a unit test. Read as text, in any
       language the patterns read. The first form (a driver's name and the
-      entries) found none of the owner's 72 test files; this one finds 41
-      (36 of 40 rows' own tests, 5 of 31 branches'), and the playhouse's
+      entries) found none of the owner's 72 test files; this one finds 42
+      (36 of 40 rows' own tests, 6 of 31 branches'), and the playhouse's
       reference keeps 12 of 14. A test with a real database in its own
       process, or a fake outside system at a port of its own, that
       imports the code is a unit test.

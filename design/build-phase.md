@@ -628,7 +628,7 @@ should run the integration tests to make sure they pass."
   the file that command runs; it uses a module that file loads to open
   the product's port and that nothing else of the product loads; or it
   uses the module that file makes the product with (one that loads other
-  parts) and opens a port itself. Through helpers it is read a name at a
+  parts), port or no port. Through helpers it is read a name at a
   time: a test that takes from a helper only what does not start the
   product (a constant of made-up settings, a list of names) stays a unit
   test. Every other test file is a unit test, one with a real database
@@ -637,8 +637,8 @@ should run the integration tests to make sure they pass."
   driver's name and the entries alone) found none of the 72 test files
   of the owner's real build, whose tests start the product through
   helpers: one serves the product it makes with the start file's own
-  server, one spawns the start file. Now 41 of them are integration
-  tests (36 of 40 rows' own tests, 5 of 31 branches'), and 31 are unit
+  server, one spawns the start file. Now 42 of them are integration
+  tests (36 of 40 rows' own tests, 6 of 31 branches'), and 30 are unit
   tests. On the playhouse's reference build, 12 of its 14 test files
   are integration tests, and the two unit tests are the trivial test and
   the last day of a season's branch. Wrong where: a test that starts the

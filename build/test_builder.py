@@ -1382,6 +1382,7 @@ class UnitTestsOnly(Building):
             "tests/e2e/pay.spec.ts": "import { chromium } from 'playwright';\n",
             "tests/settings.test.ts": "// kd-branch: R1: a setting\nimport { madeUp } from './spawned.ts';\nimport { said } from '../src/words.ts';\n",
             "tests/agent-name.test.ts": "// kd-branch: R1: a name\nimport { AGENTS } from './agents.ts';\nimport { HOUR } from './serve-it.ts';\n",
+            # the product made whole in the test's own process and answering a request, no port: through the whole product, the outer loop's
             "tests/made.test.ts": "// kd-branch: R1: made of its parts\nimport { makeShop } from '../src/make.ts';\ntest('it', () => makeShop()('x'));\n",
             "tests/fake.test.ts": "// kd-branch: R1: the provider\nimport { createServer } from 'node:http';\nimport { pay } from '../src/pay.ts';\n"
                                   "test('it', () => {\n  createServer(() => {}).listen(0);\n  pay();\n});\n",
@@ -1413,7 +1414,8 @@ class UnitTestsOnly(Building):
         self.assertEqual(found, {
             "tests/r1.test.ts": "it uses tests/bank.ts's `startBank`, which starts the product",
             "tests/r2.test.ts": "it uses tests/spawned.ts's `startChild`, which starts the product",
-            "tests/r3.test.ts": "it uses src/make.ts, which local/serve.ts makes the product with, and opens a port",
+            "tests/r3.test.ts": "it uses src/make.ts, which local/serve.ts makes the product whole with",
+            "tests/made.test.ts": "it uses src/make.ts, which local/serve.ts makes the product whole with",
             "tests/whole.test.ts": "it uses tests/bank.ts's `startBank`, which starts the product",
             "tests/e2e/pay.spec.ts": "it names playwright, which drives a browser",
             "tests/test_her_link.py": "it uses tests/support.py, which drives the running product",

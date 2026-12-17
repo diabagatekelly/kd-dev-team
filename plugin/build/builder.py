@@ -2241,16 +2241,17 @@ def integration_tests(read, machine, kept, there, commit, tests):
     library that drives a browser, the entries' `start`, `address` or `load` read, the command that loads the product's data named). Else, a
     definition at its top level (a function, a class, a constant) does where it names the file the register's `start` runs (`start_file`); uses
     what that file serves the product with (`wiring`: a module it loads that opens a port, which nothing else of the product loads); uses what that
-    file makes the product with and opens a port itself; or uses a definition of another file among the tests that does, however many lie between.
+    file makes the product whole with, port or no port; or uses a definition of another file among the tests that does, however many lie between.
     A test file is an integration test where it does so itself, or uses such a definition, or loads whole a file that holds one. The owner's real
     build's tests reach the product through helpers (`tests/let-in.ts` serves the product it makes; `tests/product.ts` spawns the start file), and
     many unit tests load the same helpers for a constant (the made-up settings) or a list: taking only what a test uses tells them apart.
 
     Why this rule. An integration test is one that drives the product whole from outside (the outer loop of the build's method), and in every stack
-    that means a page driven, or the product started as the register's `start` starts it and spoken to at a port. The start file says, in the
+    that means a page driven, or the product made whole as the register's `start` makes it and spoken to, at a port or in the test's own process
+    (the coordinator's word, 2026-12-17: the product made whole is the outer loop's). The start file says, in the
     project's own code, what serves the product, so nothing is guessed by a tool's or a folder's name. Read as text, in any language the patterns
     read (`uses_of`), and nothing is run. A test that imports the product's code, even with a real database in its own process or a fake outside
-    system at a port of its own, is a unit test. What it gets wrong: a test that starts the product by wiring of its own that the start file does
+    system at a port of its own, is a unit test, unless it makes the product whole. What it gets wrong: a test that starts the product by wiring of its own that the start file does
     not use is taken for a unit test (the audit then runs it, as before); a definition that names the start file or a driver without starting
     anything, or a load the patterns do not read (a dynamic one), errs one way or the other."""
     texts = {path: text_of(there, path) or "" for path in among_tests_at(machine, there, commit)}
@@ -2270,8 +2271,8 @@ def integration_tests(read, machine, kept, there, commit, tests):
         for other, names in uses[path]:
             if other == begun and used(names):
                 return f"it loads {begun}, the file the register's `start` runs"
-            if other in wired and used(names) and (wired[other] or OPENS.search(chunk)):
-                return f"it uses {other}, which {begun} " + ("serves the product with" if wired[other] else "makes the product with, and opens a port")
+            if other in wired and used(names):
+                return f"it uses {other}, which {begun} " + ("serves the product with" if wired[other] else "makes the product whole with")
             if other in whole and used(names):
                 return f"it uses {other}, which drives the running product"
             if other in parts:
