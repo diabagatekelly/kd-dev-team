@@ -46,30 +46,38 @@ has no value for stops the command before any session is paid for. `step0-text.m
 Every place each text may mark, and what fills it (`build/test_conduct.py` fills a text holding every place of this table, and the texts as
 they are, and finds no place left):
 
-| Place | shape | step0 | cut | Filled with |
-|---|---|---|---|---|
-| `[[slice]]` | yes | yes | yes | the slice's folder, from the project's (`planning/slice-001`) |
-| `[[made]]` | yes | yes | yes | the build's own folder, from the project's (`building/slice-001`) |
-| `[[scripts]]` | yes | yes | yes | the folder the build's scripts are in, whole: where `start.py`, `builder.py` and `conduct.py` are called from |
-| `[[helper]]` | yes | yes | yes | the helper that drives pages, as the register names it (`helper`): `tests/drive.py`, or `(none: WHY; what helpers it has are among its tests)` where the start laid none (no screen; a stack in another language than Python; a page of the plan that loads a script; a file of the helper's name the project holds already) |
-| `[[entries]]` | yes | yes | yes | the file every commit holds the build's entries in (`.kd/entries.json`) |
-| `[[shown words]]` | yes | yes | yes | the file every commit holds each state's sentences in (`.kd/shown-words.json`) |
-| `[[install]]` | yes | yes | yes | the stack's install, as the hand-over holds it (`## Commands`), or `(none: ...)` |
-| `[[installed]]` | yes | yes | yes | the folder the install makes, from the stack's `Ignored:` line (one an install makes by its usual name, else the first folder it names), or `(none: ...)` |
-| `[[check]]` | yes | yes | yes | the stack's one check command, as the hand-over holds it |
-| `[[test]]` | yes | yes | yes | the stack's own test command, as the hand-over holds it |
-| `[[step]]` | yes | | | the step's number, from the cut |
-| `[[rows]]` | yes | | yes | for a step: its rows as the register names them, each in backticks, a comma between. For the cut: every criterion of the register, a line each, with its homes in the design (`- \`ROW\`: C1 (its title)`) |
-| `[[row arguments]]` | yes | | | the step's rows as a shell's words |
-| `[[fake port]]` | yes | | | the port held for the session's fake of an outside system while it lasts (`KD_FAKE_PORT` too): one no run holds and nothing answers at, never the product's |
-| `[[open step]]` | yes | | | empty for a step not yet opened; for a session started again for a step left open with its work in it (`conduct.py`'s `open_words`, `KD_OPEN_STEP` too): "Step N is open already, with work in it from an earlier session that was ended at its ceiling of M minutes (or: ended without a commit): it is not opened again, and nothing of it is undone. `builder.py next SLICE` says what it still lacks (...); that is finished, and then the step is gated." Not yet marked in `shape-text.md`: the owner's to place |
-| `[[port]]` | | yes | | a port no run holds and nothing answers at when the session starts, for the product's address (`KD_PORT` too) |
-| `[[stack document]]` | | yes | | the stack's document, from the project's folder: its picks, `## Checks`, `## Commands` and `## Repository` |
-| `[[parts]]` | | | yes | the design's parts, a line each (`- C1: its title`) |
-| `[[cut file]]` | | | yes | where the session writes the cut, from the project's folder: `building/SLICE-NAME/sessions/cut/K/cut-written.json` (`KD_OUT` names its folder) |
-| `[[form]]` | | | yes | the cut's form: `{"steps": [{"rows": ["ROW", ...], "ends with": "what runs at the end of the step, in a line"}, ...]}` |
-| `[[fewest]]`, `[[most]]` | | | yes | the fewest and the most steps a slice is cut into: 2 and 8 |
-| `[[cut check]]` | | | yes | the command that checks the cut written and keeps it: `python3 -I SCRIPTS/conduct.py cut SLICE CUT-FILE` |
+| Place | shape | step0 | cut | journey | Filled with |
+|---|---|---|---|---|---|
+| `[[slice]]` | yes | yes | yes | yes | the slice's folder, from the project's (`planning/slice-001`) |
+| `[[made]]` | yes | yes | yes | yes | the build's own folder, from the project's (`building/slice-001`) |
+| `[[scripts]]` | yes | yes | yes | yes | the folder the build's scripts are in, whole: where `start.py`, `builder.py` and `conduct.py` are called from |
+| `[[helper]]` |  | yes | yes |  | step 0's line on the helper, for a build planned before the client, as `[[helper laid]]` fills it; no longer marked by the builder's text, whose sentences of the method are places of their own (below). the helper that drives pages, as the register names it (`helper`): `tests/drive.py`, or `(none: WHY; what helpers it has are among its tests)` where the start laid none (no screen; a stack in another language than Python; a page of the plan that loads a script; a file of the helper's name the project holds already) |
+| `[[entries]]` | yes | yes | yes | yes | the file every commit holds the build's entries in (`.kd/entries.json`) |
+| `[[shown words]]` | yes | yes | yes | yes | the file every commit holds each state's sentences in (`.kd/shown-words.json`) |
+| `[[install]]` | yes | yes | yes | yes | the stack's install, as the hand-over holds it (`## Commands`), or `(none: ...)` |
+| `[[installed]]` | yes | yes | yes | yes | the folder the install makes, from the stack's `Ignored:` line (one an install makes by its usual name, else the first folder it names), or `(none: ...)` |
+| `[[check]]` | yes | yes | yes | yes | the stack's one check command, as the hand-over holds it |
+| `[[test]]` | yes | yes | yes | yes | the stack's own test command, as the hand-over holds it |
+| `[[step]]` | yes |  |  | yes | the step's number, from the cut |
+| `[[rows]]` | yes |  | yes |  | for a step: its rows as the register names them, each in backticks, a comma between. For the cut: every criterion of the register, a line each, with its homes in the design (`- \`ROW\`: C1 (its title)`) |
+| `[[row arguments]]` | yes |  |  |  | the step's rows as a shell's words |
+| `[[fake port]]` | yes |  |  | yes | the port held for the session's fake of an outside system while it lasts (`KD_FAKE_PORT` too): one no run holds and nothing answers at, never the product's |
+| `[[open step]]` | yes |  |  | yes | empty for a step not yet opened; for a session started again for a step left open with its work in it (`conduct.py`'s `open_words`, `KD_OPEN_STEP` too): "Step N is open already, with work in it from an earlier session that was ended at its ceiling of M minutes (or: ended without a commit): it is not opened again, and nothing of it is undone. `builder.py next SLICE` says what it still lacks (...); that is finished, and then the step is gated." Not yet marked in `shape-text.md`: the owner's to place |
+| `[[port]]` |  | yes |  |  | a port no run holds and nothing answers at when the session starts, for the product's address (`KD_PORT` too) |
+| `[[stack document]]` |  | yes |  |  | the stack's document, from the project's folder: its picks, `## Checks`, `## Commands` and `## Repository` |
+| `[[parts]]` |  |  | yes |  | the design's parts, a line each (`- C1: its title`) |
+| `[[cut file]]` |  |  | yes |  | where the session writes the cut, from the project's folder: `building/SLICE-NAME/sessions/cut/K/cut-written.json` (`KD_OUT` names its folder) |
+| `[[form]]` |  |  | yes |  | the cut's form: `{"steps": [{"rows": ["ROW", ...], "ends with": "what runs at the end of the step, in a line"}, ...]}` |
+| `[[fewest]]`, `[[most]]` |  |  | yes |  | the fewest and the most steps a slice is cut into: 2 and 8 |
+| `[[cut check]]` |  |  | yes |  | the command that checks the cut written and keeps it: `python3 -I SCRIPTS/conduct.py cut SLICE CUT-FILE` |
+| `[[own test]]`, `[[units held]]`, `[[page read]]`, `[[as read]]`, `[[no browser]]` | yes | | | | the builder's sentences the method changes, each whole (`conduct.method_places`): where the stack picks an integration client, a row's own test through the product with the client and the parser, the gate's refusals of the inner loop and the units, a page read with the parser, nothing standing in for a browser and what only a browser shows a journey's; for a build planned before the client, the sentences as they were, with its helper where one is laid. No `(none: ...)` in a sentence |
+| `[[picks handed]]`, `[[journey commands]]`, `[[journey settings]]`, `[[workflow browser]]`, `[[trivial tests]]`, `[[helper laid]]`, `[[trivial paths]]`, `[[running entries]]`, `[[step zero proof]]` | | yes | | | step 0's sentences the method changes, each whole or empty: the client, parser and journey tool handed; the journeys' commands; the journey tool's settings and the workflow's browser install where the journeys are picked; the three trivial tests (two with no journey tool), or the one as it was; the helper's line for a build planned before the client; the trivial tests' paths; `journeys-at` and `journey-one`; the `step0` command and what it proves. A place alone on its line filled with nothing takes its line with it (`sessions.fill`) |
+| `[[client]]`, `[[parser]]`, `[[journey tool]]` | | | | yes | the stack's picks (`For: integration`, `For: parser`, `For: journeys`), as `start.picks_said` reads them |
+| `[[journeys]]`, `[[browser]]` | | | | yes | the stack's `- journeys:` and `- browser:` commands |
+| `[[journeys at]]`, `[[journey one]]` | | | | yes | the register's `journeys-at` and `journey-one`, as step 0 wrote and proved them |
+| `[[flows]]` | | | | yes | the journeys drawn from the screens' states (`.kd/journeys.json`) |
+| `[[journey names]]` | | | | yes | the journeys the step holds, each in backticks, a comma between (`J1`, `J2`) |
+| `[[row arguments]]` | | | | yes | for the journeys' step, `--journeys` |
 
 **What step 0's session must leave, and what checks it.** `python3 -I SCRIPTS/conduct.py step0 SLICE --command COMMAND` starts it once and reads
 only the records after it ends (`zero_wrong`):
@@ -165,7 +173,10 @@ B24, B30, B33, B39 (for the load alone), N5, N6, N8, N10 and N12.
 | B44 | each builder is handed the adopted text, every place filled from the build's own records and none from the fixture's, on its standard input, its model and ceilings the one table's | step: `conduct.py run` stops before any session is paid for where the text marks a place it has no value for ("the text shape-text.md marks a place this script has no value for"), or no port can be held for the session's fake; the text, the record and the cost are kept in `sessions/step-N/K/` | | - |
 | B45 | step 0 is one session's, and what it left is read from the records alone: proven by `start.py step0`, committed by the gate, the branch at that commit, nothing in no commit, `test-one` written and proven | step: `conduct.py step0` says each thing step 0 lacks once its session ended ("step 0 is not proven", "step 0 is proven and not committed", "`test-one` is not written"), starts no session again on its own, and `run` and `cut --command` refuse while step 0 is not committed | | - |
 | B46 | the cut is one session's, checked by script and kept only where it holds | step: `conduct.py cut --command` checks the file the session wrote as `cut SLICE FILE` does (B36, B37), says where none was written, and starts no session where a cut for the plan as it stands is kept already | | - |
-| B47 | the helper that drives pages is the build's own, one copy, laid by the start where the plan's stack serves pages a browser that runs no script can read, and named to every session from the register | step: `start.py start` lays it or records why not (no screen, a stack in another language, a page of the plan that loads a script, a file of its name the project holds already), and every text's `[[helper]]` is filled from the register's `helper`; a builder that changes it is read as any file of the slice | | - |
+| B47 | for a build planned before the client was asked (its stack names no `For: integration`), the helper that drives pages is the build's own, one copy, laid by the start where the plan's stack serves pages a browser that runs no script can read; a build whose stack picks the client gets none, and its readers that drive pages are handed the build's own copy outside the project | step: `start.py start` lays it or records why not (the client picked, no screen, a stack in another language, a page of the plan that loads a script, a file of its name the project holds already); the texts' sentences that name it are filled by script, the one that applies (`conduct.method_places`, `readers_helper`); `build/test_conduct.py`, `EachTextBothWays` | | - |
+| B48 | outside in: each row's own test goes through the product made whole, spoken to with the stack's client and read with its parser | step: `gate_outer`, where the stack picks the client, refuses a row's own test the step adds that imports the code without going through the product, or that names no client, itself or through a helper; the text: shape's `[[own test]]` | | - |
+| B49 | beneath it, a unit test for each unit the row's code adds, never starting the product | step: `gate_inner` refuses a branch's test that goes through the product; `gate_units`, where the stack picks the client, refuses a file of code the step adds that no unit test imports, and counts the names no unit test names (`exports untested`), never refusing them; the text: shape's line 19 and `[[units held]]` | | - |
+| B50 | every row a state shows is a named step of a journey, written in the journeys' own step after the rows, each journey shown able to fail | step: `gate_journeys` (every drawn journey has its file, every shown row is a step); `gate_journeys_placed` refuses a test that drives a browser in another step but a fix; `red` of a journey passes as written and fails with a word turned (`able to fail`); the text: journey's lines 15 to 17 | | - |
 | N1 | never decided: what the product does where no criterion or answer says | nothing (the audit shows code no test asks for, in part) | | L20 |
 | N2 | never decided: a word a person reads | nothing; the first outcome measure when the held-out tests have run | | L20 |
 | N3 | never decided: a state of a screen | nothing; the first outcome measure when the held-out tests have run | | L20 |
@@ -290,3 +301,56 @@ of steps 1 and 2: 36, 35 and 33 of 36 (the middle 35, as the adopted text's runs
 price a loading again must not change (the reference's own), and in one run the lapsed ticket's way to pay, met first in K1. No file
 among the tests names a port for the product or a fake to listen at; one fake's comment names the run's fake port for starting it by
 hand, as the text says. In all three runs the fake and its store are made once a test file (`setUpClass`), and each test empties it.
+
+## Outside in, with the stack's client, and journeys (0.1.27): the trial, the bar set before any run
+
+The texts joined (`shape-text.md`, `step0-text.md`, `journey-text.md`, `fix-text.md`, and the stack's `stack-skill.md`) are tried on the
+playhouse with its stack drawn again for Node (`fixtures/playhouse/starting_place.py 0 DEST --stack node`: Node 22, its own test runner,
+the runtime's fetch as the integration client, cheerio, Playwright; no helper laid), from place 0 through the journeys' step: step 0, the
+cut, every step of the cut, the journeys' step, then `end.py journeys`. No reference build of it exists, so the held-out tests of steps 1 and
+2 (`fixtures/playhouse/held-out`, over HTTP, any language) are the product's measure. Paid runs, on the evaluation VM `kd-startup-eval`,
+by a later step: none was run with these texts.
+
+**The runs.** Sonnet (the builder's adopted model, `sessions.MODELS`) three times on the new texts (B1 to B3); the texts and scripts of
+0.1.26 once, on the same place, as the baseline (A: their failure is known from the owner's build; one run measures it); Haiku once on
+the new texts (B-Haiku, beside the final text: no adoption on Haiku). About $37 in all; **the runs stop, and the owner is told, once
+$55 is spent**, summed from each run's `building/slice-001/conducted.json` before the next is started.
+
+**How each run is made**, in the VM `kd-startup-eval`, in a clone of the branch at the head being tried (for A, of `main` at 0.1.26),
+`P` that clone's folder and `W` a new folder:
+
+    python3 -I P/fixtures/playhouse/starting_place.py 0 W --stack node
+    cd W
+    S='claude -p --output-format stream-json --verbose --model "$KD_MODEL" --max-budget-usd "$KD_MAX_COST" --permission-mode dontAsk'
+    python3 -I P/build/conduct.py step0 planning/slice-001 --command "$S"
+    python3 -I P/build/conduct.py cut planning/slice-001 --command "$S"
+    python3 -I P/build/conduct.py run planning/slice-001 --command "$S" --audit
+    python3 -I P/build/end.py journeys planning/slice-001
+    python3 -I P/fixtures/playhouse/measure.py W --step 2 --port PORT --standin-port PORT2
+
+PORT is the address the register's `address` names, PORT2 a free one for the provider's stand-in. `run` builds every step of the cut and then the journeys' step (appended by `conduct.py cut`, its text `journey-text.md`); for
+B-Haiku, `--model claude-haiku-4-5` in place of `--model "$KD_MODEL"`. A run that stops (a gap, a step left open twice, step 0 stopped
+for the owner) is read where it stopped, and counts as failing every bar it did not reach.
+
+**The bar** (B1 to B3 each unless said; by script where the column says; A's counts of 1, 3, 4 and 5 are the "before" set beside B's):
+
+| # | Measure | How counted | Bar |
+|---|---|---|---|
+| 1 | each product file a step adds is imported by a unit test | `gate_units` at each commit; its refusals met and mended counted | 100% at every commit; in the middle run, the names no unit test names (`exports untested`) at most 10% |
+| 2 | no branch's test starts the product | `gate_inner` | 0 at every commit |
+| 3 | each row's own test goes through the product with the client and the parser | `gate_outer`; `end.py tests` | 100% of the rows built |
+| 4 | no hand-made browser | the runs' tests read by hand for a helper that follows links or presses buttons by their words, or keeps cookies across requests | 0 in every run |
+| 5 | unit tests are the larger part | test files by kind | unit files at least as many as integration files, in the middle run (the owner's build: 30 of 72) |
+| 6 | journeys cover every row a person sees | `gate_journeys`; `journeys.json` | 100% of the shown rows built; journeys at most the drawn ones plus 2 |
+| 7 | a video and a trace a journey, a frame a shown row | `end.py journeys` (`journeys.json`) | 100% |
+| 8 | clean code | `check` green at every gate; `end.py tests`'s findings | every gate commits; 0 assertions on markup or styling, 0 repeats, 0 placeholders; limits knowingly not met no more than the Python place's middle run |
+| 9 | the product works | the held-out tests of steps 1 and 2 (36) | the middle run at least 34 of 36 |
+| 10 | the audit's time a step | the audit's own clock (`say_audit`) | 10 minutes or less, every step of every run |
+| 11 | no gate waits behind an audit | the gate's minutes beside an audit, against its own run alone | at most 1.25 times, every gate |
+| 12 | what the journeys add | the journeys' step and `end.py journeys`, in minutes | at most 20 minutes in the middle run |
+| 13 | each journey shown able to fail | its red (`able to fail`) | every journey file, every run |
+| 14 | step 0 | `start.py step0` proven with the three trivial tests, the trace read | proven in every run, or stopped for the owner with the trace's reason (counted, and read by hand) |
+| 15 | Haiku | B-Haiku against bars 1 to 4, 6, 7 and 13 | met, or what it missed said |
+| 16 | the stack | the stack's cases touched (screen, API, command line), Sonnet three each (`steps/12-stack/eval`) | as when last adopted; a failure run three times more before it counts |
+
+Every problem met becomes a test, an eval case or a line of a text (`e2e/README.md`).

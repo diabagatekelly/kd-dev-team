@@ -15,6 +15,7 @@ checks, and has a register with its own commits' names and nothing stale; a plac
 import datetime
 import importlib.util
 import io
+import json
 import os
 import pathlib
 import shutil
@@ -494,3 +495,36 @@ class TheFixture(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheNodeStack(unittest.TestCase):
+    """Place 0 of the same plan with its stack drawn again for Node (`--stack node`), for the trial of the builder's texts: its plan ready by planning's
+    own scripts, the running product's picks read by the start, no helper laid, and the journeys drawn."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.temporary = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.temporary.cleanup)
+        cls.dest = pathlib.Path(cls.temporary.name).resolve() / "node"
+        place.export(0, cls.dest, stack="node")
+
+    def test_the_place_is_the_plan_with_a_node_stack_that_picks_the_client_the_parser_and_the_journeys(self):
+        start_ = builder.start
+        read = start_.load(str(self.dest / place.SLICE))
+        self.assertEqual((start_.client_of(read)["pick"], start_.parser_of(read)["pick"], start_.journeys_of(read)["pick"]), ("fetch", "cheerio", "@playwright/test"))
+        self.assertEqual((start_.command_of(read, "install"), start_.command_of(read, "journeys"), start_.command_of(read, "browser")),
+                         ("npm ci", "npx playwright test", "npx playwright install --with-deps chromium"))
+        for name, run in (("stack", start_.stack.state), ("readiness", start_.readiness.state), ("plan", start_.plan_.state)):
+            self.assertTrue(run(self.dest / place.SLICE).startswith("drawn"), name)
+        kept = register.load(self.dest / "building" / "slice-001" / "register.json")
+        self.assertEqual(kept["helper"], {"laid": [], "why": start_.NO_HELPER_LAID})
+        self.assertFalse((self.dest / "tests").exists(), "no helper is laid")
+        drawn = json.loads((self.dest / ".kd" / "journeys.json").read_text(encoding="utf-8"))["journeys"]
+        shown = {row["name"] for row in register.criteria(kept) if row["shown"]}
+        self.assertEqual({row for each in drawn.values() for rows in each["rows"].values() for row in rows}, shown)
+        self.assertIn(start_.stack.RUNNING_STAMP, (self.dest / place.SLICE / "012_stacked.md").read_text(encoding="utf-8"))
+
+    def test_no_later_place_and_no_other_stack(self):
+        for number, stack in ((2, "node"), (0, "go")):
+            with self.assertRaises(place.Refused):
+                place.export(number, pathlib.Path(self.temporary.name) / f"x{number}{stack}", stack=stack)

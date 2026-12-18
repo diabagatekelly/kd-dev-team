@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A starting place: the playhouse as a builder of one step would find it, exported as a new repository.
 
-    python3 -I starting_place.py N DEST [--variant NAME] [--port PORT]
+    python3 -I starting_place.py N DEST [--variant NAME] [--port PORT] [--stack node]
 
 DEST becomes a new git repository that holds the plan as its first commit (on `main`), then, on `build/slice-001`,
 one commit for each step of the reference build before step N, and no more. In `building/slice-001/` of it, and in no
@@ -37,6 +37,11 @@ choosing and not the reference build's, so that two builders at work on one mach
 step's files and the kept register write it. Either way the plan's first commit or a step's files are no longer the fixture's byte for byte, so the
 commits have names of their own and not those of `steps.json`; the register is kept with the names the place itself has, and nothing in it is stale.
 
+`--stack node` makes place 0 from the same plan with its stack drawn again for Node (`node/`: the stack naming the running product's picks, Node's
+own test runner, the runtime's fetch, cheerio and Playwright, and the readiness, the owner's list and the plan drawn from it by their own scripts),
+and no helper laid, as the start lays none where the stack picks a client: the trial of the builder's texts from step 0 through the journeys' step
+(`steps/17-build/eval/README.md`). Place 0 only: no reference build of it exists.
+
 Python 3 and git, nothing else: no `uv`, no network, no VM. No model, no cost.
 """
 import importlib.util
@@ -51,6 +56,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 REFERENCE = HERE / "reference"
 STEPS = REFERENCE / "steps.json"
+STACKS = {"node": HERE / "node"}         # a stack drawn again over the same plan: its files laid over the plan's, place 0 only
 SLICE = "planning/slice-001"
 MAIN = "main"
 HELPER = ("drive.py", "drive_page.py", "drive_wire.py")       # the helper that drives pages: three files, for their length, kept together
@@ -154,11 +160,13 @@ def move_port(dest, first, port):
                 path.write_bytes(at_port(text, port).encode("utf-8"))
 
 
-def export(number, dest, variant=None, port=None):
+def export(number, dest, variant=None, port=None, stack=None):
     """Make the starting place of step `number` at `dest`: [(what was committed, the commit's name)], the first being the plan.
     `variant` names one thing taken out of the plan (`VARIANTS`); `port` is where the product answers there, in place of the reference build's."""
     said = steps()
     dest = pathlib.Path(dest)
+    if stack is not None and (stack not in STACKS or number != 0):
+        raise Refused(f"`--stack {stack}` is made at place 0 alone, and the stacks are {', '.join(STACKS)}: no reference build of another stack exists")
     if variant is not None and variant not in VARIANTS:
         raise Refused(f"there is no variant `{variant}`: the variants are {', '.join(VARIANTS)}; with none named, the place is made from the fixture's plan as it is")
     if port is not None and not (str(port).isdigit() and 1024 <= int(port) <= 65535 and str(port) != reference_port()):
@@ -184,11 +192,14 @@ def export(number, dest, variant=None, port=None):
                         ("user.name", who["name"]), ("user.email", who["address"])):
         git(dest, environ, "config", name, value)
     lay(HERE / "plan", dest)
+    if stack:
+        lay(STACKS[stack], dest)
     if variant:
         vary(dest, variant)
-    (dest / "tests").mkdir()
-    for name in HELPER:
-        shutil.copyfile(HELPER_FROM / name, dest / "tests" / name)
+    if not stack:
+        (dest / "tests").mkdir()
+        for name in HELPER:
+            shutil.copyfile(HELPER_FROM / name, dest / "tests" / name)
     made = [("the plan", commit(dest, environ, said["plan"]["words"]))]
     start = load_start()
     read = start.load(str(dest / SLICE))
@@ -224,6 +235,7 @@ def export(number, dest, variant=None, port=None):
     # Each state's sentences, as the start puts them in the project: in every step's commit already (each step's folder holds them as the scripts draw
     # them), and where nothing is built yet, in no commit, for step 0's gate to commit.
     start.keep_shown_words(read)
+    start.keep_journeys(read, start.register.parse(texts["register.json"], read["made"] / "register.json"))
     # Where the register names the folder the product keeps what it is given in (`data`, from step 1), git is told to pass it over, as it is the
     # build's folder: in the pilot, sessions added it to `.gitignore` in their step's commit so their store would not be committed, which the run
     # reads as an ignore added. Not in the plan's `.gitignore`: that is the plan's first commit, and every commit's name after it is held
@@ -237,7 +249,7 @@ def export(number, dest, variant=None, port=None):
 
 def main(arguments, out=sys.stdout):
     arguments, asked = list(arguments), {}
-    for option in ("--variant", "--port"):
+    for option in ("--variant", "--port", "--stack"):
         if option in arguments[:-1]:
             at = arguments.index(option)
             asked[option] = arguments[at + 1]
@@ -246,7 +258,7 @@ def main(arguments, out=sys.stdout):
         print(__doc__, file=out)
         return 2
     try:
-        made = export(int(arguments[0]), arguments[1], asked.get("--variant"), asked.get("--port"))
+        made = export(int(arguments[0]), arguments[1], asked.get("--variant"), asked.get("--port"), asked.get("--stack"))
     except Refused as error:
         print(f"- REFUSED: {error}", file=out)
         return 1
