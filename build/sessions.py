@@ -112,9 +112,18 @@ def marks(text):
 
 
 def fill(text, values):
-    """A text with each marked place filled; ([the marks it has no value for], the text)."""
+    """A text with each marked place filled; ([the marks it has no value for], the text). A place alone on its line that is filled with nothing
+    takes its line with it, and a blank line it leaves beside another, so that a clause that does not apply to a build leaves no gap."""
     unknown = [each for each in marks(text) if each not in values]
-    return unknown, MARK.sub(lambda found: values.get(found.group(1), found.group(0)), text)
+    lines, kept = text.split("\n"), []
+    for at, line in enumerate(lines):
+        alone = MARK.fullmatch(line.strip())
+        if alone and values.get(alone.group(1)) == "":
+            if kept and not kept[-1].strip() and at + 1 < len(lines) and not lines[at + 1].strip():
+                kept.pop()
+            continue
+        kept.append(line)
+    return unknown, MARK.sub(lambda found: values.get(found.group(1), found.group(0)), "\n".join(kept))
 
 
 # --- the ports: two runs side by side share none ----------------------------------------------------------------------

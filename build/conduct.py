@@ -578,7 +578,93 @@ def common_values(read, kept):
     return {"slice": start.relative(read, read["folder"]), "made": start.made_in(read), "scripts": _HERE.as_posix(), "helper": start.helper_said(kept),
             "entries": start.ENTRIES, "shown words": start.SHOWN_WORDS, **start.stack_values(read),
             **{name: start.command_of(read, name) or f"(none: the stack names no `{name}` command)" for name in ("check", "test")},
-            **journey_places(read, kept)}
+            **journey_places(read, kept), **method_places(read, kept)}
+
+
+def method_places(read, kept):
+    """The places of the build's texts that differ between a build whose stack picks the running product's client (the owner's method of
+    2026-12-17) and one planned before it (the helper that drives pages laid, or none), each filled with the whole sentence or clause that applies
+    to this build, or with nothing: so one text reads right for both, and no `(none: ...)` stands in the middle of a sentence. A place that holds
+    a whole line (`journey settings`, `trivial tests`, `helper laid`) takes its line with it where it is empty (`sessions.fill`).
+
+    `own test`, `units held`, `page read`, `as read`, `no browser`: the builder's (`shape-text.md`); `the way it went`, `markup read`, `fix units`:
+    the fixer's (`fix-text.md`); `picks handed`, `journey commands`, `journey settings`, `workflow browser`, `trivial tests`, `helper laid`,
+    `trivial paths`, `running entries`, `step zero proof`: step 0's (`step0-text.md`)."""
+    client, parser, tool = start.client_of(read), start.parser_of(read), start.journeys_of(read)
+    named = lambda pick: f"`{pick['pick']}`"   # noqa: E731
+    test, check, scripts, slice_ = (start.command_of(read, "test") or "the stack's test command"), (start.command_of(read, "check") or "the one check command"), \
+        _HERE.as_posix(), start.relative(read, read["folder"])
+    if not client:
+        helper = (kept or {}).get("helper") or {}
+        laid = helper.get("uses", "")
+        return {"own test": "Where a person meets the row, the test goes through the running product; where no person does, it imports the code",
+                "units held": " The gate refuses a unit test that goes through the product",
+                "page read": "a test through the running product goes through the page and its words, at the address the test started it at"
+                             + (f", with the helper `{laid}`" if laid else ""),
+                "as read": "through the helper" if laid else "through the page as the product serves it",
+                "no browser": "What only a browser can show is left to the walk of the slice at the end of the build.",
+                "the way it went": "through the running product" + (f" with the helper `{laid}`" if laid else "") + " where a person meets it, by importing the code "
+                                   "where none does",
+                "markup read": ("through the helper" if laid else "through the page as the product serves it") + ", and where the defect is one only a "
+                               "browser shows (a style, a size) the test holds the one property the finding names and no more of the rule",
+                "fix units": "", "picks handed": "", "journey commands": "", "journey settings": "", "workflow browser": "",
+                "trivial tests": f"- one trivial test, which `{check}` and `{test}` both run, and which a change of a few words in it makes fail;",
+                "helper laid": f"The helper that drives pages: `{start.helper_said(kept)}`. Where it is laid, it stays as laid and goes into step 0's commit, "
+                               "with what the tests' folder needs for a test to load it.",
+                "trivial paths": "TEST is the trivial test's path from this folder, OLD words in it that are there once, NEW what they become so that it fails",
+                "running entries": "",
+                "step zero proof": f"`python3 -I {scripts}/start.py step0 {slice_} TEST OLD NEW` proves step 0: the install held to the lockfile, the check passing "
+                               "and failing with the test broken, each limit refusing a file written past it, the product answering at its address."}
+    journeys, browser = start.command_of(read, "journeys"), start.command_of(read, "browser")
+    reads = f" and reads what it answers with {named(parser)}" if parser else " and reads what it answers"
+    picks = [f"what a test speaks to the running product with, {named(client)}"] + ([f"what it reads its pages with, {named(parser)}"] if parser else []) \
+        + ([f"the journey tool, {named(tool)}"] if tool else [])
+    return {"own test": f"It goes through the product: it makes the product whole as the register's `start` makes it, speaks to it with {named(client)}{reads}: "
+                        "the status, where it sends the person, and what the page says. Where no page shows the row, it asserts what the product keeps or "
+                        "sends, read where it is kept or sent. The gate refuses a row's own test that imports the code instead, or that does not speak to the "
+                        f"product with {named(client)}, itself or through a helper of the tests",
+            "units held": " The gate refuses a unit test that goes through the product, and a file of code the step adds that no unit test imports",
+            "page read": (f"a test through the product sends the request a form or a link of the page would send, and reads the page it gets back with "
+                          f"{named(parser)}" if parser else "a test through the product sends the requests the product is sent, and reads what it answers"),
+            "as read": f"as {named(parser)} reads it" if parser else "as the product answers it",
+            "no browser": "Nothing among the tests stands in for a browser (following links or pressing buttons by their words, keeping cookies from page to "
+                          "page)" + (f": what only a browser shows (a page's own script running, how it is laid out, where the focus goes) is a journey's, "
+                                     f"written by {named(tool)} in its own step once the rows are built, and the gate refuses a test here that drives a "
+                                     "browser." if tool else "."),
+            "the way it went": f"where a person meets it, through the product with {named(client)}" + (f", reading what it answers with {named(parser)}" if parser else "")
+                               + "; where none does, by importing the code" + (
+                                   f"; and where only a browser shows it (a page's own script, a style, a size), as a journey of {named(tool)} in the journeys' "
+                                   "folder that goes to that state as the run went and holds the one property the finding names and no more of the rule"
+                                   if tool else ""),
+            "markup read": (f"as {named(parser)} reads it" if parser else "as the product answers it") + (", or in a journey by its role and words" if tool else ""),
+            "fix units": " (a file of code it adds is imported by a unit test, `kd-branch: FINDING: what it checks`, seen red before it, or the gate refuses it)",
+            "picks handed": ", among them " + ", ".join(picks[:-1]) + (" and " if len(picks) > 1 else "") + picks[-1],
+            "journey commands": f", every journey run `{journeys}`, the journey tool's browser installed `{browser}`" if tool else "",
+            "journey settings": ("- the journey tool's settings: a video and a trace of every journey, written under a folder the ignores keep out of every "
+                                 "commit, and the unit runner told not to run the folder the journeys live in;" if tool else ""),
+            "workflow browser": f", after installing the journey tool's browser by `{browser}`" if tool else "",
+            "trivial tests": "\n".join([f"- {'three' if tool else 'two'} trivial tests, which `{check}` and `{test}` run, each made to fail by a change of a few words in it:",
+                                         "  - a unit test, which imports a little of the product's code and calls it, and starts nothing;",
+                                         "  - an integration test, which makes the product whole as the register's `start` makes it (from the file that command "
+                                         f"runs, or what that file makes the product with), speaks to it with {named(client)}, asks for its first page"
+                                         + (f" and reads the answer with {named(parser)} (its heading" if parser else " and reads the answer (") + "; for a command "
+                                         "line, its exit code and first line);",
+                                         *([f"  - a journey of {named(tool)} in the journeys' folder, which starts the product as the tests do, opens its first "
+                                            "page in the browser and asserts its heading by its role, inside one step named `step 0: it answers` "
+                                            "(`test.step('step 0: it answers', ...)`, or the binding's `tracing.group`);"] if tool else [])]),
+            "helper laid": "",
+            "trivial paths": "TEST is the trivial unit test's path from this folder, OLD words in it that are there once, NEW what they become so that it "
+                             "fails; TEST2, OLD2 and NEW2 the same of the trivial integration test" + (", TEST3, OLD3 and NEW3 of the trivial journey" if tool else ""),
+            "running entries": (f" Where the journey tool is picked, also `journeys-at` (the journeys' folder, as `tests/journeys`) and `journey-one` (the "
+                                f"command of `{journeys}` that runs one journey file, `{{file}}` where it goes and `{{out}}` where its video and trace are "
+                                "written)." if tool else ""),
+            "step zero proof": f"`python3 -I {scripts}/start.py step0 {slice_} TEST OLD NEW --integration TEST2 OLD2 NEW2" + (" --journey TEST3 OLD3 NEW3" if tool else "")
+                           + "` proves step 0: the install held to the lockfile" + (f", the journey tool's browser installed by `{browser}`" if tool else "")
+                           + ", the check passing and failing with the unit test broken, each limit refusing a file written past it, the unit test read as one "
+                           "that starts nothing, the integration test passing and failing by `test-one` and read as one that goes through the product with "
+                           + named(client) + (f" and {named(parser)}" if parser else "")
+                           + (", the journey passing and failing by `journey-one` and leaving a video, a trace and a picture of its step" if tool else "")
+                           + ", and the product answering at its address."}
 
 
 def journey_places(read, kept):
@@ -1403,12 +1489,14 @@ READERS_HELPER = ("cold", "walk", "accessibility", "lead")       # the kinds tha
 
 
 def readers_helper(read, kind):
-    """The helper a reader's text names (`[[helper]]`): where the stack picks an integration client, for a reader that drives the product's pages and
-    writes none of its tests, the build's own copy outside the project (`helper/drive.py` of this plugin, run by the session's own `python3`), which
-    drives any product over HTTP whatever the stack's language; else the register's, as before."""
-    if start.client_of(read) and kind in READERS_HELPER:
+    """The helper a reader's text names (`[[helper]]`): the one the start laid in the project, where it laid one; else, for a reader that drives the
+    product's pages and writes none of its tests, the build's own copy outside the project (`helper/drive.py` of this plugin, run by the session's
+    own `python3`), which drives any product over HTTP whatever the stack's language: no `(none: ...)` in the middle of its sentence."""
+    kept = register.load(read["register"])
+    laid = ((kept or {}).get("helper") or {}).get("uses", "")
+    if kind in READERS_HELPER and not laid:
         return (start.HELPER_FROM / start.HELPER[0]).as_posix()
-    return start.helper_said(register.load(read["register"]))
+    return laid or start.helper_said(kept)
 
 
 def values_of(read, place, kind, out_folder, room, given):
@@ -1717,7 +1805,7 @@ class TheEnd:
             values = {"step": number, "step arguments": f"{number} {builder.FIX} " + " ".join(names), "slice": self.folder, "made": start.made_in(read),
                       "scripts": _HERE.as_posix(), "helper": start.helper_said(kept),
                       "confirmed": sessions.listed({name: found[name] for name in names}), "reproductions": reproductions(names, found, tried),
-                      "outside": outside_said(read, self.machine, kept), **journey_places(read, kept)}
+                      "outside": outside_said(read, self.machine, kept), **journey_places(read, kept), **method_places(read, kept)}
             return filled("fix", values)
 
         more = {"KD_SESSION": f"fix-{step}", "KD_KIND": "fix", "KD_MODEL": model, "KD_MAX_COST": f"{max_cost:g}", "KD_MAX_MINUTES": f"{minutes:g}",

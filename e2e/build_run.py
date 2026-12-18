@@ -150,7 +150,8 @@ make.place = place                  # one copy of the exporter
 measure = _load("measure", ROOT / "fixtures" / "playhouse" / "measure.py")
 pages = _load("pages", ROOT / "fixtures" / "playhouse" / "end" / "pages.py")
 requesting = _load("request", ROOT / "build" / "request.py")
-sessions = _load("sessions", ROOT / "build" / "sessions.py")      # what this runner shares with the script that conducts a real build's end
+sessions = _load("sessions", ROOT / "build" / "sessions.py")
+conducting = _load("conduct", ROOT / "build" / "conduct.py")     # the sentences of the builder's and the fixer's texts the method changes, filled as a real build fills them      # what this runner shares with the script that conducts a real build's end
 fixing = requesting.fixing
 reading = fixing.reading
 
@@ -487,7 +488,8 @@ def values_for(read, scripts, rows, fake_port, helper):
             "rows": ", ".join(f"`{row}`" for row in rows), "row arguments": shlex.join(rows), "helper": helper,
             "fake port": str(fake_port),
             "entries": start.ENTRIES, "shown words": start.SHOWN_WORDS, "documents": "\n".join(f"- `{start.relative(read, path)}`" for path in documents),
-            "criteria document": one("slice"), "answers document": one("answers"), "stack document": start.relative(read, read["stacked_"]["document"])}
+            "criteria document": one("slice"), "answers document": one("answers"), "stack document": start.relative(read, read["stacked_"]["document"]),
+            **conducting.method_places(read, {"helper": {"uses": helper}} if helper and not helper.startswith("(none") else {})}
 
 
 def command_line(command, text, model, max_cost, max_turns):
@@ -1091,6 +1093,8 @@ def reader_values(arm, read, project, out_folder, scripts, made, given):
             raise Fault(f"what the readers are handed could not be read from the place: {error}") from None
     if made is not None:
         values["outside"] = outside_said(made, out_folder)
+    if read is not None and arm == "fix":
+        values.update(conducting.method_places(read, {"helper": {"uses": HELPER}}))
     if arm == "matching":
         # The files as a shell's words, so that a text can put them in a command (`read.py match ... [[findings]]`) as well as name them; and,
         # for a text that lists them, one a line with each reader's name beside it.

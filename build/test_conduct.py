@@ -676,12 +676,12 @@ class EachStep(Handed):
         self.assertEqual(self.started, [])
 
 
-PLACES = re.compile(r"^\| (`\[\[[a-z ]+\]\]`(?:, `\[\[[a-z ]+\]\]`)*) \|\s*(yes)?\s*\|\s*(yes)?\s*\|\s*(yes)?\s*\| (.+) \|$", re.M)
+PLACES = re.compile(r"^\| (`\[\[[a-z ]+\]\]`(?:, `\[\[[a-z ]+\]\]`)*) \|\s*(yes)?\s*\|\s*(yes)?\s*\|\s*(yes)?\s*\|\s*(yes)?\s*\| (.+) \|$", re.M)
 
 
 def places(kind):
-    """The places `steps/17-build/eval/README.md` says a text of `kind` may mark (shape, step0 or cut)."""
-    at = ("shape", "step0", "cut").index(kind) + 1
+    """The places `steps/17-build/eval/README.md` says a text of `kind` may mark (shape, step0, cut or journey)."""
+    at = ("shape", "step0", "cut", "journey").index(kind) + 1
     return [name for found in PLACES.findall((conduct.TEXTS / "17-build" / "eval" / "README.md").read_text(encoding="utf-8"))
             if found[at] for name in re.findall(r"\[\[([a-z ]+)\]\]", found[0])]
 
@@ -752,7 +752,8 @@ class ZeroAndTheCut(Handed):
 
     def test_every_place_the_readme_lists_for_step_0_and_the_cut_is_filled_and_the_texts_as_they_are_leave_none(self):
         self.assertEqual(sorted(places("step0")), sorted(["slice", "made", "scripts", "helper", "entries", "shown words", "install", "installed", "check", "test",
-                                                          "port", "stack document"]))
+                                                          "port", "stack document", "picks handed", "journey commands", "journey settings", "workflow browser",
+                                                          "trivial tests", "helper laid", "trivial paths", "running entries", "step zero proof"]))
         self.assertIn("cut file", places("cut"))
         for kind, values in (("step0", conduct.zero_values(self.read(), self.register(), 8123)),
                              ("cut", conduct.cut_values(self.read(), self.register(), self.made / "sessions" / "cut" / "1")),
@@ -1045,7 +1046,9 @@ class AnotherStack(unittest.TestCase):
                 self.assertEqual((values["install"], values["check"], values["test"]), ("npm ci", "npm run check", "npm test"))
                 for fixture_word in ("uv ", "uv sync", ".venv", "tests/drive.py", "sh check.sh", "playhouse"):
                     self.assertNotIn(fixture_word, json.dumps(values) + text, fixture_word)
-        self.assertIn(f"with the helper `{none}`", conduct.filled("build", conduct.builder_values(read, kept, {"step": "1", "rows": ["A936"]}, 8127)))
+        built = conduct.filled("build", conduct.builder_values(read, kept, {"step": "1", "rows": ["A936"]}, 8127))
+        self.assertIn("a test through the running product goes through the page and its words, at the address the test started it at. What a page says", built)
+        self.assertNotIn("(none:", built, "no sentence of a build planned before the client stands on a place filled with why it is empty")
         copied = conduct.sessions.fill(conduct.TEXT_OF["tests"].read_text(encoding="utf-8"), tb.start.stack_values(read))[1]
         self.assertIn("without its `node_modules`, run `npm ci` in the copy", copied)
 
@@ -1179,3 +1182,48 @@ class TheJourneysStep(Conducted):
         self.assertTrue(rest)
         stand, built = conduct.standing(tb.start.load(self.folder), self.register())
         self.assertEqual(stand, [], "nothing is built yet")
+
+
+class EachTextBothWays(RunningStack):
+    """One text a kind, read right for a build whose stack picks the client and for one planned before it: each place the method changes is filled with
+    the sentence that applies, and no `(none: ...)` stands in a sentence of the builder's, step 0's or the fixer's text."""
+    FIX = {"step": "4", "step arguments": "4 --fix cold-1:3", "confirmed": "- cold-1:3", "reproductions": "- ran", "outside": "- PayRight"}
+
+    def texts(self, read, kept):
+        common = conduct.common_values(read, kept)
+        return {"build": conduct.filled("build", conduct.builder_values(read, kept, {"step": "1", "rows": ["A936"]}, 8127)),
+                "step0": conduct.filled("step0", conduct.zero_values(read, kept, 8126)),
+                "fix": conduct.filled("fix", {**common, **self.FIX})}
+
+    def test_with_the_client_picked(self):
+        self.picked()
+        read, _machine, kept, _said = self.made()
+        texts = {**self.texts(read, kept), "journey": conduct.filled("journey", conduct.journey_values(read, kept, {"step": "3", "rows": ["J1"], "journeys": True}, 8125))}
+        for kind, text in texts.items():
+            with self.subTest(kind=kind):
+                self.assertNotIn("[[", text)
+                self.assertNotIn("helper that drives pages", text)
+        for kind in ("build", "step0", "fix"):
+            self.assertNotIn("(none:", texts[kind], kind)
+        self.assertIn("speaks to it with `supertest` and reads what it answers with `cheerio`", texts["build"])
+        self.assertIn("written by `@playwright/test` in its own step once the rows are built", texts["build"])
+        self.assertIn("--integration TEST2 OLD2 NEW2 --journey TEST3 OLD3 NEW3` proves step 0", texts["step0"])
+        self.assertIn("  - a journey of `@playwright/test` in the journeys' folder", texts["step0"])
+        self.assertIn("- the journey tool's settings: a video and a trace", texts["step0"])
+        self.assertIn("as a journey of `@playwright/test` in the journeys' folder", texts["fix"])
+        self.assertIn("builder.py red planning/slice-001 TEST OLD NEW` runs it alone", texts["journey"])
+
+    def test_planned_before_the_client(self):
+        read, _machine, kept, _said = self.made()
+        texts = self.texts(read, kept)
+        for kind, text in texts.items():
+            with self.subTest(kind=kind):
+                self.assertNotIn("[[", text)
+                self.assertNotIn("client", text.replace("client's", ""))
+                self.assertNotIn("\n\n\n", text, "a line a place filled with nothing leaves no gap")
+        self.assertIn("- one trivial test, which `sh check.sh` and `uv run python -m unittest` both run", texts["step0"])
+        self.assertIn("start.py step0 planning/slice-001 TEST OLD NEW` proves step 0", texts["step0"])
+        self.assertIn("The helper that drives pages: `tests/drive.py`. Where it is laid", texts["step0"], "step 0's own line on the helper, as it was")
+        self.assertIn("What only a browser can show is left to the walk", texts["build"])
+        self.assertIn("goes through the page and its words, at the address the test started it at, with the helper `tests/drive.py`", texts["build"])
+        self.assertIn("through the running product with the helper `tests/drive.py` where a person meets it, by importing the code where none does", texts["fix"])
