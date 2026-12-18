@@ -23,7 +23,7 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
                                                         every journey `.kd/journeys.json` draws, each a row of the register marked `journey`
                                                         (`J1`, no criterion of the plan); each journey one file of the journey tool under
                                                         `journeys-at`, marked `kd-journey: J1`, every row its states show one named step
-                                                        (`test.step('ROW: ...')`, or the binding's `tracing.group`), seen red by words and
+                                                        (`test.step('ROW: ...')`, or the binding's `tracing.group`), shown able to fail by words (it passes as written and fails with OLD turned to NEW) and
                                                         green as any test, run alone by `journey-one`
     python3 -I builder.py prove SLICE TEST OLD NEW      prove `test-one` (how one test file is run alone) and, where the register has them, `asserted`
                                                         and `errored` (what the runner prints when a test fails on what it asserts, and when it fails
@@ -709,7 +709,7 @@ def one_test(read, kept, test, proven=True):
     value, whole = entry.get("value", ""), start.command_of(read, "test")
     if not whole:
         raise Refused("the stack names no test command under `## Commands`: that goes back to the stack stage")
-    if not value or not any(place in value for place in PLACES) or value.split()[0] != whole.split()[0]:
+    if not value or not any(place in value for place in PLACES) or not start.same_runner(read, value, whole):
         raise Refused(f"the register's `{ONE}` does not say how one test file is run alone ('{value}'): it is the stack's own test command (`{whole}`) with {{file}} where the file goes "
                       f"(or {{folder}}, {{name}}, {{stem}}), written with: start.py set SLICE {ONE} \"...\"")
     if proven and not entry.get("proven"):
@@ -988,7 +988,8 @@ def step(read, machine, kept, number, rows, out):
     print(f"step {number} is open, from {head.strip()[:7]}: it holds {', '.join(steps[number]['rows'])}. " + (
           "It is the journeys: for each journey of " + start.JOURNEYS + ", one file of the journey tool in `" + journeys_at(kept) + "`, marked `kd-journey: J1`, "
           "that goes through each state of its path as a person does, every row its states show one named step (`test.step('ROW: what she sees', ...)`, or "
-          "the binding's `tracing.group`), and its `red` by words (`red SLICE TEST OLD NEW`, the code being there), then `green`." if way == "journeys" else
+          "the binding's `tracing.group`), and its `red` by words (`red SLICE TEST OLD NEW`): over the code that is there it passes as written, and fails "
+          "with OLD turned to NEW; then `green`." if way == "journeys" else
           "It is a fix: for each finding, its reproduction made a test, one file marked `kd-fixes: FINDING`, and its `red` on the build as it stands, before any "
           "change of the fix; then the least change that passes it, and `green`. A criterion's own test that should have caught it is corrected, keeps what it "
           "asserted, and is seen `red` too. A change of structure is no fix: it goes back to the design." if way == "fix" else
@@ -1211,6 +1212,8 @@ def red(read, machine, kept, test, words, out):
     unreached, pairs = UNREACHED in words, [each for each in words if each != UNREACHED]
     number, held = open_step(kept)
     test, mark = the_mark(read, machine, kept, test)
+    if mark["kind"] == "journey":
+        return journey_red(read, machine, kept, number, held, test, mark, pairs, out)
     row, batch = mark["row"], way_of(held) == "batch"
     if not may_name(kept, held, row):
         raise Refused(f"{test} names {row}, which step {number} does not hold (it holds {', '.join(held['rows'])}): a step builds its own rows, and a fault met elsewhere is a line of the report")
@@ -1242,6 +1245,36 @@ def red(read, machine, kept, test, words, out):
           marks=marks_of(read, kept, test), **shown, **({"tests": ran} if ran else {}))
     register.save(read["register"], kept)
     say_red(kept, number, held, test, mark, said, shown, how, out)
+    return 0
+
+
+ABLE = "able to fail"            # a journey's red: it passes over the code that is there, and fails with one of its expected words turned
+
+
+def journey_red(read, machine, kept, number, held, test, mark, pairs, out):
+    """A journey's red. A journey is written once the rows it walks are built, so it is proven able to fail, as step 0 proves its trivial tests: it
+    passes as written, and fails with the words OLD turned to NEW (an expected word of a step it asserts). Recorded so (`able to fail`), never as held
+    already, and never listed at the slice's end as not seen failing. `green` then runs it as written."""
+    if not may_name(kept, held, mark["row"]):
+        raise Refused(f"{test} names {mark['row']}, which step {number} does not hold (it holds {', '.join(held['rows'])})")
+    if not pairs:
+        raise Refused(f"{test} is a journey, written over code that is there: its red shows it able to fail, by words: red SLICE {test} OLD NEW, OLD an expected "
+                      "word of a step it asserts and NEW another, so that it fails")
+    turned = turned_words(test, text_of(read, test), pairs)
+    command = one_test(read, kept, test)
+    code, said = machine.vm(command, timeout=WAIT)
+    if code != 0:
+        raise Refused(f"{test} fails as written (`{command}`: {last(said)}): a journey runs over the rows that are built, so it passes as written. Where the "
+                      "journey is wrong it is put right; where the product is, the least mend beneath a `kd-branch` unit test seen red first; then its `red` again")
+    failed, turned_said = run_changed(read, machine, test, turned, command, None)
+    words = "; ".join(f"\"{old}\" turned to \"{new}\"" for old, new in zip(pairs[::2], pairs[1::2]))
+    if failed == 0:
+        raise Refused(f"{test} still passes with {words}: what it asserts there is not what the browser shows. Words are given that turn round an expected "
+                      "word of one of its steps")
+    stamp(kept, mark["row"], "red", test=test, hash=content(read, kept, test), kind="journey", branch="", step=number, tree=tree(read, machine), command=command,
+          said=last(turned_said), marks=marks_of(read, kept, test), shown=ABLE, pairs=[list(each) for each in zip(pairs[::2], pairs[1::2])])
+    register.save(read["register"], kept)
+    print(f"red: {test} passes as written and fails with {words}: it is able to fail, and is put back as written. Next: `green {test}`.", file=out)
     return 0
 
 
@@ -1458,7 +1491,7 @@ def green(read, machine, kept, test, out):
         return 0
     now = tree(read, machine)
     moved = sorted(changed(machine, was["tree"], now))
-    if not moved:
+    if not moved and was.get("shown") != ABLE:         # a journey's red was over code already there: nothing changes before its green
         raise Refused(f"nothing changed since {test} was seen red: a test that passes with nothing changed is not held by the code. The code that passes it is written, then `green`")
     code, said = machine.vm(command, timeout=WAIT)
     if code != 0:
@@ -2108,7 +2141,7 @@ def covered_entry(read, kept):
     if not value:
         return "", (f"the register has no `{COVERED}` (the stack's own command for one test file with line coverage written as an lcov file, with {{file}} "
                     f"and {{out}}, written with `start.py set SLICE {COVERED} \"...\"`)")
-    if OUT not in value or not any(place in value for place in PLACES) or (whole and value.split()[0] != whole.split()[0]):
+    if OUT not in value or not any(place in value for place in PLACES) or not start.same_runner(read, value, whole):
         return "", (f"the register's `{COVERED}` ('{value}') is not the stack's own test command (`{whole}`) with {{file}} where the file goes and {{out}} "
                     "where the lcov is written")
     return value, ""

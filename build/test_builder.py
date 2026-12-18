@@ -3672,3 +3672,30 @@ class RunningGates(Building):
         builder.installed(self.read_, machine, self.top)
         self.assertEqual(machine.seen.get(builder.NO_BROWSER), "1")
         self.assertEqual(machine.environ, {"KEPT": "1"})
+
+    # A journey is written over the rows that are built, so its red shows it able to fail, as step 0 proves its trivial tests: it passes as written,
+    # fails with an expected word turned, and is never recorded as held already nor listed at the slice's end as not seen failing.
+    def test_a_journeys_red_shows_it_able_to_fail_and_its_green_follows(self):
+        self.picked("integration", "parser", "journeys")
+        for name, value in ((start.JOURNEYS_AT, "tests/journeys"), (start.JOURNEY_ONE, "uv run pytest {file} --output {out}")):
+            self.assertEqual(self.go("set", name, value)[0], 0)
+        self.lay({".kd/journeys.json": json.dumps({"drawn": "made up", "journeys": {"J1": {"states": ["S1", "S2"], "rows": {"S2": [ROW1]}}}}),
+                  "tests/journeys/test_j1.py": JOURNEY_FILE.replace("pass", 'assert page.title() == "Renewed"')})
+        kept = self.register()
+        builder.journey_rows(self.read_, kept, "1", [])
+        kept["steps"]["1"].update(way="journeys", rows=["J1"])
+        kept["entries"][start.JOURNEY_ONE]["proven"] = {"at": "now", "how": "made up"}
+        self.keep(kept)
+        journey = self.project / "tests" / "journeys" / "test_j1.py"
+        self.machine.told.insert(0, ("uv run pytest tests/journeys/test_j1.py", lambda _command: (0, "1 passed") if '"Renewed"' in journey.read_text(encoding="utf-8")
+                                     else (1, "FAILED tests/journeys/test_j1.py::test_j1 - AssertionError")))
+        self.refused(("red", "tests/journeys/test_j1.py"), "is a journey, written over code that is there: its red shows it able to fail, by words")
+        said = self.ok("red", "tests/journeys/test_j1.py", '"Renewed"', '"Refused"')
+        self.assertIn("it is able to fail", said)
+        red = builder.seen(self.register(), "tests/journeys/test_j1.py", "red")
+        self.assertEqual((red["shown"], red["kind"], red["row"]), (builder.ABLE, "journey", "J1"))
+        self.assertEqual(journey.read_text(encoding="utf-8").count('"Renewed"'), 1, "put back as written")
+        self.ok("green", "tests/journeys/test_j1.py")
+        self.assertEqual(builder.not_seen_failing(self.read_, self.register(), "1"), [])
+        self.machine.told[0] = ("uv run pytest tests/journeys/test_j1.py", (0, "1 passed"))
+        self.refused(("red", "tests/journeys/test_j1.py", '"Renewed"', '"Refused"'), "still passes with")

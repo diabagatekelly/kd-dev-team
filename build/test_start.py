@@ -2919,3 +2919,19 @@ class NotPicked(Inside):
         said = start.picks_said(read)
         self.assertEqual(said["client"], "(none: the stack was drawn before the running product's picks were asked)")
         self.assertTrue(said["journeys"].startswith("(none: "))
+
+
+class TheSameRunner(Inside):
+    """`test-one` runs the stack's own runner: its first word is the test command's, or, where that command runs a script of the project, a word
+    the script runs (met in the texts' drafts: a stack whose test command is `./test.sh` could write no `test-one` the scripts took)."""
+
+    def test_a_script_of_the_project_is_read_for_its_runner(self):
+        read = self.read()
+        self.assertTrue(start.same_runner(read, "uv run python -m unittest {file}", "uv run python -m unittest"))
+        self.assertFalse(start.same_runner(read, "pytest {file}", "uv run python -m unittest"))
+        self.lay({"test.sh": "#!/bin/sh\nnpx vitest run --exclude tests/journeys\n"})
+        self.assertTrue(start.same_runner(read, "npx vitest run {file}", "./test.sh"))
+        self.assertTrue(start.same_runner(read, "npx vitest run {file}", "sh test.sh"))
+        self.assertFalse(start.same_runner(read, "pytest {file}", "./test.sh"))
+        self.lay({"package.json": '{"scripts": {"test": "vitest run"}}'})
+        self.assertTrue(start.same_runner(read, "vitest run {file}", "npm test"))
