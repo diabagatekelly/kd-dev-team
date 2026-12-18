@@ -537,6 +537,22 @@ def picks_said(read):
     return said
 
 
+def same_runner(read, value, whole):
+    """Whether a command of the register (`test-one`, `test-one-covered`) runs the stack's own test runner, as the stack's `test` command does: its
+    first word is that command's first word, or, where that command runs a script of the project (`./test.sh`, `sh scripts/test.sh`, `npm test`
+    reading `package.json`'s `test`), a word that script runs. Read as text; nothing is run."""
+    first, words = (value.split() or [""])[0], (whole or "").split()
+    if not words or first == words[0]:
+        return True
+    texts = [text_of(read, word.lstrip("./")) or "" for word in words[:2] if (read["project"] / word.lstrip("./")).is_file()]
+    if words[0] in ("npm", "pnpm", "yarn", "bun") and (read["project"] / "package.json").is_file():
+        try:
+            texts.append(" ".join((json.loads((read["project"] / "package.json").read_text(encoding="utf-8")).get("scripts") or {}).values()))
+        except ValueError:
+            pass
+    return any(re.search(r"(?<![\w./-])" + re.escape(first) + r"(?![\w-])", text) for text in texts)
+
+
 def has_screens(read):
     screened = read["readiness"]["screened"]
     return bool(screened["document"] and not screens.NO_SCREEN.search(screened["document"].read_text(encoding="utf-8"))
@@ -1650,8 +1666,7 @@ def covered_proven(read, machine, kept, test, out):
         print(f"- `{COVERED}`: none ({NO_COVERAGE.match(value).group(1).strip()}): the audit makes no map of which test runs which line, says so, and tries every change "
               "as before", file=out)
         return ""
-    first = (command_of(read, "test") or "").split()[:1]
-    if "{out}" not in value or "{file}" not in value or (first and value.split()[:1] != first):
+    if "{out}" not in value or "{file}" not in value or not same_runner(read, value, command_of(read, "test")):
         return f"the register's `{COVERED}` ('{value}') is not it: it is {COVERED_HOW}"
     project = read["project"].resolve()
     test = relative(read, project / test)

@@ -149,10 +149,13 @@ FORCES = re.compile(r"\b(language|tests|packages|checks|integration|parser|journ
 # What a test speaks to the running product with, reads its pages with, and walks its screens with in a real browser (the owner's method of
 # 2026-12-17: outside-in, each row's own test through the product, journeys recorded). Asked of a stack that names any of them, so that a plan
 # drawn before them is drawn as it was; each said by a pick (`For: integration`) or under `## Not picked` with why (`- parser: <why>`), and with
-# a screen the journeys are picked. `parser` and `journeys` are asked only where the slice has a screen.
-RUNNING = {"integration": "the stack's standard way a test speaks to the product made whole: the framework's own test client, or the ecosystem's "
-                          "standard one over the product's app object (supertest for Node), else the runtime's own HTTP client against the product "
-                          "started at a port the system gives; for a command-line product, the runtime's own process runner",
+# a screen the journeys are picked. `parser` and `journeys` are asked only where the slice has a screen. Asked of every stack but one drawn before
+# they were (`running_asked`): a drawing made since says so (`RUNNING_STAMP`), and one made before does not.
+RUNNING_STAMP = "<!-- the running product's picks asked -->"
+RUNNING = {"integration": "the stack's standard way a test speaks to the product made whole: the runtime's own first (its HTTP client against the "
+                          "product started at a port the system gives, or for a command-line product its process runner); else the framework's own "
+                          "test client, or the ecosystem's standard one over the product's app object (supertest for Node), with `Built-in:` why the "
+                          "runtime's own cannot",
            "parser": "a standard HTML parser, where the product answers with pages (the runtime's own where it has one, Python's html.parser; else the "
                      "ecosystem's standard, as cheerio); or under `## Not picked`, `- parser: <why>`, where it answers with no page",
            "journeys": "the journey tool, where the slice has a screen: Playwright, in a binding the project can run, its own bundled browser and not the "
@@ -257,11 +260,15 @@ def has_screens(base):
 
 
 def running_asked(read_):
-    """Whether the stack names any of the running product's picks (`RUNNING`), by a pick's `For:` or a line under `## Not picked`: then each is
-    asked. A stack that names none was drawn before they were asked, and is drawn as it was."""
+    """Whether the running product's picks (`RUNNING`) are asked of this stack: always, but of a stack drawn before they were asked (a plan merged
+    before 0.1.27), told by its drawing: one is there, and it holds no `RUNNING_STAMP`. Such a stack is drawn again as it was, and built as it was
+    (the build reads no client from it), until it names one of the picks."""
     given, none = picked(read_)
     commands = read_["sections"].get("commands", [])
-    return any(name in given or name in none for name in RUNNING) or any(lines_of(commands, name) for name in JOURNEY_COMMANDS)
+    if any(name in given or name in none for name in RUNNING) or any(lines_of(commands, name) for name in JOURNEY_COMMANDS):
+        return True
+    stacked = read_.get("stacked")
+    return not (stacked and stacked.is_file() and RUNNING_STAMP not in stacked.read_text(encoding="utf-8", errors="replace"))
 
 
 def running_wanted(read_):
@@ -732,7 +739,7 @@ def drawing(read_):
     bounds, (given, none) = boundaries(read_), picked(read_)
     picks = [block for block in read_["blocks"] if block["letter"] == "P"]
     kinds = [one(block, "Kind").lower().split(":")[0].strip() for block in picks]
-    lines = ["# Stacked", "", STAMP % (read_["mark"], len(waiting(read_)), len(back(read_))), "",
+    lines = ["# Stacked", "", STAMP % (read_["mark"], len(waiting(read_)), len(back(read_))), *([RUNNING_STAMP] if running_asked(read_) else []), "",
              "Drawn by script from the stack, the design and the screens. Nothing here is written by hand: change the stack and draw again.", "",
              f"Situation: {read_['situation']}", "", "## Picked", "", "| For | Pick | Kind | Version | Read at |", "|---|---|---|---|---|"]
     for block in picks:
