@@ -329,7 +329,7 @@ $55 is spent**, summed from each run's `building/slice-001/conducted.json` befor
     python3 -I P/fixtures/playhouse/measure.py W --step 2 --port PORT --standin-port PORT2
 
 PORT is the address the register's `address` names, PORT2 a free one for the provider's stand-in. `run` builds every step of the cut and then the journeys' step (appended by `conduct.py cut`, its text `journey-text.md`); for
-B-Haiku, `--model claude-haiku-4-5` in place of `--model "$KD_MODEL"`. A run that stops (a gap, a step left open twice, step 0 stopped
+B-Haiku, `--model claude-haiku-5-5` in place of `--model "$KD_MODEL"`. A run that stops (a gap, a step left open twice, step 0 stopped
 for the owner) is read where it stopped, and counts as failing every bar it did not reach.
 
 **The bar** (B1 to B3 each unless said; by script where the column says; A's counts of 1, 3, 4 and 5 are the "before" set beside B's):
