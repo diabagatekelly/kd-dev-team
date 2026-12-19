@@ -1325,6 +1325,15 @@ class ThePrinciplesWay(TheConductor):
     """`run --way principles`: each step opened by script the principles way before its session, its text `principles-text.md` with every place filled
     by a command of `principles.py`, its commit that command's, and the conductor's check of it and the audit after it as for any step."""
 
+    def test_a_run_before_step_0_is_proven_says_so_plainly(self):
+        # Met in the 0.1.27 smoke run: `run` with no step 0 in the register ended in a traceback.
+        kept = self.register()
+        kept["step 0"] = None
+        self.keep(kept)
+        code, said = self.conduct("run", "--command", "the builder")
+        self.assertEqual(code, 1, said)
+        self.assertIn("step 0 is not committed: the start's `step0` proves it", said)
+
     def test_a_build_is_built_the_principles_way_unless_it_names_the_protocols_and_one_begun_before_keeps_the_protocols(self):
         # The owner's choice of 2026-12-19: the principles way is how a slice is built; the protocol's stays reachable by `--way protocol`.
         was = os.environ.pop("KD_WAY_DEFAULT", None)

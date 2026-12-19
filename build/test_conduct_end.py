@@ -1143,19 +1143,18 @@ class TheCommand(Ending):
         self.assertEqual(code, 0, said)
         self.assertFalse([name for name in self.names() if name.startswith("cold-") or name == "structure"], "the readers are not paid for again")
 
-    def test_the_slices_mutation_is_made_before_a_grave_defect_stops_the_end_for_the_owner(self):
-        # Met in the four arms' pass 3: both ends stopped for the owner over grave defects, and the mutation, made after that stop, never ran.
+    def test_the_slices_mutation_is_made_before_the_fixers_whatever_stops_the_end_after(self):
+        # Met in the 0.1.27 smoke run: the money's stop came during the fixes, and the mutation, made after them, never ran.
         (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
-        original = conduct.TheEnd.owners
+        original = conduct.TheEnd.the_fix
 
-        def owners(the_end):
-            raise conduct.Stop("1 grave defects still stand, each the owner's to decide before the pull request")
-        conduct.TheEnd.owners = owners
-        self.addCleanup(setattr, conduct.TheEnd, "owners", original)
+        def the_fix(the_end, found, tried, sure):
+            raise conduct.Stop("the stop given is reached: $14.07 spent by the build's sessions, at or past $14")
+        conduct.TheEnd.the_fix = the_fix
+        self.addCleanup(setattr, conduct.TheEnd, "the_fix", original)
         code, said = self.end()
         self.assertEqual(code, 1, said)
-        self.assertIn("The end stops: 1 grave defects still stand", said)
-        self.assertIn("findings", self.record()["mutation"], "made before the stop")
+        self.assertIn("findings", self.record()["mutation"], "made before the fixers")
 
     def test_the_principles_ways_fix_takes_what_is_grave_or_breaks_a_requirement_one_defect_at_a_time_and_leaves_the_rest_as_notes(self):
         # The owner's choice of 2026-12-19, met in the four arms' pass 3: one fixer took 18 findings, and its mend of one made another grave.
@@ -1169,9 +1168,28 @@ class TheCommand(Ending):
         code, said = self.end()
         self.assertEqual(sorted(names for _step, names, *_rest in self.fixers), [["cold-1:1"], ["cold-3:1"], ["walk:1"]], said)
         self.assertEqual(self.record()["notes"], ["structure:1"])
-        self.assertIn("1 findings went to the fix and are neither grave nor breaking a requirement of the plan: notes in the pull request, unfixed (structure:1)", said)
+        self.assertIn("1 findings are not fixed in this slice: notes, kept in building/slice-001/notes.md (structure:1)", said)
         steps = [step for step, *_rest in self.fixers]
         self.assertEqual(len(set(steps)), 3, "each defect its own fix step, and its own commit; a walk's finding is a requirement not met")
+
+    def test_the_principles_ways_end_asks_no_owner_and_keeps_its_notes_and_its_grave_findings_in_files(self):
+        # Met in the 0.1.27 smoke run: the pull request was refused with a list for the owner, what the sorting sent to the owner went nowhere, and
+        # the notes came out empty though "a line 2" and "the owner 4" were not fixed.
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        asked, original = [], conduct.planner.ask
+        conduct.planner.ask = lambda read, machine, kept, row, stage, question, files, step, out, command=None, stamped=True: (
+            asked.append((row, stage)) or {"unanswered": "the planner did not return"})
+        self.addCleanup(setattr, conduct.planner, "ask", original)
+        self.found = {"cold-1": [dict(SECURITY, grave=True)], "structure": [dict(SECURITY, place="box.py:7")], "cold-3": [dict(SECURITY, place="box.py:9", grave=True)]}
+        self.ways = {"cold-1:1": ("the owner", ""), "structure:1": ("a line", ""), "cold-3:1": ("the owner", "")}
+        code, said = self.end()
+        self.assertNotIn("each the owner's", said)
+        self.assertEqual(sorted(asked), [("cold-1:1", "answers"), ("cold-3:1", "answers")], "the owner's way goes to the planner")
+        self.assertEqual(sorted(self.record()["notes"]), ["cold-1:1", "cold-3:1", "structure:1"], "what was not fixed")
+        self.assertIn("structure:1", (self.made / "notes.md").read_text(encoding="utf-8"))
+        self.assertIn("2 grave findings stand; see building/slice-001/grave-standing.md", said, "one count line, no list for the owner")
+        self.assertIn("cold-1:1", (self.made / "grave-standing.md").read_text(encoding="utf-8"))
+        self.assertEqual(code, 0, said)
 
     def test_the_security_reader_is_asked_for_by_the_plans_security_pass(self):
         read = start.load(self.folder)
