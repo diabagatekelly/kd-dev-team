@@ -6077,3 +6077,32 @@ asking is listed apart, so it can be overturned.
     - **Not held, and said:** the rule and the gate's refusal have not
       run in a build; the builder's text does not yet say the inner
       loop's words, so a builder learns it at the gate.
+
+141. **Unit tests are held by the lines they run, not by files or
+    names (2026-12-19). The owner's decision.** A rule that every file of
+    code a step adds be imported by a unit test, or every name be used
+    by one, sets a standard against how code is written: a file may
+    rightly be exercised through what consumes it, and tests tied to the
+    structure break with it. So the gate's refusal of a file no unit
+    test imports, and its count of the names no unit test names, are
+    gone.
+    - **The floor.** Where the stack picks the integration client, the
+      gate, after its tests, runs each unit test file alone by
+      `test-one-covered` and refuses a step whose unit tests run less
+      than 80% of the lines of product code it adds or changes,
+      whichever unit test reaches them, directly or through a consumer.
+      At the gate, since the unit files' coverage is had there in their
+      runs alone, with no session and no reopening; the audit's own map
+      is made after the commit. The figure is the stack's to carry
+      (`unit N%` in its row of the coverage of changed lines), looser
+      only with a why; 80 where it says none.
+    - **The honest exit.** A line only the product whole reaches (the
+      file that starts and wires it) is recorded with why, eight words
+      or more (`builder.py whole SLICE FILE WHY`): its lines no unit
+      test runs are left out of the share, counted, kept in the step's
+      record and listed in the pull request's text, so that leaning on
+      it shows. One exit, counted and read; no list of prohibitions.
+    - **Still refused:** a `kd-branch` test that starts the product
+      (`gate_inner`).
+    - **Mutation testing stays advice during the build:** the audit's
+      findings are handed to the readers and the fix, and refuse nothing.

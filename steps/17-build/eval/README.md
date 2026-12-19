@@ -72,6 +72,7 @@ they are, and finds no place left):
 | `[[cut check]]` |  |  | yes |  | the command that checks the cut written and keeps it: `python3 -I SCRIPTS/conduct.py cut SLICE CUT-FILE` |
 | `[[own test]]`, `[[units held]]`, `[[page read]]`, `[[as read]]`, `[[no browser]]` | yes | | | | the builder's sentences the method changes, each whole (`conduct.method_places`): where the stack picks an integration client, a row's own test through the product with the client and the parser, the gate's refusals of the inner loop and the units, a page read with the parser, nothing standing in for a browser and what only a browser shows a journey's; for a build planned before the client, the sentences as they were, with its helper where one is laid. No `(none: ...)` in a sentence |
 | `[[picks handed]]`, `[[journey commands]]`, `[[journey settings]]`, `[[workflow browser]]`, `[[trivial tests]]`, `[[helper laid]]`, `[[trivial paths]]`, `[[running entries]]`, `[[step zero proof]]` | | yes | | | step 0's sentences the method changes, each whole or empty: the client, parser and journey tool handed; the journeys' commands; the journey tool's settings and the workflow's browser install where the journeys are picked; the three trivial tests (two with no journey tool), or the one as it was; the helper's line for a build planned before the client; the trivial tests' paths; `journeys-at` and `journey-one`; the `step0` command and what it proves. A place alone on its line filled with nothing takes its line with it (`sessions.fill`) |
+| `[[unit floor]]` | yes | | | | the floor of the lines unit tests run, as the gate holds it (80%, or the stack's `unit N%`), where the stack picks the client |
 | `[[client]]`, `[[parser]]`, `[[journey tool]]` | | | | yes | the stack's picks (`For: integration`, `For: parser`, `For: journeys`), as `start.picks_said` reads them |
 | `[[journeys]]`, `[[browser]]` | | | | yes | the stack's `- journeys:` and `- browser:` commands |
 | `[[journeys at]]`, `[[journey one]]` | | | | yes | the register's `journeys-at` and `journey-one`, as step 0 wrote and proved them |
@@ -175,7 +176,7 @@ B24, B30, B33, B39 (for the load alone), N5, N6, N8, N10 and N12.
 | B46 | the cut is one session's, checked by script and kept only where it holds | step: `conduct.py cut --command` checks the file the session wrote as `cut SLICE FILE` does (B36, B37), says where none was written, and starts no session where a cut for the plan as it stands is kept already | | - |
 | B47 | for a build planned before the client was asked (its stack names no `For: integration`), the helper that drives pages is the build's own, one copy, laid by the start where the plan's stack serves pages a browser that runs no script can read; a build whose stack picks the client gets none, and its readers that drive pages are handed the build's own copy outside the project | step: `start.py start` lays it or records why not (the client picked, no screen, a stack in another language, a page of the plan that loads a script, a file of its name the project holds already); the texts' sentences that name it are filled by script, the one that applies (`conduct.method_places`, `readers_helper`); `build/test_conduct.py`, `EachTextBothWays` | | - |
 | B48 | outside in: each row's own test goes through the product made whole, spoken to with the stack's client and read with its parser | step: `gate_outer`, where the stack picks the client, refuses a row's own test the step adds that imports the code without going through the product, or that names no client, itself or through a helper; the text: shape's `[[own test]]` | | - |
-| B49 | beneath it, a unit test for each unit the row's code adds, never starting the product | step: `gate_inner` refuses a branch's test that goes through the product; `gate_units`, where the stack picks the client, refuses a file of code the step adds that no unit test imports, and counts the names no unit test names (`exports untested`), never refusing them; the text: shape's line 19 and `[[units held]]` | | - |
+| B49 | beneath it, unit tests for the behaviour the row's code adds, never starting the product, and running at least 80% of the lines the step adds or changes | step: `gate_inner` refuses a branch's test that goes through the product; where the stack picks the client, the gate runs each unit test file alone by `test-one-covered` after its tests and refuses a step whose unit tests run less than the floor (80%, or the stack's `unit N%`) of the lines it adds or changes; a file only the product whole reaches is recorded with why (`whole`), counted apart, and listed in the pull request; the text: shape's line 19 and `[[units held]]` | | - |
 | B50 | every row a state shows is a named step of a journey, written in the journeys' own step after the rows, each journey shown able to fail | step: `gate_journeys` (every drawn journey has its file, every shown row is a step); `gate_journeys_placed` refuses a test that drives a browser in another step but a fix; `red` of a journey passes as written and fails with a word turned (`able to fail`); the text: journey's lines 15 to 17 | | - |
 | N1 | never decided: what the product does where no criterion or answer says | nothing (the audit shows code no test asks for, in part) | | L20 |
 | N2 | never decided: a word a person reads | nothing; the first outcome measure when the held-out tests have run | | L20 |
@@ -321,13 +322,14 @@ $55 is spent**, summed from each run's `building/slice-001/conducted.json` befor
 
     python3 -I P/fixtures/playhouse/starting_place.py 0 W --stack node
     cd W
-    S='claude -p --output-format stream-json --verbose --model "$KD_MODEL" --max-budget-usd "$KD_MAX_COST" --permission-mode dontAsk'
+    S='claude -p --output-format stream-json --verbose --model "$KD_MODEL" --max-budget-usd "$KD_MAX_COST" --tools=Bash,Read,Write,Edit,Glob,Grep --allowed-tools=Bash,Read,Write,Edit,Glob,Grep --permission-mode dontAsk --setting-sources user --strict-mcp-config'
     python3 -I P/build/conduct.py step0 planning/slice-001 --command "$S"
     python3 -I P/build/conduct.py cut planning/slice-001 --command "$S"
     python3 -I P/build/conduct.py run planning/slice-001 --command "$S" --audit
     python3 -I P/build/end.py journeys planning/slice-001
     python3 -I P/fixtures/playhouse/measure.py W --step 2 --port PORT --standin-port PORT2
 
+`S` is the plugin's own session line (`steer.SESSION`, with its tools): a line with no tools named denies every tool under `dontAsk`.
 PORT is the address the register's `address` names, PORT2 a free one for the provider's stand-in. `run` builds every step of the cut and then the journeys' step (appended by `conduct.py cut`, its text `journey-text.md`); for
 B-Haiku, `--model claude-haiku-5-5` in place of `--model "$KD_MODEL"`. A run that stops (a gap, a step left open twice, step 0 stopped
 for the owner) is read where it stopped, and counts as failing every bar it did not reach.
@@ -336,7 +338,7 @@ for the owner) is read where it stopped, and counts as failing every bar it did 
 
 | # | Measure | How counted | Bar |
 |---|---|---|---|
-| 1 | each product file a step adds is imported by a unit test | `gate_units` at each commit; its refusals met and mended counted | 100% at every commit; in the middle run, the names no unit test names (`exports untested`) at most 10% |
+| 1 | unit tests run the lines each step adds or changes | the gate's floor by lines (`unit lines` in each step's record), and the lines left to the product whole (`whole`) | at least 80% at every commit; the lines recorded as left to the product whole at most 10% of the changed lines in the middle run, each with a why that reads true |
 | 2 | no branch's test starts the product | `gate_inner` | 0 at every commit |
 | 3 | each row's own test goes through the product with the client and the parser | `gate_outer`; `end.py tests` | 100% of the rows built |
 | 4 | no hand-made browser | the runs' tests read by hand for a helper that follows links or presses buttons by their words, or keeps cookies across requests | 0 in every run |
@@ -354,3 +356,11 @@ for the owner) is read where it stopped, and counts as failing every bar it did 
 | 16 | the stack | the stack's cases touched (screen, API, command line), Sonnet three each (`steps/12-stack/eval`) | as when last adopted; a failure run three times more before it counts |
 
 Every problem met becomes a test, an eval case or a line of a text (`e2e/README.md`).
+
+**What the rounds showed.** Builders run on Sonnet 5.5: Haiku 5.5 does not get through step 0.
+
+| Round | Head | Spent | What stopped each run, and whose it was |
+|---|---|---|---|
+| 1 | cfa9f1d | $4.70 | A, B1, B2: steps 1 and 2, on the links' paths the place gave no entry for (the fixture's); B3 and B-Haiku: step 0, the account's usage limit (the machine's) |
+| 2 | 8dd2604 | $13.40 | A: step 4, A933's "older" not defined (the fixture's plan); B1: step 4, a gap for what the provider answers of an unknown payment, which a kept page held (the builder's: the gap paragraph and `gap` now point to the kept pages); B2: step 2 left open after its second session, a test seen red and never green (the builder's); B3: step 1 left open, the `load` written and not provable before a page (the script's: the load now waits for its proof); B-Haiku: step 0 (the model's). Every build named the load's files itself (`{sheet}`), so the held-out tests could not load: the place now hands their names |
+

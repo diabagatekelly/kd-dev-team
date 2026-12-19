@@ -850,11 +850,15 @@ client is picked:
   version, and a version that writes it otherwise, or with no frame,
   stops step 0 for the owner (`for the owner` in the register), never
   the slice's end.
-- **The gate (`gate_outer`, `gate_units`).** Only on files a step adds:
-  a row's own test goes through the product and names the client, and
-  each file of the product's code is imported by a unit test the step
-  adds or changed (the start file, its wiring, an empty file and types
-  alone left out; the names no unit test names counted, never refused).
+- **The gate (`gate_outer`, and the floor by lines).** A row's own test
+  the step adds goes through the product and names the client. After the
+  gate's tests, the unit test files, each run alone by
+  `test-one-covered`, run at least 80% of the lines of product code the
+  step adds or changes, whichever unit test reaches them, directly or
+  through what consumes them (decision 141, the owner's: by lines, not
+  by files or names); a file only the product whole reaches (the one
+  that starts and wires it) is recorded with why (`whole`), counted
+  apart, and listed in the pull request.
 - **The journeys are their own step, after the cut's.** Drawn by script
   from the screens' states (`.kd/journeys.json`, `build/journeys.py`:
   the fewest paths, greedily, each from a state nothing leads into, a
