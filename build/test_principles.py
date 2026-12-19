@@ -184,10 +184,12 @@ class Principled(tb.Building):
         research.mkdir(exist_ok=True)
         (research / "payright.md").write_text('- F12: "Our card form is a page at https://api.payright.example/card-form."\n', encoding="utf-8")
         self.lay({"links.py": "# PayRight's card form is at https://api.payright.example/card-form\nimport os\n"
-                              "BASE = os.environ.get('PAYRIGHT_API', 'https://api.payright.example')\nCARD_FORM = 'https://api.payright.example/card-form'\n"})
+                              "BASE = os.environ.get('PAYRIGHT_API', 'https://api.payright.example')\nCARD_FORM = 'https://api.payright.example/card-form'\n"
+                              "PAY = post('https://api.payright.example/payments', key=os.environ['PAYRIGHT_KEY'])\n"})
         self.git("add", "links.py")
         wrong, said = builder.gate_outside(read, self.machine, self.register(), "1", {}, {}, "")
-        self.assertEqual([line.split(" writes ")[0] for line in wrong], ["links.py:4"], "a comment and a setting's default are passed over")
+        self.assertEqual([line.split(" writes ")[0] for line in wrong], ["links.py:4", "links.py:5"],
+                         "a comment and a setting's default are passed over; a fixed address beside another setting's read is not")
         self.assertIn("api.payright.example, an outside system's address the plan's research names: the product reaches it through the setting", wrong[0])
         self.assertIn("api.payright.example", builder.outside_hosts(read))
 
@@ -199,6 +201,91 @@ class Principled(tb.Building):
         self.assertEqual([line.split(" fixes ")[0] for line in said], ["tests/product.py:1", "tests/product.py:2"], "only what the step wrote")
         self.assertIn("fixes the 8602 port: a test that starts or reaches the product takes its port from the system (port 0, or a free one it asks for)", said[0])
         self.assertIn("fixes the register's address's port", said[1])
+
+    def test_a_settings_entry_naming_the_products_own_port_or_folder_is_refused(self):
+        # Met in the four arms' pass 4: `settings = PORT,DATA_DIR`, the product's own, where the entry names an outside system's.
+        kept = self.register()
+        kept["entries"]["settings"] = {"holds": "the names of the two settings the product reads for PayRight's address and its secret key, a comma between "
+                                                "(as `PAYRIGHT_URL,PAYRIGHT_SECRET_KEY`)", "by": "the builder", "value": "PORT,DATA_DIR", "proven": None}
+        kept["entries"]["made-up-settings"] = {"holds": "", "by": "the builder", "value": "PORT=8000 DATA_DIR=data/", "proven": None}
+        kept["entries"]["data"] = {"holds": "", "by": "the builder", "value": "data/", "proven": None}
+        said = principles.settings_wrong(kept)
+        self.assertEqual(len(said), 1, said)
+        self.assertIn("names PORT, DATA_DIR, which `made-up-settings` gives the product's own port or data folder", said[0])
+        self.assertIn("(as `PAYRIGHT_URL,PAYRIGHT_SECRET_KEY`)", said[0])
+        kept["entries"]["settings"]["value"] = "PAYRIGHT_URL,PAYRIGHT_SECRET_KEY"
+        self.assertEqual(principles.settings_wrong(kept), [])
+        kept["entries"]["settings"]["value"] = "PAYRIGHT_URL PAYRIGHT_SECRET_KEY"
+        self.assertIn("a comma between and nothing else", principles.settings_wrong(kept)[0])
+
+    def test_an_entry_handed_with_its_words_keeps_them_when_taken_out_and_written_again(self):
+        kept = self.register()
+        kept["entries"]["settings"] = {"holds": "the names of the two settings (as `A,B`)", "by": "the builder", "value": "PORT,DATA_DIR", "proven": None}
+        self.keep(kept)
+        self.assertEqual(self.go("unset", "settings")[0], 0)
+        self.assertEqual(self.go("set", "settings", "A,B")[0], 0)
+        self.assertEqual(self.register()["entries"]["settings"]["holds"], "the names of the two settings (as `A,B`)")
+
+    def planned(self, *answers):
+        """Stand-ins for the planner's sessions, one after another: each writes its file (an answer or a case against) and, where given, changes a
+        document of the plan."""
+        seen, original = [], principles.planner.run_session
+
+        def run(command, project, environ, folder, minutes, given):
+            seen.append((environ["KD_KIND"], minutes, given))
+            held, change = answers[len(seen) - 1]
+            if change:
+                path = pathlib.Path(project) / change[0]
+                path.write_text(path.read_text(encoding="utf-8") + change[1], encoding="utf-8")
+            if held is not None:
+                (pathlib.Path(environ["KD_OUT"]) / ("answer.json" if environ["KD_KIND"] == "planner" else "against.json")).write_text(json.dumps(held), encoding="utf-8")
+            return 0, 30.0
+        principles.planner.run_session = run
+        self.addCleanup(setattr, principles.planner, "run_session", original)
+        self.machine.environ = {**self.machine.environ, principles.planner.COMMAND: "the planner"}
+        return seen
+
+    def test_a_gap_is_asked_of_the_planner_at_once_and_a_gap_the_plan_answers_already_changes_nothing(self):
+        # The owner's choice of 2026-12-19, met in the four arms' pass 4: both runs stopped mid-slice on a gap, and the fix stage could not run.
+        doc = sorted(path.name for path in self.read()["folder"].glob("0*.md"))[0]
+        seen = self.planned(({"says": "the plan says", "where": f"planning/slice-001/{doc}:3", "answer": "the plan gives the address setting", "costly": False}, None))
+        head = self.git("rev-parse", "HEAD")
+        code, said = self.principle("gap", ROW1, "design", "The plan names no setting for the product's own public address", "src/links.js")
+        self.assertEqual(code, 0, said)
+        self.assertIn(f"{ROW1}: the plan says (planning/slice-001/{doc}:3): the plan gives the address setting", said)
+        self.assertEqual(self.git("rev-parse", "HEAD"), head, "nothing of the plan changed, nothing committed")
+        self.assertEqual([kind for kind, *_rest in seen], ["planner"])
+        self.assertIn("The builder points at: `src/links.js`", seen[0][2])
+        self.assertEqual(seen[0][1], principles.planner.MINUTES)
+        kept = self.register()
+        self.assertEqual(builder.waiting(kept, "1"), [], "the row waits on nothing")
+        self.assertEqual(principles.planner.counted(kept)["the plan says"], 1)
+
+    def test_a_gap_the_planner_does_not_answer_is_recorded_unanswered_and_the_builder_goes_on(self):
+        self.planned((None, None))
+        code, said = self.principle("gap", ROW1, "design", "The plan names no setting for the product's own public address")
+        self.assertEqual(code, 0, said)
+        self.assertIn("Take the reading that fits the plan best, build on it, and go on", said)
+        (row, each), = principles.planner.unanswered(self.register())
+        self.assertEqual(row, ROW1)
+        self.assertTrue(each["says"].startswith("unanswered: the planner did not return"))
+
+    def test_a_costly_answer_is_argued_against_once_and_settled_and_the_plans_change_committed_alone(self):
+        read = self.read()
+        doc = sorted(path.name for path in read["folder"].glob("0*.md"))[-1]
+        where = f"planning/slice-001/{doc}"
+        answer = {"says": "answered", "where": f"{where}:1", "answer": "the token is kept until the payment is known", "costly": True}
+        seen = self.planned((answer, (where, "\nThe card token is kept until the payment is known.\n")),
+                            ({"against": "a kept token is a stored secret"}, None), (dict(answer, answer="the token is kept, as the plan's research allows"), None))
+        self.lay({"till.py": tb.TILL})                     # the builder's own work, in no commit, which the plan's commit leaves alone
+        code, said = self.principle("gap", ROW1, "answers", "Where is the card token kept between a lost reply and Look again")
+        self.assertEqual([kind for kind, *_rest in seen], ["planner", "against", "planner"], said)
+        self.assertIn("Another planner argued against it: a kept token is a stored secret", seen[2][2])
+        self.assertIn("The plan's change is committed on the branch", said)
+        self.assertEqual(self.git("log", "-1", "--format=%s"), f"The plan answers a gap: {ROW1}")
+        self.assertIn("till.py", self.git("status", "--porcelain"), "the builder's work is left out of that commit")
+        self.assertIn(ROW1, (read["folder"] / principles.planner.RECORD).read_text(encoding="utf-8"))
+        self.assertEqual(self.register()["steps"]["1"]["base"], self.git("rev-parse", "HEAD"), "the step's work lies on the plan's answer")
 
     def test_the_check_names_each_entry_still_owed_and_what_it_is_for(self):
         kept = self.register()
