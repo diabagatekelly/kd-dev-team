@@ -733,6 +733,7 @@ def check_findings(read, machine, kept):
             + ". They say: hold the slice and go back, or ship with it as an issue to be taken next; their word is kept with "
               "`request.py owner SLICE FINDING WORDS`, and the slice goes back where they say so")
     left = {each["finding"] for each in held["standing"] if each.get("left")}
+    left |= set((load_json(read["made"] / fixing.END_CONDUCTED) or {}).get("notes") or [])      # the principles way's notes: in the pull request, unfixed
     unfixed = [name for name, each in held["sorted"].items() if each["goes"] == "the fix" and name not in held["fixed"] and name not in left
                and name not in {one["finding"] for one in held["gone"]}]
     if unfixed:

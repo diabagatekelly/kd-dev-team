@@ -423,12 +423,15 @@ class TheLeads(unittest.TestCase):
         self.assertEqual(code, 0, said)
         self.assertIn("3 confirmed findings sorted: the fix 1, planning 1, research 1, the owner 0, a line 0.", said)
         self.assertIn("Back to planning: the answers stage 1.", said)
+        breaking = [{**right[0], "breaks": "renew-and-pay / 1"}, *right[1:]]       # the requirement a finding that goes to the fix breaks, where it breaks one
+        self.assertEqual(self.fix("sort", self.file("sorted.jsonl", lines(*breaking)), *self.files, "--leads", tried)[0], 0)
         for held, words in ((right[:2], "leaves 1 confirmed findings unsorted: walk:1"),
                             (right + [{"finding": "p-security:1", "goes": "a line", "stage": ""}], "\"p-security:1\" is no confirmed finding of those given"),
                             ([right[0], {**right[1], "stage": ""}, right[2]], "names the stage whose it is, one of: problem"),
                             ([{**right[0], "stage": "design"}, *right[1:]], "\"stage\" is named only where a finding goes back to planning"),
                             ([{**right[0], "goes": "fix"}, *right[1:]], "\"goes\" is \"fix\", and it is one of \"the fix\""),
-                            (right + right[:1], "\"p-cold-1:1\" was sorted already, at line 1")):
+                            (right + right[:1], "\"p-cold-1:1\" was sorted already, at line 1"),
+                            ([right[0], {**right[1], "breaks": "renew-and-pay / 1"}, right[2]], "\"breaks\" names a requirement only where a finding goes to the fix")):
             with self.subTest(words=words):
                 code, said = self.fix("sort", self.file("sorted.jsonl", lines(*held)), *self.files, "--leads", tried)
                 self.assertEqual(code, 1, said)

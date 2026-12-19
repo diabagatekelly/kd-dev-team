@@ -115,7 +115,8 @@ class Ending(tq.Requesting):
             (out / "leads.jsonl").write_text(lines(*({"lead": each, "result": self.tried.get(each, "reproduced"), "command": "python3 box.py receipt", "gave": "None"}
                                                      for each, finding in found.items() if tf.fx.to_try(each, finding))), encoding="utf-8")
         elif kind == "sorting":
-            (out / "sorted.jsonl").write_text(lines(*({"finding": each, "goes": self.ways.get(each, ("a line", ""))[0], "stage": self.ways.get(each, ("a line", ""))[1]}
+            (out / "sorted.jsonl").write_text(lines(*({"finding": each, "goes": self.ways.get(each, ("a line", ""))[0], "stage": self.ways.get(each, ("a line", ""))[1],
+                                                       **({"breaks": self.breaks[each]} if each in getattr(self, "breaks", {}) else {})}
                                                       for each in found)), encoding="utf-8")
         elif kind == "grave":           # each defect listed beside its file given the verdict `verdicts` says, else a harm that reaches
             listed = json.loads((out / tf.fx.GRAVE_GIVEN).read_text(encoding="utf-8"))["defects"]
@@ -1114,6 +1115,17 @@ class TheCommand(Ending):
         self.assertEqual(len([name for name in self.names() if name != "scripts"]), 2, "one after another: two sessions of $0.25, and no third")
         self.assertEqual(self.end("--stop-at", "ten")[0], 1)
 
+    def test_a_reading_alone_of_the_principles_way_makes_the_slices_mutation_and_the_fix_stage_goes_on_from_it(self):
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        code, said = self.end("--readers", "cold-1,cold-3,structure", "--no-fix")
+        self.assertEqual(code, 0, said)
+        self.assertIn("findings", self.record()["mutation"])
+        self.assertIn("`end` run again without --no-fix goes on from here", said)
+        self.started.clear()
+        code, said = self.end("--readers", "cold-1,cold-3,structure")
+        self.assertEqual(code, 0, said)
+        self.assertFalse([name for name in self.names() if name.startswith("cold-") or name == "structure"], "the readers are not paid for again")
+
     def test_the_slices_mutation_is_made_before_a_grave_defect_stops_the_end_for_the_owner(self):
         # Met in the four arms' pass 3: both ends stopped for the owner over grave defects, and the mutation, made after that stop, never ran.
         (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
@@ -1127,6 +1139,20 @@ class TheCommand(Ending):
         self.assertEqual(code, 1, said)
         self.assertIn("The end stops: 1 grave defects still stand", said)
         self.assertIn("findings", self.record()["mutation"], "made before the stop")
+
+    def test_the_principles_ways_fix_takes_what_is_grave_or_breaks_a_requirement_one_defect_at_a_time_and_leaves_the_rest_as_notes(self):
+        # The owner's choice of 2026-12-19, met in the four arms' pass 3: one fixer took 18 findings, and its mend of one made another grave.
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        row = self.register()["rows"][0]["name"]
+        self.found = {"cold-1": [dict(SECURITY, grave=True)], "structure": [dict(SECURITY, place="box.py:7")], "cold-3": [dict(SECURITY, place="box.py:9")]}
+        self.ways = {name: ("the fix", "") for name in ("cold-1:1", "structure:1", "cold-3:1")}
+        self.breaks = {"cold-3:1": row}
+        code, said = self.end()
+        self.assertEqual(sorted(names for _step, names, *_rest in self.fixers), [["cold-1:1"], ["cold-3:1"]], said)
+        self.assertEqual(self.record()["notes"], ["structure:1"])
+        self.assertIn("1 findings went to the fix and are neither grave nor breaking a requirement of the plan: notes in the pull request, unfixed (structure:1)", said)
+        steps = [step for step, *_rest in self.fixers]
+        self.assertEqual(len(set(steps)), 2, "each defect its own fix step, and its own commit")
 
     def test_the_security_reader_is_asked_for_by_the_plans_security_pass(self):
         read = start.load(self.folder)
