@@ -1106,6 +1106,28 @@ class TheCommand(Ending):
         self.assertIn("The mutation of the slice's unit tests, from step 0's commit to", said)
         self.assertIn("findings", self.record()["mutation"], said)
 
+    def test_a_stop_given_in_dollars_is_checked_before_each_session_and_passed_by_one_at_most(self):
+        # Met in the four arms' pass 3: the runner checked its stop between stages only, and each end passed $10 by $1.30 to $1.75.
+        code, said = self.end("--stop-at", "0.5")
+        self.assertEqual(code, 1, said)
+        self.assertIn("the stop given is reached: $0.50 spent by the build's sessions, at or past $0.5, before", said)
+        self.assertEqual(len([name for name in self.names() if name != "scripts"]), 2, "one after another: two sessions of $0.25, and no third")
+        self.assertEqual(self.end("--stop-at", "ten")[0], 1)
+
+    def test_the_slices_mutation_is_made_before_a_grave_defect_stops_the_end_for_the_owner(self):
+        # Met in the four arms' pass 3: both ends stopped for the owner over grave defects, and the mutation, made after that stop, never ran.
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        original = conduct.TheEnd.owners
+
+        def owners(the_end):
+            raise conduct.Stop("1 grave defects still stand, each the owner's to decide before the pull request")
+        conduct.TheEnd.owners = owners
+        self.addCleanup(setattr, conduct.TheEnd, "owners", original)
+        code, said = self.end()
+        self.assertEqual(code, 1, said)
+        self.assertIn("The end stops: 1 grave defects still stand", said)
+        self.assertIn("findings", self.record()["mutation"], "made before the stop")
+
     def test_the_security_reader_is_asked_for_by_the_plans_security_pass(self):
         read = start.load(self.folder)
         path = read["folder"] / "007_questions" / "security.md"
