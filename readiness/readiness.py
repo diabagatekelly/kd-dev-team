@@ -195,8 +195,17 @@ def broken(read_):
     return found
 
 
-def picks(read_):
-    return [] if "stack" in skips(read_) else [block for block in read_["stacked"]["blocks"] if block["letter"] == "P"]
+RUNNING = re.compile(r"\b(integration|parser|journeys)\b")      # the stack's picks for the tests through the running product (0.1.27)
+
+
+def picks(read_, running=False):
+    """The stack's picks a readiness block holds against what was settled before them. Not the running product's client, parser and journey tool
+    (`For: integration`, `parser`, `journeys`; with `running`, those too): what they serve is the tests that prove the criteria, which nothing
+    earlier in the plan speaks of, and they are proven by running at step 0 (met when they came, 2026-12-19: every plan's readiness refused them
+    as held against nothing)."""
+    if "stack" in skips(read_):
+        return []
+    return [block for block in read_["stacked"]["blocks"] if block["letter"] == "P" and (running or not RUNNING.search(one(block, "For")))]
 
 
 def limits(read_):
@@ -252,7 +261,7 @@ def tools(read_):
     if "stack" in skips(read_):
         return {}
     # A pick that is only a tool of the checks (`For: checks`) is still asked what installs it: being picked put it on no machine.
-    picked = " ".join(one(block, "Pick") for block in picks(read_) if not re.fullmatch(r"\W*checks\W*", one(block, "For"), re.I)).lower()
+    picked = " ".join(one(block, "Pick") for block in picks(read_, running=True) if not re.fullmatch(r"\W*checks\W*", one(block, "For"), re.I)).lower()
     found = {}
     for with_, _command, _limit in stack.checks(read_["stacked"]).values():
         if re.match(r"not picked\b", with_, re.I):
