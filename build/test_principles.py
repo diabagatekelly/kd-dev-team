@@ -261,6 +261,48 @@ class Principled(tb.Building):
         self.assertEqual(builder.waiting(kept, "1"), [], "the row waits on nothing")
         self.assertEqual(principles.planner.counted(kept)["the plan says"], 1)
 
+    def test_where_the_planner_says_its_answer_is_is_read_leniently_against_the_slices_plan(self):
+        # Met in the 0.1.27 smoke run: `008_answers.md:1112`, and a where with no line, were refused.
+        read = self.read()
+        doc = sorted(path.name for path in read["folder"].glob("0*.md"))[0]
+        for where in (f"planning/slice-001/{doc}:3", f"{doc}:3", doc, f"planning/slice-001/{doc}", f"slice-001/{doc}:2"):
+            with self.subTest(where=where):
+                self.assertEqual(principles.planner.checked({"says": "the plan says", "where": where, "answer": "it says so"}, read, False), "")
+        self.assertIn("names no document of the plan", principles.planner.checked({"says": "the plan says", "where": "nothing.md:1", "answer": "x"}, read, False))
+
+    def test_the_next_answers_name_is_the_scripts_from_the_plan_as_it_stands(self):
+        # Met in the 0.1.27 smoke run: every planner named its new answer A945, as none before it was kept.
+        read = self.read()
+        self.assertEqual(principles.planner.next_answer(read), "A945")
+        seen = self.planned((None, None))
+        self.principle("gap", ROW1, "answers", "What she is told when her refund's reply is lost")
+        self.assertIn("A new answer is named A945", seen[0][2])
+        self.assertIn("answers.py draw planning/slice-001", seen[0][2], "the planner is given the draws to put its change right by")
+
+    def test_a_change_the_plans_draws_refuse_goes_back_to_the_planner_once_and_is_drawn_again(self):
+        # Met in the 0.1.27 smoke run: 5 of 8 answers were refused as `stale`, as nothing drew the stages again after the planner's change.
+        read = self.read()
+        drawn, original = [], principles.planner.draw_stage
+        refusals = ["A945 (line 1151): it speaks of PayRight and rests on no fact of payright.md", ""]
+
+        def draw_stage(read_, machine, stage):
+            drawn.append(stage)
+            return refusals.pop(0) if stage == "answers" and refusals else ""
+        principles.planner.draw_stage = draw_stage
+        self.addCleanup(setattr, principles.planner, "draw_stage", original)
+        stale = [["answers", "open facts"], ["answers", "open facts"], []]
+        original_stale = principles.planner.stale_stages
+        principles.planner.stale_stages = lambda read_: stale.pop(0) if stale else []
+        self.addCleanup(setattr, principles.planner, "stale_stages", original_stale)
+        doc = "008_answers.md" if (read["folder"] / "008_answers.md").is_file() else sorted(path.name for path in read["folder"].glob("0*.md"))[-1]
+        answer = {"says": "answered", "where": f"{doc}:1", "answer": "the refund is asked again with its reference", "costly": False}
+        seen = self.planned((answer, (f"planning/slice-001/{doc}", "\nAn answer.\n")), (answer, None))
+        code, said = self.principle("gap", ROW1, "answers", "What she is told when her refund's reply is lost")
+        self.assertEqual([kind for kind, *_rest in seen], ["planner", "planner"], said)
+        self.assertIn("the plan's own draw refused your change", seen[1][2])
+        self.assertIn("rests on no fact of payright.md", seen[1][2])
+        self.assertEqual(drawn[:1], ["answers"])
+
     def test_a_gap_the_planner_does_not_answer_is_recorded_unanswered_and_the_builder_goes_on(self):
         self.planned((None, None))
         code, said = self.principle("gap", ROW1, "design", "The plan names no setting for the product's own public address")

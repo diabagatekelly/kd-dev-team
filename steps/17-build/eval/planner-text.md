@@ -9,4 +9,6 @@ First look whether the plan already says it, in any of its documents. If it does
 
 If it does not, answer it as the [[stage]] stage would: in the plan's own document where that kind of thing lives, in that document's words and form, changing nothing else, and choose what fits the rest of the plan best. Where only the product's owner could choose (a price, a promise to customers, a legal duty) and the plan never touched it, take the most careful option that keeps the slice working, and say it is decided for the owner. Say whether the answer is costly to undo: whether it touches money, security, personal data, or the shape of what is stored.
 
+A new answer is named [[next answer]]. Once you have changed the plan, draw each stage again from the one you changed onwards, and put right what a draw refuses until each passes: [[draws]].
+
 Write `[[out]]/answer.json`, one object: `{"says": "the plan says" | "answered" | "decided for the owner", "where": "<document>:<line>", "answer": "<the answer, in a sentence or two>", "costly": true | false}`. You change nothing but the plan's documents, and nothing of the code or the tests.
