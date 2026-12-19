@@ -552,7 +552,7 @@ def of_kind(kind, name, rows=None):
     model = sessions.MODELS[kind]
     max_cost, minutes = sessions.ceilings(model, rows=rows)
     return model, max_cost, minutes, {"KD_SESSION": name, "KD_KIND": kind, "KD_MODEL": model, "KD_MAX_COST": f"{max_cost:g}", "KD_MAX_MINUTES": f"{minutes:g}",
-                                      "BASH_DEFAULT_TIMEOUT_MS": str(sessions.SHELL_WAIT), "BASH_MAX_TIMEOUT_MS": str(sessions.SHELL_WAIT)}
+                                      "BASH_DEFAULT_TIMEOUT_MS": str(sessions.SHELL_WAIT_DEFAULT), "BASH_MAX_TIMEOUT_MS": str(sessions.SHELL_WAIT)}
 
 
 def port_of(kept):
@@ -699,7 +699,8 @@ def principles_values(read, kept, step, fake_port):
             "exception": f"`python3 -I {scripts}/principles.py exception {slice_} KIND TARGET WHY` (KIND `whole`, `unseen`, `changed` or `check`)",
             "trace": f"`{start.made_in(read)}/trace.json` (`{{\"rows\": {{\"ROW\": [\"TEST FILE\", \"TEST FILE::test name\"]}}}}`)",
             "commit": f"`python3 -I {scripts}/principles.py commit {slice_} \"MESSAGE\"`",
-            "gap": f"`python3 -I {scripts}/builder.py gap {slice_} ROW STAGE WORDS`", "step": step["step"], "fake port": str(fake_port)}
+            "gap": f"`python3 -I {scripts}/builder.py gap {slice_} ROW STAGE WORDS`", "step": step["step"], "fake port": str(fake_port),
+            "test": f"`python3 -I {scripts}/principles.py test {slice_} [TEST ...]`"}
 
 
 def journey_values(read, kept, step, fake_port, open_step=""):
@@ -752,17 +753,20 @@ def left_open(read, machine, kept, record=None):
     number, held = next(((number, held) for number, held in (kept.get("steps") or {}).items() if not held.get("commit")), (None, None))
     if number is None or builder.way_of(held) == "fix" or builder.stale_step(read, machine, kept, draw=False):
         return None
-    found = builder.closing(read, machine, kept, number)
+    found = principled_closing(read, machine, kept, number, held) if builder.way_of(held) == "principles" else builder.closing(read, machine, kept, number)
     if not found["files"] and not found["stamped"]:
         return None
     said = ((conducting(read) if record is None else record).get("steps") or {}).get(number) or {}
     again = said.get("again", 0)
     alone = not found["lacking"] and not found["wrong"] and bool(found["files"]) and builder.way_of(held) != "principles"   # its commit is its own command's
+    if builder.way_of(held) == "principles":
+        found["principles"] = True
     # Every row waits on a gap, and nothing of the step is left: there is nothing to build and nothing to commit, so no session is started for it
     # and nothing waits on the owner's word; the build stops at the gap, as after a step committed with rows waiting (met in the trial's first
     # round, 2026-12-18: a session was started again for such a step, and the build then stopped for the owner).
     gaps = not found["lacking"] and not found["wrong"] and not found["files"] and bool(found["waits"])
     return {"step": number, "rows": list(held["rows"]), **{name: found[name] for name in ("held", "lacking", "waits", "wrong", "files")},
+            **({"principles": found["last check"]} if found.get("principles") else {}),
             "ended": ended_words(said), "again": again, "gate alone": alone, "gaps alone": gaps, "owner": not alone and not gaps and again >= AGAIN}
 
 
@@ -771,8 +775,24 @@ def gap_words(waits):
             "again, and `run` called again")
 
 
+def principled_closing(read, machine, kept, number, held):
+    """A principles step as it stands, by what that way holds and nothing of the marks: its rows in the trace (`held`) or not (`lacking`), its last
+    check (`last check`), the files changed since it was opened, and the gaps and runs recorded."""
+    now = start.tree(read, machine)
+    moved = start.changed(machine, held["base"], now)
+    traced = builder.trace_tests(read["made"])
+    waits = builder.waiting(kept, number)
+    lacking = [row for row in held["rows"] if row not in waits and not traced.get(row)]
+    runs = (read["made"] / "test-runs.jsonl").is_file()
+    return {"held": [row for row in held["rows"] if row not in lacking], "lacking": lacking, "waits": waits, "wrong": [],
+            "files": sorted(path for path in moved if not path.startswith(start.DRAWN)), "stamped": len(waits) + int(runs),
+            "last check": held.get("last check") or {}}
+
+
 def lacks(left):
     """What a step left open lacks, in a line."""
+    if "principles" in left:
+        return f"{named(left['lacking'])} named in no row of the trace, or the check, or the commit" if left["lacking"] else "its check and its commit"
     found = ([f"{named(left['lacking'])} with no test of {'their' if len(left['lacking']) > 1 else 'its'} own seen red and then green, and no gap recorded"]
              if left["lacking"] else []) + left["wrong"][:3] + ([f"and {len(left['wrong']) - 3} more refusals of the gate's checks"] if len(left["wrong"]) > 3 else [])
     return "; ".join(found) or "nothing that can be seen without a run"
@@ -782,6 +802,16 @@ def open_said(left):
     """A step left open with its work in it, as `next` says it: how many rows are held, how many lack, and whether its gate alone closes it or a
     session is needed."""
     n = left["step"]
+    if "principles" in left:
+        check = left["principles"]
+        reported = len(check.get("reported") or {}) + len(check.get("missed") or [])
+        return (f"step {n} is open with its work in it ({len(left['files'])} files changed since it was opened), built the principles way, left by a "
+                f"session that {left['ended']}: {len(left['held'])} of {len(left['rows'])} rows named in the trace"
+                + (f" ({len(left['waits'])} of them waiting on a gap)" if left["waits"] else "")
+                + ("; its last check " + ("held" if check.get("holds") else "did not hold") + f" at {check.get('at')}" + (f", {reported} things reported" if reported else "")
+                   if check else "; no check was run") + "; its commit is `principles.py commit`'s: "
+                + ("a session was started again for it already, and one more is started only at the owner's word" if left["owner"] else
+                   "one session is started again to finish it and commit it"))
     return (f"step {n} is open with its work in it ({len(left['files'])} files changed since it was opened), left by a session that {left['ended']}: "
             f"{len(left['held'])} of {len(left['rows'])} rows held" + (f" ({len(left['waits'])} of them waiting on a gap)" if left["waits"] else "")
             + (f", {len(left['lacking'])} lacking" if left["lacking"] else "") + (f", {len(left['wrong'])} refused by the gate's checks" if left["wrong"] else "")
@@ -1923,7 +1953,7 @@ class TheEnd:
             return filled("fix", values)
 
         more = {"KD_SESSION": f"fix-{step}", "KD_KIND": "fix", "KD_MODEL": model, "KD_MAX_COST": f"{max_cost:g}", "KD_MAX_MINUTES": f"{minutes:g}",
-                "BASH_DEFAULT_TIMEOUT_MS": str(sessions.SHELL_WAIT), "BASH_MAX_TIMEOUT_MS": str(sessions.SHELL_WAIT)}
+                "BASH_DEFAULT_TIMEOUT_MS": str(sessions.SHELL_WAIT_DEFAULT), "BASH_MAX_TIMEOUT_MS": str(sessions.SHELL_WAIT)}
         self.say(f"The fix ({which}, {model}): {', '.join(names)}")
         if fix(read, self.machine, kept, list(names), self.command, self.out, audited=True, text=text, more=more, minutes=minutes, max_cost=max_cost) != 0:
             if step in self.left():
