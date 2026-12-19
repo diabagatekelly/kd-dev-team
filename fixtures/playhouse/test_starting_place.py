@@ -515,7 +515,10 @@ class TheNodeStack(unittest.TestCase):
         self.assertEqual((start_.command_of(read, "install"), start_.command_of(read, "journeys"), start_.command_of(read, "browser")),
                          ("npm ci", "npx playwright test", "npx playwright install --with-deps chromium"))
         for name, run in (("stack", start_.stack.state), ("readiness", start_.readiness.state), ("plan", start_.plan_.state)):
-            self.assertTrue(run(self.dest / place.SLICE).startswith("drawn"), name)
+            said = run(self.dest / place.SLICE)
+            self.assertTrue(said.startswith("drawn"), f"{name}: {said}")       # the stage's own words, so that a failure says why
+        # Each file of the Node stack is laid as the repository holds it, with Unix line ends on every system: its drawing is marked by its bytes.
+        self.assertFalse([path for path in (place.HERE / "node").rglob("*.md") if b"\r\n" in path.read_bytes()], "the Node stack's files end their lines as Linux does")
         kept = register.load(self.dest / "building" / "slice-001" / "register.json")
         self.assertEqual(kept["helper"], {"laid": [], "why": start_.NO_HELPER_LAID})
         self.assertFalse((self.dest / "tests").exists(), "no helper is laid")
