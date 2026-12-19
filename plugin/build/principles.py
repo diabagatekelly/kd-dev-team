@@ -317,6 +317,8 @@ def check(read, machine, kept, out, record=True):
         print(f"- reported: {test} was {why}: run it now on the code as it was when the step was opened, `principles.py test SLICE --before {test}` "
               f"(where it fails there it was seen failing), or record why, `exception SLICE {'unseen' if why.startswith('never') else 'changed'} {test} WHY`",
               file=out)
+    for line in [each for each in trace_wrong(read, machine, kept, number, held, passed) if "trace names no test through the product" in each]:
+        print(f"- reported: {line}; the commit refuses it", file=out)
     for name, what in owed(kept):
         print(f"- reported: the register's `{name}` is still owed: {what}. Written with `start.py set SLICE {name} VALUE`", file=out)
     print("The check holds." if not wrong else "The check does not hold: what it says above is mended, then `check` again.", file=out)
@@ -343,9 +345,13 @@ def trace_wrong(read, machine, kept, number, held, passed):
             continue
         wrong += [f"{row} names {test}, which is no test file of the project" for test in named if test not in files]
         wrong += [f"{row} names {test}, which did not pass at the last check" for test in named if test in files and not passed.get(test)]
-        meets = (register.row(kept, row) or {}).get("shown")
-        if meets and not any(test in through for test in named):
-            wrong.append(f"{row} is met by a person and its trace names no test through the product: one with {(start.client_of(read) or {}).get('pick', 'the client')}")
+        # As the protocol's gate holds every row's own test (`gate_outer`): each requirement of the step has, among the tests its trace names, one that
+        # goes through the product whole (`builder.integration_tests`), where the stack picks a client to speak to it with (the owner's choice of
+        # 2026-12-19: from the protocol's way, the trace the record, no mark in a test file).
+        client = start.client_of(read)
+        if client and not any(test in through for test in named):
+            wrong.append(f"{row}'s trace names no test through the product: one of its tests speaks to the product whole with {client['pick']}, as a "
+                         "person or an outside system meets it, and the direct tests beneath it prove the rest")
     return wrong
 
 

@@ -247,9 +247,10 @@ def frames(read):
 
 # --- a reader's lines read back -----------------------------------------------------------------------------------------
 
-def lines_of(path, form, check=None):
-    """[(its line number, the line as read)] of a file of one line of JSON a thing, each held to `form` ({key: type}, no other key) and to `check`
-    (a line's other wrongs, or ''); Refused with every line that is not so. Empty lines are passed over and counted."""
+def lines_of(path, form, check=None, optional=()):
+    """[(its line number, the line as read)] of a file of one line of JSON a thing, each held to `form` ({key: type}, no other key, those of
+    `optional` there or not) and to `check` (a line's other wrongs, or ''); Refused with every line that is not so. Empty lines are passed over and
+    counted."""
     try:
         text = pathlib.Path(path).read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as error:
@@ -266,7 +267,7 @@ def lines_of(path, form, check=None):
         if not isinstance(held, dict):
             wrong.append(f"line {at}: it is not an object {{...}}")
             continue
-        why = [f"it has no \"{key}\"" for key in form if key not in held] + [f"\"{key}\" is no key of this file" for key in held if key not in form]
+        why = [f"it has no \"{key}\"" for key in form if key not in held and key not in optional] + [f"\"{key}\" is no key of this file" for key in held if key not in form]
         why += [f"\"{key}\" is not {'true or false' if kind is bool else 'words'}" for key, kind in form.items() if key in held and type(held[key]) is not kind]
         if not why and check:
             why = [each for each in [check(held, at)] if each]

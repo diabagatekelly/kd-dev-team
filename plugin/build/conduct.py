@@ -2128,8 +2128,9 @@ class TheEnd:
         self.keep()
         self.say(f"- {len(found)} changes no unit test noticed, each a question about the tests in the pull request")
 
-    def fix_read(self, step):
-        """The fix read once by a fresh reader, in a copy of its own: its file kept as `fix-read-N.jsonl` in the build's folder, beside the readers'."""
+    def fix_read(self, step, first=None):
+        """The fix read once by a fresh reader, in a copy of its own: its file kept as `fix-read-N.jsonl` in the build's folder, beside the readers'.
+        With `first`, the fix steps from that one to `step` read together, from the first's base."""
         read = self.read
         path = read["made"] / f"fix-read-{step}.jsonl"
         name = f"fix-read-{step}"
@@ -2138,8 +2139,11 @@ class TheEnd:
         held = self.committed(step)
         if held is None:
             return path
-        fixed = {name_: each for name_, each in reading.leads(requesting.readers_files(read))[0].items() if name_ in held["rows"]}
-        ok, said = self.one(name, "fix-read", {"confirmed": fixed, "fix": (held["base"], held["commit"])}, path)
+        steps = self.kept().get("steps") or {}
+        among = sorted((number for number in steps if first is not None and int(first) <= int(number) <= int(step) and steps[number].get("commit")), key=int) or [step]
+        rows = {row for number in among for row in steps[number].get("rows", [])}
+        fixed = {name_: each for name_, each in reading.leads(requesting.readers_files(read))[0].items() if name_ in rows}
+        ok, said = self.one(name, "fix-read", {"confirmed": fixed, "fix": (steps[among[0]]["base"] if first is not None else held["base"], held["commit"])}, path)
         self.say(f"- the fix read once ({name}): " + (said if ok else f"its file did not pass twice ({said[:300]}); the end goes on without it"))
         return path
 
@@ -2147,6 +2151,8 @@ class TheEnd:
         """Stage 22's fix: one fixer for what went to the fix, its fix read once, the scripts again; a second fix only for what the first broke, which the
         fix's reader ran (or the first fix's gate recorded and did not mend); then it stops."""
         read = self.read
+        if conducting(read).get("way") == "principles":
+            return self.lean_fix(found, tried, sure)
         sorted_ = {each["finding"]: each for _at, each in fixing.read_sorted(read["made"] / fixing.READ / "sorted.jsonl", sure)}
         fixes = {each["for"]: each for each in self.record["fixes"]}
         first = fixes.get("the first fix")
@@ -2173,6 +2179,55 @@ class TheEnd:
                     self.say("- the second fix is committed and audited, and not read again: then it stops (`design/build-phase.md`, section 7)")
         else:
             self.committed(fixes["the second fix"]["step"])
+
+    def lean_fix(self, found, tried, sure):
+        """The principles way's fix (the owner's choice of 2026-12-19; met in the four arms' pass 3, where one fixer took 18 findings and its mend of
+        one made another grave): only what went to the fix and is grave, or breaks a requirement of the plan (the sorting's `breaks`), is fixed; the
+        rest are notes in the pull request, unfixed. One defect at a time, as the matching grouped them: a fixer of its own, its failing test first,
+        its own fix step and commit, whose gate runs the whole suite, so that what a fix breaks is seen at that defect and one fix can be reverted
+        alone. Then one fix's reader over them all, and what it found broken fixed the same way, one at a time; then it stops."""
+        read, kept = self.read, self.kept()
+        sorted_ = {each["finding"]: each for _at, each in fixing.read_sorted(read["made"] / fixing.READ / "sorted.jsonl", sure)}
+        rows = {row["name"] for row in register.criteria(kept)}
+        done = requesting.fixed_findings(kept)
+        bound = [name for name in sure if sorted_[name]["goes"] == "the fix" and name not in done]
+        chosen = [name for name in bound if found[name].get("grave") or (sorted_[name].get("breaks") or "").strip() in rows]
+        notes = [name for name in bound if name not in chosen]
+        if notes != self.record.get("notes"):
+            self.record["notes"] = notes
+            self.keep()
+        if notes:
+            self.say(f"- {len(notes)} findings went to the fix and are neither grave nor breaking a requirement of the plan: notes in the pull request, unfixed "
+                     f"({', '.join(notes[:8])}{' ...' if len(notes) > 8 else ''})")
+        units, placed = [], set()
+        groups = read["made"] / fixing.READ / "groups.json"
+        for each in json.loads(groups.read_text(encoding="utf-8")) if groups.is_file() else []:
+            names = [name for name in each.get("findings", []) if name in chosen and name not in placed]
+            if names:
+                units.append(names)
+                placed.update(names)
+        units += [[name] for name in chosen if name not in placed]
+        steps = self.one_at_a_time(units, found, tried, "the fix of")
+        self.after_planning(found, tried)
+        if not steps:
+            return
+        path = self.fix_read(steps[-1], first=steps[0])
+        self.scripts()
+        broke = {f"{path.stem}:{at}": each for at, each in reading.read_findings(path) if each["ran"]} if path.is_file() else {}
+        broke = {name: each for name, each in broke.items() if name not in requesting.fixed_findings(self.kept())}
+        if self.one_at_a_time([[name] for name in broke], broke, {}, "the second fix of"):
+            self.scripts()
+            self.say("- what the fixes broke is fixed, one at a time, and not read again: then it stops")
+
+    def one_at_a_time(self, units, found, tried, which):
+        """Each unit of findings (one defect's) fixed by a fixer of its own, in its own step: [the steps committed]. Picked up where the record left it."""
+        fixes, steps = {each["for"]: each for each in self.record["fixes"]}, []
+        for names in units:
+            label = f"{which} {names[0]}"
+            step = fixes[label]["step"] if label in fixes else self.fixer(names, found, tried, label)
+            if self.committed(step) is not None:
+                steps.append(step)
+        return steps
 
     def after_planning(self, found, tried):
         """One fixer more for the findings left on a gap a fixer met, once the plan has been drawn again since they were left and the register made again:
@@ -2447,9 +2502,11 @@ class TheEnd:
         self.scripts()
         self.readers()
         if not self.fixing:
+            if conducting(self.read).get("way") == "principles":
+                self.slice_mutation()          # the mutation's questions are read beside the readers' (the four arms' next pass reads before it fixes)
             self.keep()
             self.say(f"The readers have read, and no fixer is started (--no-fix): their files are in {start.made_in(self.read)}/{fixing.READ}/. Nothing is "
-                     "matched, fixed or checked before a pull request.")
+                     "matched, fixed or checked before a pull request; `end` run again without --no-fix goes on from here.")
             return 0
         self.matching()
         found, tried, sure = self.leads()
