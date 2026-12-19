@@ -205,7 +205,7 @@ def stamps(held, what):
 
 def fill(data, name, value, step=None):
     """A builder's word for an entry, and the step it was written in. What was proven of the older word is proven no longer. Returns what to say of that, or ''."""
-    entry = data["entries"].setdefault(name, {"holds": KNOWN.get(name, "said by the builder; this script proves nothing of it"), "by": "the builder", "value": "", "proven": None})
+    entry = data["entries"].setdefault(name, {"holds": KNOWN.get(name, SAID_BY_THE_BUILDER), "by": "the builder", "value": "", "proven": None})
     if step is not None and entry["value"] != value:
         entry["step"] = step
     said = ""
@@ -223,10 +223,15 @@ def fill(data, name, value, step=None):
     return said
 
 
+SAID_BY_THE_BUILDER = "said by the builder; this script proves nothing of it"
+
+
 def drop(data, name):
-    """An entry taken out: one every build has is emptied, any other is gone. Returns what to say of what was proven of it, or ''."""
+    """An entry taken out: one every build has is emptied, and so is one handed with words of what it is for (an outside test's), which keep them;
+    any other is gone. Returns what to say of what was proven of it, or ''. Met in the four arms' pass 4: `settings` taken out and written again
+    lost the words it was handed, and was then written with the product's own settings."""
     said = fill(data, name, "")
-    if name in [each[0] for each in OWN]:
+    if name in [each[0] for each in OWN] or data["entries"][name].get("holds", SAID_BY_THE_BUILDER) not in (SAID_BY_THE_BUILDER, KNOWN.get(name)):
         data["entries"][name].pop("step", None)
     else:
         del data["entries"][name]

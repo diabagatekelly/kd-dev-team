@@ -129,6 +129,7 @@ def _load(name, path):
 
 
 fixing = _load("fix", _HERE / "fix.py")
+planner = _load("planner", _HERE / "planner.py")
 reading, builder, start, end = fixing.reading, fixing.builder, fixing.start, fixing.end
 register = start.register
 
@@ -669,7 +670,7 @@ def check_readers(read, machine, kept):
     files = readers_files(read)
     folder = f"{start.made_in(read)}/{fixing.READ}/"
     walks = [path for path in files if reading.is_walk(path)] + late_walks(read)
-    lean = (load_json(read["made"] / "conducted.json") or {}).get("way") == "principles"      # the principles way's end walks only where asked
+    lean = builder.way_of_build(load_json(read["made"] / "conducted.json") or {}) == "principles"      # the principles way's end: a walk among few
     if not files or (not walks and not lean):
         return NO, (f"the readers' files are not kept in {folder}" + ("" if files else "") + (": no walk among them" if files else "")
                     + ": each reader's file is kept there as NAME.jsonl, the walk's among them, with the matching's groups.json")
@@ -759,6 +760,11 @@ def check_plan(read, machine, kept):
     if not base:
         return NO, "git could not say where the branch last took in the default branch, so the plan it holds cannot be compared: it is put right in the VM's copy, and this is run again"
     inside = start.relative(read, read["folder"])
+    # The plan's planner answers a gap during the build in the plan itself, each answer a commit of its own (`planner.py`): those, and nothing else.
+    answered = [subject for subject in machine.git("log", "--format=%s", f"{base}..HEAD", "--", inside)[1].splitlines() if subject.strip()]
+    if answered and all(subject.startswith(planner.SUBJECT) for subject in answered) and not machine.git("status", "--porcelain", "--", inside)[1].strip():
+        return YES, (f"the plan is as the default branch holds it where the branch last took it in ({base[:7]}), and {len(answered)} gaps the plan's planner "
+                     "answered in it during the build, each its own commit")
     if machine.git("diff", "--quiet", base, "HEAD", "--", inside)[0] != 0 or machine.git("status", "--porcelain", "--", inside)[1].strip():
         return NO, (f"the plan's documents on the branch are not as the default branch holds them where the branch last took it in ({base[:7]}), or one is changed and in no commit: a change to the plan "
                     "is made at the stage whose it is, drawn again and merged into the default branch, and the default branch merged into the build's, never "
@@ -872,6 +878,11 @@ def text_of_slice(read, machine, kept, found):
         lines += [completes(read, kept), ""]
     lines += ["## What was built", "", f"The register's {len(built)} rows, each held by a test that passed alone on the slice as it stands (`end.py done`):", ""]
     lines += [f"- **{row['name']}**: {short(row['criterion'])}" for row in built]
+    asked = planner.counted(kept)
+    if any(asked.values()):           # the gaps the plan's planner answered during the build: a count and the file, no list to read
+        lines += ["", f"The plan's planner was asked {sum(asked.values())} gaps during the build: {asked['answered'] + asked['decided for the owner']} answered in "
+                  f"the plan ({asked['decided for the owner']} of them decided for the owner), {asked['the plan says']} it said already, {asked['unanswered']} unanswered; "
+                  f"each answered one is in `{start.relative(read, read['folder'] / planner.RECORD)}`."]
     lines += where_to_see(read, kept)
     lines += left_to_the_whole(kept)
     not_read = unread(read)

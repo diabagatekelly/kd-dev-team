@@ -25,7 +25,10 @@ the script holds is the outcome. No `red` or `green`, no mark in any file.
                                                        test `check` reports is mended or has its exception, and the outcome checks of the gate pass
                                                        (`OUTCOMES`); the product started and answering as at every commit
 
-`[[gap]]` is the builder's script's (`builder.py gap SLICE ROW STAGE WORDS`), as in every way.
+    python3 -I principles.py gap SLICE ROW STAGE QUESTION [FILE ...]
+                                                       `[[gap]]`: what the plan does not say that ROW needs, asked of the plan's planner, which answers
+                                                       it in the plan at once while this waits (`planner.py`), never a stop; STAGE names whose question
+                                                       it is, FILE what the builder points at; one of research is first sent to the kept pages, once
 
 The trace (`[[trace]]`): `building/SLICE-NAME/trace.json`, written by the builder with its file tool, the rows of every step so far:
 
@@ -75,6 +78,7 @@ def _load(name, path):
 
 builder = _load("builder", _HERE / "builder.py")
 sessions = _load("sessions", _HERE / "sessions.py")
+planner = _load("planner", _HERE / "planner.py")
 start, register, last, Refused = builder.start, builder.register, builder.last, builder.Refused
 
 WAY = "principles"
@@ -141,6 +145,24 @@ def before(read, machine, kept, held, tests, out):
         finally:
             machine.git("worktree", "remove", "--force", str(copy))
             machine.git("worktree", "prune")
+
+
+def settings_wrong(kept):
+    """What can be checked by script of the `settings` entry, where a build has one (the outside tests' names of an outside system's settings): the
+    form, names a comma between; and no name the register's `made-up-settings` gives the product's own port or data folder. Which names are an
+    outside system's the plan does not say (they are the build's own to choose), so no more is checked. Met in the four arms' pass 4: `PORT,DATA_DIR`."""
+    value = ((kept["entries"].get("settings") or {}).get("value") or "").strip()
+    if not value:
+        return []
+    names = [each.strip() for each in value.split(",")]
+    if not all(re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", each) for each in names):
+        return [f"the register's `settings` is `{value}`: the names of settings, a comma between and nothing else (as `PAYRIGHT_URL,PAYRIGHT_SECRET_KEY`)"]
+    given = start.made_up_settings(kept) or {}
+    port = str(urllib.parse.urlsplit((kept["entries"].get("address") or {}).get("value", "")).port or "")
+    data = ((kept["entries"].get("data") or {}).get("value") or "").strip().strip("/")
+    own = [name for name in names if name in given and ((port and given[name].strip() == port) or (data and given[name].strip().strip("/") == data))]
+    return [f"the register's `settings` names {', '.join(own)}, which `made-up-settings` gives the product's own port or data folder: `settings` is "
+            f"{(kept['entries']['settings'].get('holds') or 'the names of an outside system settings').rstrip('.')}"] if own else []
 
 
 def owed(kept):
@@ -300,6 +322,7 @@ def check(read, machine, kept, out, record=True):
     wrong += journeys_run(read, machine, kept, held)
     wrong += builder.gate_outside(read, machine, kept, number, held, moved, now)[0]
     wrong += fixed_here(read, moved)
+    wrong += settings_wrong(kept)
     floor, floor_said = builder.unit_lines(read, machine, kept, number, held, now, entry_points(read, machine, kept, now))
     missed = [path for path in ((held.get("unit lines") or {}).get("missed") or {}) if not excepted(held, "whole", path)] if floor else []
     added = [path for path, how in moved.items() if how == "A" and path in passed]
@@ -411,6 +434,42 @@ def exception(read, machine, kept, kind, target, why, out):
     return record(read, kept, held, number, kind, target, why, out)
 
 
+def gap(read, machine, kept, row, stage, question, files, out):
+    """`[[gap]]`: what the plan does not say that a requirement needs, answered in the plan at once by its planner (`planner.py`), while this command
+    waits; never a stop, never the owner's (the owner's choice of 2026-12-19, met in the four arms' pass 4: both runs stopped mid-slice on a gap). A
+    question of what an outside system does is first sent to the plan's kept pages, once. The step goes on: on the plan's answer, or, where the
+    planner did not return, on the reading that fits the plan best, the gap recorded unanswered for the end's scripts."""
+    number, held = open_step(kept)
+    if row not in held["rows"]:
+        raise Refused(f"{row} is not held by step {number} (it holds {', '.join(held['rows'])}): a gap is asked in the step that meets it")
+    stage = stage.strip().lower().replace("-", " ")
+    if stage not in builder.STAGES:
+        raise Refused(f"'{stage}' is no stage of planning: the question is the stage's whose it is, one of: {', '.join(builder.STAGES)}")
+    if len(question.split()) < 3:
+        raise Refused("the question is said in a sentence: `gap SLICE ROW STAGE \"QUESTION\" [FILE ...]`")
+    pages = [start.relative(read, path) for path in sorted([*(read["folder"] / "pages").glob("*.txt"), *read["folder"].glob("*_research/*.md")])
+             if path.is_file()] if stage == "research" else []
+    asked = held.setdefault(builder.GAP_SHOWN, [])
+    if pages and row not in asked:
+        asked.append(row)
+        register.save(read["register"], kept)
+        raise Refused(f"what an outside system sends or reads is looked for first in the plan's kept pages and research, {len(pages)} of them: "
+                      + ", ".join(pages) + ". Where one says it, it is built from that page; where none does, the same `gap` again asks the planner")
+    print(f"the planner is asked ({stage}), and this command waits for its answer, {planner.MINUTES} minutes at most: {question.strip()}", file=out)
+    said = planner.ask(read, machine, kept, row, stage, question, files, number, out)
+    if "unanswered" in said:
+        print(f"{row}: the planner did not return an answer that holds ({said['unanswered']}). Take the reading that fits the plan best, build on it, and go on: "
+              "the gap is recorded unanswered, and the end's scripts report it.", file=out)
+        return 0
+    if said.get("commit"):
+        kept = register.load(read["register"])
+        kept["steps"][number]["base"] = said["commit"]        # the plan's answer is its own commit, under the step's work
+        register.save(read["register"], kept)
+    print(f"{row}: {said['says']} ({said['where']}): {said['answer']}" + (" The plan's change is committed on the branch, and the register made again from it."
+                                                                           if said.get("commit") else "") + " Go on with the step on this answer.", file=out)
+    return 0
+
+
 def record(read, kept, held, number, kind, target, why, out):
     held["exceptions"] = [each for each in held.get("exceptions", []) if (each["kind"], each["target"]) != (kind, target)] + \
         [{"kind": kind, "target": target, "why": why.strip(), "at": start.now()}]
@@ -437,7 +496,7 @@ def mutation(read, machine, kept, out):
     return 0
 
 
-COMMANDS = {"test": 2, "check": 2, "exception": 5, "mutation": 2, "commit": 3}
+COMMANDS = {"test": 2, "check": 2, "exception": 5, "mutation": 2, "commit": 3, "gap": 5}
 
 
 def main(arguments, out=sys.stdout, machine=None):
@@ -466,6 +525,8 @@ def main(arguments, out=sys.stdout, machine=None):
                 return 0 if check(read, machine, kept, out)[0] else 1
             if command == "exception":
                 return exception(read, machine, kept, rest[0], rest[1], " ".join(rest[2:]), out)
+            if command == "gap":
+                return gap(read, machine, kept, rest[0], rest[1], rest[2], rest[3:], out)
             if command == "mutation":
                 return mutation(read, machine, kept, out)
             return commit(read, machine, kept, " ".join(rest), out)

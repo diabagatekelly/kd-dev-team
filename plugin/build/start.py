@@ -416,7 +416,8 @@ class Machine:
         return process
 
     def end(self, process):
-        """The product stopped, with everything it started; its last words."""
+        """The product stopped, with everything it started, even where the command that started it has ended already (a shell or a package runner
+        that left the product running in its group); its last words."""
         if process.poll() is None:
             if os.name == "nt":
                 subprocess.run(["taskkill", "/F", "/T", "/PID", str(process.pid)], capture_output=True)
@@ -430,6 +431,8 @@ class Machine:
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.wait(10)
+        if os.name != "nt":
+            left_behind(process.pid)        # what it left in its group, the command itself ended (met in the four arms' pass 4)
         process.kept.seek(0)
         said = process.kept.read().decode("utf-8", "replace").strip().splitlines()
         process.kept.close()

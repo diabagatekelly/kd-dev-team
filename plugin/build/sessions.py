@@ -375,6 +375,37 @@ def stop(process):
         process.kill()
 
 
+END_MARK = "KD_END_ROOM"        # in the environment of each of the end's sessions, and so of everything it starts: the room it was started from
+
+
+def left_from(mark, value_prefix, proc="/proc"):
+    """The processes still running whose environment says `mark=...` beginning with `value_prefix`, or whose folder is under it, each ended now:
+    [their ids]. Met in the four arms' pass 4: a reader's own product (`node src/server.js`), started from its room into a session of its own, outlived the session whose group was ended
+    with it. Read where the machine shows each process's environment (`/proc`, Linux, the VM's); elsewhere nothing is found, and nothing said."""
+    root, found = pathlib.Path(proc), []
+    if not root.is_dir():
+        return []
+    for each in root.iterdir():
+        if not each.name.isdigit() or int(each.name) == os.getpid():
+            continue
+        try:
+            environ = (each / "environ").read_bytes().split(b"\0")
+        except OSError:
+            continue
+        try:
+            where = os.readlink(each / "cwd")          # one started with an environment of its own still runs in its room
+        except OSError:
+            where = ""
+        if any(line.startswith(f"{mark}={value_prefix}".encode("utf-8")) for line in environ) or where.startswith(value_prefix):
+            found.append(int(each.name))
+    for pid in found:
+        for sign in (signal.SIGTERM, signal.SIGKILL):
+            with contextlib.suppress(OSError):
+                os.kill(pid, sign)
+            time.sleep(0.2)
+    return found
+
+
 # --- how it ended, and what it cost ---------------------------------------------------------------------------------------
 
 def events(record):
