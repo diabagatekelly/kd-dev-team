@@ -3878,26 +3878,7 @@ def said_limit(name, limit):
     return f"{name}" + (f" {limit['number']}" if limit.get("number") is not None else "") + (f" ({', '.join(limit['rules'])})" if limit["rules"] else "")
 
 
-@contextlib.contextmanager
-def settings_given(machine, kept):
-    """Each command this script runs meanwhile (a red, a green, the audit's, `check`, the gate's) given the register's made-up settings, for that run
-    alone: a setting the product needs fails nowhere that it passes elsewhere. The machine's own environment, which the look for a secret reads, keeps none."""
-    vm, given = machine.vm, start.made_up_settings(kept) or {}
-
-    def run(command, *more, **named):
-        environ = machine.environ
-        machine.environ = {**environ, **given}
-        try:
-            return vm(command, *more, **named)
-        finally:
-            machine.environ = environ
-
-    machine.vm, machine.settings = run, given          # `settings`: what the audit hands each command it keeps apart, which it runs without `vm`
-    try:
-        yield
-    finally:
-        machine.vm = vm
-        del machine.settings
+settings_given = start.settings_given         # each command run meanwhile given the register's made-up settings (`start.py`)
 
 
 def code_hash(read, machine):
@@ -4143,6 +4124,40 @@ def gate_defaults(read, machine, kept, number, held, moved, now):
              f"missing, and a test run by hand is given the made-up settings by `builder.py run SLICE -- COMMAND`"
              for path in code_files(read, machine) for at, line in enumerate(lines_in(text_of(read, path) or ""), 1) for name in names if defaulted(name).search(line)]
     return wrong, f"no setting of the register's `made-up-settings` ({', '.join(names) or 'none'}) is read with a default in the product's code"
+
+
+READS_A_SETTING = re.compile(r"\bprocess\.env\b|\bos\.environ\b|\bgetenv\s*\(|\bENV\s*\[|\benv::var\b|\bDeno\.env\b|\bBun\.env\b|\benviron\b")
+HOST = re.compile(r"https?://([A-Za-z0-9.-]+\.[A-Za-z]{2,})")
+
+
+def outside_hosts(read):
+    """The hosts of the outside systems the plan's research names (each `https://HOST` its documents write), as text."""
+    folder = read["folder"] / "006_research"
+    texts = [path.read_text(encoding="utf-8", errors="replace") for path in sorted(folder.rglob("*.md"))] if folder.is_dir() else []
+    return sorted({host.lower() for text in texts for host in HOST.findall(text)})
+
+
+def gate_outside(read, machine, kept, number, held, moved, now):
+    """No outside system's address written in the product's code but as the default of the setting that holds it: the product reaches an outside
+    system through its address setting, so that a test and a stand-in put another address there. Met in the four arms' pass 3: a build wrote
+    `const CARD_FORM = 'https://api.payright.example/card-form'` beside its address setting; its integration tests read the link and never followed
+    it, its journeys intercepted that very address, all of them passed, and only the outside tests failed (15 of 36). The hosts are the plan's
+    research's; a comment, a docstring and a line that reads a setting are passed over."""
+    hosts = outside_hosts(read)
+    wrong = []
+    for path in code_files(read, machine) if hosts else []:
+        whole = lines_in(text_of(read, path) or "")
+        quiet = comments(path, whole)[0] | docstrings(path, whole)
+        for at, line in enumerate(whole, 1):
+            said = without_comment(path, line)
+            if at - 1 in quiet or READS_A_SETTING.search(said):
+                continue
+            for host in hosts:
+                if re.search(r"(?<![\w.-])" + re.escape(host) + r"(?![\w-])", said, re.I):
+                    wrong.append(f"{path}:{at} writes {host}, an outside system's address the plan's research names: the product reaches it through the "
+                                 "setting that holds its address, so that a test or a stand-in can put another there; a test that reads or intercepts the "
+                                 "address written here proves nothing of that setting")
+    return wrong, f"no address of the {len(hosts)} outside hosts the plan's research names is written in the product's code but through its setting"
 
 
 def wanted_setting(kept, said):

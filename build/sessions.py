@@ -214,9 +214,16 @@ FIXED = re.compile(r"(?:127\.0\.0\.1|localhost|0\.0\.0\.0):(\d{4,5})(?![\d.])|"
                    r"(?<![A-Za-z])port\w*[\"']?\s*[=:]\s*[\"']?(\d{4,5})(?![\d.])(?![\"']?\s*[-+*/%])", re.I)
 
 
+# A port taken from the register's address (`PORT: new URL(ADDRESS).port`): as fixed as one written, as the address names one port (met in the four
+# arms' pass 3: a helper started the product at the address's port, and the rooms' `npm test` failed side by side).
+FROM_ADDRESS = re.compile(r"\bURL\s*\([^)\n]*address[^)\n]*\)\s*\.port\b|\baddress\w*\s*\)?\s*\.port\b|\burlsplit\([^)\n]*address[^)\n]*\)\.port\b", re.I)
+ADDRESS_PORT = "the register's address's"
+
+
 def fixed_ports(project):
-    """[(a file under `tests/`, its line, the port)] for each port the tests write fixed (`FIXED`), read as text: where two runs of the tests side by
-    side, or a run beside the product, meet at one port."""
+    """[(a file under `tests/`, its line, the port)] for each port the tests write fixed (`FIXED`), or take from the register's address
+    (`FROM_ADDRESS`, the port said as `ADDRESS_PORT`), read as text: where two runs of the tests side by side, or a run beside the product, meet at one
+    port."""
     project, found = pathlib.Path(project), []
     tests = sorted(path for path in (project / "tests").rglob("*") if path.is_file() and path.suffix in BOUND_KINDS) if (project / "tests").is_dir() else []
     for path in tests:
@@ -224,6 +231,7 @@ def fixed_ports(project):
             continue
         for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
             found += [(path.relative_to(project).as_posix(), number, int(a or b)) for a, b in FIXED.findall(line) if 1024 <= int(a or b) <= 65535]
+            found += [(path.relative_to(project).as_posix(), number, ADDRESS_PORT)] if FROM_ADDRESS.search(line) else []
     return found
 
 

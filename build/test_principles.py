@@ -172,6 +172,30 @@ class Principled(tb.Building):
         self.assertEqual({name: (each["passed"], each["video"], each["trace"]) for name, each in held["journeys run"].items()}, {"J1": (True, True, True)})
         self.assertEqual(principles.journeys_run(self.read(), self.machine, kept, {"way": "principles"}), [], "a step of rows has no journeys to run")
 
+    def test_an_outside_systems_address_written_in_the_products_code_but_through_its_setting_is_refused(self):
+        # Met in the four arms' pass 3: `const CARD_FORM = 'https://api.payright.example/card-form'`; its tests read the link and never followed it,
+        # its journeys intercepted that very address, and only the outside tests failed.
+        read = self.read()
+        research = read["folder"] / "006_research"
+        research.mkdir(exist_ok=True)
+        (research / "payright.md").write_text('- F12: "Our card form is a page at https://api.payright.example/card-form."\n', encoding="utf-8")
+        self.lay({"links.py": "# PayRight's card form is at https://api.payright.example/card-form\nimport os\n"
+                              "BASE = os.environ.get('PAYRIGHT_API', 'https://api.payright.example')\nCARD_FORM = 'https://api.payright.example/card-form'\n"})
+        self.git("add", "links.py")
+        wrong, said = builder.gate_outside(read, self.machine, self.register(), "1", {}, {}, "")
+        self.assertEqual([line.split(" writes ")[0] for line in wrong], ["links.py:4"], "a comment and a setting's default are passed over")
+        self.assertIn("api.payright.example, an outside system's address the plan's research names: the product reaches it through the setting", wrong[0])
+        self.assertIn("api.payright.example", builder.outside_hosts(read))
+
+    def test_a_test_or_helper_the_step_writes_that_fixes_a_port_is_refused_at_its_step(self):
+        # Met in the four arms' pass 3: both builds' helpers started the product at a fixed port, one written, one taken from the register's address.
+        self.lay({"tests/product.py": "ADDRESS = 'http://127.0.0.1:8602'\nPORT = urlsplit(ADDRESS).port\nFREE = 18000 + 7\n",
+                  "tests/old.py": "ADDRESS = 'http://127.0.0.1:8600'\n"})
+        said = principles.fixed_here(self.read(), {"tests/product.py": "A"})
+        self.assertEqual([line.split(" fixes ")[0] for line in said], ["tests/product.py:1", "tests/product.py:2"], "only what the step wrote")
+        self.assertIn("fixes the 8602 port: a test that starts or reaches the product takes its port from the system (port 0, or a free one it asks for)", said[0])
+        self.assertIn("fixes the register's address's port", said[1])
+
     def test_the_check_names_each_entry_still_owed_and_what_it_is_for(self):
         kept = self.register()
         kept["entries"]["subscriber-link"] = {"holds": "the path of a subscriber's link, with {code}", "by": "the builder", "value": "", "proven": None}
