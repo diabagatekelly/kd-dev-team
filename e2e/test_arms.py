@@ -103,6 +103,10 @@ class Arms(unittest.TestCase):
         self.assertEqual(run[-2:], ["--way", "principles"])
         ended = next(words for words, _given in runner.asked if isinstance(words, list) and "end" in words[3:4])
         self.assertEqual(ended[3:], ["end", arms.SLICE, "--command", "the session"], "the lean end is that way's own default")
+        runner = StandIn(self.top / "stopping")
+        arms.run_arm("based", self.top / "stopping", "/c", "the session", None, runner, stop_at=10)
+        ended = next(words for words, _given in runner.asked if isinstance(words, list) and "end" in words[3:4])
+        self.assertEqual(ended[-2:], ["--stop-at", "10"], "the stop passed down, checked by the end before each of its sessions")
         self.assertIn("based", measures["after steps"])
         self.assertIn("based", measures["after fixes"])
         made = self.top / "m" / "building" / "slice-001"

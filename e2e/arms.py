@@ -300,8 +300,10 @@ class Stopped(Exception):
     """The run is stopped by the runner itself: the words say why."""
 
 
-def end_words(session, readers=None, fix=True):
-    return ["end", SLICE, "--command", session, *(["--readers", ",".join(readers)] if readers else []), *([] if fix else ["--no-fix"])]
+def end_words(session, readers=None, fix=True, stop_at=None):
+    """The end's command; with a stop, the end checks it before each of its own sessions (`conduct.py end --stop-at`)."""
+    return ["end", SLICE, "--command", session, *(["--readers", ",".join(readers)] if readers else []), *([] if fix else ["--no-fix"]),
+            *(["--stop-at", f"{stop_at:g}"] if stop_at is not None else [])]
 
 
 def plan_commit(runner, project, made):
@@ -331,7 +333,7 @@ def read_arm(arm, out, clone, session, readers=None, runner=None, stop_at=None):
     try:
         if arm == "bare":
             measures["laid"] = lay_for_reading(runner, project, plan_commit(runner, project, made))
-        measures["code"] = stage(runner, out, project, str(pathlib.Path(clone) / "build" / "conduct.py"), "read", end_words(session, readers, fix=False), stop_at, made)
+        measures["code"] = stage(runner, out, project, str(pathlib.Path(clone) / "build" / "conduct.py"), "read", end_words(session, readers, fix=False, stop_at=stop_at), stop_at, made)
     except Stopped as error:
         measures["stopped"] = str(error)
     finally:
@@ -361,7 +363,7 @@ def run_arm(arm, out, clone, session, ports, runner=None, stop_at=None, end=True
             measures["after steps"]["by stage"] = measures.pop("sessions")
             if end and (readers or not fix):         # the end's readers alone on what bare built, its records laid by the runner
                 measures["laid"] = lay_for_reading(runner, project, base)
-                stage(runner, out, project, str(pathlib.Path(clone) / "build" / "conduct.py"), "end", end_words(session, readers, fix=False), stop_at, made)
+                stage(runner, out, project, str(pathlib.Path(clone) / "build" / "conduct.py"), "end", end_words(session, readers, fix=False, stop_at=stop_at), stop_at, made)
                 measures["findings"] = findings_read(made)
             return measures
         conduct = str(pathlib.Path(clone) / "build" / "conduct.py")
@@ -382,7 +384,7 @@ def run_arm(arm, out, clone, session, ports, runner=None, stop_at=None, end=True
         one = ((kept.get("entries") or {}).get("test-one") or {}).get("value", "")
         tests = [line for line in git(runner, project, "ls-files")[1].splitlines() if re.search(r"(^|/)tests?/", line) and re.search(r"\.(test|spec)\.|test_", line)]
         before_passed = test_results(runner, project, one, tests) if one else {}
-        stage(runner, out, project, conduct, "end", end_words(session, readers, fix), stop_at, made)
+        stage(runner, out, project, conduct, "end", end_words(session, readers, fix, stop_at), stop_at, made)
         if not fix:
             measures["findings"] = findings_read(made)
             return measures
