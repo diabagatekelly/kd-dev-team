@@ -669,17 +669,19 @@ def check_readers(read, machine, kept):
     files = readers_files(read)
     folder = f"{start.made_in(read)}/{fixing.READ}/"
     walks = [path for path in files if reading.is_walk(path)] + late_walks(read)
-    if not files or not walks:
+    lean = (load_json(read["made"] / "conducted.json") or {}).get("way") == "principles"      # the principles way's end walks only where asked
+    if not files or (not walks and not lean):
         return NO, (f"the readers' files are not kept in {folder}" + ("" if files else "") + (": no walk among them" if files else "")
                     + ": each reader's file is kept there as NAME.jsonl, the walk's among them, with the matching's groups.json")
     groups = read["made"] / fixing.READ / "groups.json"
     if not groups.is_file():
         return NO, f"the matching's groups are not kept ({folder}groups.json): one session puts the readers' findings in groups, checked by `read.py match`"
     names = [name for name, _what in reading.items(read, kept)]
-    walked = [step for _path, _at, step in reading.read_walks(walks, names)]
+    walked = [step for _path, _at, step in reading.read_walks(walks, names)] if walks else []
     lines, defects = reading.match(groups, files)
     held = sum(1 for step in walked if step["result"] == "holds")
-    return YES, (f"{len(files)} readers' files ({', '.join(path.stem for path in files)}); the walk: {len(walked)} items, {held} hold"
+    return YES, (f"{len(files)} readers' files ({', '.join(path.stem for path in files)}); " + (f"the walk: {len(walked)} items, {held} hold" if walks else
+                 "no walk, as the principles way's end asks none")
                  + (f" (walked late, after the plan was drawn again: {', '.join(path.stem for path in walks[1:])})" if len(walks) > 1 else "") + "; "
                  f"{len(defects)} defects; {lines[-1]}; {head_said(read, machine)}" + "".join(f"; {each}" for each in unread(read)))
 
@@ -894,6 +896,13 @@ def text_of_slice(read, machine, kept, found):
             ones = [one for name, one in script_found if name == check]
             lines += [f"- {check}: {one['place']}: {short(one['says'])}" for one in ones[:SHOWN]]
             lines += [f"- {check}: and {len(ones) - SHOWN} more of the same check"] if len(ones) > SHOWN else []
+    mutated = load_json(builder.audit_file(read, "slice")) or {}
+    if mutated.get("findings"):         # the principles way's one mutation of the slice's unit tests: questions about the tests, no gate
+        asked = mutated["findings"]
+        lines += ["", "## Questions about the tests", "", f"The mutation of the slice's unit tests, at {str(mutated.get('commit'))[:7]}: {len(asked)} changes no unit test "
+                  "noticed. Each asks whether a test is owed, or the code is right either way (`" + start.relative(read, builder.audit_file(read, "slice")) + "`):", ""]
+        lines += [f"- {each['file']}:{each['line']}: {each['change']}, and no unit test noticed: is a test owed?" for each in asked[:SHOWN]]
+        lines += [f"- and {len(asked) - SHOWN} more" ] if len(asked) > SHOWN else []
     lines += ["", "## Gone since the fixes", "", "Read before a fix was made, tried again on the product as it stands, and not met again:", ""]
     lines += [f"- {each['finding']}, at {each['place']}: {short(each['meets'])}" for each in held["gone"]] or ["- None."]
     lines += ["", "## True, small and not grave: a line each", ""]

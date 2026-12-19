@@ -1092,6 +1092,35 @@ class TheCommand(Ending):
         self.assertEqual(code, 1, said)
         self.assertIn(f"{row} waits on a gap that went to the answers stage", said, "the whole end refuses while a row waits")
 
+    def test_the_principles_ways_end_is_lean_by_default_and_mutates_the_slice_once_for_questions(self):
+        # The owner's choice of 2026-12-19: two cold readers and the structure reader, the security reader where the plan asks for it, the others
+        # only by `--readers`; one mutation of the slice's unit tests, for the pull request's questions, and no gate.
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        read = start.load(self.folder)
+        readers = sorted(name for name in self.names() if not name.startswith(("fix", "matching", "lead", "sorting", "grave", "scripts", "cold-head")))
+        self.assertEqual(readers, sorted(conduct.lean_readers(read)))
+        self.assertTrue(set(readers) <= {"cold-1", "cold-3", "structure", "security"})
+        self.assertNotIn("walk", self.names())
+        self.assertIn("The mutation of the slice's unit tests, from step 0's commit to", said)
+        self.assertIn("findings", self.record()["mutation"], said)
+
+    def test_the_security_reader_is_asked_for_by_the_plans_security_pass(self):
+        read = start.load(self.folder)
+        path = read["folder"] / "007_questions" / "security.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        table = ("# Security: slice 1\n\n## What someone who means harm would want\n| Wanted | Through | Worst from there | Asked |\n|---|---|---|---|\n"
+                 "| credentials | `payment-request` | someone takes payments | {} |\n")
+        path.write_text(table.format("yes"), encoding="utf-8")
+        self.assertTrue(conduct.security_asked(read))
+        self.assertIn("security", conduct.lean_readers(read))
+        path.write_text(table.format("no: it carries no credential"), encoding="utf-8")
+        self.assertFalse(conduct.security_asked(read))
+        self.assertEqual(conduct.lean_readers(read), ["cold-1", "cold-3", "structure"])
+        path.write_text("Skipped at the user's word, 2026-12-19: \"skip it\"\n", encoding="utf-8")
+        self.assertTrue(conduct.security_asked(read), "nobody looked as an attacker would: the reader reads")
+
     def test_an_open_step_or_a_standing_gap_stops_the_end_before_anything_runs(self):
         kept = self.register()
         kept["steps"]["1"]["commit"] = ""
