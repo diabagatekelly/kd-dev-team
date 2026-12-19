@@ -362,5 +362,45 @@ Every problem met becomes a test, an eval case or a line of a text (`e2e/README.
 | Round | Head | Spent | What stopped each run, and whose it was |
 |---|---|---|---|
 | 1 | cfa9f1d | $4.70 | A, B1, B2: steps 1 and 2, on the links' paths the place gave no entry for (the fixture's); B3 and B-Haiku: step 0, the account's usage limit (the machine's) |
-| 2 | 8dd2604 | $13.40 | A: step 4, A933's "older" not defined (the fixture's plan); B1: step 4, a gap for what the provider answers of an unknown payment, which a kept page held (the builder's: the gap paragraph and `gap` now point to the kept pages); B2: step 2 left open after its second session, a test seen red and never green (the builder's); B3: step 1 left open, the `load` written and not provable before a page (the script's: the load now waits for its proof); B-Haiku: step 0 (the model's). Every build named the load's files itself (`{sheet}`), so the held-out tests could not load: the place now hands their names |
+| 2 | 8dd2604 | $13.40 | A: step 4, A933's "older" not defined (the fixture's plan); B1: step 4, a gap for what the provider answers of an unknown payment, which a kept page held (the builder's: the gap paragraph and `gap` now point to the kept pages); B2: step 2, both its sessions killed by the VM running out of memory, from 895 products a test's helper left running (it started the product through a shell and stopped the shell alone; the script's and the builder's: what a run leaves running is now ended, and the gate refuses it); B3: step 1 left open, the `load` written and not provable before a page (the script's: the load now waits for its proof); B-Haiku: step 0 (the model's). Every build named the load's files itself (`{sheet}`), so the held-out tests could not load: the place now hands their names |
+
+## The four arms (2026-12-19): the measures, before any bar
+
+The builder's text has grown into a protocol of its own (marks in files, a command for each test's red and green, eighteen checks at the gate),
+and it shapes the code in ways nobody chose. The rule is the bare model first, so four arms are built on the playhouse's Node place and measured
+the same way, before 0.1.27 goes on:
+
+| Arm | The builder is handed | Its scripts |
+|---|---|---|
+| `bare` | the place, the plan, and one paragraph: build each step of the slice test first, clean code, a commit when its tests pass | none but what lays the place |
+| `principles` | `principles-text.md` (the owner's), every place a command of `principles.py` | the conductor's step 0, cut and steps (`run --way principles`), the end and the fix stage |
+| `current` | the texts of 0.1.26 (`main`) | 0.1.26's |
+| `drafted` | this branch's `shape-text.md` and gates | this branch's |
+
+**The principles way** (`build/principles.py`). The conductor opens each step by script (`builder.py step SLICE N ROW... --principles`); the builder
+runs its tests as it likes (`principles.py test`), and every run through the script is logged (`building/SLICE-NAME/test-runs.jsonl`: the file,
+passed or not, when, its hash). `check` runs the stack's check whole, every test file alone, the design's import rule and the check of what the
+runs left running, and refuses on those alone; it reports, and never refuses, the lines unit tests do not run against the floor, and each new test
+file whose first run passed (never seen failing) or that changed after its red, from the log. `exception` records a line left to the product
+whole, a test never seen failing, a test changed after its red, or a check held wrong, with why. The trace (`building/SLICE-NAME/trace.json`, the
+builder's) names each row's tests; `commit` makes the commit where the check holds, every row of the step is in the trace or waits on a gap, each
+test it names exists and passed, each row a person meets names an integration test, every report is mended or excepted, and the gate's checks of
+outcomes pass (`principles.OUTCOMES`; the docstring says each kept and each dropped). `mutation` runs the audit on the step's changes as they
+stand, unit tests only: 1 second for a step of nine changes of the playhouse's fixture; a real step's audit runs about as long as the audit after
+its commit. The audit and `end.py done` read a row's tests from the trace. A principles step left open is closed by a session, never by the
+builder's gate run by script; the journeys' step and the fix stage are built as they are on this branch.
+
+**How each run is made**, in the evaluation VM `kd-startup-eval`, from a clone of this branch (`R`), with `P` the clone whose scripts build the arm
+(for `current`, `main` at 0.1.26; else `R`):
+
+    python3 -I R/e2e/arms.py ARM OUT --clone P --port PORT --standin-port PORT2
+
+The session line is the plugin's own (`steer.SESSION`) unless `--session` names another. For every arm but `bare`, the runner lays the place, runs
+step 0, the cut and the steps (`--way principles` for that arm), measures, runs the end and its fix stage (`conduct.py end`), and measures again.
+For `bare`, one session builds the slice in the place, handed the paragraph, and is measured after it; no end and no fix stage.
+
+**The measures** (`OUT/measures.json`, after the steps and after the fixes): the held-out tests of steps 1 and 2 passed; the stack's test command,
+passing or not; the audit's findings summed over the steps; the unit and the integration test files (`builder.integration_tests`); the lines of
+product and of test code the branch added; the dollars and minutes of each stage (step 0, the cut, each step, the end's readers and fixers); and what
+the fix stage changed: files, lines added and removed, and each test that passed before it and fails after. No bar is set yet: it is set with the owner.
 
