@@ -198,6 +198,7 @@ pull request's text, from `end.json`, and are neither matched nor sorted); wheth
 No model, no cost: COMMAND is whatever is given.
 """
 import copy
+import datetime
 import importlib.util
 import io
 import json
@@ -734,8 +735,17 @@ def left_open(read, machine, kept, record=None):
     said = ((conducting(read) if record is None else record).get("steps") or {}).get(number) or {}
     again = said.get("again", 0)
     alone = not found["lacking"] and not found["wrong"] and bool(found["files"])
+    # Every row waits on a gap, and nothing of the step is left: there is nothing to build and nothing to commit, so no session is started for it
+    # and nothing waits on the owner's word; the build stops at the gap, as after a step committed with rows waiting (met in the trial's first
+    # round, 2026-12-18: a session was started again for such a step, and the build then stopped for the owner).
+    gaps = not found["lacking"] and not found["wrong"] and not found["files"] and bool(found["waits"])
     return {"step": number, "rows": list(held["rows"]), **{name: found[name] for name in ("held", "lacking", "waits", "wrong", "files")},
-            "ended": ended_words(said), "again": again, "gate alone": alone, "owner": not alone and again >= AGAIN}
+            "ended": ended_words(said), "again": again, "gate alone": alone, "gaps alone": gaps, "owner": not alone and not gaps and again >= AGAIN}
+
+
+def gap_words(waits):
+    return (f"{', '.join(waits)} waits on a gap, which goes to its planning stage; once it is settled there, the register is made again, the cut made "
+            "again, and `run` called again")
 
 
 def lacks(left):
@@ -753,6 +763,7 @@ def open_said(left):
             f"{len(left['held'])} of {len(left['rows'])} rows held" + (f" ({len(left['waits'])} of them waiting on a gap)" if left["waits"] else "")
             + (f", {len(left['lacking'])} lacking" if left["lacking"] else "") + (f", {len(left['wrong'])} refused by the gate's checks" if left["wrong"] else "")
             + ("; nothing lacking can be seen without a run, so its gate alone closes it, run by script" if left["gate alone"] else
+               "; every row waits on a gap and nothing is left to build: no session is started for it, and the build stops at the gap" if left["gaps alone"] else
                f"; it lacks {lacks(left)}: " + ("a session was started again for it already, and one more is started only at the owner's word" if left["owner"]
                                                 else "one session is started again to finish it and gate it")))
 
@@ -845,6 +856,8 @@ def step_closed(read, machine, kept, command, out, audited, record, step, beside
         left = left_open(read, machine, kept, record) if (kept.get("steps") or {}).get(number) else None
         if left and left["step"] != number:
             left = None
+        if left and left["gaps alone"]:
+            return said, kept, gap_words(left["waits"])
         if left and left["gate alone"]:
             said = record["steps"].setdefault(number, {"rows": step["rows"], "began": start.now()})
             kept, wrong, refused = gated_by_script(read, machine, step, left, said, audited and beside is None, out)
@@ -947,8 +960,7 @@ def steps_run(read, machine, kept, command, out, audited, record, steps, beside,
             print(f"- the audit of step {step['step']}'s commit runs beside what follows", file=out)
         keep(read, record)
         if held.get("waits"):
-            return stop(f"{', '.join(held['waits'])} waits on a gap, which goes to its planning stage; once it is settled there, the register is made again, "
-                        "the cut made again, and `run` called again")
+            return stop(gap_words(held["waits"]))
     keep(read, record)
     return 0
 
@@ -1288,8 +1300,80 @@ def where_it_stands(read, machine, kept, out):
     print(f"Where the build of {read['folder'].name} stands, from its records alone (nothing was run):", file=out)
     for stage, how, words in found:
         print(f"- {stage}: {how}: {words}", file=out)
+    running = running_now(read, kept)
+    if running:
+        print("Running now, or left running:", file=out)
+        for each in running:
+            print(f"- {each}", file=out)
     print(f"Next: {next_}", file=out)
     return 0
+
+
+AGAIN_WORDS = "`steer.py next --do` (in the VM, `conduct.py run SLICE --command COMMAND --audit`, or `conduct.py end` at the end) runs it again"
+
+
+def session_named(name):
+    """What a session's folder holds, by its name in `sessions/`: a step's builder, step 0's, the cut's, a fixer's, or a reader of the end's."""
+    if name == "step-0":
+        return "step 0's session"
+    if name.startswith("step-"):
+        return f"step {name[5:]}'s builder session"
+    if name == "cut":
+        return "the cut's session"
+    if name.startswith("fix"):
+        return f"the fixer's session ({name})"
+    return f"the end's reader {name}"
+
+
+def minutes_since(stamp):
+    try:
+        began = datetime.datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+    except (TypeError, ValueError):
+        return None
+    return max(0, round((datetime.datetime.now(datetime.timezone.utc) - began).total_seconds() / 60))
+
+
+def running_now(read, kept):
+    """What runs now, or was left running, from the records alone, a line each (met in the owner's real build, 2026-12-17: "stuck on step 7 with no
+    way to check the status", its audit running and nothing saying so): each session begun and not ended (`sessions/NAME/K/began.json` without
+    `ended.json`), with its minutes of its ceiling and its turns (`record.jsonl`); each audit begun and not done (`audit-N.json`'s `running since`
+    without `done at`), with its changes tried of all, its findings so far and how many at a time. Alive or not by its lock (`session.lock`,
+    `audit-N.lock`), held while its process lives: one whose lock nothing holds (the VM was stopped) is said as left running, not alive."""
+    found = []
+    folder = read["made"] / SESSIONS
+    for each in sorted(folder.glob("*/*/" + sessions.BEGAN)) if folder.is_dir() else []:
+        there = each.parent
+        if (there / sessions.ENDED).is_file():
+            continue
+        try:
+            began = json.loads(each.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        what, turns = session_named(there.parent.name), sessions.turns(there / "record.jsonl")
+        if sessions.is_alive(there):
+            ceiling = f" of its {began['minutes']:g}" if began.get("minutes") else ""
+            found.append(f"{what}: running since {began.get('began')}, {minutes_since(began.get('began'))}{ceiling} minutes, {turns} turns so far; alive "
+                         f"(its process holds {start.relative(read, there)}/{sessions.LIVE}.lock)")
+        else:
+            found.append(f"{what}: left running, not alive (begun {began.get('began')}, {turns} turns, and nothing holds its lock: the VM was stopped, or its "
+                         f"process ended unrecorded): {AGAIN_WORDS}")
+    for number, held in sorted((kept or {}).get("steps", {}).items(), key=lambda each: int(each[0])):
+        if not held.get("commit"):
+            continue
+        audit = builder.audited(read, number, held["commit"])
+        if not audit.get("running since") or audit.get("done at"):
+            continue
+        made, total, count = len(audit["changes"]), audit.get("to make", 0), len(builder.findings(audit))
+        how = (f"side by side, {audit['at a time']} at a time" if audit.get("at a time", 1) > 1 else
+               "ONE CHANGE AT A TIME" + (f" ({audit['one at a time']})" if audit.get("one at a time") else ""))
+        far = f"{made} of {total} changes tried, {count} findings so far, {how}"
+        if audit_running(read, number):
+            found.append(f"the audit of step {number}: running since {audit['running since']}, {minutes_since(audit['running since'])} minutes: {far}; alive "
+                         f"(its process holds {start.made_in(read)}/{AUDITING.format(number=number)}.lock)")
+        else:
+            found.append(f"the audit of step {number}: left running, not alive (begun {audit['running since']}; {far}): {AGAIN_WORDS}, and it goes on "
+                         "where it stopped")
+    return found
 
 
 # --- the end of a slice (stages 18 to 22) -------------------------------------------------------------------------------------

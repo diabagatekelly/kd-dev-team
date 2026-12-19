@@ -838,7 +838,7 @@ def vm_state(read, machine):
             "plan newer": bool(gaps) and conduct.newer_plan(read, machine), "stopped": (ended.get("stopped") or {}).get("why", ""),
             "written": what.get("head", ""), "opened": requesting.load_json(read["made"] / requesting.OPENED), "watched": watched[-1] if watched else None,
             "reds": reds(read, machine, kept), "spent": spent(read), "stale": {name: stale[name] for name in ("step", "why", "wrong")} if stale else None,
-            "open": left, "journeys": journeys_recorded(read)}
+            "open": left, "journeys": journeys_recorded(read), "running": conduct.running_now(read, kept)}
 
 
 def journeys_recorded(read):
@@ -1032,6 +1032,8 @@ def vm_thing(read, machine, state, latest):
         return thing("cut", VM_SIDE, "the cut: one session cuts the register into steps, and the script keeps it where every row is in one step", at=at)
     if stage == "the steps":
         left = state.get("open")
+        if left and left.get("gaps alone"):         # nothing to build, every row waiting on a gap: the gap is what comes next, below
+            left = None
         if left and left.get("owner"):
             return thing("open", THEIRS, f"step {left['step']} is still open after a session started again for it", at=at,
                          theirs=f"step {left['step']} was left open with its work in it, and a session started again for it ({left['ended']}) did not close it: "
@@ -1145,7 +1147,7 @@ def the_next(read, machine, out):
     if state is None:
         return stands, thing("unasked", THEIRS, why, theirs=why, keeps=f"once the VM answers: {own('next', read)}"), None
     stands += [stood(stage, how, words) for stage, how, words in state.get("stands", [])] or [f"the register: {state['register']}"]
-    return stands, vm_thing(read, machine, state, latest), state.get("spent")
+    return stands, {**vm_thing(read, machine, state, latest), "running": state.get("running") or []}, state.get("spent")
 
 
 def stood(stage, how, words):
@@ -1186,6 +1188,7 @@ def said_next(read, machine, out, as_json=False):
                 print(f"- {each}", file=out)
         elif why:
             print(f"Where it stands now could not be read: {why}", file=out)
+        say_running((state or {}).get("running"), out)
         return 0
     stands, next_, spent_ = the_next(read, machine, out)
     again = twice(read, next_)
@@ -1195,9 +1198,18 @@ def said_next(read, machine, out, as_json=False):
     print(f"Where the build of {read['folder'].name} stands (nothing was run):", file=out)
     for each in stands:
         print(f"- {each}", file=out)
+    say_running(next_.get("running"), out)
     print(said_spent(spent_), file=out)
     say_thing(read, next_, again, out)
     return 0
+
+
+def say_running(running, out):
+    """What runs in the VM now, or was left running there, a line each, as the conductor reads it from its records (`conduct.running_now`)."""
+    if running:
+        print("Running now in the VM, or left running:", file=out)
+        for each in running:
+            print(f"- {each}", file=out)
 
 
 def say_thing(read, next_, again, out):
