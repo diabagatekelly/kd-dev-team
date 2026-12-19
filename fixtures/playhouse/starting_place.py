@@ -57,6 +57,16 @@ HERE = pathlib.Path(__file__).resolve().parent
 REFERENCE = HERE / "reference"
 STEPS = REFERENCE / "steps.json"
 STACKS = {"node": HERE / "node"}         # a stack drawn again over the same plan: its files laid over the plan's, place 0 only
+# What the held-out tests read of a build (`outside.md`, "The register"), each an entry of the register the builder writes, empty until it does. The
+# Python place's reference build wrote them in its step 1 (`reference/building/before-step-2.json`); a place made from nothing is handed them as the
+# register's entries, as a real build's owner hands what its outside tests read, so that a builder chooses each and no row waits on a gap the fixture
+# made (the trial's first round, 2026-12-18: every run of the Node place stopped at step 1 on "the plan gives no address for a subscriber's link").
+HELD_OUT_READS = (("subscriber-link", "the path of a subscriber's link, with {code} where her link code goes (as `/ticket/{code}`): the build's own to choose"),
+                  ("office-link", "the path of an office person's link, with {code} where their link code goes (as `/office/{code}`): the build's own to choose"),
+                  ("webhook", "the path PayRight's events are posted to (as `/payright/events`): the build's own to choose"),
+                  ("log", "where every line the product records goes: a file's path, or `output` for what `start` prints"),
+                  ("data", "the one folder holding everything the product keeps (as `data/`): removed, with the product stopped, the product is empty"),
+                  ("settings", "the names of the two settings the product reads at start, PayRight's address and its secret key, a comma between"))
 SLICE = "planning/slice-001"
 MAIN = "main"
 HELPER = ("drive.py", "drive_page.py", "drive_wire.py")       # the helper that drives pages: three files, for their length, kept together
@@ -230,6 +240,11 @@ def export(number, dest, variant=None, port=None, stack=None):
     texts, why = start.drawn(read, machine, "HEAD", older, None if number else {"from": made[0][1]})
     if texts is None:
         raise Refused("the build's own script cannot make the register from the fixture's plan: " + "; ".join(why))
+    if stack:
+        data = start.register.parse(texts["register.json"], read["made"] / "register.json")
+        for name, holds in HELD_OUT_READS:
+            data["entries"].setdefault(name, {"holds": holds, "by": "the builder, read by the outside tests", "value": "", "proven": None})
+        texts = {**texts, "register.json": start.register.text(data), start.register.PAGE: start.register.drawing(data)}
     for name, text in texts.items():
         start.write(read["made"] / name, text)
     # Each state's sentences, as the start puts them in the project: in every step's commit already (each step's folder holds them as the scripts draw

@@ -523,6 +523,10 @@ class TheNodeStack(unittest.TestCase):
         shown = {row["name"] for row in register.criteria(kept) if row["shown"]}
         self.assertEqual({row for each in drawn.values() for rows in each["rows"].values() for row in rows}, shown)
         self.assertIn(start_.stack.RUNNING_STAMP, (self.dest / place.SLICE / "012_stacked.md").read_text(encoding="utf-8"))
+        # What the held-out tests read, handed as the register's entries for the builder to choose: no row waits on a gap of the fixture's making.
+        for name, _holds in place.HELD_OUT_READS:
+            self.assertEqual(kept["entries"][name]["value"], "", name)
+        self.assertIn("the build's own to choose", kept["entries"]["subscriber-link"]["holds"])
 
     def test_no_later_place_and_no_other_stack(self):
         for number, stack in ((2, "node"), (0, "go")):
