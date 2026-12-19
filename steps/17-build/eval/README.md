@@ -435,3 +435,15 @@ it is said with the runs' own figures and the protocol stays:
 the gates of 0.1.27 add over the principles. **The runs:** one of each arm first, on Sonnet 5.5; then two more of the two arms nearest the bar. About
 $45 expected; the runs stop and the owner is told at $60.
 
+
+## The four arms' passes (2026-12-19): what each found, on the playhouse's Node place
+
+| Pass | Arms | Held-out (of 36) | What it found, and what it became |
+|---|---|---|---|
+| 1 | bare, principles, current, drafted | not measured | the runner's own faults (no words kept, cut-off sessions at $0, lockfiles as lines); `bare` was given one session for one step |
+| 1b | bare, principles, current | bare 36, principles 0 then 36 | the measure passed the build's own settings over and a setting written before `load` (mended in `measure.py`); integration tests read wrongly where no `start` was written |
+| 2 | bare ×2, principles ×2 | bare 36, 36; principles 35, 35 | A938's kept price: the cut put the load's row before any renewal, and each step-1 test held a made-up file; the rooms rewrote numbers that were no ports |
+| 3 | based ×2 | 15, 36 | an outside address written past its setting (now `outside`), fixed ports in helpers (now refused at the step), `env` before `load`, the money stop passed inside the end |
+| 4 | based ×2 | 35, 1 | a gap stopped both runs mid-slice (now answered in the plan by its planner), `settings` written with the product's own settings (now refused), a reader's product left running (now ended) |
+
+What was chosen, and why, is decision 142.
