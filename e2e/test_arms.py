@@ -29,8 +29,15 @@ class StandIn(arms.Runner):
         if isinstance(words, list) and (words[:1] == ["git"] or any(str(each).endswith("starting_place.py") for each in words)):
             return super().run(words, at, given, environ, timeout)
         if isinstance(words, list) and any(str(each).endswith("measure.py") for each in words):
-            return 0, "step 1: 10/15\nstep 2: 12/21\npassed 22/36\n"
+            return 0, self.measured
+        if words == "the session":
+            return 0, self.sessions.pop(0) if self.sessions else ""
+        if isinstance(words, list) and any(str(each).endswith("conduct.py") for each in words):
+            return 1, f"the conductor's words for {words[3]}"
         return 0, ""
+
+    measured = "step 1: 10/15\nstep 2: 12/21\npassed 22/36\n"
+    sessions = []
 
 
 class Arms(unittest.TestCase):
@@ -81,6 +88,67 @@ class Arms(unittest.TestCase):
         self.assertEqual(arms.by_stage(made), {"step-1": {"usd": 1.25, "minutes": 10.0}})
         self.assertEqual(arms.audit_findings(made), 3)
         self.assertIsNone(arms.held_out("nothing measured"))
+        self.assertEqual(arms.held_out_why("not measured: the build has no entry subscriber-link, office-link: it is not a build of step 1 or later"),
+                         "the build has no entry subscriber-link, office-link: it is not a build of step 1 or later")
+
+    def test_only_source_is_counted_the_lockfile_configs_and_the_workflow_left_out(self):
+        project = self.top / "q"
+        project.mkdir()
+        for words in (["init", "-q", "-b", "main"], ["config", "user.email", "a@example.org"], ["config", "user.name", "A"]):
+            subprocess.run(["git", "-C", str(project), *words], check=True)
+        (project / "plan.md").write_text("plan\n")
+        subprocess.run(["git", "-C", str(project), "add", "-A"], check=True)
+        subprocess.run(["git", "-C", str(project), "commit", "-q", "-m", "plan"], check=True)
+        base = subprocess.run(["git", "-C", str(project), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+        for path, text in {"package-lock.json": "x\n" * 50, "eslint.config.js": "x\n" * 5, "playwright.config.js": "x\n" * 4,
+                           ".github/workflows/check.yml": "x\n" * 6, "src/server.js": "a\nb\n", "tests/server.test.js": "t\n"}.items():
+            (project / path).parent.mkdir(parents=True, exist_ok=True)
+            (project / path).write_text(text)
+        subprocess.run(["git", "-C", str(project), "add", "-A"], check=True)
+        subprocess.run(["git", "-C", str(project), "commit", "-q", "-m", "built"], check=True)
+        self.assertEqual(arms.lines_added(arms.Runner(self.top), project, base), {"product": 2, "tests": 1})
+
+    def test_a_session_cut_at_its_ceiling_is_counted_by_its_record_and_said_estimated(self):
+        folder = self.top / "s"
+        folder.mkdir()
+        (folder / "began.json").write_text('{"began": "2026-12-19T10:00:00Z"}')
+        record = folder / "record.jsonl"
+        record.write_text('{"type":"assistant","message":{"usage":{"input_tokens":1000000,"output_tokens":100000,"cache_read_input_tokens":0,'
+                          '"cache_creation_input_tokens":0}}}\n')
+        import calendar, os, time
+        then = calendar.timegm(time.strptime("2026-12-19T10:30:00Z", "%Y-%m-%dT%H:%M:%SZ"))
+        os.utime(record, (then, then))
+        self.assertEqual(arms.spent(record), (4.5, 30.0, True))
+
+    def test_each_stage_kept_bare_started_again_while_it_says_more_a_stop_and_no_end(self):
+        runner = StandIn(self.top / "bare")
+        runner.sessions = ['{"type":"result","result":"steps 1 and 2 built\\nMORE","total_cost_usd":2.5,"duration_ms":60000}',
+                           '{"type":"result","result":"all built\\nDONE","total_cost_usd":1.0,"duration_ms":60000}']
+        measures = arms.run_arm("bare", self.top / "bare", "/c", "the session", None, runner)
+        self.assertEqual(measures["after steps"]["by stage"]["session"], {"usd": 3.5, "minutes": 2.0, "sessions": 2})
+        self.assertIn("{tickets} and {people}", arms.BARE)
+        self.assertIn("the whole slice", arms.BARE)
+        runner = StandIn(self.top / "stopped")
+        runner.sessions = ['{"type":"result","result":"MORE","total_cost_usd":9.0,"duration_ms":60000}'] * 3
+        measures = arms.run_arm("bare", self.top / "stopped", "/c", "the session", None, runner, stop_at=5)
+        self.assertIn("stopped after bare's session 1: $9.0 spent", measures["stopped"])
+        self.assertTrue((self.top / "stopped" / "measures.json").is_file(), "written though stopped")
+        runner = StandIn(self.top / "drafted")
+        measures = arms.run_arm("drafted", self.top / "drafted", "/c", "the session", None, runner, end=False)
+        self.assertEqual((self.top / "drafted" / "cut.out").read_text(), "the conductor's words for cut")
+        self.assertNotIn("after fixes", measures)
+        runner.measured = "not measured: the build has no entry subscriber-link: it is not a build of step 1 or later\n"
+        self.assertEqual(arms.measure(runner, self.top / "drafted" / "project", "HEAD", None, "")["held-out why"],
+                         "the build has no entry subscriber-link: it is not a build of step 1 or later")
+
+    def test_current_is_given_once_more_where_its_session_ended_at_once_having_committed_nothing(self):
+        made = self.top / "m"
+        made.mkdir()
+        (made / "conducted.json").write_text('{"steps": {"1": {"session": {"seconds": 12}}}}')
+        (made / "register.json").write_text('{"steps": {"1": {"commit": ""}}}')
+        self.assertTrue(arms.once_more(None, None, made))
+        (made / "register.json").write_text('{"steps": {"1": {"commit": "abc"}}}')
+        self.assertFalse(arms.once_more(None, None, made))
 
 
 if __name__ == "__main__":
