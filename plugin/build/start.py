@@ -288,6 +288,31 @@ def ended(process):
         process.wait()
 
 
+def left_behind(group):
+    """How many processes a command left running in its own process group once it ended, each ended now; 0 where none. Met in the trial's second
+    round (2026-12-19): a test's helper started the product through a shell and stopped only the shell, and 895 servers left behind filled the VM's
+    memory until the session was killed. On POSIX (Linux, macOS) the group is asked by `ps` and ended by a signal to it; on Windows none is looked
+    for, as a process whose parent has ended cannot be found there by its tree."""
+    if os.name == "nt":
+        return 0
+    try:
+        os.killpg(group, 0)
+    except OSError:
+        return 0
+    try:
+        listed = subprocess.run(["ps", "-A", "-o", "pgid="], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=30).stdout.split()
+        count = sum(1 for each in listed if each == str(group))
+    except (OSError, subprocess.SubprocessError):
+        count = 0
+    for sign in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            os.killpg(group, sign)
+        except OSError:
+            break
+        time.sleep(0.3)
+    return max(count, 1)
+
+
 def now():
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -322,6 +347,9 @@ class Machine:
         except BaseException:          # interrupted here: in a session of its own, the command never had the interrupt from the terminal
             ended(process)
             raise
+        left = left_behind(process.pid)
+        if left:
+            self.left = [*getattr(self, "left", []), {"command": command if shell else " ".join(command), "processes": left}]
         return process.returncode, quiet((out + err).decode("utf-8", "replace"))
 
     def git(self, *arguments):
@@ -2126,8 +2154,13 @@ def browser_proven(read, machine, kept, out):
     code, said = machine.vm(command, timeout=1800)
     seconds = round(time.monotonic() - began)
     if code != 0:
-        return (f"the journey tool's browser could not be installed (`{command}`: {last(said)}): a host it is refused is allowed by the owner, from the "
-                "stack's `Hosts:` (preflight lists them); no way round it is found here")
+        if code == 100 or re.search(r"^E: |Unable to locate package|has no installation candidate|Package '?[\w.+-]+'? has no", said, re.M):
+            # Met in the trial's second round (2026-12-19): Playwright 1.49.1 asked Debian 13's apt for font packages it no longer has, and exited 100.
+            return (f"the journey tool's browser could not be installed (`{command}` ended {code}: {last(said)}): the system's package manager does not "
+                    "have the packages this version of the journey tool asks for, so the version does not support the VM's system. That goes back to the "
+                    "stack stage: a version whose page names the VM's system (`Agrees with:`), and step 0 is proven again")
+        return (f"the journey tool's browser could not be installed (`{command}` ended {code}: {last(said)}): a host it is refused is allowed by the owner, "
+                "from the stack's `Hosts:` (preflight lists them); no way round it is found here")
     code, size = machine.vm(BROWSER_SIZE, timeout=120)
     megabytes = int(size.split()[0]) if code == 0 and size.strip()[:1].isdigit() else None
     kept[register.BROWSER] = {"at": now(), "command": command, "seconds": seconds, "megabytes": megabytes}

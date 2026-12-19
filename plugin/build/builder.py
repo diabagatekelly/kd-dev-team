@@ -25,6 +25,9 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
                                                         `journeys-at`, marked `kd-journey: J1`, every row its states show one named step
                                                         (`test.step('ROW: ...')`, or the binding's `tracing.group`), shown able to fail by words (it passes as written and fails with OLD turned to NEW) and
                                                         green as any test, run alone by `journey-one`
+    python3 -I builder.py whole SLICE FILE WHY          a file of the product the open step adds or changes whose lines only the product whole reaches (the file
+                                                        that starts and wires it): recorded with WHY, eight words or more, and left out of the floor of the
+                                                        lines unit tests run, counted, in the step's record and in the pull request's text
     python3 -I builder.py prove SLICE TEST OLD NEW      prove `test-one` (how one test file is run alone) and, where the register has them, `asserted`
                                                         and `errored` (what the runner prints when a test fails on what it asserts, and when it fails
                                                         otherwise). TEST is step 0's trivial test, OLD the words in it to change and NEW what they
@@ -121,9 +124,9 @@ SLICE is the slice's folder, for example planning/slice-001. TEST is a file's pa
 
 Where the stack picks an integration client (`For: integration`, the owner's method of 2026-12-17), the gate holds the method too, each only on the
 files the step adds, so that a build planned before keeps going: the row's own test goes through the product, and it or a helper it uses names
-the client (`gate_outer`); each file of the product's code the step adds is imported by a unit test the step adds or changed, the start file, its
-wiring, an empty file and types alone left out, and the names no unit test names counted in the step's record as `exports untested`, never refused
-(`gate_units`); in the journeys step, every drawn journey has its file and every row a state shows is a named step of one (`gate_journeys`); in any
+the client (`gate_outer`); after its tests, the unit test files, each run alone by `test-one-covered`, run at least 80% (or the stack's `unit N%`) of
+the lines of product code the step adds or changes, whichever unit test reaches them, a file only the product whole reaches recorded with why by
+`whole SLICE FILE WHY` and counted apart (`unit_lines`, decision 141); in the journeys step, every drawn journey has its file and every row a state shows is a named step of one (`gate_journeys`); in any
 other step but a fix, a test that names a browser's driver or sits under `journeys-at` is refused (`gate_journeys_placed`). The journey tool's
 settings (`playwright.config.*`) are no code the audit changes, and a loosened timeout there is a loosened check; no copy of the audit fetches a
 browser (`PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` at its install).
@@ -315,6 +318,7 @@ REGISTER_AT = start.REGISTER_AT    # handed to every run this script makes: wher
 BATCH, UNREACHED, FIX, CHECKED = "--batch", "--unreached", "--fix", "--check"
 JOURNEYS = "--journeys"            # the journeys step (`conduct.py cut` appends it where the stack picks the journeys): each journey of `.kd/journeys.json` a row
 NO_BROWSER = "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD"     # set for an install in the audit's copies: no copy fetches a browser (they have no network either)
+GAP_SHOWN = "gap shown its pages"   # the step's record of each row a `gap` of research or answers was first shown the plan's kept pages for
 JOURNEY_RUN = "journey-run"        # in the build's folder: where `red` and `green` of a journey let the journey tool write its video and trace
 BY_CHECK = "check"                 # the kind of a red and a green the stack's check shows, for a finding of a fix step that no test runs (a lint line, a type error)
 BROKE = "broke"                    # a fix step's record of each gate refusal that named a test which passed when the step began: what the fix broke on the way
@@ -1636,6 +1640,15 @@ def gap(read, machine, kept, row, stage, words, out):
         raise Refused(f"'{stage}' is no stage of planning: the gap goes to the stage whose it is, one of: {', '.join(STAGES)}")
     if len(words.split()) < 3:
         raise Refused("what is missing is said in a sentence: the rule, the state, the number, the word or what an outside system does that the plan does not say")
+    kept_pages = [start.relative(read, path) for path in sorted([*(read["folder"] / "pages").glob("*.txt"), *read["folder"].glob("*_research/*.md")])
+                  if path.is_file()] if stage == "research" else []
+    asked = held.setdefault(GAP_SHOWN, [])
+    if kept_pages and row not in asked:
+        # Met in the trial's second round (2026-12-19): a gap for what PayRight answers of a payment it does not know, which a kept page said.
+        asked.append(row)
+        register.save(read["register"], kept)
+        raise Refused(f"what an outside system sends or reads is looked for first in the plan's kept pages and research, {len(kept_pages)} of them: "
+                      + ", ".join(kept_pages) + f". Where one says it, it is built from that page; where none does, the same `gap` again records it")
     stamp(kept, row, "gap", step=number, stage=stage, missing=words.strip(), plan=kept["plan"])
     register.save(read["register"], kept)
     print(f"gap: {row} waits on the {stage} stage: {words.strip()}. Nothing is decided here in its place. What the gap does not touch is built, then the `gate`: "
@@ -4180,41 +4193,104 @@ def gate_outer(read, machine, kept, number, held, moved, now):
     return wrong, f"each of the {len(marked)} rows' own tests the step adds goes through the product with {client['pick']}"
 
 
-def gate_units(read, machine, kept, number, held, moved, now):
-    """The inner loop: each file of the product's code the step adds is imported by at least one unit test the step adds or changed. Left out: the
-    start file and its wiring, an empty file, files of types alone, markup, styles, data and settings. The names a file exports that no unit test names are counted,
-    said and kept in the step's record (`exports untested`), never refused. Only where the stack picks an integration client."""
+UNIT_FLOOR = 80             # percent of the lines a step adds or changes that its unit tests run, where the stack sets no other (decision 141)
+UNIT_FLOOR_SAID = re.compile(r"\bunit\b[^|%]*?(\d+(?:\.\d+)?)\s*%", re.I)
+
+
+def unit_floor(read):
+    """(the floor, where it comes from): the stack's row of the coverage of changed lines may carry `unit 85%` in its last cell; a number under 80 is
+    taken only with `looser: <why>` in that row, as the other limits are; else 80."""
+    rows = stack.checks(read["stacked_"]) if read["stacked_"].get("document") else {}
+    with_, command, limit = rows.get("coverage of changed lines", ("", "", ""))
+    said = UNIT_FLOOR_SAID.search(limit)
+    if not said:
+        return UNIT_FLOOR, "the build's own"
+    number = float(said.group(1))
+    if number < UNIT_FLOOR and not stack.LOOSER.search(" ".join((with_, command, limit))):
+        return UNIT_FLOOR, f"the build's own: the stack's {number:g}% is looser and says no why"
+    return number, "the stack's"
+
+
+def unit_lines(read, machine, kept, number, held, now):
+    """(why the gate refuses, or ''; the line said) of the floor by lines (decision 141, the owner's): the unit test files, each run alone by
+    `test-one-covered` on the step as it stands, run at least the floor of the lines of product code the step adds or changes, whichever unit test
+    reaches them, directly or through what consumes them. A line no report names is not counted (a declaration, a blank, a closing bracket), but a file
+    no unit test's report names counts every line the step gave it. A file recorded with `whole` (the lines only the product whole reaches, and why)
+    leaves its lines no unit test runs out of the share, counted and kept. Only where the stack picks the client and `test-one-covered` is written:
+    else nothing is held, and said so. Run at the gate, after its tests: the lines are the step's own and the unit files' coverage is had in their
+    runs alone, as the audit's map has it, with no session."""
     if not start.client_of(read):
-        return [], ""
-    product = among_tests_at(machine, read, now, tests=False)
-    begun, wired = wiring(read, kept, product)
-    def something(path):
-        """Whether a file holds what runs: not empty (a package's `__init__.py`), nor types alone."""
-        lines = lines_in(text_of(read, path) or "")
-        written = [line for line in lines if line.strip()]
-        return bool(written) and len(types_only(path, lines)) < len(written)
-    added = [path for path in product if moved.get(path) == "A" and path.rsplit(".", 1)[-1].lower() in CODE_KINDS and path != begun and path not in wired
-             and something(path)]
-    if not added:
-        return [], "the step adds no file of the product's code that a unit test must import"
-    mine = [path for path, how in moved.items() if how in ("A", "M") and among_tests(path) and not no_code(read, path) and (read["project"] / path).is_file()]
-    through = integration_tests(read, machine, kept, read, now, mine) if mine else {}
-    units = [path for path in mine if path not in through and (named_test(path) or marks(text_of(read, path) or "", [row["name"] for row in kept["rows"]]))]
-    every = [*product, *[each for each in files(machine) if among_tests(each)]]
-    taken = {}
-    for unit in units:
-        for other, names in uses_of(unit, text_of(read, unit) or "", every):
-            if other in added:
-                taken.setdefault(other, set()).update(names or {"*"})
-    wrong = [f"{path} is code the step adds that no unit test imports: a test that imports it and checks what it does, `kd-branch: ROW: ...`, seen red "
-             "before it" for path in added if path not in taken]
-    untested = []
-    for path in added:
-        if path in taken and "*" not in taken[path]:
-            untested += [f"{path}: {name}" for name in definitions(text_of(read, path) or "") if name and not name.startswith("\0") and name not in taken[path]]
-    held["exports untested"] = untested
-    return wrong, (f"each of the {len(added)} files of the product's code the step adds is imported by a unit test"
-                   + (f"; {len(untested)} names they define no unit test names, counted and never refused" if untested else ""))
+        return "", ""
+    value, why = covered_entry(read, kept)
+    if not value:
+        held["unit lines"] = {"not held": why}
+        return "", f"the floor of the lines unit tests run is not held: {why}"
+    gained, _left = code_lines(read, machine, held["base"], now)
+    gained = {path: lines for path, lines in gained.items() if path.rsplit(".", 1)[-1].lower() in CODE_KINDS
+              and [line for _at, line in lines if line.strip()]}
+    if not gained:
+        held["unit lines"] = {"run": 0, "of": 0}
+        return "", "the step adds or changes no line of the product's code"
+    tests = [path for path in test_files(read, machine, kept, read, now)]
+    through = integration_tests(read, machine, kept, read, now, tests)
+    units = [path for path in tests if path not in through]
+    ran = {}
+    with tempfile.TemporaryDirectory(prefix="kd-unit-lines-") as folder:
+        for at, test in enumerate(units):
+            out = pathlib.Path(folder) / str(at)
+            out.mkdir()
+            machine.vm(placed(value, test, out), timeout=WAIT)
+            for path, lines in lcov(reports(out) or "", read["project"]).items():
+                into = ran.setdefault(path, {})
+                for line, hits in lines.items():
+                    into[line] = into.get(line, 0) + hits
+    whole = {each["file"]: each for each in held.get("whole", [])}
+    run, missed, left_whole = 0, {}, {}
+    for path, lines in gained.items():
+        named = ran.get(path)
+        for at, line in lines:
+            if not line.strip():
+                continue
+            if named is None or at in named:
+                hit = bool(named) and named.get(at, 0) > 0
+                if hit:
+                    run += 1
+                elif path in whole:
+                    left_whole[path] = left_whole.get(path, 0) + 1
+                else:
+                    missed[path] = missed.get(path, 0) + 1
+    counted = run + sum(missed.values())
+    share = 100.0 * run / counted if counted else 100.0
+    floor, whose = unit_floor(read)
+    held["unit lines"] = {"run": run, "of": counted, "floor": floor, "missed": missed,
+                          "whole": [{"file": path, "lines": count, "why": whole[path]["why"]} for path, count in left_whole.items()]}
+    said = (f"unit tests run {run} of the {counted} lines the step adds or changes ({share:.0f}%; the floor {floor:g}%, {whose})"
+            + (f"; {sum(left_whole.values())} lines left to the product whole, each file with its why ({', '.join(left_whole)})" if left_whole else ""))
+    if share + 1e-9 >= floor:
+        return "", said
+    return (f"{said}: under the floor. The lines no unit test runs, by file: " + ", ".join(f"{path} ({count})" for path, count in sorted(missed.items()))
+            + ". A unit test of the behaviour they hold, seen red first, imports the code it checks and starts nothing; where a line only the product "
+            "whole reaches (the file that starts and wires it), `whole SLICE FILE WHY` records why, and it is counted apart"), said
+
+
+def whole(read, machine, kept, path, why, out):
+    """A file of the product whose lines the open step adds that only the product whole reaches (the file that starts and wires it): recorded with
+    why, eight words or more, so that the floor of the lines unit tests run leaves them out, counted, kept in the step's record and in the pull
+    request's text. The one exit from the floor: read, never hidden."""
+    number, held = open_step(kept)
+    project = read["project"].resolve()
+    target = (project / path).resolve()
+    if project not in target.parents or not target.is_file() or among_tests(start.relative(read, target)):
+        raise Refused(f"'{path}' is no file of the product's code in the project: `whole` names a file the step adds or changes, from the project's folder")
+    if len(why.split()) < WHY_AT_LEAST:
+        raise Refused(f"why its lines are reached only through the product whole is said in {WHY_AT_LEAST} words or more: what the file does, and why no "
+                      "unit test reaches it")
+    name = start.relative(read, target)
+    held["whole"] = [each for each in held.get("whole", []) if each["file"] != name] + [{"file": name, "why": why.strip(), "at": start.now()}]
+    register.save(read["register"], kept)
+    print(f"recorded: the lines of {name} that no unit test runs are left to the product whole in step {number}, counted apart, with why: {why.strip()}. "
+          "They are listed in the step's record and in the pull request's text.", file=out)
+    return 0
 
 
 def journey_files(read, machine, kept, moved=None):
@@ -4287,15 +4363,34 @@ def gate_secrets(read, machine, kept, number, held, moved, now):
     return start.secrets(read, machine, kept, held["base"], now, moved)
 
 
+def load_waits(kept, number, held):
+    """Whether a `load` written and not proven may wait: its proof needs a page that shows a loaded value, and no step built so far, this one among
+    them, holds a row a page shows. Met in the trial's second round (2026-12-19): a cut put the load's row in a step before any page, and the gate
+    refused that step for a proof it could not make, twice. Its proof is asked at the first step that holds a row a page shows."""
+    built = {row for other, step in (kept.get("steps") or {}).items() if other != number and step.get("commit") for row in step.get("rows", [])}
+    shown = [row["name"] for row in register.criteria(kept) if row["shown"]]
+    return bool(shown) and not [row for row in shown if row in built or row in held.get("rows", [])]
+
+
 def gate_entries(read, machine, kept, number, held, moved, now):
-    """An entry this script or the start's proves is proven as it stands: a `load` written and never proven is said here, and not passed over."""
+    """An entry this script or the start's proves is proven as it stands: a `load` written and never proven is said here, and not passed over, but
+    where no step built so far holds a row a page shows (`load_waits`): then it waits, recorded in the step (`load waits`), and is asked at the first
+    step that holds one."""
+    unproven = [name for name in ("load", ONE, ASSERTED, ERRORED) if kept["entries"].get(name, {}).get("value") and not kept["entries"][name].get("proven")]
+    waits = "load" in unproven and load_waits(kept, number, held)
+    if waits:
+        unproven.remove("load")
+        held["load waits"] = "no step built so far holds a row a page shows, and its proof needs one: it is asked at the first step that does"
+    else:
+        held.pop("load waits", None)
     wrong = [f"the register's `{name}` is written (`{kept['entries'][name]['value']}`) and not proven as it stands: {start.PROVEN_BY[name]}"
              + (", on a made-up file, with a value a page shows (an amount, a seat, a name)" if name == "load" else "")
-             for name in ("load", ONE, ASSERTED, ERRORED) if kept["entries"].get(name, {}).get("value") and not kept["entries"][name].get("proven")]
+             for name in unproven]
     if not start.named(machine):
         wrong.append(start.NO_NAME)
     return wrong, ("every entry of the register that a script proves is proven as it stands (`start` and `address` are proven again below, by starting the product), "
-                   "and this copy's git is set a name and an address to commit as")
+                   "and this copy's git is set a name and an address to commit as" + ("; the `load` written waits for its proof: no step built so far holds a row a "
+                                                                                       "page shows, and its proof is asked at the first that does" if waits else ""))
 
 
 def counts(read, machine, kept, number, held, moved, now):
@@ -4334,7 +4429,7 @@ def idle(read, machine, kept, moved):
     return found
 
 
-CHECKS = (gate_tests, gate_inner, gate_outer, gate_units, gate_journeys, gate_journeys_placed, gate_names, gate_fakes, gate_plan, gate_secrets, gate_entries, gate_loosened, gate_comments, gate_imports, gate_defaults, gate_examples,
+CHECKS = (gate_tests, gate_inner, gate_outer, gate_journeys, gate_journeys_placed, gate_names, gate_fakes, gate_plan, gate_secrets, gate_entries, gate_loosened, gate_comments, gate_imports, gate_defaults, gate_examples,
           gate_handover)
 
 
@@ -4422,6 +4517,8 @@ def gate_zero(read, machine, kept, message, out):
     command, code, said = tests_run(read, machine)
     if code != 0:
         return refuse(f"the tests do not pass as step 0 stands (`{command}`: {last(said)}): they are made to pass first, then the `gate` again")
+    if left_running(machine):
+        return refuse(left_running(machine))
     print(f"- yes: the tests pass as step 0 stands (`{command}`)", file=out)
     wrong = start_again(read, machine, kept)
     if wrong:
@@ -4461,6 +4558,15 @@ def gate(read, machine, kept, message, out):
         return refuse(f"the tests do not pass as the step stands (`{command}`: {last(said)}): they are made to pass first, then the `gate` again"
                       + (f". Run alone, what passed when the step began and fails now: {said_broken(broke)}. What the fix broke is mended, and it is kept in the step's "
                          "record as broken on the way" if broke else "") + (f"; {hint}" if hint else ""))
+    leaked = left_running(machine)
+    if leaked:
+        return refuse(leaked)
+    floor, floor_said = unit_lines(read, machine, kept, number, held, now) if not fix else ("", "")
+    if floor:
+        register.save(read["register"], kept)
+        return refuse(floor)
+    if floor_said:
+        print(f"- yes: {floor_said}", file=out)
     lazy = idle(read, machine, kept, moved)
     if lazy:
         return refuse("\n- NO: ".join(f"{path} is among the tests, carries no mark, and the tests pass without it: where it holds a test, the test is put in a file whose name says test, "
@@ -4525,10 +4631,22 @@ def said_broken(found):
 
 
 def tests_run(read, machine):
-    """(the stack's test command, how it ended, what it said)."""
+    """(the stack's test command, how it ended, what it said). What the run left running in its process group is ended (`start.left_behind`) and
+    kept on the machine, for the gate to refuse (`left_running`)."""
     command = start.command_of(read, "test")
+    machine.left = []
     code, said = machine.vm(command, timeout=WAIT)
     return command, code, said
+
+
+def left_running(machine):
+    """The gate's refusal of the processes the tests left running when they ended, ended now, or ''."""
+    left = sum(each["processes"] for each in getattr(machine, "left", []))
+    if not left:
+        return ""
+    return (f"the tests left {left} processes running once they ended, which are ended now: a test stops what it starts, the whole of it, started "
+            "with no shell between or as a process group of its own that is ended whole (a product started through a shell and stopped by ending the "
+            "shell runs on). The test's helper is mended, then the `gate` again")
 
 
 def reds_of(kept, number, last=True):
@@ -4667,8 +4785,9 @@ def next_(read, machine, kept, out):
 
 # --- the commands ---------------------------------------------------------------------------------------------------------------
 
-COMMANDS = {"reopen": 3, "step": 4, "prove": 5, "red": 3, "green": 3, "gap": 5, "audit": 3, "resolve": 4, "fakes": 2, "next": 2, "gate": 3, "check": 2, "unmet": 6, "run": 3}
-RUN = {"reopen": lambda read, machine, kept, rest, out: reopen(read, machine, kept, rest[0], out),
+COMMANDS = {"whole": 4, "reopen": 3, "step": 4, "prove": 5, "red": 3, "green": 3, "gap": 5, "audit": 3, "resolve": 4, "fakes": 2, "next": 2, "gate": 3, "check": 2, "unmet": 6, "run": 3}
+RUN = {"whole": lambda read, machine, kept, rest, out: whole(read, machine, kept, rest[0], " ".join(rest[1:]), out),
+       "reopen": lambda read, machine, kept, rest, out: reopen(read, machine, kept, rest[0], out),
        "step": lambda read, machine, kept, rest, out: step(read, machine, kept, rest[0], rest[1:], out),
        "prove": lambda read, machine, kept, rest, out: prove(read, machine, kept, rest[0], rest[1], rest[2], out),
        "red": lambda read, machine, kept, rest, out: (red_check(read, machine, kept, rest[1:], out) if rest[0] == CHECKED else red(read, machine, kept, rest[0], rest[1:], out)),

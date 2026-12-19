@@ -723,6 +723,14 @@ def running_problems(read_, given, none):
                          "video and a trace")
     if not asked:
         return found
+    for block in read_["blocks"]:
+        # The journey tool's browser is installed by its own command on the VM's system, from that system's packages: a version that does not support
+        # the system fails there (met in the trial's second round, 2026-12-19: Playwright 1.49.1's install asked Debian 13 for font packages it no
+        # longer has, and exited 100). Its pick says the system its version supports, as its page names it.
+        if block["name"] in given.get("journeys", []) and not re.search(r"\d|^not read\s*:\s*\S", one(block, "Agrees with"), re.I):
+            found.append(f"{block['name']} (line {block['line']}): the journey tool says `Agrees with:` the system the VM runs and that its version supports, "
+                         "as its own page names it (`Agrees with: Debian 13, which the version's page lists`), or `Agrees with: not read: <why>`, counted: "
+                         "its browser is installed from that system's packages, and a version that does not support it fails at step 0")
     commands = read_["sections"].get("commands", [])
     picks = "journeys" in given
     for name, what in JOURNEY_COMMANDS.items():

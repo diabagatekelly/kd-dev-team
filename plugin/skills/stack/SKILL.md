@@ -68,7 +68,9 @@ without deciding this? Yes: it is not picked.
     Where it answers with no page, `- parser: <why>`.
   - `For: journeys`: where the slice has a screen, Playwright, in a
     binding the project can run, with its own bundled browser and
-    never the system's. It speaks to the running product only, so
+    never the system's, in a version whose page names the system the
+    VM runs (`Agrees with:` that system): its browser is installed
+    from that system's packages. It speaks to the running product only, so
     its language may differ from the product's: a product in a
     language Playwright has no binding for takes Node's, in a
     manifest of its own beside the journeys, and the language says
@@ -187,7 +189,7 @@ another rule under its name:
 | size limits | | | complexity 10 (rule), depth 4 (rule), parameters 4 (rule), a function 40 lines (rule), a file 300 lines (rule), a line 100 columns (rule) |
 | duplication | | | |
 | unused code | | | |
-| coverage of changed lines | | | 100% unless the user says another figure; which files count, which do not |
+| coverage of changed lines | | | 100% unless the user says another figure; which files count, which do not; and the unit tests' own share, `unit 80%` unless another figure is asked, a looser one with `looser: <why>` |
 | test timeouts and order | | | a test 5 seconds (the option that holds it) |
 | secrets and workflows | | | |
 | format | | | |
