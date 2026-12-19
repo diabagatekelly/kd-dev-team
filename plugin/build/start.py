@@ -208,7 +208,8 @@ ENTRIES = DRAWN + "entries.json"     # the register's entries as the commits hol
 SHOWN_WORDS = DRAWN + "shown-words.json"     # each state's sentences with a place for each example, for a test in any language
 JOURNEYS = DRAWN + "journeys.json"           # the journeys drawn from the screens' states, where the stack picks the journeys (`journeys.py`)
 JOURNEY_ONE, JOURNEYS_AT = "journey-one", "journeys-at"     # how one journey file is run with its video and trace in {out}; the folder journeys live in
-TEST_ONE = "test-one"               # how one test file is run alone: the builder's `prove` proves it, and step 0 runs the trivial integration test by it
+TEST_ONE = "test-one"
+COMMANDS_OF = ("start", "load", "test-one", "test-one-covered", "journey-one")     # the entries that hold a command, each run without a shell where it can be               # how one test file is run alone: the builder's `prove` proves it, and step 0 runs the trivial integration test by it
 PLACES = ("{file}", "{folder}", "{name}", "{stem}")
 TRIVIAL_STEP = "step 0"             # the trivial journey's one step mark opens with these words: `test.step('step 0: it answers', ...)`
 NO_HELPER_LAID = ("the build's tests speak to the product with the stack's client and read its pages with the stack's parser, and a browser is driven "
@@ -1532,6 +1533,13 @@ def set_entry(read, kept, name, value, out):
         return 1
     if name in ("start", "address", "load", "test-one", "test-one-covered"):
         value = value.strip()            # a command or an address: a space at its end says nothing. Any other entry is kept as written, its ends too
+    if name in COMMANDS_OF and re.match(r"[A-Za-z_][A-Za-z0-9_]*=\S*\s", value):
+        # Met in the four arms' pass 1b: `RENEWALS_STORE=data node src/load.js ...`, which a shell reads and no list of arguments does, and no
+        # Windows shell at all: the outside tests' load failed on it.
+        print(f"`{name}` begins with a setting written before the command ({value.split()[0]}): a command is run without a shell, and on Windows "
+              f"no shell reads it so. The setting is written in `{MADE_UP}` (NAME=VALUE, every value made up), which every run is given, and the "
+              "command without it", file=out)
+        return 1
     if name == COVERED and NO_COVERAGE.match(value) and not NO_COVERAGE.match(value).group(1).strip():
         print(f"`{COVERED}` written `none:` says why the stack has no coverage tool, in words after it (`none: the stack's runner has no line coverage`)", file=out)
         return 1
