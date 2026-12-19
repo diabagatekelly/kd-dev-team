@@ -657,7 +657,9 @@ LOADING = re.compile(r"^\s*(?:import|from|using|use|require|#include|const\s+\w+
 REGEX_LITERAL = re.compile(r"(?<![\w)\]])/(?:\\.|\[[^\]]*\]|[^/\n\\\[])+/[gimsuy]*(?=\s*[,)])")
 BY_PATTERN = re.compile(r"\b(?:assert(?:Not)?Regexp?(?:Matches)?|assert_match|assert\.(?:match|doesNotMatch)|toMatch|matches|re\.(?:search|match|fullmatch))\s*\(|=~")
 MARKED_UP = re.compile(r"<[a-zA-Z][\w-]*[\s>/]|</[a-zA-Z]|class=[\"']|aria-[\w-]+=|role=[\"']")
-STYLED = re.compile(r"\b\d+(?:\.\d+)?(?:px|rem|em|vh|vw)\b|^#[\w-]+$|^\.[\w-]+(?:\s|$)|\brgba?\(|#[0-9a-fA-F]{3,8}\b|\b[\w-]+\s*:\s*[^;:]+;")
+# A class as a selector is styling where it selects (`.price strong`, `.row > td`); a lone `.none` is as likely a file's ending (met in the trial's second
+# round, 2026-12-19: `errors.includes('.none')` of a file named so, counted as styling).
+STYLED = re.compile(r"\b\d+(?:\.\d+)?(?:px|rem|em|vh|vw)\b|^#[\w-]+$|^\.[a-zA-Z][\w-]*(?:\s+[.#]?[a-zA-Z][\w-]*|\s*[>+~])|\brgba?\(|#[0-9a-fA-F]{3,8}\b|\b[\w-]+\s*:\s*[^;:]+;")
 ONE_ARGUMENT = re.compile(r"(?i)(?:true|false|none|notnone|null|undefined|ok|truthy|falsy|empty)$")
 NAMED_CASE = re.compile(r"(?<![\w.])(?:it|test|describe|specify|context)\s*\(\s*(?:\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'|`[^`]*`)")    # a test's own name, no expected value
 TOP_DEFINED = re.compile(r"^(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:def|function\*?|func|fn|sub)\s+(\w+)|"
@@ -905,7 +907,8 @@ def tests(read, machine, kept):
               "product": sum(counted_lines(read, path, added) for path, added in scope.items() if path not in among)}
     lines_["to one"] = round((lines_["tests"] + lines_["helpers"]) / lines_["product"], 1) if lines_["product"] else None
     lines_["of"] = "the lines the branch added" if kept.get("from") else "every line of the project"
-    unmarked = [{"file": path, "why": why[:200]} for path, why in sorted(marked.items()) if isinstance(why, str) and path in among]
+    trivial = {(kept.get("step 0") or {}).get(name) for name in ("test", "integration", "journey")} - {None, ""}       # step 0's own trivial tests: no placeholder
+    unmarked = [{"file": path, "why": why[:200]} for path, why in sorted(marked.items()) if isinstance(why, str) and path in among and path not in trivial]
     try:
         test_command = start.command_of(read, "test")
     except (KeyError, AttributeError, TypeError):

@@ -1134,3 +1134,12 @@ class TheJourneysTable(Requesting):
         self.assertIn(f"- **{ROW1}**: J1, step \"{ROW1}: her renewal is recorded\", at about 0:42 of `building/slice-001/journeys/J1/video.webm`", lines)
         self.assertTrue(any("in the owner's project folder, `building/slice-001/journeys/` (ignored by git, never committed), carried out of the VM by the steer"
                             in line for line in lines), lines)
+
+
+class LeftToTheWhole(unittest.TestCase):
+    def test_each_file_left_to_the_product_whole_is_listed_with_its_lines_and_why(self):
+        kept = {"steps": {"2": {"unit lines": {"whole": [{"file": "src/server.js", "lines": 12, "why": "it starts the product and wires its parts together"}]}},
+                          "1": {"unit lines": {"run": 3, "of": 3}}}}
+        self.assertEqual(rq.left_to_the_whole(kept)[-1], "- step 2: `src/server.js`, 12 lines: it starts the product and wires its parts together")
+        self.assertIn("(12 lines):", rq.left_to_the_whole(kept)[3])
+        self.assertEqual(rq.left_to_the_whole({"steps": {}}), [])

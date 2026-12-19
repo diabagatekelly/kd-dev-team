@@ -608,7 +608,7 @@ def method_places(read, kept):
                                    "where none does",
                 "markup read": ("through the helper" if laid else "through the page as the product serves it") + ", and where the defect is one only a "
                                "browser shows (a style, a size) the test holds the one property the finding names and no more of the rule",
-                "fix units": "", "picks handed": "", "journey commands": "", "journey settings": "", "workflow browser": "",
+                "fix units": "", "unit floor": f"{builder.UNIT_FLOOR}%", "picks handed": "", "journey commands": "", "journey settings": "", "workflow browser": "",
                 "trivial tests": f"- one trivial test, which `{check}` and `{test}` both run, and which a change of a few words in it makes fail;",
                 "helper laid": f"The helper that drives pages: `{start.helper_said(kept)}`. Where it is laid, it stays as laid and goes into step 0's commit, "
                                "with what the tests' folder needs for a test to load it.",
@@ -617,6 +617,7 @@ def method_places(read, kept):
                 "step zero proof": f"`python3 -I {scripts}/start.py step0 {slice_} TEST OLD NEW` proves step 0: the install held to the lockfile, the check passing "
                                "and failing with the test broken, each limit refusing a file written past it, the product answering at its address."}
     journeys, browser = start.command_of(read, "journeys"), start.command_of(read, "browser")
+    floor = f"{builder.unit_floor(read)[0]:g}%"
     reads = f" and reads what it answers with {named(parser)}" if parser else " and reads what it answers"
     picks = [f"what a test speaks to the running product with, {named(client)}"] + ([f"what it reads its pages with, {named(parser)}"] if parser else []) \
         + ([f"the journey tool, {named(tool)}"] if tool else [])
@@ -624,7 +625,11 @@ def method_places(read, kept):
                         "the status, where it sends the person, and what the page says. Where no page shows the row, it asserts what the product keeps or "
                         "sends, read where it is kept or sent. The gate refuses a row's own test that imports the code instead, or that does not speak to the "
                         f"product with {named(client)}, itself or through a helper of the tests",
-            "units held": " The gate refuses a unit test that goes through the product, and a file of code the step adds that no unit test imports",
+            "units held": (f" Unit tests run at least {floor} of the lines the step adds or changes, whichever unit test reaches them; a line only the "
+                           "product whole reaches (the file that starts and wires it) is recorded with why, `python3 -I "
+                           f"{scripts}/builder.py whole {slice_} FILE WHY`. The gate refuses a unit test that goes through the product, and a step under "
+                           "that floor"),
+            "unit floor": floor,
             "page read": (f"a test through the product sends the request a form or a link of the page would send, and reads the page it gets back with "
                           f"{named(parser)}" if parser else "a test through the product sends the requests the product is sent, and reads what it answers"),
             "as read": f"as {named(parser)} reads it" if parser else "as the product answers it",
@@ -638,7 +643,8 @@ def method_places(read, kept):
                                    "folder that goes to that state as the run went and holds the one property the finding names and no more of the rule"
                                    if tool else ""),
             "markup read": (f"as {named(parser)} reads it" if parser else "as the product answers it") + (", or in a journey by its role and words" if tool else ""),
-            "fix units": " (a file of code it adds is imported by a unit test, `kd-branch: FINDING: what it checks`, seen red before it, or the gate refuses it)",
+            "fix units": f" (unit tests run at least {floor} of the lines it adds or changes, or the gate refuses it; a line only the product whole reaches "
+                         "is recorded with why, by `whole`)",
             "picks handed": ", among them " + ", ".join(picks[:-1]) + (" and " if len(picks) > 1 else "") + picks[-1],
             "journey commands": f", every journey run `{journeys}`, the journey tool's browser installed `{browser}`" if tool else "",
             "journey settings": ("- the journey tool's settings: a video and a trace of every journey, written under a folder the ignores keep out of every "
@@ -647,7 +653,7 @@ def method_places(read, kept):
             "trivial tests": "\n".join([f"- {'three' if tool else 'two'} trivial tests, which `{check}` and `{test}` run, each made to fail by a change of a few words in it:",
                                          "  - a unit test, which imports a little of the product's code and calls it, and starts nothing;",
                                          "  - an integration test, which makes the product whole as the register's `start` makes it (from the file that command "
-                                         f"runs, or what that file makes the product with), speaks to it with {named(client)}, asks for its first page"
+                                         f"runs, or what that file makes the product with), speaks to it with {named(client)}, asks for its first page, stops it whole (no shell between)"
                                          + (f" and reads the answer with {named(parser)} (its heading" if parser else " and reads the answer (") + "; for a command "
                                          "line, its exit code and first line);",
                                          *([f"  - a journey of {named(tool)} in the journeys' folder, which starts the product as the tests do, opens its first "

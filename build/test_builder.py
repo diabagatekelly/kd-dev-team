@@ -11,6 +11,7 @@ import io
 import json
 import pathlib
 import re
+import shlex
 import os
 import subprocess
 import sys
@@ -571,6 +572,17 @@ class Gap(Building):
         self.assertEqual(said.count(RENEW), 1, "one line says it")
         self.assertIn("The gate refuses step 1: nothing is committed.", said)
         self.assertEqual(self.git("rev-parse", "HEAD"), head)
+
+    def test_a_gap_for_research_is_first_shown_the_plans_kept_pages(self):
+        # Met in the trial's second round (2026-12-19): a gap for what the provider answers of a payment it does not know, which a kept page said.
+        self.ok("step", "1", ROW1)
+        said = self.refused(("gap", ROW1, "research", "the plan does not say how PayRight answers a payment it does not know"),
+                            "what an outside system sends or reads is looked for first in the plan's kept pages and research",
+                            "planning/slice-001/pages/", "where none does, the same `gap` again records it")
+        self.assertIn("planning/slice-001/006_research/payright.md", said)
+        self.assertEqual([each for each in self.stamps() if each["what"] == "gap"], [])
+        self.ok("gap", ROW1, "research", "the plan does not say how PayRight answers a payment it does not know")
+        self.assertEqual([each["stage"] for each in self.stamps() if each["what"] == "gap"], ["research"])
 
     def test_a_gap_names_a_row_of_the_step_a_stage_of_planning_and_says_what_is_missing(self):
         self.ok("step", "1", ROW1)
@@ -2556,7 +2568,10 @@ class StepZeroCommitted(Building):
         self.no("- NO: settings.py:1 holds what reads as a value written beside a secret's name: no secret is in the tree", "The tests and the stack's check were not run")
         (self.project / "settings.py").unlink()
         self.assertEqual(self.go("set", "load", "uv run python -m playhouse.load {tickets}")[0], 0)
-        self.no("- NO: the register's `load` is written (`uv run python -m playhouse.load {tickets}`) and not proven as it stands")
+        read = start.load(self.folder)
+        wrong, said = builder.gate_entries(read, self.machine, self.register(), "0", {"rows": [], "base": "b"}, {}, "t")
+        self.assertEqual(wrong, [], "at step 0 no page is built, and the load's proof needs one: it waits")
+        self.assertIn("the `load` written waits for its proof", said)
         self.assertEqual(self.go("unset", "load")[0], 0)
         for name in ("user.name", "user.email"):
             self.git("config", "--unset", name)
@@ -2625,6 +2640,18 @@ class TheGateMended(Cycled):
             self.assertIn(each, said)
         self.assertEqual(self.git("rev-parse", "HEAD"), head)
         return said
+
+    def test_a_load_waits_for_its_proof_until_a_step_holds_a_row_a_page_shows(self):
+        # Met in the trial's second round (2026-12-19): a cut put the load's row (A938) in a step before any page, and the gate refused that step for a
+        # proof it could not make, twice.
+        self.assertEqual(self.go("set", "load", "uv run python -m playhouse.load {tickets} {people}")[0], 0)
+        read, kept = start.load(self.folder), self.register()
+        held = {"rows": ["A938"], "base": "b"}
+        self.assertEqual(builder.gate_entries(read, self.machine, kept, "1", held, {}, "t")[0], [])
+        self.assertEqual(held["load waits"], "no step built so far holds a row a page shows, and its proof needs one: it is asked at the first step that does")
+        held = {"rows": ["A938", ROW1], "base": "b"}
+        self.assertIn("the register's `load` is written", builder.gate_entries(read, self.machine, kept, "1", held, {}, "t")[0][0])
+        self.assertNotIn("load waits", held)
 
     def test_a_load_written_and_never_proven_is_said_and_refused(self):
         self.assertEqual(self.go("set", "load", "uv run python -m playhouse.load {tickets} {people}")[0], 0)
@@ -3579,7 +3606,7 @@ class RunningGates(Building):
     def test_with_no_client_picked_none_of_them_refuses_anything(self):
         self.lay({RENEW: IMPORTS, "till.py": TILL, "tests/journeys/test_j1.py": JOURNEY_FILE})
         moved = {RENEW: "A", "till.py": "A", "tests/journeys/test_j1.py": "A"}
-        for gate in (builder.gate_outer, builder.gate_units, builder.gate_journeys_placed, builder.gate_journeys):
+        for gate in (builder.gate_outer, builder.gate_journeys_placed, builder.gate_journeys):
             self.assertEqual(self.check(gate, moved)[0], [], gate.__name__)
             self.assertIn(gate, builder.CHECKS)
 
@@ -3596,22 +3623,6 @@ class RunningGates(Building):
         wrong, said = self.check(builder.gate_outer, {RENEW: "A"})
         self.assertEqual(wrong, [])
         self.assertIn("goes through the product with urllib.request", said)
-
-    def test_each_file_of_code_the_step_adds_is_imported_by_a_unit_test(self):
-        self.picked("integration")
-        self.lay({RENEW: THROUGH, "till.py": TILL, "playhouse/words.py": "THANKS = 'Thank you.'\n"})
-        moved = {RENEW: "A", "till.py": "A", "playhouse/__main__.py": "A", "playhouse/words.py": "A", "playhouse/__init__.py": "A"}
-        wrong, _said = self.check(builder.gate_units, moved)
-        self.assertEqual(sorted(wrong), [f"{path} is code the step adds that no unit test imports: a test that imports it and checks what it does, "
-                                         "`kd-branch: ROW: ...`, seen red before it" for path in ("playhouse/words.py", "till.py")],
-                         "the start file is the product's wiring, and the row's own test through the product imports nothing")
-        self.lay({AMOUNT: UNIT, "tests/test_words.py": "# kd-branch: renew-and-pay / 1: the words\nimport unittest\n\nimport playhouse.words\n"})
-        held = self.register()["steps"]["1"]
-        wrong, said = self.check(builder.gate_units, {**moved, AMOUNT: "A", "tests/test_words.py": "A"}, held)
-        self.assertEqual(wrong, [])
-        self.assertIn("names they define no unit test names, counted and never refused", said)
-        self.assertIn("till.py: PRICE", held["exports untested"])
-        self.assertNotIn("till.py: answer", held["exports untested"])
 
     def test_journeys_are_written_in_their_own_step(self):
         self.picked("integration", "parser", "journeys")
@@ -3699,3 +3710,85 @@ class RunningGates(Building):
         self.assertEqual(builder.not_seen_failing(self.read_, self.register(), "1"), [])
         self.machine.told[0] = ("uv run pytest tests/journeys/test_j1.py", (0, "1 passed"))
         self.refused(("red", "tests/journeys/test_j1.py", '"Renewed"', '"Refused"'), "still passes with")
+
+
+class TheTestsLeaveNothingRunning(Building):
+    """The gate refuses a step whose tests left processes running once they ended (ended by then, `start.left_behind`), with how many and what to do."""
+
+    def test_the_gate_refuses_what_the_tests_left_running(self):
+        self.ok("step", "1", ROW1)
+        self.cycle()
+        vm = self.machine.vm
+
+        def leaving(command, *more, **named):
+            said = vm(command, *more, **named)
+            if command == ts.TEST:
+                self.machine.left = [{"command": command, "processes": 3}]
+            return said
+        self.machine.vm = leaving
+        code, said = self.build("gate", "Renewing: her renewal recorded")
+        self.assertEqual(code, 1, said)
+        self.assertIn("the tests left 3 processes running once they ended, which are ended now: a test stops what it starts, the whole of it", said)
+        self.machine.vm = vm
+        self.assertIn("committed", self.ok("gate", "Renewing: her renewal recorded"))
+
+
+class TheFloorByLines(RunningGates):
+    """Decision 141 (the owner's): unit tests run at least 80% of the lines a step adds or changes, whichever unit test reaches them, directly or through
+    what consumes them; a line only the product whole reaches is recorded with why (`whole`), counted apart. No file and no name must be imported."""
+    test_with_no_client_picked_none_of_them_refuses_anything = None
+    test_a_rows_own_test_goes_through_the_product_with_the_client = None
+    test_journeys_are_written_in_their_own_step = None
+    test_the_journeys_step_holds_every_drawn_journey_and_every_shown_row_is_a_step = None
+    test_a_journey_is_run_alone_by_journey_one_its_record_in_the_builds_folder = None
+    test_the_journey_tools_settings_are_no_code_and_a_copys_install_fetches_no_browser = None
+    test_a_journeys_red_shows_it_able_to_fail_and_its_green_follows = None
+    test_the_gate_refuses_what_the_tests_left_running = None
+
+    def setUp(self):
+        super().setUp()
+        self.picked("integration")
+        self.assertEqual(self.go("set", "test-one-covered", ts.COVERED)[0], 0)
+        self.hits = {}
+        self.machine.told.insert(0, ("uv run kd-cover", self.covered))
+        self.lay({"till.py": TILL, AMOUNT: UNIT})
+        self.ok("whole", "playhouse/__main__.py", "it starts the product and wires its parts, and only the product whole runs it")
+
+    def covered(self, command):
+        out = pathlib.Path(shlex.split(command)[-1])
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "lcov.info").write_text("SF:till.py\n" + "".join(f"DA:{line},{hits}\n" for line, hits in self.hits.items()) + "end_of_record\n", encoding="utf-8")
+        return 0, "ok"
+
+    def floor(self):
+        read, kept = start.load(self.folder), self.register()
+        held = kept["steps"]["1"]
+        return builder.unit_lines(read, self.machine, kept, "1", held, builder.tree(read, self.machine)), held
+
+    def test_the_lines_unit_tests_run_are_counted_against_the_floor(self):
+        self.hits = {1: 1, 2: 1, 5: 1, 6: 1, 7: 1}
+        (wrong, said), held = self.floor()
+        self.assertEqual(wrong, "")
+        self.assertIn("unit tests run 5 of the 5 lines the step adds or changes (100%; the floor 80%, the build's own)", said)
+        self.hits = {1: 1, 2: 0, 5: 0, 6: 0, 7: 1}
+        (wrong, said), held = self.floor()
+        self.assertIn("unit tests run 2 of the 5 lines the step adds or changes (40%; the floor 80%, the build's own); 2 lines left to the product whole, "
+                      "each file with its why (playhouse/__main__.py): under the floor. The lines no unit test runs, by file: till.py (3)", wrong)
+        self.assertEqual(held["unit lines"]["missed"], {"till.py": 3})
+
+    def test_a_file_only_the_product_whole_reaches_is_recorded_with_why_and_counted_apart(self):
+        self.hits = {1: 1, 2: 0, 5: 0, 6: 0, 7: 1}
+        self.refused(("whole", "till.py", "too short"), "is said in 8 words or more")
+        self.ok("whole", "till.py", "it starts the product and wires its parts, and only the product whole runs it")
+        (wrong, said), held = self.floor()
+        self.assertEqual(wrong, "")
+        self.assertIn("unit tests run 2 of the 2 lines", said)
+        self.assertEqual([each["file"] for each in held["unit lines"]["whole"]], ["playhouse/__main__.py", "till.py"])
+        self.assertEqual(held["unit lines"]["whole"][1], {"file": "till.py", "lines": 3, "why": "it starts the product and wires its parts, and only the product whole runs it"})
+
+    def test_a_file_no_unit_tests_report_names_counts_every_line_and_no_client_holds_nothing(self):
+        self.hits = {}
+        self.machine.told[0] = ("uv run kd-cover", lambda command: (pathlib.Path(shlex.split(command)[-1]).mkdir(parents=True, exist_ok=True), (0, "ok"))[1])
+        (wrong, _said), _held = self.floor()
+        self.assertIn("unit tests run 0 of the", wrong)
+        self.assertEqual(builder.unit_floor(start.load(self.folder)), (80, "the build's own"))

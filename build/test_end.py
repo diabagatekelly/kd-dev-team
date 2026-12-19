@@ -675,8 +675,8 @@ class TheTestsMeasured(Ending):
         self.committed({tb.RENEW: tb.A_TEST, "tests/test_placeholder.py": PLACEHOLDER, "tests/test_suite.py": RUNS_OTHERS,
                         "tests/support.py": "import subprocess\n\n\ndef started():\n    return subprocess.run(['true'])\n", "box.py": tb.BOX, "till.py": tb.TILL})
         measures = self.measured()
-        self.assertEqual([each["file"] for each in measures["no mark"]], ["tests/test_placeholder.py", tb.TRIVIAL],
-                         "step 0's trivial test, left in, is one; a helper, named so, is none")
+        self.assertEqual([each["file"] for each in measures["no mark"]], ["tests/test_placeholder.py"],
+                         "step 0's own trivial test is none (the trial's second round, 2026-12-19); a helper, named so, is none")
         self.assertEqual([(each["file"], each["line"]) for each in measures["running others"]], [("tests/test_suite.py", 9)],
                          "a helper that starts a process names no runner, and `import unittest` is no run")
         self.assertGreater(measures["lines"]["helpers"], 0)
@@ -705,6 +705,13 @@ class TheTestsMeasured(Ending):
         markup = self.measured()["markup"]
         self.assertEqual([(each["file"], each["line"], each["kind"]) for each in markup], [("tests/page.test.js", 12, "markup"), ("tests/page.test.js", 13, "styling")])
         self.assertEqual(self.measured()["helpers repeated"], [], "one copy of a helper is no repeat")
+
+    def test_a_files_ending_is_no_styling_and_step_0s_trivial_tests_are_no_placeholders(self):
+        # Met in the trial's second round (2026-12-19): `errors.includes('.none')`, a file named so, was styling; step 0's trivial tests were placeholders.
+        self.assertEqual(end.brittle("assert.ok(gone.errors.includes('.none'));"), "")
+        self.assertEqual(end.brittle("assert.equal($('.price strong').text(), x);".replace("$('.price strong').text(), x", "x, '.price strong'")), "styling")
+        self.committed({tb.RENEW: tb.A_TEST, "tests/test_placeholder.py": PLACEHOLDER, "box.py": tb.BOX, "till.py": tb.TILL})
+        self.assertEqual([each["file"] for each in self.measured()["no mark"]], ["tests/test_placeholder.py"], "step 0's own trivial test is no placeholder")
 
     def test_a_message_given_an_assertion_and_a_tests_own_name_are_no_expected_value(self):
         for statement, kind in (('self.assertEqual(total, 180, "the price she pays for her seat")', ""),
@@ -753,12 +760,12 @@ class TheTestsMeasured(Ending):
         self.committed({tb.RENEW: tb.A_TEST, "tests/test_placeholder.py": PLACEHOLDER, "box.py": tb.BOX, "till.py": tb.TILL})
         code, said = self.ending("tests")
         self.assertEqual(code, 1, said)
-        self.assertIn("- files among the tests with no mark of a row, a branch or a fix, and no helper: 2. Not seen:", said)
+        self.assertIn("- files among the tests with no mark of a row, a branch or a fix, and no helper: 1. Not seen:", said)
         self.assertIn("  - tests/test_placeholder.py: it carries 0 marks", said)
         self.assertEqual(said.count("Not seen: "), len(end.CANNOT_SEE))
         listed = end.tests_said(self.measured(), most=0, where="building/slice-001/end.json")
-        self.assertIn("  - and 2 more: the whole is in building/slice-001/end.json", listed)
-        self.assertIn("2 test files with no mark", end.tests_short(self.measured()))
+        self.assertIn("  - and 1 more: the whole is in building/slice-001/end.json", listed)
+        self.assertIn("1 test files with no mark", end.tests_short(self.measured()))
         self.assertEqual(self.ending("all")[0], 1)
         record = json.loads((self.made / "end.json").read_text(encoding="utf-8"))
         self.assertEqual(next(each for each in record["checks"] if each["check"] == "tests")["measures"]["no mark"][0]["file"], "tests/test_placeholder.py")
@@ -775,12 +782,12 @@ class TheTestsFound(Ending):
                         "tests/page.test.js": PAGE_TEST, "pages.js": "export function render(name) {\n  return {name};\n}\n", "box.py": tb.BOX, "till.py": tb.TILL})
         found = self.check("tests")["findings"]
         said = {one["file"]: one["says"] for one in found}
-        self.assertEqual(said[tb.TRIVIAL], f"{tb.TRIVIAL} holds no row: take it out, or mark what it holds")
+        self.assertNotIn(tb.TRIVIAL, said, "step 0's own trivial test is no placeholder")
         self.assertEqual(said["tests/test_suite.py"], "tests/test_suite.py asserts the exit of other tests, nothing of the product: assert what it is for, or take it out")
         self.assertEqual(said["tests/page.test.js"], "tests/page.test.js: 2 assertions hold the page's shape, not what a person meets: assert it through the helper",
                          "one finding a file, not one a line")
         self.assertEqual(said["tests/test_again.py"], f"one rule held in 2 files (tests/test_again.py, {tb.RENEW}): keep one, the others its cases")
-        self.assertEqual(len(found), 4)
+        self.assertEqual(len(found), 3)
         self.assertEqual({(one["grave"], one["check"], one["command"]) for one in found}, {(False, "tests", "python3 -I end.py tests planning/slice-001")})
         self.assertEqual(next(one for one in found if one["file"] == "tests/test_suite.py")["line"], 9)
 

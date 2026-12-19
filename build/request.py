@@ -604,6 +604,18 @@ def register_rows_shown(kept):
     return [row for row in start.register.criteria(kept) if row["shown"] and row["name"] in built]
 
 
+def left_to_the_whole(kept):
+    """The pull request's lines of what each step left to the product whole (`builder.py whole`): the lines no unit test runs, by file, each with its
+    why, counted out of the floor of the lines unit tests run (decision 141); [] where none was left."""
+    found = [(number, each) for number, held in sorted((kept.get("steps") or {}).items(), key=lambda item: int(item[0]))
+             for each in ((held.get("unit lines") or {}).get("whole") or [])]
+    if not found:
+        return []
+    lines = ["", "## Lines left to the product whole", "",
+             f"Lines no unit test runs, left out of the floor of the lines unit tests run, each file with why ({sum(each['lines'] for _n, each in found)} lines):", ""]
+    return lines + [f"- step {number}: `{each['file']}`, {each['lines']} lines: {each['why']}" for number, each in found]
+
+
 def where_to_see(read, kept):
     """The pull request's lines, a row each, where to see it: the journey, its step and the moment for a row a state shows; the tests that hold it
     for one no screen shows; then where the videos are. [] where the stack picks no integration client (a build planned before it)."""
@@ -858,6 +870,7 @@ def text_of_slice(read, machine, kept, found):
     lines += ["## What was built", "", f"The register's {len(built)} rows, each held by a test that passed alone on the slice as it stands (`end.py done`):", ""]
     lines += [f"- **{row['name']}**: {short(row['criterion'])}" for row in built]
     lines += where_to_see(read, kept)
+    lines += left_to_the_whole(kept)
     not_read = unread(read)
     if not_read:
         lines += ["", "## Read by no one", "", "A reader of the end ended on every try with nothing kept, so no session of this build read what it was to read:", ""]
