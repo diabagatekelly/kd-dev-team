@@ -220,6 +220,7 @@ Gives up: a browser of the system's own.
 Built-in: no runtime drives a browser.
 Licence: Apache-2.0
 Advisories: not read: no list of advisories was looked at for this case
+Agrees with: Debian 13 and macOS 15, which the version's page lists
 """
 FOUND = PICKS.replace("@REMOTE@", "github.com/someone/something, found there")
 # The same stack as a project with no remote would have it, the owner asked where the code is kept. No case starts from it any more

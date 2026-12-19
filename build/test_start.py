@@ -2838,6 +2838,16 @@ class Running(Inside):
         self.assertEqual(self.go("step0", "tests/test_trivial.py", "assertEqual(1, 1)", "assertEqual(1, 2)", "--integration", "tests/test_answers.py")[0], 2,
                          "an option is followed by its three words")
 
+    def test_a_browser_the_system_cannot_install_names_the_cause_and_the_stage_whose_it_is(self):
+        self.machine.told.insert(0, (BROWSER, (100, "E: Package 'ttf-unifont' has no installation candidate\nFailed to install browsers")))
+        code, said = self.step0()
+        self.assertEqual(code, 1, said)
+        self.assertIn("ended 100", said)
+        self.assertIn("the system's package manager does not have the packages this version of the journey tool asks for, so the version does not "
+                      "support the VM's system. That goes back to the stack stage", said)
+        self.machine.told[0] = (BROWSER, (1, "Error: getaddrinfo ENOTFOUND cdn.playwright.dev"))
+        self.assertIn("a host it is refused is allowed by the owner", self.step0()[1])
+
     def test_next_says_what_step_0_still_lacks_of_them_and_a_stop_for_the_owner(self):
         code, said = self.go("next")
         self.assertIn("- no trivial integration test is named: `start.py step0 SLICE TEST OLD NEW --integration TEST2 OLD2 NEW2`", said)
@@ -2935,3 +2945,26 @@ class TheSameRunner(Inside):
         self.assertFalse(start.same_runner(read, "pytest {file}", "./test.sh"))
         self.lay({"package.json": '{"scripts": {"test": "vitest run"}}'})
         self.assertTrue(start.same_runner(read, "vitest run {file}", "npm test"))
+
+
+class WhatARunLeaves(unittest.TestCase):
+    """Met in the trial's second round (2026-12-19): a test's helper started the product through a shell and stopped the shell alone, and 895 servers
+    left behind filled the VM's memory until the session was killed. What a command leaves running in its own process group is ended, and counted."""
+
+    @unittest.skipIf(os.name == "nt", "on Windows none is looked for: a process whose parent has ended is not found by its tree there")
+    def test_a_process_left_running_in_the_runs_group_is_ended_and_counted(self):
+        top = pathlib.Path(tempfile.mkdtemp(prefix="kd-left-"))
+        self.addCleanup(shutil.rmtree, top, True)
+        machine = start.Machine(top)
+        code, _said = machine.here(f"{PY} -c 'import time; time.sleep(60)' > /dev/null 2>&1 & echo $! > pid", 30, shell=True)
+        self.assertEqual(code, 0)
+        pid = int((top / "pid").read_text().strip())
+        self.assertEqual(machine.left, [{"command": machine.left[0]["command"], "processes": 1}])
+        for _ in range(20):
+            if not alive(pid):
+                break
+            time.sleep(0.2)
+        self.assertFalse(alive(pid), "it is ended")
+        machine.left = []
+        machine.here("true", 30, shell=True)
+        self.assertEqual(machine.left, [], "a run that leaves nothing is said nothing of")

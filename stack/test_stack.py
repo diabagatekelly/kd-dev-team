@@ -201,6 +201,7 @@ Gives up: a browser of the system's own.
 Built-in: no runtime drives a browser.
 Licence: Apache-2.0
 Advisories: not read: no list of advisories was looked at for this made-up stack
+Agrees with: Debian 13 and macOS 15, which the version's page lists
 """.replace("Version: 1.49.0", "Version: 1.49.0")
 COMMANDS_TOO = "- journeys: uv run pytest tests/journeys\n- browser: uv run playwright install --with-deps chromium\n"
 NONE_TOO = "- journeys: not picked: the slice has no screen\n- browser: not picked: the slice has no screen\n"
@@ -808,6 +809,13 @@ class Running(Slice):
             self.assertIn(each, drawn)
         said = self.go("next", self.with_(CLIENT, PARSER, JOURNEYS, commands=COMMANDS_TOO))[1]
         self.assertIn("integration: P10; parser: P11; journeys: P12", said)
+
+    def test_the_journey_tool_says_the_system_its_version_supports(self):
+        # Met in the trial's second round (2026-12-19): Playwright 1.49.1's browser install exited 100 on Debian 13, whose packages it asked for are gone.
+        bare = JOURNEYS.replace("Agrees with: Debian 13 and macOS 15, which the version's page lists\n", "")
+        self.refused(self.with_(CLIENT, PARSER, bare, commands=COMMANDS_TOO), "the journey tool says `Agrees with:` the system the VM runs")
+        self.assertEqual(self.go("draw", self.with_(CLIENT, PARSER, bare.replace("Licence:", "Agrees with: not read: no page of it was kept\nLicence:"),
+                                                    commands=COMMANDS_TOO))[0], 0)
 
     def test_an_api_slice_with_parser_and_journeys_not_picked_is_drawn(self):
         self.no_screen()
