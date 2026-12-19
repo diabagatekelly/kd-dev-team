@@ -121,6 +121,22 @@ class Arms(unittest.TestCase):
             "floor": {"1": {"run": 81, "of": 94, "share": 86.2, "whole": 0, "entry points": 1}}, "exceptions": {"1": {"whole": 1}},
             "journeys": {"J1": {"at the step": True, "at the end": False}}, "grave": {"scripts": 1, "readers": 1}})
 
+    def test_based_reads_with_three_readers_and_no_fixer_then_resumes_into_the_fix_stage_on_the_same_build(self):
+        # The coordinator's next pass: the three readers and no fixers first, then the fix stage on the better arm only.
+        runner = StandIn(self.top / "based")
+        measures = arms.run_arm("based", self.top / "based", "/c", "the session", None, runner, readers=["cold-1", "cold-3", "structure"], fix=False)
+        ended = [words[3:] for words, _given in runner.asked if isinstance(words, list) and "end" in words[3:4]]
+        self.assertEqual(ended, [["end", arms.SLICE, "--command", "the session", "--readers", "cold-1,cold-3,structure", "--no-fix"]])
+        self.assertNotIn("after fixes", measures)
+        self.assertIn("mutation", measures)
+        runner.asked.clear()
+        measures = arms.fix_arm("based", self.top / "based", "/c", "the session", None, ["cold-1", "cold-3", "structure"], runner)
+        ended = [words[3:] for words, _given in runner.asked if isinstance(words, list) and "end" in words[3:4]]
+        self.assertEqual(ended, [["end", arms.SLICE, "--command", "the session", "--readers", "cold-1,cold-3,structure"]], "the same end, without --no-fix")
+        self.assertIn("based", measures["after fixes"])
+        self.assertTrue((self.top / "based" / "fix-measures.json").is_file())
+        self.assertEqual((self.top / "based" / "fix.out").read_text(), "the conductor's words for end")
+
     def test_the_lines_and_the_records_are_read(self):
         project = self.top / "p"
         project.mkdir()

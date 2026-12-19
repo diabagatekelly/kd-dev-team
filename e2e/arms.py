@@ -3,7 +3,7 @@
 what it left measured twice, after the steps and after the fix stage.
 
     python3 -I e2e/arms.py ARM OUT --clone P [--session COMMAND] [--port PORT --standin-port PORT2] [--stop-at DOLLARS] [--no-end]
-                                             [--readers NAMES] [--no-fix] [--read-built]
+                                             [--readers NAMES] [--no-fix] [--read-built | --fix-built]
 
 ARM is `bare`, `principles`, `current`, `drafted` or `based`; P a clone of the repository whose scripts build it (for `current`, `main` at 0.1.26; else this
 branch's head); OUT a new folder, where the place is laid (`OUT/project`, by this repository's `starting_place.py 0 --stack node`), each command's
@@ -31,7 +31,8 @@ no end and no fix stage. The measures are written whatever happens, a stopped ru
 the findings each reader kept are counted. On `bare` they run only so, after its sessions, on the least the end reads that bare lays not, laid by
 this runner in the build's records, in no commit (`lay_for_reading`: the register's entries from `.kd/entries.json`, made-up settings for
 the two it names, step 0 as the plan's commit, one step holding every row at the head); the build's code is not touched. `--read-built` runs the
-readers alone on an arm already built in OUT (`OUT/read-measures.json`).
+readers alone on an arm already built in OUT (`OUT/read-measures.json`); `--fix-built` then runs the fix stage on that same build, going on from the
+readers' files kept, and measures it after the fixes (`OUT/fix-measures.json`).
 
 No model of its own: the sessions it starts are paid, the measures are not. The unit tests stand in for every command (`Runner.run`).
 """
@@ -343,6 +344,36 @@ def read_arm(arm, out, clone, session, readers=None, runner=None, stop_at=None):
     return measures
 
 
+def fix_arm(arm, out, clone, session, ports, readers=None, runner=None, stop_at=None):
+    """The fix stage on an arm already built and read in OUT (`--readers ... --no-fix` before): `conduct.py end` again without `--no-fix`, which
+    goes on from the readers' files kept, then measured after the fixes as a whole run is. Written in `OUT/fix-measures.json`."""
+    out = pathlib.Path(out)
+    runner = runner or Runner(out)
+    project = out / "project"
+    made = project / "building" / "slice-001"
+    measures = {"arm": arm, "clone": str(clone), "readers": readers or "the way's own"}
+    try:
+        stacked = (project / SLICE / "012_stack.md").read_text(encoding="utf-8")
+        test_command = (re.search(r"^- test: (.+)$", stacked, re.M) or [None, ""])[1].strip()
+        base = plan_commit(runner, project, made)
+        before = git(runner, project, "rev-parse", "HEAD")[1].strip()
+        kept = json.loads((made / "register.json").read_text(encoding="utf-8")) if (made / "register.json").is_file() else {}
+        one = ((kept.get("entries") or {}).get("test-one") or {}).get("value", "")
+        tests = [line for line in git(runner, project, "ls-files")[1].splitlines() if re.search(r"(^|/)tests?/", line) and re.search(r"\.(test|spec)\.|test_", line)]
+        before_passed = test_results(runner, project, one, tests) if one else {}
+        measures["code"] = stage(runner, out, project, str(pathlib.Path(clone) / "build" / "conduct.py"), "fix", end_words(session, readers, True, stop_at), stop_at, made)
+        after_passed = test_results(runner, project, one, tests) if one else {}
+        measures["after fixes"] = measure(runner, project, base, ports, test_command)
+        measures["fix changed"] = fix_changed(runner, project, before, after_passed, before_passed)
+        if arm in ("based", "principles"):
+            measures["after fixes"]["based"] = based_measures(runner, project, before)
+    except Stopped as error:
+        measures["stopped"] = str(error)
+    finally:
+        (out / "fix-measures.json").write_text(json.dumps(measures, indent=2) + "\n", encoding="utf-8")
+    return measures
+
+
 def run_arm(arm, out, clone, session, ports, runner=None, stop_at=None, end=True, readers=None, fix=True):
     out = pathlib.Path(out)
     out.mkdir(parents=True)
@@ -387,6 +418,8 @@ def run_arm(arm, out, clone, session, ports, runner=None, stop_at=None, end=True
         stage(runner, out, project, conduct, "end", end_words(session, readers, fix, stop_at), stop_at, made)
         if not fix:
             measures["findings"] = findings_read(made)
+            ended = json.loads((made / "end-conducted.json").read_text(encoding="utf-8")) if (made / "end-conducted.json").is_file() else {}
+            measures["mutation"] = ended.get("mutation")
             return measures
         after_passed = test_results(runner, project, one, tests) if one else {}
         measures["after fixes"] = measure(runner, project, base, ports, test_command)
@@ -511,7 +544,15 @@ def main(arguments=None):
     parser.add_argument("--readers", type=lambda words: [each.strip() for each in words.split(",") if each.strip()])
     parser.add_argument("--no-fix", action="store_true")
     parser.add_argument("--read-built", action="store_true")
+    parser.add_argument("--fix-built", action="store_true")
     given = parser.parse_args(arguments)
+    if given.fix_built:
+        if not (pathlib.Path(given.out) / "project" / ".git").exists():
+            print(f"{given.out} holds no built project (`OUT/project`): --fix-built fixes an arm already built and read there")
+            return 1
+        ports = (given.port, given.standin_port) if given.port and given.standin_port else None
+        print(json.dumps(fix_arm(given.arm, given.out, given.clone, given.session or session_line(), ports, given.readers, stop_at=given.stop_at), indent=2))
+        return 0
     if given.read_built:
         if not (pathlib.Path(given.out) / "project" / ".git").exists():
             print(f"{given.out} holds no built project (`OUT/project`): --read-built reads an arm already built there")
