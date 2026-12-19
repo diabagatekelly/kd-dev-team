@@ -2982,3 +2982,22 @@ class NoSettingBeforeACommand(Inside):
         self.assertIn("written in `made-up-settings`", said)
         self.assertEqual(self.go("set", "load", "node src/load.js {tickets} {people}")[0], 0)
         self.assertEqual(self.go("set", "made-up-settings", "RENEWALS_STORE=data PORT=8600")[0], 0, "a setting is written where settings go")
+        code, said = self.go("set", "load", "env DATA_DIR=data/ node src/load.js {tickets} {people}")
+        self.assertEqual(code, 1, said)
+        self.assertIn("begins with a setting written before the command (DATA_DIR=data/)", said, "`env NAME=value` is the same thing")
+        self.assertIn("which every script gives each command it runs (the load and its proof, the product's start, the tests)", said)
+
+    def test_each_command_a_script_runs_is_given_the_made_up_settings(self):
+        # Met in the four arms' pass 3: the load's proof ran the load without them, so the builder wrote `env DATA_DIR=data/` before it.
+        class Seen:
+            environ = {"KEPT": "1"}
+
+            def vm(self, command, timeout=1800, at=None):
+                self.seen = dict(self.environ)
+                return 0, ""
+        machine = Seen()
+        kept = {"entries": {"made-up-settings": {"value": "DATA_DIR=data/ PORT=8600"}}}
+        with start.settings_given(machine, kept):
+            machine.vm("node src/load.js a b")
+        self.assertEqual(machine.seen, {"KEPT": "1", "DATA_DIR": "data/", "PORT": "8600"})
+        self.assertEqual(machine.environ, {"KEPT": "1"}, "the machine's own environment keeps none")

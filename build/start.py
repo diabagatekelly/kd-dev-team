@@ -1533,12 +1533,14 @@ def set_entry(read, kept, name, value, out):
         return 1
     if name in ("start", "address", "load", "test-one", "test-one-covered"):
         value = value.strip()            # a command or an address: a space at its end says nothing. Any other entry is kept as written, its ends too
-    if name in COMMANDS_OF and re.match(r"[A-Za-z_][A-Za-z0-9_]*=\S*\s", value):
+    before = re.match(r"(?:env\s+(?:-\S+\s+)*)?([A-Za-z_][A-Za-z0-9_]*=\S*)\s", value)
+    if name in COMMANDS_OF and before:
         # Met in the four arms' pass 1b: `RENEWALS_STORE=data node src/load.js ...`, which a shell reads and no list of arguments does, and no
-        # Windows shell at all: the outside tests' load failed on it.
-        print(f"`{name}` begins with a setting written before the command ({value.split()[0]}): a command is run without a shell, and on Windows "
-              f"no shell reads it so. The setting is written in `{MADE_UP}` (NAME=VALUE, every value made up), which every run is given, and the "
-              "command without it", file=out)
+        # Windows shell at all: the outside tests' load failed on it. And in pass 3, `env DATA_DIR=data/ node src/load.js ...`, the same written
+        # otherwise, because the load's proof ran it without the made-up settings; every script now gives them.
+        print(f"`{name}` begins with a setting written before the command ({before.group(1)}): a command is run without a shell, and on Windows "
+              f"no shell reads it so, nor `env` there. The setting is written in `{MADE_UP}` (NAME=VALUE, every value made up), which every script "
+              "gives each command it runs (the load and its proof, the product's start, the tests), and the command without it", file=out)
         return 1
     if name == COVERED and NO_COVERAGE.match(value) and not NO_COVERAGE.match(value).group(1).strip():
         print(f"`{COVERED}` written `none:` says why the stack has no coverage tool, in words after it (`none: the stack's runner has no line coverage`)", file=out)
@@ -1601,6 +1603,30 @@ def started(read, machine, kept):
     return None, (f"started by `{command}`, the product did not answer at {address} within {machine.wait} seconds. Its last words: {said}. "
                   "The register's `start` and `address` say how it is started and where it answers: one of them is put right, with the `set` command; "
                   f"where the product now needs a setting to start, a made-up value for it is written in the entry `{MADE_UP}`, as NAME=VALUE")
+
+
+@contextlib.contextmanager
+def settings_given(machine, kept):
+    """Each command a script runs meanwhile (the load and its proof, the product's start, a red, a green, the audit's, `check`, the gate's, the end's)
+    given the register's made-up settings, for that run alone: a setting the product needs fails nowhere that it passes elsewhere, and no command needs
+    a setting written before it (met in the four arms' pass 3: `env DATA_DIR=data/ node src/load.js`, as the load's proof ran it without them). The
+    machine's own environment, which the look for a secret reads, keeps none."""
+    vm, given = machine.vm, made_up_settings(kept) or {}
+
+    def run(command, *more, **named):
+        environ = machine.environ
+        machine.environ = {**environ, **given}
+        try:
+            return vm(command, *more, **named)
+        finally:
+            machine.environ = environ
+
+    machine.vm, machine.settings = run, given          # `settings`: what the audit hands each command it keeps apart, which it runs without `vm`
+    try:
+        yield
+    finally:
+        machine.vm = vm
+        del machine.settings
 
 
 def made_up_settings(kept):
@@ -2558,8 +2584,10 @@ def main(arguments, out=sys.stdout, machine=None):
         if given is None:
             print(__doc__, file=out)
             return 2
-        return step0(read, machine, kept, arguments[2], arguments[3], arguments[4], out, given.get("--integration"), given.get("--journey"))
-    return load_proof(read, machine, kept, arguments[2], arguments[3], arguments[4:], out)
+        with settings_given(machine, kept):
+            return step0(read, machine, kept, arguments[2], arguments[3], arguments[4], out, given.get("--integration"), given.get("--journey"))
+    with settings_given(machine, kept):
+        return load_proof(read, machine, kept, arguments[2], arguments[3], arguments[4:], out)
 
 
 if __name__ == "__main__":
