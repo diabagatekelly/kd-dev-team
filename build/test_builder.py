@@ -75,10 +75,20 @@ def answer(what):
 def setUpModule():
     ts.setUpModule()
     builder._APART[:] = [None, "no test keeps a command apart but where it says so"]     # the audit one change at a time, on every machine the tests run on
+    # The conductor's tests were written for the protocol's way, which a build now names (`--way protocol`); those of the principles way name it.
+    WAY_WAS[:] = [os.environ.get("KD_WAY_DEFAULT")]
+    os.environ["KD_WAY_DEFAULT"] = "protocol"
 
 
 def tearDownModule():
     ts.tearDownModule()
+    if WAY_WAS and WAY_WAS[0] is None:
+        os.environ.pop("KD_WAY_DEFAULT", None)
+    elif WAY_WAS:
+        os.environ["KD_WAY_DEFAULT"] = WAY_WAS[0]
+
+
+WAY_WAS = []
 
 
 class Room(ts.Fake):

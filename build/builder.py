@@ -872,6 +872,18 @@ def way_of(held):
     return held.get("way", "one")
 
 
+DEFAULT_WAY = "principles"        # how a slice is built where its conducting names no way (the owner's choice of 2026-12-19); `--way protocol` the other
+
+
+def way_of_build(record):
+    """principles | protocol: how the slice is built, from what `conducted.json` keeps (`record`): the way it names; else, for a build begun before
+    there was a choice (its steps conducted and no way named), the protocol's; else the default (`KD_WAY_DEFAULT` where it is set: the unit tests')."""
+    record = record or {}
+    if record.get("way"):
+        return record["way"]
+    return "protocol" if record.get("steps") else (os.environ.get("KD_WAY_DEFAULT") or DEFAULT_WAY)
+
+
 def principled(held):
     """Whether a step is built the principles way, its journeys step among them: its commit is `principles.py`'s."""
     return way_of(held) == "principles" or bool(held.get("principles"))
@@ -4150,10 +4162,14 @@ def gate_outside(read, machine, kept, number, held, moved, now):
         quiet = comments(path, whole)[0] | docstrings(path, whole)
         for at, line in enumerate(whole, 1):
             said = without_comment(path, line)
-            if at - 1 in quiet or READS_A_SETTING.search(said):
+            if at - 1 in quiet:
                 continue
             for host in hosts:
-                if re.search(r"(?<![\w.-])" + re.escape(host) + r"(?![\w-])", said, re.I):
+                written = r"(?<![\w.-])" + re.escape(host) + r"(?![\w-])"
+                # Passed only as a setting's default, which the setting overrides (`process.env.PAYRIGHT_URL || 'https://HOST'`): a line that reads
+                # some other setting and writes the address besides (a key read beside a fixed address) is no default of the address.
+                default = READS_A_SETTING.pattern and re.search(r"(?:" + READS_A_SETTING.pattern + r")[^;\n]*?(?:\|\||\?\?|\bor\b|,)\s*[\"'`][^\"'`]*?" + written, said, re.I)
+                if re.search(written, said, re.I) and not default:
                     wrong.append(f"{path}:{at} writes {host}, an outside system's address the plan's research names: the product reaches it through the "
                                  "setting that holds its address, so that a test or a stand-in can put another there; a test that reads or intercepts the "
                                  "address written here proves nothing of that setting")

@@ -290,6 +290,22 @@ class TheWholeEnd(Ending):
         self.assertNotIn("http://127.0.0.1:8000", addresses.values(), "each room's register holds its product's own port")
         self.assertEqual(len(set(addresses.values())), len(addresses))
 
+    def test_what_a_session_of_the_end_started_into_a_session_of_its_own_is_ended_with_it(self):
+        # Met in the four arms' pass 4: a reader's own product outlived its session, its parent gone, 17 minutes old.
+        proc = self.top / "proc"
+        for pid, environ, cwd in (("4101", b"PATH=/bin\0KD_END_ROOM=/rooms/kd-end-cold-3-x\0", "/elsewhere"), ("4102", b"PATH=/bin\0", "/rooms/kd-end-walk-y/project"),
+                                  ("4103", b"KD_END_ROOM=/rooms/other\0", "/home")):
+            (proc / pid).mkdir(parents=True)
+            (proc / pid / "environ").write_bytes(environ)
+            os.symlink(cwd, proc / pid / "cwd")
+        ended = []
+        original = os.kill
+        os.kill = lambda pid, sign: ended.append(pid)
+        self.addCleanup(setattr, os, "kill", original)
+        self.assertEqual(sorted(sessions.left_from(sessions.END_MARK, "/rooms/kd-end-", proc=str(proc))), [4101, 4102])
+        self.assertEqual(sorted(set(ended)), [4101, 4102])
+        self.assertEqual(sessions.left_from(sessions.END_MARK, "/rooms/kd-end-", proc=str(self.top / "none")), [], "where no /proc is, nothing")
+
     def test_a_port_is_written_anew_only_where_the_text_writes_it_as_a_port(self):
         text = ("const PORT = 18000 + (process.pid % 1000);\nconst price = 18000;\nfetch('http://127.0.0.1:18000/');\nPORT = 18000\n"
                 "x = {port: 18000};\nconst pence = 180000;\n")
@@ -1102,8 +1118,9 @@ class TheCommand(Ending):
         read = start.load(self.folder)
         readers = sorted(name for name in self.names() if not name.startswith(("fix", "matching", "lead", "sorting", "grave", "scripts", "cold-head")))
         self.assertEqual(readers, sorted(conduct.lean_readers(read)))
-        self.assertTrue(set(readers) <= {"cold-1", "cold-3", "structure", "security"})
-        self.assertNotIn("walk", self.names())
+        self.assertTrue(set(readers) <= {"cold-1", "cold-3", "structure", "walk", "security"})
+        self.assertIn("walk", self.names(), "the requirements walked in the running product against the plan")
+        self.assertNotIn("tests", self.names())
         self.assertIn("The mutation of the slice's unit tests, from step 0's commit to", said)
         self.assertIn("findings", self.record()["mutation"], said)
 
@@ -1147,12 +1164,14 @@ class TheCommand(Ending):
         self.found = {"cold-1": [dict(SECURITY, grave=True)], "structure": [dict(SECURITY, place="box.py:7")], "cold-3": [dict(SECURITY, place="box.py:9")]}
         self.ways = {name: ("the fix", "") for name in ("cold-1:1", "structure:1", "cold-3:1")}
         self.breaks = {"cold-3:1": row}
+        self.walked = {self.items[0]: "does not hold"}
+        self.ways["walk:1"] = ("the fix", "")
         code, said = self.end()
-        self.assertEqual(sorted(names for _step, names, *_rest in self.fixers), [["cold-1:1"], ["cold-3:1"]], said)
+        self.assertEqual(sorted(names for _step, names, *_rest in self.fixers), [["cold-1:1"], ["cold-3:1"], ["walk:1"]], said)
         self.assertEqual(self.record()["notes"], ["structure:1"])
         self.assertIn("1 findings went to the fix and are neither grave nor breaking a requirement of the plan: notes in the pull request, unfixed (structure:1)", said)
         steps = [step for step, *_rest in self.fixers]
-        self.assertEqual(len(set(steps)), 2, "each defect its own fix step, and its own commit")
+        self.assertEqual(len(set(steps)), 3, "each defect its own fix step, and its own commit; a walk's finding is a requirement not met")
 
     def test_the_security_reader_is_asked_for_by_the_plans_security_pass(self):
         read = start.load(self.folder)
@@ -1165,7 +1184,7 @@ class TheCommand(Ending):
         self.assertIn("security", conduct.lean_readers(read))
         path.write_text(table.format("no: it carries no credential"), encoding="utf-8")
         self.assertFalse(conduct.security_asked(read))
-        self.assertEqual(conduct.lean_readers(read), ["cold-1", "cold-3", "structure"])
+        self.assertEqual(conduct.lean_readers(read), ["cold-1", "cold-3", "structure", "walk"])
         path.write_text("Skipped at the user's word, 2026-12-19: \"skip it\"\n", encoding="utf-8")
         self.assertTrue(conduct.security_asked(read), "nobody looked as an attacker would: the reader reads")
 

@@ -15,6 +15,7 @@
                                           made-up setting holds it; two runs side by side cannot both hold one
     python3 -I end.py outside SLICE       each outside system's address the plan's research names, written in the product's code but through
                                           its setting: grave, as a test and a stand-in cannot put another there
+    python3 -I end.py gaps SLICE          each gap a builder met that the plan's planner did not answer: built on the builder's reading
     python3 -I end.py scans SLICE [--advisories FILE]
                                           a secret in any commit of the branch; a value of a file of the owner's that `sources.md` lists; the
                                           lockfile held by the install, in a clean copy; each pinned version against a saved advisory list
@@ -118,11 +119,12 @@ builder = _load("builder", _HERE / "builder.py")
 start, register, last = builder.start, builder.register, builder.last
 source = _load("source", _HERE.parent / "startup" / "source.py")       # reads a file of the owner's where it is, never a cell shown
 sessions = _load("sessions", _HERE / "sessions.py")
+planner = _load("planner", _HERE / "planner.py")
 Refused = builder.Refused
 
 RECORD, PAGES, CAPTURES, ADVISORIES = "end.json", "pages", "captures", "advisories.json"
 JOURNEYS, JOURNEYED, FRAMES = "journeys", "journeys.json", "frames"       # each journey's video, trace and frames in `journeys/J1/`; the record beside end.json
-ORDER = ("done", "brought", "imports", "ports", "outside", "scans", "once", "screens", "journeys", "compare", "tests", "mutation")
+ORDER = ("done", "brought", "imports", "ports", "outside", "gaps", "scans", "once", "screens", "journeys", "compare", "tests", "mutation")
 JOURNEY_MARK = re.compile(r"\bkd-journey:[ \t]*([\w-]+)")
 # What passes as no difference between two captures of one state: a share of the pixels at most, each pixel told apart only where a channel
 # moves by more than CHANNEL. Provisional, to be settled on the reference's own pages (`design/end-evals.md`, section 4): written once, here.
@@ -662,6 +664,14 @@ def ports(read, machine, kept):
                                      "cannot be started side by side", "a second copy of the product, or its tests beside it, cannot start",
                               address=f"the register's address ({address})"))
     return result(check, findings, f"the tests' files under tests/ and the register's address ({address or 'none'})")
+
+
+def gaps(read, machine, kept):
+    """Each gap a builder met that the plan's planner did not answer (`planner.py`): the step was built on the builder's own reading of the plan."""
+    check = "gaps"
+    findings = [found(check, f"{row}'s gap went unanswered: {each.get('question', '')} ({each.get('why', '')[:200]})",
+                      "the step was built on the builder's own reading where the plan does not say", row=row) for row, each in planner.unanswered(kept)]
+    return result(check, findings, f"{sum(planner.counted(kept).values())} gaps the planner was asked")
 
 
 def outside(read, machine, kept):
@@ -1684,11 +1694,17 @@ def mutated(read, machine, kept):
 def all_(read, machine, kept, kept_folder=None, advisories=None, out=sys.stdout):
     record = {"end": 1, "at": start.now(), "commit": machine.git("rev-parse", "HEAD")[1].strip(), "checks": []}
     for check in ORDER:
+        if check == "mutation" and builder.way_of_build(json.loads((read["made"] / "conducted.json").read_text(encoding="utf-8"))
+                                                         if (read["made"] / "conducted.json").is_file() else {}) == "principles":
+            # The principles way's end makes its own mutation of the slice's unit tests, on any stack (`conduct.py`): this check, mutmut's alone, would
+            # say beside it that no mutation was run (met in the four arms' pass 4).
+            record["checks"].append(result(check, [], "the slice's own mutation, made by the end of the principles way, its questions in the pull request"))
+            continue
         if check == "compare" and not kept_folder:
             record["checks"].append(result(check, [], "nothing", ["not run: no captures kept at an earlier merge were named (--kept): a first slice has none"]))
             continue
         try:
-            done_ = {"done": done, "brought": brought, "imports": imports, "ports": ports, "outside": outside, "once": once, "screens": screens, "journeys": journeys, "tests": tests, "mutation": mutation}.get(check)
+            done_ = {"done": done, "brought": brought, "imports": imports, "ports": ports, "outside": outside, "gaps": gaps, "once": once, "screens": screens, "journeys": journeys, "tests": tests, "mutation": mutation}.get(check)
             each = (done_(read, machine, kept) if done_ else scans(read, machine, kept, advisories) if check == "scans"
                     else compare(read, machine, kept, kept_folder))
         except (Refused, start.Refused) as error:
@@ -1702,7 +1718,7 @@ def all_(read, machine, kept, kept_folder=None, advisories=None, out=sys.stdout)
     return 1 if count or stopped else 0
 
 
-COMMANDS = {"done": 2, "brought": 2, "imports": 2, "ports": 2, "outside": 2, "scans": 2, "once": 2, "screens": 2, "journeys": 2, "compare": 3, "tests": 2, "mutation": 2, "all": 2}
+COMMANDS = {"done": 2, "brought": 2, "imports": 2, "ports": 2, "outside": 2, "gaps": 2, "scans": 2, "once": 2, "screens": 2, "journeys": 2, "compare": 3, "tests": 2, "mutation": 2, "all": 2}
 OPTIONS = {"scans": ("--advisories",), "compare": ("--captures",), "all": ("--kept", "--advisories")}
 
 
@@ -1746,8 +1762,8 @@ def main(arguments, out=sys.stdout, machine=None):
             each = compare(read, machine, kept, plain_[0], given.get("--captures"))
         else:
             with builder.settings_given(machine, kept):
-                each = {"done": done, "brought": brought, "imports": imports, "ports": ports, "outside": outside, "once": once, "screens": screens, "journeys": journeys,
-                        "tests": tests, "mutation": mutation}[command](read, machine, kept)
+                each = {"done": done, "brought": brought, "imports": imports, "ports": ports, "outside": outside, "gaps": gaps, "once": once, "screens": screens,
+                        "journeys": journeys, "tests": tests, "mutation": mutation}[command](read, machine, kept)
         say(each, out)
         return 1 if each["findings"] else 0
     except (Refused, start.Refused) as error:

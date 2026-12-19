@@ -1310,7 +1310,9 @@ def do(read, machine, next_, out):
         elif name in ("step0", "cut", "end"):
             command = conductor(read, name)
         elif name in ("run", "close"):
-            command = conductor(read, "run") + " --audit" + (" --again" if next_.get("again") else "")
+            # The principles way, a build's default, audits no step (its mutation is the slice's, at the end); the protocol's audits each.
+            audited = conduct.builder.way_of_build(conduct.conducting(read)) == "protocol"
+            command = conductor(read, "run") + (" --audit" if audited else "") + (" --again" if next_.get("again") else "")
         elif name == "fix":
             command = conductor(read, "fix", *next_["findings"]) + " --audit"
         elif name == "write":

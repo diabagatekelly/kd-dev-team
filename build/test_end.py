@@ -829,6 +829,15 @@ class AllOfThem(Ending):
         self.assertEqual(end.ORDER.index("once"), end.ORDER.index("scans") + 1)
         self.assertIn(f"findings by {len(end.ORDER)} checks", said)
 
+    def test_in_the_principles_way_the_mutation_check_gives_way_to_the_slices_own(self):
+        self.two_rows()
+        (self.made / "conducted.json").write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        self.ending("all")
+        record = json.loads((self.made / "end.json").read_text(encoding="utf-8"))
+        mutation = next(each for each in record["checks"] if each["check"] == "mutation")
+        self.assertEqual((mutation["not run"], mutation["findings"]), ([], []))
+        self.assertIn("the slice's own mutation", mutation["looked at"])
+
     def test_a_command_not_written_as_the_usage_says_is_answered_with_it(self):
         self.assertEqual(self.ending("compare")[0], 2)
         self.assertEqual(self.ending("done", "--other", "x")[0], 2)

@@ -1325,6 +1325,16 @@ class ThePrinciplesWay(TheConductor):
     """`run --way principles`: each step opened by script the principles way before its session, its text `principles-text.md` with every place filled
     by a command of `principles.py`, its commit that command's, and the conductor's check of it and the audit after it as for any step."""
 
+    def test_a_build_is_built_the_principles_way_unless_it_names_the_protocols_and_one_begun_before_keeps_the_protocols(self):
+        # The owner's choice of 2026-12-19: the principles way is how a slice is built; the protocol's stays reachable by `--way protocol`.
+        was = os.environ.pop("KD_WAY_DEFAULT", None)
+        self.addCleanup(lambda: os.environ.__setitem__("KD_WAY_DEFAULT", was) if was is not None else None)
+        self.assertEqual(conduct.builder.way_of_build({}), "principles")
+        self.assertEqual(conduct.builder.way_of_build({"steps": {"1": {}}}), "protocol", "a build begun before there was a choice")
+        self.assertEqual(conduct.builder.way_of_build({"way": "protocol"}), "protocol")
+        self.assertEqual(self.conduct("run", "--command", "the builder", "--way", "protocol")[0] in (0, 1), True)
+        self.assertEqual(json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["way"], "protocol")
+
     def test_a_step_committed_with_a_row_waiting_on_a_gap_lets_the_principles_way_go_on_the_gap_said_at_every_stop(self):
         # Met in the four arms' pass 1b: the principles way's run stopped at the first step that left a row waiting on a gap, and the later steps
         # were never built. The protocol's way stops there still.
@@ -1381,7 +1391,7 @@ class ThePrinciplesWay(TheConductor):
         self.assertIn("1 of 2 committed; next: step 2", found[-1][2])
         self.assertIn(f"{ROW2} waits on a gap that went to the answers stage (what she is thanked with), kept while the steps go on, and the end refuses "
                       "while it waits", found[-1][2])
-        self.assertIn("conduct.py run planning/slice-001 --command COMMAND --audit", then)
+        self.assertIn("conduct.py run planning/slice-001 --command COMMAND`", then, "the principles way audits no step")
         self.assertIn("; exceptions counted: step 1: whole 2, entry points 1", found[-1][2], "the exceptions of the principles way, counted")
 
     def test_the_step_is_opened_by_script_and_the_session_handed_the_principles_text(self):

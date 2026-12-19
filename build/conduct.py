@@ -19,7 +19,7 @@ builder after another, a step each; and the end of the slice, from the end's scr
                                                          journeys `.kd/journeys.json` draws (`J1`, ...), `"journeys": true`; its session is
                                                          handed `journey-text.md` (and where this plugin holds none yet, the build stops for
                                                          the owner with that said), opened by `builder.py step SLICE N --journeys`
-    python3 -I conduct.py run SLICE --command COMMAND [--audit] [--again] [--way principles]
+    python3 -I conduct.py run SLICE --command COMMAND [--audit] [--again] [--way principles|protocol]
                                                          for each step of the cut not yet committed, in order: start a builder session (COMMAND, a shell's
                                                          line, run in the project's folder, the builder's adopted text `shape-text.md` filled from the
                                                          build's records on its standard input), wait for it to end, and see that the step's gate committed
@@ -233,6 +233,7 @@ requesting = _load("request", _HERE / "request.py")         # and through it the
 fixing, reading, ending, builder = requesting.fixing, requesting.reading, requesting.end, requesting.builder
 start, register, last = builder.start, builder.register, builder.last
 sessions = _load("sessions", _HERE / "sessions.py")
+planner = _load("planner", _HERE / "planner.py")
 
 CUT, CONDUCTED, SESSIONS, THE_END = builder.CUT, "conducted.json", "sessions", fixing.END_CONDUCTED
 FEWEST, MOST = 2, 8          # steps a slice is cut into
@@ -688,7 +689,7 @@ def journey_places(read, kept):
     return said
 
 
-WAYS = ("principles",)
+WAYS = ("principles", "protocol")
 
 
 def principles_values(read, kept, step, fake_port):
@@ -702,7 +703,8 @@ def principles_values(read, kept, step, fake_port):
             "exception": f"`python3 -I {scripts}/principles.py exception {slice_} KIND TARGET WHY` (KIND `whole`, `unseen`, `changed` or `check`)",
             "trace": f"`{start.made_in(read)}/trace.json` (`{{\"rows\": {{\"ROW\": [\"TEST FILE\", \"TEST FILE::test name\"]}}}}`)",
             "commit": f"`python3 -I {scripts}/principles.py commit {slice_} \"MESSAGE\"`",
-            "gap": f"`python3 -I {scripts}/builder.py gap {slice_} ROW STAGE WORDS`", "step": step["step"], "fake port": str(fake_port),
+            "gap": f"`python3 -I {scripts}/principles.py gap {slice_} ROW STAGE \"QUESTION\" [FILE ...]` (it waits for the plan's answer, {planner.MINUTES} minutes "
+                   "at most: give it that timeout)", "step": step["step"], "fake port": str(fake_port),
             "test": f"`python3 -I {scripts}/principles.py test {slice_} [TEST ...]`"}
 
 
@@ -878,7 +880,7 @@ def builder_session(read, machine, kept, command, out, audited, record, step, be
     if left:
         said.update(again=left["again"] + 1, before=[*(before or {}).get("before", []), *([{k: v for k, v in before.items() if k != "before"}] if before else [])])
     words = open_words(read, left) if left else ""
-    principled = record.get("way") == "principles"
+    principled = builder.way_of_build(record) == "principles"
     if principled and not (kept.get("steps") or {}).get(number):
         # The principles way's step is opened by script before its session: its builder calls no `step`, and is held to outcomes alone. Its journeys
         # step too (the owner's choice of 2026-12-19): opened as the journeys' step, marked built the principles way, its commit `principles.py`'s.
@@ -902,7 +904,7 @@ def builder_session(read, machine, kept, command, out, audited, record, step, be
         print(f"step {number} ({', '.join(step['rows'])}): a builder session is started" + (" again, for the step left open with its work in it" if left else "")
               + f" ({model}, {minutes:g} minutes at most, its fake's port {fake_port})", file=out)
         kept, wrong = conducted(read, machine, step, command, said, audited and beside is None, out, text,
-                                {**more, "KD_FAKE_PORT": str(fake_port), "KD_OPEN_STEP": words}, minutes, max_cost)
+                                {**more, "KD_FAKE_PORT": str(fake_port), "KD_OPEN_STEP": words, planner.COMMAND: command}, minutes, max_cost)
     except Stop as error:
         return said, kept, str(error)
     finally:
@@ -1004,7 +1006,7 @@ def kept_gaps(kept):
 def steps_run(read, machine, kept, command, out, audited, record, steps, beside, again=False):
     # The principles way goes on past a step committed with rows waiting on a gap, the gap kept and said at every stop; the end refuses while a row
     # waits (met in the four arms' pass 1b: the run stopped at the first such step, and the later steps were never built). The protocol's way stops.
-    onward = record.get("way") == "principles"
+    onward = builder.way_of_build(record) == "principles"
 
     def stop(words):
         waits = kept_gaps(kept) if onward and kept else []
@@ -1222,6 +1224,7 @@ def stands(read, machine, kept):
     folder, scripts = start.relative(read, read["folder"]), _HERE.as_posix()
     command = lambda name, *words: f"python3 -I {scripts}/{name} " + " ".join([*words[:1], folder, *words[1:]])   # noqa: E731
     found = []
+    audit = " --audit" if builder.way_of_build(conducting(read)) == "protocol" else ""     # the principles way audits no step: its mutation is the slice's
 
     def said(stage, how, words, then=""):
         found.append((stage, how, words))
@@ -1256,12 +1259,12 @@ def stands(read, machine, kept):
         if left["owner"]:
             return found, (f"what step {left['step']} lacks is looked at (its sessions' records are in {start.made_in(read)}/{SESSIONS}/step-{left['step']}/); one "
                            f"more session for it only at the owner's word: `steer.py next --again` on the owner's machine, or here `{command('conduct.py', 'run')} "
-                           "--command COMMAND --audit --again`")
-        return found, (f"`{command('conduct.py', 'run')} --command COMMAND --audit`, which closes step {left['step']} first ("
+                           f"--command COMMAND{audit} --again`")
+        return found, (f"`{command('conduct.py', 'run')} --command COMMAND{audit}`, which closes step {left['step']} first ("
                        + ("its gate run by script" if left["gate alone"] else "one session started again to finish it and gate it")
                        + f") and goes on with the steps{then}; on the owner's machine `steer.py next --do` does it")
     held = kept.get("steps") or {}
-    onward = conducting(read).get("way") == "principles" and any(not (held.get(step["step"]) or {}).get("commit") for step in steps)
+    onward = builder.way_of_build(conducting(read)) == "principles" and any(not (held.get(step["step"]) or {}).get("commit") for step in steps)
     excepted = exceptions_said(kept)
     waiting = "".join(f"; {row} waits on a gap that went to the {each['stage']} stage ({each['missing']}), kept while the steps go on, and the end refuses "
                       "while it waits" for row, each in gaps) if onward else ""
@@ -1274,7 +1277,7 @@ def stands(read, machine, kept):
         row, each = gaps[0]
         said("the steps", "next", f"{row} waits on a gap that went to the {each['stage']} stage ({each['missing']})")
         return found, (f"the gap is settled at the {each['stage']} stage and the plan merged again; then inside the VM `{command('start.py', 'register')}`, the cut made "
-                       f"again (`{command('conduct.py', 'cut')} --command COMMAND`) and `{command('conduct.py', 'run')} --command COMMAND --audit`")
+                       f"again (`{command('conduct.py', 'cut')} --command COMMAND`) and `{command('conduct.py', 'run')} --command COMMAND{audit}`")
     held = kept.get("steps") or {}
     left = [step["step"] for step in steps if not (held.get(step["step"]) or {}).get("commit")]
     audits = audits_left(read, kept, steps)
@@ -1282,16 +1285,16 @@ def stands(read, machine, kept):
     if stale and stale["wrong"]:
         said("the steps", "next", f"{len(steps) - len(left)} of {len(steps)} committed; step {stale['step']} {stale['why']}, and it cannot be opened again by script: "
              + "; and ".join(stale["wrong"]))
-        return found, (f"what is in the way is put right, then `{command('conduct.py', 'run')} --command COMMAND --audit`, which opens step {stale['step']} again "
+        return found, (f"what is in the way is put right, then `{command('conduct.py', 'run')} --command COMMAND{audit}`, which opens step {stale['step']} again "
                        f"(`{command('builder.py', 'reopen')} {stale['step']}` alone)")
     if left:
         said("the steps", "next", f"{len(steps) - len(left)} of {len(steps)} committed; " + "".join(f"{each}; " for each in audits) + f"next: step {left[0]}"
              + (f" (it {stale['why']}: `run` sets its record aside and opens it again with the cut's rows, by script, before its session)" if stale else "")
              + waiting + excepted)
-        return found, f"`{command('conduct.py', 'run')} --command COMMAND --audit`"
+        return found, f"`{command('conduct.py', 'run')} --command COMMAND{audit}`"
     if audits:
         said("the steps", "next", f"every step of the cut committed ({len(steps)}); " + "; ".join(audits))
-        return found, f"`{command('conduct.py', 'run')} --command COMMAND --audit`, which finishes every audit begun" + (
+        return found, f"`{command('conduct.py', 'run')} --command COMMAND{audit}`, which finishes every audit begun" + (
             " (one running now is finished by the `run` that runs it)" if any("running now" in each for each in audits) else "")
     said("the steps", "done", f"every step of the cut committed ({len(steps)})" + excepted)
     ended = the_record(read)
@@ -1524,7 +1527,10 @@ def kind_of(name):
     return "cold" if name.startswith("cold-") else "walk" if reading.LATE_WALK.fullmatch(name) else name
 
 
-LEAN = ("cold-1", "cold-3", "structure")       # the principles way's end by default (the owner's choice of 2026-12-19); the rest only by `--readers`
+# The principles way's end by default (the owner's choice of 2026-12-19); the rest only by `--readers`. The walk among them: every other reader read
+# as a stranger, with no plan, and none could see a requirement built wrongly (met in the four arms' passes 2 to 4: A938's price on an old renewal
+# in three builds of four, and a card form's link that went nowhere).
+LEAN = ("cold-1", "cold-3", "structure", "walk")
 SLICE_AUDIT = "slice"                           # the one mutation of the slice's unit tests at the principles way's end, its record `audit-slice.json`
 
 
@@ -1545,7 +1551,7 @@ def security_asked(read):
 
 
 def lean_readers(read):
-    """The principles way's end by default: two cold readers and the structure reader, and the security reader where the plan asks for it."""
+    """The principles way's end by default: two cold readers, the structure reader and the walk, and the security reader where the plan asks for it."""
     return [*LEAN, *(["security"] if security_asked(read) else [])]
 
 
@@ -1877,6 +1883,8 @@ class TheEnd:
         shutil.rmtree(folder, ignore_errors=True)
         folder.mkdir(parents=True)
         room_at = pathlib.Path(tempfile.mkdtemp(prefix=f"kd-end-{name}-", dir=ROOMS))
+        with self.lock:
+            self.rooms = [*getattr(self, "rooms", []), room_at.resolve().as_posix()]
         out_folder, place = room_at / "out", room_at / "project"
         (out_folder / "work").mkdir(parents=True)
         own = own_port(kept)
@@ -1912,9 +1920,13 @@ class TheEnd:
             can, why = kept_apart(self.machine.environ)
             environ = {**self.machine.environ, "KD_SESSION": name, "KD_KIND": kind, "KD_MODEL": model, "KD_MAX_COST": f"{max_cost:g}", "KD_MAX_MINUTES": f"{minutes:g}",
                        "KD_SLICE": self.folder, "KD_OUT": out_folder.resolve().as_posix(), builder.REGISTER_AT: str(read["register"]),
+                       sessions.END_MARK: room_at.resolve().as_posix(),
                        "BASH_DEFAULT_TIMEOUT_MS": str(sessions.READER_SHELL_WAIT), "BASH_MAX_TIMEOUT_MS": str(sessions.READER_SHELL_WAIT)}
             began = start.now()
             code, seconds = reading_session(spec, environ, text, minutes, folder)
+            left = sessions.left_from(sessions.END_MARK, room_at.resolve().as_posix())
+            if left:
+                self.say(f"- {name}: {len(left)} processes it started outlived its session, and are ended now")
             path = out_folder / WRITES.get(kind, "findings.jsonl")
             held, said = checked(kind, path, given)
             if held:
@@ -2151,7 +2163,7 @@ class TheEnd:
         """Stage 22's fix: one fixer for what went to the fix, its fix read once, the scripts again; a second fix only for what the first broke, which the
         fix's reader ran (or the first fix's gate recorded and did not mend); then it stops."""
         read = self.read
-        if conducting(read).get("way") == "principles":
+        if builder.way_of_build(conducting(read)) == "principles":
             return self.lean_fix(found, tried, sure)
         sorted_ = {each["finding"]: each for _at, each in fixing.read_sorted(read["made"] / fixing.READ / "sorted.jsonl", sure)}
         fixes = {each["for"]: each for each in self.record["fixes"]}
@@ -2191,7 +2203,21 @@ class TheEnd:
         rows = {row["name"] for row in register.criteria(kept)}
         done = requesting.fixed_findings(kept)
         bound = [name for name in sure if sorted_[name]["goes"] == "the fix" and name not in done]
-        chosen = [name for name in bound if found[name].get("grave") or (sorted_[name].get("breaks") or "").strip() in rows]
+        walked = lambda name: bool(name.rsplit(":", 1)[0] == "walk" or reading.LATE_WALK.fullmatch(name.rsplit(":", 1)[0]))   # noqa: E731 - a requirement not met
+        chosen = [name for name in bound if found[name].get("grave") or (sorted_[name].get("breaks") or "").strip() in rows or walked(name)]
+        # What the sorting sent to planning or research goes to the plan's planner, as a builder's gap does; what comes back as a real change of the
+        # plan is fixed in the same pass, as a finding that breaks a requirement (the owner's choice of 2026-12-19).
+        asked = self.record.setdefault("asked", {})
+        for name in [name for name in sure if sorted_[name]["goes"] in ("planning", "research") and name not in done]:
+            if name not in asked:
+                stage = "research" if sorted_[name]["goes"] == "research" else (sorted_[name].get("stage") or "answers").strip().lower()
+                asked[name] = planner.ask(read, self.machine, self.kept(), name, stage, found[name].get("meets") or found[name].get("did", ""),
+                                          [found[name].get("place", "")] if found[name].get("place") else [], "the end", self.out, self.command, stamped=False)
+                self.keep()
+                self.say(f"- {name} went to {sorted_[name]['goes']}: the planner " + (f"did not return ({asked[name]['unanswered']})" if "unanswered" in asked[name]
+                                                                                       else f"{asked[name]['says']} ({asked[name]['where']})"))
+            if asked[name].get("says") in ("answered", "decided for the owner"):
+                chosen.append(name)
         notes = [name for name in bound if name not in chosen]
         if notes != self.record.get("notes"):
             self.record["notes"] = notes
@@ -2502,7 +2528,7 @@ class TheEnd:
         self.scripts()
         self.readers()
         if not self.fixing:
-            if conducting(self.read).get("way") == "principles":
+            if builder.way_of_build(conducting(self.read)) == "principles":
                 self.slice_mutation()          # the mutation's questions are read beside the readers' (the four arms' next pass reads before it fixes)
             self.keep()
             self.say(f"The readers have read, and no fixer is started (--no-fix): their files are in {start.made_in(self.read)}/{fixing.READ}/. Nothing is "
@@ -2514,7 +2540,7 @@ class TheEnd:
         self.walk_late()
         self.again()
         self.head_read()
-        if conducting(self.read).get("way") == "principles":
+        if builder.way_of_build(conducting(self.read)) == "principles":
             self.slice_mutation()         # before what may stop the end for the owner (met in the four arms' pass 3: both ends stopped there, and it never ran)
         self.grave()
         self.owners()
@@ -2528,6 +2554,13 @@ class TheEnd:
             return 1
         self.say(f"The end is conducted, and every check holds: `python3 -I {_HERE.as_posix()}/request.py write {self.folder}` writes what is to be opened.")
         return 0
+
+    def nothing_left(self):
+        """The end's last act: nothing it started is left running, a room's product, a reader's own, a fixer's (`sessions.left_from`, by the mark each of
+        its sessions carries); each ended, and said."""
+        left = [pid for room in getattr(self, "rooms", []) for pid in sessions.left_from(sessions.END_MARK, room)]     # its own rooms only: another
+        if left:                                                                                                        # build's end may run beside it
+            self.say(f"- {len(left)} processes the end's sessions started were still running at its close, and are ended now ({', '.join(map(str, left[:8]))})")
 
 
 def troubled(held):
@@ -2561,7 +2594,7 @@ def conduct_end(read, machine, command, out, light=False, options=(), readers=No
     if not command.strip():
         raise Refused("no session is named: end SLICE --command COMMAND, COMMAND the shell's line that starts one, its text on its standard input")
     every = readers_of(read, light)
-    if readers is None and conducting(read).get("way") == "principles":
+    if readers is None and builder.way_of_build(conducting(read)) == "principles":
         readers = lean_readers(read)          # lean by default: the others only where `--readers` names them
         every = list(dict.fromkeys([*every, *readers]))
     wrong = [name for name in readers or () if name not in every]
@@ -2570,7 +2603,10 @@ def conduct_end(read, machine, command, out, light=False, options=(), readers=No
     the_end = TheEnd(read, machine, command, out, light, options)
     the_end.chosen, the_end.fixing, the_end.stop_at = readers, fixing_, stop_at
     try:
-        return the_end.conduct()
+        try:
+            return the_end.conduct()
+        finally:
+            the_end.nothing_left()
     except (Stop, Refused, start.Refused, reading.Refused, register.Unreadable, OSError) as error:
         error = error if not isinstance(error, OSError) else f"a file of the end could not be laid or read ({error}): it is put right, and the end run again"
         the_end.record["stopped"] = {"at": start.now(), "why": str(error)}
@@ -2754,9 +2790,9 @@ def main(arguments, out=sys.stdout, machine=None):
             return conduct_end(read, machine, given["--command"], out, light=given.get("--light", False), options=options,
                                readers=[each.strip() for each in given["--readers"].split(",") if each.strip()] if "--readers" in given else None,
                                fixing_=not given.get("--no-fix"), stop_at=dollars_of(given.get("--stop-at")))
-        if way:
-            record = conducting(read)
-            record["way"] = way
+        record = conducting(read)
+        if way or not record.get("way"):          # the way kept for the slice: given, or the default where a build begins (`builder.way_of_build`)
+            record["way"] = way or builder.way_of_build(record)
             keep(read, record)
         return run(read, machine, kept, rest[1], out, audited="--audit" in rest[2:], again="--again" in rest[2:])
     except (Refused, start.Refused) as error:
