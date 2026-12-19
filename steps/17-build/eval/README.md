@@ -402,5 +402,25 @@ For `bare`, one session builds the slice in the place, handed the paragraph, and
 **The measures** (`OUT/measures.json`, after the steps and after the fixes): the held-out tests of steps 1 and 2 passed; the stack's test command,
 passing or not; the audit's findings summed over the steps; the unit and the integration test files (`builder.integration_tests`); the lines of
 product and of test code the branch added; the dollars and minutes of each stage (step 0, the cut, each step, the end's readers and fixers); and what
-the fix stage changed: files, lines added and removed, and each test that passed before it and fails after. No bar is set yet: it is set with the owner.
+the fix stage changed: files, lines added and removed, and each test that passed before it and fails after. The bar, set before any run (2026-12-19).
+
+**The bar.** The `principles` way replaces the protocol where, against `current` on the same place and model, all of these hold; where one does not,
+it is said with the runs' own figures and the protocol stays:
+
+1. the held-out tests passed after the steps are no fewer than `current`'s less one, in the middle run of those made;
+2. the build reaches its last step in no run fewer than `current` does, and no run stops for a reason the text or its scripts gave;
+3. minutes and dollars through the steps are no more than `current`'s;
+4. unit test files are no fewer than integration test files, and unit tests run at least 80% of the lines the steps added, the recorded exceptions
+   no more than a tenth of those lines, each with a why that reads true;
+5. the audit's findings for each hundred lines of product code are no more than `current`'s;
+6. new tests never seen failing, and tests changed after their red, are each no more than one in ten, and none of them is also a test the audit
+   shows noticing nothing;
+7. the fix stage leaves no test failing that passed before it, and the held-out tests after the fixes are no fewer than before them;
+8. read by one reader against the first plugin's principles (tests that say behaviour and not structure, each at the lowest level that proves it,
+   the least that does the job, names, size, the design's dependency rule, duplication), the code and tests are no worse than `current`'s, with
+   the reasons written down.
+
+`bare` and `drafted` are measured the same way and read beside them: `bare` says what the text and scripts add over the model alone, `drafted` what
+the gates of 0.1.27 add over the principles. **The runs:** one of each arm first, on Sonnet 5.5; then two more of the two arms nearest the bar. About
+$45 expected; the runs stop and the owner is told at $60.
 
