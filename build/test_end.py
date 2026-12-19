@@ -798,6 +798,23 @@ class TheTestsFound(Ending):
         self.assertEqual(self.check("tests")["findings"], [])
 
 
+class ThePorts(Ending):
+    """Met in the four arms' pass 2: the end's rooms wrote numbers anew in their copies, prices among them, to move ports. They no longer write the code
+    or its tests: a port the build fixes in its text is a finding of its own."""
+
+    def test_a_port_the_tests_fix_and_the_products_own_held_by_no_setting_are_findings_and_a_port_the_run_moves_is_not(self):
+        self.lay({"tests/helpers.js": "export const address = 'http://127.0.0.1:8600';\nconst PORT = 18000 + (process.pid % 1000);\nconst price = 18000;\n"})
+        each = self.check("ports")
+        said = [(one["place"], one["says"]) for one in each["findings"]]
+        self.assertIn(("tests/helpers.js:1", "the port 8600 is fixed in tests/helpers.js:1: rooms side by side cannot both run it"), said)
+        self.assertEqual(sum("tests/helpers.js" in place for place, _says in said), 1, "neither a port the tests' run moves nor a price")
+        self.assertIn("the product's port (8000) is held by no setting of `made-up-settings`", said[-1][1])
+        kept = self.register()
+        kept["entries"]["made-up-settings"] = {"holds": "", "by": "the builder", "value": "PORT=8000", "proven": None}
+        self.keep(kept)
+        self.assertFalse(any("held by no setting" in one["says"] for one in self.check("ports")["findings"]))
+
+
 class AllOfThem(Ending):
     def test_every_check_is_run_in_order_and_kept_in_one_record(self):
         self.two_rows()

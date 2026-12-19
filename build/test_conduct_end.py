@@ -253,41 +253,55 @@ class TheWholeEnd(Ending):
         self.assertIn("Its process id is in `/room/product.pid`, and what it prints goes to `/room/product-output.txt`", said)
         self.assertIn("loaded by the register's `load` command, `uv run python -m playhouse.load {tickets}`, on made-up files of your own", said)
 
-    def test_each_room_holds_ports_of_its_own_for_its_product_and_its_tests_fakes(self):
-        """Met in the first real build: the rooms share the machine's network, two cold readers found "the tests fail when PayRight's made-up port is
-        held", and the fixer made the tests' fake fall back to a free port. Each room now moves its tests' fakes' ports as it moves its product's."""
-        self.lay({"tests/fake_payright.py": '# kd-fake: PayRight, the provider, at its wire\nADDRESS = "http://127.0.0.1:8601"\n'})
+    def test_each_room_moves_its_product_and_the_settings_ports_in_its_records_and_never_a_number_of_the_code(self):
+        """Met in the first real build: the rooms share the machine's network, so each holds ports of its own for its product and for the made-up
+        settings' fakes. Met in the four arms' pass 2: the room wrote every standalone number that was a port anew in its copy, prices in pence
+        among them (18000), and its tests failed; a port the tests write fixed is the end's scripts' finding now (`end.py ports`), not moved."""
+        self.lay({"tests/fake_payright.py": '# kd-fake: PayRight, the provider, at its wire\nADDRESS = "http://127.0.0.1:8601"\nPRICE = 8000\n'})
         self.git("add", "tests/fake_payright.py")
         self.git("commit", "-q", "-m", "The provider's fake")
-        seen = {}
+        seen, settings, addresses = {}, {}, {}
 
         def looking(spec, environ, given, minutes, folder):
-            fake = pathlib.Path(spec["folder"]) / "tests" / "fake_payright.py"
+            place = pathlib.Path(spec["folder"])
+            fake = place / "tests" / "fake_payright.py"
             if fake.is_file():
-                seen[environ["KD_SESSION"]] = fake.read_text(encoding="utf-8").split(":")[-1].strip('"\n')
-            return self.reading(spec, environ, given, minutes, folder)
-
-        settings = {}
-
-        def looking_too(spec, environ, given, minutes, folder):
+                seen[environ["KD_SESSION"]] = fake.read_text(encoding="utf-8")
+            if (place / "building" / "slice-001" / "register.json").is_file():
+                addresses[environ["KD_SESSION"]] = json.loads((place / "building" / "slice-001" / "register.json").read_text(encoding="utf-8"))["entries"]["address"]["value"]
             settings[environ["KD_SESSION"]] = (spec.get("settings") or {}).get("PAYRIGHT_ADDRESS")
-            return looking(spec, environ, given, minutes, folder)
+            return self.reading(spec, environ, given, minutes, folder)
 
         kept = self.register()      # the provider's address as the first real build's tests read it, from the made-up settings
         kept["entries"]["made-up-settings"] = {"holds": "", "by": "the builder", "value": "PAYRIGHT_ADDRESS=http://127.0.0.1:8611", "proven": None}
         self.keep(kept)
-        conduct.reading_session = looking_too
+        conduct.reading_session = looking
         code, said = self.end()
         self.assertEqual(code, 0, said)
         self.assertIn("the rooms share the machine's network, so each holds ports of its own", said)
         moved = {name: value for name, value in settings.items() if value}
         self.assertTrue(moved, "the rooms that start the product are handed the made-up settings")
-        self.assertNotIn("http://127.0.0.1:8611", moved.values(), "a fake that reads its address from the made-up settings moves too")
+        self.assertNotIn("http://127.0.0.1:8611", moved.values(), "a fake the made-up settings name moves")
         self.assertEqual(len(set(moved.values())), len(moved))
         self.assertGreaterEqual(len(seen), 8, seen)
-        self.assertNotIn("8601", seen.values(), "no room keeps the project's own port for the fake")
-        self.assertEqual(len(set(seen.values())), len(seen), "each room's fake at a port of its own")
-        self.assertIn('ADDRESS = "http://127.0.0.1:8601"', (self.project / "tests" / "fake_payright.py").read_text(encoding="utf-8"), "the project is left as it is")
+        self.assertEqual(set(seen.values()), {'# kd-fake: PayRight, the provider, at its wire\nADDRESS = "http://127.0.0.1:8601"\nPRICE = 8000\n'},
+                         "no number of the tests is written anew: not the fixed port, nor a price that is the product's port")
+        self.assertNotIn("http://127.0.0.1:8000", addresses.values(), "each room's register holds its product's own port")
+        self.assertEqual(len(set(addresses.values())), len(addresses))
+
+    def test_a_port_is_written_anew_only_where_the_text_writes_it_as_a_port(self):
+        text = ("const PORT = 18000 + (process.pid % 1000);\nconst price = 18000;\nfetch('http://127.0.0.1:18000/');\nPORT = 18000\n"
+                "x = {port: 18000};\nconst pence = 180000;\n")
+        place = self.top / "moving"
+        place.mkdir()
+        (place / "a.js").write_text(text, encoding="utf-8")
+        self.assertEqual(sessions.move_written_port(place, 18000, 8711), [place / "a.js"])
+        self.assertEqual((place / "a.js").read_text(encoding="utf-8"),
+                         "const PORT = 18000 + (process.pid % 1000);\nconst price = 18000;\nfetch('http://127.0.0.1:8711/');\nPORT = 8711\n"
+                         "x = {port: 8711};\nconst pence = 180000;\n")
+        (place / "tests").mkdir()
+        (place / "tests" / "a.test.js").write_text(text, encoding="utf-8")
+        self.assertEqual(sessions.fixed_ports(place), [("tests/a.test.js", 3, 18000), ("tests/a.test.js", 4, 18000), ("tests/a.test.js", 5, 18000)])
 
     def test_a_slice_whose_readers_find_nothing_has_no_matching_lead_sorting_or_fix_session(self):
         code, said = self.end()

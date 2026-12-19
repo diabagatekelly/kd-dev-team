@@ -207,6 +207,52 @@ def bound_by(project, also=()):
     return sorted(port for port in found if 1024 <= port <= 65535)
 
 
+# A port written fixed: an address's (`127.0.0.1:8600`), or a number a name holding `port` is given and nothing is added to (`PORT = 8600`, not
+# `PORT = 18000 + (process.pid % 1000)`, which the tests' own run moves). Met in the four arms' pass 2: the room took 18000 for a bound port and wrote
+# every standalone 18000 in the copy anew, prices in pence among them.
+FIXED = re.compile(r"(?:127\.0\.0\.1|localhost|0\.0\.0\.0):(\d{4,5})(?![\d.])|"
+                   r"(?<![A-Za-z])port\w*[\"']?\s*[=:]\s*[\"']?(\d{4,5})(?![\d.])(?![\"']?\s*[-+*/%])", re.I)
+
+
+def fixed_ports(project):
+    """[(a file under `tests/`, its line, the port)] for each port the tests write fixed (`FIXED`), read as text: where two runs of the tests side by
+    side, or a run beside the product, meet at one port."""
+    project, found = pathlib.Path(project), []
+    tests = sorted(path for path in (project / "tests").rglob("*") if path.is_file() and path.suffix in BOUND_KINDS) if (project / "tests").is_dir() else []
+    for path in tests:
+        if any(part in SKIPPED for part in path.relative_to(project).parts):
+            continue
+        for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            found += [(path.relative_to(project).as_posix(), number, int(a or b)) for a, b in FIXED.findall(line) if 1024 <= int(a or b) <= 65535]
+    return found
+
+
+def move_written_port(folder, old, new, skipped=SKIPPED):
+    """The port `old` written as `new` where the text writes it as a port (`FIXED`), and nowhere else, in every text file under `folder` but those
+    `skipped`: [the files changed]. A number that is no port (a price, a count) is never touched."""
+    moved = []
+
+    def anew(hit):
+        number = hit.group(1) or hit.group(2)
+        if int(number) != old:
+            return hit.group(0)
+        at = hit.start(1 if hit.group(1) else 2) - hit.start(0)
+        return hit.group(0)[:at] + str(new) + hit.group(0)[at + len(number):]
+    for where, inner, names in os.walk(folder):
+        inner[:] = [name for name in inner if name not in skipped]
+        for name in names:
+            path = pathlib.Path(where) / name
+            try:
+                text = path.read_bytes().decode("utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+            changed = FIXED.sub(anew, text)
+            if changed != text:
+                path.write_bytes(changed.encode("utf-8"))
+                moved.append(path)
+    return moved
+
+
 def move_port(folder, old, new, skipped=SKIPPED):
     """The port `old` written as `new` in every text file under `folder` (but those `skipped` and a project's own data): [the files changed]."""
     moved, pattern = [], own_number(old)

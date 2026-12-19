@@ -11,6 +11,8 @@
                                           for a stack with none)
     python3 -I end.py imports SLICE       who may import whom, from the design's parts and what each `Uses:`, and no import cycle when the
                                           code runs: the gate's own check at every step (`builder.py`), run again
+    python3 -I end.py ports SLICE         each port the build fixes in its text: one its tests write fixed, and the product's own where no
+                                          made-up setting holds it; two runs side by side cannot both hold one
     python3 -I end.py scans SLICE [--advisories FILE]
                                           a secret in any commit of the branch; a value of a file of the owner's that `sources.md` lists; the
                                           lockfile held by the install, in a clean copy; each pinned version against a saved advisory list
@@ -113,11 +115,12 @@ def _load(name, path):
 builder = _load("builder", _HERE / "builder.py")
 start, register, last = builder.start, builder.register, builder.last
 source = _load("source", _HERE.parent / "startup" / "source.py")       # reads a file of the owner's where it is, never a cell shown
+sessions = _load("sessions", _HERE / "sessions.py")
 Refused = builder.Refused
 
 RECORD, PAGES, CAPTURES, ADVISORIES = "end.json", "pages", "captures", "advisories.json"
 JOURNEYS, JOURNEYED, FRAMES = "journeys", "journeys.json", "frames"       # each journey's video, trace and frames in `journeys/J1/`; the record beside end.json
-ORDER = ("done", "brought", "imports", "scans", "once", "screens", "journeys", "compare", "tests", "mutation")
+ORDER = ("done", "brought", "imports", "ports", "scans", "once", "screens", "journeys", "compare", "tests", "mutation")
 JOURNEY_MARK = re.compile(r"\bkd-journey:[ \t]*([\w-]+)")
 # What passes as no difference between two captures of one state: a share of the pixels at most, each pixel told apart only where a channel
 # moves by more than CHANNEL. Provisional, to be settled on the reference's own pages (`design/end-evals.md`, section 4): written once, here.
@@ -638,6 +641,25 @@ def imports(read, machine, kept):
     findings += [found(check, builder.said_cycle(cycle), "a module cannot be loaded without the other half-loaded, and neither part can change alone",
                        file=cycle[0][0], line=cycle[0][1], command=ours(read, check)) for cycle in builder.import_cycles(read, paths)]
     return result(check, findings, f"{sum(path.endswith('.py') for path in paths)} Python modules against the design's {len(parts)} parts", not_run)
+
+
+def ports(read, machine, kept):
+    """The ports the build fixes in its text, each a finding of its own: one its tests write fixed (`sessions.fixed_ports`), and the product's own
+    where no made-up setting holds the address's port. Two runs side by side cannot both hold one, so the end's rooms, which run side by side, never
+    write them anew in a copy (met in the four arms' pass 2: a room wrote every standalone 18000 anew, prices among them, and two readers reported the
+    room's own breakage as the build's)."""
+    check, findings = "ports", []
+    for file, line, port in sessions.fixed_ports(read["project"]):
+        findings.append(found(check, f"the port {port} is fixed in {file}:{line}: rooms side by side cannot both run it",
+                              "two runs of the tests at once, or a run beside the product, meet at one port, and one of them fails", file=file, line=line))
+    address = (kept["entries"].get("address") or {}).get("value", "")
+    own = urllib.parse.urlsplit(address).port if address else None
+    settings = start.made_up_settings(kept) or {}
+    if own and not any(str(value).strip() == str(own) for value in settings.values()):
+        findings.append(found(check, f"the product's port ({own}) is held by no setting of `made-up-settings`: it is fixed in the product's text, and two of it "
+                                     "cannot be started side by side", "a second copy of the product, or its tests beside it, cannot start",
+                              address=f"the register's address ({address})"))
+    return result(check, findings, f"the tests' files under tests/ and the register's address ({address or 'none'})")
 
 
 # --- the tests as built, measured -----------------------------------------------------------------------------------------
@@ -1654,7 +1676,7 @@ def all_(read, machine, kept, kept_folder=None, advisories=None, out=sys.stdout)
             record["checks"].append(result(check, [], "nothing", ["not run: no captures kept at an earlier merge were named (--kept): a first slice has none"]))
             continue
         try:
-            done_ = {"done": done, "brought": brought, "imports": imports, "once": once, "screens": screens, "journeys": journeys, "tests": tests, "mutation": mutation}.get(check)
+            done_ = {"done": done, "brought": brought, "imports": imports, "ports": ports, "once": once, "screens": screens, "journeys": journeys, "tests": tests, "mutation": mutation}.get(check)
             each = (done_(read, machine, kept) if done_ else scans(read, machine, kept, advisories) if check == "scans"
                     else compare(read, machine, kept, kept_folder))
         except (Refused, start.Refused) as error:
@@ -1668,7 +1690,7 @@ def all_(read, machine, kept, kept_folder=None, advisories=None, out=sys.stdout)
     return 1 if count or stopped else 0
 
 
-COMMANDS = {"done": 2, "brought": 2, "imports": 2, "scans": 2, "once": 2, "screens": 2, "journeys": 2, "compare": 3, "tests": 2, "mutation": 2, "all": 2}
+COMMANDS = {"done": 2, "brought": 2, "imports": 2, "ports": 2, "scans": 2, "once": 2, "screens": 2, "journeys": 2, "compare": 3, "tests": 2, "mutation": 2, "all": 2}
 OPTIONS = {"scans": ("--advisories",), "compare": ("--captures",), "all": ("--kept", "--advisories")}
 
 
@@ -1710,7 +1732,7 @@ def main(arguments, out=sys.stdout, machine=None):
         elif command == "compare":
             each = compare(read, machine, kept, plain_[0], given.get("--captures"))
         else:
-            each = {"done": done, "brought": brought, "imports": imports, "once": once, "screens": screens, "journeys": journeys, "tests": tests, "mutation": mutation}[command](read, machine, kept)
+            each = {"done": done, "brought": brought, "imports": imports, "ports": ports, "once": once, "screens": screens, "journeys": journeys, "tests": tests, "mutation": mutation}[command](read, machine, kept)
         say(each, out)
         return 1 if each["findings"] else 0
     except (Refused, start.Refused) as error:
