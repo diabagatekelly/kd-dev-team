@@ -47,7 +47,7 @@ KINDS = ("fact", "chosen", "owner", "test", "not here", "look up")
 HARMS = ("high", "medium", "low")
 NEEDS = {"fact": ("Says", "Rests on"), "chosen": ("Says", "Rests on"), "owner": ("Says", "Options", "Recommended", "If left", "Harm"),
          "test": ("Says", "Test", "Harm"), "not here": ("Says",), "look up": ("Says",)}
-FIELDS = ("Kind", "Says", "Rests on", "Settles", "Under", "Criterion", "Options", "Recommended", "If left", "Harm", "Test", "Decided")
+FIELDS = ("Kind", "Says", "Rests on", "Settles", "Under", "Criterion", "Options", "Recommended", "If left", "Harm", "Test", "Decided", "Gap")
 SKIPPED = re.compile(r"^skipped at the user's word", re.I | re.M)
 STAMP = "<!-- drawn from: %s -->"
 # A wait, a retry or a giving up with no number is a criterion nobody can check (kad's `numbers-on-waits`).
@@ -161,9 +161,14 @@ def problems(answers, ids, slice_read):
             if not one(answer, field):
                 say(f"a {kind} answer says its `{field}`")
         took, unknown = settles(answer, ids)
+        # An answer the plan's planner gave a gap a builder met (`Gap: ROW`): it answers no question the drawing asked, and rests on the gap itself,
+        # the builder's question, as its ground (met in the 0.1.27 smoke run: such an answer could pass no honest way). Every other rule holds for it.
+        gap = one(answer, "Gap")
+        if gap and not re.search(r"\bgap\b", one(answer, "Rests on"), re.I):
+            say(f"a gap's answer rests on the gap it answers: `Rests on: the gap {gap} met during the build`")
         if unknown:
             say(f"settles what the drawing does not ask: {', '.join(unknown)}")
-        if not took:
+        if not took and not gap:
             say("settles no question: every answer names the questions it settles")
         for each in took:
             if each in taken and taken[each] != name:
@@ -185,7 +190,7 @@ def problems(answers, ids, slice_read):
                     say(f"{stem} has no {mark}: a research fact is named as its document has it")
                 elif stem in facts and mark.startswith("O"):
                     say(f"{stem} {mark} is an open point of the research: what rests on it is a `test`, or is chosen so as to hold either way")
-            for stem, thing in outside.items():
+            for stem, thing in ({} if gap else outside).items():
                 if re.search(r"\b" + re.escape(thing) + r"\b", speaks, re.I) and not any(doc == stem and mark[0] in "FS" for doc, mark in cited):
                     say(f"it speaks of {thing} and rests on no fact of {stem}.md (`{stem} F1`): name the fact, or make it a `look up`")
                 elif re.search(r"\b" + re.escape(thing) + r"\b", speaks, re.I):

@@ -156,29 +156,59 @@ def draw_stage(read, machine, stage):
     return "" if code == 0 else said.strip()[-1500:]
 
 
+MID_BUILD = ("questions", "answers")          # the stages a gap's answer is drawn by mid-build: the later ones are not drawn again, and are carried
+
+
 def redrawn(read, machine):
-    """The plan made current after a planner's change, as its stages do: each stage not drawn as its documents stand drawn again in their order,
-    then readiness and the plan where they are not. '' where every draw held, else the first refusal, with its stage."""
-    for _round in range(len(DRAWS) + 1):
-        stale = stale_stages(read)
+    """The answer drawn by its own stage, mid-build (met in the 0.1.27 planner's proof: drawing the whole plan again on a built branch made the design
+    and the stack react to the code, and the planner removed an answer and edited both to get through): the questions and the answers drawn again
+    where they stand stale, in that order, and nothing after them. '' where they hold, else the refusal, with its stage."""
+    for _round in range(len(MID_BUILD) + 1):
+        stale = [stage for stage in stale_stages(read) if stage in MID_BUILD]
         if not stale:
-            break
+            return ""
         said = draw_stage(read, machine, stale[0])
         if said:
             return f"{stale[0]}: {said}"
-    else:
-        return "the plan's stages were drawn again and some still stand stale"
-    answer, _said = start.check_ready(start.load(str(read["folder"])), machine)
-    if answer == start.NO:
-        for stage, _script in LAST:
-            said = draw_stage(read, machine, stage)
-            if said:
-                return f"{stage}: {said}"
-    return ""
+    return "the answers were drawn again and still stand stale"
+
+
+def documents(read, machine):
+    """The plan's documents a planner may change (the answers, their drawing and the questions'), by path from the project."""
+    drawn, written, answered = start.answers.find(read["folder"])
+    allowed = {start.relative(read, path) for path in (written, answered) if path is not None}
+    questions = read["folder"] / (drawn.parent.name if drawn else "007_questions")
+    return allowed, start.relative(read, questions) + "/"
+
+
+def answers_now(read):
+    """{an answer's name: its text as written} of the plan's answers document."""
+    _drawn, written, _answered = start.answers.find(read["folder"])
+    found = start.answers.read(written.read_text(encoding="utf-8")) if written else []
+    return {each["name"]: json.dumps(each["fields"], sort_keys=True) for each in found}
+
+
+def beyond_the_answer(read, before, after, changed, held):
+    """What a planner changed beyond adding its answer, in plain words, or '': a document other than the answers' or the questions', or an answer
+    that stood removed or rewritten, but the one it names (`changes`) where an existing answer truly must change."""
+    allowed, questions = documents(read, None)
+    others = [path for path in changed if path not in allowed and not path.startswith(questions) and not path.endswith("/" + RECORD)]
+    if others:
+        return f"{others[0].rsplit('/', 1)[-1]} is not the answers' nor the questions' document"
+    named = str((held or {}).get("changes") or "").strip()
+    touched = [name for name, text in before.items() if after.get(name) != text and name != named]
+    return f"{touched[0]} is removed or changed, and it stood before the gap" if touched else ""
+
+
+def changed_paths(machine, inside):
+    code, said = machine.git("status", "--porcelain", "--untracked-files=all", "--", inside)
+    return [line[3:].strip().strip('"') for line in said.splitlines() if code == 0 and line.strip()]
 
 
 def record_line(row, question, held, step):
-    return (f"## {row}, step {step}\n\nThe question: {question.strip()}\n\nThe answer ({held['says']}, {held['where']}): {held['answer'].strip()}\n")
+    return (f"## {row}, step {step}\n\nThe question: {question.strip()}\n\nThe answer ({held['says']}, {held['where']}): {held['answer'].strip()}\n\n"
+            "The plan changed during the build: the answers were drawn again, and its later stages were not drawn again (open facts, design, screens, "
+            "stack, readiness and the plan), their drawings carried as they were.\n")
 
 
 def ask(read, machine, kept, row, stage, question, files, step, out, command=None, stamped=True):
@@ -190,7 +220,7 @@ def ask(read, machine, kept, row, stage, question, files, step, out, command=Non
     values = {"slice": start.relative(read, read["folder"]), "made": start.made_in(read), "pages": start.relative(read, read["folder"] / "pages"),
               "row": row, "stage": stage, "question": question.strip(), "files": ", ".join(f"`{each}`" for each in files) or "nothing in particular",
               "challenged": "", "next answer": next_answer(read),
-              "draws": "; ".join(f"`{draw_command(read, script)}`" for stage_, script in (*DRAWS, *LAST))}
+              "draws": "; ".join(f"`{draw_command(read, script)}`" for stage_, script in DRAWS if stage_ in MID_BUILD)}
 
     def unanswered(why):
         put_back(machine, inside)
@@ -202,9 +232,18 @@ def ask(read, machine, kept, row, stage, question, files, step, out, command=Non
     if not command.strip():
         return unanswered("no planner's command is given (`KD_PLAN_COMMAND`): the build is not conducted")
     before = outside_plan(machine, inside)
+    stood = answers_now(read)
     held, why = one(read, machine, command, "planner", TEXT, values, name)
     changed = bool(machine.git("status", "--porcelain", "--", inside)[1].strip())
     wrong = why or checked(held, read, changed)
+    beyond = "" if wrong else beyond_the_answer(read, stood, answers_now(read), changed_paths(machine, inside), held)
+    if beyond:                 # once more, to the planner, in plain words
+        again, why = one(read, machine, command, "planner", TEXT, {**values, "challenged": (
+            f"Add the answer and change nothing that stands: {beyond}. Put back what you changed beyond your answer, and write answer.json again.")},
+            f"{name}-kept")
+        changed = bool(machine.git("status", "--porcelain", "--", inside)[1].strip())
+        wrong = why or checked(again, read, changed) or beyond_the_answer(read, stood, answers_now(read), changed_paths(machine, inside), again)
+        held = again if not wrong else held
     if not wrong and outside_plan(machine, inside) != before:
         wrong = "it changed what is not the plan's"
     if not wrong and held.get("costly") is True and held["says"] != "the plan says":
@@ -234,9 +273,9 @@ def ask(read, machine, kept, row, stage, question, files, step, out, command=Non
                                                                           "planner at once; one decided for the owner says so.\n")
         start.write(path, was.rstrip("\n") + "\n\n" + record_line(row, question, held, step))
         said = io.StringIO()
-        answer_, ready = start.check_ready(read, machine)
-        if answer_ == start.NO or start.make_again(read, machine, kept, said) != 0:
-            return unanswered(f"the plan's own checks refused the change: {ready if answer_ == start.NO else said.getvalue().strip()[-300:]}")
+        # Mid-build, the plan's later stages are carried as drawn (above): the register is made again from it without asking them current.
+        if start.make_again(read, machine, kept, said, checked=False) != 0:
+            return unanswered(f"the register could not be made again from the plan: {said.getvalue().strip()[-300:]}")
         machine.git("add", "--", inside)
         code, made = machine.git("commit", "-q", "-m", f"{SUBJECT}{row}", "--", inside)
         if code != 0:
