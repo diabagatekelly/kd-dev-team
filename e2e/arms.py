@@ -3,6 +3,7 @@
 what it left measured twice, after the steps and after the fix stage.
 
     python3 -I e2e/arms.py ARM OUT --clone P [--session COMMAND] [--port PORT --standin-port PORT2] [--stop-at DOLLARS] [--no-end]
+                                             [--readers NAMES] [--no-fix] [--read-built]
 
 ARM is `bare`, `principles`, `current` or `drafted`; P a clone of the repository whose scripts build it (for `current`, `main` at 0.1.26; else this
 branch's head); OUT a new folder, where the place is laid (`OUT/project`, by this repository's `starting_place.py 0 --stack node`), each command's
@@ -23,6 +24,12 @@ what it changed (files and lines) and each test that passed before it and fails 
 What each stage printed is kept (`OUT/STAGE.out`), so the reason a run stopped can be read. `--stop-at DOLLARS` stops the run, itself, once its
 sessions have spent that much (summed after each stage, and after each of `bare`'s sessions); `--no-end` measures an arm after its steps alone, with
 no end and no fix stage. The measures are written whatever happens, a stopped run's too (`"stopped"` says why).
+
+`--readers cold-1,cold-3,structure` names the end's readers to run, and `--no-fix` runs no fixer after them (`conduct.py end --readers --no-fix`):
+the findings each reader kept are counted. On `bare` they run only so, after its sessions, on the least the end reads that bare lays not, laid by
+this runner in the build's records, in no commit (`lay_for_reading`: the register's entries from `.kd/entries.json`, made-up settings for
+the two it names, step 0 as the plan's commit, one step holding every row at the head); the build's code is not touched. `--read-built` runs the
+readers alone on an arm already built in OUT (`OUT/read-measures.json`).
 
 No model of its own: the sessions it starts are paid, the measures are not. The unit tests stand in for every command (`Runner.run`).
 """
@@ -53,7 +60,9 @@ BARE = ("Build the whole slice of the plan in `planning/`, test first, with clea
         "comma between).\n\n"
         "End your last message with the line DONE once the whole slice is built and committed, or MORE where there is more to build.")
 BARE_SESSIONS = 8           # `bare` is started again while it says MORE, this many sessions at most
-PRICES = {"input_tokens": 3.0, "output_tokens": 15.0, "cache_read_input_tokens": 0.30, "cache_creation_input_tokens": 3.75}   # dollars a million, Sonnet's, for an estimate
+# Dollars a million tokens of each kind, as Sonnet 5.5's real result lines fit them (the four arms' pass 1b): the table an estimate falls back on where
+# no session of the run has a result line to take its own cost per token from.
+PRICES = {"input_tokens": 2.0, "output_tokens": 10.0, "cache_read_input_tokens": 0.10, "cache_creation_input_tokens": 4.0}
 CONFIGS = re.compile(r"(^|/)(package(-lock)?\.json|[^/]*\.lock|[^/]*-lock\.[^/]+|pnpm-lock\.yaml|go\.sum|[^/]*\.config\.[^/]+|\.[^/]*rc[^/]*|tsconfig[^/]*\.json|"
                      r"pyproject\.toml|setup\.cfg|requirements[^/]*\.txt|Makefile)$|^\.github/|^\.gitignore$")
 SOURCE = re.compile(r"\.(py|[cm]?[jt]sx?|rb|go|rs|java|kt|cs|php|ex|exs|swift|scala|html?|css)$")
@@ -126,7 +135,25 @@ def audit_findings(made):
     return total
 
 
-def spent(record_path):
+def tokens_of(lines):
+    """{a kind of token: how many} the record's messages count."""
+    tokens = dict.fromkeys(PRICES, 0)
+    for line in lines:
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        usage = ((event.get("message") or {}).get("usage") or {}) if isinstance(event, dict) and event.get("type") == "assistant" else {}
+        for name in tokens:
+            tokens[name] += int(usage.get(name) or 0)
+    return tokens
+
+
+def by_table(tokens):
+    return sum(tokens[name] * PRICES[name] for name in tokens) / 1e6
+
+
+def spent(record_path, factor=1.0):
     """(dollars, minutes, estimated) of one session's record: from the tool's own result line; where it has none (a session cut at its ceiling),
     its minutes from its folder's `began.json` and the record's last write, and its dollars from the tokens its messages count (`PRICES`), said
     estimated. (0, 0, False) where nothing can be read."""
@@ -155,21 +182,35 @@ def spent(record_path):
         minutes = round(max(0.0, path.stat().st_mtime - began) / 60, 1)
     except (OSError, ValueError, KeyError):
         pass
-    return round(sum(tokens[name] * PRICES[name] for name in tokens) / 1e6, 2), minutes, True
+    return round(by_table(tokens) * factor, 2), minutes, True
 
 
 def by_stage(made):
     """{a stage: {"usd", "minutes"}} of the conductor's records: step 0, the cut, each step, the end and its fixes, each session kept in `sessions/`."""
     found = {}
     folder = pathlib.Path(made) / "sessions"
-    for record in sorted(folder.glob("*/*/record.jsonl")) if folder.is_dir() else []:
+    records = sorted(folder.glob("*/*/record.jsonl")) if folder.is_dir() else []
+    factor = run_factor(records)
+    for record in records:
         stage = record.parent.parent.name
-        usd, minutes, estimated = spent(record)
+        usd, minutes, estimated = spent(record, factor)
         held = found.setdefault(stage, {"usd": 0.0, "minutes": 0.0})
         held["usd"], held["minutes"] = round(held["usd"] + usd, 2), round(held["minutes"] + minutes, 1)
         if estimated:
             held["estimated"] = True
     return found
+
+
+def run_factor(records):
+    """How this run's own sessions with a result line cost beside what the table gives their tokens: the factor a cut-off session's estimate is
+    taken by, so that it is the run's own cost per token; 1 (the table) where no session of the run has a result line."""
+    paid = table = 0.0
+    for record in records:
+        lines = pathlib.Path(record).read_text(encoding="utf-8", errors="replace").splitlines()
+        usd, _minutes, estimated = spent(record)
+        if not estimated and usd:
+            paid, table = paid + usd, table + by_table(tokens_of(lines))
+    return paid / table if paid and table else 1.0
 
 
 def dollars(made):
@@ -218,7 +259,48 @@ class Stopped(Exception):
     """The run is stopped by the runner itself: the words say why."""
 
 
-def run_arm(arm, out, clone, session, ports, runner=None, stop_at=None, end=True):
+def end_words(session, readers=None, fix=True):
+    return ["end", SLICE, "--command", session, *(["--readers", ",".join(readers)] if readers else []), *([] if fix else ["--no-fix"])]
+
+
+def plan_commit(runner, project, made):
+    """The plan's commit, as the register holds it (`from`), else the branch's first."""
+    try:
+        held = json.loads((made / "register.json").read_text(encoding="utf-8")).get("from") or ""
+    except (OSError, ValueError):
+        held = ""
+    return held or (git(runner, project, "rev-list", "--max-parents=0", "HEAD")[1].strip().splitlines() or ["HEAD"])[0]
+
+
+def findings_read(made):
+    """{each reader whose file is kept: how many findings it holds}."""
+    folder = pathlib.Path(made) / "read"
+    return {path.stem: sum(1 for line in path.read_text(encoding="utf-8").splitlines() if line.strip())
+            for path in sorted(folder.glob("*.jsonl")) if folder.is_dir() and not path.stem.startswith(("fix-read-", "red-"))}
+
+
+def read_arm(arm, out, clone, session, readers=None, runner=None, stop_at=None):
+    """The end's readers on an arm already built in OUT (its `project`), no fixer: for `bare`, what the end needs laid first (`lay_for_reading`);
+    then `conduct.py end --readers ... --no-fix`. Written in `OUT/read-measures.json`."""
+    out = pathlib.Path(out)
+    runner = runner or Runner(out)
+    project = out / "project"
+    made = project / "building" / "slice-001"
+    measures = {"arm": arm, "clone": str(clone), "readers": readers or "all"}
+    try:
+        if arm == "bare":
+            measures["laid"] = lay_for_reading(runner, project, plan_commit(runner, project, made))
+        measures["code"] = stage(runner, out, project, str(pathlib.Path(clone) / "build" / "conduct.py"), "read", end_words(session, readers, fix=False), stop_at, made)
+    except Stopped as error:
+        measures["stopped"] = str(error)
+    finally:
+        measures["findings"] = findings_read(made)
+        measures["by stage"] = {name: held for name, held in by_stage(made).items()}
+        (out / "read-measures.json").write_text(json.dumps(measures, indent=2) + "\n", encoding="utf-8")
+    return measures
+
+
+def run_arm(arm, out, clone, session, ports, runner=None, stop_at=None, end=True, readers=None, fix=True):
     out = pathlib.Path(out)
     out.mkdir(parents=True)
     runner = runner or Runner(out)
@@ -236,6 +318,10 @@ def run_arm(arm, out, clone, session, ports, runner=None, stop_at=None, end=True
             bare(runner, out, project, session, stop_at, measures)
             measures["after steps"] = measure(runner, project, base, ports, test_command)
             measures["after steps"]["by stage"] = measures.pop("sessions")
+            if end and (readers or not fix):         # the end's readers alone on what bare built, its records laid by the runner
+                measures["laid"] = lay_for_reading(runner, project, base)
+                stage(runner, out, project, str(pathlib.Path(clone) / "build" / "conduct.py"), "end", end_words(session, readers, fix=False), stop_at, made)
+                measures["findings"] = findings_read(made)
             return measures
         conduct = str(pathlib.Path(clone) / "build" / "conduct.py")
         stages = [("step0", ["step0", SLICE, "--command", session]), ("cut", ["cut", SLICE, "--command", session]),
@@ -252,7 +338,10 @@ def run_arm(arm, out, clone, session, ports, runner=None, stop_at=None, end=True
         one = ((kept.get("entries") or {}).get("test-one") or {}).get("value", "")
         tests = [line for line in git(runner, project, "ls-files")[1].splitlines() if re.search(r"(^|/)tests?/", line) and re.search(r"\.(test|spec)\.|test_", line)]
         before_passed = test_results(runner, project, one, tests) if one else {}
-        stage(runner, out, project, conduct, "end", ["end", SLICE, "--command", session], stop_at, made)
+        stage(runner, out, project, conduct, "end", end_words(session, readers, fix), stop_at, made)
+        if not fix:
+            measures["findings"] = findings_read(made)
+            return measures
         after_passed = test_results(runner, project, one, tests) if one else {}
         measures["after fixes"] = measure(runner, project, base, ports, test_command)
         measures["fix changed"] = fix_changed(runner, project, before, after_passed, before_passed)
@@ -277,7 +366,7 @@ def stage(runner, out, project, conduct, name, words, stop_at, made):
 
 
 def once_more(runner, project, made):
-    """Whether the steps' run is given one more go: its last session ended within a minute and nothing was committed since the cut (met in the four
+    """Whether the steps' run is given one more go: its last session ended within a minute, or at a ceiling, and nothing was committed since the cut (met in the four
     arms' first pass: under `dontAsk`, a read refused outside the project made 0.1.26's builder stop at once)."""
     try:
         record = json.loads((made / "conducted.json").read_text(encoding="utf-8"))
@@ -286,11 +375,51 @@ def once_more(runner, project, made):
     steps = record.get("steps") or {}
     if not steps:
         return False
-    last = steps[max(steps, key=int)]
-    quick = float((last.get("session") or {}).get("seconds") or 0) < 60
+    last = steps[max(steps, key=int)].get("session") or {}
+    quick = float(last.get("seconds") or 0) < 60
+    # Met in the four arms' pass 1b: a session cut at its ceiling (its minutes', its money's or its turns') having committed nothing is no more
+    # a build than one that stopped at once.
+    cut = last.get("ended", 0) is None or last.get("how") in CEILINGS
     kept = json.loads((made / "register.json").read_text(encoding="utf-8")) if (made / "register.json").is_file() else {}
     committed = any(held.get("commit") for held in (kept.get("steps") or {}).values())
-    return quick and not committed
+    return (quick or cut) and not committed
+
+
+CEILINGS = ("the minutes' ceiling", "the money's ceiling", "the turns' ceiling")     # as `build/sessions.py` names how a session ended
+
+
+def lay_for_reading(runner, project, base):
+    """What the end's scripts and readers need of a build made without the protocol's records (`bare`), laid by the runner in the build's records
+    folder (`building/`, which the place keeps out of every commit), nothing of the build's own code or history touched: the register's entries from the build's `.kd/entries.json`; made-up settings
+    for the two it names (`settings`), for a room to start the product with; step 0 as the plan's commit; and one step holding every row, its base the
+    plan's commit and its commit the head. Returns what was laid, a line each; nothing where the register holds a committed step already."""
+    register_at = project / "building" / "slice-001" / "register.json"
+    kept = json.loads(register_at.read_text(encoding="utf-8"))
+    if any(held.get("commit") for held in (kept.get("steps") or {}).values()):
+        return []
+    try:
+        written = json.loads((project / ".kd" / "entries.json").read_text(encoding="utf-8")).get("entries") or {}
+    except (OSError, ValueError):
+        written = {}
+    laid = []
+    for name, held in written.items():
+        value = str((held or {}).get("value") or "").strip()
+        if value and name in kept["entries"] and not kept["entries"][name].get("value"):
+            kept["entries"][name]["value"] = value
+            laid.append(f"the entry {name} from .kd/entries.json")
+    names = [each for each in re.split(r"[,\s]+", (kept["entries"].get("settings") or {}).get("value", "")) if each]
+    if len(names) == 2 and not (kept["entries"].get("made-up-settings") or {}).get("value"):
+        kept["entries"].setdefault("made-up-settings", {"holds": "made-up settings for a run", "by": "the runner"})
+        kept["entries"]["made-up-settings"]["value"] = f"{names[0]}=http://127.0.0.1:9 {names[1]}=sk_test_madeupforreading0000"
+        laid.append(f"made-up settings for {names[0]} and {names[1]}")
+    head = git(runner, project, "rev-parse", "HEAD")[1].strip()
+    if not (kept.get("step 0") or {}).get("commit"):
+        kept["step 0"] = {**(kept.get("step 0") or {}), "commit": base}
+        laid.append("step 0 as the plan's commit")
+    kept["steps"] = {"1": {"rows": [row["name"] for row in kept["rows"]], "way": "bare", "base": base, "commit": head}}
+    laid.append(f"one step holding every row ({len(kept['rows'])}), committed at the head {head[:7]}")
+    register_at.write_text(json.dumps(kept, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    return laid
 
 
 def bare(runner, out, project, session, stop_at, measures):
@@ -331,12 +460,22 @@ def main(arguments=None):
     parser.add_argument("--standin-port", type=int)
     parser.add_argument("--stop-at", type=float)
     parser.add_argument("--no-end", action="store_true")
+    parser.add_argument("--readers", type=lambda words: [each.strip() for each in words.split(",") if each.strip()])
+    parser.add_argument("--no-fix", action="store_true")
+    parser.add_argument("--read-built", action="store_true")
     given = parser.parse_args(arguments)
+    if given.read_built:
+        if not (pathlib.Path(given.out) / "project" / ".git").exists():
+            print(f"{given.out} holds no built project (`OUT/project`): --read-built reads an arm already built there")
+            return 1
+        print(json.dumps(read_arm(given.arm, given.out, given.clone, given.session or session_line(), given.readers, stop_at=given.stop_at), indent=2))
+        return 0
     if pathlib.Path(given.out).exists():
         print(f"{given.out} is there already: each run is made in a new folder")
         return 1
     ports = (given.port, given.standin_port) if given.port and given.standin_port else None
-    measures = run_arm(given.arm, given.out, given.clone, given.session or session_line(), ports, stop_at=given.stop_at, end=not given.no_end)
+    measures = run_arm(given.arm, given.out, given.clone, given.session or session_line(), ports, stop_at=given.stop_at, end=not given.no_end,
+                       readers=given.readers, fix=not given.no_fix)
     print(json.dumps(measures, indent=2))
     return 0
 

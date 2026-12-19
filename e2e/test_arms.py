@@ -65,6 +65,35 @@ class Arms(unittest.TestCase):
         self.assertFalse([words for words, _given in runner.asked if isinstance(words, list) and any("conduct.py" in str(each) for each in words)])
         self.assertNotIn("after fixes", measures)
 
+    def test_the_ends_readers_alone_on_bare_its_records_laid_by_the_runner_and_on_an_arm_built_already(self):
+        # Met in the four arms' pass 1b: the end's readers could not be run on an arm built without the protocol's records.
+        class Writes(StandIn):
+            def run(self, words, at, given=None, environ=None, timeout=None):
+                if words == "the session":
+                    (pathlib.Path(at) / ".kd").mkdir(exist_ok=True)
+                    (pathlib.Path(at) / ".kd" / "entries.json").write_text(json.dumps({"entries": {
+                        "start": {"value": "node src/server.js"}, "address": {"value": "http://localhost:8080"},
+                        "settings": {"value": "PAYRIGHT_URL,PAYRIGHT_SECRET_KEY"}}}))
+                return super().run(words, at, given, environ, timeout)
+        runner = Writes(self.top / "bare")
+        measures = arms.run_arm("bare", self.top / "bare", "/c", "the session", None, runner, readers=["cold-1", "structure"], fix=False)
+        ended = [words for words, _given in runner.asked if isinstance(words, list) and any("conduct.py" in str(each) for each in words)]
+        self.assertEqual([words[3:] for words in ended], [["end", arms.SLICE, "--command", "the session", "--readers", "cold-1,structure", "--no-fix"]])
+        project = self.top / "bare" / "project"
+        kept = json.loads((project / "building" / "slice-001" / "register.json").read_text(encoding="utf-8"))
+        head = subprocess.run(["git", "-C", str(project), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+        self.assertEqual(kept["entries"]["start"]["value"], "node src/server.js")
+        self.assertEqual(kept["entries"]["made-up-settings"]["value"], "PAYRIGHT_URL=http://127.0.0.1:9 PAYRIGHT_SECRET_KEY=sk_test_madeupforreading0000")
+        self.assertEqual(kept["steps"]["1"]["rows"], [row["name"] for row in kept["rows"]])
+        self.assertEqual(kept["steps"]["1"]["commit"], head, "the step is the build's head, and the records are in no commit")
+        self.assertNotIn("building", subprocess.run(["git", "-C", str(project), "status", "--porcelain"], capture_output=True, text=True).stdout)
+        self.assertIn("one step holding every row", measures["laid"][-1])
+        self.assertEqual(arms.lay_for_reading(runner, project, "HEAD"), [], "laid once")
+        measures = arms.read_arm("bare", self.top / "bare", "/c", "the session", ["walk"], runner)
+        self.assertEqual(measures["laid"], [])
+        self.assertEqual(json.loads((self.top / "bare" / "read-measures.json").read_text(encoding="utf-8"))["readers"], ["walk"])
+        self.assertEqual((self.top / "bare" / "read.out").read_text(), "the conductor's words for end")
+
     def test_the_lines_and_the_records_are_read(self):
         project = self.top / "p"
         project.mkdir()
@@ -118,7 +147,19 @@ class Arms(unittest.TestCase):
         import calendar, os, time
         then = calendar.timegm(time.strptime("2026-12-19T10:30:00Z", "%Y-%m-%dT%H:%M:%SZ"))
         os.utime(record, (then, then))
-        self.assertEqual(arms.spent(record), (4.5, 30.0, True))
+        self.assertEqual(arms.spent(record), (3.0, 30.0, True), "the table: $2 a million in, $10 out")
+        self.assertEqual(arms.spent(record, 0.5), (1.5, 30.0, True), "the run's own cost per token where it has one")
+
+    def test_a_cut_off_sessions_estimate_is_taken_from_the_runs_own_cost_per_token(self):
+        made = self.top / "run" / "sessions"
+        usage = '{"type":"assistant","message":{"usage":{"input_tokens":1000000,"output_tokens":0,"cache_read_input_tokens":0,"cache_creation_input_tokens":0}}}'
+        for stage, last in (("step-1", '\n{"type":"result","total_cost_usd":1.0,"duration_ms":60000}'), ("step-2", "")):
+            (made / stage / "1").mkdir(parents=True)
+            (made / stage / "1" / "record.jsonl").write_text(usage + last + "\n")
+        found = arms.by_stage(self.top / "run")
+        self.assertEqual(found["step-1"], {"usd": 1.0, "minutes": 1.0})
+        self.assertEqual(found["step-2"]["usd"], 1.0, "a million tokens in cost this run $1, not the table's $2")
+        self.assertTrue(found["step-2"]["estimated"])
 
     def test_each_stage_kept_bare_started_again_while_it_says_more_a_stop_and_no_end(self):
         runner = StandIn(self.top / "bare")
@@ -149,6 +190,19 @@ class Arms(unittest.TestCase):
         self.assertTrue(arms.once_more(None, None, made))
         (made / "register.json").write_text('{"steps": {"1": {"commit": "abc"}}}')
         self.assertFalse(arms.once_more(None, None, made))
+
+    def test_current_is_given_once_more_where_its_session_was_cut_at_its_ceiling_having_committed_nothing(self):
+        made = self.top / "m"
+        made.mkdir()
+        (made / "register.json").write_text('{"steps": {"1": {"commit": ""}}}')
+        for session in ('{"seconds": 3600, "ended": null, "how": "the minutes\' ceiling"}', '{"seconds": 900, "ended": 1, "how": "the money\'s ceiling"}'):
+            (made / "conducted.json").write_text('{"steps": {"1": {"session": %s}}}' % session)
+            self.assertTrue(arms.once_more(None, None, made), session)
+        (made / "conducted.json").write_text('{"steps": {"1": {"session": {"seconds": 900, "ended": 0, "how": "finished"}}}}')
+        self.assertFalse(arms.once_more(None, None, made), "a session that ended of itself, past a minute, is not given another")
+        (made / "conducted.json").write_text('{"steps": {"1": {"session": {"seconds": 3600, "ended": null}}}}')
+        (made / "register.json").write_text('{"steps": {"1": {"commit": "abc"}}}')
+        self.assertFalse(arms.once_more(None, None, made), "nor one that committed")
 
 
 if __name__ == "__main__":
