@@ -523,7 +523,8 @@ class ARun(Laid):
         # Nothing of the build's scripts is in the floor's reach: none laid, no `building/` beside its project while it ran, and no word it was
         # given or could read in its run's folder that says where this repository, and so `builder.py`, is.
         seen = self.seen(out)
-        self.assertEqual(seen["beside the project"], ["before.json", build_run.headless.HOME, "project", "record.jsonl", "run.json", "stderr.txt", "text.md"])
+        self.assertEqual(seen["beside the project"], ["before.json", "began.json", build_run.headless.HOME, "project", "record.jsonl", "run.json", "session.lock",
+                                                      "stderr.txt", "text.md"])
         self.assertEqual(seen["started in"], [None, None])
         root = build_run.ROOT.as_posix()
         self.assertNotIn(root, " ".join(seen["argv"]).replace("\\", "/"))

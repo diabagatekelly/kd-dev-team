@@ -2759,6 +2759,9 @@ def audit(read, machine, kept, number, out, slots=None):
         for each in found:
             if each["id"] in record["changes"]:
                 record["changes"][each["id"]].update(there=True, line=each["line"])
+        # How far it is, for whoever asks while it runs (`conduct.py next`, `steer.py next`): every change of the step, and how many at a time.
+        record.update({"to make": len(found), "at a time": many if run is not alone_run else 1, "running since": start.now()})
+        keep_audit(read, record)
         trial = Trial(run=run, apart_kept=run is not alone_run, kept=kept, alone=alone, apart=apart, proven=proven, clean=clean, command=command, slots=slots,
                       found=mapping, files=files, noticers={})
         for each in record["changes"].values():
@@ -2791,6 +2794,8 @@ def audit(read, machine, kept, number, out, slots=None):
                 keep_audit(read, record)
         in_order(record, found)
         phases["changes"] = time.monotonic()
+        if not stopped:
+            record["done at"] = start.now()
     keep_audit(read, record)
     tried = [record["changes"][each["id"]] for each in todo if each["id"] in record["changes"]]
     print(f"- where the minutes went: the copies laid and installed {phases['copies'] - phases['began']:.1f} s, all the tests with nothing changed "

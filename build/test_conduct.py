@@ -417,6 +417,22 @@ class TheStepLeftOpen(Conducted):
                       "steps; on the owner's machine `steer.py next --do` does it", said)
         self.assertNotIn("bring", said)
 
+    def test_a_step_whose_every_row_waits_on_a_gap_with_nothing_left_costs_no_session_and_stops_at_the_gap(self):
+        # Met in the trial's first round (2026-12-18): such a step was left open, a session was started again for it, and the build stopped for the owner.
+        def gaps_only():
+            self.ok("step", "1", ROW1, ROW2)
+            for row in (ROW1, ROW2):
+                self.ok("gap", row, "answers", "the plan gives no address for a subscriber's link")
+        self.does["1"], self.ends["1"] = gaps_only, 0
+        code, said = self.conduct("run", "--command", "the builder")
+        self.assertEqual(code, 1, said)
+        self.assertEqual([step for _command, step, *_rest in self.started], ["1"], "no session is started again for it")
+        self.assertIn(f"The build stops at step 1: {ROW1}, {ROW2} waits on a gap, which goes to its planning stage", said)
+        self.assertNotIn("owner's word", said)
+        left = conduct.left_open(self.read(), self.machine, self.register())
+        self.assertEqual((left["gaps alone"], left["gate alone"], left["owner"]), (True, False, False))
+        self.assertIn("every row waits on a gap and nothing is left to build: no session is started for it", conduct.open_said(left))
+
     def test_an_open_step_lacking_a_green_gets_one_session_again_told_so_and_is_then_gated(self):
         def first():
             self.ok("step", "1", ROW1, ROW2)
@@ -1227,3 +1243,78 @@ class EachTextBothWays(RunningStack):
         self.assertIn("What only a browser can show is left to the walk", texts["build"])
         self.assertIn("goes through the page and its words, at the address the test started it at, with the helper `tests/drive.py`", texts["build"])
         self.assertIn("through the running product with the helper `tests/drive.py` where a person meets it, by importing the code where none does", texts["fix"])
+
+
+class WhatRunsNow(Conducted):
+    """Met in the owner's real build (2026-12-17): "stuck on step 7 with no way to check the status", its audit running and nothing saying so or how far.
+    `next` says what runs now or was left running, since when, how far, and whether its process lives, from the records and the locks alone."""
+
+    def session_begun(self, name, turns, alive):
+        folder = self.made / conduct.SESSIONS / name / "1"
+        folder.mkdir(parents=True)
+        (folder / conduct.sessions.BEGAN).write_text(json.dumps({"began": "2026-12-18T09:00:00Z", "minutes": 45}), encoding="utf-8")
+        (folder / "record.jsonl").write_text("".join('{"type":"assistant","message":{}}\n{"type":"user"}\n' for _ in range(turns)), encoding="utf-8")
+        held = conduct.sessions.hold(conduct.sessions.LIVE, folder)
+        if not alive:
+            held.close()
+        else:
+            self.addCleanup(held.close)
+        return folder
+
+    def audit_begun(self, alive, tried=3, total=12, at_a_time=4):
+        kept = self.register()
+        head = self.git("rev-parse", "HEAD")
+        kept["steps"] = {"1": {"rows": [ROW1], "commit": head, "base": head, "way": "one"}}
+        self.keep(kept)
+        changes = {f"c{n}": {"path": "till.py", "line": n, "was": "x", "becomes": "y", "row": ROW1, "there": True, "noticed": n != 1, "resolved": False}
+                   for n in range(1, tried + 1)}
+        record = {"audit": tb.builder.FORM, "step": "1", "commit": head, "runs": 0, "seconds": 0.0, "tie runs": 0, "tie seconds": 0.0, "changes": changes,
+                  "findings": [], "to make": total, "at a time": at_a_time, "running since": "2026-12-18T09:30:00Z", "one at a time": ""}
+        (self.made / "audit-1.json").write_text(json.dumps(record), encoding="utf-8")
+        held = conduct.sessions.hold("audit-1", self.made)
+        if alive:
+            self.addCleanup(held.close)
+        else:
+            held.close()
+
+    def said(self):
+        said = io.StringIO()
+        conduct.where_it_stands(self.read(), self.machine, self.register(), said)
+        return said.getvalue()
+
+    def test_a_session_and_an_audit_running_are_said_with_how_far_they_are_and_that_they_live(self):
+        self.session_begun("step-7", 23, alive=True)
+        self.audit_begun(alive=True)
+        said = self.said()
+        self.assertIn("Running now, or left running:", said)
+        self.assertRegex(said, r"- step 7's builder session: running since 2026-12-18T09:00:00Z, \d+ of its 45 minutes, 23 turns so far; alive \(its process "
+                               r"holds building/slice-001/sessions/step-7/1/session\.lock\)")
+        self.assertRegex(said, r"- the audit of step 1: running since 2026-12-18T09:30:00Z, \d+ minutes: 3 of 12 changes tried, 1 findings so far, side by "
+                               r"side, 4 at a time; alive \(its process holds building/slice-001/audit-1\.lock\)")
+
+    def test_what_was_left_running_with_no_live_process_is_said_plainly_and_how_it_is_run_again(self):
+        self.session_begun("walk", 5, alive=False)
+        self.audit_begun(alive=False, at_a_time=1)
+        said = self.said()
+        self.assertIn("- the end's reader walk: left running, not alive (begun 2026-12-18T09:00:00Z, 5 turns, and nothing holds its lock: the VM was stopped, "
+                      "or its process ended unrecorded): `steer.py next --do`", said)
+        self.assertIn("- the audit of step 1: left running, not alive (begun 2026-12-18T09:30:00Z; 3 of 12 changes tried, 1 findings so far, ONE CHANGE AT A "
+                      "TIME): `steer.py next --do`", said)
+        self.assertNotIn("running since", said)
+
+    def test_what_ended_or_was_done_is_not_said(self):
+        folder = self.session_begun("step-2", 4, alive=False)
+        (folder / conduct.sessions.ENDED).write_text("{}", encoding="utf-8")
+        self.assertNotIn("Running now", self.said())
+        self.assertEqual(conduct.running_now(self.read(), self.register()), [])
+
+    def test_a_real_session_holds_its_lock_while_it_runs_and_says_when_it_ended(self):
+        folder = self.top / "a-session"
+        folder.mkdir()
+        line = [sys.executable, "-c", "import pathlib, sys; print(pathlib.Path(sys.argv[1], 'session.lock').is_file())", str(folder)]
+        code, _seconds, _wall = conduct.sessions.session(line, self.top, dict(os.environ), folder, 1)
+        self.assertEqual(code, 0)
+        self.assertEqual((folder / "record.jsonl").read_text(encoding="utf-8").strip(), "True")
+        self.assertIs(conduct.sessions.is_alive(folder), False, "ended, nothing holds it")
+        self.assertEqual(json.loads((folder / conduct.sessions.ENDED).read_text(encoding="utf-8"))["code"], 0)
+        self.assertEqual(json.loads((folder / conduct.sessions.BEGAN).read_text(encoding="utf-8"))["minutes"], 1)

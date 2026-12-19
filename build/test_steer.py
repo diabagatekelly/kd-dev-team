@@ -1238,3 +1238,27 @@ class TheJourneysCarriedOut(Steering):
         head = "c" * 40
         self.at_the_state(stands=ThePullRequest.DONE, head=head, written=head)
         self.assertEqual(self.next_()["name"], "out")
+
+
+class WhatRunsInTheVM(Steering):
+    """`next`, without `--do`, says what runs in the VM now or was left running there, as the conductor reads it from its records (the owner's real
+    build, 2026-12-17: "stuck on step 7 with no way to check the status")."""
+    RUNNING = ["the audit of step 7: running since 2026-12-18T09:30:00Z, 41 minutes: 212 of 418 changes tried, 3 findings so far, side by side, 8 at a "
+               "time; alive (its process holds building/slice-001/audit-7.lock)"]
+
+    def test_it_is_said_under_where_the_build_stands(self):
+        self.at_the_state(stands=[["the steps", "next", "6 of 8 committed"]], running=self.RUNNING)
+        said = self.says("next")
+        self.assertIn("Running now in the VM, or left running:\n- the audit of step 7: running since 2026-12-18T09:30:00Z, 41 minutes: 212 of 418 changes "
+                      "tried, 3 findings so far, side by side, 8 at a time; alive", said)
+
+    def test_while_a_do_runs_it_is_said_too(self):
+        self.at_the_state(stands=[["the steps", "next", "6 of 8 committed"]], running=self.RUNNING)
+        with mock.patch.object(steer, "doing_now", lambda read: {"since": "2026-12-18T09:00:00Z", "says": "the steps", "side": steer.VM_SIDE}):
+            said = self.says("next")
+        self.assertIn("Being done now, since 2026-12-18T09:00:00Z", said)
+        self.assertIn("- the audit of step 7: running since", said)
+
+    def test_with_nothing_running_nothing_is_said(self):
+        self.at_the_state(stands=[["the steps", "next", "6 of 8 committed"]])
+        self.assertNotIn("Running now", self.says("next"))

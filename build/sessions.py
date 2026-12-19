@@ -248,6 +248,9 @@ def session(line, project, environ, out, minutes, given=None):
     """
     group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
     began, wall, late = time.monotonic(), time.time(), False
+    alive = hold(LIVE, out)          # held while the session lasts, let go however this process ends: `next` asks it whether the session is alive
+    (out / ENDED).unlink(missing_ok=True)
+    (out / BEGAN).write_text(json.dumps({"began": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(wall)), "minutes": minutes}) + "\n", encoding="utf-8")
     with open(out / "record.jsonl", "wb") as record, open(out / "stderr.txt", "wb") as errors:
         process = subprocess.Popen(line, cwd=project, env=environ, stdin=subprocess.DEVNULL if given is None else subprocess.PIPE, stdout=record, stderr=errors,
                                    shell=isinstance(line, str), **group)
@@ -261,7 +264,36 @@ def session(line, project, environ, out, minutes, given=None):
             code, late = None, True
         finally:
             stop(process)
+            (out / ENDED).write_text(json.dumps({"ended": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "code": None if late else process.returncode}) + "\n",
+                                     encoding="utf-8")
+            if alive is not None:
+                alive.close()
     return (None if late else code), round(time.monotonic() - began, 1), round(time.time() - wall, 1)
+
+
+LIVE = "session"         # the lock a session's folder holds while it runs (`session.lock`)
+BEGAN, ENDED = "began.json", "ended.json"     # in a session's folder: when it began and its minutes' ceiling; when it ended and how
+
+
+def is_alive(folder, name=LIVE):
+    """Whether the lock `name.lock` in a folder is held by a process that lives: None where there is no such lock (nothing was ever held there)."""
+    folder = pathlib.Path(folder)
+    if not (folder / f"{name}.lock").is_file():
+        return None
+    held = hold(name, folder)
+    if held is None:
+        return True
+    held.close()
+    return False
+
+
+def turns(record):
+    """The turns a session has taken so far, by its record as it is written (`record.jsonl`): each message of the model's."""
+    try:
+        with open(record, "rb") as lines:
+            return sum(1 for line in lines if b'"type":"assistant"' in line.replace(b" ", b""))
+    except OSError:
+        return 0
 
 
 def stop(process):
