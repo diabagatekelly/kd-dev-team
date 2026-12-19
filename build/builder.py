@@ -2209,6 +2209,10 @@ ENTRY_READ = re.compile(r"[\"'](?:start|address|load)[\"']|\.(?:start|address|lo
 OPENS = re.compile(r"\bcreateServer\s*\(|\.listen\s*\(|\blisten\s*\(|\b(?:Threading)?HTTPServer\s*\(|\bserve_forever\b|\bsocketserver\b|"
                    r"\bListenAndServe\b|\bnet\.Listen\b|\bTcpListener\b|\buvicorn\.run\b|\bapp\.run\s*\(|\bBun\.serve\b|\bDeno\.serve\b")
 RUNNERS = re.compile(r"(?:npm|pnpm|yarn|bun)$")
+# What talks to a server over HTTP, and what starts a program of its own, in the usual languages: patterns, and said to be ones.
+TALKS = re.compile(r"\bfetch\s*\(|\bhttps?\.(?:request|get)\s*\(|\bsupertest\b|\baxios\b|\burlopen\s*\(|\brequests\.\w+\s*\(|\bHTTPConnection\b|"
+                   r"\bhttpx\b|\bhttp\.Get\b|\bHttpClient\b|\bNet::HTTP\b")
+SPAWNS = re.compile(r"\b(?:spawn|spawnSync|exec|execFile|fork)\s*\(|\bPopen\s*\(|\bsubprocess\.\w+\s*\(|\bexec\.Command\b|\bProcessBuilder\b")
 ENDINGS = re.compile(r"\.(?:py|[cm]?[jt]sx?|rb|go|rs|java|kt|cs|php|ex|exs|h|hpp)$")
 
 
@@ -2416,12 +2420,22 @@ def integration_tests(read, machine, kept, there, commit, tests):
     whole = {path: said for path, text in texts.items() for said in [drives(kept, path, text)] if said}
     parts = {path: definitions(text) for path, text in texts.items()}
     starting = {}         # (file, name) -> why
+    # A server of the product's own: a file of it that opens a port. A test that opens a port on one and talks to it over HTTP drives the product
+    # whole whatever file starts it, and with no `start` written (met in the four arms' pass 1b: `bare`, its register empty, made the app in the
+    # test's process, `createApp(...)` then `app.listen(0)` and `fetch`, or spawned `src/server.js` and fetched from it, and its seven test files
+    # were all read as unit tests).
+    serving = {path for path in product if OPENS.search(text_of(there, path) or "")}
 
     def reaches(path, chunk, own):
         """Why a piece of a file's text starts the product, or ''."""
         if begun and begun in chunk:
             return f"it starts {begun}, the file the register's `start` runs"
         used = lambda names: names is None or any(re.search(r"(?<![\w.])" + re.escape(name) + r"\b", chunk) for name in names)   # noqa: E731
+        if TALKS.search(texts[path]):
+            hit = next((other for other, names in uses[path] if other in serving and used(names) and OPENS.search(chunk)), None) or next(
+                (other for other in sorted(serving) if SPAWNS.search(chunk) and re.search(r"(?<![\w./])" + re.escape(other) + r"\b", chunk)), None)
+            if hit:
+                return f"it opens a port on {hit}, a server of the product's, and talks to it over HTTP"
         for other, names in uses[path]:
             if other == begun and used(names):
                 return f"it loads {begun}, the file the register's `start` runs"

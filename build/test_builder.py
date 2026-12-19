@@ -1463,6 +1463,39 @@ class UnitTestsOnly(Building):
             found = builder.integration_tests(there, Listing(), kept, there, "HEAD", [path for path in files if builder.named_test(path)])
         self.assertEqual(found, {"tests/whole.test.js": "it starts src/server.js, the file the register's `start` runs"})
 
+    def test_a_test_that_opens_a_port_on_the_products_server_and_talks_to_it_is_an_integration_test_whatever_starts_it(self):
+        # Met in the four arms' pass 1b, made up here: a build with no `start` written made its app in the test's process and fetched from it, or
+        # spawned its server and fetched from it; every test was read as a unit test. A fake of the provider at a port of its own is no product.
+        files = {"src/app.js": "import { createServer } from 'node:http';\nexport function makeApp(parts) {\n  return createServer(() => {});\n}\n",
+                 "src/server.js": "import { makeApp } from './app.js';\nmakeApp({}).listen(process.env.PORT);\n",
+                 "src/client.js": "export function pay(url) {\n  return fetch(url);\n}\n",
+                 "tests/support/up.js": "import { makeApp } from '../../src/app.js';\nexport const NAMES = ['a'];\nexport async function up() {\n"
+                                        "  const app = makeApp({});\n  await new Promise((done) => app.listen(0, done));\n"
+                                        "  return (path) => fetch(`http://127.0.0.1:${app.address().port}${path}`);\n}\n",
+                 "tests/support/fake.js": "import { createServer } from 'node:http';\nexport function fake() {\n  return createServer(() => {}).listen(0);\n}\n",
+                 "tests/pages.test.js": "import { up } from './support/up.js';\ntest('a page', async () => (await up())('/'));\n",
+                 "tests/spawned.test.js": "import { spawn } from 'node:child_process';\nfunction begin() {\n  return spawn('node', ['src/server.js']);\n}\n"
+                                          "test('it answers', async () => {\n  begin();\n  await fetch('http://127.0.0.1:1/');\n});\n",
+                 "tests/names.test.js": "import { NAMES } from './support/up.js';\ntest('names', () => NAMES);\n",
+                 "tests/made.test.js": "import { makeApp } from '../src/app.js';\ntest('made', () => makeApp({}));\n",
+                 "tests/client.test.js": "import { fake } from './support/fake.js';\nimport { pay } from '../src/client.js';\n"
+                                         "test('pays', async () => {\n  fake();\n  await pay('http://127.0.0.1:1/');\n});\n"}
+        with tempfile.TemporaryDirectory() as folder:
+            project = pathlib.Path(folder)
+            for path, text in files.items():
+                (project / path).parent.mkdir(parents=True, exist_ok=True)
+                (project / path).write_text(text, encoding="utf-8")
+
+            class Listing:
+                def git(self, *words):
+                    return 0, "\0".join(files)
+            there = {"project": project, "planning": project / "planning"}
+            found = builder.integration_tests(there, Listing(), {"entries": {"start": {"value": ""}}}, there, "HEAD",
+                                              [path for path in files if builder.named_test(path)])
+        self.assertEqual(found, {
+            "tests/pages.test.js": "it uses tests/support/up.js's `up`, which starts the product",
+            "tests/spawned.test.js": "it opens a port on src/server.js, a server of the product's, and talks to it over HTTP"})
+
     def test_the_playhouses_reference_build_has_two_unit_tests_and_twelve_integration_tests(self):
         project = HERE.parent / "fixtures" / "playhouse" / "reference" / "step-2"
         files = sorted(path.relative_to(project).as_posix() for path in project.rglob("*") if path.is_file())
