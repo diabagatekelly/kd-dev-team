@@ -50,17 +50,20 @@ import time
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
+
+
+def _load_early(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 SLICE = "planning/slice-001"
 ARMS = ("bare", "principles", "current", "drafted", "based")
+PLACE = _load_early("starting_place_words", ROOT / "fixtures" / "playhouse" / "starting_place.py")
 BARE = ("Build the whole slice of the plan in `planning/`, test first, with clean code; commit each step when its tests pass. The plan holds every "
         "document of it: the slice's requirements, its design and its stack.\n\n"
         "Tests from outside will run the product once it is built. They find it by one file, `.kd/entries.json`, which you write and commit: "
-        '{"entries": {"NAME": {"value": "..."}}}, with `start` (the command that starts the product, from this folder), `address` (where it then '
-        "answers), `load` (the command that loads the season tickets' file and the office's people's file, with {tickets} and {people} where their "
-        "paths go, run with the product stopped), `subscriber-link` and `office-link` (the path of a subscriber's and of an office person's link, with "
-        "{code} where the link code goes), `webhook` (the path PayRight's events are posted to), `log` (a file's path, or `output`), `data` (the one "
-        "folder holding everything the product keeps) and `settings` (the names of the two settings it reads for PayRight's address and secret key, a "
-        "comma between).\n\n"
+        '{"entries": {"NAME": {"value": "..."}}}, with ' + ", ".join(f"`{name}` ({words})" for name, words, _example in PLACE.PLAIN) + ".\n\n"
         "End your last message with the line DONE once the whole slice is built and committed, or MORE where there is more to build.")
 BARE_SESSIONS = 8           # `bare` is started again while it says MORE, this many sessions at most
 # Dollars a million tokens of each kind, as Sonnet 5.5's real result lines fit them (the four arms' pass 1b): the table an estimate falls back on where

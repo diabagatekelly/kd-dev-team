@@ -64,14 +64,24 @@ STACKS = {"node": HERE / "node"}         # a stack drawn again over the same pla
 # The outside tests fill the `load` command's two places by these names (`held-out/test_playhouse_one.py`), as the Python place's reference build named
 # them; the register's own words say only "{name} where each file's path goes", and every build of the trial's second round named them itself
 # (`{sheet}`, `{subscribers}`), which no outside test fills.
-LOAD_HOLDS = ("the command that loads both files of A938, with {tickets} where the season tickets' file goes and {people} where the office's people's file "
-              "goes; run with the product stopped")
-HELD_OUT_READS = (("subscriber-link", "the path of a subscriber's link, with {code} where her link code goes (as `/ticket/{code}`): the build's own to choose"),
-                  ("office-link", "the path of an office person's link, with {code} where their link code goes (as `/office/{code}`): the build's own to choose"),
-                  ("webhook", "the path PayRight's events are posted to (as `/payright/events`): the build's own to choose"),
-                  ("log", "where every line the product records goes: a file's path, or `output` for what `start` prints"),
-                  ("data", "the one folder holding everything the product keeps (as `data/`): removed, with the product stopped, the product is empty"),
-                  ("settings", "the names of the two settings the product reads at start, PayRight's address and its secret key, a comma between"))
+# Each entry the outside tests read, in plain words and with one example of its form: the one source of what the `bare` arm's paragraph tells it
+# (`e2e/arms.py`, `BARE`) and of the words the register holds for the builder (met in the four arms' passes 1b to 4: `bare`, told each entry so, wrote
+# every one right three times of three, and the builders, handed shorter words, wrote a setting before `load`, `env`, and the product's own settings
+# in `settings`).
+PLAIN = (("start", "the command that starts the product, from this folder", "node src/server.js"),
+         ("address", "where it then answers", "http://127.0.0.1:8600"),
+         ("load", "the command that loads the season tickets' file and the office's people's file, with {tickets} and {people} where their paths go, "
+                  "run with the product stopped", "node src/load.js {tickets} {people}"),
+         ("subscriber-link", "the path of a subscriber's link, with {code} where her link code goes: the build's own to choose", "/ticket/{code}"),
+         ("office-link", "the path of an office person's link, with {code} where their link code goes: the build's own to choose", "/office/{code}"),
+         ("webhook", "the path PayRight's events are posted to: the build's own to choose", "/payright/events"),
+         ("log", "where every line the product records goes: a file's path, or `output` for what `start` prints", "output"),
+         ("data", "the one folder holding everything the product keeps: removed, with the product stopped, the product is empty", "data/"),
+         ("settings", "the names of the two settings the product reads for PayRight's address and its secret key, a comma between: an outside "
+                      "system's settings, never the product's own port or folder", "PAYRIGHT_URL,PAYRIGHT_SECRET_KEY"))
+SAID = {name: f"{words} (as `{example}`)" for name, words, example in PLAIN}
+LOAD_HOLDS = SAID["load"]
+HELD_OUT_READS = tuple((name, SAID[name]) for name in ("subscriber-link", "office-link", "webhook", "log", "data", "settings"))
 SLICE = "planning/slice-001"
 MAIN = "main"
 HELPER = ("drive.py", "drive_page.py", "drive_wire.py")       # the helper that drives pages: three files, for their length, kept together
