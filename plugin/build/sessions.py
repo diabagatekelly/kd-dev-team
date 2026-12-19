@@ -42,7 +42,13 @@ MODELS = {"cold": SONNET, "walk": SONNET, "tests": SONNET, "code": SONNET, "stru
 READER_MINUTES = 30                                                 # the ceilings of `design/end-evals.md` section 5, by model
 READER_COST = {"haiku": 1.0, "opus": 5.0}
 READER_COST_ELSE = 3.0
-SHELL_WAIT = 3600000                         # milliseconds a builder's shell gives one command: its gate may run for many minutes
+# A builder's shell gives one command five minutes where the command asks no other, and thirty at most where it does. Met in the four arms' first
+# pass (2026-12-19): two sessions sat thirty minutes each on a bare `node --test` held open by a process a test left running, under a wait of an hour.
+# The commands that rightly take longer are the build's own: a step's gate or a principles commit (a clean copy installed and checked, each unit
+# test file run with its coverage, the product started), step 0's proof (the journey tool's browser installed, a minute to three) and a mutation of
+# the step as it stands (as long as the step's audit, minutes): each asks its wait (`timeout`), up to the most.
+SHELL_WAIT_DEFAULT = 300000
+SHELL_WAIT = 1800000
 # A reader's shell gives one command five minutes at most: met in the readers' second round (2026-12-13), a cold reader started the product in
 # the foreground in one call, it never returned, and the run sat at the shell's hour until its own thirty minutes were up, with no findings
 # written. Five minutes is many times what the slowest command a reader needs takes here (the tests whole, about a minute; an install from the
@@ -112,9 +118,18 @@ def marks(text):
 
 
 def fill(text, values):
-    """A text with each marked place filled; ([the marks it has no value for], the text)."""
+    """A text with each marked place filled; ([the marks it has no value for], the text). A place alone on its line that is filled with nothing
+    takes its line with it, and a blank line it leaves beside another, so that a clause that does not apply to a build leaves no gap."""
     unknown = [each for each in marks(text) if each not in values]
-    return unknown, MARK.sub(lambda found: values.get(found.group(1), found.group(0)), text)
+    lines, kept = text.split("\n"), []
+    for at, line in enumerate(lines):
+        alone = MARK.fullmatch(line.strip())
+        if alone and values.get(alone.group(1)) == "":
+            if kept and not kept[-1].strip() and at + 1 < len(lines) and not lines[at + 1].strip():
+                kept.pop()
+            continue
+        kept.append(line)
+    return unknown, MARK.sub(lambda found: values.get(found.group(1), found.group(0)), "\n".join(kept))
 
 
 # --- the ports: two runs side by side share none ----------------------------------------------------------------------
@@ -192,6 +207,60 @@ def bound_by(project, also=()):
     return sorted(port for port in found if 1024 <= port <= 65535)
 
 
+# A port written fixed: an address's (`127.0.0.1:8600`), or a number a name holding `port` is given and nothing is added to (`PORT = 8600`, not
+# `PORT = 18000 + (process.pid % 1000)`, which the tests' own run moves). Met in the four arms' pass 2: the room took 18000 for a bound port and wrote
+# every standalone 18000 in the copy anew, prices in pence among them.
+FIXED = re.compile(r"(?:127\.0\.0\.1|localhost|0\.0\.0\.0):(\d{4,5})(?![\d.])|"
+                   r"(?<![A-Za-z])port\w*[\"']?\s*[=:]\s*[\"']?(\d{4,5})(?![\d.])(?![\"']?\s*[-+*/%])", re.I)
+
+
+# A port taken from the register's address (`PORT: new URL(ADDRESS).port`): as fixed as one written, as the address names one port (met in the four
+# arms' pass 3: a helper started the product at the address's port, and the rooms' `npm test` failed side by side).
+FROM_ADDRESS = re.compile(r"\bURL\s*\([^)\n]*address[^)\n]*\)\s*\.port\b|\baddress\w*\s*\)?\s*\.port\b|\burlsplit\([^)\n]*address[^)\n]*\)\.port\b", re.I)
+ADDRESS_PORT = "the register's address's"
+
+
+def fixed_ports(project):
+    """[(a file under `tests/`, its line, the port)] for each port the tests write fixed (`FIXED`), or take from the register's address
+    (`FROM_ADDRESS`, the port said as `ADDRESS_PORT`), read as text: where two runs of the tests side by side, or a run beside the product, meet at one
+    port."""
+    project, found = pathlib.Path(project), []
+    tests = sorted(path for path in (project / "tests").rglob("*") if path.is_file() and path.suffix in BOUND_KINDS) if (project / "tests").is_dir() else []
+    for path in tests:
+        if any(part in SKIPPED for part in path.relative_to(project).parts):
+            continue
+        for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            found += [(path.relative_to(project).as_posix(), number, int(a or b)) for a, b in FIXED.findall(line) if 1024 <= int(a or b) <= 65535]
+            found += [(path.relative_to(project).as_posix(), number, ADDRESS_PORT)] if FROM_ADDRESS.search(line) else []
+    return found
+
+
+def move_written_port(folder, old, new, skipped=SKIPPED):
+    """The port `old` written as `new` where the text writes it as a port (`FIXED`), and nowhere else, in every text file under `folder` but those
+    `skipped`: [the files changed]. A number that is no port (a price, a count) is never touched."""
+    moved = []
+
+    def anew(hit):
+        number = hit.group(1) or hit.group(2)
+        if int(number) != old:
+            return hit.group(0)
+        at = hit.start(1 if hit.group(1) else 2) - hit.start(0)
+        return hit.group(0)[:at] + str(new) + hit.group(0)[at + len(number):]
+    for where, inner, names in os.walk(folder):
+        inner[:] = [name for name in inner if name not in skipped]
+        for name in names:
+            path = pathlib.Path(where) / name
+            try:
+                text = path.read_bytes().decode("utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+            changed = FIXED.sub(anew, text)
+            if changed != text:
+                path.write_bytes(changed.encode("utf-8"))
+                moved.append(path)
+    return moved
+
+
 def move_port(folder, old, new, skipped=SKIPPED):
     """The port `old` written as `new` in every text file under `folder` (but those `skipped` and a project's own data): [the files changed]."""
     moved, pattern = [], own_number(old)
@@ -239,6 +308,9 @@ def session(line, project, environ, out, minutes, given=None):
     """
     group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
     began, wall, late = time.monotonic(), time.time(), False
+    alive = hold(LIVE, out)          # held while the session lasts, let go however this process ends: `next` asks it whether the session is alive
+    (out / ENDED).unlink(missing_ok=True)
+    (out / BEGAN).write_text(json.dumps({"began": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(wall)), "minutes": minutes}) + "\n", encoding="utf-8")
     with open(out / "record.jsonl", "wb") as record, open(out / "stderr.txt", "wb") as errors:
         process = subprocess.Popen(line, cwd=project, env=environ, stdin=subprocess.DEVNULL if given is None else subprocess.PIPE, stdout=record, stderr=errors,
                                    shell=isinstance(line, str), **group)
@@ -252,7 +324,36 @@ def session(line, project, environ, out, minutes, given=None):
             code, late = None, True
         finally:
             stop(process)
+            (out / ENDED).write_text(json.dumps({"ended": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "code": None if late else process.returncode}) + "\n",
+                                     encoding="utf-8")
+            if alive is not None:
+                alive.close()
     return (None if late else code), round(time.monotonic() - began, 1), round(time.time() - wall, 1)
+
+
+LIVE = "session"         # the lock a session's folder holds while it runs (`session.lock`)
+BEGAN, ENDED = "began.json", "ended.json"     # in a session's folder: when it began and its minutes' ceiling; when it ended and how
+
+
+def is_alive(folder, name=LIVE):
+    """Whether the lock `name.lock` in a folder is held by a process that lives: None where there is no such lock (nothing was ever held there)."""
+    folder = pathlib.Path(folder)
+    if not (folder / f"{name}.lock").is_file():
+        return None
+    held = hold(name, folder)
+    if held is None:
+        return True
+    held.close()
+    return False
+
+
+def turns(record):
+    """The turns a session has taken so far, by its record as it is written (`record.jsonl`): each message of the model's."""
+    try:
+        with open(record, "rb") as lines:
+            return sum(1 for line in lines if b'"type":"assistant"' in line.replace(b" ", b""))
+    except OSError:
+        return 0
 
 
 def stop(process):
@@ -272,6 +373,37 @@ def stop(process):
         process.wait(10)
     except subprocess.TimeoutExpired:
         process.kill()
+
+
+END_MARK = "KD_END_ROOM"        # in the environment of each of the end's sessions, and so of everything it starts: the room it was started from
+
+
+def left_from(mark, value_prefix, proc="/proc"):
+    """The processes still running whose environment says `mark=...` beginning with `value_prefix`, or whose folder is under it, each ended now:
+    [their ids]. Met in the four arms' pass 4: a reader's own product (`node src/server.js`), started from its room into a session of its own, outlived the session whose group was ended
+    with it. Read where the machine shows each process's environment (`/proc`, Linux, the VM's); elsewhere nothing is found, and nothing said."""
+    root, found = pathlib.Path(proc), []
+    if not root.is_dir():
+        return []
+    for each in root.iterdir():
+        if not each.name.isdigit() or int(each.name) == os.getpid():
+            continue
+        try:
+            environ = (each / "environ").read_bytes().split(b"\0")
+        except OSError:
+            continue
+        try:
+            where = os.readlink(each / "cwd")          # one started with an environment of its own still runs in its room
+        except OSError:
+            where = ""
+        if any(line.startswith(f"{mark}={value_prefix}".encode("utf-8")) for line in environ) or where.startswith(value_prefix):
+            found.append(int(each.name))
+    for pid in found:
+        for sign in (signal.SIGTERM, getattr(signal, "SIGKILL", signal.SIGTERM)):      # Windows has no SIGKILL
+            with contextlib.suppress(OSError):
+                os.kill(pid, sign)
+            time.sleep(0.2)
+    return found
 
 
 # --- how it ended, and what it cost ---------------------------------------------------------------------------------------

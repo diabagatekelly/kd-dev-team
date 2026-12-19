@@ -6077,3 +6077,84 @@ asking is listed apart, so it can be overturned.
     - **Not held, and said:** the rule and the gate's refusal have not
       run in a build; the builder's text does not yet say the inner
       loop's words, so a builder learns it at the gate.
+
+141. **Unit tests are held by the lines they run, not by files or
+    names (2026-12-19). The owner's decision.** A rule that every file of
+    code a step adds be imported by a unit test, or every name be used
+    by one, sets a standard against how code is written: a file may
+    rightly be exercised through what consumes it, and tests tied to the
+    structure break with it. So the gate's refusal of a file no unit
+    test imports, and its count of the names no unit test names, are
+    gone.
+    - **The floor.** Where the stack picks the integration client, the
+      gate, after its tests, runs each unit test file alone by
+      `test-one-covered` and refuses a step whose unit tests run less
+      than 80% of the lines of product code it adds or changes,
+      whichever unit test reaches them, directly or through a consumer.
+      At the gate, since the unit files' coverage is had there in their
+      runs alone, with no session and no reopening; the audit's own map
+      is made after the commit. The figure is the stack's to carry
+      (`unit N%` in its row of the coverage of changed lines), looser
+      only with a why; 80 where it says none.
+    - **The honest exit.** A line only the product whole reaches (the
+      file that starts and wires it) is recorded with why, eight words
+      or more (`builder.py whole SLICE FILE WHY`): its lines no unit
+      test runs are left out of the share, counted, kept in the step's
+      record and listed in the pull request's text, so that leaning on
+      it shows. One exit, counted and read; no list of prohibitions.
+    - **Still refused:** a `kd-branch` test that starts the product
+      (`gate_inner`).
+    - **Mutation testing stays advice during the build:** the audit's
+      findings are handed to the readers and the fix, and refuse nothing.
+
+142. **A slice is built the principles way (2026-12-19). The owner's
+    choice, after the four arms.** The builder's text had grown into a
+    protocol of its own (marks in files, a command for each red and
+    green, eighteen checks at the gate), so four arms were built on the
+    playhouse's Node place and measured the same way: `bare` (the plan
+    and one paragraph), `principles` (the owner's short text, held to
+    outcomes by `principles.py`), `current` (0.1.26) and `drafted` (the
+    protocol as this branch had it), then `based`, the principles way
+    with the mends below.
+    - **The figures** (held-out tests of steps 1 and 2, of 36): `bare`
+      36 in each of three runs, with no plugin at all, 1.1 to 1.7
+      dollars; `principles` 35 and 35 (one requirement split by the cut
+      across steps so that neither held it); `based` 15 and 36 (one
+      wrote an outside system's address past its setting), then 35 and
+      1 (one wrote the product's own settings where the outside tests'
+      entry asks an outside system's). `current` built nothing in pass
+      1b; `drafted` passed, at 54 test files and 3.8 lines of test a
+      line of product. Lines of product 519 to 835 for the principles
+      way against 1,825 to 2,164 in pass 1. Every miss but the cut's was
+      a fault no check of ours held, and each became one.
+    - **Chosen:** the principles way is how a slice is built
+      (`builder.way_of_build`; a build begun before keeps the protocol's,
+      and `--way protocol` reaches it in this release). Its commit holds
+      the outcomes: the stack's check, each test alone, the import rule,
+      nothing left running, the product started elsewhere, the unit
+      floor by lines (decision 141) with the entry points left to the
+      product whole by script, each requirement's trace naming a test
+      through the product, no outside address past its setting, no
+      fixed port in a test, the journeys' files, steps, videos and
+      traces. No per-step audit; one mutation of the slice's unit tests
+      at the end, its survivors questions in the pull request. The end
+      reads lean: `cold-1`, `cold-3`, `structure` and the walk, the
+      security reader where the plan's security pass asked something;
+      it fixes only what is grave or breaks a requirement, a defect at a
+      time, each its own commit, the rest notes.
+    - **A gap is answered in the plan at once** (`build/planner.py`): a
+      session of the planning stage whose it is first looks whether the
+      plan says it (counted, nothing changed), else writes the answer in
+      the plan, argued against once where it is costly to undo, checked
+      by the plan's own checks and committed alone. Nothing stops for a
+      gap and the owner is not asked; a product-owned choice the plan
+      never touched is taken the most careful way and marked decided
+      for the owner.
+    - **Why:** the bare model, told the entries in plain words, met the
+      outside tests every time; the protocol's weight bought nothing the
+      outcome checks do not hold, and cost lines, sessions and stops.
+    - **Not proven without a paid run:** the planner's sessions and its
+      argued second answer; the walk on a principles build; the one
+      defect at a time fixers; the sorting's `breaks`; the principles
+      text's gap paragraph as the owner last wrote it; a build of the
+      owner's own through `steer.py` on this release.

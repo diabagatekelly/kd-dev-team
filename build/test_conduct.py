@@ -417,6 +417,22 @@ class TheStepLeftOpen(Conducted):
                       "steps; on the owner's machine `steer.py next --do` does it", said)
         self.assertNotIn("bring", said)
 
+    def test_a_step_whose_every_row_waits_on_a_gap_with_nothing_left_costs_no_session_and_stops_at_the_gap(self):
+        # Met in the trial's first round (2026-12-18): such a step was left open, a session was started again for it, and the build stopped for the owner.
+        def gaps_only():
+            self.ok("step", "1", ROW1, ROW2)
+            for row in (ROW1, ROW2):
+                self.ok("gap", row, "answers", "the plan gives no address for a subscriber's link")
+        self.does["1"], self.ends["1"] = gaps_only, 0
+        code, said = self.conduct("run", "--command", "the builder")
+        self.assertEqual(code, 1, said)
+        self.assertEqual([step for _command, step, *_rest in self.started], ["1"], "no session is started again for it")
+        self.assertIn(f"The build stops at step 1: {ROW1}, {ROW2} waits on a gap, which goes to its planning stage", said)
+        self.assertNotIn("owner's word", said)
+        left = conduct.left_open(self.read(), self.machine, self.register())
+        self.assertEqual((left["gaps alone"], left["gate alone"], left["owner"]), (True, False, False))
+        self.assertIn("every row waits on a gap and nothing is left to build: no session is started for it", conduct.open_said(left))
+
     def test_an_open_step_lacking_a_green_gets_one_session_again_told_so_and_is_then_gated(self):
         def first():
             self.ok("step", "1", ROW1, ROW2)
@@ -660,6 +676,7 @@ class EachStep(Handed):
                          {"KD_SESSION": "step-1", "KD_KIND": "build", "KD_MODEL": "claude-sonnet-5-5", "KD_MAX_COST": "3", "KD_MAX_MINUTES": "30", "KD_STEP": "1"})
         self.assertEqual(first["minutes"], 30)
         self.assertEqual(environ["BASH_MAX_TIMEOUT_MS"], str(conduct.sessions.SHELL_WAIT), "a builder's one command may be its gate")
+        self.assertEqual(environ["BASH_DEFAULT_TIMEOUT_MS"], str(conduct.sessions.SHELL_WAIT_DEFAULT), "and waits five minutes where it asks no longer")
         record = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"]
         self.assertEqual((record["model"], record["ceilings"]), ("claude-sonnet-5-5", {"usd": 3.0, "minutes": 30}))
         self.assertIn(f"builder.py step planning/slice-001 2 {' '.join(conduct.shlex.quote(row) for row in self.rest_of())}", self.started[1]["given"])
@@ -676,12 +693,12 @@ class EachStep(Handed):
         self.assertEqual(self.started, [])
 
 
-PLACES = re.compile(r"^\| (`\[\[[a-z ]+\]\]`(?:, `\[\[[a-z ]+\]\]`)*) \|\s*(yes)?\s*\|\s*(yes)?\s*\|\s*(yes)?\s*\| (.+) \|$", re.M)
+PLACES = re.compile(r"^\| (`\[\[[a-z ]+\]\]`(?:, `\[\[[a-z ]+\]\]`)*) \|\s*(yes)?\s*\|\s*(yes)?\s*\|\s*(yes)?\s*\|\s*(yes)?\s*\| (.+) \|$", re.M)
 
 
 def places(kind):
-    """The places `steps/17-build/eval/README.md` says a text of `kind` may mark (shape, step0 or cut)."""
-    at = ("shape", "step0", "cut").index(kind) + 1
+    """The places `steps/17-build/eval/README.md` says a text of `kind` may mark (shape, step0, cut or journey)."""
+    at = ("shape", "step0", "cut", "journey").index(kind) + 1
     return [name for found in PLACES.findall((conduct.TEXTS / "17-build" / "eval" / "README.md").read_text(encoding="utf-8"))
             if found[at] for name in re.findall(r"\[\[([a-z ]+)\]\]", found[0])]
 
@@ -752,7 +769,8 @@ class ZeroAndTheCut(Handed):
 
     def test_every_place_the_readme_lists_for_step_0_and_the_cut_is_filled_and_the_texts_as_they_are_leave_none(self):
         self.assertEqual(sorted(places("step0")), sorted(["slice", "made", "scripts", "helper", "entries", "shown words", "install", "installed", "check", "test",
-                                                          "port", "stack document"]))
+                                                          "port", "stack document", "picks handed", "journey commands", "journey settings", "workflow browser",
+                                                          "trivial tests", "helper laid", "trivial paths", "running entries", "step zero proof"]))
         self.assertIn("cut file", places("cut"))
         for kind, values in (("step0", conduct.zero_values(self.read(), self.register(), 8123)),
                              ("cut", conduct.cut_values(self.read(), self.register(), self.made / "sessions" / "cut" / "1")),
@@ -1045,7 +1063,9 @@ class AnotherStack(unittest.TestCase):
                 self.assertEqual((values["install"], values["check"], values["test"]), ("npm ci", "npm run check", "npm test"))
                 for fixture_word in ("uv ", "uv sync", ".venv", "tests/drive.py", "sh check.sh", "playhouse"):
                     self.assertNotIn(fixture_word, json.dumps(values) + text, fixture_word)
-        self.assertIn(f"with the helper `{none}`", conduct.filled("build", conduct.builder_values(read, kept, {"step": "1", "rows": ["A936"]}, 8127)))
+        built = conduct.filled("build", conduct.builder_values(read, kept, {"step": "1", "rows": ["A936"]}, 8127))
+        self.assertIn("a test through the running product goes through the page and its words, at the address the test started it at. What a page says", built)
+        self.assertNotIn("(none:", built, "no sentence of a build planned before the client stands on a place filled with why it is empty")
         copied = conduct.sessions.fill(conduct.TEXT_OF["tests"].read_text(encoding="utf-8"), tb.start.stack_values(read))[1]
         self.assertIn("without its `node_modules`, run `npm ci` in the copy", copied)
 
@@ -1088,3 +1108,328 @@ class TheSeam(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+RUNNING_PICKS = """
+## P7: Tests speak to the product with supertest
+For: integration
+Kind: package
+Pick: supertest
+
+## P8: Pages are read with cheerio
+For: parser
+Kind: package
+Pick: cheerio
+
+## P9: Playwright walks the screens
+For: journeys
+Kind: package
+Pick: @playwright/test
+"""
+
+
+class RunningStack(AnotherStack):
+    """The npm stack picking the running product's client, parser and journey tool: no helper laid, the readers handed the build's own copy, every
+    place of the new texts filled from the picks, and the journeys' step appended to the cut by script."""
+
+    def picked(self, commands=True):
+        self.stack(*self.NPM, ("\n## Checks", RUNNING_PICKS + "\n## Checks"),
+                   *([("- check: npm run check", "- journeys: pnpm exec playwright test\n- browser: pnpm exec playwright install --with-deps chromium\n- check: npm run check")]
+                     if commands else []))
+
+    def test_no_helper_is_laid_and_the_readers_are_handed_the_builds_own(self):
+        self.picked()
+        read, _machine, kept, said = self.made()
+        self.assertEqual(kept["helper"], {"laid": [], "why": tb.start.NO_HELPER_LAID})
+        drive = (tb.start.HELPER_FROM / "drive.py").as_posix()
+        self.assertEqual([conduct.readers_helper(read, kind) for kind in ("cold", "walk", "accessibility", "lead")], [drive] * 4)
+        self.assertTrue(conduct.readers_helper(read, "tests").startswith("(none: "), "a reader who writes no page-driving is told the register's")
+
+    def test_the_places_of_the_running_product_are_filled_from_the_picks(self):
+        self.picked()
+        read, _machine, kept, _said = self.made()
+        values = conduct.common_values(read, kept)
+        self.assertEqual({place: values[place] for place in ("client", "parser", "journey tool", "journeys", "browser")},
+                         {"client": "supertest", "parser": "cheerio", "journey tool": "@playwright/test", "journeys": "pnpm exec playwright test",
+                          "browser": "pnpm exec playwright install --with-deps chromium"})
+        self.assertEqual(values["journeys at"], "(none: the register's `journeys-at` is not written yet: step 0 writes it)")
+        journey = conduct.journey_values(read, kept, {"step": "5", "rows": ["J1", "J2"], "journeys": True}, 8125)
+        self.assertEqual((journey["row arguments"], journey["flows"], journey["journey names"]), ("--journeys", ".kd/journeys.json", "`J1`, `J2`"))
+
+    def test_a_stack_drawn_before_them_fills_each_with_why_not(self):
+        read, _machine, kept, _said = self.made()
+        values = conduct.common_values(read, kept)
+        for place in ("client", "parser", "journey tool", "journeys", "browser", "journeys at", "journey one"):
+            self.assertTrue(values[place].startswith("(none: "), (place, values[place]))
+        self.assertEqual(conduct.journeys_drawn(read, kept), {})
+
+    def test_the_journeys_step_without_its_text_stops_the_build_for_the_owner(self):
+        missing = self.top / "no-journey-text.md"
+        with mock.patch.dict(conduct.TEXT_OF, {"journey": missing}):
+            with self.assertRaises(conduct.Stop) as said:
+                conduct.filled("journey", {})
+        self.assertIn("is not in this plugin: it comes with a later release, and no session is started without its text. The build stops here for the owner",
+                      str(said.exception))
+
+
+class TheJourneysStep(Conducted):
+    """Where the stack picks the journeys, `cut` appends their step after the cut's own, outside its count, its rows the journeys drawn."""
+
+    def setUp(self):
+        super().setUp()
+        loaded = tb.start.load
+
+        def load(folder):
+            read = loaded(folder)
+            stacked = read["stacked_"]
+            read["stacked_"] = {**stacked, "blocks": [*stacked["blocks"], *tb.ts.PICKS.values()]}
+            return read
+        tb.start.load = load
+        self.addCleanup(setattr, tb.start, "load", loaded)
+
+    def test_the_cut_is_kept_with_the_journeys_step_after_it(self):
+        rest = self.cut_in_two()
+        kept = json.loads((self.made / conduct.CUT).read_text(encoding="utf-8"))
+        self.assertEqual([each["step"] for each in kept["steps"]], ["1", "2", "3"])
+        last = kept["steps"][-1]
+        self.assertTrue(last["journeys"])
+        self.assertEqual(last["ends with"], conduct.JOURNEYS_END)
+        drawn = tb.start.journeys.flows(tb.start.screens.states_words(tb.start.load(self.folder)["readiness"]["screened"]), tb.start.register.criteria(self.register()))
+        self.assertEqual(last["rows"], list(drawn))
+        self.assertTrue(rest)
+        stand, built = conduct.standing(tb.start.load(self.folder), self.register())
+        self.assertEqual(stand, [], "nothing is built yet")
+
+
+class EachTextBothWays(RunningStack):
+    """One text a kind, read right for a build whose stack picks the client and for one planned before it: each place the method changes is filled with
+    the sentence that applies, and no `(none: ...)` stands in a sentence of the builder's, step 0's or the fixer's text."""
+    FIX = {"step": "4", "step arguments": "4 --fix cold-1:3", "confirmed": "- cold-1:3", "reproductions": "- ran", "outside": "- PayRight"}
+
+    def texts(self, read, kept):
+        common = conduct.common_values(read, kept)
+        return {"build": conduct.filled("build", conduct.builder_values(read, kept, {"step": "1", "rows": ["A936"]}, 8127)),
+                "step0": conduct.filled("step0", conduct.zero_values(read, kept, 8126)),
+                "fix": conduct.filled("fix", {**common, **self.FIX})}
+
+    def test_with_the_client_picked(self):
+        self.picked()
+        read, _machine, kept, _said = self.made()
+        texts = {**self.texts(read, kept), "journey": conduct.filled("journey", conduct.journey_values(read, kept, {"step": "3", "rows": ["J1"], "journeys": True}, 8125))}
+        for kind, text in texts.items():
+            with self.subTest(kind=kind):
+                self.assertNotIn("[[", text)
+                self.assertNotIn("helper that drives pages", text)
+        for kind in ("build", "step0", "fix"):
+            self.assertNotIn("(none:", texts[kind], kind)
+        self.assertIn("speaks to it with `supertest` and reads what it answers with `cheerio`", texts["build"])
+        self.assertIn("written by `@playwright/test` in its own step once the rows are built", texts["build"])
+        self.assertIn("--integration TEST2 OLD2 NEW2 --journey TEST3 OLD3 NEW3` proves step 0", texts["step0"])
+        self.assertIn("  - a journey of `@playwright/test` in the journeys' folder", texts["step0"])
+        self.assertIn("- the journey tool's settings: a video and a trace", texts["step0"])
+        self.assertIn("as a journey of `@playwright/test` in the journeys' folder", texts["fix"])
+        self.assertIn("builder.py red planning/slice-001 TEST OLD NEW` runs it alone", texts["journey"])
+
+    def test_planned_before_the_client(self):
+        read, _machine, kept, _said = self.made()
+        texts = self.texts(read, kept)
+        for kind, text in texts.items():
+            with self.subTest(kind=kind):
+                self.assertNotIn("[[", text)
+                self.assertNotIn("client", text.replace("client's", ""))
+                self.assertNotIn("\n\n\n", text, "a line a place filled with nothing leaves no gap")
+        self.assertIn("- one trivial test, which `sh check.sh` and `uv run python -m unittest` both run", texts["step0"])
+        self.assertIn("start.py step0 planning/slice-001 TEST OLD NEW` proves step 0", texts["step0"])
+        self.assertIn("The helper that drives pages: `tests/drive.py`. Where it is laid", texts["step0"], "step 0's own line on the helper, as it was")
+        self.assertIn("What only a browser can show is left to the walk", texts["build"])
+        self.assertIn("goes through the page and its words, at the address the test started it at, with the helper `tests/drive.py`", texts["build"])
+        self.assertIn("through the running product with the helper `tests/drive.py` where a person meets it, by importing the code where none does", texts["fix"])
+
+
+class WhatRunsNow(Conducted):
+    """Met in the owner's real build (2026-12-17): "stuck on step 7 with no way to check the status", its audit running and nothing saying so or how far.
+    `next` says what runs now or was left running, since when, how far, and whether its process lives, from the records and the locks alone."""
+
+    def session_begun(self, name, turns, alive):
+        folder = self.made / conduct.SESSIONS / name / "1"
+        folder.mkdir(parents=True)
+        (folder / conduct.sessions.BEGAN).write_text(json.dumps({"began": "2026-12-18T09:00:00Z", "minutes": 45}), encoding="utf-8")
+        (folder / "record.jsonl").write_text("".join('{"type":"assistant","message":{}}\n{"type":"user"}\n' for _ in range(turns)), encoding="utf-8")
+        held = conduct.sessions.hold(conduct.sessions.LIVE, folder)
+        if not alive:
+            held.close()
+        else:
+            self.addCleanup(held.close)
+        return folder
+
+    def audit_begun(self, alive, tried=3, total=12, at_a_time=4):
+        kept = self.register()
+        head = self.git("rev-parse", "HEAD")
+        kept["steps"] = {"1": {"rows": [ROW1], "commit": head, "base": head, "way": "one"}}
+        self.keep(kept)
+        changes = {f"c{n}": {"path": "till.py", "line": n, "was": "x", "becomes": "y", "row": ROW1, "there": True, "noticed": n != 1, "resolved": False}
+                   for n in range(1, tried + 1)}
+        record = {"audit": tb.builder.FORM, "step": "1", "commit": head, "runs": 0, "seconds": 0.0, "tie runs": 0, "tie seconds": 0.0, "changes": changes,
+                  "findings": [], "to make": total, "at a time": at_a_time, "running since": "2026-12-18T09:30:00Z", "one at a time": ""}
+        (self.made / "audit-1.json").write_text(json.dumps(record), encoding="utf-8")
+        held = conduct.sessions.hold("audit-1", self.made)
+        if alive:
+            self.addCleanup(held.close)
+        else:
+            held.close()
+
+    def said(self):
+        said = io.StringIO()
+        conduct.where_it_stands(self.read(), self.machine, self.register(), said)
+        return said.getvalue()
+
+    def test_a_session_and_an_audit_running_are_said_with_how_far_they_are_and_that_they_live(self):
+        self.session_begun("step-7", 23, alive=True)
+        self.audit_begun(alive=True)
+        said = self.said()
+        self.assertIn("Running now, or left running:", said)
+        self.assertRegex(said, r"- step 7's builder session: running since 2026-12-18T09:00:00Z, \d+ of its 45 minutes, 23 turns so far; alive \(its process "
+                               r"holds building/slice-001/sessions/step-7/1/session\.lock\)")
+        self.assertRegex(said, r"- the audit of step 1: running since 2026-12-18T09:30:00Z, \d+ minutes: 3 of 12 changes tried, 1 findings so far, side by "
+                               r"side, 4 at a time; alive \(its process holds building/slice-001/audit-1\.lock\)")
+
+    def test_what_was_left_running_with_no_live_process_is_said_plainly_and_how_it_is_run_again(self):
+        self.session_begun("walk", 5, alive=False)
+        self.audit_begun(alive=False, at_a_time=1)
+        said = self.said()
+        self.assertIn("- the end's reader walk: left running, not alive (begun 2026-12-18T09:00:00Z, 5 turns, and nothing holds its lock: the VM was stopped, "
+                      "or its process ended unrecorded): `steer.py next --do`", said)
+        self.assertIn("- the audit of step 1: left running, not alive (begun 2026-12-18T09:30:00Z; 3 of 12 changes tried, 1 findings so far, ONE CHANGE AT A "
+                      "TIME): `steer.py next --do`", said)
+        self.assertNotIn("running since", said)
+
+    def test_what_ended_or_was_done_is_not_said(self):
+        folder = self.session_begun("step-2", 4, alive=False)
+        (folder / conduct.sessions.ENDED).write_text("{}", encoding="utf-8")
+        self.assertNotIn("Running now", self.said())
+        self.assertEqual(conduct.running_now(self.read(), self.register()), [])
+
+    def test_a_real_session_holds_its_lock_while_it_runs_and_says_when_it_ended(self):
+        folder = self.top / "a-session"
+        folder.mkdir()
+        line = [sys.executable, "-c", "import pathlib, sys; print(pathlib.Path(sys.argv[1], 'session.lock').is_file())", str(folder)]
+        code, _seconds, _wall = conduct.sessions.session(line, self.top, dict(os.environ), folder, 1)
+        self.assertEqual(code, 0)
+        self.assertEqual((folder / "record.jsonl").read_text(encoding="utf-8").strip(), "True")
+        self.assertIs(conduct.sessions.is_alive(folder), False, "ended, nothing holds it")
+        self.assertEqual(json.loads((folder / conduct.sessions.ENDED).read_text(encoding="utf-8"))["code"], 0)
+        self.assertEqual(json.loads((folder / conduct.sessions.BEGAN).read_text(encoding="utf-8"))["minutes"], 1)
+
+
+class ThePrinciplesWay(TheConductor):
+    """`run --way principles`: each step opened by script the principles way before its session, its text `principles-text.md` with every place filled
+    by a command of `principles.py`, its commit that command's, and the conductor's check of it and the audit after it as for any step."""
+
+    def test_a_run_before_step_0_is_proven_says_so_plainly(self):
+        # Met in the 0.1.27 smoke run: `run` with no step 0 in the register ended in a traceback.
+        kept = self.register()
+        kept["step 0"] = None
+        self.keep(kept)
+        code, said = self.conduct("run", "--command", "the builder")
+        self.assertEqual(code, 1, said)
+        self.assertIn("step 0 is not committed: the start's `step0` proves it", said)
+
+    def test_a_build_is_built_the_principles_way_unless_it_names_the_protocols_and_one_begun_before_keeps_the_protocols(self):
+        # The owner's choice of 2026-12-19: the principles way is how a slice is built; the protocol's stays reachable by `--way protocol`.
+        was = os.environ.pop("KD_WAY_DEFAULT", None)
+        self.addCleanup(lambda: os.environ.__setitem__("KD_WAY_DEFAULT", was) if was is not None else None)
+        self.assertEqual(conduct.builder.way_of_build({}), "principles")
+        self.assertEqual(conduct.builder.way_of_build({"steps": {"1": {}}}), "protocol", "a build begun before there was a choice")
+        self.assertEqual(conduct.builder.way_of_build({"way": "protocol"}), "protocol")
+        self.assertEqual(self.conduct("run", "--command", "the builder", "--way", "protocol")[0] in (0, 1), True)
+        self.assertEqual(json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["way"], "protocol")
+
+    def test_a_step_committed_with_a_row_waiting_on_a_gap_lets_the_principles_way_go_on_the_gap_said_at_every_stop(self):
+        # Met in the four arms' pass 1b: the principles way's run stopped at the first step that left a row waiting on a gap, and the later steps
+        # were never built. The protocol's way stops there still.
+        steps, closed = conduct.the_cut(self.read(), self.register()), []
+        original = conduct.step_closed
+
+        def step_closed(read, machine, kept, command, out, audited, record, step, beside, again=False):
+            closed.append(step["step"])
+            if step["step"] == self.wrong_at:
+                return {}, kept, "it went wrong"
+            kept.setdefault("steps", {})[step["step"]] = {"rows": step["rows"], "commit": step["step"] * 40, "waits": [ROW2] if step["step"] == "1" else []}
+            return {}, kept, ""
+        conduct.step_closed = step_closed
+        self.addCleanup(setattr, conduct, "step_closed", original)
+
+        def run(way, wrong_at=None):
+            self.wrong_at, said = wrong_at, io.StringIO()
+            closed.clear()
+            code = conduct.steps_run(self.read(), self.machine, self.register(), "the builder", said, False, {"steps": {}, **({"way": way} if way else {})}, steps, None)
+            return code, said.getvalue()
+        code, said = run("principles")
+        self.assertEqual((code, closed), (1, ["1", "2"]), said)
+        self.assertIn(f"- step 1 is committed with {ROW2} waiting on a gap: the gap is kept, and the build goes on to the next step", said)
+        self.assertIn(f"The build stops after step 2, every step of the cut committed: {ROW2} waits on a gap, which goes to its planning stage", said)
+        code, said = run("principles", wrong_at="2")
+        self.assertIn(f"The build stops at step 2: it went wrong; and {ROW2} waits on a gap, which goes to its planning stage", said)
+        code, said = run(None)
+        self.assertEqual((code, closed), (1, ["1"]), said)
+        self.assertIn(f"The build stops at step 1: {ROW2} waits on a gap, which goes to its planning stage", said)
+
+    def test_the_journeys_step_of_the_principles_way_is_handed_its_text_and_a_section_of_its_own(self):
+        # The owner's choice of 2026-12-19: the journeys step is built the principles way too, its text the principles text and one section more.
+        read, kept, step = self.read(), self.register(), {"step": "3", "rows": ["J1", "J2"], "journeys": True}
+        text = conduct.filled("principles", conduct.principles_values(read, kept, step, 8600)) + conduct.filled(
+            "principles journeys", {**conduct.principles_values(read, kept, step, 8600), **conduct.journey_values(read, kept, step, 8600)})
+        self.assertNotIn("[[", text)
+        self.assertIn("## This step: the journeys", text)
+        self.assertIn("`J1`, `J2`", text)
+        self.assertIn("the commit refuses a journey with no file, a requirement that is no step, and a journey that fails or leaves no video or trace", text)
+        self.assertNotIn("able to fail", text, "no red is asked of a journey in this way")
+        self.assertTrue(conduct.builder.principled({"way": "journeys", "principles": True}))
+        self.assertFalse(conduct.builder.principled({"way": "journeys"}))
+
+    def test_next_says_the_principles_way_goes_on_to_the_next_step_with_the_gap_kept(self):
+        kept = self.register()
+        tb.start.register.stamp(kept, ROW2, "gap", "2026-12-13T00:00:00Z", step="1", stage="answers", missing="what she is thanked with", plan=kept["plan"])
+        kept["steps"] = {"1": {"rows": [ROW1, ROW2], "commit": "1" * 40, "waits": [ROW2], "counted": {"whole": 2, "entry points": 1}}}
+        self.keep(kept)
+        found, then = conduct.stands(self.read(), self.machine, self.register())
+        self.assertIn(f"{ROW2} waits on a gap that went to the answers stage (what she is thanked with)", found[-1][2])
+        self.assertNotIn("next: step 2", found[-1][2], "the protocol's way stops at the gap")
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        found, then = conduct.stands(self.read(), self.machine, self.register())
+        self.assertIn("1 of 2 committed; next: step 2", found[-1][2])
+        self.assertIn(f"{ROW2} waits on a gap that went to the answers stage (what she is thanked with), kept while the steps go on, and the end refuses "
+                      "while it waits", found[-1][2])
+        self.assertIn("conduct.py run planning/slice-001 --command COMMAND`", then, "the principles way audits no step")
+        self.assertIn("; exceptions counted: step 1: whole 2, entry points 1", found[-1][2], "the exceptions of the principles way, counted")
+
+    def test_the_step_is_opened_by_script_and_the_session_handed_the_principles_text(self):
+        texts = []
+        original = conduct.session
+
+        def session(command, project, environ, **more):
+            texts.append(more.get("given") or "")
+            return original(command, project, environ, **more)
+        conduct.session = session
+        self.addCleanup(setattr, conduct, "session", original)
+
+        def principled():
+            self.lay({tb.RENEW: tb.A_TEST.replace("# kd-holds: renew-and-pay / 1\n", ""), "box.py": tb.BOX, "till.py": tb.TILL})
+            (self.made / "trace.json").write_text(json.dumps({"rows": {ROW1: [tb.RENEW], ROW2: [tb.RENEW]}}), encoding="utf-8")
+        self.does["1"] = principled
+        code, said = self.conduct("run", "--command", "the builder", "--way", "principles")
+        self.assertEqual(self.register()["steps"]["1"]["way"], "principles", said)
+        self.assertEqual(json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["way"], "principles")
+        self.assertTrue(texts and "[[" not in texts[0], texts[:1])
+        self.assertIn("principles.py check planning/slice-001", texts[0])
+        self.assertIn("principles.py commit planning/slice-001", texts[0])
+        self.assertIn("building/slice-001/trace.json", texts[0])
+        self.assertIn("The build stops at step 1: step 1 is still open after 1 session started again for it", said, "its gate is never run by script")
+        self.assertEqual(self.conduct("run", "--command", "the builder", "--way", "nothing")[0], 2)
+        self.assertIn("principles.py test planning/slice-001", texts[0].split("[[")[0] if "[[" in texts[0] else conduct.principles_values(
+            self.read(), self.register(), {"step": "1", "rows": [ROW1]}, 8600)["test"])
+        said = io.StringIO()
+        conduct.where_it_stands(self.read(), self.machine, self.register(), said)
+        self.assertIn("built the principles way", said.getvalue())
+        self.assertIn("rows named in the trace", said.getvalue())
+        self.assertNotIn("seen red", said.getvalue(), "the principles way's step is spoken of by what that way checks")

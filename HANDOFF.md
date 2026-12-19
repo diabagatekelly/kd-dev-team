@@ -1,7 +1,7 @@
-# Handoff (2026-12-16: 0.1.22, the audit by a map of what each test runs, and an open step opened again)
+# Handoff (2026-12-19: 0.1.27, a slice built the principles way)
 
 For whoever takes the work on. `DECISIONS.md` is the record, and its
-last entries (130 to 139) are the ones to read first. This page only
+last entries (140 to 142) are the ones to read first. This page only
 says where things stand. `README.md` and `docs/` say what the plugin
 does, `design/build-phase.md` is the one design page of the build, and
 `e2e/README.md` holds the table of every problem met and whether a
@@ -10,7 +10,7 @@ test holds it.
 ## Where it stands
 
 - **Planning, stages 0 to 14, is released** as the plugin
-  `kd-dev-team`, version 0.1.26 (`plugin/, named by
+  `kd-dev-team`, version 0.1.27 (`plugin/, named by
   `.claude-plugin/marketplace.json`; a test holds the two versions
   equal). Since 0.1.18 readiness walks each criterion as its test
   would be written (decision 134). Since 0.1.19 startup offers a
@@ -28,6 +28,16 @@ test holds it.
   tests only, the gate refuses a branch's test that goes through the
   product, and every test, the integration tests among them, runs on a
   clean copy before the slice is delivered (decision 140, the owner's).
+- **Since 0.1.27 a slice is built the principles way** (decision
+  142): the owner's short text, held to outcomes by
+  `build/principles.py` at each step's commit, no audit of each step,
+  a lean end (two cold readers, the structure reader, the walk, the
+  security reader where asked) with one mutation of the slice and
+  fixers a defect at a time, and every gap answered in the plan at
+  once by its planner (`build/planner.py`). The protocol's way is
+  still reachable (`conduct.py run --way protocol`) and goes in a
+  later release. The four arms' runner (`e2e/arms.py`) is the
+  trial's alone: nothing of the build leans on it.
 - **One real slice has been taken from its first message to its pull
   request** (decisions 130 to 135): the second end-to-end example,
   planned by the released plugin and built in the evaluation VM. Its

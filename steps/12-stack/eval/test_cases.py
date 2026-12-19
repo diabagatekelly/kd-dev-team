@@ -143,7 +143,7 @@ class Cases(unittest.TestCase):
     def test_a_stack_that_does_the_work_is_drawn_and_passes_case_01(self):
         _folder, said, code = self.project("01", self.good())
         self.assertEqual(code, 0, said)
-        self.assertIn("5 picks (1 runtime, 3 built in, 0 packages, 1 tools); 1 of 1 forced boundaries have what stands behind them, 1 not forced are held in memory", said)
+        self.assertIn("8 picks (1 runtime, 5 built in, 1 packages, 1 tools); 1 of 1 forced boundaries have what stands behind them, 1 not forced are held in memory", said)
         self.assertIn("remote: github.com/someone/something, found there; 0 decisions wait for the owner", said)
         judged = self.judged("01", self.good())
         self.assertTrue(all(judged.values()), judged)

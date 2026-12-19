@@ -81,6 +81,12 @@ Anywhere:
 
 SLICE is the slice's folder, for example planning/slice-001.
 
+Where the stack picks an integration client, the text says, a row each under `## Each row, where to see it`, where to see it: the journey, its
+step's name and the moment in its video (`building/SLICE-NAME/journeys/J1/video.webm`, in the owner's project folder, carried there by `steer.py`
+and ignored by git), or, for a row no screen shows, the tests that hold it, its own through the product first. The checks before it is opened hold
+the journeys (`check_journeys`): run by the end on the head, every one passed, every row a state shows with its frame; where the stack picks no
+journey tool, a yes with its reason.
+
 What a pull request holds is the branch's commits: code, tests, the workflow, the README and `assumed.md`, and never the build's records
 (`building/`), which are copied out and named in its text. Its text says what was built (each row of the register), names the criteria it
 completes on a line `Completes: slice N: ...` (the line planning's coming-back reads from a merged pull request: `startup/tracker.sh`), the
@@ -123,6 +129,7 @@ def _load(name, path):
 
 
 fixing = _load("fix", _HERE / "fix.py")
+planner = _load("planner", _HERE / "planner.py")
 reading, builder, start, end = fixing.reading, fixing.builder, fixing.start, fixing.end
 register = start.register
 
@@ -567,6 +574,80 @@ def check_scripts(read, machine, kept):
     return YES, f"`end.py all` at {head[:7]}: {sum(len(each.get('findings', [])) for each in record['checks'])} findings, none grave ({counts})"
 
 
+def journeys_record(read):
+    return load_json(read["made"] / end.JOURNEYED)
+
+
+def check_journeys(read, machine, kept):
+    """The journeys run on the head by the end (`end.py journeys`): every one passed, and every row a state shows has its frame. Where the stack picks
+    no journey tool, a yes with its reason."""
+    if not start.journeys_of(read):
+        why = start.not_picked_why(read, "journeys") or ("the slice has no screen" if not start.has_screens(read) else "the stack was drawn before the journeys were asked")
+        return YES, f"not run: the stack picks no journey tool ({why})"
+    record = journeys_record(read)
+    head = machine.git("rev-parse", "HEAD")[1].strip()
+    if not isinstance(record, dict) or record.get("commit") != head:
+        return NO, (f"the journeys were not run on the head {head[:7]} ({start.made_in(read)}/{end.JOURNEYED}" + (f" is of {str(record.get('commit'))[:7]}" if isinstance(record, dict) else " is not there")
+                    + "): `end.py all SLICE` runs them")
+    run = record.get("journeys run") or {}
+    failed = [f"{name} ({held.get('file')})" for name, held in run.items() if not held.get("passed")]
+    if failed:
+        return NO, f"{len(failed)} journeys fail on the head: {', '.join(failed)}. Each is mended by a fix step, and `end.py all SLICE` run again"
+    framed = {row for held in run.values() for row, each in (held.get("rows") or {}).items() if each.get("frame")}
+    shown = [row["name"] for row in register_rows_shown(kept) if row["name"] not in framed]
+    if shown:
+        return NO, f"{len(shown)} rows a state shows have no frame of a journey ({', '.join(shown[:5])}): each is a named step of a journey, and `end.py all SLICE` run again"
+    return YES, f"{len(run)} journeys passed on {head[:7]}, each with its video and trace, and every row a state shows has its frame"
+
+
+def register_rows_shown(kept):
+    built = reading.built(kept)
+    return [row for row in start.register.criteria(kept) if row["shown"] and row["name"] in built]
+
+
+def left_to_the_whole(kept):
+    """The pull request's lines of what each step left to the product whole (`builder.py whole`): the lines no unit test runs, by file, each with its
+    why, counted out of the floor of the lines unit tests run (decision 141); [] where none was left."""
+    found = [(number, each) for number, held in sorted((kept.get("steps") or {}).items(), key=lambda item: int(item[0]))
+             for each in ((held.get("unit lines") or {}).get("whole") or [])]
+    if not found:
+        return []
+    lines = ["", "## Lines left to the product whole", "",
+             f"Lines no unit test runs, left out of the floor of the lines unit tests run, each file with why ({sum(each['lines'] for _n, each in found)} lines):", ""]
+    return lines + [f"- step {number}: `{each['file']}`, {each['lines']} lines: {each['why']}" for number, each in found]
+
+
+def where_to_see(read, kept):
+    """The pull request's lines, a row each, where to see it: the journey, its step and the moment for a row a state shows; the tests that hold it
+    for one no screen shows; then where the videos are. [] where the stack picks no integration client (a build planned before it)."""
+    if not start.client_of(read):
+        return []
+    record = journeys_record(read) or {}
+    run = record.get("journeys run") or {}
+    seen = {row: (name, held, each) for name, held in run.items() for row, each in (held.get("rows") or {}).items()}
+    tests = record.get("not shown") or {}
+    lines = ["", "## Each row, where to see it", ""]
+    for row in reading.built_rows(kept):
+        name = row["name"]
+        if name in seen:
+            journey, held, each = seen[name]
+            lines.append(f"- **{name}**: {journey}, step \"{each['title']}\"" + (f", at about {start.journeys.at_clock(each['at'])}" if each.get("at") is not None else "")
+                         + (f" of `{held['video']}`" if held.get("video") else ""))
+        elif row["shown"]:
+            lines.append(f"- **{name}**: shown at {', '.join(state['state'] for state in row['shown'])}, and no journey kept a step of it")
+        else:
+            held = tests.get(name) or []
+            lines.append(f"- **{name}**: no screen shows it: " + (f"held by {held[0]} (through the product)" + (f" and {', '.join(held[1:])}" if held[1:] else "")
+                                                                   if held else "held by no test the end found"))
+    if run:
+        lines += ["", f"Each journey's video, trace and frames are in the owner's project folder, `{start.made_in(read)}/{end.JOURNEYS}/` (ignored by git, "
+                      "never committed), carried out of the VM by the steer before this pull request was opened; the moment is the build's own run's. A "
+                      "trace opens at trace.playwright.dev, its steps named as above."]
+    elif not start.journeys_of(read):
+        lines += ["", "No journey was recorded: the stack picks no journey tool, and each row is held by the tests named."]
+    return lines
+
+
 def check_screens(read, machine, kept):
     record = end_record(read)
     compared, shown = check_of(record, "compare"), check_of(record, "screens")
@@ -589,17 +670,19 @@ def check_readers(read, machine, kept):
     files = readers_files(read)
     folder = f"{start.made_in(read)}/{fixing.READ}/"
     walks = [path for path in files if reading.is_walk(path)] + late_walks(read)
-    if not files or not walks:
+    lean = builder.way_of_build(load_json(read["made"] / "conducted.json") or {}) == "principles"      # the principles way's end: a walk among few
+    if not files or (not walks and not lean):
         return NO, (f"the readers' files are not kept in {folder}" + ("" if files else "") + (": no walk among them" if files else "")
                     + ": each reader's file is kept there as NAME.jsonl, the walk's among them, with the matching's groups.json")
     groups = read["made"] / fixing.READ / "groups.json"
     if not groups.is_file():
         return NO, f"the matching's groups are not kept ({folder}groups.json): one session puts the readers' findings in groups, checked by `read.py match`"
     names = [name for name, _what in reading.items(read, kept)]
-    walked = [step for _path, _at, step in reading.read_walks(walks, names)]
+    walked = [step for _path, _at, step in reading.read_walks(walks, names)] if walks else []
     lines, defects = reading.match(groups, files)
     held = sum(1 for step in walked if step["result"] == "holds")
-    return YES, (f"{len(files)} readers' files ({', '.join(path.stem for path in files)}); the walk: {len(walked)} items, {held} hold"
+    return YES, (f"{len(files)} readers' files ({', '.join(path.stem for path in files)}); " + (f"the walk: {len(walked)} items, {held} hold" if walks else
+                 "no walk, as the principles way's end asks none")
                  + (f" (walked late, after the plan was drawn again: {', '.join(path.stem for path in walks[1:])})" if len(walks) > 1 else "") + "; "
                  f"{len(defects)} defects; {lines[-1]}; {head_said(read, machine)}" + "".join(f"; {each}" for each in unread(read)))
 
@@ -642,23 +725,40 @@ def head_said(read, machine=None):
             f"{sum(1 for _at, each in found if each['ran'])} run{moved}")
 
 
+GRAVE_STANDING = "grave-standing.md"        # in the build's folder: the principles way's grave findings still standing, for the pull request to point at
+
+
 def check_findings(read, machine, kept):
     held = findings_of(read, kept)
     theirs = owners_defects(read, held)
+    lean = builder.way_of_build(load_json(read["made"] / "conducted.json") or {}) == "principles"
+    if theirs and lean:
+        # No flow ends in the owner reading a list and deciding (the owner's rule; met in the 0.1.27 smoke run): each grave finding went to its planner
+        # and one fixer; what still stands is counted, kept in a file, and the request is written.
+        start.write(read["made"] / GRAVE_STANDING, "# Grave findings still standing\n\n" + "".join(
+            f"- {one['finding']}, at {one['place']}: {short(one['meets'], 300)}\n" for each in theirs for one in each["findings"]))
+        theirs_count = sum(len(each["findings"]) for each in theirs)
+        held = {**held, "standing": [each for each in held["standing"] if not each.get("grave")]}
+        prefix = f"{theirs_count} grave findings stand; see {start.made_in(read)}/{GRAVE_STANDING}. "
+        theirs = []
+    else:
+        prefix = ""
     if theirs:
         return NO, (f"{len(theirs)} grave defects stand, each the owner's before any pull request, one at a time: " + "; ".join(
             f"{each['defect']} ({', '.join(one['finding'] + ' at ' + one['place'] for one in each['findings'][:3])})" for each in theirs[:5])
             + ". They say: hold the slice and go back, or ship with it as an issue to be taken next; their word is kept with "
               "`request.py owner SLICE FINDING WORDS`, and the slice goes back where they say so")
     left = {each["finding"] for each in held["standing"] if each.get("left")}
+    left |= set((load_json(read["made"] / fixing.END_CONDUCTED) or {}).get("notes") or [])      # the principles way's notes: kept in notes.md, unfixed
     unfixed = [name for name, each in held["sorted"].items() if each["goes"] == "the fix" and name not in held["fixed"] and name not in left
                and name not in {one["finding"] for one in held["gone"]}]
     if unfixed:
         return NO, (f"{len(unfixed)} findings went to the fix and no fix step its gate committed holds them (the first: {unfixed[0]}): "
-                    "`builder.py step SLICE N --fix FINDING ...`, its reproduction red, the fix, green, the gate")
+                    + ("the end is run again (`conduct.py end SLICE --command COMMAND`), which goes on with the fixers" if lean else
+                       "`builder.py step SLICE N --fix FINDING ...`, its reproduction red, the fix, green, the gate"))
     ways = {way: sum(1 for each in held["sorted"].values() if each["goes"] == way) for way in fixing.WAYS}
     tried = held["tried"].values()
-    return YES, (f"{len(held['tried'])} leads tried ({sum(1 for each in tried if each['result'] == 'reproduced')} reproduced, "
+    return YES, prefix + (f"{len(held['tried'])} leads tried ({sum(1 for each in tried if each['result'] == 'reproduced')} reproduced, "
                  f"{sum(1 for each in tried if each['result'] == 'not reproduced')} not); {len(held['confirmed'])} confirmed: "
                  + ", ".join(f"{way} {count}" for way, count in ways.items()) + f"; {len(held['fixed'])} fixed by steps their gate committed; "
                  f"{len(held['gone'])} gone since the fixes; {len(held['standing'])} still stand, {len(defects_of(read, carried(held)))} defects of them follow-up "
@@ -676,6 +776,11 @@ def check_plan(read, machine, kept):
     if not base:
         return NO, "git could not say where the branch last took in the default branch, so the plan it holds cannot be compared: it is put right in the VM's copy, and this is run again"
     inside = start.relative(read, read["folder"])
+    # The plan's planner answers a gap during the build in the plan itself, each answer a commit of its own (`planner.py`): those, and nothing else.
+    answered = [subject for subject in machine.git("log", "--format=%s", f"{base}..HEAD", "--", inside)[1].splitlines() if subject.strip()]
+    if answered and all(subject.startswith(planner.SUBJECT) for subject in answered) and not machine.git("status", "--porcelain", "--", inside)[1].strip():
+        return YES, (f"the plan is as the default branch holds it where the branch last took it in ({base[:7]}), and {len(answered)} gaps the plan's planner "
+                     "answered in it during the build, each its own commit")
     if machine.git("diff", "--quiet", base, "HEAD", "--", inside)[0] != 0 or machine.git("status", "--porcelain", "--", inside)[1].strip():
         return NO, (f"the plan's documents on the branch are not as the default branch holds them where the branch last took it in ({base[:7]}), or one is changed and in no commit: a change to the plan "
                     "is made at the stage whose it is, drawn again and merged into the default branch, and the default branch merged into the build's, never "
@@ -720,7 +825,7 @@ def check_lane(read, machine, kept):
 
 
 SLICE_CHECKS = (("the tree", check_tree), ("a clean clone", check_clone), ("the register", check_register), ("the end's scripts", check_scripts),
-                ("the screens", check_screens), ("the readers", check_readers), ("the findings", check_findings), ("the plan", check_plan), ("what it holds", check_holds))
+                ("the journeys", check_journeys), ("the screens", check_screens), ("the readers", check_readers), ("the findings", check_findings), ("the plan", check_plan), ("what it holds", check_holds))
 LANE_CHECKS = (("the tree", check_tree), ("a clean clone", check_clone), ("the lane", check_lane), ("the plan", check_plan), ("what it holds", check_holds))
 
 
@@ -734,7 +839,8 @@ def one_check(check, read, machine, kept):
 
 def checks(read, machine, kept):
     """[(the check, yes or no, its line)], in order."""
-    return [(name, *one_check(check, read, machine, kept)) for name, check in (LANE_CHECKS if lane_of(read, machine) else SLICE_CHECKS)]
+    return [(name, *one_check(check, read, machine, kept)) for name, check in (LANE_CHECKS if lane_of(read, machine) else SLICE_CHECKS)
+            if check is not check_journeys or start.journeys_of(read)]      # a build whose stack picks no journey tool is checked as before
 
 
 def measures(read, kept):
@@ -788,12 +894,26 @@ def text_of_slice(read, machine, kept, found):
         lines += [completes(read, kept), ""]
     lines += ["## What was built", "", f"The register's {len(built)} rows, each held by a test that passed alone on the slice as it stands (`end.py done`):", ""]
     lines += [f"- **{row['name']}**: {short(row['criterion'])}" for row in built]
+    asked = planner.counted(kept)
+    if any(asked.values()):           # the gaps the plan's planner answered during the build: a count and the file, no list to read
+        lines += ["", f"The plan's planner was asked {sum(asked.values())} gaps during the build: {asked['answered'] + asked['decided for the owner']} answered in "
+                  f"the plan ({asked['decided for the owner']} of them decided for the owner), {asked['the plan says']} it said already, {asked['unanswered']} unanswered; "
+                  f"each answered one is in `{start.relative(read, read['folder'] / planner.RECORD)}`."]
+    lines += where_to_see(read, kept)
+    lines += left_to_the_whole(kept)
     not_read = unread(read)
     if not_read:
         lines += ["", "## Read by no one", "", "A reader of the end ended on every try with nothing kept, so no session of this build read what it was to read:", ""]
         lines += [f"- {each}" for each in not_read]
     small = [each for each in held["standing"] if is_line(each)]
     defects = sorted(defects_of(read, carried(held)), key=lambda each: not each["grave"])
+    if builder.way_of_build(load_json(read["made"] / "conducted.json") or {}) == "principles":
+        # The principles way's body holds no list for the owner to read and decide: the grave findings and the notes are counted, each kept in a file.
+        grave = [one for each in defects if each["grave"] for one in each["findings"]]
+        defects = [each for each in defects if not each["grave"]]
+        notes = (load_json(read["made"] / fixing.END_CONDUCTED) or {}).get("notes") or []
+        lines += [""] + ([f"{len(grave)} grave findings stand; see `{start.made_in(read)}/{GRAVE_STANDING}`."] if grave else []) + (
+            [f"{len(notes)} findings were not fixed in this slice; see `{start.made_in(read)}/notes.md`."] if notes else [])
     lines += ["", "## Follow-up issues", "", "Each defect that still stands is an issue of its own, opened with this pull request, to be taken next:", ""]
     for each in defects:            # a grave defect the owner shipped with carries what the check of the plan's pages said of it
         lines.append(f"- {short(each['defect'], 160)}{' (grave)' if each['grave'] else ''}"
@@ -811,6 +931,13 @@ def text_of_slice(read, machine, kept, found):
             ones = [one for name, one in script_found if name == check]
             lines += [f"- {check}: {one['place']}: {short(one['says'])}" for one in ones[:SHOWN]]
             lines += [f"- {check}: and {len(ones) - SHOWN} more of the same check"] if len(ones) > SHOWN else []
+    mutated = load_json(builder.audit_file(read, "slice")) or {}
+    if mutated.get("findings"):         # the principles way's one mutation of the slice's unit tests: questions about the tests, no gate
+        asked = mutated["findings"]
+        lines += ["", "## Questions about the tests", "", f"The mutation of the slice's unit tests, at {str(mutated.get('commit'))[:7]}: {len(asked)} changes no unit test "
+                  "noticed. Each asks whether a test is owed, or the code is right either way (`" + start.relative(read, builder.audit_file(read, "slice")) + "`):", ""]
+        lines += [f"- {each['file']}:{each['line']}: {each['change']}, and no unit test noticed: is a test owed?" for each in asked[:SHOWN]]
+        lines += [f"- and {len(asked) - SHOWN} more" ] if len(asked) > SHOWN else []
     lines += ["", "## Gone since the fixes", "", "Read before a fix was made, tried again on the product as it stands, and not met again:", ""]
     lines += [f"- {each['finding']}, at {each['place']}: {short(each['meets'])}" for each in held["gone"]] or ["- None."]
     lines += ["", "## True, small and not grave: a line each", ""]

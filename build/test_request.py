@@ -1084,3 +1084,62 @@ class Fixed(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheJourneysTable(Requesting):
+    """Where the stack picks the journeys, the check before the pull request holds them run on the head, and its text says, a row each, where to
+    see it; where it picks none, the check says so and the text is as before."""
+
+    def picked(self):
+        loaded = start.load
+
+        def load(folder):
+            read = loaded(folder)
+            stacked = read["stacked_"]
+            read["stacked_"] = {**stacked, "blocks": [*stacked["blocks"], *tb.ts.PICKS.values()]}
+            return read
+        start.load = load
+        self.addCleanup(setattr, start, "load", loaded)
+
+    def journeyed(self, passed=True, frame=True):
+        record = {"journeys": 1, "commit": self.git("rev-parse", "HEAD"), "not shown": {},
+                  "journeys run": {"J1": {"file": "tests/journeys/test_j1.py", "passed": passed, "video": "building/slice-001/journeys/J1/video.webm",
+                                          "trace": "building/slice-001/journeys/J1/trace.zip",
+                                          "rows": {ROW1: {"title": f"{ROW1}: her renewal is recorded", "at": 42,
+                                                          **({"frame": "building/slice-001/journeys/J1/frames/renew-and-pay-1.jpg"} if frame else {})}}}}}
+        (self.made / "journeys.json").write_text(json.dumps(record), encoding="utf-8")
+
+    def test_with_no_journey_tool_it_holds_and_the_text_is_as_before(self):
+        answer, said = self.check("the journeys")
+        self.assertEqual((answer, said), ("yes", "not run: the stack picks no journey tool (the stack was drawn before the journeys were asked)"))
+        read = start.load(self.folder)
+        self.assertEqual(rq.where_to_see(read, self.register()), [])
+
+    def test_journeys_run_on_the_head_each_passed_and_framed(self):
+        self.picked()
+        self.no("the journeys", "the journeys were not run on the head")
+        self.journeyed(passed=False)
+        self.no("the journeys", "1 journeys fail on the head: J1 (tests/journeys/test_j1.py)")
+        self.journeyed(frame=False)
+        self.no("the journeys", f"1 rows a state shows have no frame of a journey ({ROW1})")
+        self.journeyed()
+        answer, said = self.check("the journeys")
+        self.assertEqual(answer, "yes", said)
+
+    def test_the_text_says_a_row_each_where_to_see_it(self):
+        self.picked()
+        self.journeyed()
+        lines = rq.where_to_see(start.load(self.folder), self.register())
+        self.assertIn("## Each row, where to see it", lines)
+        self.assertIn(f"- **{ROW1}**: J1, step \"{ROW1}: her renewal is recorded\", at about 0:42 of `building/slice-001/journeys/J1/video.webm`", lines)
+        self.assertTrue(any("in the owner's project folder, `building/slice-001/journeys/` (ignored by git, never committed), carried out of the VM by the steer"
+                            in line for line in lines), lines)
+
+
+class LeftToTheWhole(unittest.TestCase):
+    def test_each_file_left_to_the_product_whole_is_listed_with_its_lines_and_why(self):
+        kept = {"steps": {"2": {"unit lines": {"whole": [{"file": "src/server.js", "lines": 12, "why": "it starts the product and wires its parts together"}]}},
+                          "1": {"unit lines": {"run": 3, "of": 3}}}}
+        self.assertEqual(rq.left_to_the_whole(kept)[-1], "- step 2: `src/server.js`, 12 lines: it starts the product and wires its parts together")
+        self.assertIn("(12 lines):", rq.left_to_the_whole(kept)[3])
+        self.assertEqual(rq.left_to_the_whole({"steps": {}}), [])

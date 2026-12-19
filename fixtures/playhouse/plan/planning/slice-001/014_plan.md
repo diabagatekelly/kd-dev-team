@@ -1,6 +1,6 @@
 # Plan: Slice 1: Renew a season ticket and pay for it
 
-<!-- drawn from: 360067979; left: 2 -->
+<!-- drawn from: 471389734; left: 2 -->
 
 **a subscriber who holds a season ticket at the playhouse** can renew it for next season and pay by card, and be given the money back by the office, so that a season ticket no longer lapses without anyone noticing.
 
@@ -35,7 +35,7 @@ A subscriber renews their season ticket and pays for it by card; the office can 
 - a pick nothing earlier speaks of: P1: none: no document names a language, and the one limit of the requirements is about who takes the card payments.
 - a pick nothing earlier speaks of: P2: none: no criterion gives a wait a number of seconds for a test's limit to be set against.
 - a pick nothing earlier speaks of: P3: none: no earlier document speaks of how packages are installed.
-The pages were read as written and NOT OPENED: what falls off a narrow screen, contrast as drawn and what is cut are unchecked, with everything only an eye can judge.
+Each page was opened 360 across and measured as drawn (what falls off, contrast, text cut, controls too small). Not checked: the ring where the keyboard is, where the eye is when a message appears, how it looks: the user's to see, and the review's after the build.
 
 ## Criteria (6)
 

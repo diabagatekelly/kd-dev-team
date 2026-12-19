@@ -72,6 +72,7 @@ def main(arguments):
         builder("green", slice_, TEST)                 # too early: nothing changed since its red
         for row in rows:
             if row != "A935":
+                builder("gap", slice_, row, "research", MISSING)       # shown the plan's kept pages first, as the script does for research
                 builder("gap", slice_, row, "research", MISSING)
         code.write_text(code.read_text(encoding="utf-8") + CODE, encoding="utf-8")
         builder("green", slice_, TEST)

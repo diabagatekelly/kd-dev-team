@@ -314,7 +314,7 @@ class TheTexts(unittest.TestCase):
     def test_every_rule_is_one_row_held_one_of_the_five_ways_and_a_line_it_names_is_a_line_of_the_text(self):
         rows = re.findall(r"^\| ([BN]\d+) \| (.+?) \| (.+?) \|\s*(grave)?\s*\| (.+?) \|$", (TEXTS / "README.md").read_text(encoding="utf-8"), re.M)
         names = [name for name, *_rest in rows]
-        self.assertEqual(names, [f"B{number}" for number in range(1, 48)] + [f"N{number}" for number in range(1, 15)])
+        self.assertEqual(names, [f"B{number}" for number in range(1, 51)] + [f"N{number}" for number in range(1, 15)])
         lines = len(self.lines("least-text.md"))
         for name, _says, held, grave, text in rows:
             with self.subTest(rule=name):
@@ -375,11 +375,18 @@ class TheTexts(unittest.TestCase):
             text = (TEXTS / name).read_text(encoding="utf-8")
             # The adopted text (shape) has a test start the product and its fakes at ports the system gives (2026-12-16); the pilot's
             # three earlier texts keep the one address and the run's fake port they were tried with.
-            asks = (("at the address the test started it at", "a port the system gives them free", "stands at `http://127.0.0.1:[[fake port]]`")
+            asks = (("a port the system gives them free", "stands at `http://127.0.0.1:[[fake port]]`")
                     if name == build_run.ARMS["shape"] else
                     ("from the product's one address", "your fake of the provider stands at an address: `http://127.0.0.1:[[fake port]]`"))
-            for ask in ("through the page and its words", "with the helper `[[helper]]`", "or makes through a page", *asks):
+            # The adopted text's sentences that differ between a build that picks the client and one planned before it are places of their own,
+            # filled by `conduct.method_places`: for the playhouse, planned before, the helper's sentence as it was.
+            pages = ("[[page read]]", "or makes through the product") if name == build_run.ARMS["shape"] else \
+                ("through the page and its words", "with the helper `[[helper]]`", "or makes through a page")
+            for ask in (*pages, *asks):
                 self.assertIn(ask, text, name)
+        read = build_run.start.load(str(build_run.place.HERE / "plan" / build_run.place.SLICE))
+        said = build_run.conducting.method_places(read, {"helper": {"uses": "tests/drive.py"}})
+        self.assertIn("goes through the page and its words, at the address the test started it at, with the helper `tests/drive.py`", said["page read"])
 
 
 class ARun(Laid):
@@ -516,7 +523,8 @@ class ARun(Laid):
         # Nothing of the build's scripts is in the floor's reach: none laid, no `building/` beside its project while it ran, and no word it was
         # given or could read in its run's folder that says where this repository, and so `builder.py`, is.
         seen = self.seen(out)
-        self.assertEqual(seen["beside the project"], ["before.json", build_run.headless.HOME, "project", "record.jsonl", "run.json", "stderr.txt", "text.md"])
+        self.assertEqual(seen["beside the project"], ["before.json", "began.json", build_run.headless.HOME, "project", "record.jsonl", "run.json", "session.lock",
+                                                      "stderr.txt", "text.md"])
         self.assertEqual(seen["started in"], [None, None])
         root = build_run.ROOT.as_posix()
         self.assertNotIn(root, " ".join(seen["argv"]).replace("\\", "/"))

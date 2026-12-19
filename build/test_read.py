@@ -355,3 +355,23 @@ class WhatIsHanded(Reading):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheFrames(Reading):
+    """A frame the end's journeys kept of a row is an item of the walk, judged from its picture; a row not built has none, and a build with no
+    journeys lists none."""
+
+    def test_a_frame_of_a_built_row_is_an_item_with_its_picture(self):
+        self.two_rows()
+        self.assertFalse([name for name in self.names() if name.startswith("frame ")])
+        frame = "building/slice-001/journeys/J1/frames/renew-and-pay-1.jpg"
+        (self.made / "journeys.json").write_text(json.dumps({"journeys run": {"J1": {"rows": {ROW1: {"title": f"{ROW1}: recorded", "at": 2, "frame": frame},
+                                                                                              "A913": {"title": "A913: only Jo", "frame": "x.jpg"}}}}}),
+                                                 encoding="utf-8")
+        code, said = self.reading("items", None)
+        self.assertEqual(code, 0, said)
+        line = next(line for line in said.splitlines() if line.startswith("frame "))
+        self.assertTrue(line.startswith(f"frame {ROW1}: the picture {(self.project / frame).as_posix()}, taken where the journey's step `{ROW1}` ended: it shows "), line)
+        self.assertNotIn("frame A913", said, "a row not built is no item")
+        code, said = self.reading("handed", None)
+        self.assertIn(f"- {ROW1}: {(self.project / frame).as_posix()}", said)

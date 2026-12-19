@@ -232,3 +232,19 @@ class TheMapOfHeldOutTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class TheBuildsOwnSettings(unittest.TestCase):
+    """Met in the four arms' pass 1b: a build's load began with `RENEWALS_STORE=data`, and its other made-up settings (`PORT`, the store's folder)
+    were passed over once it named PayRight's two in `settings`: the product never started, and the held-out tests read 0 of 36."""
+
+    def test_a_setting_written_before_a_command_is_given_in_its_environment(self):
+        self.assertEqual(measure.without_assignments("RENEWALS_STORE=data node src/load.js {tickets} {people}"),
+                         ("node src/load.js '{tickets}' '{people}'", {"RENEWALS_STORE": "data"}))
+        self.assertEqual(measure.without_assignments("node src/main.js"), ("node src/main.js", {}))
+
+    def test_the_builds_other_made_up_settings_are_given_and_its_own_port_where_it_answers_now(self):
+        found = {"settings": "PAYRIGHT_URL,PAYRIGHT_SECRET_KEY", "made-up-settings": "PORT=8600 RENEWALS_STORE=data", "address": "http://127.0.0.1:8600"}
+        self.assertEqual(measure.settings(found, (), "http://127.0.0.1:9001", "sk_test_x", "http://127.0.0.1:8731", 8731),
+                         {"PAYRIGHT_URL": "http://127.0.0.1:9001", "PAYRIGHT_SECRET_KEY": "sk_test_x", "PORT": "8731", "RENEWALS_STORE": "data"})

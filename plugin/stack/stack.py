@@ -9,6 +9,8 @@ Nothing is picked that the slice does not force.
 
     ## P1: <the pick, said as the pick>
     For: language | tests | packages | B1 | C7      what forces it: the first test, a boundary the design says is forced, a tactical part;
+                                                  `integration`, `parser`, `journeys`: what a test speaks to the running product with, reads
+                                                  its pages with and walks its screens with (`RUNNING`), asked where the stack names any;
                                                   or `checks`: a tool a row of `## Checks` names (a linter, a type checker), a pick each
     Kind: runtime | built-in | package | tool     built-in: the runtime's own module, or the system's own tool
     Pick: <its name>
@@ -36,7 +38,9 @@ Nothing is picked that the slice does not force.
                             command as typed, never a person; each size number with its rule in brackets, `depth 4 (PLR1702)`, and
                             each number of a test's time with the option, setting or plugin that holds it, `a test 5 seconds (--timeout 5)`,
                             or `(not held: <why>)`; a runner with no such limit is `not picked: <why>`
-    ## Commands             `- install: ...`, `- test: ...` and `- check: ...`, exactly as they are typed
+    ## Commands             `- install: ...`, `- test: ...` and `- check: ...`, exactly as they are typed; where the journeys are picked,
+                            `- journeys: ...` (every journey run) and `- browser: ...` (the journey tool's own browser installed), and
+                            each `not picked: <why>` where they are not
     ## The VM               `Runtime: there already: ... | installed with: ...` and `Hosts: <what an install fetches from> | none: <why>`
     ## Repository           `Branch:`, `Remote:`, `Commits as:`, `Ignored:`, `Systems:`, `CI:`
     ## Not picked           `- hosting: <why nothing of this slice forces it, and whose it is when something does>`
@@ -141,7 +145,23 @@ MANIFESTS = ("package.json", "pyproject.toml", "requirements.txt", "setup.py", "
 # a pick like any other, so that its version is held to a kept page and counted where no page says it. Before, such a pick was
 # refused for want of something that forces it, and its version went into the table or the prose, where nothing holds it (the runs
 # of 2026-12-05). Several picks may be for the checks; none is asked for by the script.
-FORCES = re.compile(r"\b(language|tests|packages|checks|[BC]\d+)\b")
+FORCES = re.compile(r"\b(language|tests|packages|checks|integration|parser|journeys|[BC]\d+)\b")
+# What a test speaks to the running product with, reads its pages with, and walks its screens with in a real browser (the owner's method of
+# 2026-12-17: outside-in, each row's own test through the product, journeys recorded). Asked of a stack that names any of them, so that a plan
+# drawn before them is drawn as it was; each said by a pick (`For: integration`) or under `## Not picked` with why (`- parser: <why>`), and with
+# a screen the journeys are picked. `parser` and `journeys` are asked only where the slice has a screen. Asked of every stack but one drawn before
+# they were (`running_asked`): a drawing made since says so (`RUNNING_STAMP`), and one made before does not.
+RUNNING_STAMP = "<!-- the running product's picks asked -->"
+RUNNING = {"integration": "the stack's standard way a test speaks to the product made whole: the runtime's own first (its HTTP client against the "
+                          "product started at a port the system gives, or for a command-line product its process runner); else the framework's own "
+                          "test client, or the ecosystem's standard one over the product's app object (supertest for Node), with `Built-in:` why the "
+                          "runtime's own cannot",
+           "parser": "a standard HTML parser, where the product answers with pages (the runtime's own where it has one, Python's html.parser; else the "
+                     "ecosystem's standard, as cheerio); or under `## Not picked`, `- parser: <why>`, where it answers with no page",
+           "journeys": "the journey tool, where the slice has a screen: Playwright, in a binding the project can run, its own bundled browser and not the "
+                       "system's; it speaks to the running product only, so its language may differ from the product's"}
+JOURNEY_COMMANDS = {"journeys": "the command that runs every journey (as `pnpm exec playwright test`)",
+                    "browser": "the install of the journey tool's own browser (as `pnpm exec playwright install --with-deps chromium`)"}
 one = design.one
 
 
@@ -229,7 +249,33 @@ def load(folder):
     return {**base, "design": base["design"], "screens_document": base["document"], "document": document, "stacked": stacked, "blocks": blocks,
             "sections": sections, "situation": situation, "project": project, "kept": kept, "origin": origin(project),
             "ignored": [line.strip() for line in ignored if line.strip() and not line.startswith("#")], "manifests": manifests(project),
-            "mark": str(questions.cksum(b"".join(path.read_bytes() for path in drawn)))}
+            "mark": str(questions.cksum(b"".join(path.read_bytes() for path in drawn))), "has screens": has_screens(base)}
+
+
+def has_screens(base):
+    """Whether the slice has a screen, as the build's start reads it: a screens document that does not say `No screen:`, with a state."""
+    document = base.get("document")
+    return bool(document and document.is_file() and not screens.NO_SCREEN.search(document.read_text(encoding="utf-8"))
+                and any(block["letter"] == "S" for block in base.get("blocks", [])))
+
+
+def running_asked(read_):
+    """Whether the running product's picks (`RUNNING`) are asked of this stack: always, but of a stack drawn before they were asked (a plan merged
+    before 0.1.27), told by its drawing: one is there, and it holds no `RUNNING_STAMP`. Such a stack is drawn again as it was, and built as it was
+    (the build reads no client from it), until it names one of the picks."""
+    given, none = picked(read_)
+    commands = read_["sections"].get("commands", [])
+    if any(name in given or name in none for name in RUNNING) or any(lines_of(commands, name) for name in JOURNEY_COMMANDS):
+        return True
+    stacked = read_.get("stacked")
+    return not (stacked and stacked.is_file() and RUNNING_STAMP not in stacked.read_text(encoding="utf-8", errors="replace"))
+
+
+def running_wanted(read_):
+    """{name: what it is} of the running product's picks this slice asks, where the stack asks them at all."""
+    if not running_asked(read_):
+        return {}
+    return {name: what for name, what in RUNNING.items() if name == "integration" or read_.get("has screens")}
 
 
 def boundaries(read_):
@@ -269,6 +315,9 @@ def picked(read_):
         names, colon, why = line.lstrip("-* ").partition(":")
         for name in re.findall(r"\b[BC]\d+\b", names) if colon else []:
             none[name] = why.strip()
+        bare = names.strip().strip("`").lower()
+        if colon and bare in RUNNING:
+            none[bare] = re.sub(r"^not picked\s*:\s*", "", why.strip(), flags=re.I)
     return given, none
 
 
@@ -524,6 +573,7 @@ def problems(read_):
     for name in FIRST:
         if len(given.get(name, [])) > 1:
             found.append(f"{name} is picked twice ({', '.join(given[name])}): one pick")
+    found += running_problems(read_, given, none)
     for name, why in none.items():
         if name in needed and not why:
             found.append(f"{name} is under `## Not picked` with no reason")
@@ -651,12 +701,53 @@ def problems(read_):
     return found, left
 
 
+def running_problems(read_, given, none):
+    """What does not hold of the running product's picks and their commands, where the stack names any of them (`running_asked`): each asked one
+    picked once or not picked with why; with a screen, the journeys picked; the journeys' two commands where they are picked, and each `not picked:
+    <why>` where they are not."""
+    found, asked = [], running_wanted(read_)
+    for name in RUNNING:
+        if len(given.get(name, [])) > 1:
+            found.append(f"{name} is picked twice ({', '.join(given[name])}): one pick")
+        if name in given and name in none:
+            found.append(f"{name} is picked ({', '.join(given[name])}) and under `## Not picked` too: one or the other")
+    for name, what in asked.items():
+        if name in none and not none[name]:
+            found.append(f"{name} is under `## Not picked` with no reason: `- {name}: <why>`")
+        elif name not in given and name not in none:
+            found.append(f"nothing is picked for {name}: {what}. A pick `For: {name}`, or under `## Not picked`, `- {name}: <why>`")
+        elif name == "integration" and name in none:
+            found.append("the integration client is always picked where the product runs: a row's own test speaks to the product whole with it")
+        elif name == "journeys" and name in none and read_.get("has screens"):
+            found.append("the slice has a screen, so the journeys are picked (`For: journeys`): what only a browser shows is a journey's, recorded with a "
+                         "video and a trace")
+    if not asked:
+        return found
+    for block in read_["blocks"]:
+        # The journey tool's browser is installed by its own command on the VM's system, from that system's packages: a version that does not support
+        # the system fails there (met in the trial's second round, 2026-12-19: Playwright 1.49.1's install asked Debian 13 for font packages it no
+        # longer has, and exited 100). Its pick says the system its version supports, as its page names it.
+        if block["name"] in given.get("journeys", []) and not re.search(r"\d|^not read\s*:\s*\S", one(block, "Agrees with"), re.I):
+            found.append(f"{block['name']} (line {block['line']}): the journey tool says `Agrees with:` the system the VM runs and that its version supports, "
+                         "as its own page names it (`Agrees with: Debian 13, which the version's page lists`), or `Agrees with: not read: <why>`, counted: "
+                         "its browser is installed from that system's packages, and a version that does not support it fails at step 0")
+    commands = read_["sections"].get("commands", [])
+    picks = "journeys" in given
+    for name, what in JOURNEY_COMMANDS.items():
+        said = lines_of(commands, name)
+        if picks and (not said or re.match(r"not picked\b", said, re.I)):
+            found.append(f"`## Commands` gives `- {name}:` exactly as it is typed, since the journeys are picked: {what}")
+        elif not picks and not re.match(r"not picked\s*:\s*\S", said, re.I):
+            found.append(f"`## Commands` gives `- {name}: not picked: <why>`, since the journeys are not picked")
+    return found
+
+
 def drawing(read_):
     """The text of NNN_stacked.md and the line said of it."""
     bounds, (given, none) = boundaries(read_), picked(read_)
     picks = [block for block in read_["blocks"] if block["letter"] == "P"]
     kinds = [one(block, "Kind").lower().split(":")[0].strip() for block in picks]
-    lines = ["# Stacked", "", STAMP % (read_["mark"], len(waiting(read_)), len(back(read_))), "",
+    lines = ["# Stacked", "", STAMP % (read_["mark"], len(waiting(read_)), len(back(read_))), *([RUNNING_STAMP] if running_asked(read_) else []), "",
              "Drawn by script from the stack, the design and the screens. Nothing here is written by hand: change the stack and draw again.", "",
              f"Situation: {read_['situation']}", "", "## Picked", "", "| For | Pick | Kind | Version | Read at |", "|---|---|---|---|---|"]
     for block in picks:
@@ -758,6 +849,12 @@ def main(arguments, out=sys.stdout):
               "(a tactical part may instead have its line under `## Not picked`, with why):", file=out)
         for name, what in left.items():
             print(f"- {name}: {what}", file=out)
+        given, none = picked(read_)
+        asked = running_wanted(read_)
+        print("\nThe running product's picks, asked of a stack that names any of them (`For: integration`, `For: parser`, `For: journeys`, or a line under "
+              "`## Not picked`), and of no stack drawn before they were: " + ("; ".join(
+                  f"{name}: " + (", ".join(given[name]) if name in given else f"not picked ({none[name]})" if name in none else f"no pick yet ({what})")
+                  for name, what in asked.items()) if asked else "none named, so none asked"), file=out)
         bounds = boundaries(read_)
         free = [f"{name} ({each[1]})" for name, each in bounds.items() if not each[0]]
         print("\nNot forced, the design says, so nothing is picked for them: " + ("; ".join(free) if free else "none"), file=out)

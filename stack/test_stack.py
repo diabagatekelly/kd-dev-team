@@ -19,6 +19,7 @@ PAGES = {
     "slice-001/pages/python.txt": "URL: https://docs.python.org/3/whatsnew/3.12.html\nWhat's New In Python 3.12\nThis article explains the new features in Python 3.12.\n",
     "slice-001/pages/uv.txt": "URL: https://pypi.example/project/uv\nuv 0.5.4\nAn extremely fast Python package and project manager. License: MIT\n",
     "slice-001/pages/payright.txt": "URL: https://docs.payright.example/payments\nSending the same reference again within 24 hours returns the first payment.\n",
+    "slice-001/pages/playwright.txt": "URL: https://pypi.example/project/pytest-playwright\npytest-playwright 1.49.0\nA pytest plugin for Playwright. License: Apache-2.0\n",
     "slice-001/pages/pdf.txt": "URL: https://pypi.example/project/paperwork\npaperwork 2.1.0\nWrites a receipt as a PDF, kept whole through a restart of the process.\n",
 }
 # The size limits, each number with the rule that holds it, or not held with why (the paid pass of 2026-12-13).
@@ -128,6 +129,7 @@ CI: on pull requests and on main: install, the checks, the tests; written with t
 ## Not picked
 - where it runs for good, and how it gets there: nothing of this slice is deployed; the build's, with the first slice that ships to a machine.
 """.replace("@SIZE@", SIZE).replace("@TIME@", TIME)
+BEFORE = STACK          # a stack as drawn before the running product's picks were asked; STACK, below, names them
 IGNORE = ".venv/\n__pycache__/\n.env\n*.db\n"
 LEFT = 'Harm: medium\nDecided: left: none yet, so the plan cannot be opened as a pull request (the user, 2026-11-29: "not yet")\n'
 PACKAGE = """## P6: Receipts are written with paperwork
@@ -165,6 +167,51 @@ Crosses: a renewal and the state of its payment
 Needs: what is kept survives a restart.
 Technology: not forced: records held in memory satisfy every test of this slice.
 """
+
+
+# The running product's picks (the owner's method of 2026-12-17): asked of a stack that names any of them, and of no stack drawn before them.
+CLIENT = """
+## P10: Tests speak to the product with the runtime's own client
+For: integration
+Kind: built-in
+Pick: urllib.request
+Because: the product is started at a port the system gives, and one request and its answer are all a row's test needs.
+Instead of: requests: a package for what the runtime's client does.
+Gives up: sessions and retries written for us.
+"""
+PARSER = """
+## P11: Pages are read with the runtime's own parser
+For: parser
+Kind: built-in
+Pick: html.parser
+Because: the product answers with pages, and a test reads a heading and a sentence of one.
+Instead of: BeautifulSoup: a package for what the runtime's parser does.
+Gives up: selectors written for us.
+"""
+JOURNEYS = """
+## P12: Playwright walks the screens in its own browser
+For: journeys
+Kind: package
+Pick: pytest-playwright
+Version: 1.49.0
+Read at: https://pypi.example/project/pytest-playwright
+Because: a journey goes through the screens as a person does, and leaves a video and a trace.
+Instead of: Selenium: no trace of named steps.
+Gives up: a browser of the system's own.
+Built-in: no runtime drives a browser.
+Licence: Apache-2.0
+Advisories: not read: no list of advisories was looked at for this made-up stack
+Agrees with: Debian 13 and macOS 15, which the version's page lists
+""".replace("Version: 1.49.0", "Version: 1.49.0")
+COMMANDS_TOO = "- journeys: uv run pytest tests/journeys\n- browser: uv run playwright install --with-deps chromium\n"
+NONE_TOO = "- journeys: not picked: the slice has no screen\n- browser: not picked: the slice has no screen\n"
+
+
+def with_picks(text, *blocks, commands=""):
+    return text.replace("\n## Not picked", "".join(blocks) + "\n## Not picked").replace("\n## The VM", commands + "\n## The VM")
+
+
+STACK = with_picks(BEFORE, CLIENT, PARSER, JOURNEYS, commands=COMMANDS_TOO)
 
 
 class Slice(fixture.Slice):
@@ -205,7 +252,7 @@ class Next(Slice):
                      "- packages: what installs packages", "- B1: a boundary the design says is forced (the slice exists to take a card payment",
                      "Behind it: C2 (Card payments), which isolates PayRight", "- C3: a tactical part with no boundary of its own (Subscriber and office pages)",
                      "Committed to already, and never picked again here: PayRight", "The design system's platform: a browser, on a desk and on a phone",
-                     "The project's remote: none", "Already there: no file that says a stack", "Pages kept for the slice: 4", "type-aware lint, strict types, size limits"):
+                     "The project's remote: none", "Already there: no file that says a stack", "Pages kept for the slice: 5", "type-aware lint, strict types, size limits"):
             self.assertIn(each, said)
 
     def test_a_boundary_the_design_says_is_not_forced_is_listed_as_such_and_a_pick_for_it_refused(self):
@@ -261,12 +308,12 @@ class Draw(Slice):
                 self.assertIn("is no page kept for the slice", self.go()[1], "a folder that can be written keeps its own pages only")
                 with mock.patch.object(stack.tempfile, "TemporaryFile", side_effect=OSError(30, "Read-only file system")):
                     self.assertEqual(stack.load(self.folder)["kept"]["https://pypi.example/project/uv"], "uv 0.5.4\nLicense: MIT\n")
-                    self.assertEqual(len(stack.load(self.folder)["kept"]), 4)
+                    self.assertEqual(len(stack.load(self.folder)["kept"]), 5)
 
     def test_a_stack_that_holds_is_drawn_with_the_remote_waiting(self):
         code, said = self.go()
         self.assertEqual(code, 0, said)
-        self.assertIn("5 picks (1 runtime, 3 built in, 0 packages, 1 tools); 1 of 1 forced boundaries have what stands behind them, 0 not forced are held in memory; "
+        self.assertIn("8 picks (1 runtime, 5 built in, 1 packages, 1 tools); 1 of 1 forced boundaries have what stands behind them, 0 not forced are held in memory; "
                       "17 checks, 5 not picked, 2 once a slice; 0 versions no page says; remote: none yet; 1 decisions wait for the owner; 0 go back to an earlier stage", said)
         drawn = (self.folder / "012_stacked.md").read_text(encoding="utf-8")
         for each in ("| language | Python | runtime | 3.12 | https://docs.python.org/3/whatsnew/3.12.html |", "- B1 needs: ",
@@ -350,7 +397,7 @@ class Picks(Slice):
         with_tools = self.changed("## O1", tool + second + "## O1")
         code, said = self.go("draw", with_tools)
         self.assertEqual(code, 0, said)
-        self.assertIn("7 picks (1 runtime, 3 built in, 0 packages, 3 tools)", said)
+        self.assertIn("10 picks (1 runtime, 5 built in, 1 packages, 3 tools)", said)
         self.assertIn("| checks | ruff | tool | 0.8.0 | https://pypi.example/project/ruff |", (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
         # Held like any other: its version is the one its kept page gives, and one no page says is counted.
         self.refused(with_tools.replace("Pick: mypy\nVersion: 0.8.0", "Pick: mypy\nVersion: 1.13.0"), "P7 (line", "does not say 1.13.0: the version is the one the page gives")
@@ -721,3 +768,68 @@ class NoSuchFolder(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+
+class Running(Slice):
+    def with_(self, *blocks, commands="", not_picked=""):
+        return with_picks(BEFORE, *blocks, commands=commands) + not_picked
+
+    def no_screen(self):
+        self.lay({"slice-001/011_screens.md": "No screen: the slice is a service other programs call; nobody sees a page.\n"})
+
+    def test_they_are_asked_of_every_stack_but_one_drawn_before_they_were(self):
+        self.refused(BEFORE, "nothing is picked for integration", "nothing is picked for journeys")
+        self.assertEqual(self.go()[0], 0)
+        self.assertIn(stack.RUNNING_STAMP, (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
+        # A plan merged before 0.1.27: its drawing has no stamp of the picks, and its stack is drawn again as it was, and built as it was.
+        drawn = self.folder / "012_stacked.md"
+        drawn.write_text(drawn.read_text(encoding="utf-8").replace(stack.RUNNING_STAMP + "\n", ""), encoding="utf-8")
+        code, said = self.go("draw", BEFORE)
+        self.assertEqual(code, 0, said)
+        self.assertNotIn(stack.RUNNING_STAMP, drawn.read_text(encoding="utf-8"))
+        self.assertIn("none named, so none asked", self.go("next", BEFORE)[1])
+
+    def test_a_screen_slice_lacking_each_pick_is_refused(self):
+        self.refused(self.with_(CLIENT), "nothing is picked for parser: a standard HTML parser", "nothing is picked for journeys: the journey tool",
+                     "`## Commands` gives `- journeys: not picked: <why>`, since the journeys are not picked")
+        self.refused(self.with_(CLIENT, PARSER, JOURNEYS), "`## Commands` gives `- journeys:` exactly as it is typed, since the journeys are picked",
+                     "`## Commands` gives `- browser:` exactly as it is typed")
+        self.refused(self.with_(CLIENT, PARSER, commands=NONE_TOO, not_picked="- journeys: not wanted\n"),
+                     "the slice has a screen, so the journeys are picked (`For: journeys`)")
+        self.refused(self.with_(PARSER, JOURNEYS, commands=COMMANDS_TOO), "nothing is picked for integration: the stack's standard way a test speaks")
+        self.refused(self.with_(CLIENT, PARSER, JOURNEYS, commands=COMMANDS_TOO, not_picked="- parser:\n"), "parser is picked (P11) and under `## Not picked` too")
+
+    def test_a_screen_slice_with_all_three_and_their_commands_is_drawn(self):
+        code, said = self.go("draw", self.with_(CLIENT, PARSER, JOURNEYS, commands=COMMANDS_TOO))
+        self.assertEqual(code, 0, said)
+        drawn = (self.folder / "012_stacked.md").read_text(encoding="utf-8")
+        for each in ("| integration | urllib.request | built-in |", "| journeys | pytest-playwright | package |", "- journeys: uv run pytest tests/journeys"):
+            self.assertIn(each, drawn)
+        said = self.go("next", self.with_(CLIENT, PARSER, JOURNEYS, commands=COMMANDS_TOO))[1]
+        self.assertIn("integration: P10; parser: P11; journeys: P12", said)
+
+    def test_the_journey_tool_says_the_system_its_version_supports(self):
+        # Met in the trial's second round (2026-12-19): Playwright 1.49.1's browser install exited 100 on Debian 13, whose packages it asked for are gone.
+        bare = JOURNEYS.replace("Agrees with: Debian 13 and macOS 15, which the version's page lists\n", "")
+        self.refused(self.with_(CLIENT, PARSER, bare, commands=COMMANDS_TOO), "the journey tool says `Agrees with:` the system the VM runs")
+        self.assertEqual(self.go("draw", self.with_(CLIENT, PARSER, bare.replace("Licence:", "Agrees with: not read: no page of it was kept\nLicence:"),
+                                                    commands=COMMANDS_TOO))[0], 0)
+
+    def test_an_api_slice_with_parser_and_journeys_not_picked_is_drawn(self):
+        self.no_screen()
+        text = self.with_(CLIENT, commands=NONE_TOO, not_picked="- parser: the product answers with JSON alone, read by the runtime's own parser\n"
+                                                                "- journeys: the slice has no screen\n")
+        code, said = self.go("draw", text)
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.go("draw", self.with_(CLIENT, commands=NONE_TOO))[0], 0, "with no screen, neither is asked")
+        self.refused(self.with_(CLIENT), "`## Commands` gives `- journeys: not picked: <why>`")
+
+    def test_a_command_line_slice_with_a_process_runner_client_is_drawn(self):
+        self.no_screen()
+        runner = CLIENT.replace("urllib.request", "subprocess").replace("the product is started at a port the system gives", "the product is a command")
+        code, said = self.go("draw", self.with_(runner, commands=NONE_TOO))
+        self.assertEqual(code, 0, said)
+        self.assertIn("| integration | subprocess | built-in |", (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
+        self.refused(self.with_(commands=NONE_TOO, not_picked="- integration: none\n"), "the integration client is always picked where the product runs")

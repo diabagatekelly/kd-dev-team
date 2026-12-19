@@ -45,12 +45,38 @@ without deciding this? Yes: it is not picked.
   makes waiting free. If you find this slice does force it, that is
   the design's to change: `## Goes back`.
 - A tactical part with no boundary of its own (`For: C7`): what the
-  person sees, what reaches a thing the slice is committed to. Say
-  with it what runs it in the tests: a page's own script is a file
-  that is served and that a test can run, never a string inside
-  another file; where a test needs a page to stand in, what stands
-  in is picked, with what it cannot see (how a page is laid out),
-  which is left to a real browser.
+  person sees, what reaches a thing the slice is committed to. A
+  page's own script is a file that is served and that a test can
+  run, never a string inside another file; what it does in a
+  browser is the journeys'.
+- Always, what the build's tests reach the running product with:
+  each row is held by a test through the product, and what only a
+  browser shows by a recorded journey. Each is a pick like any
+  other, its `Pick:` the name a test file imports it by
+  (`urllib.request`, `supertest`, `@playwright/test`), or a line
+  under `## Not picked` with why.
+  - `For: integration`: how a test speaks to the product made
+    whole. The runtime's own first: its HTTP client against the
+    product started at a port the system gives, or, for a
+    command-line product, its process runner. Else the framework's
+    own test client, or the ecosystem's standard one over the
+    product's app object (supertest for Node), with `Built-in:` why
+    the runtime's own cannot. It is never left unpicked.
+  - `For: parser`: a standard HTML parser, where the product answers
+    with pages: the runtime's own where it has one (Python's
+    `html.parser`), else the ecosystem's standard (cheerio for Node).
+    Where it answers with no page, `- parser: <why>`.
+  - `For: journeys`: where the slice has a screen, Playwright, in a
+    binding the project can run, with its own bundled browser and
+    never the system's, in a version whose page names the system the
+    VM runs (`Agrees with:` that system): its browser is installed
+    from that system's packages. It speaks to the running product only, so
+    its language may differ from the product's: a product in a
+    language Playwright has no binding for takes Node's, in a
+    manifest of its own beside the journeys, and the language says
+    `Agrees with:` that runtime too. Nothing else stands in for a
+    browser in the tests. With no screen, `- journeys: the slice has
+    no screen`.
 - Everything else is named under `## Not picked` with whose it is
   when something forces it: where it runs for good, how it gets
   there, sign-in, a store only a later slice needs. What is left out
@@ -163,7 +189,7 @@ another rule under its name:
 | size limits | | | complexity 10 (rule), depth 4 (rule), parameters 4 (rule), a function 40 lines (rule), a file 300 lines (rule), a line 100 columns (rule) |
 | duplication | | | |
 | unused code | | | |
-| coverage of changed lines | | | 100% unless the user says another figure; which files count, which do not |
+| coverage of changed lines | | | 100% unless the user says another figure; which files count, which do not; and the unit tests' own share, `unit 80%` unless another figure is asked, a looser one with `looser: <why>` |
 | test timeouts and order | | | a test 5 seconds (the option that holds it) |
 | secrets and workflows | | | |
 | format | | | |
@@ -208,13 +234,19 @@ as left out of the format and the lint.
 - `## Commands`: `- install:` (the lockfile held to: what installs
   is what was locked), `- test:`, and `- check:` the one command
   that runs every check and the tests, the same before a push and
-  in CI, exactly as typed. What a machine after this one runs is
-  these, and no other.
+  in CI, exactly as typed. `- journeys:` the command that runs
+  every journey (`pnpm exec playwright test`), and `- browser:` the
+  install of the journey tool's own browser (`pnpm exec playwright
+  install --with-deps chromium`), each `not picked: <why>` where the
+  journeys are not picked. `test` and `check` run the journeys too,
+  the unit runner told to leave their folder to the journey tool.
+  What a machine after this one runs is these, and no other.
 - `## The VM` (where it is built, not where it is planned):
   `Runtime:` `installed with: <command>`, or, only where this
   session is inside that VM and asked it, `there already: <what
   answers here, and its version>`; `Hosts:`
-  the hosts an install fetches from, each read on a page or seen in
+  the hosts an install fetches from, the journey tool's browser
+  download among them, each read on a page or seen in
   an answer, none guessed, and said as what must be confirmed
   reachable before the build. The VM is locked to its list before
   a build, and adding a host is the user's to do.
@@ -227,7 +259,8 @@ as left out of the format and the lint.
   added to `.gitignore` at the project's root with your file tool;
   nothing is taken out of one that exists. `Systems:` two or more
   that the checks will run on, or `<one> only: <what limits it>`.
-  `CI:` when it runs and what: the install and the `check` command,
+  `CI:` when it runs and what: the install, the `browser` command
+  where the journeys are picked, and the `check` command,
   nothing they do not have, every action held to a commit, no
   secret. It is
   written with the first build, not here: a plan has nothing to

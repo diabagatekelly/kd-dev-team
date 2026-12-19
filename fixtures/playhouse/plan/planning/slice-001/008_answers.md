@@ -1042,7 +1042,7 @@ Criterion: Given a payment request that failed, when the office reads the record
 
 ## A933: A change of a payment told twice, or late
 Kind: chosen
-Says: A change of a renewal payment is applied once: the same change told again changes nothing, and one older than the state already held is set aside and recorded as set aside.
+Says: A change of a renewal payment is applied once: the same change told again changes nothing, and one older than the state already held is set aside and recorded as set aside. A change is older where the state already held is reached from the change's own by the ways out of the table of a payment's states in `006_research/states.md`, and the change's own is not reached again from the state held: pending after settled or declined, settled after refunded or lost, disputed after lost. A dispute closed, settled after disputed, is not older.
 Rests on: a change applied twice, or an old one applied late, would show a refunded renewal as paid.
 Settles: L.receive-external-data-02.payment-updated-event
 

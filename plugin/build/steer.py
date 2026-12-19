@@ -90,6 +90,13 @@ request and its follow-up issues opened, its checks watched, and the VM destroye
 keeps the conductor's own ceiling (`sessions.ceilings`) as a silent guard. Not covered, and the owner's whenever it comes: what only they can run
 (installing a tool, signing in, giving the VM tool the model's sign-in, turning a lock on), merging, and the stops above.
 
+The journeys, where the stack picks them. The end runs each journey on the head in the VM and keeps its video, trace and frames in the build's
+folder there (`end.py journeys`). Before the pull request that names them is opened, `next --do` copies that folder out with the VM tool's own
+`cp`, as the records are copied (`journeys_out`), into the owner's project folder at the same path, `building/SLICE-NAME/journeys/`, replacing what
+an earlier run left, checks each file the end kept is there, and keeps `building/` out of every commit by that folder's own `.git/info/exclude`
+(never the project's `.gitignore`). The pull request's text names each video by that path, with the moment of each row: the owner's project may
+have no workflow that runs journeys, so nothing of them goes through its CI.
+
 The order after the yes, with no stop between: the VM made and its web locked, the code host's sign-in kept for it and this plugin's files carried
 in, none of which needs a site of the VM's own; then those sites allowed (`allow_sites`, on this machine, only those still refused); then what needs
 them: the browser installed (`BROWSER_INSTALL`, in the VM, skipped where one answers), the stack's install tool, the start.
@@ -138,6 +145,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 
 _HERE = pathlib.Path(__file__).resolve().parent
 ROOT = _HERE.parent
@@ -169,7 +177,7 @@ SESSION = ('claude -p --output-format stream-json --verbose --model "$KD_MODEL" 
 # adopted, nor the texts of what the first version leaves out), the planning scripts the start reads a plan with (and those they load), and the
 # plugin's own manifest, whose version is the copy's. No test and no stand-in is carried.
 BUILD_SCRIPTS = ("build/*.py", "build/helper/*.py")
-TEXTS = tuple(sorted({path.relative_to(ROOT).as_posix() for path in conduct.TEXT_OF.values()}))
+TEXTS = tuple(sorted({path.relative_to(ROOT).as_posix() for path in conduct.TEXT_OF.values() if path.is_file()}))      # a text a later release brings is carried once it is there
 PLANNING = ("startup/*.sh", "startup/*.py", "startup/tracker.jq", "plan/*.py", "plan/*.sh", "readiness/*.py", "stack/*.py", "designing/*.py",
             "designing/*.md", "answers/*.py", "questions/*.py", "library/library.json", "screens/*.py", "openfacts/*.py", "openfacts/*.md", "research/*.py")
 CARRIED = (*BUILD_SCRIPTS, *TEXTS, *PLANNING, ".claude-plugin/plugin.json")
@@ -644,6 +652,12 @@ def made(read, machine, browser):
                f"with `{BROWSER_INSTALL}`"] if browser else []),
             f"in the VM: the stack's install tool where it is not there" + (f" (`{how}`)" if how else "") + f", and the stack's packages in its copy of the project"
             + (f" (`{start.command_of(read, 'install')}`)" if install else ""),
+            *([f"in the VM: the journey tool's own browser, installed by step 0 with `{start.command_of(read, 'browser')}` (about 300 MB downloaded, under a "
+               f"minute to three), from the stack's hosts ({', '.join(start.hosts(read)) or 'none named'}); kept in the VM's user's cache, outside the project"]
+              if start.journeys_of(read) else []),
+            *([f"on this machine, in your project folder: each journey's video, trace and frames, copied out of the VM into {start.made_in(read)}/"
+               f"{requesting.end.JOURNEYS}/ before the pull request is opened, kept out of every commit by this folder's own `.git/info/exclude`"]
+              if start.journeys_of(read) else []),
             f"in the VM's copy of the project: the branch {read['branch']}, and the build's records in {start.made_in(read)} (in no commit)",
             f"on this machine: the build's records copied out into {build_folder(read).as_posix()} before the VM is destroyed (and the branch fetched here "
             "only where the VM does not reach the code host)",
@@ -824,7 +838,57 @@ def vm_state(read, machine):
             "plan newer": bool(gaps) and conduct.newer_plan(read, machine), "stopped": (ended.get("stopped") or {}).get("why", ""),
             "written": what.get("head", ""), "opened": requesting.load_json(read["made"] / requesting.OPENED), "watched": watched[-1] if watched else None,
             "reds": reds(read, machine, kept), "spent": spent(read), "stale": {name: stale[name] for name in ("step", "why", "wrong")} if stale else None,
-            "open": left}
+            "open": left, "journeys": journeys_recorded(read), "running": conduct.running_now(read, kept)}
+
+
+def journeys_recorded(read):
+    """{"commit", "files"} of the journeys the end ran (`end.py journeys`): every video, trace and frame it kept, by path from the project's folder;
+    None where it ran none."""
+    record = requesting.journeys_record(read)
+    if not isinstance(record, dict) or not record.get("journeys run"):
+        return None
+    files = [held[name] for held in record["journeys run"].values() for name in ("video", "trace") if held.get(name)]
+    files += [each["frame"] for held in record["journeys run"].values() for each in (held.get("rows") or {}).values() if each.get("frame")]
+    return {"commit": record.get("commit", ""), "files": files}
+
+
+CARRIED_JOURNEYS = "carried.json"       # in the owner's project folder, beside the journeys copied out: the commit they were run on, and their files
+
+
+def journeys_here(read):
+    """The commit the journeys in the owner's project folder were run on, as `journeys_out` kept it, or ''."""
+    held = requesting.load_json(read["project"] / start.made_in(read) / requesting.end.JOURNEYS / CARRIED_JOURNEYS)
+    return held.get("commit", "") if isinstance(held, dict) else ""
+
+
+def journeys_out(read, machine, state, out):
+    """Each journey's video, trace and frames copied out of the VM by the VM tool's own `cp`, as the records are, into the owner's project folder,
+    `building/SLICE-NAME/journeys/`, replacing what an earlier run left there; that folder kept out of every commit by this folder's own
+    `.git/info/exclude` (never the project's `.gitignore`); each file the end kept found there. (how it ended, what was said)."""
+    code, name = machine.named()
+    if code != 0:
+        return code, f"the project's VM is not known here ({name})"
+    held = state.get("journeys") or {}
+    made = read["project"] / start.made_in(read)
+    where = (made / requesting.end.JOURNEYS).as_posix()
+    with tempfile.TemporaryDirectory(prefix="kd-journeys-") as folder:
+        target = pathlib.Path(folder) / requesting.end.JOURNEYS
+        code, said = machine.tool("cp", f"{name}:{where}", str(target), timeout=1800)
+        if code != 0 or not target.is_dir():
+            return code or 1, f"the VM tool could not copy {where} out ({start.last(said)}): the VM is started, and this is done again"
+        missing = [path for path in held.get("files", []) if not (target.parent / pathlib.PurePosixPath(path).relative_to(start.made_in(read))).is_file()]
+        if missing:
+            return 1, f"{len(missing)} files the end kept are not in the copy (the first: {missing[0]}): it is copied again"
+        requesting.exclude_building(machine)
+        dest = made / requesting.end.JOURNEYS
+        if dest.exists():
+            shutil.rmtree(dest)
+        made.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(target), str(dest))
+    start.write(dest / CARRIED_JOURNEYS, json.dumps({"commit": held.get("commit", ""), "files": held.get("files", []), "at": start.now()}, indent=2) + "\n")
+    print(f"{len(held.get('files', []))} files of the journeys (videos, traces and frames) are in {start.made_in(read)}/{requesting.end.JOURNEYS}/ of your project "
+          "folder, kept out of every commit; the pull request names each by that path.", file=out)
+    return 0, ""
 
 
 def asked_state(read, machine):
@@ -893,6 +957,10 @@ def request_thing(read, machine, state, latest):
     if written != head:
         return thing("write", VM_SIDE, "what is to be opened written in the VM: the checks before it, the text, the follow-up issues and the commits as one file",
                      at=head)
+    journeyed = state.get("journeys") or {}
+    if journeyed.get("files") and journeyed.get("commit") == head and journeys_here(read) != head:
+        return thing("journeys", HERE_SIDE, f"each journey's video, trace and frames copied out of the VM into your project folder, {start.made_in(read)}/"
+                     f"{requesting.end.JOURNEYS}/, kept out of every commit, before the pull request that names them is opened", at=head)
     if inside:
         opened = state.get("opened")
         if not opened or opened.get("head") != head:
@@ -964,6 +1032,8 @@ def vm_thing(read, machine, state, latest):
         return thing("cut", VM_SIDE, "the cut: one session cuts the register into steps, and the script keeps it where every row is in one step", at=at)
     if stage == "the steps":
         left = state.get("open")
+        if left and left.get("gaps alone"):         # nothing to build, every row waiting on a gap: the gap is what comes next, below
+            left = None
         if left and left.get("owner"):
             return thing("open", THEIRS, f"step {left['step']} is still open after a session started again for it", at=at,
                          theirs=f"step {left['step']} was left open with its work in it, and a session started again for it ({left['ended']}) did not close it: "
@@ -1077,7 +1147,7 @@ def the_next(read, machine, out):
     if state is None:
         return stands, thing("unasked", THEIRS, why, theirs=why, keeps=f"once the VM answers: {own('next', read)}"), None
     stands += [stood(stage, how, words) for stage, how, words in state.get("stands", [])] or [f"the register: {state['register']}"]
-    return stands, vm_thing(read, machine, state, latest), state.get("spent")
+    return stands, {**vm_thing(read, machine, state, latest), "running": state.get("running") or []}, state.get("spent")
 
 
 def stood(stage, how, words):
@@ -1118,6 +1188,7 @@ def said_next(read, machine, out, as_json=False):
                 print(f"- {each}", file=out)
         elif why:
             print(f"Where it stands now could not be read: {why}", file=out)
+        say_running((state or {}).get("running"), out)
         return 0
     stands, next_, spent_ = the_next(read, machine, out)
     again = twice(read, next_)
@@ -1127,9 +1198,18 @@ def said_next(read, machine, out, as_json=False):
     print(f"Where the build of {read['folder'].name} stands (nothing was run):", file=out)
     for each in stands:
         print(f"- {each}", file=out)
+    say_running(next_.get("running"), out)
     print(said_spent(spent_), file=out)
     say_thing(read, next_, again, out)
     return 0
+
+
+def say_running(running, out):
+    """What runs in the VM now, or was left running there, a line each, as the conductor reads it from its records (`conduct.running_now`)."""
+    if running:
+        print("Running now in the VM, or left running:", file=out)
+        for each in running:
+            print(f"- {each}", file=out)
 
 
 def say_thing(read, next_, again, out):
@@ -1201,6 +1281,11 @@ def do(read, machine, next_, out):
         return give_host(read, machine, out)
     elif name == "start":
         return run_here(read, machine, out, start.main, ["start", str(read["folder"])])
+    elif name == "journeys":
+        state, why = asked_state(read, machine)
+        if state is None:
+            return 1, why
+        return journeys_out(read, machine, state, out)
     elif name in ("open", "watch") and next_["side"] == VM_SIDE:
         fresh_copy(machine)
         return machine.stream(in_vm("request.py", name, slice_), out)
@@ -1225,7 +1310,9 @@ def do(read, machine, next_, out):
         elif name in ("step0", "cut", "end"):
             command = conductor(read, name)
         elif name in ("run", "close"):
-            command = conductor(read, "run") + " --audit" + (" --again" if next_.get("again") else "")
+            # The principles way, a build's default, audits no step (its mutation is the slice's, at the end); the protocol's audits each.
+            audited = conduct.builder.way_of_build(conduct.conducting(read)) == "protocol"
+            command = conductor(read, "run") + (" --audit" if audited else "") + (" --again" if next_.get("again") else "")
         elif name == "fix":
             command = conductor(read, "fix", *next_["findings"]) + " --audit"
         elif name == "write":

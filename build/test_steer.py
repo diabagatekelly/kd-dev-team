@@ -1188,3 +1188,77 @@ class NoRegister(ts.Project):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheJourneysCarriedOut(Steering):
+    """Each journey's video, trace and frames, kept by the end in the VM's building folder, copied out into the owner's project folder by the VM tool's
+    own `cp` before the pull request that names them is opened; that folder kept out of every commit by the project's own `.git/info/exclude`."""
+    FILES = ["building/slice-001/journeys/J1/video.webm", "building/slice-001/journeys/J1/trace.zip", "building/slice-001/journeys/J1/frames/renew-and-pay-1.jpg"]
+
+    def setUp(self):
+        super().setUp()
+        for path in self.FILES:
+            (self.copy / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.copy / path).write_bytes(b"made up " + path.encode())
+        tool = self.machine.tool
+
+        def copied(*arguments, timeout=120, given=None):
+            if arguments[0] != "cp":
+                return tool(*arguments, timeout=timeout, given=given)
+            self.machine.asked.append("sbx " + " ".join(arguments))
+            inside = arguments[1].split(":", 1)[1]
+            shutil.copytree(self.copy / inside[inside.rindex("/building/") + 1:], arguments[2])
+            return 0, ""
+        self.machine.tool = copied
+
+    def test_they_are_carried_out_before_the_pull_request_is_opened_and_once(self):
+        head = "a" * 40
+        self.at_the_state(stands=ThePullRequest.DONE, head=head, written=head, journeys={"commit": head, "files": self.FILES})
+        found = self.next_()
+        self.assertEqual((found["name"], found["side"]), ("journeys", "this machine"))
+        self.assertIn("into your project folder, building/slice-001/journeys/, kept out of every commit", found["says"])
+        self.says("next", "--do")
+        for path in self.FILES:
+            self.assertEqual((self.owner / path).read_bytes(), b"made up " + path.encode())
+        self.assertTrue(any(each.startswith(f"sbx cp {self.machine.vm_called}:") and "/building/slice-001/journeys " in each for each in self.machine.asked), self.machine.asked)
+        self.assertIn("/building/", (self.owner / ".git" / "info" / "exclude").read_text(encoding="utf-8").splitlines())
+        self.assertEqual(self.git("status", "--porcelain", where=self.owner), "", "nothing of them is seen by git")
+        self.assertEqual(self.next_()["name"], "out", "carried once for the head: the pull request goes on")
+
+    def test_a_copy_that_lacks_a_file_the_end_kept_is_said_and_nothing_is_kept(self):
+        head = "b" * 40
+        (self.copy / self.FILES[-1]).unlink()
+        self.at_the_state(stands=ThePullRequest.DONE, head=head, written=head, journeys={"commit": head, "files": self.FILES})
+        code, said = steer.journeys_out(self.read(), self.machine, self.machine.state, io.StringIO())
+        self.assertEqual(code, 1)
+        self.assertIn("1 files the end kept are not in the copy (the first: building/slice-001/journeys/J1/frames/renew-and-pay-1.jpg)", said)
+        self.assertFalse((self.owner / "building").exists())
+
+    def test_with_no_journeys_nothing_is_carried(self):
+        head = "c" * 40
+        self.at_the_state(stands=ThePullRequest.DONE, head=head, written=head)
+        self.assertEqual(self.next_()["name"], "out")
+
+
+class WhatRunsInTheVM(Steering):
+    """`next`, without `--do`, says what runs in the VM now or was left running there, as the conductor reads it from its records (the owner's real
+    build, 2026-12-17: "stuck on step 7 with no way to check the status")."""
+    RUNNING = ["the audit of step 7: running since 2026-12-18T09:30:00Z, 41 minutes: 212 of 418 changes tried, 3 findings so far, side by side, 8 at a "
+               "time; alive (its process holds building/slice-001/audit-7.lock)"]
+
+    def test_it_is_said_under_where_the_build_stands(self):
+        self.at_the_state(stands=[["the steps", "next", "6 of 8 committed"]], running=self.RUNNING)
+        said = self.says("next")
+        self.assertIn("Running now in the VM, or left running:\n- the audit of step 7: running since 2026-12-18T09:30:00Z, 41 minutes: 212 of 418 changes "
+                      "tried, 3 findings so far, side by side, 8 at a time; alive", said)
+
+    def test_while_a_do_runs_it_is_said_too(self):
+        self.at_the_state(stands=[["the steps", "next", "6 of 8 committed"]], running=self.RUNNING)
+        with mock.patch.object(steer, "doing_now", lambda read: {"since": "2026-12-18T09:00:00Z", "says": "the steps", "side": steer.VM_SIDE}):
+            said = self.says("next")
+        self.assertIn("Being done now, since 2026-12-18T09:00:00Z", said)
+        self.assertIn("- the audit of step 7: running since", said)
+
+    def test_with_nothing_running_nothing_is_said(self):
+        self.at_the_state(stands=[["the steps", "next", "6 of 8 committed"]])
+        self.assertNotIn("Running now", self.says("next"))

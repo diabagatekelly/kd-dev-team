@@ -33,6 +33,23 @@ Where each command is run:
                                                        {out}): run on the trivial test, it passes and its lcov names a file of the
                                                        product with a line run; or `none: WHY` where the stack has no coverage tool.
                                                        Not asked of a build whose step 0 was committed before it was
+    python3 -I start.py step0 SLICE TEST OLD NEW --integration TEST2 OLD2 NEW2 [--journey TEST3 OLD3 NEW3]
+                                                       the same, where the stack picks an integration client (`For: integration`):
+                                                       TEST is then read as a unit test (it imports the code and starts nothing);
+                                                       TEST2, the trivial integration test, makes the product whole with the client (or
+                                                       starts it at a free port), asks its address and reads the answer with the parser,
+                                                       and is proven by `test-one`: it passes, fails with OLD2 turned to NEW2, is read as
+                                                       an integration test by the audit's own reading, and names the client and the parser
+                                                       (or a helper it uses does). Where the stack picks the journeys, the journey tool's
+                                                       browser is installed first by the stack's `browser` command (its time and size kept
+                                                       in the register, `browser`), and TEST3, the trivial journey in `journeys-at`, with one
+                                                       step `step 0: it answers`, is proven by `journey-one`: it passes, writes a video and a
+                                                       trace in {out}, the step is found in the trace and a frame of it read (the trace's
+                                                       form of the stack's own version, proven before any journey is written), and it fails
+                                                       with OLD3 turned to NEW3; the stack's test command still passes beside it. A trace this
+                                                       version writes otherwise than the scripts read, or with no frame, is no builder's to
+                                                       put right: step 0 stops for the owner (`for the owner` in the register), and nothing
+                                                       is guessed. None of this is asked where the stack picks no client
     python3 -I start.py load SLICE FIND AT NAME=FILE   the proof of the load command: a FILE that is made up, for each `{NAME}`
                                                        of the command, FIND a value written in one (free words, a number, an
                                                        amount or a code: a made-up value of the same form is put in its place),
@@ -79,6 +96,11 @@ and neither is anyone's work left uncommitted.
                             example's value is in the file: it is the plan's (the pages, and `exists.md`'s list), never a test's data,
                             since a product that held it would pass. A test takes the one sentence it needs, puts its own data in that
                             sentence's places, and compares it with what the product's page says
+
+Where the stack picks an integration client (`For: integration`, the owner's method of 2026-12-17), no helper that drives pages is laid: a test speaks
+to the product with the client and reads its pages with the stack's parser, and a browser is driven by the journey tool alone. Where it picks the
+journeys too, `.kd/journeys.json` is drawn beside the shown words, from the screens' states and the register's rows (`journeys.py`), at the start, at
+`register` and before every commit: the journeys step's builder writes one journey file a drawn journey.
 
 The helper that drives pages (a person at a browser that runs no script: `helper/drive.py` beside this file, with the two files it loads) is the
 build's own, one copy. The start lays it into the VM's copy as `tests/drive.py`, `tests/drive_page.py` and `tests/drive_wire.py`, in no commit (step
@@ -144,6 +166,7 @@ def _load(name, path):
 
 plan_ = _load("plan", _HERE.parent / "plan" / "plan.py")
 register = _load("register", _HERE / "register.py")
+journeys = _load("journeys", _HERE / "journeys.py")
 readiness = plan_.readiness
 stack, design, answers, questions, screens = readiness.stack, readiness.design, readiness.answers, readiness.questions, readiness.screens
 one = design.one
@@ -183,12 +206,21 @@ OUTSIDE, INSIDE = ("start",), ("set", "unset", "step0", "load", "register")
 DRAWN = ".kd/"                      # what the scripts draw into the commits, and nothing else: no one's work, and never written by hand
 ENTRIES = DRAWN + "entries.json"     # the register's entries as the commits hold them
 SHOWN_WORDS = DRAWN + "shown-words.json"     # each state's sentences with a place for each example, for a test in any language
+JOURNEYS = DRAWN + "journeys.json"           # the journeys drawn from the screens' states, where the stack picks the journeys (`journeys.py`)
+JOURNEY_ONE, JOURNEYS_AT = "journey-one", "journeys-at"     # how one journey file is run with its video and trace in {out}; the folder journeys live in
+TEST_ONE = "test-one"
+COMMANDS_OF = ("start", "load", "test-one", "test-one-covered", "journey-one")     # the entries that hold a command, each run without a shell where it can be               # how one test file is run alone: the builder's `prove` proves it, and step 0 runs the trivial integration test by it
+PLACES = ("{file}", "{folder}", "{name}", "{stem}")
+TRIVIAL_STEP = "step 0"             # the trivial journey's one step mark opens with these words: `test.step('step 0: it answers', ...)`
+NO_HELPER_LAID = ("the build's tests speak to the product with the stack's client and read its pages with the stack's parser, and a browser is driven "
+                  "by the journey tool alone")
 REGISTER_AT = "KD_REGISTER"         # handed to every run this script and the builder's make: where the register is
 ZERO_COMMIT = register.ZERO_COMMIT  # where step 0's commit is kept while step 0 waits to be proven again
 MADE_UP = "made-up-settings"        # an entry of the builder's: NAME=VALUE for each setting the product needs to start, every value made up
 PROVEN_BY = {"start": "the `step0` command proves it", "address": "the `step0` command proves it", "load": "the `load` command proves it",
              "test-one": "the builder's `prove` command proves it", "asserted": "the builder's `prove` command proves it",
-             "errored": "the builder's `prove` command proves it", "test-one-covered": "the `step0` command proves it on the trivial test"}
+             "errored": "the builder's `prove` command proves it", "test-one-covered": "the `step0` command proves it on the trivial test",
+             JOURNEY_ONE: "the `step0` command proves it on the trivial journey", JOURNEYS_AT: "the `step0` command proves it with the trivial journey in it"}
 COVERED, NO_COVERAGE = "test-one-covered", re.compile(r"none:\s*(.*)\Z", re.S)     # how one test file is run with line coverage; or the stack has no coverage tool, and why
 COVERED_HOW = ("the stack's own command for one test file with line coverage written as an lcov file, with {file} where the test file goes and {out} where "
                "the folder for its lcov goes, written with `start.py set SLICE test-one-covered \"...\"` (for vitest: `pnpm exec vitest run {file} --coverage "
@@ -257,6 +289,31 @@ def ended(process):
         process.wait()
 
 
+def left_behind(group):
+    """How many processes a command left running in its own process group once it ended, each ended now; 0 where none. Met in the trial's second
+    round (2026-12-19): a test's helper started the product through a shell and stopped only the shell, and 895 servers left behind filled the VM's
+    memory until the session was killed. On POSIX (Linux, macOS) the group is asked by `ps` and ended by a signal to it; on Windows none is looked
+    for, as a process whose parent has ended cannot be found there by its tree."""
+    if os.name == "nt":
+        return 0
+    try:
+        os.killpg(group, 0)
+    except OSError:
+        return 0
+    try:
+        listed = subprocess.run(["ps", "-A", "-o", "pgid="], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=30).stdout.split()
+        count = sum(1 for each in listed if each == str(group))
+    except (OSError, subprocess.SubprocessError):
+        count = 0
+    for sign in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            os.killpg(group, sign)
+        except OSError:
+            break
+        time.sleep(0.3)
+    return max(count, 1)
+
+
 def now():
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -291,6 +348,9 @@ class Machine:
         except BaseException:          # interrupted here: in a session of its own, the command never had the interrupt from the terminal
             ended(process)
             raise
+        left = left_behind(process.pid)
+        if left:
+            self.left = [*getattr(self, "left", []), {"command": command if shell else " ".join(command), "processes": left}]
         return process.returncode, quiet((out + err).decode("utf-8", "replace"))
 
     def git(self, *arguments):
@@ -356,7 +416,8 @@ class Machine:
         return process
 
     def end(self, process):
-        """The product stopped, with everything it started; its last words."""
+        """The product stopped, with everything it started, even where the command that started it has ended already (a shell or a package runner
+        that left the product running in its group); its last words."""
         if process.poll() is None:
             if os.name == "nt":
                 subprocess.run(["taskkill", "/F", "/T", "/PID", str(process.pid)], capture_output=True)
@@ -370,6 +431,8 @@ class Machine:
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.wait(10)
+        if os.name != "nt":
+            left_behind(process.pid)        # what it left in its group, the command itself ended (met in the four arms' pass 4)
         process.kept.seek(0)
         said = process.kept.read().decode("utf-8", "replace").strip().splitlines()
         process.kept.close()
@@ -447,6 +510,81 @@ def hosts(read):
     return [] if re.match(r"none\b", line, re.I) else [each.strip(" `.") for each in line.split(",") if HOST.match(each.strip(" `."))]
 
 
+def pick_of(read, name):
+    """The stack's pick for one of the running product's names (`stack.RUNNING`: integration, parser, journeys): {"block": P7, "pick": its
+    `Pick:`, "names": the words a test file uses for it}, or None where nothing is picked for it (a stack drawn before they were asked, or one
+    that says under `## Not picked` why not)."""
+    stacked = read["stacked_"]
+    given, _none = stack.picked(stacked) if stacked.get("document") else ({}, {})
+    block = next((each for each in stacked.get("blocks", []) if each["name"] in given.get(name, [])), None)
+    if block is None:
+        return None
+    pick = one(block, "Pick")
+    return {"block": block["name"], "pick": pick, "names": pick_names(pick)}
+
+
+def pick_names(pick):
+    """The words of a pick a test file names it by: each word of its `Pick:` in backticks or with a dot, a stroke or an at (`urllib.request`,
+    `@playwright/test`, `html.parser`), else its first word that is no prose (`supertest over the app object`: supertest)."""
+    ticked = re.findall(r"`([^`\s]+)`", pick)
+    words = [word.strip("`'\".,;()") for word in re.split(r"\s+|,", pick)]
+    modules = [word for word in words if re.fullmatch(r"@?[A-Za-z][\w@-]*(?:[./][\w@-]+)+", word)]
+    bare = [word for word in words if re.fullmatch(r"[A-Za-z][\w-]*", word) and word.lower() not in stack.PROSE]
+    return list(dict.fromkeys(ticked + modules)) or bare[:1]
+
+
+def not_picked_why(read, name):
+    """Why the stack picks nothing for one of the running product's names, as `## Not picked` says, or ''."""
+    stacked = read["stacked_"]
+    return (stack.picked(stacked)[1].get(name, "") if stacked.get("document") else "")
+
+
+def client_of(read):
+    """The stack's integration client (`For: integration`), or None: a build planned before it was asked is built as before."""
+    return pick_of(read, "integration")
+
+
+def parser_of(read):
+    return pick_of(read, "parser")
+
+
+def journeys_of(read):
+    """The stack's journey tool (`For: journeys`), or None where it picks none."""
+    return pick_of(read, "journeys") if has_screens(read) else None
+
+
+def picks_said(read):
+    """The running product's picks as a text names them (`[[client]]`, `[[parser]]`, `[[journey tool]]`, `[[journeys]]`, `[[browser]]`): the pick
+    or the command, or `(none: WHY)`."""
+    tool = journeys_of(read)
+
+    def why(name):
+        return (not_picked_why(read, name) or ("the slice has no screen" if name != "integration" and not has_screens(read) else
+                                               "the stack was drawn before the running product's picks were asked"))
+    said = {place: (held["pick"] if held else f"(none: {why(name)})")
+            for place, name, held in (("client", "integration", client_of(read)), ("parser", "parser", parser_of(read)), ("journey tool", "journeys", tool))}
+    for name in ("journeys", "browser"):
+        command = command_of(read, name)
+        said[name] = command if tool and command else f"(none: {why('journeys') if not tool else 'the stack names no `' + name + '` command'})"
+    return said
+
+
+def same_runner(read, value, whole):
+    """Whether a command of the register (`test-one`, `test-one-covered`) runs the stack's own test runner, as the stack's `test` command does: its
+    first word is that command's first word, or, where that command runs a script of the project (`./test.sh`, `sh scripts/test.sh`, `npm test`
+    reading `package.json`'s `test`), a word that script runs. Read as text; nothing is run."""
+    first, words = (value.split() or [""])[0], (whole or "").split()
+    if not words or first == words[0]:
+        return True
+    texts = [text_of(read, word.lstrip("./")) or "" for word in words[:2] if (read["project"] / word.lstrip("./")).is_file()]
+    if words[0] in ("npm", "pnpm", "yarn", "bun") and (read["project"] / "package.json").is_file():
+        try:
+            texts.append(" ".join((json.loads((read["project"] / "package.json").read_text(encoding="utf-8")).get("scripts") or {}).values()))
+        except ValueError:
+            pass
+    return any(re.search(r"(?<![\w./-])" + re.escape(first) + r"(?![\w-])", text) for text in texts)
+
+
 def has_screens(read):
     screened = read["readiness"]["screened"]
     return bool(screened["document"] and not screens.NO_SCREEN.search(screened["document"].read_text(encoding="utf-8"))
@@ -467,6 +605,8 @@ def helper_of(read, machine, branch):
     holds already is left as it is, and the helper is laid only where each is absent or is the build's copy byte for byte."""
     if not has_screens(read):
         return {"laid": [], "why": "the slice has no screen, so there is no page to drive"}
+    if client_of(read):
+        return {"laid": [], "why": NO_HELPER_LAID}
     language = language_of(read)
     if not language.strip().lower().startswith(HELPER_LANGUAGE):
         return {"laid": [], "why": f"the build's helper is written in Python, and the stack's language is {language.strip() or 'not named'}: a test of this stack cannot load it"}
@@ -1138,10 +1278,25 @@ def keep_shown_words(read):
     return True
 
 
+def keep_journeys(read, kept):
+    """`.kd/journeys.json` drawn again from the screens' states and the register's rows, where the stack picks the journeys; whether it changed."""
+    if not journeys_of(read) or kept is None:
+        return False
+    held = screens.states_words(read["readiness"]["screened"])
+    text = journeys.drawn(held, register.criteria(kept))
+    path = read["project"] / JOURNEYS
+    if path.is_file() and path.read_text(encoding="utf-8") == text:
+        return False
+    write(path, text)
+    return True
+
+
 def keep_drawn(read, kept):
-    """What the scripts draw into the commits (`DRAWN`), drawn again: the register's entries and each state's sentences."""
+    """What the scripts draw into the commits (`DRAWN`), drawn again: the register's entries, each state's sentences and, where the stack picks the
+    journeys, the journeys drawn from them."""
     keep_entries(read, kept)
     keep_shown_words(read)
+    keep_journeys(read, kept)
 
 
 def held_to(read):
@@ -1337,6 +1492,11 @@ def left(read, kept, out):
             print(f"- {name}: written (`{entry['value']}`), held as written: no script proves it", file=out)
     print("- step 0: " + (kept["step 0"]["how"] if kept.get("step 0") else "not proven yet: a builder makes it inside the VM, writes `start` and `address` with the `set` command, "
                                                                       "and the `step0` command proves it there"), file=out)
+    if kept.get(FOR_THE_OWNER):
+        print(f"- step 0 stops for the owner: {kept[FOR_THE_OWNER]['why']}", file=out)
+    if not kept.get("step 0"):
+        for each in running_lacking(read, kept, None, None):
+            print(f"- {each}", file=out)
     for gap in (kept.get("limits") or {}).get("gaps", []) if (kept.get("limits") or {}).get("plan") == kept.get("plan") else []:
         print(f"- a gap of the stack stage, found by step 0's proof of the limits: {gap['limit']} ({gap['kind']}) refused nothing written to break it", file=out)
     if kept.get("step 0") and not kept["step 0"].get("commit"):
@@ -1376,6 +1536,15 @@ def set_entry(read, kept, name, value, out):
         return 1
     if name in ("start", "address", "load", "test-one", "test-one-covered"):
         value = value.strip()            # a command or an address: a space at its end says nothing. Any other entry is kept as written, its ends too
+    before = re.match(r"(?:env\s+(?:-\S+\s+)*)?([A-Za-z_][A-Za-z0-9_]*=\S*)\s", value)
+    if name in COMMANDS_OF and before:
+        # Met in the four arms' pass 1b: `RENEWALS_STORE=data node src/load.js ...`, which a shell reads and no list of arguments does, and no
+        # Windows shell at all: the outside tests' load failed on it. And in pass 3, `env DATA_DIR=data/ node src/load.js ...`, the same written
+        # otherwise, because the load's proof ran it without the made-up settings; every script now gives them.
+        print(f"`{name}` begins with a setting written before the command ({before.group(1)}): a command is run without a shell, and on Windows "
+              f"no shell reads it so, nor `env` there. The setting is written in `{MADE_UP}` (NAME=VALUE, every value made up), which every script "
+              "gives each command it runs (the load and its proof, the product's start, the tests), and the command without it", file=out)
+        return 1
     if name == COVERED and NO_COVERAGE.match(value) and not NO_COVERAGE.match(value).group(1).strip():
         print(f"`{COVERED}` written `none:` says why the stack has no coverage tool, in words after it (`none: the stack's runner has no line coverage`)", file=out)
         return 1
@@ -1437,6 +1606,30 @@ def started(read, machine, kept):
     return None, (f"started by `{command}`, the product did not answer at {address} within {machine.wait} seconds. Its last words: {said}. "
                   "The register's `start` and `address` say how it is started and where it answers: one of them is put right, with the `set` command; "
                   f"where the product now needs a setting to start, a made-up value for it is written in the entry `{MADE_UP}`, as NAME=VALUE")
+
+
+@contextlib.contextmanager
+def settings_given(machine, kept):
+    """Each command a script runs meanwhile (the load and its proof, the product's start, a red, a green, the audit's, `check`, the gate's, the end's)
+    given the register's made-up settings, for that run alone: a setting the product needs fails nowhere that it passes elsewhere, and no command needs
+    a setting written before it (met in the four arms' pass 3: `env DATA_DIR=data/ node src/load.js`, as the load's proof ran it without them). The
+    machine's own environment, which the look for a secret reads, keeps none."""
+    vm, given = machine.vm, made_up_settings(kept) or {}
+
+    def run(command, *more, **named):
+        environ = machine.environ
+        machine.environ = {**environ, **given}
+        try:
+            return vm(command, *more, **named)
+        finally:
+            machine.environ = environ
+
+    machine.vm, machine.settings = run, given          # `settings`: what the audit hands each command it keeps apart, which it runs without `vm`
+    try:
+        yield
+    finally:
+        machine.vm = vm
+        del machine.settings
 
 
 def made_up_settings(kept):
@@ -1538,8 +1731,7 @@ def covered_proven(read, machine, kept, test, out):
         print(f"- `{COVERED}`: none ({NO_COVERAGE.match(value).group(1).strip()}): the audit makes no map of which test runs which line, says so, and tries every change "
               "as before", file=out)
         return ""
-    first = (command_of(read, "test") or "").split()[:1]
-    if "{out}" not in value or "{file}" not in value or (first and value.split()[:1] != first):
+    if "{out}" not in value or "{file}" not in value or not same_runner(read, value, command_of(read, "test")):
         return f"the register's `{COVERED}` ('{value}') is not it: it is {COVERED_HOW}"
     project = read["project"].resolve()
     test = relative(read, project / test)
@@ -1906,16 +2098,247 @@ def check_refuses(read, machine, test, old, new, out):
     return None
 
 
-def step0(read, machine, kept, test, old, new, out):
+# --- the running product's trivial tests, where the stack picks an integration client (the owner's method of 2026-12-17) ------------------------
+
+FOR_THE_OWNER = "for the owner"     # in the register while step 0 stops for the owner: {"at", "why"}: what no builder can put right
+BROWSER_SIZE = 'du -sm "${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}" 2>/dev/null | cut -f1'      # the journey tool's browsers, in the VM's user's cache
+_BUILDER = []
+
+
+def builder_():
+    """The builder's script, loaded once, for its reading of which test is an integration test (`integration_tests`, decision 140)."""
+    if not _BUILDER:
+        _BUILDER.append(_load("builder_read", _HERE / "builder.py"))
+    return _BUILDER[0]
+
+
+def placed(value, test, out=None):
+    """A command of the register with a test file's places filled, and the folder `out` where it has {out}."""
+    path = pathlib.PurePosixPath(test)
+    for place, word in zip(PLACES, (test, path.parent.as_posix(), path.name, path.name.split(".")[0])):
+        value = value.replace(place, shlex.quote(word))
+    return value if out is None else value.replace("{out}", shlex.quote(pathlib.Path(out).as_posix()))
+
+
+def broken_run(read, machine, test, old, new, command, timeout=600):
+    """(the exit, what it said) of a command run with the words OLD of a test turned to NEW, the test put back byte for byte after, as the check's
+    own proof does; a run stopped here leaves the test for the next command to put back."""
+    path = (read["project"].resolve() / test).resolve()
+    whole = path.read_bytes()
+    write(kept_test(read), relative(read, path) + "\n" + base64.b64encode(whole).decode("ascii"))
+    try:
+        path.write_bytes(whole.replace(old.encode("utf-8"), new.encode("utf-8")))
+        moved_on(path)
+        return machine.vm(command, timeout=timeout)
+    finally:
+        put_back(read)
+
+
+def words_once(read, test, old, new, what):
+    """What is wrong with a named trivial test and its words, or ''."""
+    project = read["project"].resolve()
+    path = (project / test).resolve()
+    if project not in path.parents or not path.is_file():
+        return f"there is no file '{test}' in the project: {what} is given by its path from the project's folder"
+    times = path.read_bytes().count(old.encode("utf-8"))
+    if old == new or times != 1:
+        return (f"the words to change in {test} (\"{old}\") are there {times} times and become \"{new}\": they name one place in {what}, and become "
+                "something else there, so that what it asserts no longer holds")
+    return ""
+
+
+def running_lacking(read, kept, integration, journey):
+    """What step 0 lacks of the running product's trivial tests that can be seen without a run, a line each: none where the stack picks no
+    integration client (a build planned before they were asked is proven as before)."""
+    if not client_of(read) or not covered_asked(kept):
+        return []
+    lacking, entries = [], kept["entries"]
+    one = (entries.get(TEST_ONE) or {}).get("value", "")
+    if not any(place in one for place in PLACES):
+        lacking.append(f"the register has no `{TEST_ONE}` with {{file}}`: where the stack picks an integration client, step 0 runs the trivial integration test "
+                       f"by it; it is the stack's own test command with {{file}} where the file goes, written with `start.py set SLICE {TEST_ONE} \"...\"`")
+    if integration is None:
+        lacking.append(f"no trivial integration test is named: `start.py step0 SLICE TEST OLD NEW --integration TEST2 OLD2 NEW2`, TEST2 a test that makes "
+                       f"the product whole with {client_of(read)['pick']} (or starts it at a port the system gives), asks its address and reads the answer"
+                       + (f" with {parser_of(read)['pick']}" if parser_of(read) else ""))
+    else:
+        lacking += [each for each in [words_once(read, *integration, "the trivial integration test")] if each]
+    tool = journeys_of(read)
+    if not tool:
+        return lacking
+    if not command_of(read, "browser"):
+        lacking.append("the stack names no `browser` command under `## Commands`, and picks the journeys: that goes back to the stack stage")
+    value, at = (entries.get(JOURNEY_ONE) or {}).get("value", ""), (entries.get(JOURNEYS_AT) or {}).get("value", "").strip().strip("/")
+    if "{file}" not in value or "{out}" not in value:
+        lacking.append(f"the register's `{JOURNEY_ONE}` is not written with {{file}} and {{out}}: {register.KNOWN[JOURNEY_ONE]}. Written with `start.py set "
+                       f"SLICE {JOURNEY_ONE} \"...\"`")
+    if not at:
+        lacking.append(f"the register has no `{JOURNEYS_AT}`: {register.KNOWN[JOURNEYS_AT]}. Written with `start.py set SLICE {JOURNEYS_AT} tests/journeys`")
+    if journey is None:
+        lacking.append(f"no trivial journey is named: `start.py step0 SLICE TEST OLD NEW --integration TEST2 OLD2 NEW2 --journey TEST3 OLD3 NEW3`, TEST3 a "
+                       f"journey of {tool['pick']} in `{at or JOURNEYS_AT}` that opens the address in the browser and asserts its heading by its role, in "
+                       f"one step named `{TRIVIAL_STEP}: it answers`")
+    else:
+        wrong = words_once(read, *journey, "the trivial journey")
+        lacking += [wrong] if wrong else [] if not at or journey[0].startswith(at + "/") else [f"the trivial journey {journey[0]} is not in `{at}`, where the journeys live"]
+    return lacking
+
+
+def browser_proven(read, machine, kept, out):
+    """The journey tool's own browser installed by the stack's `browser` command, its time and size kept in the register: '' or why not."""
+    command = command_of(read, "browser")
+    began = time.monotonic()
+    code, said = machine.vm(command, timeout=1800)
+    seconds = round(time.monotonic() - began)
+    if code != 0:
+        if code == 100 or re.search(r"^E: |Unable to locate package|has no installation candidate|Package '?[\w.+-]+'? has no", said, re.M):
+            # Met in the trial's second round (2026-12-19): Playwright 1.49.1 asked Debian 13's apt for font packages it no longer has, and exited 100.
+            return (f"the journey tool's browser could not be installed (`{command}` ended {code}: {last(said)}): the system's package manager does not "
+                    "have the packages this version of the journey tool asks for, so the version does not support the VM's system. That goes back to the "
+                    "stack stage: a version whose page names the VM's system (`Agrees with:`), and step 0 is proven again")
+        return (f"the journey tool's browser could not be installed (`{command}` ended {code}: {last(said)}): a host it is refused is allowed by the owner, "
+                "from the stack's `Hosts:` (preflight lists them); no way round it is found here")
+    code, size = machine.vm(BROWSER_SIZE, timeout=120)
+    megabytes = int(size.split()[0]) if code == 0 and size.strip()[:1].isdigit() else None
+    kept[register.BROWSER] = {"at": now(), "command": command, "seconds": seconds, "megabytes": megabytes}
+    print(f"- yes: the journey tool's browser is installed by `{command}` ({seconds} seconds" + (f", {megabytes} MB in its cache" if megabytes is not None else "")
+          + ")", file=out)
+    return ""
+
+
+def helpers_used(read, machine, test):
+    """The test's text and the text of each file among the tests it uses, however many lie between, read as the gate reads them."""
+    builder = builder_()
+    among = [path for path in builder.files(machine) if TESTS.search(path)]
+    seen, todo = {}, [test]
+    while todo:
+        path = todo.pop()
+        if path in seen:
+            continue
+        seen[path] = text_of(read, path) or ""
+        todo += [other for other, _names in builder.uses_of(path, seen[path], among)]
+    return seen
+
+
+def unit_proven(read, machine, kept, test, out):
+    """The trivial unit test read as a unit test by the audit's own reading: '' or why not."""
+    found = builder_().integration_tests(read, machine, kept, read, tree(read, machine), [test])
+    if test in found:
+        return (f"the trivial unit test, {test}, is read as an integration test ({found[test]}): the trivial unit test imports the code and starts nothing; "
+                "the product made whole is the trivial integration test's")
+    print(f"- yes: {test} is read as a unit test: it imports the code and starts nothing", file=out)
+    return ""
+
+
+def integration_proven(read, machine, kept, given, out):
+    """The trivial integration test: `test-one` passes it and fails it with its words turned; the audit's reading takes it for an integration test;
+    it, or a helper it uses, names the stack's client and parser. '' or why not."""
+    test, old, new = relative(read, read["project"].resolve() / given[0]), given[1], given[2]
+    client, parser = client_of(read), parser_of(read)
+    command = placed(kept["entries"][TEST_ONE]["value"], test)
+    code, said = machine.vm(command, timeout=600)
+    if code != 0:
+        return f"the trivial integration test, run alone by `{TEST_ONE}` (`{command}`), fails as written: {last(said)}"
+    code, said = broken_run(read, machine, test, old, new, command)
+    if code == 0:
+        return f"the trivial integration test still passes with \"{old}\" turned to \"{new}\": what it asserts is not what it reads of the product's answer"
+    found = builder_().integration_tests(read, machine, kept, read, tree(read, machine), [test])
+    if test not in found:
+        return (f"the build's scripts read {test} as a unit test: it makes the product whole as the register's `start` makes it (it loads the file that "
+                "command runs, or what that file makes or serves the product with) and speaks to it with the client. Where it does so already, the "
+                "scripts cannot read how this stack reaches its product, and the gate and the audit would err on every row's test: the build stops "
+                "here for the owner, and nothing is guessed")
+    texts = "\n".join(helpers_used(read, machine, test).values())
+    named = lambda pick: any(re.search(r"(?<![\w.@/-])" + re.escape(name) + r"(?![\w-])", texts) for name in pick["names"])   # noqa: E731
+    if not named(client):
+        return f"neither {test} nor a helper it uses names the stack's integration client ({client['pick']}): a row's own test speaks to the product with it"
+    if parser and not named(parser):
+        return f"neither {test} nor a helper it uses names the stack's parser ({parser['pick']}): what the product answers is read with it"
+    print(f"- yes: {test} goes through the product ({found[test]}) with {client['pick']}" + (f" and {parser['pick']}" if parser else "")
+          + f"; run alone by `{TEST_ONE}` it passes, and fails with \"{old}\" turned to \"{new}\"", file=out)
+    return ""
+
+
+def for_the_owner(kept, why):
+    """Step 0 stopped on what no builder can put right: kept in the register, and said so."""
+    kept[FOR_THE_OWNER] = {"at": now(), "why": why}
+    return f"for the owner: {why}"
+
+
+def journey_proven(read, machine, kept, given, out):
+    """The trivial journey: `journey-one` passes it, writes one video and one trace in {out}, the trace's step `step 0: ...` is found and a frame of
+    it read (the trace's form of the stack's own version, proven before any journey is written), and it fails with its words turned; and the
+    stack's test command still passes with it there. '' or why not; what no builder can put right is the owner's (`for_the_owner`)."""
+    test, old, new = relative(read, read["project"].resolve() / given[0]), given[1], given[2]
+    value = kept["entries"][JOURNEY_ONE]["value"]
+    with tempfile.TemporaryDirectory(prefix="kd-journey-") as folder:
+        command = placed(value, test, folder)
+        code, said = machine.vm(command, timeout=900)
+        if code != 0:
+            return f"the trivial journey, run alone by `{JOURNEY_ONE}` (`{command}`), fails as written: {last(said)}"
+        videos, traces = journeys.recorded(folder)
+        if not videos or not traces:
+            return (f"`{JOURNEY_ONE}` run on {test} passes and writes " + ("no video (`.webm`)" if not videos else "no trace (`trace.zip`)") + " under {out}: "
+                    "the journey tool's settings record a video and a trace of every test, and the command writes them in {out}")
+        try:
+            trace = journeys.read_trace(traces[0])
+        except ValueError as error:
+            return for_the_owner(kept, f"the trace the journey tool wrote cannot be read by the build's scripts ({error}): its form is the tool's own, and "
+                                       "this version writes it otherwise than the scripts read it. The build stops here: nothing is guessed")
+        marks = [step["title"] for step in trace["steps"] if step["title"].startswith(TRIVIAL_STEP)]
+        if not marks:
+            return for_the_owner(kept, f"the trace of {test} holds no step named `{TRIVIAL_STEP}: ...` ({len(trace['steps'])} steps read" + (
+                f", the first: {trace['steps'][0]['title'][:60]}" if trace["steps"] else "") + "): where the journey names its step so, this version "
+                "of the journey tool keeps it otherwise than the scripts read it (a group of another binding than Node's among them), and the build "
+                "stops here: nothing is guessed")
+        frame = journeys.frame_of(trace, marks[-1])
+        if not journeys.is_jpeg(frame):
+            return for_the_owner(kept, f"the trace of {test} holds its step `{marks[-1]}` and no picture of the page at or before its end: this version of "
+                                       "the journey tool records no frames the scripts can read, and no row's frame could be cut for the walk. The build "
+                                       "stops here: nothing is guessed")
+        moment_ = journeys.moment(trace, marks[-1])
+    with tempfile.TemporaryDirectory(prefix="kd-journey-") as folder:
+        code, said = broken_run(read, machine, test, old, new, placed(value, test, folder), timeout=900)
+    if code == 0:
+        return f"the trivial journey still passes with \"{old}\" turned to \"{new}\": what it asserts is not what the browser shows"
+    tests = command_of(read, "test")
+    code, said = machine.vm(tests, timeout=900)
+    if code != 0:
+        return f"the stack's test command (`{tests}`) fails with the trivial journey there ({last(said)}): the unit runner is told not to run `{kept['entries'][JOURNEYS_AT]['value']}`"
+    at = now()
+    register.proved(kept, JOURNEY_ONE, at, f"run on {test}, it passed, wrote a video and a trace, and its step `{marks[-1]}` was read with a frame at {moment_} s")
+    register.proved(kept, JOURNEYS_AT, at, f"the trivial journey is there, and the stack's test command passes beside it")
+    print(f"- yes: {test} runs alone by `{JOURNEY_ONE}`, writes a video and a trace, its step `{marks[-1]}` is read with a frame (at {moment_} s), and it fails "
+          f"with \"{old}\" turned to \"{new}\"; `{tests}` passes beside it", file=out)
+    return ""
+
+
+def running_proven(read, machine, kept, test, integration, journey, out):
+    """Step 0's proofs of the running product's trivial tests, in order, where the stack picks an integration client: '' or the first that fails."""
+    if not client_of(read) or not covered_asked(kept):
+        return ""
+    return (unit_proven(read, machine, kept, relative(read, read["project"].resolve() / test), out) or integration_proven(read, machine, kept, integration, out)
+            or (journey_proven(read, machine, kept, journey, out) if journeys_of(read) else ""))
+
+
+def step0(read, machine, kept, test, old, new, out, integration=None, journey=None):
     """The proofs of step 0, each said as it is made. The first that fails refuses step 0. Nothing is committed here: step 0's commit is the gate's
     (`builder.py gate`), which checks it as it checks a step. Proven again, step 0 keeps the commit it has."""
     refuse = lambda text: (print(f"- NO: {text}\nStep 0 is refused: no step is built on it until every proof holds.", file=out), 1)[1]   # noqa: E731
-    lacking = not_there(read, kept, test, old, new)
+    lacking = not_there(read, kept, test, old, new) + running_lacking(read, kept, integration, journey)
     if lacking:
         print("\n".join(f"- NO: {each}" for each in lacking) + "\nStep 0 is refused: no step is built on it until every proof holds. Nothing was run.", file=out)
         return 1
-    wrong = install_held(read, machine, out) or check_refuses(read, machine, test, old, new, out) or covered_proven(read, machine, kept, test, out)
+    kept.pop(FOR_THE_OWNER, None)
+    wrong = (install_held(read, machine, out) or (browser_proven(read, machine, kept, out) if journeys_of(read) and covered_asked(kept) else "")
+             or check_refuses(read, machine, test, old, new, out) or covered_proven(read, machine, kept, test, out)
+             or running_proven(read, machine, kept, test, integration, journey, out))
     if wrong:
+        register.save(read["register"], kept)
+        if wrong.startswith(f"{FOR_THE_OWNER}: "):
+            print(f"- STOPS FOR THE OWNER: {wrong[len(FOR_THE_OWNER) + 2:]}\nStep 0 is refused, and no builder can put it right: it is kept in the register "
+                  f"(`{FOR_THE_OWNER}`) for the owner, and said by the conductor.", file=out)
+            return 1
         return refuse(wrong)
     gaps = prove_limits(read, machine, kept, out)
     if gaps:
@@ -1933,8 +2356,13 @@ def step0(read, machine, kept, test, old, new, out):
     register.proved(kept, "start", at, f"started by it, the product answered at {address}")
     register.proved(kept, "address", at, "the product answered there once started by `start`")
     install, check, test = command_of(read, "install"), command_of(read, "check"), relative(read, read["project"].resolve() / test)
-    kept["step 0"] = {"at": at, "how": f"`{install}` is held to the lockfile; `{check}` passes, and fails when `{test}` is broken; {limits_said(kept)}; "
-                      f"the product starts by `{command}` and answers at {address}.", "check": check, "test": test, "head": head[1] if head[0] == 0 else "", **made}
+    running = ""
+    if client_of(read) and covered_asked(kept):
+        running = (f"the trivial integration test `{integration[0]}` goes through the product with {client_of(read)['pick']}"
+                   + (f", and the trivial journey `{journey[0]}` leaves a video, a trace and a frame of its step" if journeys_of(read) else "") + "; ")
+    kept["step 0"] = {"at": at, "how": f"`{install}` is held to the lockfile; `{check}` passes, and fails when `{test}` is broken; {limits_said(kept)}; {running}"
+                      f"the product starts by `{command}` and answers at {address}.", "check": check, "test": test, "head": head[1] if head[0] == 0 else "", **made,
+                      **({"integration": integration[0]} if running else {}), **({"journey": journey[0]} if running and journeys_of(read) else {})}
     register.save(read["register"], kept)
     keep_drawn(read, kept)
     print("Step 0 is proven, and the register says so." + ("" if made["commit"] else " Its commit is the gate's to make, after checking it alone in a new folder and looking "
@@ -2023,9 +2451,11 @@ def load_proof(read, machine, kept, find, at, given, out):
     return 0
 
 
-def make_again(read, machine, kept, out):
-    """Inside the VM: the register, what exists and the hand-over made again from the plan as it stands, keeping what the build wrote."""
-    answer, said = check_ready(read, machine)
+def make_again(read, machine, kept, out, checked=True):
+    """Inside the VM: the register, what exists and the hand-over made again from the plan as it stands, keeping what the build wrote. With `checked`
+    false, the plan's readiness is not asked first: a gap answered mid-build by the plan's planner, its answers drawn again and its later stages
+    carried as drawn (`planner.py`)."""
+    answer, said = check_ready(read, machine) if checked else (YES, "")
     if answer == NO:
         print(f"The register is not made again from a plan that does not hold: {said}", file=out)
         return 1
@@ -2039,6 +2469,7 @@ def make_again(read, machine, kept, out):
     for name in ("exists.md", "handover.md"):
         write(read["made"] / name, texts[name])
     keep_shown_words(read)
+    keep_journeys(read, data)
     print("\n".join(f"- {line}" for line in [*said, *([arrived] if arrived else [])]), file=out)
     return 0
 
@@ -2063,6 +2494,17 @@ def plan_arrived(read, machine, data):
 
 
 COMMANDS = {"next": 2, "start": 2, "state": 2, "register": 2, "set": 4, "unset": 3, "step0": 5, "load": 5}
+STEP0_OPTIONS = ("--integration", "--journey")
+
+
+def step0_options(words):
+    """{`--integration`: (TEST, OLD, NEW), `--journey`: (TEST, OLD, NEW)} of what follows step 0's three words, or None where it is not so written."""
+    given = {}
+    while words:
+        if words[0] not in STEP0_OPTIONS or words[0] in given or len(words) < 4:
+            return None
+        given[words[0]], words = tuple(words[1:4]), words[4:]
+    return given
 
 
 def main(arguments, out=sys.stdout, machine=None):
@@ -2143,8 +2585,14 @@ def main(arguments, out=sys.stdout, machine=None):
     if command == "unset":
         return unset_entry(read, kept, arguments[2], out)
     if command == "step0":
-        return step0(read, machine, kept, arguments[2], arguments[3], arguments[4], out)
-    return load_proof(read, machine, kept, arguments[2], arguments[3], arguments[4:], out)
+        given = step0_options(arguments[5:])
+        if given is None:
+            print(__doc__, file=out)
+            return 2
+        with settings_given(machine, kept):
+            return step0(read, machine, kept, arguments[2], arguments[3], arguments[4], out, given.get("--integration"), given.get("--journey"))
+    with settings_given(machine, kept):
+        return load_proof(read, machine, kept, arguments[2], arguments[3], arguments[4:], out)
 
 
 if __name__ == "__main__":

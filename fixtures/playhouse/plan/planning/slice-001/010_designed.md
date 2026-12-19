@@ -1,6 +1,6 @@
 # Designed
 
-<!-- drawn from: 626249417; waiting: 0; back: 0 -->
+<!-- drawn from: 3712549566; waiting: 0; back: 0 -->
 
 Drawn by script from the design, the answers and the open facts. Nothing here is written by hand: change the design and draw again.
 
@@ -39,7 +39,7 @@ Gives a renewal's money back when the one who may refund asks, refuses anyone el
 ### C3: Payment news
 Takes each change of a payment as it is told, applies it once, and sets aside one older than the state already held, recording that it did.
 
-- A933, chosen: A change of a renewal payment is applied once: the same change told again changes nothing, and one older than the state already held is set aside and recorded as set aside.
+- A933, chosen: A change of a renewal payment is applied once: the same change told again changes nothing, and one older than the state already held is set aside and recorded as set aside. A change is older where the state already held is reached from the change's own by the ways out of the table of a payment's states in `006_research/states.md`, and the change's own is not reached again from the state held: pending after settled or declined, settled after refunded or lost, disputed after lost. A dispute closed, settled after disputed, is not older.
 - A942, chosen: PayRight tells the product of a change by posting a payment.updated event to the product's webhook address. The path of that address is the build's, and the whole address is set in the playhouse's PayRight account. The product takes from an event only the payment's id. It asks PayRight for that payment with GET /v1/payments/{id}, under its secret key, and applies the status of that reply as A933 says. A payment whose id the product does not hold is matched, by the reference in the reply, to an attempt that is not yet known; one that matches nothing is recorded in the log and changes nothing. The product answers the event with status 200 only after it has asked and recorded, and with status 500 when it could not, so that PayRight sends it again. When PayRight answers that it knows no such payment, nothing changes and the event is answered with status 200. It asks PayRight about a payment at no other time: not by the clock, and not when a page is opened. When the payment is settled the season ticket is renewed.
 - T2, an open fact (high): No page read says whether two events for one payment can arrive out of order. Either way: a change older than the state already held changes nothing.
 - renewal-payment.disputed, a state of A renewal payment

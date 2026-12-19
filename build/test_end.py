@@ -675,8 +675,8 @@ class TheTestsMeasured(Ending):
         self.committed({tb.RENEW: tb.A_TEST, "tests/test_placeholder.py": PLACEHOLDER, "tests/test_suite.py": RUNS_OTHERS,
                         "tests/support.py": "import subprocess\n\n\ndef started():\n    return subprocess.run(['true'])\n", "box.py": tb.BOX, "till.py": tb.TILL})
         measures = self.measured()
-        self.assertEqual([each["file"] for each in measures["no mark"]], ["tests/test_placeholder.py", tb.TRIVIAL],
-                         "step 0's trivial test, left in, is one; a helper, named so, is none")
+        self.assertEqual([each["file"] for each in measures["no mark"]], ["tests/test_placeholder.py"],
+                         "step 0's own trivial test is none (the trial's second round, 2026-12-19); a helper, named so, is none")
         self.assertEqual([(each["file"], each["line"]) for each in measures["running others"]], [("tests/test_suite.py", 9)],
                          "a helper that starts a process names no runner, and `import unittest` is no run")
         self.assertGreater(measures["lines"]["helpers"], 0)
@@ -705,6 +705,13 @@ class TheTestsMeasured(Ending):
         markup = self.measured()["markup"]
         self.assertEqual([(each["file"], each["line"], each["kind"]) for each in markup], [("tests/page.test.js", 12, "markup"), ("tests/page.test.js", 13, "styling")])
         self.assertEqual(self.measured()["helpers repeated"], [], "one copy of a helper is no repeat")
+
+    def test_a_files_ending_is_no_styling_and_step_0s_trivial_tests_are_no_placeholders(self):
+        # Met in the trial's second round (2026-12-19): `errors.includes('.none')`, a file named so, was styling; step 0's trivial tests were placeholders.
+        self.assertEqual(end.brittle("assert.ok(gone.errors.includes('.none'));"), "")
+        self.assertEqual(end.brittle("assert.equal($('.price strong').text(), x);".replace("$('.price strong').text(), x", "x, '.price strong'")), "styling")
+        self.committed({tb.RENEW: tb.A_TEST, "tests/test_placeholder.py": PLACEHOLDER, "box.py": tb.BOX, "till.py": tb.TILL})
+        self.assertEqual([each["file"] for each in self.measured()["no mark"]], ["tests/test_placeholder.py"], "step 0's own trivial test is no placeholder")
 
     def test_a_message_given_an_assertion_and_a_tests_own_name_are_no_expected_value(self):
         for statement, kind in (('self.assertEqual(total, 180, "the price she pays for her seat")', ""),
@@ -753,12 +760,12 @@ class TheTestsMeasured(Ending):
         self.committed({tb.RENEW: tb.A_TEST, "tests/test_placeholder.py": PLACEHOLDER, "box.py": tb.BOX, "till.py": tb.TILL})
         code, said = self.ending("tests")
         self.assertEqual(code, 1, said)
-        self.assertIn("- files among the tests with no mark of a row, a branch or a fix, and no helper: 2. Not seen:", said)
+        self.assertIn("- files among the tests with no mark of a row, a branch or a fix, and no helper: 1. Not seen:", said)
         self.assertIn("  - tests/test_placeholder.py: it carries 0 marks", said)
         self.assertEqual(said.count("Not seen: "), len(end.CANNOT_SEE))
         listed = end.tests_said(self.measured(), most=0, where="building/slice-001/end.json")
-        self.assertIn("  - and 2 more: the whole is in building/slice-001/end.json", listed)
-        self.assertIn("2 test files with no mark", end.tests_short(self.measured()))
+        self.assertIn("  - and 1 more: the whole is in building/slice-001/end.json", listed)
+        self.assertIn("1 test files with no mark", end.tests_short(self.measured()))
         self.assertEqual(self.ending("all")[0], 1)
         record = json.loads((self.made / "end.json").read_text(encoding="utf-8"))
         self.assertEqual(next(each for each in record["checks"] if each["check"] == "tests")["measures"]["no mark"][0]["file"], "tests/test_placeholder.py")
@@ -775,12 +782,12 @@ class TheTestsFound(Ending):
                         "tests/page.test.js": PAGE_TEST, "pages.js": "export function render(name) {\n  return {name};\n}\n", "box.py": tb.BOX, "till.py": tb.TILL})
         found = self.check("tests")["findings"]
         said = {one["file"]: one["says"] for one in found}
-        self.assertEqual(said[tb.TRIVIAL], f"{tb.TRIVIAL} holds no row: take it out, or mark what it holds")
+        self.assertNotIn(tb.TRIVIAL, said, "step 0's own trivial test is no placeholder")
         self.assertEqual(said["tests/test_suite.py"], "tests/test_suite.py asserts the exit of other tests, nothing of the product: assert what it is for, or take it out")
         self.assertEqual(said["tests/page.test.js"], "tests/page.test.js: 2 assertions hold the page's shape, not what a person meets: assert it through the helper",
                          "one finding a file, not one a line")
         self.assertEqual(said["tests/test_again.py"], f"one rule held in 2 files (tests/test_again.py, {tb.RENEW}): keep one, the others its cases")
-        self.assertEqual(len(found), 4)
+        self.assertEqual(len(found), 3)
         self.assertEqual({(one["grave"], one["check"], one["command"]) for one in found}, {(False, "tests", "python3 -I end.py tests planning/slice-001")})
         self.assertEqual(next(one for one in found if one["file"] == "tests/test_suite.py")["line"], 9)
 
@@ -789,6 +796,23 @@ class TheTestsFound(Ending):
         self.git("rm", "-q", tb.TRIVIAL)
         self.committed({tb.RENEW: tb.A_TEST.replace('"Your renewal is recorded."', '"recorded"'), "box.py": tb.BOX, "till.py": tb.TILL})
         self.assertEqual(self.check("tests")["findings"], [])
+
+
+class ThePorts(Ending):
+    """Met in the four arms' pass 2: the end's rooms wrote numbers anew in their copies, prices among them, to move ports. They no longer write the code
+    or its tests: a port the build fixes in its text is a finding of its own."""
+
+    def test_a_port_the_tests_fix_and_the_products_own_held_by_no_setting_are_findings_and_a_port_the_run_moves_is_not(self):
+        self.lay({"tests/helpers.js": "export const address = 'http://127.0.0.1:8600';\nconst PORT = 18000 + (process.pid % 1000);\nconst price = 18000;\n"})
+        each = self.check("ports")
+        said = [(one["place"], one["says"]) for one in each["findings"]]
+        self.assertIn(("tests/helpers.js:1", "the port 8600 is fixed in tests/helpers.js:1: rooms side by side cannot both run it"), said)
+        self.assertEqual(sum("tests/helpers.js" in place for place, _says in said), 1, "neither a port the tests' run moves nor a price")
+        self.assertIn("the product's port (8000) is held by no setting of `made-up-settings`", said[-1][1])
+        kept = self.register()
+        kept["entries"]["made-up-settings"] = {"holds": "", "by": "the builder", "value": "PORT=8000", "proven": None}
+        self.keep(kept)
+        self.assertFalse(any("held by no setting" in one["says"] for one in self.check("ports")["findings"]))
 
 
 class AllOfThem(Ending):
@@ -805,6 +829,15 @@ class AllOfThem(Ending):
         self.assertEqual(end.ORDER.index("once"), end.ORDER.index("scans") + 1)
         self.assertIn(f"findings by {len(end.ORDER)} checks", said)
 
+    def test_in_the_principles_way_the_mutation_check_gives_way_to_the_slices_own(self):
+        self.two_rows()
+        (self.made / "conducted.json").write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        self.ending("all")
+        record = json.loads((self.made / "end.json").read_text(encoding="utf-8"))
+        mutation = next(each for each in record["checks"] if each["check"] == "mutation")
+        self.assertEqual((mutation["not run"], mutation["findings"]), ([], []))
+        self.assertIn("the slice's own mutation", mutation["looked at"])
+
     def test_a_command_not_written_as_the_usage_says_is_answered_with_it(self):
         self.assertEqual(self.ending("compare")[0], 2)
         self.assertEqual(self.ending("done", "--other", "x")[0], 2)
@@ -813,3 +846,86 @@ class AllOfThem(Ending):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+JOURNEY_FILE = '''"""kd-journey: J1"""
+
+
+def test_j1(page):
+    page.context.tracing.group("renew-and-pay / 1: her renewal is recorded")
+    assert page.get_by_role("heading").inner_text() == "Renewed"
+'''
+
+
+def journey_trace(path, titles, frame=b"\xff\xd8\xff\xe0 frame"):
+    """A trace of the journey tool's form, made up: a group a title, each with a frame before its end."""
+    import zipfile
+    events = [{"type": "context-options", "monotonicTime": 0}]
+    for at, title in enumerate(titles, 1):
+        events += [{"type": "before", "callId": f"g{at}", "startTime": at * 1000, "method": "tracingGroup", "params": {"name": title}},
+                   {"type": "screencast-frame", "sha1": f"f{at}", "timestamp": at * 1000 + 500}, {"type": "after", "callId": f"g{at}", "endTime": at * 1000 + 900}]
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("trace.trace", "\n".join(json.dumps(each) for each in events))
+        for at, _title in enumerate(titles, 1):
+            archive.writestr(f"resources/f{at}", frame)
+
+
+class TheJourneys(Ending):
+    """Each journey run once on a clean copy of the head, its video, trace and a frame of each row kept in the build's folder, one record beside
+    the end's; not run, with its reason, where the stack picks no journey tool."""
+
+    def picked(self):
+        loaded = tb.start.load
+
+        def load(folder):
+            read = loaded(folder)
+            stacked = read["stacked_"]
+            read["stacked_"] = {**stacked, "blocks": [*stacked["blocks"], *tb.ts.PICKS.values()]}
+            return read
+        tb.start.load = load
+        self.addCleanup(setattr, tb.start, "load", loaded)
+        self.entries(**{tb.start.JOURNEY_ONE: "uv run pytest {file} --output {out}", tb.start.JOURNEYS_AT: "tests/journeys"})
+        self.committed({"tests/journeys/test_j1.py": JOURNEY_FILE}, "The first journey")
+        self.passing = True
+        self.machine.told.insert(0, ("uv run pytest tests/journeys/", self.journeyed))
+
+    def journeyed(self, command):
+        out = pathlib.Path(command.split()[-1].strip("'")) / "test-j1-chromium"
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "video.webm").write_bytes(b"\x1aE\xdf\xa3 a video")
+        journey_trace(out / "trace.zip", ["renew-and-pay / 1: her renewal is recorded"])
+        return (0, "1 passed") if self.passing else (1, "FAILED tests/journeys/test_j1.py::test_j1 - AssertionError: 'Renewal failed' != 'Renewed'")
+
+    def test_where_the_stack_picks_none_it_is_not_run_and_says_why(self):
+        each = self.check("journeys")
+        self.assertEqual(each["findings"], [])
+        self.assertEqual(each["not run"], ["not run: the stack picks no journey tool (the stack was drawn before the journeys were asked)"])
+        record = json.loads((self.made / "journeys.json").read_text(encoding="utf-8"))
+        self.assertEqual(record["not run"], "the stack was drawn before the journeys were asked")
+        self.assertIn("journeys", end.ORDER)
+
+    def test_each_journey_keeps_its_video_trace_and_a_frame_of_each_row_and_a_shown_row_with_none_is_found(self):
+        self.two_rows()
+        self.picked()
+        each = self.check("journeys")
+        record = json.loads((self.made / "journeys.json").read_text(encoding="utf-8"))
+        held = record["journeys run"]["J1"]
+        self.assertEqual((held["file"], held["passed"], held["video"], held["trace"]),
+                         ("tests/journeys/test_j1.py", True, "building/slice-001/journeys/J1/video.webm", "building/slice-001/journeys/J1/trace.zip"))
+        row = held["rows"][ROW1]
+        self.assertEqual((row["title"], row["at"], row["frame"]), ("renew-and-pay / 1: her renewal is recorded", 2,
+                                                                     "building/slice-001/journeys/J1/frames/renew-and-pay-1.jpg"))
+        self.assertTrue((self.project / row["frame"]).read_bytes().startswith(b"\xff\xd8\xff"))
+        self.assertFalse((self.made / "journeys" / "J1" / "run").exists(), "what the tool wrote is kept by name, and its own folder taken away")
+        self.assertEqual(self.says(each), [f"{ROW2} is shown at S3 and no journey kept a frame of it"])
+        self.assertEqual(record["commit"], self.git("rev-parse", "HEAD"))
+
+    def test_a_journey_that_fails_is_a_finding_and_its_video_is_kept(self):
+        self.two_rows()
+        self.picked()
+        self.passing = False
+        each = self.check("journeys")
+        self.assertIn("the journey J1 (tests/journeys/test_j1.py) fails: FAILED tests/journeys/test_j1.py::test_j1", self.says(each)[0])
+        record = json.loads((self.made / "journeys.json").read_text(encoding="utf-8"))
+        self.assertFalse(record["journeys run"]["J1"]["passed"])
+        self.assertTrue((self.made / "journeys" / "J1" / "video.webm").is_file())

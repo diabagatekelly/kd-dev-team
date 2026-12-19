@@ -6,6 +6,8 @@ startup/standin/* text eol=lf
 plugin/** text eol=lf
 # A plan's drawings are marked by the checksum of its documents: the fixture's plan is the same bytes on every system.
 fixtures/playhouse/plan/** text eol=lf
+# And the Node stack drawn over it, marked the same way (met on Windows, 2026-12-19: checked out with its own line ends, the stack read stale).
+fixtures/playhouse/node/** text eol=lf
 # The reference build's commits are named by what they hold: the same bytes on every system, and the helper laid into each with them.
 fixtures/playhouse/reference/** text eol=lf
 # The helper that drives pages (laid into each of them, and into a real project's tests by the start, which tells it from another by git's hash of it).

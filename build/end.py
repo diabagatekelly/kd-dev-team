@@ -11,6 +11,11 @@
                                           for a stack with none)
     python3 -I end.py imports SLICE       who may import whom, from the design's parts and what each `Uses:`, and no import cycle when the
                                           code runs: the gate's own check at every step (`builder.py`), run again
+    python3 -I end.py ports SLICE         each port the build fixes in its text: one its tests write fixed, and the product's own where no
+                                          made-up setting holds it; two runs side by side cannot both hold one
+    python3 -I end.py outside SLICE       each outside system's address the plan's research names, written in the product's code but through
+                                          its setting: grave, as a test and a stand-in cannot put another there
+    python3 -I end.py gaps SLICE          each gap a builder met that the plan's planner did not answer: built on the builder's reading
     python3 -I end.py scans SLICE [--advisories FILE]
                                           a secret in any commit of the branch; a value of a file of the owner's that `sources.md` lists; the
                                           lockfile held by the install, in a clean copy; each pinned version against a saved advisory list
@@ -21,6 +26,15 @@
     python3 -I end.py screens SLICE      each page the build's tests saved for a state (`building/SLICE-NAME/pages/STATE.html`), measured as
                                           planning measured its pages, captured in the browser (`captures/STATE.png`), and every state the
                                           register's rows name reached
+    python3 -I end.py journeys SLICE     where the stack picks the journeys: each journey file (under the register's `journeys-at`, marked
+                                          `kd-journey: J1`) run once, alone, by `journey-one` on a clean copy of the head with the made-up
+                                          settings; its video and trace kept in building/SLICE-NAME/journeys/J1/ (`video.webm`, `trace.zip`),
+                                          passed or not, and for each row it names as a step a still frame (`frames/ROW.jpg`, the picture the
+                                          trace holds at the step's end, taken out with Python's own zipfile: no tool is needed) and its
+                                          moment in seconds from the video's start; one record, `journeys.json`, beside `end.json`, with each
+                                          row no screen shows and the tests that hold it. A journey that fails is a finding (grave where a row
+                                          it shows is of high harm); a shown row with no frame is one. Where the stack picks none: not run,
+                                          with its reason. The files are carried to the owner's project folder by `steer.py`, never committed
     python3 -I end.py compare SLICE KEPT [--captures NOW]
                                           the captures kept at an earlier slice's merge (the folder KEPT) beside those of this one (NOW, else the
                                           build's `captures/`): a difference on a state no row of this slice names is a failure; on one a row
@@ -81,6 +95,7 @@ import os
 import pathlib
 import re
 import shlex
+import shutil
 import struct
 import subprocess
 import sys
@@ -103,10 +118,14 @@ def _load(name, path):
 builder = _load("builder", _HERE / "builder.py")
 start, register, last = builder.start, builder.register, builder.last
 source = _load("source", _HERE.parent / "startup" / "source.py")       # reads a file of the owner's where it is, never a cell shown
+sessions = _load("sessions", _HERE / "sessions.py")
+planner = _load("planner", _HERE / "planner.py")
 Refused = builder.Refused
 
 RECORD, PAGES, CAPTURES, ADVISORIES = "end.json", "pages", "captures", "advisories.json"
-ORDER = ("done", "brought", "imports", "scans", "once", "screens", "compare", "tests", "mutation")
+JOURNEYS, JOURNEYED, FRAMES = "journeys", "journeys.json", "frames"       # each journey's video, trace and frames in `journeys/J1/`; the record beside end.json
+ORDER = ("done", "brought", "imports", "ports", "outside", "gaps", "scans", "once", "screens", "journeys", "compare", "tests", "mutation")
+JOURNEY_MARK = re.compile(r"\bkd-journey:[ \t]*([\w-]+)")
 # What passes as no difference between two captures of one state: a share of the pixels at most, each pixel told apart only where a channel
 # moves by more than CHANNEL. Provisional, to be settled on the reference's own pages (`design/end-evals.md`, section 4): written once, here.
 CHANNEL, SHARE = 2, 0.0005
@@ -360,6 +379,8 @@ def done(read, machine, kept):
     for path, mark in marked.items():
         if isinstance(mark, dict) and mark["kind"] in builder.OWN:
             by_row.setdefault(mark["row"], []).append(path)
+    for row, tests in builder.trace_tests(read["made"]).items():          # a principles build's rows say their tests in its trace, not by marks
+        by_row.setdefault(row, []).extend(test for test in tests if test not in by_row[row])
     waits = {row for row, _stamp in builder.standing_gaps(kept)}
     ran = 0
     for row in kept["rows"]:
@@ -626,6 +647,43 @@ def imports(read, machine, kept):
     return result(check, findings, f"{sum(path.endswith('.py') for path in paths)} Python modules against the design's {len(parts)} parts", not_run)
 
 
+def ports(read, machine, kept):
+    """The ports the build fixes in its text, each a finding of its own: one its tests write fixed (`sessions.fixed_ports`), and the product's own
+    where no made-up setting holds the address's port. Two runs side by side cannot both hold one, so the end's rooms, which run side by side, never
+    write them anew in a copy (met in the four arms' pass 2: a room wrote every standalone 18000 anew, prices among them, and two readers reported the
+    room's own breakage as the build's)."""
+    check, findings = "ports", []
+    for file, line, port in sessions.fixed_ports(read["project"]):
+        findings.append(found(check, f"the port {port if isinstance(port, int) else port + ' port'} is fixed in {file}:{line}: rooms side by side cannot both run it",
+                              "two runs of the tests at once, or a run beside the product, meet at one port, and one of them fails", file=file, line=line))
+    address = (kept["entries"].get("address") or {}).get("value", "")
+    own = urllib.parse.urlsplit(address).port if address else None
+    settings = start.made_up_settings(kept) or {}
+    if own and not any(str(value).strip() == str(own) for value in settings.values()):
+        findings.append(found(check, f"the product's port ({own}) is held by no setting of `made-up-settings`: it is fixed in the product's text, and two of it "
+                                     "cannot be started side by side", "a second copy of the product, or its tests beside it, cannot start",
+                              address=f"the register's address ({address})"))
+    return result(check, findings, f"the tests' files under tests/ and the register's address ({address or 'none'})")
+
+
+def gaps(read, machine, kept):
+    """Each gap a builder met that the plan's planner did not answer (`planner.py`): the step was built on the builder's own reading of the plan."""
+    check = "gaps"
+    findings = [found(check, f"{row}'s gap went unanswered: {each.get('question', '')} ({each.get('why', '')[:200]})",
+                      "the step was built on the builder's own reading where the plan does not say", row=row) for row, each in planner.unanswered(kept)]
+    return result(check, findings, f"{sum(planner.counted(kept).values())} gaps the planner was asked")
+
+
+def outside(read, machine, kept):
+    """An outside system's address written in the product's code but through its setting (`builder.gate_outside`), each a finding, grave: a test and a
+    stand-in cannot put another address there, so what the tests prove of that system is not what the product does."""
+    check = "outside"
+    wrong, said = builder.gate_outside(read, machine, kept, "", {}, {}, "")
+    findings = [found(check, line.split(" writes ", 1)[1], "the product sends a person, or a request, to the real system where its setting names another",
+                      file=line.split(":", 1)[0], line=int(line.split(":", 2)[1].split(" ")[0]), grave=True) for line in wrong]
+    return result(check, findings, said)
+
+
 # --- the tests as built, measured -----------------------------------------------------------------------------------------
 
 BAR = 0.30                  # brittle assertions a test above which the share is said over: kad's `test-quality-review` measured 0.61 and 0.57 in two
@@ -645,7 +703,9 @@ LOADING = re.compile(r"^\s*(?:import|from|using|use|require|#include|const\s+\w+
 REGEX_LITERAL = re.compile(r"(?<![\w)\]])/(?:\\.|\[[^\]]*\]|[^/\n\\\[])+/[gimsuy]*(?=\s*[,)])")
 BY_PATTERN = re.compile(r"\b(?:assert(?:Not)?Regexp?(?:Matches)?|assert_match|assert\.(?:match|doesNotMatch)|toMatch|matches|re\.(?:search|match|fullmatch))\s*\(|=~")
 MARKED_UP = re.compile(r"<[a-zA-Z][\w-]*[\s>/]|</[a-zA-Z]|class=[\"']|aria-[\w-]+=|role=[\"']")
-STYLED = re.compile(r"\b\d+(?:\.\d+)?(?:px|rem|em|vh|vw)\b|^#[\w-]+$|^\.[\w-]+(?:\s|$)|\brgba?\(|#[0-9a-fA-F]{3,8}\b|\b[\w-]+\s*:\s*[^;:]+;")
+# A class as a selector is styling where it selects (`.price strong`, `.row > td`); a lone `.none` is as likely a file's ending (met in the trial's second
+# round, 2026-12-19: `errors.includes('.none')` of a file named so, counted as styling).
+STYLED = re.compile(r"\b\d+(?:\.\d+)?(?:px|rem|em|vh|vw)\b|^#[\w-]+$|^\.[a-zA-Z][\w-]*(?:\s+[.#]?[a-zA-Z][\w-]*|\s*[>+~])|\brgba?\(|#[0-9a-fA-F]{3,8}\b|\b[\w-]+\s*:\s*[^;:]+;")
 ONE_ARGUMENT = re.compile(r"(?i)(?:true|false|none|notnone|null|undefined|ok|truthy|falsy|empty)$")
 NAMED_CASE = re.compile(r"(?<![\w.])(?:it|test|describe|specify|context)\s*\(\s*(?:\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'|`[^`]*`)")    # a test's own name, no expected value
 TOP_DEFINED = re.compile(r"^(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:def|function\*?|func|fn|sub)\s+(\w+)|"
@@ -893,7 +953,8 @@ def tests(read, machine, kept):
               "product": sum(counted_lines(read, path, added) for path, added in scope.items() if path not in among)}
     lines_["to one"] = round((lines_["tests"] + lines_["helpers"]) / lines_["product"], 1) if lines_["product"] else None
     lines_["of"] = "the lines the branch added" if kept.get("from") else "every line of the project"
-    unmarked = [{"file": path, "why": why[:200]} for path, why in sorted(marked.items()) if isinstance(why, str) and path in among]
+    trivial = {(kept.get("step 0") or {}).get(name) for name in ("test", "integration", "journey")} - {None, ""}       # step 0's own trivial tests: no placeholder
+    unmarked = [{"file": path, "why": why[:200]} for path, why in sorted(marked.items()) if isinstance(why, str) and path in among and path not in trivial]
     try:
         test_command = start.command_of(read, "test")
     except (KeyError, AttributeError, TypeError):
@@ -1283,6 +1344,110 @@ def screens(read, machine, kept):
     return result(check, findings, f"{len(saved)} saved pages measured, {drawn} captured; {len(named_)} states the register's rows name", not_run)
 
 
+# --- the journeys, each run once on the head with its video, its trace and a frame of each row (the owner's method of 2026-12-17) -----------------------
+
+def journey_files(copy, at):
+    """{a journey: its file, as a path from the project's folder} of the files under `at` in a copy, each by its `kd-journey:` mark."""
+    found = {}
+    for path in sorted((copy / at).rglob("*")) if at and (copy / at).is_dir() else []:
+        if path.is_file():
+            hit = JOURNEY_MARK.search(path.read_text(encoding="utf-8", errors="replace"))
+            if hit:
+                found.setdefault(hit.group(1), path.relative_to(copy).as_posix())
+    return found
+
+
+def not_shown(read, machine, kept):
+    """{a row no state shows: [its tests: the row's own (through the product) and the tests of its branches]}, from the marks the project holds."""
+    rows = [row["name"] for row in register.criteria(kept) if not row["shown"]]
+    held = {row: [] for row in rows}
+    for path, mark in sorted(builder.tests(read, machine, kept)[0].items()):
+        if isinstance(mark, dict) and mark["row"] in held and mark["kind"] in ("holds", "branch"):
+            held[mark["row"]].insert(0, path) if mark["kind"] == "holds" else held[mark["row"]].append(path)
+    return held
+
+
+def kept_file(folder, name, data):
+    path = folder / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    return path
+
+
+def journeys(read, machine, kept):
+    """Each journey file run alone on a clean copy of the head by `journey-one`, with the made-up settings: its video and its trace kept in the build's
+    folder (`journeys/J1/video.webm`, `trace.zip`), passed or not, and for each row it names as a step a still frame (`frames/ROW.jpg`, the frame as
+    the trace holds it) and the moment, in seconds from the video's start. One record, `journeys.json`, beside the end's. A journey that fails is a
+    finding, grave where a row it shows is of high harm; a shown row with no frame is a finding. Where the stack picks no journey tool, not run, with
+    its reason, and no finding."""
+    check, findings, not_run = "journeys", [], []
+    base, head = read["made"] / JOURNEYS, machine.git("rev-parse", "HEAD")[1].strip()
+    record = {"journeys": 1, "at": start.now(), "commit": head, "journeys run": {}, "not shown": not_shown(read, machine, kept)}
+    tool = start.journeys_of(read)
+    if not tool:
+        why = start.not_picked_why(read, "journeys") or ("the slice has no screen" if not start.has_screens(read) else "the stack was drawn before the journeys were asked")
+        record["not run"] = why
+        start.write(read["made"] / JOURNEYED, json.dumps(record, indent=2, ensure_ascii=False) + "\n")
+        return result(check, [], "nothing", [f"not run: the stack picks no journey tool ({why})"])
+    value, at = entry(kept, start.JOURNEY_ONE), entry(kept, start.JOURNEYS_AT).strip().strip("/")
+    if "{file}" not in value or "{out}" not in value or not at:
+        raise Refused(f"the register's `{start.JOURNEY_ONE}` and `{start.JOURNEYS_AT}` are not both written: step 0 writes and proves them")
+    shown = {row["name"]: row for row in register.criteria(kept) if row["shown"]}
+    names, given = list(shown), start.made_up_settings(kept) or {}
+    if base.exists():
+        shutil.rmtree(base)
+    environ = machine.environ
+    machine.environ = {**environ, **given, builder.NO_BROWSER: "1"}
+    try:
+        with clean_copy(machine) as copy:
+            install = start.command_of(read, "install")
+            if install:
+                code, said = machine.vm(install, timeout=1800, at=copy)
+                if code != 0:
+                    raise Refused(f"`{install}` fails in a clean copy of the head ({last(said)}): the journeys cannot be run on it")
+            files = journey_files(copy, at)
+            for name, path in files.items():
+                folder, began = base / name, time.monotonic()
+                code, said = machine.vm(builder.placed(value, path, folder / "run"), timeout=1800, at=copy)
+                videos, traces = start.journeys.recorded(folder / "run")
+                held = {"file": path, "passed": code == 0, "seconds": round(time.monotonic() - began), "rows": {}}
+                if videos:
+                    held["video"] = start.relative(read, kept_file(folder, "video.webm", videos[0].read_bytes()))
+                if traces:
+                    held["trace"] = start.relative(read, kept_file(folder, "trace.zip", traces[0].read_bytes()))
+                shutil.rmtree(folder / "run", ignore_errors=True)
+                trace = None
+                try:
+                    trace = start.journeys.read_trace(folder / "trace.zip") if traces else None
+                except ValueError as error:
+                    not_run.append(f"{name}'s trace could not be read: {error}")
+                text = (copy / path).read_text(encoding="utf-8", errors="replace")
+                for row, title in start.journeys.step_marks(text, names):
+                    frame = start.journeys.frame_of(trace, title) if trace else None
+                    held["rows"][row] = {"title": title, "at": start.journeys.moment(trace, title) if trace else None,
+                                         **({"frame": start.relative(read, kept_file(folder / FRAMES, f"{frame_name(row)}.jpg", frame))} if frame else {})}
+                if code != 0:
+                    harms = [shown[row]["harm"] for row in held["rows"] if row in shown]
+                    findings.append(found(check, f"the journey {name} ({path}) fails: {last(said)}", "a person going this way through the screens meets "
+                                          "what the journey's failing step says", file=path, command=builder.placed(value, path, "OUT"), run=True,
+                                          grave="high" in harms, row=next(iter(held["rows"]), "")))
+                record["journeys run"][name] = held
+    finally:
+        machine.environ = environ
+    framed = {row for held in record["journeys run"].values() for row, each in held["rows"].items() if each.get("frame")}
+    for row in shown:
+        if row not in framed:
+            findings.append(found(check, f"{row} is shown at {', '.join(each['state'] for each in shown[row]['shown'])} and no journey kept a frame of it",
+                                  "what the row says is shown is seen by nobody before the merge", row=row, command=ours(read, check)))
+    start.write(read["made"] / JOURNEYED, json.dumps(record, indent=2, ensure_ascii=False) + "\n")
+    return result(check, findings, f"{len(record['journeys run'])} journeys run on {head[:7]}, {len(framed)} of {len(shown)} shown rows with a frame", not_run)
+
+
+def frame_name(row):
+    """A row's name as a file's: `renew-and-pay / 1` is `renew-and-pay-1`."""
+    return re.sub(r"[^\w.-]+", "-", row).strip("-")
+
+
 def pixels(path):
     """(width, height, the pixels as bytes, four a pixel) of a PNG of eight bits a channel, not interlaced, as a browser writes one."""
     data = pathlib.Path(path).read_bytes()
@@ -1529,11 +1694,17 @@ def mutated(read, machine, kept):
 def all_(read, machine, kept, kept_folder=None, advisories=None, out=sys.stdout):
     record = {"end": 1, "at": start.now(), "commit": machine.git("rev-parse", "HEAD")[1].strip(), "checks": []}
     for check in ORDER:
+        if check == "mutation" and builder.way_of_build(json.loads((read["made"] / "conducted.json").read_text(encoding="utf-8"))
+                                                         if (read["made"] / "conducted.json").is_file() else {}) == "principles":
+            # The principles way's end makes its own mutation of the slice's unit tests, on any stack (`conduct.py`): this check, mutmut's alone, would
+            # say beside it that no mutation was run (met in the four arms' pass 4).
+            record["checks"].append(result(check, [], "the slice's own mutation, made by the end of the principles way, its questions in the pull request"))
+            continue
         if check == "compare" and not kept_folder:
             record["checks"].append(result(check, [], "nothing", ["not run: no captures kept at an earlier merge were named (--kept): a first slice has none"]))
             continue
         try:
-            done_ = {"done": done, "brought": brought, "imports": imports, "once": once, "screens": screens, "tests": tests, "mutation": mutation}.get(check)
+            done_ = {"done": done, "brought": brought, "imports": imports, "ports": ports, "outside": outside, "gaps": gaps, "once": once, "screens": screens, "journeys": journeys, "tests": tests, "mutation": mutation}.get(check)
             each = (done_(read, machine, kept) if done_ else scans(read, machine, kept, advisories) if check == "scans"
                     else compare(read, machine, kept, kept_folder))
         except (Refused, start.Refused) as error:
@@ -1547,7 +1718,7 @@ def all_(read, machine, kept, kept_folder=None, advisories=None, out=sys.stdout)
     return 1 if count or stopped else 0
 
 
-COMMANDS = {"done": 2, "brought": 2, "imports": 2, "scans": 2, "once": 2, "screens": 2, "compare": 3, "tests": 2, "mutation": 2, "all": 2}
+COMMANDS = {"done": 2, "brought": 2, "imports": 2, "ports": 2, "outside": 2, "gaps": 2, "scans": 2, "once": 2, "screens": 2, "journeys": 2, "compare": 3, "tests": 2, "mutation": 2, "all": 2}
 OPTIONS = {"scans": ("--advisories",), "compare": ("--captures",), "all": ("--kept", "--advisories")}
 
 
@@ -1583,13 +1754,16 @@ def main(arguments, out=sys.stdout, machine=None):
             raise Refused("the plan changed after the register was made: the register is made again first, with the start's `register` command")
         machine.environ = {**machine.environ, builder.REGISTER_AT: str(read["register"])}
         if command == "all":
-            return all_(read, machine, kept, given.get("--kept"), given.get("--advisories"), out)
+            with builder.settings_given(machine, kept):
+                return all_(read, machine, kept, given.get("--kept"), given.get("--advisories"), out)
         if command == "scans":
             each = scans(read, machine, kept, given.get("--advisories"), inside)
         elif command == "compare":
             each = compare(read, machine, kept, plain_[0], given.get("--captures"))
         else:
-            each = {"done": done, "brought": brought, "imports": imports, "once": once, "screens": screens, "tests": tests, "mutation": mutation}[command](read, machine, kept)
+            with builder.settings_given(machine, kept):
+                each = {"done": done, "brought": brought, "imports": imports, "ports": ports, "outside": outside, "gaps": gaps, "once": once, "screens": screens,
+                        "journeys": journeys, "tests": tests, "mutation": mutation}[command](read, machine, kept)
         say(each, out)
         return 1 if each["findings"] else 0
     except (Refused, start.Refused) as error:

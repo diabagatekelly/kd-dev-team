@@ -141,6 +141,18 @@ class Refused(Folder):
     def test_an_answer_that_settles_nothing(self):
         self.assertIn("settles no question", self.refused(FACT.replace("Settles: L.call-external-05.*", "")))
 
+    def test_an_answer_to_a_gap_met_in_the_build_settles_no_question_and_rests_on_the_gap(self):
+        # Met in the 0.1.27 smoke run: a planner's answer to a builder's gap was refused as settling no question new and resting on no research fact.
+        gap = ("\n## A9: What she is told when her refund's reply is lost\nKind: chosen\nGap: refund-a-renewal / 1\nSays: PayRight's refund is asked again "
+               "with its reference when the office presses Refund again.\nRests on: the gap refund-a-renewal / 1 met during the build\n")
+        self.write(FACT + REST + gap)
+        code, said = self.run_it("draw")
+        self.assertNotIn("A9", said, "a gap's answer settles no question and rests on the gap itself")
+        self.assertIn("settles no question", self.refused(FACT + REST + gap.replace("Gap: refund-a-renewal / 1\n", "")), "an ordinary answer still does")
+        self.assertIn("rests on no fact of payright.md", self.refused(FACT + REST + gap.replace("Gap: refund-a-renewal / 1\n", "")))
+        self.assertIn("a gap's answer rests on the gap it answers", self.refused(FACT + REST + gap.replace("Rests on: the gap refund-a-renewal / 1 met during the build\n",
+                                                                                                          "Rests on: what seems best\n")))
+
     def test_a_question_settled_twice(self):
         again = FACT.replace("## A1", "## A9").replace("L.call-external-05.*", "L.call-external-05.refund-request")
         self.assertIn("L.call-external-05.refund-request is already settled by A1", self.refused(FACT + REST + again))

@@ -817,6 +817,77 @@ the step's builder, confirmed by the run that showed it.
   owner, who holds the slice and goes back to that stage, or ships with
   the issue.
 
+**Outside-in, by the stack's client, and journeys (2026-12-17, the
+owner's method; the scripts first, the texts after).** The stack stage
+asks three more picks of a stack that names any of them, so that a plan
+drawn before them is drawn and built as it was: the integration client
+(`For: integration`: the framework's own test client, the ecosystem's
+standard one over the app object, the runtime's own HTTP client at a
+port the system gives, or for a command-line product its process
+runner), the parser (`For: parser`, where the product answers with
+pages; else under `## Not picked` with why) and, where the slice has a
+screen, the journey tool (`For: journeys`, Playwright, its own bundled
+browser), with the commands `- journeys:` and `- browser:`. Where the
+client is picked:
+
+- **No helper that drives pages is laid.** A test speaks to the product
+  with the client and reads its pages with the parser; a browser is
+  driven by the journey tool alone. The readers that drive pages (cold,
+  walk, accessibility, lead) are handed the build's own copy of the
+  helper, outside the project, which drives any product over HTTP.
+- **Step 0 proves three trivial tests, and the browser.** The trivial
+  unit test is read as a unit test; the trivial integration test passes
+  by `test-one`, fails with its words turned, is read as an integration
+  test by the audit's own rule (where it is not, the scripts cannot read
+  how this stack reaches its product, and the build stops for the
+  owner), and names the client and the parser. Where the journeys are
+  picked, the stack's `browser` command installs the journey tool's own
+  browser (its seconds and megabytes kept in the register), and the
+  trivial journey, in `journeys-at` with one step `step 0: it answers`,
+  passes by `journey-one`, writes a video and a trace, its step is found
+  in the trace and a frame of it read, and fails with its words turned.
+  The trace's form is the tool's own: proven here on the stack's own
+  version, and a version that writes it otherwise, or with no frame,
+  stops step 0 for the owner (`for the owner` in the register), never
+  the slice's end.
+- **The gate (`gate_outer`, and the floor by lines).** A row's own test
+  the step adds goes through the product and names the client. After the
+  gate's tests, the unit test files, each run alone by
+  `test-one-covered`, run at least 80% of the lines of product code the
+  step adds or changes, whichever unit test reaches them, directly or
+  through what consumes them (decision 141, the owner's: by lines, not
+  by files or names); a file only the product whole reaches (the one
+  that starts and wires it) is recorded with why (`whole`), counted
+  apart, and listed in the pull request.
+- **The journeys are their own step, after the cut's.** Drawn by script
+  from the screens' states (`.kd/journeys.json`, `build/journeys.py`:
+  the fewest paths, greedily, each from a state nothing leads into, a
+  way never taken twice, at most 12 states, until every state a row
+  names is on one, each state's rows given to the first journey that
+  passes it), appended to the cut by `conduct.py cut`, and opened by
+  `step SLICE N --journeys`, its rows the journeys (`J1`, no criterion
+  of the plan). A journey crosses several steps' rows, so written within
+  steps it would be red across their boundaries, and every gate would
+  start browsers. Its gate (`gate_journeys`): every journey has its file
+  and every row a state shows is a named step. In any other step but a
+  fix, a test that drives a browser is refused (`gate_journeys_placed`).
+  The journey tool's settings are no code the audit changes, and no copy
+  of the audit fetches a browser.
+- **At the end (`end.py journeys`).** Each journey runs once on a clean
+  copy of the head; its video, its trace and a still frame of each row
+  (the trace's own picture at the step's end, taken out with Python's
+  own zipfile: no ffmpeg; the video itself is written by the tool with
+  the ffmpeg it downloads beside its browser) are kept in the build's
+  folder, `journeys/J1/`; the walk judges each frame as an item `frame
+  ROW`. Before the pull request is opened the steer copies that folder
+  out of the VM with the VM tool's own `cp` into the owner's project
+  folder at the same path, kept out of every commit by its own
+  `.git/info/exclude`: the owner's project may have no CI that runs
+  journeys, so nothing of them goes through its CI. The pull request's
+  text says a row each where to see it: the journey, its step and the
+  moment in that video, or for a row no screen shows, the tests that
+  hold it.
+
 ## 5. When the slice stands: scripts first (stages 18 and 19)
 
 All by script, side by side with the readers of section 6:
@@ -1324,7 +1395,13 @@ The sites the VM needs are the stack's, and where the slice has screens
 and the VM no browser, the system's package sites the browser is
 installed from (`deb.debian.org` and `dhi.io`, the VM tool's image's).
 The VM tool's image has no browser, and the first real build was
-stopped by that at the start. Since the owner's word of 2026-12-15
+stopped by that at the start. Where the stack picks the journeys, a
+second browser is in the VM: the journey tool's own (Playwright's,
+with its headless shell and the ffmpeg its videos need), installed by
+step 0 with the stack's `browser` command from the stack's own hosts,
+into the VM's user's cache outside the project (about 300 MB
+downloaded, measured at the first step 0 and kept in the register);
+the system's Chromium stays what the planned pages are captured in. Since the owner's word of 2026-12-15
 allowing these sites is no longer the owner's line: the yes covers it,
 and the build allows exactly those sites, each by its name, to that VM
 alone.

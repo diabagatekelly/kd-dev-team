@@ -2731,3 +2731,273 @@ class LastWords(unittest.TestCase):
         self.assertEqual(start.last("\n \n"), "it said nothing")
         self.assertEqual(start.last("\u23af\u23af\u23af"), "it said nothing")
 
+
+
+# --- the running product's picks, made up over the playhouse's stack (the owner's method of 2026-12-17) ----------------------------------------
+
+def a_pick(name, for_, kind, pick):
+    return {"name": name, "letter": "P", "title": f"{pick} for {for_}", "line": 0, "fields": {"For": [for_], "Kind": [kind], "Pick": [pick]}}
+
+
+PICKS = {"integration": a_pick("P7", "integration", "built-in", "urllib.request"), "parser": a_pick("P8", "parser", "built-in", "html.parser"),
+         "journeys": a_pick("P9", "journeys", "package", "pytest-playwright")}
+JOURNEY_ONE = "uv run pytest {file} --output {out}"
+JOURNEYS_COMMAND, BROWSER = "uv run pytest tests/journeys", "uv run playwright install --with-deps chromium"
+ANSWERS = ('"""kd-holds: none: step 0\'s trivial integration test."""\nimport subprocess\nimport sys\nimport unittest\nimport urllib.request\n'
+           'from html.parser import HTMLParser\n\nSTART = [sys.executable, "playhouse/__main__.py"]\n\n\nclass Answers(unittest.TestCase):\n'
+           '    def test_it_answers(self):\n        self.assertEqual("The playhouse", "The playhouse")\n')
+JOURNEY = ('"""The trivial journey."""\n\n\ndef test_it_answers(page):\n    page.context.tracing.group("step 0: it answers")\n'
+           '    assert page.get_by_role("heading").inner_text() == "The playhouse"\n')
+FRAME = b"\xff\xd8\xff\xe0 a frame"
+
+
+def made_up_trace(path, title="step 0: it answers", frame=True):
+    """A trace of the journey tool's form, made up: a context, one group of the given title, and a frame before its end."""
+    events = [{"type": "context-options", "monotonicTime": 1000}, {"type": "before", "callId": "g", "startTime": 1100, "method": "tracingGroup",
+                                                                   "params": {"name": title}},
+              *([{"type": "screencast-frame", "sha1": "f.jpeg", "timestamp": 2500}] if frame else []), {"type": "after", "callId": "g", "endTime": 3000}]
+    import zipfile
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("trace.trace", "\n".join(json.dumps(each) for each in events))
+        archive.writestr("resources/f.jpeg", FRAME)
+
+
+class Running(Inside):
+    """Step 0 where the stack picks an integration client, a parser and the journeys: made-up picks laid over the playhouse's stack as read."""
+
+    def setUp(self):
+        super().setUp()
+        self.picked(*PICKS)
+        self.lay({"playhouse/__init__.py": "", "playhouse/__main__.py": "print('the playhouse')\n", "tests/test_answers.py": ANSWERS,
+                  "tests/journeys/test_it_answers.py": JOURNEY})
+        for name, value in (("test-one", "uv run python -m unittest {file}"), (start.JOURNEY_ONE, JOURNEY_ONE), (start.JOURNEYS_AT, "tests/journeys")):
+            assert self.go("set", name, value)[0] == 0
+        self.answers, self.journey = self.project / "tests" / "test_answers.py", self.project / "tests" / "journeys" / "test_it_answers.py"
+        self.trace = {"title": "step 0: it answers", "frame": True, "video": True}
+        self.machine.told[:0] = [("uv run python -m unittest tests/test_answers.py", self.integration), ("uv run pytest tests/journeys/", self.journeyed),
+                                 (BROWSER, (0, "chromium downloaded")), ("du -sm", (0, "312\t/root/.cache/ms-playwright\n"))]
+
+    def picked(self, *names, commands=True):
+        loaded = start.load
+
+        def load(folder):
+            read = loaded(folder)
+            stacked = read["stacked_"]
+            sections = {**stacked["sections"], "commands": [*stacked["sections"].get("commands", []),
+                                                            *([f"- journeys: {JOURNEYS_COMMAND}", f"- browser: {BROWSER}"] if commands and "journeys" in names else [])]}
+            read["stacked_"] = {**stacked, "blocks": [*stacked["blocks"], *(PICKS[name] for name in names)], "sections": sections}
+            return read
+        start.load = load
+        self.addCleanup(setattr, start, "load", loaded)
+
+    def integration(self, _command):
+        return (0, "OK") if "The playhouse\", \"The playhouse\"" in self.answers.read_text(encoding="utf-8") else (1, "FAIL: test_it_answers\nAssertionError")
+
+    def journeyed(self, command):
+        if "inner_text() == \"The playhouse\"" not in self.journey.read_text(encoding="utf-8"):
+            return 1, "FAILED tests/journeys/test_it_answers.py::test_it_answers - AssertionError"
+        out = pathlib.Path(shlex.split(command)[-1]) / "test-it-answers-chromium"
+        out.mkdir(parents=True, exist_ok=True)
+        if self.trace["video"]:
+            (out / "video.webm").write_bytes(b"\x1aE\xdf\xa3 a video")
+        made_up_trace(out / "trace.zip", self.trace["title"], self.trace["frame"])
+        return 0, "1 passed"
+
+    def step0(self, test="tests/test_trivial.py", old="assertEqual(1, 1)", new="assertEqual(1, 2)", more=True):
+        words = ["--integration", "tests/test_answers.py", '"The playhouse", "The playhouse"', '"The playhouse", "A theatre"',
+                 "--journey", "tests/journeys/test_it_answers.py", '== "The playhouse"', '== "A theatre"'] if more else []
+        return self.go("step0", test, old, new, *words)
+
+    def test_each_trivial_test_proven_the_browser_kept_and_step_0_says_so(self):
+        code, said = self.step0()
+        self.assertEqual(code, 0, said)
+        for each in ("- yes: the journey tool's browser is installed by `uv run playwright install --with-deps chromium` (",
+                     "312 MB in its cache)", "- yes: tests/test_trivial.py is read as a unit test: it imports the code and starts nothing",
+                     "- yes: tests/test_answers.py goes through the product (it starts playhouse/__main__.py, the file the register's `start` runs) with "
+                     "urllib.request and html.parser; run alone by `test-one` it passes, and fails with",
+                     "- yes: tests/journeys/test_it_answers.py runs alone by `journey-one`, writes a video and a trace, its step `step 0: it answers` is read "
+                     "with a frame (at 2 s)", "`uv run python -m unittest` passes beside it"):
+            self.assertIn(each, said)
+        kept = self.register()
+        self.assertEqual(kept["browser"]["megabytes"], 312)
+        self.assertEqual(kept["browser"]["command"], BROWSER)
+        self.assertTrue(kept["entries"]["journey-one"]["proven"])
+        self.assertTrue(kept["entries"]["journeys-at"]["proven"])
+        self.assertEqual((kept["step 0"]["integration"], kept["step 0"]["journey"]), ("tests/test_answers.py", "tests/journeys/test_it_answers.py"))
+        self.assertIn("the trivial integration test `tests/test_answers.py` goes through the product with urllib.request", kept["step 0"]["how"])
+        self.assertEqual(self.answers.read_text(encoding="utf-8"), ANSWERS)
+        self.assertEqual(self.journey.read_text(encoding="utf-8"), JOURNEY)
+        self.assertIn(BROWSER, self.machine.asked)
+
+    def test_what_is_lacking_is_said_before_anything_is_run(self):
+        self.assertEqual(self.go("unset", "journey-one")[0], 0)
+        said = self.nothing_run("no trivial integration test is named: `start.py step0 SLICE TEST OLD NEW --integration TEST2 OLD2 NEW2`, TEST2 a test that "
+                                "makes the product whole with urllib.request", "with html.parser",
+                                "the register's `journey-one` is not written with {file} and {out}", "no trivial journey is named", more=False)
+        self.assertIn("one step named `step 0: it answers`", said)
+        self.assertEqual(self.go("step0", "tests/test_trivial.py", "assertEqual(1, 1)", "assertEqual(1, 2)", "--integration", "tests/test_answers.py")[0], 2,
+                         "an option is followed by its three words")
+
+    def test_a_browser_the_system_cannot_install_names_the_cause_and_the_stage_whose_it_is(self):
+        self.machine.told.insert(0, (BROWSER, (100, "E: Package 'ttf-unifont' has no installation candidate\nFailed to install browsers")))
+        code, said = self.step0()
+        self.assertEqual(code, 1, said)
+        self.assertIn("ended 100", said)
+        self.assertIn("the system's package manager does not have the packages this version of the journey tool asks for, so the version does not "
+                      "support the VM's system. That goes back to the stack stage", said)
+        self.machine.told[0] = (BROWSER, (1, "Error: getaddrinfo ENOTFOUND cdn.playwright.dev"))
+        self.assertIn("a host it is refused is allowed by the owner", self.step0()[1])
+
+    def test_next_says_what_step_0_still_lacks_of_them_and_a_stop_for_the_owner(self):
+        code, said = self.go("next")
+        self.assertIn("- no trivial integration test is named: `start.py step0 SLICE TEST OLD NEW --integration TEST2 OLD2 NEW2`", said)
+        self.trace["title"] = "it answers"
+        self.step0()
+        self.assertIn("- step 0 stops for the owner: the trace of tests/journeys/test_it_answers.py holds no step named", self.go("next")[1])
+
+    def test_a_trivial_unit_test_that_starts_the_product_is_refused(self):
+        self.lay({"tests/test_trivial.py": TRIVIAL + "\nSTART = 'playhouse/__main__.py'\n"})
+        self.test.write_text(TRIVIAL + "\nSTART = 'playhouse/__main__.py'\n", encoding="utf-8")
+        code, said = self.step0()
+        self.assertEqual(code, 1, said)
+        self.assertIn("the trivial unit test, tests/test_trivial.py, is read as an integration test (it starts playhouse/__main__.py", said)
+
+    def test_an_integration_test_the_scripts_read_as_a_unit_test_stops_for_the_owner_to_hear(self):
+        self.answers.write_text(ANSWERS.replace('START = [sys.executable, "playhouse/__main__.py"]', "START = []"), encoding="utf-8")
+        code, said = self.step0()
+        self.assertEqual(code, 1, said)
+        self.assertIn("the build's scripts read tests/test_answers.py as a unit test", said)
+        self.assertIn("the build stops here for the owner, and nothing is guessed", said)
+
+    def test_the_client_and_the_parser_are_named_by_the_test_or_a_helper_it_uses(self):
+        self.answers.write_text(ANSWERS.replace("from html.parser import HTMLParser\n", ""), encoding="utf-8")
+        code, said = self.step0()
+        self.assertIn("neither tests/test_answers.py nor a helper it uses names the stack's parser (html.parser)", said)
+        self.lay({"tests/support.py": "from html.parser import HTMLParser\n\nPARSER = HTMLParser\n"})
+        self.answers.write_text(ANSWERS.replace("from html.parser import HTMLParser\n", "from tests.support import PARSER\n"), encoding="utf-8")
+        self.assertEqual(self.step0()[0], 0)
+
+    def test_a_trace_the_scripts_cannot_read_stops_for_the_owner(self):
+        self.trace["title"] = "it answers"
+        code, said = self.step0()
+        self.assertEqual(code, 1, said)
+        self.assertIn("- STOPS FOR THE OWNER: the trace of tests/journeys/test_it_answers.py holds no step named `step 0: ...` (1 steps read, the first: it answers)", said)
+        self.assertIn("nothing is guessed", self.register()["for the owner"]["why"])
+        self.trace.update(title="step 0: it answers", frame=False)
+        self.assertIn("no picture of the page at or before its end", self.step0()[1])
+        self.trace.update(frame=True, video=False)
+        code, said = self.step0()
+        self.assertIn("passes and writes no video (`.webm`) under {out}", said)
+        self.assertNotIn("STOPS FOR THE OWNER", said, "a setting a builder puts right is no stop for the owner")
+        self.trace["video"] = True
+        self.assertEqual(self.step0()[0], 0)
+        self.assertNotIn("for the owner", self.register(), "proven, the stop is gone")
+
+    def test_a_journey_that_passes_with_its_words_turned_is_refused(self):
+        self.machine.told.insert(0, ("uv run pytest tests/journeys/", lambda command: self.journeyed(command) if "The playhouse" in self.journey.read_text(encoding="utf-8")
+                                     else (0, "1 passed")))
+        code, said = self.step0()
+        self.assertIn("the trivial journey still passes with", said)
+
+    def test_no_helper_is_laid_and_the_texts_places_are_the_picks(self):
+        read = self.read()
+        self.assertEqual(start.helper_of(read, self.machine, "HEAD"), {"laid": [], "why": start.NO_HELPER_LAID})
+        self.assertEqual(start.picks_said(read), {"client": "urllib.request", "parser": "html.parser", "journey tool": "pytest-playwright",
+                                                  "journeys": JOURNEYS_COMMAND, "browser": BROWSER})
+        self.assertEqual(start.pick_names("the runtime's own client, urllib.request"), ["urllib.request"])
+        self.assertEqual(start.pick_names("supertest over the app object"), ["supertest"])
+        self.assertEqual(start.pick_names("the framework's own `TestClient`, from fastapi.testclient"), ["TestClient", "fastapi.testclient"])
+
+    def test_the_journeys_are_drawn_beside_the_shown_words(self):
+        self.assertTrue(start.keep_journeys(self.read(), self.register()))
+        held = json.loads((self.project / start.JOURNEYS).read_text(encoding="utf-8"))
+        self.assertIn("never written by hand", held["drawn"])
+        rows = {row for each in held["journeys"].values() for names in each["rows"].values() for row in names}
+        shown = {row["name"] for row in register.criteria(self.register()) if row["shown"]}
+        self.assertEqual(rows, shown, "every row a state shows is a step of a journey")
+        self.assertFalse(start.keep_journeys(self.read(), self.register()), "drawn again the same, it is not written")
+
+
+class NotPicked(Inside):
+    """A stack that picks none of them, as every plan drawn before them: step 0 is proven as before, the helper laid, no journeys drawn."""
+
+    def test_nothing_new_is_asked_and_nothing_drawn(self):
+        read = self.read()
+        self.assertIsNone(start.client_of(read))
+        self.assertFalse(start.keep_journeys(read, self.register()))
+        self.assertEqual(start.running_lacking(read, self.register(), None, None), [])
+        said = start.picks_said(read)
+        self.assertEqual(said["client"], "(none: the stack was drawn before the running product's picks were asked)")
+        self.assertTrue(said["journeys"].startswith("(none: "))
+
+
+class TheSameRunner(Inside):
+    """`test-one` runs the stack's own runner: its first word is the test command's, or, where that command runs a script of the project, a word
+    the script runs (met in the texts' drafts: a stack whose test command is `./test.sh` could write no `test-one` the scripts took)."""
+
+    def test_a_script_of_the_project_is_read_for_its_runner(self):
+        read = self.read()
+        self.assertTrue(start.same_runner(read, "uv run python -m unittest {file}", "uv run python -m unittest"))
+        self.assertFalse(start.same_runner(read, "pytest {file}", "uv run python -m unittest"))
+        self.lay({"test.sh": "#!/bin/sh\nnpx vitest run --exclude tests/journeys\n"})
+        self.assertTrue(start.same_runner(read, "npx vitest run {file}", "./test.sh"))
+        self.assertTrue(start.same_runner(read, "npx vitest run {file}", "sh test.sh"))
+        self.assertFalse(start.same_runner(read, "pytest {file}", "./test.sh"))
+        self.lay({"package.json": '{"scripts": {"test": "vitest run"}}'})
+        self.assertTrue(start.same_runner(read, "vitest run {file}", "npm test"))
+
+
+class WhatARunLeaves(unittest.TestCase):
+    """Met in the trial's second round (2026-12-19): a test's helper started the product through a shell and stopped the shell alone, and 895 servers
+    left behind filled the VM's memory until the session was killed. What a command leaves running in its own process group is ended, and counted."""
+
+    @unittest.skipIf(os.name == "nt", "on Windows none is looked for: a process whose parent has ended is not found by its tree there")
+    def test_a_process_left_running_in_the_runs_group_is_ended_and_counted(self):
+        top = pathlib.Path(tempfile.mkdtemp(prefix="kd-left-"))
+        self.addCleanup(shutil.rmtree, top, True)
+        machine = start.Machine(top)
+        code, _said = machine.here(f"{PY} -c 'import time; time.sleep(60)' > /dev/null 2>&1 & echo $! > pid", 30, shell=True)
+        self.assertEqual(code, 0)
+        pid = int((top / "pid").read_text().strip())
+        self.assertEqual(machine.left, [{"command": machine.left[0]["command"], "processes": 1}])
+        for _ in range(20):
+            if not alive(pid):
+                break
+            time.sleep(0.2)
+        self.assertFalse(alive(pid), "it is ended")
+        machine.left = []
+        machine.here("true", 30, shell=True)
+        self.assertEqual(machine.left, [], "a run that leaves nothing is said nothing of")
+
+
+
+class NoSettingBeforeACommand(Inside):
+    """Met in the four arms' pass 1b: a `load` written `RENEWALS_STORE=data node src/load.js {tickets} {people}`, which no list of arguments reads and
+    no Windows shell does: the outside tests' load failed on it. Refused, with where the setting goes."""
+
+    def test_a_command_entry_that_begins_with_a_setting_is_refused_and_told_where_the_setting_goes(self):
+        code, said = self.go("set", "load", "RENEWALS_STORE=data node src/load.js {tickets} {people}")
+        self.assertEqual(code, 1, said)
+        self.assertIn("`load` begins with a setting written before the command (RENEWALS_STORE=data)", said)
+        self.assertIn("written in `made-up-settings`", said)
+        self.assertEqual(self.go("set", "load", "node src/load.js {tickets} {people}")[0], 0)
+        self.assertEqual(self.go("set", "made-up-settings", "RENEWALS_STORE=data PORT=8600")[0], 0, "a setting is written where settings go")
+        code, said = self.go("set", "load", "env DATA_DIR=data/ node src/load.js {tickets} {people}")
+        self.assertEqual(code, 1, said)
+        self.assertIn("begins with a setting written before the command (DATA_DIR=data/)", said, "`env NAME=value` is the same thing")
+        self.assertIn("which every script gives each command it runs (the load and its proof, the product's start, the tests)", said)
+
+    def test_each_command_a_script_runs_is_given_the_made_up_settings(self):
+        # Met in the four arms' pass 3: the load's proof ran the load without them, so the builder wrote `env DATA_DIR=data/` before it.
+        class Seen:
+            environ = {"KEPT": "1"}
+
+            def vm(self, command, timeout=1800, at=None):
+                self.seen = dict(self.environ)
+                return 0, ""
+        machine = Seen()
+        kept = {"entries": {"made-up-settings": {"value": "DATA_DIR=data/ PORT=8600"}}}
+        with start.settings_given(machine, kept):
+            machine.vm("node src/load.js a b")
+        self.assertEqual(machine.seen, {"KEPT": "1", "DATA_DIR": "data/", "PORT": "8600"})
+        self.assertEqual(machine.environ, {"KEPT": "1"}, "the machine's own environment keeps none")

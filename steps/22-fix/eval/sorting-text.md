@@ -16,6 +16,6 @@ What settles most is whether a builder who followed the plan exactly could have 
 
 Each finding is one line of JSON in `[[out]]/sorted.jsonl`:
 
-`{"finding": "<its name, as listed>", "goes": "the fix" | "planning" | "research" | "the owner" | "a line", "stage": "<the planning stage where it goes to planning, else empty>"}`
+`{"finding": "<its name, as listed>", "goes": "the fix" | "planning" | "research" | "the owner" | "a line", "stage": "<the planning stage where it goes to planning, else empty>", "breaks": "<where it goes to the fix: the requirement of the plan it breaks, by its name in register.md, else empty>"}`
 
 You change nothing of the code, the tests, the plan or the findings, and fix nothing. `python3 -I [[scripts]]/fix.py sort [[out]]/sorted.jsonl [[findings]]` checks the file; you are done when it passes.

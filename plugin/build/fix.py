@@ -98,7 +98,7 @@ register = start.register
 
 LEAD = {"lead": str, "result": str, "command": str, "gave": str}
 RESULTS = ("reproduced", "not reproduced")
-SORTED = {"finding": str, "goes": str, "stage": str}
+SORTED = {"finding": str, "goes": str, "stage": str, "breaks": str}     # `breaks`: the requirement of the plan a finding that goes to the fix breaks, or ""; a file sorted before it was asked has none
 WAYS = ("the fix", "planning", "research", "the owner", "a line")
 ANGLES = ("tests", "code", "structure", "security", "reliability", "accessibility")
 GRAVE = {"defect": str, "harm": str, "page": str, "quote": str, "why": str}
@@ -185,10 +185,12 @@ def read_sorted(path, sure):
             return f"\"stage\" is \"{held['stage']}\": a finding that goes back to planning names the stage whose it is, one of: {', '.join(builder.STAGES)}"
         if held["goes"] != "planning" and stage:
             return "\"stage\" is named only where a finding goes back to planning: it is \"\" here"
+        if held.get("breaks", "").strip() and held["goes"] != "the fix":
+            return "\"breaks\" names a requirement only where a finding goes to the fix: it is \"\" here"
         seen[held["finding"]] = at
         return ""
 
-    found = reading.lines_of(path, SORTED, wrong)
+    found = reading.lines_of(path, SORTED, wrong, optional=("breaks",))
     left = [name for name in sure if name not in seen]
     if left:
         raise Refused(f"{path} leaves {len(left)} confirmed findings unsorted: " + "; ".join(left[:20]) + ": each goes one of the five ways")
@@ -620,7 +622,7 @@ def kept_of(read, kept):
     sorted_ = folder / "sorted.jsonl"
     gaps = sum(1 for row in kept["rows"] for each in row["stamps"] if each.get("what") == "gap")
     try:
-        owner = sum(1 for _at, each in reading.lines_of(sorted_, SORTED) if each["goes"] == "the owner") if sorted_.is_file() else \
+        owner = sum(1 for _at, each in reading.lines_of(sorted_, SORTED, optional=("breaks",)) if each["goes"] == "the owner") if sorted_.is_file() else \
             not_recorded(f"no sorting is kept ({start.made_in(read)}/{READ}/sorted.jsonl)")
     except Refused as error:
         owner = not_recorded(f"the sorting kept is not as `fix.py sort` takes it: {error}")

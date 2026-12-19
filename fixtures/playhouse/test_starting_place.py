@@ -15,6 +15,7 @@ checks, and has a register with its own commits' names and nothing stale; a plac
 import datetime
 import importlib.util
 import io
+import json
 import os
 import pathlib
 import shutil
@@ -494,3 +495,59 @@ class TheFixture(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheNodeStack(unittest.TestCase):
+    """Place 0 of the same plan with its stack drawn again for Node (`--stack node`), for the trial of the builder's texts: its plan ready by planning's
+    own scripts, the running product's picks read by the start, no helper laid, and the journeys drawn."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.temporary = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.temporary.cleanup)
+        cls.dest = pathlib.Path(cls.temporary.name).resolve() / "node"
+        place.export(0, cls.dest, stack="node")
+
+    def test_the_place_is_the_plan_with_a_node_stack_that_picks_the_client_the_parser_and_the_journeys(self):
+        start_ = builder.start
+        read = start_.load(str(self.dest / place.SLICE))
+        self.assertEqual((start_.client_of(read)["pick"], start_.parser_of(read)["pick"], start_.journeys_of(read)["pick"]), ("fetch", "cheerio", "@playwright/test"))
+        self.assertEqual((start_.command_of(read, "install"), start_.command_of(read, "journeys"), start_.command_of(read, "browser")),
+                         ("npm ci", "npx playwright test", "npx playwright install --with-deps chromium"))
+        for name, run in (("stack", start_.stack.state), ("readiness", start_.readiness.state), ("plan", start_.plan_.state)):
+            said = run(self.dest / place.SLICE)
+            self.assertTrue(said.startswith("drawn"), f"{name}: {said}")       # the stage's own words, so that a failure says why
+        # Each file of the Node stack is laid as the repository holds it, with Unix line ends on every system: its drawing is marked by its bytes.
+        self.assertFalse([path for path in (place.HERE / "node").rglob("*.md") if b"\r\n" in path.read_bytes()], "the Node stack's files end their lines as Linux does")
+        kept = register.load(self.dest / "building" / "slice-001" / "register.json")
+        self.assertEqual(kept["helper"], {"laid": [], "why": start_.NO_HELPER_LAID})
+        self.assertFalse((self.dest / "tests").exists(), "no helper is laid")
+        drawn = json.loads((self.dest / ".kd" / "journeys.json").read_text(encoding="utf-8"))["journeys"]
+        shown = {row["name"] for row in register.criteria(kept) if row["shown"]}
+        self.assertEqual({row for each in drawn.values() for rows in each["rows"].values() for row in rows}, shown)
+        self.assertIn(start_.stack.RUNNING_STAMP, (self.dest / place.SLICE / "012_stacked.md").read_text(encoding="utf-8"))
+        # What the held-out tests read, handed as the register's entries for the builder to choose: no row waits on a gap of the fixture's making.
+        for name, _holds in place.HELD_OUT_READS:
+            self.assertEqual(kept["entries"][name]["value"], "", name)
+        self.assertIn("the build's own to choose", kept["entries"]["subscriber-link"]["holds"])
+        # The load's places by the names the outside tests fill, as the Python place's reference build wrote them.
+        self.assertIn("{tickets}", kept["entries"]["load"]["holds"])
+        self.assertIn("{people}", kept["entries"]["load"]["holds"])
+        python = json.loads((place.REFERENCE / "building" / "before-step-2.json").read_text(encoding="utf-8"))["entries"]["load"]["value"]
+        self.assertTrue("{tickets}" in python and "{people}" in python, python)
+        held_out = (place.HERE / "held-out" / "test_playhouse_one.py").read_text(encoding="utf-8")
+        self.assertIn("{tickets}", held_out)
+        self.assertIn("{people}", held_out)
+
+    def test_a933_says_what_older_is_the_same_in_both_stacks(self):
+        # Met in the trial's second round (2026-12-19): a run stopped on A933's "older" as a gap, while another built it from the research's table.
+        for dest in (self.dest, place.HERE / "plan"):
+            answers = (dest / place.SLICE / "008_answers.md").read_text(encoding="utf-8")
+            self.assertIn("A change is older where the state already held is reached from the change's own by the ways out of the table of a payment's "
+                          "states in `006_research/states.md`", answers)
+        self.assertEqual(start.answers.state(self.dest / place.SLICE), "drawn")
+
+    def test_no_later_place_and_no_other_stack(self):
+        for number, stack in ((2, "node"), (0, "go")):
+            with self.assertRaises(place.Refused):
+                place.export(number, pathlib.Path(self.temporary.name) / f"x{number}{stack}", stack=stack)

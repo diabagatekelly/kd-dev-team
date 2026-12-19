@@ -13,8 +13,13 @@ builder after another, a step each; and the end of the slice, from the end's scr
     python3 -I conduct.py cut SLICE --command COMMAND    the cut by one session (its text `cut-text.md`), which writes it as FILE below in its own folder;
                                                          then checked and kept as `cut SLICE FILE` keeps one
     python3 -I conduct.py cut SLICE FILE                 check the cut a session wrote (FILE, below) and keep it as the build's: two to eight steps,
-                                                         each naming the register's rows it holds, and every row in one step, never none or two
-    python3 -I conduct.py run SLICE --command COMMAND [--audit] [--again]
+                                                         each naming the register's rows it holds, and every row in one step, never none or two.
+                                                         Where the stack picks the journeys (`For: journeys`), one step more is appended by
+                                                         script after the cut's own and outside its count: the journeys' step, its rows the
+                                                         journeys `.kd/journeys.json` draws (`J1`, ...), `"journeys": true`; its session is
+                                                         handed `journey-text.md` (and where this plugin holds none yet, the build stops for
+                                                         the owner with that said), opened by `builder.py step SLICE N --journeys`
+    python3 -I conduct.py run SLICE --command COMMAND [--audit] [--again] [--way principles|protocol]
                                                          for each step of the cut not yet committed, in order: start a builder session (COMMAND, a shell's
                                                          line, run in the project's folder, the builder's adopted text `shape-text.md` filled from the
                                                          build's records on its standard input), wait for it to end, and see that the step's gate committed
@@ -62,13 +67,16 @@ builder after another, a step each; and the end of the slice, from the end's scr
                                                          meets a conflict (it is taken back, and the conflict looked at by hand). `next` names it
                                                          where a gap stands, no step is open with its work in it, and the plan on the code host, as
                                                          last fetched, is newer than the branch's
-    python3 -I conduct.py end SLICE --command COMMAND [--light] [--kept KEPT] [--advisories FILE]
+    python3 -I conduct.py end SLICE --command COMMAND [--light] [--kept KEPT] [--advisories FILE] [--readers NAMES] [--no-fix]
                                                          the end of a built slice (stages 18 to 22), each session through COMMAND, and it stops where
                                                          the pull request is to be written (below). Run again after any stop, it goes on from what its
                                                          records hold, and repeats no session that ended and no script on a head it has read. --light:
                                                          two cold readers, not three (a slice that adds no outside system, no lasting thing, no stored
                                                          data and no secret; the owner's or planning's word, not this script's). --kept and --advisories
-                                                         are `end.py all`'s
+                                                         are `end.py all`'s. --readers NAMES (`cold-1,cold-3,structure`) and --no-fix:
+                                                         a reading alone, for a comparison (`e2e/arms.py`): those readers only, no
+                                                         fixer, nothing matched or checked after them, a gap or a script's refusal said
+                                                         and read past
 
 SLICE is the slice's folder, for example planning/slice-001.
 
@@ -193,6 +201,7 @@ pull request's text, from `end.json`, and are neither matched nor sorted); wheth
 No model, no cost: COMMAND is whatever is given.
 """
 import copy
+import datetime
 import importlib.util
 import io
 import json
@@ -224,6 +233,7 @@ requesting = _load("request", _HERE / "request.py")         # and through it the
 fixing, reading, ending, builder = requesting.fixing, requesting.reading, requesting.end, requesting.builder
 start, register, last = builder.start, builder.register, builder.last
 sessions = _load("sessions", _HERE / "sessions.py")
+planner = _load("planner", _HERE / "planner.py")
 
 CUT, CONDUCTED, SESSIONS, THE_END = builder.CUT, "conducted.json", "sessions", fixing.END_CONDUCTED
 FEWEST, MOST = 2, 8          # steps a slice is cut into
@@ -273,12 +283,28 @@ def cut(read, kept, path, out):
     kept_cut = {"cut": 1, "plan": kept["plan"], "at": start.now(),
                 "steps": [*stand, *({"step": str(number), "rows": list(dict.fromkeys(each["rows"])), "ends with": each["ends with"].strip()}
                                     for number, each in enumerate(steps, after(kept) + 1))]}
+    drawn = journeys_drawn(read, kept)
+    if drawn:
+        kept_cut["steps"].append({"step": str(after(kept) + len(steps) + 1), "rows": list(drawn), "journeys": True, "ends with": JOURNEYS_END})
     start.write(read["made"] / CUT, json.dumps(kept_cut, indent=2, ensure_ascii=False) + "\n")
     for each in kept_cut["steps"]:
         print(f"- step {each['step']}: {', '.join(each['rows'])}; it ends with: {each['ends with']}", file=out)
     print(f"The cut is kept: {len(kept_cut['steps'])} steps, every one of the register's {len(names) + len(built)} rows in one"
-          + (f" ({len(stand)} steps built already, which stand; {len(names)} rows were left to cut)" if stand else "") + ".", file=out)
+          + (f" ({len(stand)} steps built already, which stand; {len(names)} rows were left to cut)" if stand else "")
+          + (f", and the journeys' step after them, appended by script: {len(drawn)} journeys of {start.JOURNEYS}, outside the cut's count" if drawn else "") + ".", file=out)
     return 0
+
+
+JOURNEYS_END = "every journey runs in a real browser and leaves its video and its trace"
+
+
+def journeys_drawn(read, kept):
+    """The journeys the journeys step will hold, as `.kd/journeys.json` draws them from the plan as it stands (the same function the start draws it
+    with), where the stack picks the journeys and no journeys step is committed yet; {} otherwise. Appended to the cut by script, after the cut's own
+    steps and outside their count: a journey crosses several steps' rows, so it is written once they are built (`design/build-phase.md`)."""
+    if not start.journeys_of(read) or any((held.get("way") == "journeys" and held.get("commit")) for held in (kept.get("steps") or {}).values()):
+        return {}
+    return start.journeys.flows(start.screens.states_words(read["readiness"]["screened"]), register.criteria(kept))
 
 
 def standing(read, kept):
@@ -294,7 +320,7 @@ def standing(read, kept):
     for number, held in sorted((kept.get("steps") or {}).items(), key=lambda each: int(each[0])):
         if not held.get("commit"):
             break
-        if held.get("way") == "fix":
+        if held.get("way") in ("fix", "journeys"):
             continue
         stand.append({"step": number, "rows": list(held["rows"]), "ends with": said.get(number) or "built and committed"})
         built.update({row: number for row in held["rows"] if row not in held.get("waits", []) and row not in again})
@@ -530,7 +556,7 @@ def of_kind(kind, name, rows=None):
     model = sessions.MODELS[kind]
     max_cost, minutes = sessions.ceilings(model, rows=rows)
     return model, max_cost, minutes, {"KD_SESSION": name, "KD_KIND": kind, "KD_MODEL": model, "KD_MAX_COST": f"{max_cost:g}", "KD_MAX_MINUTES": f"{minutes:g}",
-                                      "BASH_DEFAULT_TIMEOUT_MS": str(sessions.SHELL_WAIT), "BASH_MAX_TIMEOUT_MS": str(sessions.SHELL_WAIT)}
+                                      "BASH_DEFAULT_TIMEOUT_MS": str(sessions.SHELL_WAIT_DEFAULT), "BASH_MAX_TIMEOUT_MS": str(sessions.SHELL_WAIT)}
 
 
 def port_of(kept):
@@ -556,7 +582,137 @@ def common_values(read, kept):
     the files every commit holds, and the stack's commands as the hand-over holds them."""
     return {"slice": start.relative(read, read["folder"]), "made": start.made_in(read), "scripts": _HERE.as_posix(), "helper": start.helper_said(kept),
             "entries": start.ENTRIES, "shown words": start.SHOWN_WORDS, **start.stack_values(read),
-            **{name: start.command_of(read, name) or f"(none: the stack names no `{name}` command)" for name in ("check", "test")}}
+            **{name: start.command_of(read, name) or f"(none: the stack names no `{name}` command)" for name in ("check", "test")},
+            **journey_places(read, kept), **method_places(read, kept)}
+
+
+def method_places(read, kept):
+    """The places of the build's texts that differ between a build whose stack picks the running product's client (the owner's method of
+    2026-12-17) and one planned before it (the helper that drives pages laid, or none), each filled with the whole sentence or clause that applies
+    to this build, or with nothing: so one text reads right for both, and no `(none: ...)` stands in the middle of a sentence. A place that holds
+    a whole line (`journey settings`, `trivial tests`, `helper laid`) takes its line with it where it is empty (`sessions.fill`).
+
+    `own test`, `units held`, `page read`, `as read`, `no browser`: the builder's (`shape-text.md`); `the way it went`, `markup read`, `fix units`:
+    the fixer's (`fix-text.md`); `picks handed`, `journey commands`, `journey settings`, `workflow browser`, `trivial tests`, `helper laid`,
+    `trivial paths`, `running entries`, `step zero proof`: step 0's (`step0-text.md`)."""
+    client, parser, tool = start.client_of(read), start.parser_of(read), start.journeys_of(read)
+    named = lambda pick: f"`{pick['pick']}`"   # noqa: E731
+    test, check, scripts, slice_ = (start.command_of(read, "test") or "the stack's test command"), (start.command_of(read, "check") or "the one check command"), \
+        _HERE.as_posix(), start.relative(read, read["folder"])
+    if not client:
+        helper = (kept or {}).get("helper") or {}
+        laid = helper.get("uses", "")
+        return {"own test": "Where a person meets the row, the test goes through the running product; where no person does, it imports the code",
+                "units held": " The gate refuses a unit test that goes through the product",
+                "page read": "a test through the running product goes through the page and its words, at the address the test started it at"
+                             + (f", with the helper `{laid}`" if laid else ""),
+                "as read": "through the helper" if laid else "through the page as the product serves it",
+                "no browser": "What only a browser can show is left to the walk of the slice at the end of the build.",
+                "the way it went": "through the running product" + (f" with the helper `{laid}`" if laid else "") + " where a person meets it, by importing the code "
+                                   "where none does",
+                "markup read": ("through the helper" if laid else "through the page as the product serves it") + ", and where the defect is one only a "
+                               "browser shows (a style, a size) the test holds the one property the finding names and no more of the rule",
+                "fix units": "", "unit floor": f"{builder.UNIT_FLOOR}%", "picks handed": "", "journey commands": "", "journey settings": "", "workflow browser": "",
+                "trivial tests": f"- one trivial test, which `{check}` and `{test}` both run, and which a change of a few words in it makes fail;",
+                "helper laid": f"The helper that drives pages: `{start.helper_said(kept)}`. Where it is laid, it stays as laid and goes into step 0's commit, "
+                               "with what the tests' folder needs for a test to load it.",
+                "trivial paths": "TEST is the trivial test's path from this folder, OLD words in it that are there once, NEW what they become so that it fails",
+                "running entries": "",
+                "step zero proof": f"`python3 -I {scripts}/start.py step0 {slice_} TEST OLD NEW` proves step 0: the install held to the lockfile, the check passing "
+                               "and failing with the test broken, each limit refusing a file written past it, the product answering at its address."}
+    journeys, browser = start.command_of(read, "journeys"), start.command_of(read, "browser")
+    floor = f"{builder.unit_floor(read)[0]:g}%"
+    reads = f" and reads what it answers with {named(parser)}" if parser else " and reads what it answers"
+    picks = [f"what a test speaks to the running product with, {named(client)}"] + ([f"what it reads its pages with, {named(parser)}"] if parser else []) \
+        + ([f"the journey tool, {named(tool)}"] if tool else [])
+    return {"own test": f"It goes through the product: it makes the product whole as the register's `start` makes it, speaks to it with {named(client)}{reads}: "
+                        "the status, where it sends the person, and what the page says. Where no page shows the row, it asserts what the product keeps or "
+                        "sends, read where it is kept or sent. The gate refuses a row's own test that imports the code instead, or that does not speak to the "
+                        f"product with {named(client)}, itself or through a helper of the tests",
+            "units held": (f" Unit tests run at least {floor} of the lines the step adds or changes, whichever unit test reaches them; a line only the "
+                           "product whole reaches (the file that starts and wires it) is recorded with why, `python3 -I "
+                           f"{scripts}/builder.py whole {slice_} FILE WHY`. The gate refuses a unit test that goes through the product, and a step under "
+                           "that floor"),
+            "unit floor": floor,
+            "page read": (f"a test through the product sends the request a form or a link of the page would send, and reads the page it gets back with "
+                          f"{named(parser)}" if parser else "a test through the product sends the requests the product is sent, and reads what it answers"),
+            "as read": f"as {named(parser)} reads it" if parser else "as the product answers it",
+            "no browser": "Nothing among the tests stands in for a browser (following links or pressing buttons by their words, keeping cookies from page to "
+                          "page)" + (f": what only a browser shows (a page's own script running, how it is laid out, where the focus goes) is a journey's, "
+                                     f"written by {named(tool)} in its own step once the rows are built, and the gate refuses a test here that drives a "
+                                     "browser." if tool else "."),
+            "the way it went": f"where a person meets it, through the product with {named(client)}" + (f", reading what it answers with {named(parser)}" if parser else "")
+                               + "; where none does, by importing the code" + (
+                                   f"; and where only a browser shows it (a page's own script, a style, a size), as a journey of {named(tool)} in the journeys' "
+                                   "folder that goes to that state as the run went and holds the one property the finding names and no more of the rule"
+                                   if tool else ""),
+            "markup read": (f"as {named(parser)} reads it" if parser else "as the product answers it") + (", or in a journey by its role and words" if tool else ""),
+            "fix units": f" (unit tests run at least {floor} of the lines it adds or changes, or the gate refuses it; a line only the product whole reaches "
+                         "is recorded with why, by `whole`)",
+            "picks handed": ", among them " + ", ".join(picks[:-1]) + (" and " if len(picks) > 1 else "") + picks[-1],
+            "journey commands": f", every journey run `{journeys}`, the journey tool's browser installed `{browser}`" if tool else "",
+            "journey settings": ("- the journey tool's settings: a video and a trace of every journey, written under a folder the ignores keep out of every "
+                                 "commit, and the unit runner told not to run the folder the journeys live in;" if tool else ""),
+            "workflow browser": f", after installing the journey tool's browser by `{browser}`" if tool else "",
+            "trivial tests": "\n".join([f"- {'three' if tool else 'two'} trivial tests, which `{check}` and `{test}` run, each made to fail by a change of a few words in it:",
+                                         "  - a unit test, which imports a little of the product's code and calls it, and starts nothing;",
+                                         "  - an integration test, which makes the product whole as the register's `start` makes it (from the file that command "
+                                         f"runs, or what that file makes the product with), speaks to it with {named(client)}, asks for its first page, stops it whole (no shell between)"
+                                         + (f" and reads the answer with {named(parser)} (its heading" if parser else " and reads the answer (") + "; for a command "
+                                         "line, its exit code and first line);",
+                                         *([f"  - a journey of {named(tool)} in the journeys' folder, which starts the product as the tests do, opens its first "
+                                            "page in the browser and asserts its heading by its role, inside one step named `step 0: it answers` "
+                                            "(`test.step('step 0: it answers', ...)`, or the binding's `tracing.group`);"] if tool else [])]),
+            "helper laid": "",
+            "trivial paths": "TEST is the trivial unit test's path from this folder, OLD words in it that are there once, NEW what they become so that it "
+                             "fails; TEST2, OLD2 and NEW2 the same of the trivial integration test" + (", TEST3, OLD3 and NEW3 of the trivial journey" if tool else ""),
+            "running entries": (f" Where the journey tool is picked, also `journeys-at` (the journeys' folder, as `tests/journeys`) and `journey-one` (the "
+                                f"command of `{journeys}` that runs one journey file, `{{file}}` where it goes and `{{out}}` where its video and trace are "
+                                "written)." if tool else ""),
+            "step zero proof": f"`python3 -I {scripts}/start.py step0 {slice_} TEST OLD NEW --integration TEST2 OLD2 NEW2" + (" --journey TEST3 OLD3 NEW3" if tool else "")
+                           + "` proves step 0: the install held to the lockfile" + (f", the journey tool's browser installed by `{browser}`" if tool else "")
+                           + ", the check passing and failing with the unit test broken, each limit refusing a file written past it, the unit test read as one "
+                           "that starts nothing, the integration test passing and failing by `test-one` and read as one that goes through the product with "
+                           + named(client) + (f" and {named(parser)}" if parser else "")
+                           + (", the journey passing and failing by `journey-one` and leaving a video, a trace and a picture of its step" if tool else "")
+                           + ", and the product answering at its address."}
+
+
+def journey_places(read, kept):
+    """The running product's places every text may mark (`start.picks_said`: `[[client]]`, `[[parser]]`, `[[journey tool]]`, `[[journeys]]`,
+    `[[browser]]`), and the register's `[[journeys at]]` and `[[journey one]]`, each `(none: WHY)` where it is not there."""
+    said = start.picks_said(read)
+    none = said["journey tool"] if said["journey tool"].startswith("(none") else None
+    for place, name in (("journeys at", start.JOURNEYS_AT), ("journey one", start.JOURNEY_ONE)):
+        value = ((kept or {}).get("entries", {}).get(name) or {}).get("value", "")
+        said[place] = value or none or f"(none: the register's `{name}` is not written yet: step 0 writes it)"
+    return said
+
+
+WAYS = ("principles", "protocol")
+
+
+def principles_values(read, kept, step, fake_port):
+    """The places of the principles way's text (`principles-text.md`), each a command of `principles.py` or a file of the build's records."""
+    scripts, slice_ = _HERE.as_posix(), start.relative(read, read["folder"])
+    client = start.client_of(read)
+    return {**common_values(read, kept), "handover": f"{start.made_in(read)}/handover.md", "rows": ", ".join(f"`{row}`" for row in step["rows"]),
+            "client": f"`{client['pick']}`" if client else "the stack's own way of speaking to the running product",
+            "check": f"`python3 -I {scripts}/principles.py check {slice_}`",
+            "mutation": f"`python3 -I {scripts}/principles.py mutation {slice_}`",
+            "exception": f"`python3 -I {scripts}/principles.py exception {slice_} KIND TARGET WHY` (KIND `whole`, `unseen`, `changed` or `check`)",
+            "trace": f"`{start.made_in(read)}/trace.json` (`{{\"rows\": {{\"ROW\": [\"TEST FILE\", \"TEST FILE::test name\"]}}}}`)",
+            "commit": f"`python3 -I {scripts}/principles.py commit {slice_} \"MESSAGE\"`",
+            "gap": f"`python3 -I {scripts}/principles.py gap {slice_} ROW STAGE \"QUESTION\" [FILE ...]` (it waits for the plan's answer, {planner.MINUTES} minutes "
+                   "at most: give it that timeout)", "step": step["step"], "fake port": str(fake_port),
+            "test": f"`python3 -I {scripts}/principles.py test {slice_} [TEST ...]`"}
+
+
+def journey_values(read, kept, step, fake_port, open_step=""):
+    """The places of the journeys step's text (`journey-text.md`): the builder's, with the journeys drawn (`[[flows]]`, the file's path), the
+    journey tool, the folder journeys live in and how one is run, and `--journeys` in place of the rows on the step's command."""
+    return {**builder_values(read, kept, step, fake_port, open_step), "row arguments": builder.JOURNEYS, "flows": start.JOURNEYS,
+            "journey names": ", ".join(f"`{name}`" for name in step["rows"])}
 
 
 def builder_values(read, kept, step, fake_port, open_step=""):
@@ -602,18 +758,47 @@ def left_open(read, machine, kept, record=None):
     number, held = next(((number, held) for number, held in (kept.get("steps") or {}).items() if not held.get("commit")), (None, None))
     if number is None or builder.way_of(held) == "fix" or builder.stale_step(read, machine, kept, draw=False):
         return None
-    found = builder.closing(read, machine, kept, number)
+    found = principled_closing(read, machine, kept, number, held) if builder.principled(held) else builder.closing(read, machine, kept, number)
     if not found["files"] and not found["stamped"]:
         return None
     said = ((conducting(read) if record is None else record).get("steps") or {}).get(number) or {}
     again = said.get("again", 0)
-    alone = not found["lacking"] and not found["wrong"] and bool(found["files"])
+    alone = not found["lacking"] and not found["wrong"] and bool(found["files"]) and not builder.principled(held)   # its commit is its own command's
+    if builder.principled(held):
+        found["principles"] = True
+    # Every row waits on a gap, and nothing of the step is left: there is nothing to build and nothing to commit, so no session is started for it
+    # and nothing waits on the owner's word; the build stops at the gap, as after a step committed with rows waiting (met in the trial's first
+    # round, 2026-12-18: a session was started again for such a step, and the build then stopped for the owner).
+    gaps = not found["lacking"] and not found["wrong"] and not found["files"] and bool(found["waits"])
     return {"step": number, "rows": list(held["rows"]), **{name: found[name] for name in ("held", "lacking", "waits", "wrong", "files")},
-            "ended": ended_words(said), "again": again, "gate alone": alone, "owner": not alone and again >= AGAIN}
+            **({"principles": found["last check"]} if found.get("principles") else {}),
+            "ended": ended_words(said), "again": again, "gate alone": alone, "gaps alone": gaps, "owner": not alone and not gaps and again >= AGAIN}
+
+
+def gap_words(waits):
+    return (f"{', '.join(waits)} waits on a gap, which goes to its planning stage; once it is settled there, the register is made again, the cut made "
+            "again, and `run` called again")
+
+
+def principled_closing(read, machine, kept, number, held):
+    """A principles step as it stands, by what that way holds and nothing of the marks: its rows in the trace (`held`) or not (`lacking`), its last
+    check (`last check`), the files changed since it was opened, and the gaps and runs recorded."""
+    now = start.tree(read, machine)
+    moved = start.changed(machine, held["base"], now)
+    traced = builder.trace_tests(read["made"]) if builder.way_of(held) != "journeys" else {
+        mark["row"]: [path] for path, text in builder.journey_files(read, machine, kept).items() for mark in builder.marks(text, held["rows"]) if mark["kind"] == "journey"}
+    waits = builder.waiting(kept, number)
+    lacking = [row for row in held["rows"] if row not in waits and not traced.get(row)]
+    runs = (read["made"] / "test-runs.jsonl").is_file()
+    return {"held": [row for row in held["rows"] if row not in lacking], "lacking": lacking, "waits": waits, "wrong": [],
+            "files": sorted(path for path in moved if not path.startswith(start.DRAWN)), "stamped": len(waits) + int(runs),
+            "last check": held.get("last check") or {}}
 
 
 def lacks(left):
     """What a step left open lacks, in a line."""
+    if "principles" in left:
+        return f"{named(left['lacking'])} named in no row of the trace, or the check, or the commit" if left["lacking"] else "its check and its commit"
     found = ([f"{named(left['lacking'])} with no test of {'their' if len(left['lacking']) > 1 else 'its'} own seen red and then green, and no gap recorded"]
              if left["lacking"] else []) + left["wrong"][:3] + ([f"and {len(left['wrong']) - 3} more refusals of the gate's checks"] if len(left["wrong"]) > 3 else [])
     return "; ".join(found) or "nothing that can be seen without a run"
@@ -623,10 +808,21 @@ def open_said(left):
     """A step left open with its work in it, as `next` says it: how many rows are held, how many lack, and whether its gate alone closes it or a
     session is needed."""
     n = left["step"]
+    if "principles" in left:
+        check = left["principles"]
+        reported = len(check.get("reported") or {}) + len(check.get("missed") or [])
+        return (f"step {n} is open with its work in it ({len(left['files'])} files changed since it was opened), built the principles way, left by a "
+                f"session that {left['ended']}: {len(left['held'])} of {len(left['rows'])} rows named in the trace"
+                + (f" ({len(left['waits'])} of them waiting on a gap)" if left["waits"] else "")
+                + ("; its last check " + ("held" if check.get("holds") else "did not hold") + f" at {check.get('at')}" + (f", {reported} things reported" if reported else "")
+                   if check else "; no check was run") + "; its commit is `principles.py commit`'s: "
+                + ("a session was started again for it already, and one more is started only at the owner's word" if left["owner"] else
+                   "one session is started again to finish it and commit it"))
     return (f"step {n} is open with its work in it ({len(left['files'])} files changed since it was opened), left by a session that {left['ended']}: "
             f"{len(left['held'])} of {len(left['rows'])} rows held" + (f" ({len(left['waits'])} of them waiting on a gap)" if left["waits"] else "")
             + (f", {len(left['lacking'])} lacking" if left["lacking"] else "") + (f", {len(left['wrong'])} refused by the gate's checks" if left["wrong"] else "")
             + ("; nothing lacking can be seen without a run, so its gate alone closes it, run by script" if left["gate alone"] else
+               "; every row waits on a gap and nothing is left to build: no session is started for it, and the build stops at the gap" if left["gaps alone"] else
                f"; it lacks {lacks(left)}: " + ("a session was started again for it already, and one more is started only at the owner's word" if left["owner"]
                                                 else "one session is started again to finish it and gate it")))
 
@@ -684,6 +880,16 @@ def builder_session(read, machine, kept, command, out, audited, record, step, be
     if left:
         said.update(again=left["again"] + 1, before=[*(before or {}).get("before", []), *([{k: v for k, v in before.items() if k != "before"}] if before else [])])
     words = open_words(read, left) if left else ""
+    principled = builder.way_of_build(record) == "principles"
+    if principled and not (kept.get("steps") or {}).get(number):
+        # The principles way's step is opened by script before its session: its builder calls no `step`, and is held to outcomes alone. Its journeys
+        # step too (the owner's choice of 2026-12-19): opened as the journeys' step, marked built the principles way, its commit `principles.py`'s.
+        opened = io.StringIO()
+        builder.step(read, machine, kept, number, [builder.JOURNEYS] if step.get("journeys") else [*step["rows"], builder.PRINCIPLES], opened)
+        kept = register.load(read["register"])
+        if step.get("journeys"):
+            kept["steps"][number]["principles"] = True
+            register.save(read["register"], kept)
     try:
         fake_port, locks = a_port(kept, "the builder's fake of an outside system")
     except Refused as error:
@@ -691,11 +897,14 @@ def builder_session(read, machine, kept, command, out, audited, record, step, be
     if beside is not None:
         beside.slots.lend(True)
     try:
-        text = filled("build", builder_values(read, kept, step, fake_port, words))
+        text = (filled("principles", principles_values(read, kept, step, fake_port)) + filled("principles journeys", {**principles_values(read, kept, step, fake_port),
+                **journey_values(read, kept, step, fake_port, words)}) if principled and step.get("journeys") else
+                filled("journey", journey_values(read, kept, step, fake_port, words)) if step.get("journeys") else
+                filled("principles", principles_values(read, kept, step, fake_port)) if principled else filled("build", builder_values(read, kept, step, fake_port, words)))
         print(f"step {number} ({', '.join(step['rows'])}): a builder session is started" + (" again, for the step left open with its work in it" if left else "")
               + f" ({model}, {minutes:g} minutes at most, its fake's port {fake_port})", file=out)
         kept, wrong = conducted(read, machine, step, command, said, audited and beside is None, out, text,
-                                {**more, "KD_FAKE_PORT": str(fake_port), "KD_OPEN_STEP": words}, minutes, max_cost)
+                                {**more, "KD_FAKE_PORT": str(fake_port), "KD_OPEN_STEP": words, planner.COMMAND: command}, minutes, max_cost)
     except Stop as error:
         return said, kept, str(error)
     finally:
@@ -719,6 +928,8 @@ def step_closed(read, machine, kept, command, out, audited, record, step, beside
         left = left_open(read, machine, kept, record) if (kept.get("steps") or {}).get(number) else None
         if left and left["step"] != number:
             left = None
+        if left and left["gaps alone"]:
+            return said, kept, gap_words(left["waits"])
         if left and left["gate alone"]:
             said = record["steps"].setdefault(number, {"rows": step["rows"], "began": start.now()})
             kept, wrong, refused = gated_by_script(read, machine, step, left, said, audited and beside is None, out)
@@ -748,7 +959,7 @@ def run(read, machine, kept, command, out, audited=False, again=False):
     the record kept after every change lets `run` called again finish it, as it finishes any audit begun and not finished."""
     if not command.strip():
         raise Refused("no builder session is named: run SLICE --command COMMAND, COMMAND the shell's line that starts one")
-    if not kept["step 0"].get("commit"):
+    if not (kept.get("step 0") or {}).get("commit"):         # none proven yet is `None` in the register (met in the 0.1.27 smoke run: a traceback)
         raise Refused("step 0 is not committed: the start's `step0` proves it and the builder's `gate` commits it, before any step is built "
                       "(`conduct.py step0 SLICE --command COMMAND`)")
     steps = the_cut(read, kept)
@@ -779,8 +990,30 @@ def run(read, machine, kept, command, out, audited=False, again=False):
     return code
 
 
+def exceptions_said(kept):
+    """'; exceptions counted: step 1: whole 2, entry points 1; ...' for the committed steps that count any (the principles way's), or ''."""
+    found = [f"step {number}: " + ", ".join(f"{kind} {count}" for kind, count in held["counted"].items())
+             for number, held in sorted((kept.get("steps") or {}).items(), key=lambda each: int(each[0])) if held.get("counted")]
+    return f"; exceptions counted: {'; '.join(found)}" if found else ""
+
+
+def kept_gaps(kept):
+    """The rows of committed steps that wait on a gap, in the cut's order."""
+    return [row for _number, held in sorted((kept.get("steps") or {}).items(), key=lambda each: int(each[0])) if held.get("commit")
+            for row in held.get("waits", [])]
+
+
 def steps_run(read, machine, kept, command, out, audited, record, steps, beside, again=False):
-    stop = lambda words: (print(f"The build stops at step {step['step']}: {words}", file=out), keep(read, record), 1)[2]   # noqa: E731
+    # The principles way goes on past a step committed with rows waiting on a gap, the gap kept and said at every stop; the end refuses while a row
+    # waits (met in the four arms' pass 1b: the run stopped at the first such step, and the later steps were never built). The protocol's way stops.
+    onward = builder.way_of_build(record) == "principles"
+
+    def stop(words):
+        waits = kept_gaps(kept) if onward and kept else []
+        kept_too = f"; and {gap_words(waits)}" if waits else ""
+        print(f"The build stops at step {step['step']}: {words}{kept_too}", file=out)
+        keep(read, record)
+        return 1
     stale = builder.stale_step(read, machine, kept)
     if stale and stale["wrong"]:
         print(f"The build stops at step {stale['step']}: it {stale['why']}, and it cannot be opened again by script: " + "; and ".join(stale["wrong"]), file=out)
@@ -820,10 +1053,16 @@ def steps_run(read, machine, kept, command, out, audited, record, steps, beside,
             beside.add(said, step["step"], kept)
             print(f"- the audit of step {step['step']}'s commit runs beside what follows", file=out)
         keep(read, record)
+        if held.get("waits") and not onward:
+            return stop(gap_words(held["waits"]))
         if held.get("waits"):
-            return stop(f"{', '.join(held['waits'])} waits on a gap, which goes to its planning stage; once it is settled there, the register is made again, "
-                        "the cut made again, and `run` called again")
+            print(f"- step {step['step']} is committed with {', '.join(held['waits'])} waiting on a gap: the gap is kept, and the build goes on to the "
+                  "next step (the end refuses while a row waits)", file=out)
     keep(read, record)
+    waits = kept_gaps(kept) if onward else []
+    if waits:
+        print(f"The build stops after step {steps[-1]['step']}, every step of the cut committed: {gap_words(waits)}", file=out)
+        return 1
     return 0
 
 
@@ -857,6 +1096,8 @@ def zero_wrong(read, machine, kept):
     """What step 0 lacks once its session has ended, a line each: none where it is proven by `start.py step0`, committed by the gate, the branch at that
     commit, nothing left in no commit, and `test-one` written and proven by `builder.py prove`, which every red leans on."""
     done = kept.get("step 0") or {}
+    if kept.get(start.FOR_THE_OWNER):
+        return [f"step 0 stops for the owner: {kept[start.FOR_THE_OWNER]['why']}"]
     if not done:
         unwritten = [name for name in ("start", "address") if not kept["entries"].get(name, {}).get("value")]
         return [("the register's " + " and ".join(f"`{name}`" for name in unwritten) + " is not written, and " if unwritten else "")
@@ -871,6 +1112,12 @@ def zero_wrong(read, machine, kept):
     loose = builder.not_committed(read, machine, kept)
     if loose:
         wrong.append(f"{len(loose)} files are changed and in no commit after step 0's gate (the first: {loose[0][3:]})")
+    if start.journeys_of(read) and done.get("integration"):       # proven where the stack picks the client: the journeys with it
+        journey = kept["entries"].get(start.JOURNEY_ONE, {})
+        if not journey.get("value"):
+            wrong.append(f"`{start.JOURNEY_ONE}` is not written: the stack picks the journeys, and one journey is run alone by it")
+        elif not done.get("journey") or not journey.get("proven"):
+            wrong.append("no trivial journey is proven: `start.py step0 SLICE TEST OLD NEW --integration TEST2 OLD2 NEW2 --journey TEST3 OLD3 NEW3`")
     one = kept["entries"].get(builder.ONE, {})
     if not one.get("value") or not one.get("proven"):
         wrong.append(f"`{builder.ONE}` is not " + ("proven as it stands" if one.get("value") else "written")
@@ -977,6 +1224,7 @@ def stands(read, machine, kept):
     folder, scripts = start.relative(read, read["folder"]), _HERE.as_posix()
     command = lambda name, *words: f"python3 -I {scripts}/{name} " + " ".join([*words[:1], folder, *words[1:]])   # noqa: E731
     found = []
+    audit = " --audit" if builder.way_of_build(conducting(read)) == "protocol" else ""     # the principles way audits no step: its mutation is the slice's
 
     def said(stage, how, words, then=""):
         found.append((stage, how, words))
@@ -1011,20 +1259,25 @@ def stands(read, machine, kept):
         if left["owner"]:
             return found, (f"what step {left['step']} lacks is looked at (its sessions' records are in {start.made_in(read)}/{SESSIONS}/step-{left['step']}/); one "
                            f"more session for it only at the owner's word: `steer.py next --again` on the owner's machine, or here `{command('conduct.py', 'run')} "
-                           "--command COMMAND --audit --again`")
-        return found, (f"`{command('conduct.py', 'run')} --command COMMAND --audit`, which closes step {left['step']} first ("
+                           f"--command COMMAND{audit} --again`")
+        return found, (f"`{command('conduct.py', 'run')} --command COMMAND{audit}`, which closes step {left['step']} first ("
                        + ("its gate run by script" if left["gate alone"] else "one session started again to finish it and gate it")
                        + f") and goes on with the steps{then}; on the owner's machine `steer.py next --do` does it")
+    held = kept.get("steps") or {}
+    onward = builder.way_of_build(conducting(read)) == "principles" and any(not (held.get(step["step"]) or {}).get("commit") for step in steps)
+    excepted = exceptions_said(kept)
+    waiting = "".join(f"; {row} waits on a gap that went to the {each['stage']} stage ({each['missing']}), kept while the steps go on, and the end refuses "
+                      "while it waits" for row, each in gaps) if onward else ""
     if gaps and newer_plan(read, machine):
         row, each = gaps[0]
         said("the steps", "next", f"{row} waits on a gap that went to the {each['stage']} stage, and the plan on the code host is newer than the branch's")
         return found, (f"inside the VM: `{command('conduct.py', 'bring')}` brings the default branch in, then `{command('start.py', 'register')}` makes the register "
                        f"again and the cut is made again (`{command('conduct.py', 'cut')} --command COMMAND`)")
-    if gaps:
+    if gaps and not onward:
         row, each = gaps[0]
         said("the steps", "next", f"{row} waits on a gap that went to the {each['stage']} stage ({each['missing']})")
         return found, (f"the gap is settled at the {each['stage']} stage and the plan merged again; then inside the VM `{command('start.py', 'register')}`, the cut made "
-                       f"again (`{command('conduct.py', 'cut')} --command COMMAND`) and `{command('conduct.py', 'run')} --command COMMAND --audit`")
+                       f"again (`{command('conduct.py', 'cut')} --command COMMAND`) and `{command('conduct.py', 'run')} --command COMMAND{audit}`")
     held = kept.get("steps") or {}
     left = [step["step"] for step in steps if not (held.get(step["step"]) or {}).get("commit")]
     audits = audits_left(read, kept, steps)
@@ -1032,17 +1285,18 @@ def stands(read, machine, kept):
     if stale and stale["wrong"]:
         said("the steps", "next", f"{len(steps) - len(left)} of {len(steps)} committed; step {stale['step']} {stale['why']}, and it cannot be opened again by script: "
              + "; and ".join(stale["wrong"]))
-        return found, (f"what is in the way is put right, then `{command('conduct.py', 'run')} --command COMMAND --audit`, which opens step {stale['step']} again "
+        return found, (f"what is in the way is put right, then `{command('conduct.py', 'run')} --command COMMAND{audit}`, which opens step {stale['step']} again "
                        f"(`{command('builder.py', 'reopen')} {stale['step']}` alone)")
     if left:
         said("the steps", "next", f"{len(steps) - len(left)} of {len(steps)} committed; " + "".join(f"{each}; " for each in audits) + f"next: step {left[0]}"
-             + (f" (it {stale['why']}: `run` sets its record aside and opens it again with the cut's rows, by script, before its session)" if stale else ""))
-        return found, f"`{command('conduct.py', 'run')} --command COMMAND --audit`"
+             + (f" (it {stale['why']}: `run` sets its record aside and opens it again with the cut's rows, by script, before its session)" if stale else "")
+             + waiting + excepted)
+        return found, f"`{command('conduct.py', 'run')} --command COMMAND{audit}`"
     if audits:
         said("the steps", "next", f"every step of the cut committed ({len(steps)}); " + "; ".join(audits))
-        return found, f"`{command('conduct.py', 'run')} --command COMMAND --audit`, which finishes every audit begun" + (
+        return found, f"`{command('conduct.py', 'run')} --command COMMAND{audit}`, which finishes every audit begun" + (
             " (one running now is finished by the `run` that runs it)" if any("running now" in each for each in audits) else "")
-    said("the steps", "done", f"every step of the cut committed ({len(steps)})")
+    said("the steps", "done", f"every step of the cut committed ({len(steps)})" + excepted)
     ended = the_record(read)
     ready = ended.get("ready") or {}
     head = machine.git("rev-parse", "HEAD")[1].strip()
@@ -1154,8 +1408,80 @@ def where_it_stands(read, machine, kept, out):
     print(f"Where the build of {read['folder'].name} stands, from its records alone (nothing was run):", file=out)
     for stage, how, words in found:
         print(f"- {stage}: {how}: {words}", file=out)
+    running = running_now(read, kept)
+    if running:
+        print("Running now, or left running:", file=out)
+        for each in running:
+            print(f"- {each}", file=out)
     print(f"Next: {next_}", file=out)
     return 0
+
+
+AGAIN_WORDS = "`steer.py next --do` (in the VM, `conduct.py run SLICE --command COMMAND --audit`, or `conduct.py end` at the end) runs it again"
+
+
+def session_named(name):
+    """What a session's folder holds, by its name in `sessions/`: a step's builder, step 0's, the cut's, a fixer's, or a reader of the end's."""
+    if name == "step-0":
+        return "step 0's session"
+    if name.startswith("step-"):
+        return f"step {name[5:]}'s builder session"
+    if name == "cut":
+        return "the cut's session"
+    if name.startswith("fix"):
+        return f"the fixer's session ({name})"
+    return f"the end's reader {name}"
+
+
+def minutes_since(stamp):
+    try:
+        began = datetime.datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+    except (TypeError, ValueError):
+        return None
+    return max(0, round((datetime.datetime.now(datetime.timezone.utc) - began).total_seconds() / 60))
+
+
+def running_now(read, kept):
+    """What runs now, or was left running, from the records alone, a line each (met in the owner's real build, 2026-12-17: "stuck on step 7 with no
+    way to check the status", its audit running and nothing saying so): each session begun and not ended (`sessions/NAME/K/began.json` without
+    `ended.json`), with its minutes of its ceiling and its turns (`record.jsonl`); each audit begun and not done (`audit-N.json`'s `running since`
+    without `done at`), with its changes tried of all, its findings so far and how many at a time. Alive or not by its lock (`session.lock`,
+    `audit-N.lock`), held while its process lives: one whose lock nothing holds (the VM was stopped) is said as left running, not alive."""
+    found = []
+    folder = read["made"] / SESSIONS
+    for each in sorted(folder.glob("*/*/" + sessions.BEGAN)) if folder.is_dir() else []:
+        there = each.parent
+        if (there / sessions.ENDED).is_file():
+            continue
+        try:
+            began = json.loads(each.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        what, turns = session_named(there.parent.name), sessions.turns(there / "record.jsonl")
+        if sessions.is_alive(there):
+            ceiling = f" of its {began['minutes']:g}" if began.get("minutes") else ""
+            found.append(f"{what}: running since {began.get('began')}, {minutes_since(began.get('began'))}{ceiling} minutes, {turns} turns so far; alive "
+                         f"(its process holds {start.relative(read, there)}/{sessions.LIVE}.lock)")
+        else:
+            found.append(f"{what}: left running, not alive (begun {began.get('began')}, {turns} turns, and nothing holds its lock: the VM was stopped, or its "
+                         f"process ended unrecorded): {AGAIN_WORDS}")
+    for number, held in sorted((kept or {}).get("steps", {}).items(), key=lambda each: int(each[0])):
+        if not held.get("commit"):
+            continue
+        audit = builder.audited(read, number, held["commit"])
+        if not audit.get("running since") or audit.get("done at"):
+            continue
+        made, total, count = len(audit["changes"]), audit.get("to make", 0), len(builder.findings(audit))
+        how = (f"side by side, {audit['at a time']} at a time" if audit.get("at a time", 1) > 1 else
+               "ONE CHANGE AT A TIME" + (f" ({audit['one at a time']})" if audit.get("one at a time") else ""))
+        far = f"{made} of {total} changes tried, {count} findings so far, {how}"
+        if audit_running(read, number):
+            found.append(f"the audit of step {number}: running since {audit['running since']}, {minutes_since(audit['running since'])} minutes: {far}; alive "
+                         f"(its process holds {start.made_in(read)}/{AUDITING.format(number=number)}.lock)")
+        else:
+            found.append(f"the audit of step {number}: left running, not alive (begun {audit['running since']}; {far}): {AGAIN_WORDS}, and it goes on "
+                         "where it stopped")
+    return found
 
 
 # --- the end of a slice (stages 18 to 22) -------------------------------------------------------------------------------------
@@ -1164,7 +1490,10 @@ TEXTS = _HERE.parent / "steps"
 TEXT_OF = {**{kind: TEXTS / "20-readers" / "eval" / f"{kind}-text.md" for kind in ("cold", "walk", "tests", "code", "structure", "security", "reliability",
                                                                                    "accessibility", "matching")},
            **{kind: TEXTS / "22-fix" / "eval" / f"{kind}-text.md" for kind in ("lead", "sorting", "grave", "fix", "fix-read")},
-           "build": TEXTS / "17-build" / "eval" / "shape-text.md", "step0": TEXTS / "17-build" / "eval" / "step0-text.md", "cut": TEXTS / "17-build" / "eval" / "cut-text.md"}
+           "build": TEXTS / "17-build" / "eval" / "shape-text.md", "step0": TEXTS / "17-build" / "eval" / "step0-text.md", "cut": TEXTS / "17-build" / "eval" / "cut-text.md",
+           "journey": TEXTS / "17-build" / "eval" / "journey-text.md", "principles": TEXTS / "17-build" / "eval" / "principles-text.md",
+           "principles journeys": TEXTS / "17-build" / "eval" / "principles-journeys-text.md",
+           "planner": planner.TEXT, "planner against": planner.AGAINST}       # the plan's planner's, which `planner.py` fills: carried with the rest
 ANGLES = ("tests", "code", "structure", "security", "reliability")      # and accessibility, where the slice has a screen
 RUNNING = ("walk", "security", "reliability", "accessibility", "lead")   # the product started for them in their room, emptied, at their own port
 UNINSTALLED = ("cold", "matching", "sorting", "grave")                   # no install in their room: the cold reader follows the README, the others run no code
@@ -1197,6 +1526,35 @@ Stop = type("Stop", (Exception,), {"__doc__": "The end stops here: the words say
 
 def kind_of(name):
     return "cold" if name.startswith("cold-") else "walk" if reading.LATE_WALK.fullmatch(name) else name
+
+
+# The principles way's end by default (the owner's choice of 2026-12-19); the rest only by `--readers`. The walk among them: every other reader read
+# as a stranger, with no plan, and none could see a requirement built wrongly (met in the four arms' passes 2 to 4: A938's price on an old renewal
+# in three builds of four, and a card form's link that went nowhere).
+LEAN = ("cold-1", "cold-3", "structure", "walk")
+NOTES = "notes.md"           # in the build's folder: what the principles way's end found and did not fix
+SLICE_AUDIT = "slice"                           # the one mutation of the slice's unit tests at the principles way's end, its record `audit-slice.json`
+
+
+def security_asked(read):
+    """Whether the slice's plan asks for the security reader: its security pass (`007_questions/security.md`) holds a thing someone who means harm
+    would want that was asked (`yes`), or it was skipped, or it is not there. Read from the pass's own table, which `draw` checks; the pass names
+    classes of sensitive values (credentials, a card's token, her details), not money, sign-in and personal data as such."""
+    path = read["folder"] / "007_questions" / "security.md"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return True
+    if re.search(r"^Skipped at the user's word", text, re.M):
+        return True
+    part = text.split("## What someone who means harm would want", 1)
+    rows = [line.strip().strip("|").split("|") for line in (part[1].split("\n## ", 1)[0] if len(part) > 1 else "").splitlines() if line.strip().startswith("|")]
+    return any(len(cells) >= 4 and cells[3].strip().lower().startswith("yes") for cells in rows[2:])
+
+
+def lean_readers(read):
+    """The principles way's end by default: two cold readers, the structure reader and the walk, and the security reader where the plan asks for it."""
+    return [*LEAN, *(["security"] if security_asked(read) else [])]
 
 
 def readers_of(read, light):
@@ -1241,17 +1599,42 @@ def own_port(kept):
     return port
 
 
-def fakes_of(read, own):
-    """The ports the project's tests bind their fakes at, and those its made-up settings name (`sessions.bound_by`: the tests, the entries, the
-    register), the product's own left out: each moved to one of the room's own, so that a fake bound at a written port and one that reads its address
-    from the made-up settings both move."""
-    return [port for port in sessions.bound_by(read["project"], (start.ENTRIES, f"{start.made_in(read)}/register.json")) if port != own]
+def fakes_of(read, own, kept=None):
+    """The ports the register's made-up settings name, the product's own left out: each moved to one of the room's own in the settings the room's
+    product is given. A port the tests write fixed is not moved: the end's scripts say it (`end.py ports`), as rooms side by side cannot both run it."""
+    kept = kept if kept is not None else register.load(read["register"])
+    found = {int(number) for value in (start.made_up_settings(kept) or {}).values() for number in re.findall(r"(?::|^)(\d{4,5})(?![\d.])", str(value))}
+    return sorted(port for port in found if 1024 <= port <= 65535 and port != own)
+
+
+def port_setting(kept, own):
+    """The made-up setting that holds the address's port, or None: where there is one, the room moves the product by it alone."""
+    return next((name for name, value in (start.made_up_settings(kept) or {}).items() if str(value).strip() == str(own)), None)
+
+
+def moved_records(copy, read, moves):
+    """In the copy's records alone (the register's and the committed entries' `address` and `made-up-settings`), each port of `moves` ({the
+    project's: the room's}) written anew: what the room's product is given, and where its readers find it."""
+    def anew(value):
+        for was, now in moves.items():
+            value = re.sub(rf"(?<![\d.]){was}(?![\d.])", str(now), value)
+        return value
+    for path in (copy / start.made_in(read) / "register.json", copy / start.ENTRIES):
+        try:
+            held = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for name in ("address", "made-up-settings"):
+            entry = (held.get("entries") or {}).get(name)
+            if isinstance(entry, dict) and isinstance(entry.get("value"), str):
+                entry["value"] = anew(entry["value"])
+        path.write_text(json.dumps(held, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def laid(read, machine, kind, place, port, own, fakes=()):
     """The place a session starts from, laid at `place` outside the project: a copy of the project as it stands (its `.git` among it, the build's
-    `sessions/` and installed folders not), its port moved to the room's, and each port its tests' fakes bind (`fakes`: {the project's: the room's})
-    moved too, in no commit; for a cold reader, the cold copy of that (`read.py cold`). The rooms share the machine's network (a session reaches its
+    `sessions/` and installed folders not), its port moved to the room's, and each port its made-up settings name (`fakes`: {the project's: the
+    room's}) moved too, in the records alone and in no commit; for a cold reader, the cold copy of that (`read.py cold`). The rooms share the machine's network (a session reaches its
     model's service through it), so each holds ports of its own: met in the first real build, two cold readers found "the tests fail when PayRight's
     made-up port is held", and the fixer made the tests' fake fall back to a free port, all of it the rooms meeting at one port.
     The stack's install is run there for every kind that runs code but the cold reader, who follows the README. The plan's folder is left byte for
@@ -1266,9 +1649,13 @@ def laid(read, machine, kind, place, port, own, fakes=()):
 
     copy = place.with_name(place.name + "-whole") if kind == "cold" else place
     shutil.copytree(project, copy, symlinks=True, ignore=left_out)
-    sessions.move_port(copy, own, port, skipped=sessions.SKIPPED | {planning.split("/")[0]})
-    for was, now in dict(fakes).items():
-        sessions.move_port(copy, was, now, skipped=sessions.SKIPPED | {planning.split("/")[0]})
+    # Only the records are written anew, never a number of the code or its tests (met in the four arms' pass 2: every standalone 18000 in a copy was
+    # written anew, prices among them, and the room's tests failed). The product is moved by the made-up setting that holds its port; where none
+    # does, as in the protocol's builds, whose step 0 asks for no such setting, the port is written anew where the text writes it as a port, and
+    # nowhere else. A port the tests write fixed is said by the end's scripts (`end.py ports`), not moved.
+    if port_setting(register.load(read["register"]), own) is None:
+        sessions.move_written_port(copy, own, port, skipped=sessions.SKIPPED | {planning.split("/")[0]})
+    moved_records(copy, read, {own: port, **dict(fakes)})
     copied = start.load(str(copy / start.relative(read, read["folder"])))
     if kind == "cold":
         reading.cold(copied, place)
@@ -1350,10 +1737,24 @@ def reproductions(names, found, tried):
     return "\n".join(lines)
 
 
+READERS_HELPER = ("cold", "walk", "accessibility", "lead")       # the kinds that drive the product's pages to read it, and write none of its tests
+
+
+def readers_helper(read, kind):
+    """The helper a reader's text names (`[[helper]]`): the one the start laid in the project, where it laid one; else, for a reader that drives the
+    product's pages and writes none of its tests, the build's own copy outside the project (`helper/drive.py` of this plugin, run by the session's
+    own `python3`), which drives any product over HTTP whatever the stack's language: no `(none: ...)` in the middle of its sentence."""
+    kept = register.load(read["register"])
+    laid = ((kept or {}).get("helper") or {}).get("uses", "")
+    if kind in READERS_HELPER and not laid:
+        return (start.HELPER_FROM / start.HELPER[0]).as_posix()
+    return laid or start.helper_said(kept)
+
+
 def values_of(read, place, kind, out_folder, room, given):
     """What a text marks, filled for a real build, by the name it marks it with. `given` is what the kind is handed: {findings, leads, confirmed, fix}."""
     scripts = _HERE.as_posix()
-    values = {"out": out_folder.resolve().as_posix(), "scripts": scripts, "helper": start.helper_said(register.load(read["register"]))}
+    values = {"out": out_folder.resolve().as_posix(), "scripts": scripts, "helper": readers_helper(read, kind)}
     entries = json.loads((place / start.ENTRIES).read_text(encoding="utf-8")).get("entries", {}) if (place / start.ENTRIES).is_file() else {}
     values["address"] = ((entries.get("address") or {}).get("value") or "").rstrip("/")
     copied = start.load(str(place / start.relative(read, read["folder"]))) if kind != "cold" else None
@@ -1390,6 +1791,9 @@ def values_of(read, place, kind, out_folder, room, given):
 
 
 def filled(kind, values):
+    if not TEXT_OF[kind].is_file():
+        raise Stop(f"the text a {kind} session is handed, {TEXT_OF[kind].name}, is not in this plugin: it comes with a later "
+                   "release, and no session is started without its text. The build stops here for the owner")
     text = TEXT_OF[kind].read_text(encoding="utf-8")
     unknown, text = sessions.fill(text, values)
     if unknown:
@@ -1431,6 +1835,11 @@ class TheEnd:
         self.read, self.machine, self.command, self.out, self.light, self.options = read, machine, command, out, light, list(options)
         self.record, self.lock = the_record(read), threading.Lock()
         self.folder = start.relative(read, read["folder"])
+        # A reading alone, for a comparison (`e2e/arms.py`): the readers named (`--readers`), and no fixer (`--no-fix`): after the readers the end
+        # stops, and the scripts' refusals are said and read past, as nothing is to be fixed or sent.
+        self.chosen, self.fixing, self.stop_at = None, True, None
+        # A stop in dollars (`--stop-at`, the four arms' runner's): checked before each session, and the readers then started one after another, so that
+        # the stop is passed by one session at most (met in the four arms' pass 3: each end passed a stop of $10 by $1.30 to $1.75, between the runner's checks).
 
     def keep(self):
         with self.lock:
@@ -1459,7 +1868,15 @@ class TheEnd:
             held, said = self.tried(name, kind, given, keep_as)
         return held, said
 
+    def stopped_at(self, name):
+        """Stop where the build's sessions have spent the stop given, before `name` is started."""
+        if self.stop_at is not None:
+            spent = spent_so_far(self.read)
+            if spent >= self.stop_at:
+                raise Stop(f"the stop given is reached: ${spent:.2f} spent by the build's sessions, at or past ${self.stop_at:g}, before {name} was started")
+
     def tried(self, name, kind, given, keep_as, head=None):
+        self.stopped_at(name)
         read, kept = self.read, self.kept()
         attempt = len(self.tries(name)) + 1
         model = sessions.MODELS[kind]
@@ -1468,10 +1885,12 @@ class TheEnd:
         shutil.rmtree(folder, ignore_errors=True)
         folder.mkdir(parents=True)
         room_at = pathlib.Path(tempfile.mkdtemp(prefix=f"kd-end-{name}-", dir=ROOMS))
+        with self.lock:
+            self.rooms = [*getattr(self, "rooms", []), room_at.resolve().as_posix()]
         out_folder, place = room_at / "out", room_at / "project"
         (out_folder / "work").mkdir(parents=True)
         own = own_port(kept)
-        bound = fakes_of(read, own)
+        bound = fakes_of(read, own, kept)
         try:
             ports, locks = sessions.claim(count=1 + len(bound), never=(own, *bound))
         except sessions.Taken as error:
@@ -1503,9 +1922,13 @@ class TheEnd:
             can, why = kept_apart(self.machine.environ)
             environ = {**self.machine.environ, "KD_SESSION": name, "KD_KIND": kind, "KD_MODEL": model, "KD_MAX_COST": f"{max_cost:g}", "KD_MAX_MINUTES": f"{minutes:g}",
                        "KD_SLICE": self.folder, "KD_OUT": out_folder.resolve().as_posix(), builder.REGISTER_AT: str(read["register"]),
+                       sessions.END_MARK: room_at.resolve().as_posix(),
                        "BASH_DEFAULT_TIMEOUT_MS": str(sessions.READER_SHELL_WAIT), "BASH_MAX_TIMEOUT_MS": str(sessions.READER_SHELL_WAIT)}
             began = start.now()
             code, seconds = reading_session(spec, environ, text, minutes, folder)
+            left = sessions.left_from(sessions.END_MARK, room_at.resolve().as_posix())
+            if left:
+                self.say(f"- {name}: {len(left)} processes it started outlived its session, and are ended now")
             path = out_folder / WRITES.get(kind, "findings.jsonl")
             held, said = checked(kind, path, given)
             if held:
@@ -1545,6 +1968,9 @@ class TheEnd:
             raise Stop(f"`end.py all` left no record of the slice at {head[:7]} ({start.made_in(self.read)}/{ending.RECORD}): what it said above is put right, and the end run again")
         grave = [(each["check"], one) for each in held["checks"] for one in each.get("findings", []) if one.get("grave")]
         refused = [each for each in held["checks"] if each.get("refused")]
+        if refused and not grave and not self.fixing:
+            self.say("- the end's scripts refused, and the reading goes on (--no-fix): " + "; ".join(f"{each['check']}: {each['refused'][:200]}" for each in refused))
+            refused = []
         if grave or refused:
             raise Stop("before any session is paid for, the end's scripts stand in the way:\n"
                        + "\n".join(f"- grave: {check}: {one['place']}: {one['says'][:300]}" for check, one in grave)
@@ -1559,7 +1985,7 @@ class TheEnd:
         kept = self.kept()
         items = [name for name, _what in reading.items(read, kept)]
         folder = read["made"] / fixing.READ
-        names = readers_of(read, self.light)
+        names = self.chosen or readers_of(read, self.light)
         waiting = [name for name in names if not (folder / f"{name}.jsonl").is_file() and len(self.tries(name)) < TRIES]
         if waiting and not self.record.get("readers at"):       # the head the readers read: the cold read of the delivered head is made where it moved
             self.record["readers at"] = self.machine.git("rev-parse", "HEAD")[1].strip()
@@ -1579,9 +2005,12 @@ class TheEnd:
                 stops.append(f"{name}: {error}")
 
         for name in waiting:
+            self.stopped_at(name)
             thread = threading.Thread(target=run_one, args=(name,))
             thread.start()
             threads.append(thread)
+            if self.stop_at is not None:      # one after another under a stop, so that it is passed by one session at most
+                thread.join()
         for thread in threads:
             thread.join()
         if stops:
@@ -1641,6 +2070,7 @@ class TheEnd:
 
     def fixer(self, names, found, tried, which):
         """One fixer (`fix`, the step's gate checked and the audit run on its lines): Stop where its step is not committed, or a finding waits on a gap."""
+        self.stopped_at(f"the fixer of {which}")
         read, kept = self.read, self.kept()
         model = sessions.MODELS["fix"]
         max_cost, minutes = sessions.ceilings(model)
@@ -1653,11 +2083,11 @@ class TheEnd:
             values = {"step": number, "step arguments": f"{number} {builder.FIX} " + " ".join(names), "slice": self.folder, "made": start.made_in(read),
                       "scripts": _HERE.as_posix(), "helper": start.helper_said(kept),
                       "confirmed": sessions.listed({name: found[name] for name in names}), "reproductions": reproductions(names, found, tried),
-                      "outside": outside_said(read, self.machine, kept)}
+                      "outside": outside_said(read, self.machine, kept), **journey_places(read, kept), **method_places(read, kept)}
             return filled("fix", values)
 
         more = {"KD_SESSION": f"fix-{step}", "KD_KIND": "fix", "KD_MODEL": model, "KD_MAX_COST": f"{max_cost:g}", "KD_MAX_MINUTES": f"{minutes:g}",
-                "BASH_DEFAULT_TIMEOUT_MS": str(sessions.SHELL_WAIT), "BASH_MAX_TIMEOUT_MS": str(sessions.SHELL_WAIT)}
+                "BASH_DEFAULT_TIMEOUT_MS": str(sessions.SHELL_WAIT_DEFAULT), "BASH_MAX_TIMEOUT_MS": str(sessions.SHELL_WAIT)}
         self.say(f"The fix ({which}, {model}): {', '.join(names)}")
         if fix(read, self.machine, kept, list(names), self.command, self.out, audited=True, text=text, more=more, minutes=minutes, max_cost=max_cost) != 0:
             if step in self.left():
@@ -1685,8 +2115,36 @@ class TheEnd:
             self.say(f"- fix step {step} broke on its way, and mended before its commit: " + "; ".join(builder.said_broken(each["tests"]) for each in held[builder.BROKE]))
         return held
 
-    def fix_read(self, step):
-        """The fix read once by a fresh reader, in a copy of its own: its file kept as `fix-read-N.jsonl` in the build's folder, beside the readers'."""
+    def slice_mutation(self):
+        """The principles way's one mutation (the owner's choice of 2026-12-19): the audit over the slice's unit tests, from step 0's commit to the head,
+        under a step of its own name so that no step's record is touched; what no test noticed goes to the pull request as questions, and refuses
+        nothing. Not run again on a head it has run on."""
+        kept, head = self.kept(), self.machine.git("rev-parse", "HEAD")[1].strip()
+        held = builder.audited(self.read, SLICE_AUDIT, head)
+        if held.get("changes") and (self.record.get("mutation") or {}).get("commit") == head:
+            return
+        base = (kept.get("step 0") or {}).get("commit")
+        if not base:
+            return
+        trial = copy.deepcopy(kept)
+        trial["steps"][SLICE_AUDIT] = {"rows": [row["name"] for row in register.criteria(kept)], "way": "principles", "base": base, "commit": head}
+        said = io.StringIO()
+        self.say(f"The mutation of the slice's unit tests, from step 0's commit to {head[:7]} (questions for the pull request, no gate):")
+        try:
+            builder.audit(self.read, self.machine, trial, SLICE_AUDIT, said)
+        except (Refused, start.Refused) as error:
+            self.record["mutation"] = {"commit": head, "refused": str(error), "at": start.now()}
+            self.keep()
+            self.say(f"- it could not be run: {error}")
+            return
+        found = builder.audited(self.read, SLICE_AUDIT, head).get("findings") or []
+        self.record["mutation"] = {"commit": head, "findings": len(found), "kept in": start.relative(self.read, builder.audit_file(self.read, SLICE_AUDIT)), "at": start.now()}
+        self.keep()
+        self.say(f"- {len(found)} changes no unit test noticed, each a question about the tests in the pull request")
+
+    def fix_read(self, step, first=None):
+        """The fix read once by a fresh reader, in a copy of its own: its file kept as `fix-read-N.jsonl` in the build's folder, beside the readers'.
+        With `first`, the fix steps from that one to `step` read together, from the first's base."""
         read = self.read
         path = read["made"] / f"fix-read-{step}.jsonl"
         name = f"fix-read-{step}"
@@ -1695,8 +2153,11 @@ class TheEnd:
         held = self.committed(step)
         if held is None:
             return path
-        fixed = {name_: each for name_, each in reading.leads(requesting.readers_files(read))[0].items() if name_ in held["rows"]}
-        ok, said = self.one(name, "fix-read", {"confirmed": fixed, "fix": (held["base"], held["commit"])}, path)
+        steps = self.kept().get("steps") or {}
+        among = sorted((number for number in steps if first is not None and int(first) <= int(number) <= int(step) and steps[number].get("commit")), key=int) or [step]
+        rows = {row for number in among for row in steps[number].get("rows", [])}
+        fixed = {name_: each for name_, each in reading.leads(requesting.readers_files(read))[0].items() if name_ in rows}
+        ok, said = self.one(name, "fix-read", {"confirmed": fixed, "fix": (steps[among[0]]["base"] if first is not None else held["base"], held["commit"])}, path)
         self.say(f"- the fix read once ({name}): " + (said if ok else f"its file did not pass twice ({said[:300]}); the end goes on without it"))
         return path
 
@@ -1704,6 +2165,8 @@ class TheEnd:
         """Stage 22's fix: one fixer for what went to the fix, its fix read once, the scripts again; a second fix only for what the first broke, which the
         fix's reader ran (or the first fix's gate recorded and did not mend); then it stops."""
         read = self.read
+        if builder.way_of_build(conducting(read)) == "principles":
+            return self.lean_fix(found, tried, sure)
         sorted_ = {each["finding"]: each for _at, each in fixing.read_sorted(read["made"] / fixing.READ / "sorted.jsonl", sure)}
         fixes = {each["for"]: each for each in self.record["fixes"]}
         first = fixes.get("the first fix")
@@ -1730,6 +2193,73 @@ class TheEnd:
                     self.say("- the second fix is committed and audited, and not read again: then it stops (`design/build-phase.md`, section 7)")
         else:
             self.committed(fixes["the second fix"]["step"])
+
+    def lean_fix(self, found, tried, sure):
+        """The principles way's fix (the owner's choice of 2026-12-19; met in the four arms' pass 3, where one fixer took 18 findings and its mend of
+        one made another grave): only what went to the fix and is grave, or breaks a requirement of the plan (the sorting's `breaks`), is fixed; the
+        rest are notes in the pull request, unfixed. One defect at a time, as the matching grouped them: a fixer of its own, its failing test first,
+        its own fix step and commit, whose gate runs the whole suite, so that what a fix breaks is seen at that defect and one fix can be reverted
+        alone. Then one fix's reader over them all, and what it found broken fixed the same way, one at a time; then it stops."""
+        read, kept = self.read, self.kept()
+        sorted_ = {each["finding"]: each for _at, each in fixing.read_sorted(read["made"] / fixing.READ / "sorted.jsonl", sure)}
+        rows = {row["name"] for row in register.criteria(kept)}
+        done = requesting.fixed_findings(kept)
+        bound = [name for name in sure if sorted_[name]["goes"] == "the fix" and name not in done]
+        walked = lambda name: bool(name.rsplit(":", 1)[0] == "walk" or reading.LATE_WALK.fullmatch(name.rsplit(":", 1)[0]))   # noqa: E731 - a requirement not met
+        chosen = [name for name in bound if found[name].get("grave") or (sorted_[name].get("breaks") or "").strip() in rows or walked(name)]
+        # What the sorting sent to planning or research goes to the plan's planner, as a builder's gap does; what comes back as a real change of the
+        # plan is fixed in the same pass, as a finding that breaks a requirement (the owner's choice of 2026-12-19).
+        asked = self.record.setdefault("asked", {})
+        # And what the sorting sent to the owner: no flow ends in the owner reading a list; the planner marks what is truly theirs decided for them.
+        for name in [name for name in sure if sorted_[name]["goes"] in ("planning", "research", "the owner") and name not in done]:
+            if name not in asked:
+                stage = "research" if sorted_[name]["goes"] == "research" else (sorted_[name].get("stage") or "answers").strip().lower()
+                asked[name] = planner.ask(read, self.machine, self.kept(), name, stage, found[name].get("meets") or found[name].get("did", ""),
+                                          [found[name].get("place", "")] if found[name].get("place") else [], "the end", self.out, self.command, stamped=False)
+                self.keep()
+                self.say(f"- {name} went to {sorted_[name]['goes']}: the planner " + (f"did not return ({asked[name]['unanswered']})" if "unanswered" in asked[name]
+                                                                                       else f"{asked[name]['says']} ({asked[name]['where']})"))
+            if asked[name].get("says") in ("answered", "decided for the owner"):
+                chosen.append(name)
+        notes = [name for name in sure if name not in chosen and name not in done]       # everything not fixed (met in the 0.1.27 smoke run: none)
+        if notes != self.record.get("notes"):
+            self.record["notes"] = notes
+            self.keep()
+        start.write(read["made"] / NOTES, "# Notes: what the end found and did not fix\n\n" + "".join(
+            f"- {name} ({sorted_[name]['goes']}{', grave' if found[name].get('grave') else ''}), at {found[name].get('place') or found[name].get('item', '')}: "
+            f"{(found[name].get('meets') or found[name].get('did', '')).strip()}\n" for name in notes))
+        if notes:
+            self.say(f"- {len(notes)} findings are not fixed in this slice: notes, kept in {start.made_in(read)}/{NOTES} "
+                     f"({', '.join(notes[:8])}{' ...' if len(notes) > 8 else ''})")
+        units, placed = [], set()
+        groups = read["made"] / fixing.READ / "groups.json"
+        for each in json.loads(groups.read_text(encoding="utf-8")) if groups.is_file() else []:
+            names = [name for name in each.get("findings", []) if name in chosen and name not in placed]
+            if names:
+                units.append(names)
+                placed.update(names)
+        units += [[name] for name in chosen if name not in placed]
+        steps = self.one_at_a_time(units, found, tried, "the fix of")
+        self.after_planning(found, tried)
+        if not steps:
+            return
+        path = self.fix_read(steps[-1], first=steps[0])
+        self.scripts()
+        broke = {f"{path.stem}:{at}": each for at, each in reading.read_findings(path) if each["ran"]} if path.is_file() else {}
+        broke = {name: each for name, each in broke.items() if name not in requesting.fixed_findings(self.kept())}
+        if self.one_at_a_time([[name] for name in broke], broke, {}, "the second fix of"):
+            self.scripts()
+            self.say("- what the fixes broke is fixed, one at a time, and not read again: then it stops")
+
+    def one_at_a_time(self, units, found, tried, which):
+        """Each unit of findings (one defect's) fixed by a fixer of its own, in its own step: [the steps committed]. Picked up where the record left it."""
+        fixes, steps = {each["for"]: each for each in self.record["fixes"]}, []
+        for names in units:
+            label = f"{which} {names[0]}"
+            step = fixes[label]["step"] if label in fixes else self.fixer(names, found, tried, label)
+            if self.committed(step) is not None:
+                steps.append(step)
+        return steps
 
     def after_planning(self, found, tried):
         """One fixer more for the findings left on a gap a fixer met, once the plan has been drawn again since they were left and the register made again:
@@ -1992,7 +2522,9 @@ class TheEnd:
         steps = kept.get("steps") or {}
         open_ = [number for number, held in steps.items() if not held.get("commit")]
         gaps = builder.standing_gaps(kept)
-        if gaps:
+        if gaps and not self.fixing:
+            self.say(f"- {', '.join(row for row, _each in gaps)} {'waits' if len(gaps) == 1 else 'wait'} on a gap: read as built, as nothing is fixed or sent (--no-fix)")
+        elif gaps:
             row, each = gaps[0]
             raise Stop(f"{row} waits on a gap that went to the {each['stage']} stage ({each['missing']}): it is settled there, the register made again and built, "
                        "and the end run again")
@@ -2001,6 +2533,15 @@ class TheEnd:
         own_port(kept)
         self.scripts()
         self.readers()
+        if builder.way_of_build(conducting(self.read)) == "principles":
+            # Made at once after the readers, before anything that may stop the end (met in the four arms' pass 3, where the owner's stop came first,
+            # and in the 0.1.27 smoke run, where the money's stop came during the fixes: it never ran). Its questions are of the head the readers read.
+            self.slice_mutation()
+        if not self.fixing:
+            self.keep()
+            self.say(f"The readers have read, and no fixer is started (--no-fix): their files are in {start.made_in(self.read)}/{fixing.READ}/. Nothing is "
+                     "matched, fixed or checked before a pull request; `end` run again without --no-fix goes on from here.")
+            return 0
         self.matching()
         found, tried, sure = self.leads()
         self.the_fix(found, tried, sure)
@@ -2008,7 +2549,8 @@ class TheEnd:
         self.again()
         self.head_read()
         self.grave()
-        self.owners()
+        if builder.way_of_build(conducting(self.read)) != "principles":
+            self.owners()          # the principles way asks no owner to read and decide (the owner's rule): its grave findings are counted in a file
         self.say("The checks before the pull request (`request.py ready`):")
         code = requesting.main(["ready", str(self.read["folder"])], self.out, self.machine)
         self.record["ready"] = {"at": start.now(), "holds": code == 0}
@@ -2019,6 +2561,13 @@ class TheEnd:
             return 1
         self.say(f"The end is conducted, and every check holds: `python3 -I {_HERE.as_posix()}/request.py write {self.folder}` writes what is to be opened.")
         return 0
+
+    def nothing_left(self):
+        """The end's last act: nothing it started is left running, a room's product, a reader's own, a fixer's (`sessions.left_from`, by the mark each of
+        its sessions carries); each ended, and said."""
+        left = [pid for room in getattr(self, "rooms", []) for pid in sessions.left_from(sessions.END_MARK, room)]     # its own rooms only: another
+        if left:                                                                                                        # build's end may run beside it
+            self.say(f"- {len(left)} processes the end's sessions started were still running at its close, and are ended now ({', '.join(map(str, left[:8]))})")
 
 
 def troubled(held):
@@ -2031,12 +2580,40 @@ def scripts_run(folder, options, out, machine):
     return ending.main(["all", str(folder), *options], out, machine)
 
 
-def conduct_end(read, machine, command, out, light=False, options=()):
+def dollars_of(words):
+    """A stop in dollars, as `--stop-at` gives it, or None."""
+    if words is None:
+        return None
+    try:
+        return float(words)
+    except ValueError:
+        raise Refused(f"'{words}' is no sum of dollars: --stop-at DOLLARS, as 10 or 12.5") from None
+
+
+def spent_so_far(read):
+    """The dollars every session of the build has cost so far, from each record kept in `sessions/` (one cut off at its ceiling counts nothing: its
+    tool says no cost)."""
+    folder = read["made"] / SESSIONS
+    return round(sum(sessions.spent(path.read_text(encoding="utf-8", errors="replace"))[0] or 0.0 for path in folder.glob("*/*/record.jsonl")), 2) if folder.is_dir() else 0.0
+
+
+def conduct_end(read, machine, command, out, light=False, options=(), readers=None, fixing_=True, stop_at=None):
     if not command.strip():
         raise Refused("no session is named: end SLICE --command COMMAND, COMMAND the shell's line that starts one, its text on its standard input")
+    every = readers_of(read, light)
+    if readers is None and builder.way_of_build(conducting(read)) == "principles":
+        readers = lean_readers(read)          # lean by default: the others only where `--readers` names them
+        every = list(dict.fromkeys([*every, *readers]))
+    wrong = [name for name in readers or () if name not in every]
+    if readers is not None and (wrong or not readers):
+        raise Refused(f"{', '.join(wrong) or 'nothing'} is no reader of this slice: --readers names some of {', '.join(every)}, a comma between")
     the_end = TheEnd(read, machine, command, out, light, options)
+    the_end.chosen, the_end.fixing, the_end.stop_at = readers, fixing_, stop_at
     try:
-        return the_end.conduct()
+        try:
+            return the_end.conduct()
+        finally:
+            the_end.nothing_left()
     except (Stop, Refused, start.Refused, reading.Refused, register.Unreadable, OSError) as error:
         error = error if not isinstance(error, OSError) else f"a file of the end could not be laid or read ({error}): it is put right, and the end run again"
         the_end.record["stopped"] = {"at": start.now(), "why": str(error)}
@@ -2134,7 +2711,7 @@ def conduct_red(read, machine, kept, path, command, out):
 
 
 COMMANDS = {"next": 2, "step0": 4, "cut": 3, "run": 2, "fix": 5, "end": 4, "red": 4, "bring": 2}
-END_OPTIONS = {"--command": 1, "--kept": 1, "--advisories": 1, "--light": 0}
+END_OPTIONS = {"--command": 1, "--kept": 1, "--advisories": 1, "--light": 0, "--readers": 1, "--no-fix": 0, "--stop-at": 1}
 
 
 def end_options(rest):
@@ -2153,6 +2730,13 @@ def main(arguments, out=sys.stdout, machine=None):
         print(__doc__, file=out)
         return 2
     command, folder, rest = arguments[0], arguments[1], arguments[2:]
+    way = None
+    if command == "run" and "--way" in rest[:-1]:           # `--way principles`: the steps built the principles way (`principles.py`), kept for the slice
+        at = rest.index("--way")
+        way, rest = rest[at + 1], rest[:at] + rest[at + 2:]
+        if way not in WAYS:
+            print(__doc__, file=out)
+            return 2
     findings = rest[:rest.index("--command")] if command == "fix" and "--command" in rest else []
     if command == "fix":
         rest = rest[len(findings):]
@@ -2210,7 +2794,13 @@ def main(arguments, out=sys.stdout, machine=None):
             return bring(read, machine, kept, out)
         if command == "end":
             options = [word for name in ("--kept", "--advisories") if name in given for word in (name, given[name])]
-            return conduct_end(read, machine, given["--command"], out, light=given.get("--light", False), options=options)
+            return conduct_end(read, machine, given["--command"], out, light=given.get("--light", False), options=options,
+                               readers=[each.strip() for each in given["--readers"].split(",") if each.strip()] if "--readers" in given else None,
+                               fixing_=not given.get("--no-fix"), stop_at=dollars_of(given.get("--stop-at")))
+        record = conducting(read)
+        if way or not record.get("way"):          # the way kept for the slice: given, or the default where a build begins (`builder.way_of_build`)
+            record["way"] = way or builder.way_of_build(record)
+            keep(read, record)
         return run(read, machine, kept, rest[1], out, audited="--audit" in rest[2:], again="--again" in rest[2:])
     except (Refused, start.Refused) as error:
         print(f"- REFUSED: {error}", file=out)

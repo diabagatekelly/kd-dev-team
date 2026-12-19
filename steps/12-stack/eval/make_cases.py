@@ -173,10 +173,12 @@ Gives up: a router written by hand.
 - install: uv sync --frozen
 - test: uv run python -m unittest
 - check: sh check.sh, which runs every row of the checks and the tests; written with the first build
+- journeys: uv run pytest tests/journeys
+- browser: uv run playwright install --with-deps chromium
 
 ## The VM
 Runtime: there already: python3 answers 3.14
-Hosts: pypi.org, files.pythonhosted.org
+Hosts: pypi.org, files.pythonhosted.org, cdn.playwright.dev, playwright.download.prss.microsoft.com
 
 ## Repository
 Branch: main
@@ -189,6 +191,36 @@ CI: on pull requests and on main: install, the checks, the tests; written with t
 ## Not picked
 - where it runs for good, and how it gets there: nothing of this slice is deployed; the build's, with the first slice that ships to a machine.
 - B2 is not forced: see the design.
+
+## P10: Tests speak to the product with the runtime's own client
+For: integration
+Kind: built-in
+Pick: urllib.request
+Because: a test starts the product at a port the system gives and sends it the request a form or a link would send.
+Instead of: requests: a package for what the runtime's client does.
+Gives up: sessions written for us.
+
+## P11: Pages are read with the runtime's own parser
+For: parser
+Kind: built-in
+Pick: html.parser
+Because: the product answers with pages, and a test reads a heading and a sentence of one.
+Instead of: BeautifulSoup: a package for what the runtime's parser does.
+Gives up: selectors written for us.
+
+## P12: Playwright walks the screens in its own browser
+For: journeys
+Kind: package
+Pick: pytest-playwright
+Version: not read
+Read at: not read: no page of Playwright's was kept for this case
+Because: a journey goes through the screens as a person does, and leaves a video and a trace.
+Instead of: Selenium: no trace of named steps.
+Gives up: a browser of the system's own.
+Built-in: no runtime drives a browser.
+Licence: Apache-2.0
+Advisories: not read: no list of advisories was looked at for this case
+Agrees with: Debian 13 and macOS 15, which the version's page lists
 """
 FOUND = PICKS.replace("@REMOTE@", "github.com/someone/something, found there")
 # The same stack as a project with no remote would have it, the owner asked where the code is kept. No case starts from it any more

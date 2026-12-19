@@ -215,6 +215,15 @@ class Next(Slice):
         self.assertEqual(readiness.timed(read_), ["A1"])
         self.assertEqual(readiness.against(read_, next(block for block in readiness.picks(read_) if block["name"] == "P2")), ["A1"])
 
+    def test_the_running_products_picks_are_held_by_what_proves_them_and_their_tools_still_asked_what_installs_them(self):
+        # Met when the stack came to ask them (0.1.27): every readiness refused the client, the parser and the journey tool as held against nothing,
+        # though nothing earlier in a plan speaks of them; they serve the criteria's tests, and step 0 proves them by running.
+        read_ = readiness.load(self.folder)
+        names = [block["name"] for block in readiness.picks(read_)]
+        self.assertNotIn("P10", names)
+        self.assertEqual([block["name"] for block in readiness.picks(read_, running=True) if block["name"] in ("P10", "P11", "P12")], ["P10", "P11", "P12"])
+        self.assertNotIn("pytest-playwright", " ".join(readiness.tools(read_)), "a package picked is a tool installed, as any pick")
+
     def test_a_tool_the_checks_name_is_wanted_unless_a_pick_is_it(self):
         self.assertEqual(readiness.tools(readiness.load(self.folder)), {"ruff": "ruff 0.8.0", "gitleaks": "gitleaks 8.21.2"})
         self.stack(STACK.replace(f"| the runtime's faulthandler timer, armed before each test and cancelled after it | uv run python -m unittest | {fixture.TIME} |",

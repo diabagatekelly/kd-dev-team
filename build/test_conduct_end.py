@@ -115,7 +115,8 @@ class Ending(tq.Requesting):
             (out / "leads.jsonl").write_text(lines(*({"lead": each, "result": self.tried.get(each, "reproduced"), "command": "python3 box.py receipt", "gave": "None"}
                                                      for each, finding in found.items() if tf.fx.to_try(each, finding))), encoding="utf-8")
         elif kind == "sorting":
-            (out / "sorted.jsonl").write_text(lines(*({"finding": each, "goes": self.ways.get(each, ("a line", ""))[0], "stage": self.ways.get(each, ("a line", ""))[1]}
+            (out / "sorted.jsonl").write_text(lines(*({"finding": each, "goes": self.ways.get(each, ("a line", ""))[0], "stage": self.ways.get(each, ("a line", ""))[1],
+                                                       **({"breaks": self.breaks[each]} if each in getattr(self, "breaks", {}) else {})}
                                                       for each in found)), encoding="utf-8")
         elif kind == "grave":           # each defect listed beside its file given the verdict `verdicts` says, else a harm that reaches
             listed = json.loads((out / tf.fx.GRAVE_GIVEN).read_text(encoding="utf-8"))["defects"]
@@ -253,41 +254,71 @@ class TheWholeEnd(Ending):
         self.assertIn("Its process id is in `/room/product.pid`, and what it prints goes to `/room/product-output.txt`", said)
         self.assertIn("loaded by the register's `load` command, `uv run python -m playhouse.load {tickets}`, on made-up files of your own", said)
 
-    def test_each_room_holds_ports_of_its_own_for_its_product_and_its_tests_fakes(self):
-        """Met in the first real build: the rooms share the machine's network, two cold readers found "the tests fail when PayRight's made-up port is
-        held", and the fixer made the tests' fake fall back to a free port. Each room now moves its tests' fakes' ports as it moves its product's."""
-        self.lay({"tests/fake_payright.py": '# kd-fake: PayRight, the provider, at its wire\nADDRESS = "http://127.0.0.1:8601"\n'})
+    def test_each_room_moves_its_product_and_the_settings_ports_in_its_records_and_never_a_number_of_the_code(self):
+        """Met in the first real build: the rooms share the machine's network, so each holds ports of its own for its product and for the made-up
+        settings' fakes. Met in the four arms' pass 2: the room wrote every standalone number that was a port anew in its copy, prices in pence
+        among them (18000), and its tests failed; a port the tests write fixed is the end's scripts' finding now (`end.py ports`), not moved."""
+        self.lay({"tests/fake_payright.py": '# kd-fake: PayRight, the provider, at its wire\nADDRESS = "http://127.0.0.1:8601"\nPRICE = 8000\n'})
         self.git("add", "tests/fake_payright.py")
         self.git("commit", "-q", "-m", "The provider's fake")
-        seen = {}
+        seen, settings, addresses = {}, {}, {}
 
         def looking(spec, environ, given, minutes, folder):
-            fake = pathlib.Path(spec["folder"]) / "tests" / "fake_payright.py"
+            place = pathlib.Path(spec["folder"])
+            fake = place / "tests" / "fake_payright.py"
             if fake.is_file():
-                seen[environ["KD_SESSION"]] = fake.read_text(encoding="utf-8").split(":")[-1].strip('"\n')
-            return self.reading(spec, environ, given, minutes, folder)
-
-        settings = {}
-
-        def looking_too(spec, environ, given, minutes, folder):
+                seen[environ["KD_SESSION"]] = fake.read_text(encoding="utf-8")
+            if (place / "building" / "slice-001" / "register.json").is_file():
+                addresses[environ["KD_SESSION"]] = json.loads((place / "building" / "slice-001" / "register.json").read_text(encoding="utf-8"))["entries"]["address"]["value"]
             settings[environ["KD_SESSION"]] = (spec.get("settings") or {}).get("PAYRIGHT_ADDRESS")
-            return looking(spec, environ, given, minutes, folder)
+            return self.reading(spec, environ, given, minutes, folder)
 
         kept = self.register()      # the provider's address as the first real build's tests read it, from the made-up settings
         kept["entries"]["made-up-settings"] = {"holds": "", "by": "the builder", "value": "PAYRIGHT_ADDRESS=http://127.0.0.1:8611", "proven": None}
         self.keep(kept)
-        conduct.reading_session = looking_too
+        conduct.reading_session = looking
         code, said = self.end()
         self.assertEqual(code, 0, said)
         self.assertIn("the rooms share the machine's network, so each holds ports of its own", said)
         moved = {name: value for name, value in settings.items() if value}
         self.assertTrue(moved, "the rooms that start the product are handed the made-up settings")
-        self.assertNotIn("http://127.0.0.1:8611", moved.values(), "a fake that reads its address from the made-up settings moves too")
+        self.assertNotIn("http://127.0.0.1:8611", moved.values(), "a fake the made-up settings name moves")
         self.assertEqual(len(set(moved.values())), len(moved))
         self.assertGreaterEqual(len(seen), 8, seen)
-        self.assertNotIn("8601", seen.values(), "no room keeps the project's own port for the fake")
-        self.assertEqual(len(set(seen.values())), len(seen), "each room's fake at a port of its own")
-        self.assertIn('ADDRESS = "http://127.0.0.1:8601"', (self.project / "tests" / "fake_payright.py").read_text(encoding="utf-8"), "the project is left as it is")
+        self.assertEqual(set(seen.values()), {'# kd-fake: PayRight, the provider, at its wire\nADDRESS = "http://127.0.0.1:8601"\nPRICE = 8000\n'},
+                         "no number of the tests is written anew: not the fixed port, nor a price that is the product's port")
+        self.assertNotIn("http://127.0.0.1:8000", addresses.values(), "each room's register holds its product's own port")
+        self.assertEqual(len(set(addresses.values())), len(addresses))
+
+    def test_what_a_session_of_the_end_started_into_a_session_of_its_own_is_ended_with_it(self):
+        # Met in the four arms' pass 4: a reader's own product outlived its session, its parent gone, 17 minutes old.
+        proc = self.top / "proc"
+        for pid, environ, cwd in (("4101", b"PATH=/bin\0KD_END_ROOM=/rooms/kd-end-cold-3-x\0", "/elsewhere"), ("4102", b"PATH=/bin\0", "/rooms/kd-end-walk-y/project"),
+                                  ("4103", b"KD_END_ROOM=/rooms/other\0", "/home")):
+            (proc / pid).mkdir(parents=True)
+            (proc / pid / "environ").write_bytes(environ)
+            os.symlink(cwd, proc / pid / "cwd")
+        ended = []
+        original = os.kill
+        os.kill = lambda pid, sign: ended.append(pid)
+        self.addCleanup(setattr, os, "kill", original)
+        self.assertEqual(sorted(sessions.left_from(sessions.END_MARK, "/rooms/kd-end-", proc=str(proc))), [4101, 4102])
+        self.assertEqual(sorted(set(ended)), [4101, 4102])
+        self.assertEqual(sessions.left_from(sessions.END_MARK, "/rooms/kd-end-", proc=str(self.top / "none")), [], "where no /proc is, nothing")
+
+    def test_a_port_is_written_anew_only_where_the_text_writes_it_as_a_port(self):
+        text = ("const PORT = 18000 + (process.pid % 1000);\nconst price = 18000;\nfetch('http://127.0.0.1:18000/');\nPORT = 18000\n"
+                "x = {port: 18000};\nconst pence = 180000;\n")
+        place = self.top / "moving"
+        place.mkdir()
+        (place / "a.js").write_text(text, encoding="utf-8")
+        self.assertEqual(sessions.move_written_port(place, 18000, 8711), [place / "a.js"])
+        self.assertEqual((place / "a.js").read_text(encoding="utf-8"),
+                         "const PORT = 18000 + (process.pid % 1000);\nconst price = 18000;\nfetch('http://127.0.0.1:8711/');\nPORT = 8711\n"
+                         "x = {port: 8711};\nconst pence = 180000;\n")
+        (place / "tests").mkdir()
+        (place / "tests" / "a.test.js").write_text(text, encoding="utf-8")
+        self.assertEqual(sessions.fixed_ports(place), [("tests/a.test.js", 3, 18000), ("tests/a.test.js", 4, 18000), ("tests/a.test.js", 5, 18000)])
 
     def test_a_slice_whose_readers_find_nothing_has_no_matching_lead_sorting_or_fix_session(self):
         code, said = self.end()
@@ -1049,6 +1080,132 @@ class TheCommand(Ending):
         self.assertEqual(self.end("--light")[0], 0)
         self.assertEqual(sorted(name for name in self.names() if name.startswith("cold-")), ["cold-1", "cold-2"])
 
+    def test_a_reading_alone_runs_the_readers_named_and_no_fixer_past_a_scripts_refusal_and_a_gap(self):
+        # Met in the four arms' pass 1b: the end's readers could not be run on an arm built without the protocol's records, nor some readers alone.
+        refuse = self.records_end
+
+        def refused(grave=False):
+            refuse(grave)
+            held = json.loads((self.made / "end.json").read_text(encoding="utf-8"))
+            held["checks"][0]["refused"] = "the register's `journey-one` is not written"
+            (self.made / "end.json").write_text(json.dumps(held), encoding="utf-8")
+        self.records_end = refused
+        kept = self.register()
+        row = kept["rows"][0]["name"]
+        start.register.stamp(kept, row, "gap", "2026-12-19T00:00:00Z", step="1", stage="answers", missing="what she is shown", plan=kept["plan"])
+        self.keep(kept)
+        code, said = self.end("--readers", "cold-1,cold-3,structure", "--no-fix")
+        self.assertEqual(code, 0, said)
+        self.assertEqual(sorted(self.names()), ["cold-1", "cold-3", "scripts", "structure"], "the readers named, and no matching, fixer nor later reader")
+        self.assertIn(f"- {row} waits on a gap: read as built", said)
+        self.assertIn("- the end's scripts refused, and the reading goes on (--no-fix):", said)
+        self.assertIn("The readers have read, and no fixer is started (--no-fix)", said)
+        self.assertTrue((self.made / "read" / "cold-3.jsonl").is_file())
+        code, said = self.end("--readers", "cold-9")
+        self.assertEqual(code, 1, said)
+        self.assertIn("cold-9 is no reader of this slice: --readers names some of cold-1, cold-2, cold-3, walk", said)
+        self.started.clear()
+        code, said = self.end()
+        self.assertEqual(code, 1, said)
+        self.assertIn(f"{row} waits on a gap that went to the answers stage", said, "the whole end refuses while a row waits")
+
+    def test_the_principles_ways_end_is_lean_by_default_and_mutates_the_slice_once_for_questions(self):
+        # The owner's choice of 2026-12-19: two cold readers and the structure reader, the security reader where the plan asks for it, the others
+        # only by `--readers`; one mutation of the slice's unit tests, for the pull request's questions, and no gate.
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        read = start.load(self.folder)
+        readers = sorted(name for name in self.names() if not name.startswith(("fix", "matching", "lead", "sorting", "grave", "scripts", "cold-head")))
+        self.assertEqual(readers, sorted(conduct.lean_readers(read)))
+        self.assertTrue(set(readers) <= {"cold-1", "cold-3", "structure", "walk", "security"})
+        self.assertIn("walk", self.names(), "the requirements walked in the running product against the plan")
+        self.assertNotIn("tests", self.names())
+        self.assertIn("The mutation of the slice's unit tests, from step 0's commit to", said)
+        self.assertIn("findings", self.record()["mutation"], said)
+
+    def test_a_stop_given_in_dollars_is_checked_before_each_session_and_passed_by_one_at_most(self):
+        # Met in the four arms' pass 3: the runner checked its stop between stages only, and each end passed $10 by $1.30 to $1.75.
+        code, said = self.end("--stop-at", "0.5")
+        self.assertEqual(code, 1, said)
+        self.assertIn("the stop given is reached: $0.50 spent by the build's sessions, at or past $0.5, before", said)
+        self.assertEqual(len([name for name in self.names() if name != "scripts"]), 2, "one after another: two sessions of $0.25, and no third")
+        self.assertEqual(self.end("--stop-at", "ten")[0], 1)
+
+    def test_a_reading_alone_of_the_principles_way_makes_the_slices_mutation_and_the_fix_stage_goes_on_from_it(self):
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        code, said = self.end("--readers", "cold-1,cold-3,structure", "--no-fix")
+        self.assertEqual(code, 0, said)
+        self.assertIn("findings", self.record()["mutation"])
+        self.assertIn("`end` run again without --no-fix goes on from here", said)
+        self.started.clear()
+        code, said = self.end("--readers", "cold-1,cold-3,structure")
+        self.assertEqual(code, 0, said)
+        self.assertFalse([name for name in self.names() if name.startswith("cold-") or name == "structure"], "the readers are not paid for again")
+
+    def test_the_slices_mutation_is_made_before_the_fixers_whatever_stops_the_end_after(self):
+        # Met in the 0.1.27 smoke run: the money's stop came during the fixes, and the mutation, made after them, never ran.
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        original = conduct.TheEnd.the_fix
+
+        def the_fix(the_end, found, tried, sure):
+            raise conduct.Stop("the stop given is reached: $14.07 spent by the build's sessions, at or past $14")
+        conduct.TheEnd.the_fix = the_fix
+        self.addCleanup(setattr, conduct.TheEnd, "the_fix", original)
+        code, said = self.end()
+        self.assertEqual(code, 1, said)
+        self.assertIn("findings", self.record()["mutation"], "made before the fixers")
+
+    def test_the_principles_ways_fix_takes_what_is_grave_or_breaks_a_requirement_one_defect_at_a_time_and_leaves_the_rest_as_notes(self):
+        # The owner's choice of 2026-12-19, met in the four arms' pass 3: one fixer took 18 findings, and its mend of one made another grave.
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        row = self.register()["rows"][0]["name"]
+        self.found = {"cold-1": [dict(SECURITY, grave=True)], "structure": [dict(SECURITY, place="box.py:7")], "cold-3": [dict(SECURITY, place="box.py:9")]}
+        self.ways = {name: ("the fix", "") for name in ("cold-1:1", "structure:1", "cold-3:1")}
+        self.breaks = {"cold-3:1": row}
+        self.walked = {self.items[0]: "does not hold"}
+        self.ways["walk:1"] = ("the fix", "")
+        code, said = self.end()
+        self.assertEqual(sorted(names for _step, names, *_rest in self.fixers), [["cold-1:1"], ["cold-3:1"], ["walk:1"]], said)
+        self.assertEqual(self.record()["notes"], ["structure:1"])
+        self.assertIn("1 findings are not fixed in this slice: notes, kept in building/slice-001/notes.md (structure:1)", said)
+        steps = [step for step, *_rest in self.fixers]
+        self.assertEqual(len(set(steps)), 3, "each defect its own fix step, and its own commit; a walk's finding is a requirement not met")
+
+    def test_the_principles_ways_end_asks_no_owner_and_keeps_its_notes_and_its_grave_findings_in_files(self):
+        # Met in the 0.1.27 smoke run: the pull request was refused with a list for the owner, what the sorting sent to the owner went nowhere, and
+        # the notes came out empty though "a line 2" and "the owner 4" were not fixed.
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        asked, original = [], conduct.planner.ask
+        conduct.planner.ask = lambda read, machine, kept, row, stage, question, files, step, out, command=None, stamped=True: (
+            asked.append((row, stage)) or {"unanswered": "the planner did not return"})
+        self.addCleanup(setattr, conduct.planner, "ask", original)
+        self.found = {"cold-1": [dict(SECURITY, grave=True)], "structure": [dict(SECURITY, place="box.py:7")], "cold-3": [dict(SECURITY, place="box.py:9", grave=True)]}
+        self.ways = {"cold-1:1": ("the owner", ""), "structure:1": ("a line", ""), "cold-3:1": ("the owner", "")}
+        code, said = self.end()
+        self.assertNotIn("each the owner's", said)
+        self.assertEqual(sorted(asked), [("cold-1:1", "answers"), ("cold-3:1", "answers")], "the owner's way goes to the planner")
+        self.assertEqual(sorted(self.record()["notes"]), ["cold-1:1", "cold-3:1", "structure:1"], "what was not fixed")
+        self.assertIn("structure:1", (self.made / "notes.md").read_text(encoding="utf-8"))
+        self.assertIn("2 grave findings stand; see building/slice-001/grave-standing.md", said, "one count line, no list for the owner")
+        self.assertIn("cold-1:1", (self.made / "grave-standing.md").read_text(encoding="utf-8"))
+        self.assertEqual(code, 0, said)
+
+    def test_the_security_reader_is_asked_for_by_the_plans_security_pass(self):
+        read = start.load(self.folder)
+        path = read["folder"] / "007_questions" / "security.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        table = ("# Security: slice 1\n\n## What someone who means harm would want\n| Wanted | Through | Worst from there | Asked |\n|---|---|---|---|\n"
+                 "| credentials | `payment-request` | someone takes payments | {} |\n")
+        path.write_text(table.format("yes"), encoding="utf-8")
+        self.assertTrue(conduct.security_asked(read))
+        self.assertIn("security", conduct.lean_readers(read))
+        path.write_text(table.format("no: it carries no credential"), encoding="utf-8")
+        self.assertFalse(conduct.security_asked(read))
+        self.assertEqual(conduct.lean_readers(read), ["cold-1", "cold-3", "structure", "walk"])
+        path.write_text("Skipped at the user's word, 2026-12-19: \"skip it\"\n", encoding="utf-8")
+        self.assertTrue(conduct.security_asked(read), "nobody looked as an attacker would: the reader reads")
+
     def test_an_open_step_or_a_standing_gap_stops_the_end_before_anything_runs(self):
         kept = self.register()
         kept["steps"]["1"]["commit"] = ""
@@ -1154,7 +1311,7 @@ class TheModels(unittest.TestCase):
                                                  "sorting", "grave", "fix", "fix-read", "build", "step0", "cut"})
         self.assertEqual(sessions.ceilings(sessions.OPUS), (5.0, 30))
         self.assertEqual(sessions.ceilings(sessions.SONNET), (3.0, 30))
-        self.assertTrue(all(path.is_file() for path in conduct.TEXT_OF.values()))
+        self.assertTrue(all(path.is_file() for path in conduct.TEXT_OF.values()), "the journeys step's text among them")
 
 
 class TheRoomTakenAway(unittest.TestCase):
