@@ -527,6 +527,22 @@ class TheNodeStack(unittest.TestCase):
         for name, _holds in place.HELD_OUT_READS:
             self.assertEqual(kept["entries"][name]["value"], "", name)
         self.assertIn("the build's own to choose", kept["entries"]["subscriber-link"]["holds"])
+        # The load's places by the names the outside tests fill, as the Python place's reference build wrote them.
+        self.assertIn("{tickets}", kept["entries"]["load"]["holds"])
+        self.assertIn("{people}", kept["entries"]["load"]["holds"])
+        python = json.loads((place.REFERENCE / "building" / "before-step-2.json").read_text(encoding="utf-8"))["entries"]["load"]["value"]
+        self.assertTrue("{tickets}" in python and "{people}" in python, python)
+        held_out = (place.HERE / "held-out" / "test_playhouse_one.py").read_text(encoding="utf-8")
+        self.assertIn("{tickets}", held_out)
+        self.assertIn("{people}", held_out)
+
+    def test_a933_says_what_older_is_the_same_in_both_stacks(self):
+        # Met in the trial's second round (2026-12-19): a run stopped on A933's "older" as a gap, while another built it from the research's table.
+        for dest in (self.dest, place.HERE / "plan"):
+            answers = (dest / place.SLICE / "008_answers.md").read_text(encoding="utf-8")
+            self.assertIn("A change is older where the state already held is reached from the change's own by the ways out of the table of a payment's "
+                          "states in `006_research/states.md`", answers)
+        self.assertEqual(start.answers.state(self.dest / place.SLICE), "drawn")
 
     def test_no_later_place_and_no_other_stack(self):
         for number, stack in ((2, "node"), (0, "go")):

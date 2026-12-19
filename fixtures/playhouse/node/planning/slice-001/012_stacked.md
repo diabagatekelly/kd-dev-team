@@ -1,6 +1,6 @@
 # Stacked
 
-<!-- drawn from: 588601019; waiting: 0; back: 0 -->
+<!-- drawn from: 4250323070; waiting: 0; back: 0 -->
 <!-- the running product's picks asked -->
 
 Drawn by script from the stack, the design and the screens. Nothing here is written by hand: change the stack and draw again.
@@ -18,7 +18,7 @@ Situation: one person builds and keeps it, with this plugin; it runs on the play
 | C7 | node:http and template strings | built-in | - | - |
 | integration | fetch | built-in | - | - |
 | parser | cheerio | package | 1.0.0 | not read: this variant's stack was written for the build's trial with no network |
-| journeys | @playwright/test | package | 1.49.1 | not read: this variant's stack was written for the build's trial with no network |
+| journeys | @playwright/test | package | 1.57.0 | not read: this variant's stack was written for the build's trial with no network |
 | checks | eslint | package | 9.17.0 | not read: this variant's stack was written for the build's trial with no network |
 
 ## Why each, and what it gives up
@@ -72,6 +72,7 @@ Gives up: a browser of the system's own.
 Built-in: Node drives no browser.
 Licence: Apache-2.0
 Advisories: not read: no list of advisories was looked at for this variant's stack
+Agrees with: not read: this variant's stack was written with no network; the VM tool's image is Debian 13, and Playwright 1.49.1's install failed there (its system packages are gone), so a version since Debian 13 is supported is taken, to be read on Playwright's page at the trial
 
 ### P9: ESLint holds the code's shape
 Because: its own rules count complexity, depth, parameters, a function's lines, a file's lines and a line's length.
@@ -147,7 +148,7 @@ Nothing.
 - P1 (Node.js 22.12.0): not read: this variant's stack was written for the build's trial with no network, as the stack stage's session would write it
 - P3 (npm 10.9.0): not read: this variant's stack was written for the build's trial with no network
 - P7 (cheerio 1.0.0): not read: this variant's stack was written for the build's trial with no network
-- P8 (@playwright/test 1.49.1): not read: this variant's stack was written for the build's trial with no network
+- P8 (@playwright/test 1.57.0): not read: this variant's stack was written for the build's trial with no network
 - P9 (eslint 9.17.0): not read: this variant's stack was written for the build's trial with no network
 
 ## Advisories not looked for

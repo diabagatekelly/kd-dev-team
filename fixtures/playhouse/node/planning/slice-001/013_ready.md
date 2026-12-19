@@ -1,6 +1,6 @@
 # Ready
 
-<!-- drawn from: 2628842897; back: 0 -->
+<!-- drawn from: 3831901444; back: 0 -->
 
 Drawn by script from every stage's drawing and the readiness. Nothing here is written by hand: what does not hold is changed at its own stage, and drawn again.
 
@@ -74,7 +74,7 @@ Drawn by script from every stage's drawing and the readiness. Nothing here is wr
 - a version no page says: P1 (Node.js 22.12.0)
 - a version no page says: P3 (npm 10.9.0)
 - a version no page says: P7 (cheerio 1.0.0)
-- a version no page says: P8 (@playwright/test 1.49.1)
+- a version no page says: P8 (@playwright/test 1.57.0)
 - a version no page says: P9 (eslint 9.17.0)
 - a pick nothing earlier speaks of: P1: none: no document names a language, and the one limit of the requirements is about who takes the card payments.
 - a pick nothing earlier speaks of: P2: none: no criterion gives a wait a number of seconds for a test's limit to be set against.

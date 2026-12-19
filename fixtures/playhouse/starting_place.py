@@ -61,6 +61,11 @@ STACKS = {"node": HERE / "node"}         # a stack drawn again over the same pla
 # Python place's reference build wrote them in its step 1 (`reference/building/before-step-2.json`); a place made from nothing is handed them as the
 # register's entries, as a real build's owner hands what its outside tests read, so that a builder chooses each and no row waits on a gap the fixture
 # made (the trial's first round, 2026-12-18: every run of the Node place stopped at step 1 on "the plan gives no address for a subscriber's link").
+# The outside tests fill the `load` command's two places by these names (`held-out/test_playhouse_one.py`), as the Python place's reference build named
+# them; the register's own words say only "{name} where each file's path goes", and every build of the trial's second round named them itself
+# (`{sheet}`, `{subscribers}`), which no outside test fills.
+LOAD_HOLDS = ("the command that loads both files of A938, with {tickets} where the season tickets' file goes and {people} where the office's people's file "
+              "goes; run with the product stopped")
 HELD_OUT_READS = (("subscriber-link", "the path of a subscriber's link, with {code} where her link code goes (as `/ticket/{code}`): the build's own to choose"),
                   ("office-link", "the path of an office person's link, with {code} where their link code goes (as `/office/{code}`): the build's own to choose"),
                   ("webhook", "the path PayRight's events are posted to (as `/payright/events`): the build's own to choose"),
@@ -244,6 +249,7 @@ def export(number, dest, variant=None, port=None, stack=None):
         data = start.register.parse(texts["register.json"], read["made"] / "register.json")
         for name, holds in HELD_OUT_READS:
             data["entries"].setdefault(name, {"holds": holds, "by": "the builder, read by the outside tests", "value": "", "proven": None})
+        data["entries"]["load"]["holds"] = LOAD_HOLDS
         texts = {**texts, "register.json": start.register.text(data), start.register.PAGE: start.register.drawing(data)}
     for name, text in texts.items():
         start.write(read["made"] / name, text)

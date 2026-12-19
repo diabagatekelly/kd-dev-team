@@ -1,6 +1,6 @@
 # Plan: Slice 1: Renew a season ticket and pay for it
 
-<!-- drawn from: 636368301; left: 7 -->
+<!-- drawn from: 2597593909; left: 7 -->
 
 **a subscriber who holds a season ticket at the playhouse** can renew it for next season and pay by card, and be given the money back by the office, so that a season ticket no longer lapses without anyone noticing.
 
@@ -43,7 +43,7 @@ A subscriber renews their season ticket and pays for it by card; the office can 
 - a pick nothing earlier speaks of: P7: none: no earlier document speaks of how a test reads a page.
 - a pick nothing earlier speaks of: P8: none: no earlier document speaks of a browser driven by the tests.
 - a pick nothing earlier speaks of: P9: none: no earlier document speaks of the code's shape held by a tool.
-The pages were read as written and NOT OPENED: what falls off a narrow screen, contrast as drawn and what is cut are unchecked, with everything only an eye can judge.
+Each page was opened 360 across and measured as drawn (what falls off, contrast, text cut, controls too small). Not checked: the ring where the keyboard is, where the eye is when a message appears, how it looks: the user's to see, and the review's after the build.
 
 ## Criteria (6)
 

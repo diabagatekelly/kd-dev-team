@@ -76,7 +76,7 @@ Advisories: not read: no list of advisories was looked at for this variant's sta
 For: journeys
 Kind: package
 Pick: @playwright/test
-Version: 1.49.1
+Version: 1.57.0
 Read at: not read: this variant's stack was written for the build's trial with no network
 Because: a journey goes through the screens as a person does, each row a named step, and leaves a video and a trace.
 Instead of: Puppeteer: no test runner, no trace of named steps.
@@ -84,6 +84,7 @@ Gives up: a browser of the system's own.
 Built-in: Node drives no browser.
 Licence: Apache-2.0
 Advisories: not read: no list of advisories was looked at for this variant's stack
+Agrees with: not read: this variant's stack was written with no network; the VM tool's image is Debian 13, and Playwright 1.49.1's install failed there (its system packages are gone), so a version since Debian 13 is supported is taken, to be read on Playwright's page at the trial
 
 ## P9: ESLint holds the code's shape
 For: checks

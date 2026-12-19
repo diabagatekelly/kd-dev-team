@@ -28,7 +28,7 @@ Left: cheerio 1.0.0 was written with no page read; where the install finds anoth
 Harm: low
 
 ## L6
-Left: @playwright/test 1.49.1 was written with no page read; where the install finds another version, step 0 says so and the build stops there.
+Left: @playwright/test 1.57.0 was written with no page read; where the install finds another version, step 0 says so and the build stops there.
 Harm: low
 
 ## L7

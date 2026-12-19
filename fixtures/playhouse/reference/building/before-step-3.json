@@ -1677,11 +1677,11 @@
     "how": "`uv sync --frozen` is held to the lockfile; `sh check.sh` passes, and fails when `tests/test_trivial.py` is broken; the product starts by `uv run python -m playhouse` and answers at http://127.0.0.1:8201.",
     "check": "sh check.sh",
     "test": "tests/test_trivial.py",
-    "head": "700a257a034dbd95f64288bdbd60a26654a29a2a",
-    "base": "d9e94a79f4dd00063941f171ab0e04acbff39d00",
-    "commit": "700a257a034dbd95f64288bdbd60a26654a29a2a"
+    "head": "ddd7de9ee6947e516d9e24bc7131dca9e2d023f5",
+    "base": "cee8b0b4447a625e8d822b95d9e492ba16a24a1f",
+    "commit": "ddd7de9ee6947e516d9e24bc7131dca9e2d023f5"
   },
-  "from": "d9e94a79f4dd00063941f171ab0e04acbff39d00",
+  "from": "cee8b0b4447a625e8d822b95d9e492ba16a24a1f",
   "steps": {
     "1": {
       "rows": [
@@ -1691,9 +1691,9 @@
         "A940",
         "A944"
       ],
-      "base": "700a257a034dbd95f64288bdbd60a26654a29a2a",
+      "base": "ddd7de9ee6947e516d9e24bc7131dca9e2d023f5",
       "opened": "2026-12-07T15:41:10Z",
-      "commit": "cd81417f5927238cb126575663fda3aba706d56d",
+      "commit": "7618b0d51d912c941e8175cfd1dfa621a4c6696b",
       "at": "2026-12-07T15:56:40Z",
       "waits": [],
       "said": "said, never gated: one test a criterion; 0 tests of a branch; 388 lines of test to 188 of code (2.1 to one: over two to one, which is said in the pull request). Assertions a test are not counted: no script finds an assertion in every language",
@@ -1706,9 +1706,9 @@
         "A939",
         "A935"
       ],
-      "base": "cd81417f5927238cb126575663fda3aba706d56d",
+      "base": "7618b0d51d912c941e8175cfd1dfa621a4c6696b",
       "opened": "2026-12-07T15:56:52Z",
-      "commit": "5df081af25e254d569c32e4495327faf77965163",
+      "commit": "726468e83944424d3827836c02176e9b593ce09a",
       "at": "2026-12-12T02:02:48Z",
       "waits": [],
       "said": "said, never gated: one test a criterion; 1 tests of a branch; 325 lines of test to 119 of code (2.7 to one: over two to one, which is said in the pull request). Assertions a test are not counted: no script finds an assertion in every language",
