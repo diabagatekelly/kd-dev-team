@@ -1435,6 +1435,34 @@ class UnitTestsOnly(Building):
             "tests/test_page.py": "it uses tests/drive.py, which drives the running product"})
         self.assertEqual(builder.start_file(there, {"entries": {"start": {"value": "uv run python -m playhouse"}}}, {"playhouse/__main__.py"}), "playhouse/__main__.py")
 
+    def test_a_part_the_serving_module_alone_loads_is_no_making_of_the_whole_and_its_direct_test_a_unit_test(self):
+        # Met in the four arms' first pass (2026-12-19), made up here: the server loads its pages, routes and news, each loaded by it alone, and none of
+        # them makes the product whole; their direct tests were read as integration tests.
+        files = {"src/server.js": "import http from 'node:http';\nimport { firstPage } from './pages.js';\nimport { respond } from './routes.js';\n"
+                                  "import { news } from './news.js';\nimport { open } from './records.js';\nhttp.createServer(respond).listen(8600);\n",
+                 "src/pages.js": "import { open } from './records.js';\nexport function firstPage() {\n  return open();\n}\n",
+                 "src/routes.js": "import { firstPage } from './pages.js';\nexport function respond() {\n  return firstPage();\n}\n",
+                 "src/news.js": "export function news() {\n  return 1;\n}\n",
+                 "src/records.js": "export function open() {\n  return [];\n}\n",
+                 "tests/pages.test.js": "import { firstPage } from '../src/pages.js';\ntest('a page', () => firstPage());\n",
+                 "tests/news.test.js": "import { news } from '../src/news.js';\ntest('news', () => news());\n",
+                 "tests/whole.test.js": "import { spawn } from 'node:child_process';\ntest('it answers', () => spawn('node', ['src/server.js']));\n"}
+        with tempfile.TemporaryDirectory() as folder:
+            project = pathlib.Path(folder)
+            for path, text in files.items():
+                (project / path).parent.mkdir(parents=True, exist_ok=True)
+                (project / path).write_text(text, encoding="utf-8")
+
+            class Listing:
+                def git(self, *words):
+                    return 0, "\0".join(files)
+            there = {"project": project, "planning": project / "planning"}
+            kept = {"entries": {"start": {"value": "node src/server.js"}}}
+            self.assertEqual(builder.wiring(there, kept, [path for path in files if not builder.among_tests(path)]), ("src/server.js", {}),
+                             "the pages, the routes and the news are parts, though the server alone loads them")
+            found = builder.integration_tests(there, Listing(), kept, there, "HEAD", [path for path in files if builder.named_test(path)])
+        self.assertEqual(found, {"tests/whole.test.js": "it starts src/server.js, the file the register's `start` runs"})
+
     def test_the_playhouses_reference_build_has_two_unit_tests_and_twelve_integration_tests(self):
         project = HERE.parent / "fixtures" / "playhouse" / "reference" / "step-2"
         files = sorted(path.relative_to(project).as_posix() for path in project.rglob("*") if path.is_file())

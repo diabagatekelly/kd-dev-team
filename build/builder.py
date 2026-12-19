@@ -2296,7 +2296,21 @@ def wiring(there, kept, product):
         return "", {}
     loaded_by = {path: [other for other in product if other != path and loads(path, texts[path], other)] for path in product}
     wired = {each: bool(OPENS.search(texts[each])) for each in loaded_by[begun] if not any(each in loaded_by[path] for path in product if path not in (begun, each))}
-    return begun, {each: opens for each, opens in wired.items() if opens or loaded_by[each]}
+
+    def reaches(first):
+        seen, todo = set(), [first]
+        while todo:
+            for other in loaded_by[todo.pop()]:
+                if other not in seen:
+                    seen.add(other)
+                    todo.append(other)
+        return seen
+    # A module the start file alone loads makes the product whole only where it reaches every other part the start file loads but what opens the port:
+    # a composition root (the owner's `src/start.ts`). One the serving module alone happens to load (a page, a route, the words) is a part, and a test
+    # that calls it is a unit test (met in the four arms' first pass, 2026-12-19: `src/pages.js`, `src/routes.js` and `src/news.js`, loaded only by
+    # `src/server.js`, made their direct tests integration tests, and about 160 of 609 lines were counted as reached only by the product whole).
+    others = {each for each in loaded_by[begun] if not wired.get(each)}
+    return begun, {each: opens for each, opens in wired.items() if opens or (loaded_by[each] and (others - {each}) <= reaches(each))}
 
 
 JS_IMPORT = re.compile(r"^[ \t]*import\s+(type\s+)?([^'\";]*?)\s+from\s+['\"]([^'\"]+)['\"]", re.M)
