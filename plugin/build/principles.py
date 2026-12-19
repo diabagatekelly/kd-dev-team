@@ -74,6 +74,7 @@ def _load(name, path):
 
 
 builder = _load("builder", _HERE / "builder.py")
+sessions = _load("sessions", _HERE / "sessions.py")
 start, register, last, Refused = builder.start, builder.register, builder.last, builder.Refused
 
 WAY = "principles"
@@ -269,6 +270,14 @@ def journeys_run(read, machine, kept, held):
     return wrong
 
 
+def fixed_here(read, moved):
+    """Each port a test file or helper the step added or changed fixes (`sessions.fixed_ports`, as the end's `ports` check reads them), a line each:
+    met in the four arms' pass 3, both builds' helpers started the product at a fixed port, and the end's rooms then found `npm test` failing there."""
+    return [f"{path}:{line} fixes " + (f"the {port}" if isinstance(port, int) else port) + " port: a test that starts or reaches the product takes its port from the "
+            "system (port 0, or a free one it asks for), as tests run side by side, and the end's readers run them in rooms side by side, meet at one "
+            "fixed port and fail" for path, line, port in sessions.fixed_ports(read["project"]) if moved.get(path)]
+
+
 def excepted(held, kind, target):
     return any(each["kind"] == kind and each["target"] == target for each in held.get("exceptions", []))
 
@@ -289,6 +298,8 @@ def check(read, machine, kept, out, record=True):
     elsewhere = started_elsewhere(read, machine, kept) if kept["entries"].get("start", {}).get("value") else ""
     wrong += [f"the product cannot be started elsewhere: {elsewhere}"] if elsewhere else []
     wrong += journeys_run(read, machine, kept, held)
+    wrong += builder.gate_outside(read, machine, kept, number, held, moved, now)[0]
+    wrong += fixed_here(read, moved)
     floor, floor_said = builder.unit_lines(read, machine, kept, number, held, now, entry_points(read, machine, kept, now))
     missed = [path for path in ((held.get("unit lines") or {}).get("missed") or {}) if not excepted(held, "whole", path)] if floor else []
     added = [path for path, how in moved.items() if how == "A" and path in passed]

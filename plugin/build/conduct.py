@@ -1829,7 +1829,9 @@ class TheEnd:
         self.folder = start.relative(read, read["folder"])
         # A reading alone, for a comparison (`e2e/arms.py`): the readers named (`--readers`), and no fixer (`--no-fix`): after the readers the end
         # stops, and the scripts' refusals are said and read past, as nothing is to be fixed or sent.
-        self.chosen, self.fixing = None, True
+        self.chosen, self.fixing, self.stop_at = None, True, None
+        # A stop in dollars (`--stop-at`, the four arms' runner's): checked before each session, and the readers then started one after another, so that
+        # the stop is passed by one session at most (met in the four arms' pass 3: each end passed a stop of $10 by $1.30 to $1.75, between the runner's checks).
 
     def keep(self):
         with self.lock:
@@ -1858,7 +1860,15 @@ class TheEnd:
             held, said = self.tried(name, kind, given, keep_as)
         return held, said
 
+    def stopped_at(self, name):
+        """Stop where the build's sessions have spent the stop given, before `name` is started."""
+        if self.stop_at is not None:
+            spent = spent_so_far(self.read)
+            if spent >= self.stop_at:
+                raise Stop(f"the stop given is reached: ${spent:.2f} spent by the build's sessions, at or past ${self.stop_at:g}, before {name} was started")
+
     def tried(self, name, kind, given, keep_as, head=None):
+        self.stopped_at(name)
         read, kept = self.read, self.kept()
         attempt = len(self.tries(name)) + 1
         model = sessions.MODELS[kind]
@@ -1981,9 +1991,12 @@ class TheEnd:
                 stops.append(f"{name}: {error}")
 
         for name in waiting:
+            self.stopped_at(name)
             thread = threading.Thread(target=run_one, args=(name,))
             thread.start()
             threads.append(thread)
+            if self.stop_at is not None:      # one after another under a stop, so that it is passed by one session at most
+                thread.join()
         for thread in threads:
             thread.join()
         if stops:
@@ -2043,6 +2056,7 @@ class TheEnd:
 
     def fixer(self, names, found, tried, which):
         """One fixer (`fix`, the step's gate checked and the audit run on its lines): Stop where its step is not committed, or a finding waits on a gap."""
+        self.stopped_at(f"the fixer of {which}")
         read, kept = self.read, self.kept()
         model = sessions.MODELS["fix"]
         max_cost, minutes = sessions.ceilings(model)
@@ -2443,10 +2457,10 @@ class TheEnd:
         self.walk_late()
         self.again()
         self.head_read()
+        if conducting(self.read).get("way") == "principles":
+            self.slice_mutation()         # before what may stop the end for the owner (met in the four arms' pass 3: both ends stopped there, and it never ran)
         self.grave()
         self.owners()
-        if conducting(self.read).get("way") == "principles":
-            self.slice_mutation()
         self.say("The checks before the pull request (`request.py ready`):")
         code = requesting.main(["ready", str(self.read["folder"])], self.out, self.machine)
         self.record["ready"] = {"at": start.now(), "holds": code == 0}
@@ -2469,7 +2483,24 @@ def scripts_run(folder, options, out, machine):
     return ending.main(["all", str(folder), *options], out, machine)
 
 
-def conduct_end(read, machine, command, out, light=False, options=(), readers=None, fixing_=True):
+def dollars_of(words):
+    """A stop in dollars, as `--stop-at` gives it, or None."""
+    if words is None:
+        return None
+    try:
+        return float(words)
+    except ValueError:
+        raise Refused(f"'{words}' is no sum of dollars: --stop-at DOLLARS, as 10 or 12.5") from None
+
+
+def spent_so_far(read):
+    """The dollars every session of the build has cost so far, from each record kept in `sessions/` (one cut off at its ceiling counts nothing: its
+    tool says no cost)."""
+    folder = read["made"] / SESSIONS
+    return round(sum(sessions.spent(path.read_text(encoding="utf-8", errors="replace"))[0] or 0.0 for path in folder.glob("*/*/record.jsonl")), 2) if folder.is_dir() else 0.0
+
+
+def conduct_end(read, machine, command, out, light=False, options=(), readers=None, fixing_=True, stop_at=None):
     if not command.strip():
         raise Refused("no session is named: end SLICE --command COMMAND, COMMAND the shell's line that starts one, its text on its standard input")
     every = readers_of(read, light)
@@ -2480,7 +2511,7 @@ def conduct_end(read, machine, command, out, light=False, options=(), readers=No
     if readers is not None and (wrong or not readers):
         raise Refused(f"{', '.join(wrong) or 'nothing'} is no reader of this slice: --readers names some of {', '.join(every)}, a comma between")
     the_end = TheEnd(read, machine, command, out, light, options)
-    the_end.chosen, the_end.fixing = readers, fixing_
+    the_end.chosen, the_end.fixing, the_end.stop_at = readers, fixing_, stop_at
     try:
         return the_end.conduct()
     except (Stop, Refused, start.Refused, reading.Refused, register.Unreadable, OSError) as error:
@@ -2580,7 +2611,7 @@ def conduct_red(read, machine, kept, path, command, out):
 
 
 COMMANDS = {"next": 2, "step0": 4, "cut": 3, "run": 2, "fix": 5, "end": 4, "red": 4, "bring": 2}
-END_OPTIONS = {"--command": 1, "--kept": 1, "--advisories": 1, "--light": 0, "--readers": 1, "--no-fix": 0}
+END_OPTIONS = {"--command": 1, "--kept": 1, "--advisories": 1, "--light": 0, "--readers": 1, "--no-fix": 0, "--stop-at": 1}
 
 
 def end_options(rest):
@@ -2665,7 +2696,7 @@ def main(arguments, out=sys.stdout, machine=None):
             options = [word for name in ("--kept", "--advisories") if name in given for word in (name, given[name])]
             return conduct_end(read, machine, given["--command"], out, light=given.get("--light", False), options=options,
                                readers=[each.strip() for each in given["--readers"].split(",") if each.strip()] if "--readers" in given else None,
-                               fixing_=not given.get("--no-fix"))
+                               fixing_=not given.get("--no-fix"), stop_at=dollars_of(given.get("--stop-at")))
         if way:
             record = conducting(read)
             record["way"] = way
