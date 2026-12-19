@@ -107,6 +107,71 @@ class Principled(tb.Building):
         self.assertEqual(self.git("rev-parse", "HEAD"), self.register()["steps"]["1"]["base"])
 
 
+    def test_the_commit_refuses_a_step_under_the_unit_floor_with_its_figure_its_files_and_the_two_ways_out(self):
+        # The owner's choice of 2026-12-19: the principles way holds the floor as an outcome at its commit, as the protocol's gate does.
+        self.lay({RENEW: PLAIN, "box.py": tb.BOX, "till.py": tb.TILL})
+        self.traced({ROW1: [RENEW]})
+        original = principles.check
+
+        def check(read, machine, kept, out, record=True):
+            held = kept["steps"]["1"]
+            held["unit lines"] = {"run": 7, "of": 10, "floor": 80, "missed": {"till.py": 3}, "whole": []}
+            held["last check"] = {"holds": True, "passed": {RENEW: True}, "missed": ["till.py"], "reported": {}}
+            return True, ["till.py"]
+        principles.check = check
+        self.addCleanup(setattr, principles, "check", original)
+        code, said = self.principle("commit", "Renewing: her renewal is recorded")
+        self.assertEqual(code, 1, said)
+        self.assertIn("- NO: unit tests run 7 of the 10 lines of the product's code the step adds or changes (70%), under the floor of 80%; the lines no unit "
+                      "test runs are in till.py (3 lines). Two honest ways out: a direct unit test of the behaviour those lines hold, seen failing first, that "
+                      "imports the code and starts nothing; or, where only the product whole reaches them, `principles.py exception SLICE whole FILE WHY`", said)
+        self.assertNotIn("till.py (reported by `check`", said, "said once")
+
+    def test_the_entry_points_are_the_scripts_to_except_and_every_exception_is_counted(self):
+        read, kept = self.read(), self.register()
+        self.lay({"playhouse/__main__.py": "print('it starts')\n"})
+        self.git("add", "playhouse/__main__.py")
+        found = principles.entry_points(read, self.machine, kept, builder.tree(read, self.machine))
+        self.assertEqual(found.get("playhouse/__main__.py"), "the file the register's `start` runs")
+        held = {"exceptions": [{"kind": "whole", "target": "a"}, {"kind": "whole", "target": "b"}, {"kind": "unseen", "target": "c"}],
+                "unit lines": {"entry points": [{"file": "playhouse/__main__.py", "lines": 4, "why": "x"}]}}
+        self.assertEqual(principles.counted(held), {"whole": 2, "unseen": 1, "entry points": 1})
+
+    def test_the_journeys_step_is_held_by_its_files_its_named_steps_and_each_run_alone_with_its_video_and_trace(self):
+        # The owner's choice of 2026-12-19: the principles way's journeys step asks no red of a journey; the script holds what a journey leaves.
+        for name, value in ((start.JOURNEYS_AT, "tests/journeys"), (start.JOURNEY_ONE, "uv run pytest {file} --output {out}")):
+            self.assertEqual(self.go("set", name, value)[0], 0)
+        self.lay({".kd/journeys.json": json.dumps({"drawn": "made up", "journeys": {"J1": {"states": ["S1", "S2"], "rows": {"S2": [ROW1]}}}})})
+        self.git("add", ".kd/journeys.json")
+        self.git("commit", "-q", "-m", "The journeys drawn")
+        kept = self.register()
+        kept["rows"].append({"name": "J1", "criterion": "the journey J1", "journey": "1", "stamps": [], "shown": []})     # as the journeys step makes it
+        held = {"way": "journeys", "principles": True, "rows": ["J1"], "base": self.git("rev-parse", "HEAD")}
+        self.assertEqual(principles.journeys_run(self.read(), self.machine, kept, held),
+                         ["the journey J1 (S1 to S2) has no file: one file of the journey tool marked `kd-journey: J1`",
+                          f"{ROW1} is shown at S2 and no journey file the step adds names it as a step: in the file of J1, whose path passes S2, "
+                          f"`test.step('{ROW1}: what the person sees there', ...)`"])
+        self.lay({"tests/journeys/test_j1.py": tb.JOURNEY_FILE})
+        self.git("add", "tests/journeys/test_j1.py")
+        self.machine.told.insert(0, ("uv run pytest", (1, "FAILED: no renewal recorded")))
+        self.assertEqual(principles.journeys_run(self.read(), self.machine, kept, held),
+                         ["the journey J1 (tests/journeys/test_j1.py) fails run alone by `journey-one`: FAILED: no renewal recorded"])
+
+        def recorded(command, video=True):
+            out = pathlib.Path(command.split("--output ")[-1].strip("'"))
+            (out / "a").mkdir(parents=True, exist_ok=True)
+            (out / "a" / "trace.zip").write_bytes(b"PK")
+            if video:
+                (out / "a" / "video.webm").write_bytes(b"x")
+            return 0, "1 passed"
+        self.machine.told[0] = ("uv run pytest", lambda command: recorded(command, video=False))
+        self.assertEqual(principles.journeys_run(self.read(), self.machine, kept, held),
+                         ["the journey J1 (tests/journeys/test_j1.py) passes and leaves no video: the journey tool's settings record both, as step 0 left them"])
+        self.machine.told[0] = ("uv run pytest", recorded)
+        self.assertEqual(principles.journeys_run(self.read(), self.machine, kept, held), [])
+        self.assertEqual({name: (each["passed"], each["video"], each["trace"]) for name, each in held["journeys run"].items()}, {"J1": (True, True, True)})
+        self.assertEqual(principles.journeys_run(self.read(), self.machine, kept, {"way": "principles"}), [], "a step of rows has no journeys to run")
+
     def test_the_check_names_each_entry_still_owed_and_what_it_is_for(self):
         kept = self.register()
         kept["entries"]["subscriber-link"] = {"holds": "the path of a subscriber's link, with {code}", "by": "the builder", "value": "", "proven": None}

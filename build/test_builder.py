@@ -3847,6 +3847,15 @@ class TheFloorByLines(RunningGates):
         self.assertEqual([each["file"] for each in held["unit lines"]["whole"]], ["playhouse/__main__.py", "till.py"])
         self.assertEqual(held["unit lines"]["whole"][1], {"file": "till.py", "lines": 3, "why": "it starts the product and wires its parts, and only the product whole runs it"})
 
+    def test_an_entry_point_the_script_names_is_counted_apart_with_no_exception(self):
+        self.hits = {1: 1, 2: 0, 5: 0, 6: 0, 7: 1}
+        read, kept = start.load(self.folder), self.register()
+        held = kept["steps"]["1"]
+        wrong, said = builder.unit_lines(read, self.machine, kept, "1", held, builder.tree(read, self.machine), {"till.py": "the serving module: it opens the port"})
+        self.assertEqual(wrong, "")
+        self.assertIn("3 lines of the entry points left to the product whole by the script (till.py)", said)
+        self.assertEqual(held["unit lines"]["entry points"], [{"file": "till.py", "lines": 3, "why": "the serving module: it opens the port"}])
+
     def test_a_file_no_unit_tests_report_names_counts_every_line_and_no_client_holds_nothing(self):
         self.hits = {}
         self.machine.told[0] = ("uv run kd-cover", lambda command: (pathlib.Path(shlex.split(command)[-1]).mkdir(parents=True, exist_ok=True), (0, "ok"))[1])

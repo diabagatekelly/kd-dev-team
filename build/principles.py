@@ -84,7 +84,7 @@ OUTCOMES = ("gate_plan", "gate_secrets", "gate_entries", "gate_loosened", "gate_
 
 def open_step(kept):
     number, held = builder.open_step(kept)
-    if builder.way_of(held) != WAY:
+    if not builder.principled(held):
         raise Refused(f"step {number} is not built the principles way: its builder's own commands are `builder.py`'s")
     return number, held
 
@@ -204,6 +204,71 @@ def seen(read, held, tests):
     return found
 
 
+def entry_points(read, machine, kept, now):
+    """{each entry point of the product: why the script leaves its lines to the product whole}: the file the register's `start` runs, the serving
+    module it loads (it opens the port) and the composition root (it makes the product whole of its parts), as `builder.wiring` reads them."""
+    product = builder.among_tests_at(machine, read, now, tests=False)
+    begun, wired = builder.wiring(read, kept, product)
+    found = {begun: "the file the register's `start` runs"} if begun else {}
+    found.update({path: "the serving module: it opens the port" if opens else "the composition root: it makes the product whole of its parts"
+                  for path, opens in wired.items()})
+    return found
+
+
+def counted(held):
+    """{a kind of exception: how many} the step holds: those written (`exception`) and the entry points the script leaves to the product whole."""
+    found = {}
+    for each in held.get("exceptions", []):
+        found[each["kind"]] = found.get(each["kind"], 0) + 1
+    points = len((held.get("unit lines") or {}).get("entry points") or [])
+    return {**found, **({"entry points": points} if points else {})}
+
+
+def floor_wrong(held, missed):
+    """The commit's refusal of a step under the floor of the lines unit tests run, in one line: the figure, the files, the two honest ways out."""
+    lines = held.get("unit lines") or {}
+    run, of, floor = lines.get("run", 0), lines.get("of", 0), lines.get("floor", builder.UNIT_FLOOR)
+    share = 100.0 * run / of if of else 100.0
+    files = ", ".join(f"{path} ({(lines.get('missed') or {}).get(path, 0)} lines)" for path in missed)
+    return (f"unit tests run {run} of the {of} lines of the product's code the step adds or changes ({share:.0f}%), under the floor of {floor:g}%; the "
+            f"lines no unit test runs are in {files}. Two honest ways out: a direct unit test of the behaviour those lines hold, seen failing first, that "
+            "imports the code and starts nothing; or, where only the product whole reaches them, `principles.py exception SLICE whole FILE WHY`")
+
+
+def journeys_run(read, machine, kept, held):
+    """The journeys step's outcome, by script (the owner's choice of 2026-12-19: no red asked of a journey): every journey `.kd/journeys.json` draws
+    has its file and every row a state shows is a named step of one (`builder.gate_journeys`), and each journey file, run alone by `journey-one` with
+    the made-up settings, passes and leaves its video and its trace. [what does not hold, a line each]; each run kept in the step's record."""
+    if builder.way_of(held) != "journeys":
+        return []
+    now = builder.tree(read, machine)
+    wrong = builder.gate_journeys(read, machine, kept, open_step(kept)[0], held, builder.changed(machine, held["base"], now), now)[0]
+    value = (kept["entries"].get(start.JOURNEY_ONE) or {}).get("value", "")
+    if "{file}" not in value or "{out}" not in value:
+        return wrong + [f"the register's `{start.JOURNEY_ONE}` does not run one journey with its video and trace ({{file}} and {{out}}): step 0 writes and proves it"]
+    names = list(builder.drawn_journeys(read))
+    runs, environ = {}, machine.environ
+    machine.environ = {**environ, **(start.made_up_settings(kept) or {})}
+    try:
+        for path, text in sorted(builder.journey_files(read, machine, kept).items()):
+            name = next((mark["row"] for mark in builder.marks(text, names) if mark["kind"] == "journey"), None)
+            if name is None:
+                continue
+            with tempfile.TemporaryDirectory(prefix="kd-journey-") as folder:
+                code, said = machine.vm(builder.placed(value, path, folder), timeout=builder.WAIT)
+                videos, traces = start.journeys.recorded(folder)
+            runs[name] = {"file": path, "passed": code == 0, "video": bool(videos), "trace": bool(traces), "at": start.now()}
+            if code != 0:
+                wrong.append(f"the journey {name} ({path}) fails run alone by `{start.JOURNEY_ONE}`: {last(said)}")
+            elif not videos or not traces:
+                wrong.append(f"the journey {name} ({path}) passes and leaves no " + " and no ".join(each for each, there in (("video", videos), ("trace", traces)) if not there)
+                             + ": the journey tool's settings record both, as step 0 left them")
+    finally:
+        machine.environ = environ
+    held["journeys run"] = runs
+    return wrong
+
+
 def excepted(held, kind, target):
     return any(each["kind"] == kind and each["target"] == target for each in held.get("exceptions", []))
 
@@ -223,7 +288,8 @@ def check(read, machine, kept, out, record=True):
     wrong = ([f"`{command}` fails"] if code != 0 else []) + [f"{test} fails" for test, ok in passed.items() if not ok] + imports + ([left] if left else [])
     elsewhere = started_elsewhere(read, machine, kept) if kept["entries"].get("start", {}).get("value") else ""
     wrong += [f"the product cannot be started elsewhere: {elsewhere}"] if elsewhere else []
-    floor, floor_said = builder.unit_lines(read, machine, kept, number, held, now)
+    wrong += journeys_run(read, machine, kept, held)
+    floor, floor_said = builder.unit_lines(read, machine, kept, number, held, now, entry_points(read, machine, kept, now))
     missed = [path for path in ((held.get("unit lines") or {}).get("missed") or {}) if not excepted(held, "whole", path)] if floor else []
     added = [path for path, how in moved.items() if how == "A" and path in passed]
     reported = seen(read, held, added)
@@ -282,8 +348,10 @@ def commit(read, machine, kept, message, out):
         return 1
     now = builder.tree(read, machine)
     moved = builder.changed(machine, held["base"], now)
-    wrong = [*(f"{each} (reported by `check`, with no exception)" for each in reported),
-             *trace_wrong(read, machine, kept, number, held, held["last check"]["passed"])]
+    missed = held["last check"]["missed"]
+    wrong = [*([floor_wrong(held, missed)] if missed else []),
+             *(f"{each} (reported by `check`, with no exception)" for each in reported if each not in missed),
+             *(trace_wrong(read, machine, kept, number, held, held["last check"]["passed"]) if builder.way_of(held) != "journeys" else [])]
     for name in OUTCOMES:
         wrong += getattr(builder, name)(read, machine, kept, number, held, moved, now)[0]
     if last_step(read, kept, number):
@@ -298,10 +366,11 @@ def commit(read, machine, kept, message, out):
     if made is None:
         print(f"- NO: {said}\nThe commit is not made.", file=out)
         return 1
-    held.update(commit=made, at=start.now(), waits=builder.waiting(kept, number))
+    held.update(commit=made, at=start.now(), waits=builder.waiting(kept, number), counted=counted(held))
     register.save(read["register"], kept)
     start.write(read["made"] / "exists.md", start.exists(read, start.built(read, machine, "HEAD"))[0])
-    print(f"Step {number} is committed: {made[:7]} {message.strip()}", file=out)
+    tally = ", ".join(f"{kind} {count}" for kind, count in held["counted"].items())
+    print(f"Step {number} is committed: {made[:7]} {message.strip()}" + (f" (exceptions counted: {tally})" if tally else ""), file=out)
     return 0
 
 
