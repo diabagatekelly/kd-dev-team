@@ -19,7 +19,7 @@ builder after another, a step each; and the end of the slice, from the end's scr
                                                          journeys `.kd/journeys.json` draws (`J1`, ...), `"journeys": true`; its session is
                                                          handed `journey-text.md` (and where this plugin holds none yet, the build stops for
                                                          the owner with that said), opened by `builder.py step SLICE N --journeys`
-    python3 -I conduct.py run SLICE --command COMMAND [--audit] [--again]
+    python3 -I conduct.py run SLICE --command COMMAND [--audit] [--again] [--way principles]
                                                          for each step of the cut not yet committed, in order: start a builder session (COMMAND, a shell's
                                                          line, run in the project's folder, the builder's adopted text `shape-text.md` filled from the
                                                          build's records on its standard input), wait for it to end, and see that the step's gate committed
@@ -685,6 +685,23 @@ def journey_places(read, kept):
     return said
 
 
+WAYS = ("principles",)
+
+
+def principles_values(read, kept, step, fake_port):
+    """The places of the principles way's text (`principles-text.md`), each a command of `principles.py` or a file of the build's records."""
+    scripts, slice_ = _HERE.as_posix(), start.relative(read, read["folder"])
+    client = start.client_of(read)
+    return {**common_values(read, kept), "handover": f"{start.made_in(read)}/handover.md", "rows": ", ".join(f"`{row}`" for row in step["rows"]),
+            "client": f"`{client['pick']}`" if client else "the stack's own way of speaking to the running product",
+            "check": f"`python3 -I {scripts}/principles.py check {slice_}`",
+            "mutation": f"`python3 -I {scripts}/principles.py mutation {slice_}`",
+            "exception": f"`python3 -I {scripts}/principles.py exception {slice_} KIND TARGET WHY` (KIND `whole`, `unseen`, `changed` or `check`)",
+            "trace": f"`{start.made_in(read)}/trace.json` (`{{\"rows\": {{\"ROW\": [\"TEST FILE\", \"TEST FILE::test name\"]}}}}`)",
+            "commit": f"`python3 -I {scripts}/principles.py commit {slice_} \"MESSAGE\"`",
+            "gap": f"`python3 -I {scripts}/builder.py gap {slice_} ROW STAGE WORDS`", "step": step["step"], "fake port": str(fake_port)}
+
+
 def journey_values(read, kept, step, fake_port, open_step=""):
     """The places of the journeys step's text (`journey-text.md`): the builder's, with the journeys drawn (`[[flows]]`, the file's path), the
     journey tool, the folder journeys live in and how one is run, and `--journeys` in place of the rows on the step's command."""
@@ -740,7 +757,7 @@ def left_open(read, machine, kept, record=None):
         return None
     said = ((conducting(read) if record is None else record).get("steps") or {}).get(number) or {}
     again = said.get("again", 0)
-    alone = not found["lacking"] and not found["wrong"] and bool(found["files"])
+    alone = not found["lacking"] and not found["wrong"] and bool(found["files"]) and builder.way_of(held) != "principles"   # its commit is its own command's
     # Every row waits on a gap, and nothing of the step is left: there is nothing to build and nothing to commit, so no session is started for it
     # and nothing waits on the owner's word; the build stops at the gap, as after a step committed with rows waiting (met in the trial's first
     # round, 2026-12-18: a session was started again for such a step, and the build then stopped for the owner).
@@ -827,6 +844,12 @@ def builder_session(read, machine, kept, command, out, audited, record, step, be
     if left:
         said.update(again=left["again"] + 1, before=[*(before or {}).get("before", []), *([{k: v for k, v in before.items() if k != "before"}] if before else [])])
     words = open_words(read, left) if left else ""
+    principled = record.get("way") == "principles" and not step.get("journeys")
+    if principled and not (kept.get("steps") or {}).get(number):
+        # The principles way's step is opened by script before its session: its builder calls no `step`, and is held to outcomes alone.
+        opened = io.StringIO()
+        builder.step(read, machine, kept, number, [*step["rows"], builder.PRINCIPLES], opened)
+        kept = register.load(read["register"])
     try:
         fake_port, locks = a_port(kept, "the builder's fake of an outside system")
     except Refused as error:
@@ -834,7 +857,8 @@ def builder_session(read, machine, kept, command, out, audited, record, step, be
     if beside is not None:
         beside.slots.lend(True)
     try:
-        text = filled("journey", journey_values(read, kept, step, fake_port, words)) if step.get("journeys") else filled("build", builder_values(read, kept, step, fake_port, words))
+        text = (filled("journey", journey_values(read, kept, step, fake_port, words)) if step.get("journeys") else
+                filled("principles", principles_values(read, kept, step, fake_port)) if principled else filled("build", builder_values(read, kept, step, fake_port, words)))
         print(f"step {number} ({', '.join(step['rows'])}): a builder session is started" + (" again, for the step left open with its work in it" if left else "")
               + f" ({model}, {minutes:g} minutes at most, its fake's port {fake_port})", file=out)
         kept, wrong = conducted(read, machine, step, command, said, audited and beside is None, out, text,
@@ -1389,7 +1413,7 @@ TEXT_OF = {**{kind: TEXTS / "20-readers" / "eval" / f"{kind}-text.md" for kind i
                                                                                    "accessibility", "matching")},
            **{kind: TEXTS / "22-fix" / "eval" / f"{kind}-text.md" for kind in ("lead", "sorting", "grave", "fix", "fix-read")},
            "build": TEXTS / "17-build" / "eval" / "shape-text.md", "step0": TEXTS / "17-build" / "eval" / "step0-text.md", "cut": TEXTS / "17-build" / "eval" / "cut-text.md",
-           "journey": TEXTS / "17-build" / "eval" / "journey-text.md"}
+           "journey": TEXTS / "17-build" / "eval" / "journey-text.md", "principles": TEXTS / "17-build" / "eval" / "principles-text.md"}
 ANGLES = ("tests", "code", "structure", "security", "reliability")      # and accessibility, where the slice has a screen
 RUNNING = ("walk", "security", "reliability", "accessibility", "lead")   # the product started for them in their room, emptied, at their own port
 UNINSTALLED = ("cold", "matching", "sorting", "grave")                   # no install in their room: the cold reader follows the README, the others run no code
@@ -2395,6 +2419,13 @@ def main(arguments, out=sys.stdout, machine=None):
         print(__doc__, file=out)
         return 2
     command, folder, rest = arguments[0], arguments[1], arguments[2:]
+    way = None
+    if command == "run" and "--way" in rest[:-1]:           # `--way principles`: the steps built the principles way (`principles.py`), kept for the slice
+        at = rest.index("--way")
+        way, rest = rest[at + 1], rest[:at] + rest[at + 2:]
+        if way not in WAYS:
+            print(__doc__, file=out)
+            return 2
     findings = rest[:rest.index("--command")] if command == "fix" and "--command" in rest else []
     if command == "fix":
         rest = rest[len(findings):]
@@ -2453,6 +2484,10 @@ def main(arguments, out=sys.stdout, machine=None):
         if command == "end":
             options = [word for name in ("--kept", "--advisories") if name in given for word in (name, given[name])]
             return conduct_end(read, machine, given["--command"], out, light=given.get("--light", False), options=options)
+        if way:
+            record = conducting(read)
+            record["way"] = way
+            keep(read, record)
         return run(read, machine, kept, rest[1], out, audited="--audit" in rest[2:], again="--again" in rest[2:])
     except (Refused, start.Refused) as error:
         print(f"- REFUSED: {error}", file=out)

@@ -372,6 +372,8 @@ def done(read, machine, kept):
     for path, mark in marked.items():
         if isinstance(mark, dict) and mark["kind"] in builder.OWN:
             by_row.setdefault(mark["row"], []).append(path)
+    for row, tests in builder.trace_tests(read["made"]).items():          # a principles build's rows say their tests in its trace, not by marks
+        by_row.setdefault(row, []).extend(test for test in tests if test not in by_row[row])
     waits = {row for row, _stamp in builder.standing_gaps(kept)}
     ran = 0
     for row in kept["rows"]:

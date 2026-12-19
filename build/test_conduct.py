@@ -1318,3 +1318,32 @@ class WhatRunsNow(Conducted):
         self.assertIs(conduct.sessions.is_alive(folder), False, "ended, nothing holds it")
         self.assertEqual(json.loads((folder / conduct.sessions.ENDED).read_text(encoding="utf-8"))["code"], 0)
         self.assertEqual(json.loads((folder / conduct.sessions.BEGAN).read_text(encoding="utf-8"))["minutes"], 1)
+
+
+class ThePrinciplesWay(TheConductor):
+    """`run --way principles`: each step opened by script the principles way before its session, its text `principles-text.md` with every place filled
+    by a command of `principles.py`, its commit that command's, and the conductor's check of it and the audit after it as for any step."""
+
+    def test_the_step_is_opened_by_script_and_the_session_handed_the_principles_text(self):
+        texts = []
+        original = conduct.session
+
+        def session(command, project, environ, **more):
+            texts.append(more.get("given") or "")
+            return original(command, project, environ, **more)
+        conduct.session = session
+        self.addCleanup(setattr, conduct, "session", original)
+
+        def principled():
+            self.lay({tb.RENEW: tb.A_TEST.replace("# kd-holds: renew-and-pay / 1\n", ""), "box.py": tb.BOX, "till.py": tb.TILL})
+            (self.made / "trace.json").write_text(json.dumps({"rows": {ROW1: [tb.RENEW], ROW2: [tb.RENEW]}}), encoding="utf-8")
+        self.does["1"] = principled
+        code, said = self.conduct("run", "--command", "the builder", "--way", "principles")
+        self.assertEqual(self.register()["steps"]["1"]["way"], "principles", said)
+        self.assertEqual(json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["way"], "principles")
+        self.assertTrue(texts and "[[" not in texts[0], texts[:1])
+        self.assertIn("principles.py check planning/slice-001", texts[0])
+        self.assertIn("principles.py commit planning/slice-001", texts[0])
+        self.assertIn("building/slice-001/trace.json", texts[0])
+        self.assertIn("The build stops at step 1: step 1 is still open after 1 session started again for it", said, "its gate is never run by script")
+        self.assertEqual(self.conduct("run", "--command", "the builder", "--way", "nothing")[0], 2)
