@@ -2451,9 +2451,11 @@ def load_proof(read, machine, kept, find, at, given, out):
     return 0
 
 
-def make_again(read, machine, kept, out):
-    """Inside the VM: the register, what exists and the hand-over made again from the plan as it stands, keeping what the build wrote."""
-    answer, said = check_ready(read, machine)
+def make_again(read, machine, kept, out, checked=True):
+    """Inside the VM: the register, what exists and the hand-over made again from the plan as it stands, keeping what the build wrote. With `checked`
+    false, the plan's readiness is not asked first: a gap answered mid-build by the plan's planner, its answers drawn again and its later stages
+    carried as drawn (`planner.py`)."""
+    answer, said = check_ready(read, machine) if checked else (YES, "")
     if answer == NO:
         print(f"The register is not made again from a plan that does not hold: {said}", file=out)
         return 1

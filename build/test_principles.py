@@ -35,6 +35,10 @@ def tearDownModule():
     tb.tearDownModule()
 
 
+GAP_ANSWER = ("\n## A945: What she is told when her refund's reply is lost\nKind: chosen\nGap: renew-and-pay / 1\nSays: PayRight's refund is asked again with "
+              "its reference when the office presses Refund again.\nRests on: the gap renew-and-pay / 1 met during the build\n")
+
+
 class Principled(tb.Building):
     def setUp(self):
         super().setUp()
@@ -294,14 +298,50 @@ class Principled(tb.Building):
         original_stale = principles.planner.stale_stages
         principles.planner.stale_stages = lambda read_: stale.pop(0) if stale else []
         self.addCleanup(setattr, principles.planner, "stale_stages", original_stale)
-        doc = "008_answers.md" if (read["folder"] / "008_answers.md").is_file() else sorted(path.name for path in read["folder"].glob("0*.md"))[-1]
-        answer = {"says": "answered", "where": f"{doc}:1", "answer": "the refund is asked again with its reference", "costly": False}
-        seen = self.planned((answer, (f"planning/slice-001/{doc}", "\nAn answer.\n")), (answer, None))
+        answer = {"says": "answered", "where": "008_answers.md:1", "answer": "the refund is asked again with its reference", "costly": False}
+        seen = self.planned((answer, ("planning/slice-001/008_answers.md", GAP_ANSWER)), (answer, None))
         code, said = self.principle("gap", ROW1, "answers", "What she is told when her refund's reply is lost")
         self.assertEqual([kind for kind, *_rest in seen], ["planner", "planner"], said)
         self.assertIn("the plan's own draw refused your change", seen[1][2])
         self.assertIn("rests on no fact of payright.md", seen[1][2])
         self.assertEqual(drawn[:1], ["answers"])
+
+    def test_mid_build_an_answered_gap_is_drawn_by_its_own_stage_alone_and_the_later_stages_are_carried(self):
+        # Met in the 0.1.27 planner's proof: drawing the whole plan again on a built branch made the design and the stack react to the code, and the
+        # planner removed an answer and edited the design and the stack to get the draws through.
+        drawn, original = [], principles.planner.draw_stage
+        principles.planner.draw_stage = lambda read_, machine, stage: drawn.append(stage) or ""
+        self.addCleanup(setattr, principles.planner, "draw_stage", original)
+        stale = [["answers", "open facts", "design", "stack"], ["open facts", "design", "stack"]]
+        original_stale = principles.planner.stale_stages
+        principles.planner.stale_stages = lambda read_: stale.pop(0) if stale else ["open facts", "design", "stack"]
+        self.addCleanup(setattr, principles.planner, "stale_stages", original_stale)
+        answer = {"says": "answered", "where": "008_answers.md", "answer": "the refund is asked again with its reference", "costly": False}
+        self.planned((answer, ("planning/slice-001/008_answers.md", GAP_ANSWER)))
+        code, said = self.principle("gap", ROW1, "answers", "What she is told when her refund's reply is lost")
+        self.assertEqual(drawn, ["answers"], said)
+        self.assertEqual(self.git("log", "-1", "--format=%s"), f"The plan answers a gap: {ROW1}", said)
+        self.assertIn("its later stages were not drawn again", (self.read()["folder"] / principles.planner.RECORD).read_text(encoding="utf-8"))
+
+    def test_a_change_beyond_adding_the_answer_goes_back_to_the_planner_once_in_plain_words(self):
+        original = principles.planner.draw_stage
+        principles.planner.draw_stage = lambda read_, machine, stage: ""
+        self.addCleanup(setattr, principles.planner, "draw_stage", original)
+        read = self.read()
+        design = sorted(path.name for path in read["folder"].glob("010_design*.md"))[0]
+        answer = {"says": "answered", "where": "008_answers.md", "answer": "the refund is asked again with its reference", "costly": False}
+        seen = self.planned((answer, (f"planning/slice-001/{design}", "\nA part more.\n")), (answer, None))
+        code, said = self.principle("gap", ROW1, "answers", "What she is told when her refund's reply is lost")
+        self.assertEqual(len(seen), 2, said)
+        self.assertIn(f"Add the answer and change nothing that stands: {design} is not the answers' nor the questions' document", seen[1][2])
+        self.assertIn("unanswered", said)
+        self.assertEqual(self.git("status", "--porcelain", "--", "planning"), "", "what it changed is put back")
+        answers_doc = read["folder"] / "008_answers.md"
+        first = principles.planner.start.answers.read(answers_doc.read_text(encoding="utf-8"))[0]["name"]
+        rewritten = answers_doc.read_text(encoding="utf-8").replace(f"## {first}:", f"## {first}x:", 1)
+        self.assertIn(f"{first} is removed or changed", principles.planner.beyond_the_answer(read, {first: "x"}, {f"{first}x": "x"}, ["planning/slice-001/008_answers.md"], {}))
+        self.assertEqual(principles.planner.beyond_the_answer(read, {first: "x"}, {first: "y"}, ["planning/slice-001/008_answers.md"], {"changes": first}), "",
+                         "one existing answer the planner names may change")
 
     def test_a_gap_the_planner_does_not_answer_is_recorded_unanswered_and_the_builder_goes_on(self):
         self.planned((None, None))
@@ -314,10 +354,9 @@ class Principled(tb.Building):
 
     def test_a_costly_answer_is_argued_against_once_and_settled_and_the_plans_change_committed_alone(self):
         read = self.read()
-        doc = sorted(path.name for path in read["folder"].glob("0*.md"))[-1]
-        where = f"planning/slice-001/{doc}"
+        where = "planning/slice-001/008_answers.md"
         answer = {"says": "answered", "where": f"{where}:1", "answer": "the token is kept until the payment is known", "costly": True}
-        seen = self.planned((answer, (where, "\nThe card token is kept until the payment is known.\n")),
+        seen = self.planned((answer, (where, GAP_ANSWER)),
                             ({"against": "a kept token is a stored secret"}, None), (dict(answer, answer="the token is kept, as the plan's research allows"), None))
         self.lay({"till.py": tb.TILL})                     # the builder's own work, in no commit, which the plan's commit leaves alone
         code, said = self.principle("gap", ROW1, "answers", "Where is the card token kept between a lost reply and Look again")
