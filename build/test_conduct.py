@@ -1355,10 +1355,23 @@ class ThePrinciplesWay(TheConductor):
         self.assertEqual((code, closed), (1, ["1"]), said)
         self.assertIn(f"The build stops at step 1: {ROW2} waits on a gap, which goes to its planning stage", said)
 
+    def test_the_journeys_step_of_the_principles_way_is_handed_its_text_and_a_section_of_its_own(self):
+        # The owner's choice of 2026-12-19: the journeys step is built the principles way too, its text the principles text and one section more.
+        read, kept, step = self.read(), self.register(), {"step": "3", "rows": ["J1", "J2"], "journeys": True}
+        text = conduct.filled("principles", conduct.principles_values(read, kept, step, 8600)) + conduct.filled(
+            "principles journeys", {**conduct.principles_values(read, kept, step, 8600), **conduct.journey_values(read, kept, step, 8600)})
+        self.assertNotIn("[[", text)
+        self.assertIn("## This step: the journeys", text)
+        self.assertIn("`J1`, `J2`", text)
+        self.assertIn("the commit refuses a journey with no file, a requirement that is no step, and a journey that fails or leaves no video or trace", text)
+        self.assertNotIn("able to fail", text, "no red is asked of a journey in this way")
+        self.assertTrue(conduct.builder.principled({"way": "journeys", "principles": True}))
+        self.assertFalse(conduct.builder.principled({"way": "journeys"}))
+
     def test_next_says_the_principles_way_goes_on_to_the_next_step_with_the_gap_kept(self):
         kept = self.register()
         tb.start.register.stamp(kept, ROW2, "gap", "2026-12-13T00:00:00Z", step="1", stage="answers", missing="what she is thanked with", plan=kept["plan"])
-        kept["steps"] = {"1": {"rows": [ROW1, ROW2], "commit": "1" * 40, "waits": [ROW2]}}
+        kept["steps"] = {"1": {"rows": [ROW1, ROW2], "commit": "1" * 40, "waits": [ROW2], "counted": {"whole": 2, "entry points": 1}}}
         self.keep(kept)
         found, then = conduct.stands(self.read(), self.machine, self.register())
         self.assertIn(f"{ROW2} waits on a gap that went to the answers stage (what she is thanked with)", found[-1][2])
@@ -1369,6 +1382,7 @@ class ThePrinciplesWay(TheConductor):
         self.assertIn(f"{ROW2} waits on a gap that went to the answers stage (what she is thanked with), kept while the steps go on, and the end refuses "
                       "while it waits", found[-1][2])
         self.assertIn("conduct.py run planning/slice-001 --command COMMAND --audit", then)
+        self.assertIn("; exceptions counted: step 1: whole 2, entry points 1", found[-1][2], "the exceptions of the principles way, counted")
 
     def test_the_step_is_opened_by_script_and_the_session_handed_the_principles_text(self):
         texts = []

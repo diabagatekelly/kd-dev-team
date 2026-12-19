@@ -756,13 +756,13 @@ def left_open(read, machine, kept, record=None):
     number, held = next(((number, held) for number, held in (kept.get("steps") or {}).items() if not held.get("commit")), (None, None))
     if number is None or builder.way_of(held) == "fix" or builder.stale_step(read, machine, kept, draw=False):
         return None
-    found = principled_closing(read, machine, kept, number, held) if builder.way_of(held) == "principles" else builder.closing(read, machine, kept, number)
+    found = principled_closing(read, machine, kept, number, held) if builder.principled(held) else builder.closing(read, machine, kept, number)
     if not found["files"] and not found["stamped"]:
         return None
     said = ((conducting(read) if record is None else record).get("steps") or {}).get(number) or {}
     again = said.get("again", 0)
-    alone = not found["lacking"] and not found["wrong"] and bool(found["files"]) and builder.way_of(held) != "principles"   # its commit is its own command's
-    if builder.way_of(held) == "principles":
+    alone = not found["lacking"] and not found["wrong"] and bool(found["files"]) and not builder.principled(held)   # its commit is its own command's
+    if builder.principled(held):
         found["principles"] = True
     # Every row waits on a gap, and nothing of the step is left: there is nothing to build and nothing to commit, so no session is started for it
     # and nothing waits on the owner's word; the build stops at the gap, as after a step committed with rows waiting (met in the trial's first
@@ -783,7 +783,8 @@ def principled_closing(read, machine, kept, number, held):
     check (`last check`), the files changed since it was opened, and the gaps and runs recorded."""
     now = start.tree(read, machine)
     moved = start.changed(machine, held["base"], now)
-    traced = builder.trace_tests(read["made"])
+    traced = builder.trace_tests(read["made"]) if builder.way_of(held) != "journeys" else {
+        mark["row"]: [path] for path, text in builder.journey_files(read, machine, kept).items() for mark in builder.marks(text, held["rows"]) if mark["kind"] == "journey"}
     waits = builder.waiting(kept, number)
     lacking = [row for row in held["rows"] if row not in waits and not traced.get(row)]
     runs = (read["made"] / "test-runs.jsonl").is_file()
@@ -877,12 +878,16 @@ def builder_session(read, machine, kept, command, out, audited, record, step, be
     if left:
         said.update(again=left["again"] + 1, before=[*(before or {}).get("before", []), *([{k: v for k, v in before.items() if k != "before"}] if before else [])])
     words = open_words(read, left) if left else ""
-    principled = record.get("way") == "principles" and not step.get("journeys")
+    principled = record.get("way") == "principles"
     if principled and not (kept.get("steps") or {}).get(number):
-        # The principles way's step is opened by script before its session: its builder calls no `step`, and is held to outcomes alone.
+        # The principles way's step is opened by script before its session: its builder calls no `step`, and is held to outcomes alone. Its journeys
+        # step too (the owner's choice of 2026-12-19): opened as the journeys' step, marked built the principles way, its commit `principles.py`'s.
         opened = io.StringIO()
-        builder.step(read, machine, kept, number, [*step["rows"], builder.PRINCIPLES], opened)
+        builder.step(read, machine, kept, number, [builder.JOURNEYS] if step.get("journeys") else [*step["rows"], builder.PRINCIPLES], opened)
         kept = register.load(read["register"])
+        if step.get("journeys"):
+            kept["steps"][number]["principles"] = True
+            register.save(read["register"], kept)
     try:
         fake_port, locks = a_port(kept, "the builder's fake of an outside system")
     except Refused as error:
@@ -890,7 +895,9 @@ def builder_session(read, machine, kept, command, out, audited, record, step, be
     if beside is not None:
         beside.slots.lend(True)
     try:
-        text = (filled("journey", journey_values(read, kept, step, fake_port, words)) if step.get("journeys") else
+        text = (filled("principles", principles_values(read, kept, step, fake_port)) + filled("principles journeys", {**principles_values(read, kept, step, fake_port),
+                **journey_values(read, kept, step, fake_port, words)}) if principled and step.get("journeys") else
+                filled("journey", journey_values(read, kept, step, fake_port, words)) if step.get("journeys") else
                 filled("principles", principles_values(read, kept, step, fake_port)) if principled else filled("build", builder_values(read, kept, step, fake_port, words)))
         print(f"step {number} ({', '.join(step['rows'])}): a builder session is started" + (" again, for the step left open with its work in it" if left else "")
               + f" ({model}, {minutes:g} minutes at most, its fake's port {fake_port})", file=out)
@@ -979,6 +986,13 @@ def run(read, machine, kept, command, out, audited=False, again=False):
     if code == 0:
         print(f"Every step of the cut is committed{' and audited' if audited else ''}: {len(steps)} steps.", file=out)
     return code
+
+
+def exceptions_said(kept):
+    """'; exceptions counted: step 1: whole 2, entry points 1; ...' for the committed steps that count any (the principles way's), or ''."""
+    found = [f"step {number}: " + ", ".join(f"{kind} {count}" for kind, count in held["counted"].items())
+             for number, held in sorted((kept.get("steps") or {}).items(), key=lambda each: int(each[0])) if held.get("counted")]
+    return f"; exceptions counted: {'; '.join(found)}" if found else ""
 
 
 def kept_gaps(kept):
@@ -1248,6 +1262,7 @@ def stands(read, machine, kept):
                        + f") and goes on with the steps{then}; on the owner's machine `steer.py next --do` does it")
     held = kept.get("steps") or {}
     onward = conducting(read).get("way") == "principles" and any(not (held.get(step["step"]) or {}).get("commit") for step in steps)
+    excepted = exceptions_said(kept)
     waiting = "".join(f"; {row} waits on a gap that went to the {each['stage']} stage ({each['missing']}), kept while the steps go on, and the end refuses "
                       "while it waits" for row, each in gaps) if onward else ""
     if gaps and newer_plan(read, machine):
@@ -1272,13 +1287,13 @@ def stands(read, machine, kept):
     if left:
         said("the steps", "next", f"{len(steps) - len(left)} of {len(steps)} committed; " + "".join(f"{each}; " for each in audits) + f"next: step {left[0]}"
              + (f" (it {stale['why']}: `run` sets its record aside and opens it again with the cut's rows, by script, before its session)" if stale else "")
-             + waiting)
+             + waiting + excepted)
         return found, f"`{command('conduct.py', 'run')} --command COMMAND --audit`"
     if audits:
         said("the steps", "next", f"every step of the cut committed ({len(steps)}); " + "; ".join(audits))
         return found, f"`{command('conduct.py', 'run')} --command COMMAND --audit`, which finishes every audit begun" + (
             " (one running now is finished by the `run` that runs it)" if any("running now" in each for each in audits) else "")
-    said("the steps", "done", f"every step of the cut committed ({len(steps)})")
+    said("the steps", "done", f"every step of the cut committed ({len(steps)})" + excepted)
     ended = the_record(read)
     ready = ended.get("ready") or {}
     head = machine.git("rev-parse", "HEAD")[1].strip()
@@ -1473,7 +1488,8 @@ TEXT_OF = {**{kind: TEXTS / "20-readers" / "eval" / f"{kind}-text.md" for kind i
                                                                                    "accessibility", "matching")},
            **{kind: TEXTS / "22-fix" / "eval" / f"{kind}-text.md" for kind in ("lead", "sorting", "grave", "fix", "fix-read")},
            "build": TEXTS / "17-build" / "eval" / "shape-text.md", "step0": TEXTS / "17-build" / "eval" / "step0-text.md", "cut": TEXTS / "17-build" / "eval" / "cut-text.md",
-           "journey": TEXTS / "17-build" / "eval" / "journey-text.md", "principles": TEXTS / "17-build" / "eval" / "principles-text.md"}
+           "journey": TEXTS / "17-build" / "eval" / "journey-text.md", "principles": TEXTS / "17-build" / "eval" / "principles-text.md",
+           "principles journeys": TEXTS / "17-build" / "eval" / "principles-journeys-text.md"}
 ANGLES = ("tests", "code", "structure", "security", "reliability")      # and accessibility, where the slice has a screen
 RUNNING = ("walk", "security", "reliability", "accessibility", "lead")   # the product started for them in their room, emptied, at their own port
 UNINSTALLED = ("cold", "matching", "sorting", "grave")                   # no install in their room: the cold reader follows the README, the others run no code
@@ -1506,6 +1522,31 @@ Stop = type("Stop", (Exception,), {"__doc__": "The end stops here: the words say
 
 def kind_of(name):
     return "cold" if name.startswith("cold-") else "walk" if reading.LATE_WALK.fullmatch(name) else name
+
+
+LEAN = ("cold-1", "cold-3", "structure")       # the principles way's end by default (the owner's choice of 2026-12-19); the rest only by `--readers`
+SLICE_AUDIT = "slice"                           # the one mutation of the slice's unit tests at the principles way's end, its record `audit-slice.json`
+
+
+def security_asked(read):
+    """Whether the slice's plan asks for the security reader: its security pass (`007_questions/security.md`) holds a thing someone who means harm
+    would want that was asked (`yes`), or it was skipped, or it is not there. Read from the pass's own table, which `draw` checks; the pass names
+    classes of sensitive values (credentials, a card's token, her details), not money, sign-in and personal data as such."""
+    path = read["folder"] / "007_questions" / "security.md"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return True
+    if re.search(r"^Skipped at the user's word", text, re.M):
+        return True
+    part = text.split("## What someone who means harm would want", 1)
+    rows = [line.strip().strip("|").split("|") for line in (part[1].split("\n## ", 1)[0] if len(part) > 1 else "").splitlines() if line.strip().startswith("|")]
+    return any(len(cells) >= 4 and cells[3].strip().lower().startswith("yes") for cells in rows[2:])
+
+
+def lean_readers(read):
+    """The principles way's end by default: two cold readers and the structure reader, and the security reader where the plan asks for it."""
+    return [*LEAN, *(["security"] if security_asked(read) else [])]
 
 
 def readers_of(read, light):
@@ -2046,6 +2087,33 @@ class TheEnd:
             self.say(f"- fix step {step} broke on its way, and mended before its commit: " + "; ".join(builder.said_broken(each["tests"]) for each in held[builder.BROKE]))
         return held
 
+    def slice_mutation(self):
+        """The principles way's one mutation (the owner's choice of 2026-12-19): the audit over the slice's unit tests, from step 0's commit to the head,
+        under a step of its own name so that no step's record is touched; what no test noticed goes to the pull request as questions, and refuses
+        nothing. Not run again on a head it has run on."""
+        kept, head = self.kept(), self.machine.git("rev-parse", "HEAD")[1].strip()
+        held = builder.audited(self.read, SLICE_AUDIT, head)
+        if held.get("changes") and (self.record.get("mutation") or {}).get("commit") == head:
+            return
+        base = (kept.get("step 0") or {}).get("commit")
+        if not base:
+            return
+        trial = copy.deepcopy(kept)
+        trial["steps"][SLICE_AUDIT] = {"rows": [row["name"] for row in register.criteria(kept)], "way": "principles", "base": base, "commit": head}
+        said = io.StringIO()
+        self.say(f"The mutation of the slice's unit tests, from step 0's commit to {head[:7]} (questions for the pull request, no gate):")
+        try:
+            builder.audit(self.read, self.machine, trial, SLICE_AUDIT, said)
+        except (Refused, start.Refused) as error:
+            self.record["mutation"] = {"commit": head, "refused": str(error), "at": start.now()}
+            self.keep()
+            self.say(f"- it could not be run: {error}")
+            return
+        found = builder.audited(self.read, SLICE_AUDIT, head).get("findings") or []
+        self.record["mutation"] = {"commit": head, "findings": len(found), "kept in": start.relative(self.read, builder.audit_file(self.read, SLICE_AUDIT)), "at": start.now()}
+        self.keep()
+        self.say(f"- {len(found)} changes no unit test noticed, each a question about the tests in the pull request")
+
     def fix_read(self, step):
         """The fix read once by a fresh reader, in a copy of its own: its file kept as `fix-read-N.jsonl` in the build's folder, beside the readers'."""
         read = self.read
@@ -2377,6 +2445,8 @@ class TheEnd:
         self.head_read()
         self.grave()
         self.owners()
+        if conducting(self.read).get("way") == "principles":
+            self.slice_mutation()
         self.say("The checks before the pull request (`request.py ready`):")
         code = requesting.main(["ready", str(self.read["folder"])], self.out, self.machine)
         self.record["ready"] = {"at": start.now(), "holds": code == 0}
@@ -2403,6 +2473,9 @@ def conduct_end(read, machine, command, out, light=False, options=(), readers=No
     if not command.strip():
         raise Refused("no session is named: end SLICE --command COMMAND, COMMAND the shell's line that starts one, its text on its standard input")
     every = readers_of(read, light)
+    if readers is None and conducting(read).get("way") == "principles":
+        readers = lean_readers(read)          # lean by default: the others only where `--readers` names them
+        every = list(dict.fromkeys([*every, *readers]))
     wrong = [name for name in readers or () if name not in every]
     if readers is not None and (wrong or not readers):
         raise Refused(f"{', '.join(wrong) or 'nothing'} is no reader of this slice: --readers names some of {', '.join(every)}, a comma between")
