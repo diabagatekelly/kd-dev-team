@@ -1550,17 +1550,42 @@ def own_port(kept):
     return port
 
 
-def fakes_of(read, own):
-    """The ports the project's tests bind their fakes at, and those its made-up settings name (`sessions.bound_by`: the tests, the entries, the
-    register), the product's own left out: each moved to one of the room's own, so that a fake bound at a written port and one that reads its address
-    from the made-up settings both move."""
-    return [port for port in sessions.bound_by(read["project"], (start.ENTRIES, f"{start.made_in(read)}/register.json")) if port != own]
+def fakes_of(read, own, kept=None):
+    """The ports the register's made-up settings name, the product's own left out: each moved to one of the room's own in the settings the room's
+    product is given. A port the tests write fixed is not moved: the end's scripts say it (`end.py ports`), as rooms side by side cannot both run it."""
+    kept = kept if kept is not None else register.load(read["register"])
+    found = {int(number) for value in (start.made_up_settings(kept) or {}).values() for number in re.findall(r"(?::|^)(\d{4,5})(?![\d.])", str(value))}
+    return sorted(port for port in found if 1024 <= port <= 65535 and port != own)
+
+
+def port_setting(kept, own):
+    """The made-up setting that holds the address's port, or None: where there is one, the room moves the product by it alone."""
+    return next((name for name, value in (start.made_up_settings(kept) or {}).items() if str(value).strip() == str(own)), None)
+
+
+def moved_records(copy, read, moves):
+    """In the copy's records alone (the register's and the committed entries' `address` and `made-up-settings`), each port of `moves` ({the
+    project's: the room's}) written anew: what the room's product is given, and where its readers find it."""
+    def anew(value):
+        for was, now in moves.items():
+            value = re.sub(rf"(?<![\d.]){was}(?![\d.])", str(now), value)
+        return value
+    for path in (copy / start.made_in(read) / "register.json", copy / start.ENTRIES):
+        try:
+            held = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for name in ("address", "made-up-settings"):
+            entry = (held.get("entries") or {}).get(name)
+            if isinstance(entry, dict) and isinstance(entry.get("value"), str):
+                entry["value"] = anew(entry["value"])
+        path.write_text(json.dumps(held, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def laid(read, machine, kind, place, port, own, fakes=()):
     """The place a session starts from, laid at `place` outside the project: a copy of the project as it stands (its `.git` among it, the build's
-    `sessions/` and installed folders not), its port moved to the room's, and each port its tests' fakes bind (`fakes`: {the project's: the room's})
-    moved too, in no commit; for a cold reader, the cold copy of that (`read.py cold`). The rooms share the machine's network (a session reaches its
+    `sessions/` and installed folders not), its port moved to the room's, and each port its made-up settings name (`fakes`: {the project's: the
+    room's}) moved too, in the records alone and in no commit; for a cold reader, the cold copy of that (`read.py cold`). The rooms share the machine's network (a session reaches its
     model's service through it), so each holds ports of its own: met in the first real build, two cold readers found "the tests fail when PayRight's
     made-up port is held", and the fixer made the tests' fake fall back to a free port, all of it the rooms meeting at one port.
     The stack's install is run there for every kind that runs code but the cold reader, who follows the README. The plan's folder is left byte for
@@ -1575,9 +1600,13 @@ def laid(read, machine, kind, place, port, own, fakes=()):
 
     copy = place.with_name(place.name + "-whole") if kind == "cold" else place
     shutil.copytree(project, copy, symlinks=True, ignore=left_out)
-    sessions.move_port(copy, own, port, skipped=sessions.SKIPPED | {planning.split("/")[0]})
-    for was, now in dict(fakes).items():
-        sessions.move_port(copy, was, now, skipped=sessions.SKIPPED | {planning.split("/")[0]})
+    # Only the records are written anew, never a number of the code or its tests (met in the four arms' pass 2: every standalone 18000 in a copy was
+    # written anew, prices among them, and the room's tests failed). The product is moved by the made-up setting that holds its port; where none
+    # does, as in the protocol's builds, whose step 0 asks for no such setting, the port is written anew where the text writes it as a port, and
+    # nowhere else. A port the tests write fixed is said by the end's scripts (`end.py ports`), not moved.
+    if port_setting(register.load(read["register"]), own) is None:
+        sessions.move_written_port(copy, own, port, skipped=sessions.SKIPPED | {planning.split("/")[0]})
+    moved_records(copy, read, {own: port, **dict(fakes)})
     copied = start.load(str(copy / start.relative(read, read["folder"])))
     if kind == "cold":
         reading.cold(copied, place)
@@ -1800,7 +1829,7 @@ class TheEnd:
         out_folder, place = room_at / "out", room_at / "project"
         (out_folder / "work").mkdir(parents=True)
         own = own_port(kept)
-        bound = fakes_of(read, own)
+        bound = fakes_of(read, own, kept)
         try:
             ports, locks = sessions.claim(count=1 + len(bound), never=(own, *bound))
         except sessions.Taken as error:
