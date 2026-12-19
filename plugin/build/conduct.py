@@ -959,7 +959,7 @@ def run(read, machine, kept, command, out, audited=False, again=False):
     the record kept after every change lets `run` called again finish it, as it finishes any audit begun and not finished."""
     if not command.strip():
         raise Refused("no builder session is named: run SLICE --command COMMAND, COMMAND the shell's line that starts one")
-    if not kept["step 0"].get("commit"):
+    if not (kept.get("step 0") or {}).get("commit"):         # none proven yet is `None` in the register (met in the 0.1.27 smoke run: a traceback)
         raise Refused("step 0 is not committed: the start's `step0` proves it and the builder's `gate` commits it, before any step is built "
                       "(`conduct.py step0 SLICE --command COMMAND`)")
     steps = the_cut(read, kept)
@@ -1532,6 +1532,7 @@ def kind_of(name):
 # as a stranger, with no plan, and none could see a requirement built wrongly (met in the four arms' passes 2 to 4: A938's price on an old renewal
 # in three builds of four, and a card form's link that went nowhere).
 LEAN = ("cold-1", "cold-3", "structure", "walk")
+NOTES = "notes.md"           # in the build's folder: what the principles way's end found and did not fix
 SLICE_AUDIT = "slice"                           # the one mutation of the slice's unit tests at the principles way's end, its record `audit-slice.json`
 
 
@@ -2209,7 +2210,8 @@ class TheEnd:
         # What the sorting sent to planning or research goes to the plan's planner, as a builder's gap does; what comes back as a real change of the
         # plan is fixed in the same pass, as a finding that breaks a requirement (the owner's choice of 2026-12-19).
         asked = self.record.setdefault("asked", {})
-        for name in [name for name in sure if sorted_[name]["goes"] in ("planning", "research") and name not in done]:
+        # And what the sorting sent to the owner: no flow ends in the owner reading a list; the planner marks what is truly theirs decided for them.
+        for name in [name for name in sure if sorted_[name]["goes"] in ("planning", "research", "the owner") and name not in done]:
             if name not in asked:
                 stage = "research" if sorted_[name]["goes"] == "research" else (sorted_[name].get("stage") or "answers").strip().lower()
                 asked[name] = planner.ask(read, self.machine, self.kept(), name, stage, found[name].get("meets") or found[name].get("did", ""),
@@ -2219,12 +2221,15 @@ class TheEnd:
                                                                                        else f"{asked[name]['says']} ({asked[name]['where']})"))
             if asked[name].get("says") in ("answered", "decided for the owner"):
                 chosen.append(name)
-        notes = [name for name in bound if name not in chosen]
+        notes = [name for name in sure if name not in chosen and name not in done]       # everything not fixed (met in the 0.1.27 smoke run: none)
         if notes != self.record.get("notes"):
             self.record["notes"] = notes
             self.keep()
+        start.write(read["made"] / NOTES, "# Notes: what the end found and did not fix\n\n" + "".join(
+            f"- {name} ({sorted_[name]['goes']}{', grave' if found[name].get('grave') else ''}), at {found[name].get('place') or found[name].get('item', '')}: "
+            f"{(found[name].get('meets') or found[name].get('did', '')).strip()}\n" for name in notes))
         if notes:
-            self.say(f"- {len(notes)} findings went to the fix and are neither grave nor breaking a requirement of the plan: notes in the pull request, unfixed "
+            self.say(f"- {len(notes)} findings are not fixed in this slice: notes, kept in {start.made_in(read)}/{NOTES} "
                      f"({', '.join(notes[:8])}{' ...' if len(notes) > 8 else ''})")
         units, placed = [], set()
         groups = read["made"] / fixing.READ / "groups.json"
@@ -2528,9 +2533,11 @@ class TheEnd:
         own_port(kept)
         self.scripts()
         self.readers()
+        if builder.way_of_build(conducting(self.read)) == "principles":
+            # Made at once after the readers, before anything that may stop the end (met in the four arms' pass 3, where the owner's stop came first,
+            # and in the 0.1.27 smoke run, where the money's stop came during the fixes: it never ran). Its questions are of the head the readers read.
+            self.slice_mutation()
         if not self.fixing:
-            if builder.way_of_build(conducting(self.read)) == "principles":
-                self.slice_mutation()          # the mutation's questions are read beside the readers' (the four arms' next pass reads before it fixes)
             self.keep()
             self.say(f"The readers have read, and no fixer is started (--no-fix): their files are in {start.made_in(self.read)}/{fixing.READ}/. Nothing is "
                      "matched, fixed or checked before a pull request; `end` run again without --no-fix goes on from here.")
@@ -2541,10 +2548,9 @@ class TheEnd:
         self.walk_late()
         self.again()
         self.head_read()
-        if builder.way_of_build(conducting(self.read)) == "principles":
-            self.slice_mutation()         # before what may stop the end for the owner (met in the four arms' pass 3: both ends stopped there, and it never ran)
         self.grave()
-        self.owners()
+        if builder.way_of_build(conducting(self.read)) != "principles":
+            self.owners()          # the principles way asks no owner to read and decide (the owner's rule): its grave findings are counted in a file
         self.say("The checks before the pull request (`request.py ready`):")
         code = requesting.main(["ready", str(self.read["folder"])], self.out, self.machine)
         self.record["ready"] = {"at": start.now(), "holds": code == 0}

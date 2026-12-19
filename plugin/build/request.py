@@ -725,24 +725,40 @@ def head_said(read, machine=None):
             f"{sum(1 for _at, each in found if each['ran'])} run{moved}")
 
 
+GRAVE_STANDING = "grave-standing.md"        # in the build's folder: the principles way's grave findings still standing, for the pull request to point at
+
+
 def check_findings(read, machine, kept):
     held = findings_of(read, kept)
     theirs = owners_defects(read, held)
+    lean = builder.way_of_build(load_json(read["made"] / "conducted.json") or {}) == "principles"
+    if theirs and lean:
+        # No flow ends in the owner reading a list and deciding (the owner's rule; met in the 0.1.27 smoke run): each grave finding went to its planner
+        # and one fixer; what still stands is counted, kept in a file, and the request is written.
+        start.write(read["made"] / GRAVE_STANDING, "# Grave findings still standing\n\n" + "".join(
+            f"- {one['finding']}, at {one['place']}: {short(one['meets'], 300)}\n" for each in theirs for one in each["findings"]))
+        theirs_count = sum(len(each["findings"]) for each in theirs)
+        held = {**held, "standing": [each for each in held["standing"] if not each.get("grave")]}
+        prefix = f"{theirs_count} grave findings stand; see {start.made_in(read)}/{GRAVE_STANDING}. "
+        theirs = []
+    else:
+        prefix = ""
     if theirs:
         return NO, (f"{len(theirs)} grave defects stand, each the owner's before any pull request, one at a time: " + "; ".join(
             f"{each['defect']} ({', '.join(one['finding'] + ' at ' + one['place'] for one in each['findings'][:3])})" for each in theirs[:5])
             + ". They say: hold the slice and go back, or ship with it as an issue to be taken next; their word is kept with "
               "`request.py owner SLICE FINDING WORDS`, and the slice goes back where they say so")
     left = {each["finding"] for each in held["standing"] if each.get("left")}
-    left |= set((load_json(read["made"] / fixing.END_CONDUCTED) or {}).get("notes") or [])      # the principles way's notes: in the pull request, unfixed
+    left |= set((load_json(read["made"] / fixing.END_CONDUCTED) or {}).get("notes") or [])      # the principles way's notes: kept in notes.md, unfixed
     unfixed = [name for name, each in held["sorted"].items() if each["goes"] == "the fix" and name not in held["fixed"] and name not in left
                and name not in {one["finding"] for one in held["gone"]}]
     if unfixed:
         return NO, (f"{len(unfixed)} findings went to the fix and no fix step its gate committed holds them (the first: {unfixed[0]}): "
-                    "`builder.py step SLICE N --fix FINDING ...`, its reproduction red, the fix, green, the gate")
+                    + ("the end is run again (`conduct.py end SLICE --command COMMAND`), which goes on with the fixers" if lean else
+                       "`builder.py step SLICE N --fix FINDING ...`, its reproduction red, the fix, green, the gate"))
     ways = {way: sum(1 for each in held["sorted"].values() if each["goes"] == way) for way in fixing.WAYS}
     tried = held["tried"].values()
-    return YES, (f"{len(held['tried'])} leads tried ({sum(1 for each in tried if each['result'] == 'reproduced')} reproduced, "
+    return YES, prefix + (f"{len(held['tried'])} leads tried ({sum(1 for each in tried if each['result'] == 'reproduced')} reproduced, "
                  f"{sum(1 for each in tried if each['result'] == 'not reproduced')} not); {len(held['confirmed'])} confirmed: "
                  + ", ".join(f"{way} {count}" for way, count in ways.items()) + f"; {len(held['fixed'])} fixed by steps their gate committed; "
                  f"{len(held['gone'])} gone since the fixes; {len(held['standing'])} still stand, {len(defects_of(read, carried(held)))} defects of them follow-up "
@@ -891,6 +907,13 @@ def text_of_slice(read, machine, kept, found):
         lines += [f"- {each}" for each in not_read]
     small = [each for each in held["standing"] if is_line(each)]
     defects = sorted(defects_of(read, carried(held)), key=lambda each: not each["grave"])
+    if builder.way_of_build(load_json(read["made"] / "conducted.json") or {}) == "principles":
+        # The principles way's body holds no list for the owner to read and decide: the grave findings and the notes are counted, each kept in a file.
+        grave = [one for each in defects if each["grave"] for one in each["findings"]]
+        defects = [each for each in defects if not each["grave"]]
+        notes = (load_json(read["made"] / fixing.END_CONDUCTED) or {}).get("notes") or []
+        lines += [""] + ([f"{len(grave)} grave findings stand; see `{start.made_in(read)}/{GRAVE_STANDING}`."] if grave else []) + (
+            [f"{len(notes)} findings were not fixed in this slice; see `{start.made_in(read)}/notes.md`."] if notes else [])
     lines += ["", "## Follow-up issues", "", "Each defect that still stands is an issue of its own, opened with this pull request, to be taken next:", ""]
     for each in defects:            # a grave defect the owner shipped with carries what the check of the plan's pages said of it
         lines.append(f"- {short(each['defect'], 160)}{' (grave)' if each['grave'] else ''}"

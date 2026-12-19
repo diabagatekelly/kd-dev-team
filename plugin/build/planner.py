@@ -18,6 +18,7 @@ import io
 import json
 import pathlib
 import re
+import sys
 
 _HERE = pathlib.Path(__file__).resolve().parent
 
@@ -95,23 +96,84 @@ def one(read, machine, command, kind, text, values, name):
     return (held if isinstance(held, dict) else None), ("" if isinstance(held, dict) else f"{path.name} is no object")
 
 
+def document_of(read, where):
+    """The plan's document a planner's `where` names, read leniently (met in the 0.1.27 smoke run, two of eight refused for its shape alone): with or
+    without `planning/SLICE/` before it, with or without a line after it; a bare name is the slice's own document. None where none is."""
+    name = re.sub(r":\d+(?:-\d+)?$", "", str(where or "").strip().strip("`")).strip()
+    if not name:
+        return None
+    for base in (read["project"], read["planning"], read["folder"], read["folder"].parent):
+        path = (base / name).resolve()
+        if path.is_file() and (read["planning"].resolve() in path.parents):
+            return path
+    return None
+
+
 def checked(held, read, changed):
     """Why the planner's answer does not hold, or ''."""
     if held is None:
         return "no answer"
     if held.get("says") not in SAYS:
         return f"\"says\" is {held.get('says')!r}, and it is one of {', '.join(SAYS)}"
-    if not str(held.get("answer") or "").strip() or not re.fullmatch(r"[^:]+:\d+", str(held.get("where") or "").strip()):
-        return "an answer is given in words, and where it is as DOCUMENT:LINE"
-    document = read["project"] / str(held["where"]).rsplit(":", 1)[0]
-    if not document.is_file():
-        document = read["planning"] / str(held["where"]).rsplit(":", 1)[0]
-    if not document.is_file():
-        return f"{held['where']} names no document of the plan"
+    if not str(held.get("answer") or "").strip():
+        return "an answer is given in words"
+    if document_of(read, held.get("where")) is None:
+        return f"{held.get('where')} names no document of the plan"
     if held["says"] == "the plan says" and changed:
         return "the plan says it, and the plan was changed all the same"
     if held["says"] != "the plan says" and not changed:
         return "an answer was given, and no document of the plan holds it"
+    return ""
+
+
+ANSWER_NAME = re.compile(r"^## A(\d+)\b", re.M)
+DRAWS = (("questions", "questions/questions.py"), ("answers", "answers/answers.py"), ("open facts", "openfacts/openfacts.py"), ("design", "designing/design.py"),
+         ("screens", "screens/screens.py"), ("stack", "stack/stack.py"))          # each stage of the plan readiness reads, by its own draw command
+LAST = (("readiness", "readiness/readiness.py"), ("plan", "plan/plan.py"))
+
+
+def next_answer(read):
+    """The name a new answer takes, from the plan as it stands: one past the highest the slice's documents hold (met in the 0.1.27 smoke run: every
+    planner named its new answer A945)."""
+    numbers = [int(number) for path in read["folder"].glob("*.md") for number in ANSWER_NAME.findall(path.read_text(encoding="utf-8", errors="replace"))]
+    return f"A{max(numbers, default=0) + 1}"
+
+
+def draw_command(read, script):
+    return f"python3 -I {(_HERE.parent / script).as_posix()} draw {start.relative(read, read['folder'])}"
+
+
+def stale_stages(read):
+    """The stages of the plan not drawn as their documents stand, in their order, as readiness reads them."""
+    fresh = start.load(str(read["folder"]))
+    return [name for name, _said, done in start.readiness.stages(fresh["readiness"]) if not done]
+
+
+def draw_stage(read, machine, stage):
+    """A stage of the plan drawn again by its own command: '' where it drew, else what it refused. The seam the unit tests stand in for."""
+    script = dict((*DRAWS, *LAST))[stage]
+    code, said = machine.here([sys.executable, "-I", str(_HERE.parent / script), "draw", start.relative(read, read["folder"])], timeout=600)
+    return "" if code == 0 else said.strip()[-1500:]
+
+
+def redrawn(read, machine):
+    """The plan made current after a planner's change, as its stages do: each stage not drawn as its documents stand drawn again in their order,
+    then readiness and the plan where they are not. '' where every draw held, else the first refusal, with its stage."""
+    for _round in range(len(DRAWS) + 1):
+        stale = stale_stages(read)
+        if not stale:
+            break
+        said = draw_stage(read, machine, stale[0])
+        if said:
+            return f"{stale[0]}: {said}"
+    else:
+        return "the plan's stages were drawn again and some still stand stale"
+    answer, _said = start.check_ready(start.load(str(read["folder"])), machine)
+    if answer == start.NO:
+        for stage, _script in LAST:
+            said = draw_stage(read, machine, stage)
+            if said:
+                return f"{stage}: {said}"
     return ""
 
 
@@ -127,7 +189,8 @@ def ask(read, machine, kept, row, stage, question, files, step, out, command=Non
     name = f"gap-{slug(row)}"
     values = {"slice": start.relative(read, read["folder"]), "made": start.made_in(read), "pages": start.relative(read, read["folder"] / "pages"),
               "row": row, "stage": stage, "question": question.strip(), "files": ", ".join(f"`{each}`" for each in files) or "nothing in particular",
-              "challenged": ""}
+              "challenged": "", "next answer": next_answer(read),
+              "draws": "; ".join(f"`{draw_command(read, script)}`" for stage_, script in (*DRAWS, *LAST))}
 
     def unanswered(why):
         put_back(machine, inside)
@@ -153,6 +216,15 @@ def ask(read, machine, kept, row, stage, question, files, step, out, command=Non
             changed = bool(machine.git("status", "--porcelain", "--", inside)[1].strip())
             wrong = why or checked(settled, read, changed)
             held = settled if not wrong else held
+    if not wrong and held["says"] != "the plan says":
+        refused = redrawn(read, machine)
+        if refused:              # once more, to the planner, with what the plan's own draw said
+            again, why = one(read, machine, command, "planner", TEXT, {**values, "challenged": (
+                f"Your answer is now in the plan, and the plan's own draw refused your change: {refused} Put it right in the plan, draw again until each "
+                "draw passes, and write answer.json again.")}, f"{name}-drawn")
+            changed = bool(machine.git("status", "--porcelain", "--", inside)[1].strip())
+            wrong = why or checked(again, read, changed) or redrawn(read, machine)
+            held = again if not wrong else held
     if wrong:
         return unanswered(f"{UNANSWERED} with an answer that holds ({wrong})")
     held = {key: held[key] for key in ("says", "where", "answer")} | {"costly": bool(held.get("costly"))}
@@ -190,3 +262,30 @@ def counted(kept):
 def unanswered(kept):
     """[(the row, the stamp)] of each gap the planner did not answer."""
     return [(row["name"], each) for row in kept.get("rows", []) for each in row.get("stamps", []) if each.get("what") == "gap answered" and each.get("says") == UNANSWERED]
+
+
+def main(arguments, out=None):
+    """`python3 -I planner.py ask SLICE ROW STAGE QUESTION [FILE ...] --command COMMAND`: one gap asked of the planner by hand, inside the VM, as the
+    end asks one of its findings (nothing stamped on the register): what it answered, as JSON. For trying the planner on a plan as it stands."""
+    import sys as _sys
+    out = out or _sys.stdout
+    if len(arguments) < 5 or arguments[0] != "ask" or "--command" not in arguments or arguments.index("--command") == len(arguments) - 1:
+        print(main.__doc__, file=out)
+        return 2
+    at = arguments.index("--command")
+    command, words = arguments[at + 1], arguments[1:at] + arguments[at + 2:]
+    read = start.load(words[0])
+    machine = start.Machine(read["project"])
+    if machine.where() != "inside":
+        print(f"- REFUSED: {start.INSIDE_ONLY}", file=out)
+        return 1
+    kept = register.load(read["register"])
+    machine.environ = {**machine.environ, "KD_REGISTER": str(read["register"])}
+    with start.settings_given(machine, kept):
+        said = ask(read, machine, kept, words[1], words[2], words[3], words[4:], "by hand", out, command, stamped=False)
+    print(json.dumps(said, indent=1), file=out)
+    return 0 if "unanswered" not in said else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
