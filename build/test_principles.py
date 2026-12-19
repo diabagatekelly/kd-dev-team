@@ -69,6 +69,8 @@ class Principled(tb.Building):
         self.assertEqual([each["passed"] for each in log], [True, False])
 
     def test_the_commit_holds_the_trace_and_every_report_mended_or_excepted(self):
+        self.addCleanup(setattr, start, "client_of", start.client_of)
+        start.client_of = lambda read: {"pick": "urllib", "names": ["urllib"]}       # the stack picks a client: each row's trace names a test through the product
         self.lay({RENEW: PLAIN})
         self.principle("test", RENEW)                               # seen failing first: no code yet
         self.lay({"box.py": tb.BOX, "till.py": tb.TILL})
@@ -78,12 +80,14 @@ class Principled(tb.Building):
         self.traced({ROW1: ["tests/test_missing.py"]})
         code, said = self.principle("commit", "Renewing: her renewal is recorded")
         self.assertIn(f"{ROW1} names tests/test_missing.py, which is no test file of the project", said)
-        self.assertIn(f"{ROW1} is met by a person and its trace names no test through the product", said)
+        self.assertIn(f"{ROW1}'s trace names no test through the product: one of its tests speaks to the product whole with urllib", said)
         self.traced({ROW1: [RENEW]})
         code, said = self.principle("exception", "check", "uv run ruff check", "too short")
         self.assertIn("why is said in 8 words or more", said)
         code, said = self.principle("commit", "Renewing: her renewal is recorded")
-        self.assertIn("is met by a person and its trace names no test through the product", said, "a unit test does not prove a row a person meets")
+        self.assertIn("trace names no test through the product", said, "a unit test does not prove a requirement")
+        code, said = self.principle("check")
+        self.assertIn(f"- reported: {ROW1}'s trace names no test through the product", said, "said by the check, refused by the commit")
 
     def test_an_exception_is_recorded_and_counted(self):
         code, said = self.principle("exception", "unseen", RENEW, "it was written over the code an earlier step built already")
