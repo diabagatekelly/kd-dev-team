@@ -872,6 +872,11 @@ def way_of(held):
     return held.get("way", "one")
 
 
+def principled(held):
+    """Whether a step is built the principles way, its journeys step among them: its commit is `principles.py`'s."""
+    return way_of(held) == "principles" or bool(held.get("principles"))
+
+
 def is_fix(kept, name):
     """Whether a row of the register is a finding a fix step holds, and no row of the plan."""
     return bool((register.row(kept, name) or {}).get("fix"))
@@ -4253,14 +4258,16 @@ def unit_floor(read):
     return number, "the stack's"
 
 
-def unit_lines(read, machine, kept, number, held, now):
+def unit_lines(read, machine, kept, number, held, now, apart=None):
     """(why the gate refuses, or ''; the line said) of the floor by lines (decision 141, the owner's): the unit test files, each run alone by
     `test-one-covered` on the step as it stands, run at least the floor of the lines of product code the step adds or changes, whichever unit test
     reaches them, directly or through what consumes them. A line no report names is not counted (a declaration, a blank, a closing bracket), but a file
     no unit test's report names counts every line the step gave it. A file recorded with `whole` (the lines only the product whole reaches, and why)
     leaves its lines no unit test runs out of the share, counted and kept. Only where the stack picks the client and `test-one-covered` is written:
     else nothing is held, and said so. Run at the gate, after its tests: the lines are the step's own and the unit files' coverage is had in their
-    runs alone, as the audit's map has it, with no session."""
+    runs alone, as the audit's map has it, with no session. `apart` ({a file: why}), the files the script itself leaves to the product whole (the
+    principles way's entry points: the start file, the serving module, the composition root), counted apart as a `whole` is, with no exception."""
+    apart = apart or {}
     if not start.client_of(read):
         return "", ""
     value, why = covered_entry(read, kept)
@@ -4287,7 +4294,7 @@ def unit_lines(read, machine, kept, number, held, now):
                 for line, hits in lines.items():
                     into[line] = into.get(line, 0) + hits
     whole = {each["file"]: each for each in held.get("whole", [])}
-    run, missed, left_whole = 0, {}, {}
+    run, missed, left_whole, left_apart = 0, {}, {}, {}
     for path, lines in gained.items():
         named = ran.get(path)
         for at, line in lines:
@@ -4299,15 +4306,19 @@ def unit_lines(read, machine, kept, number, held, now):
                     run += 1
                 elif path in whole:
                     left_whole[path] = left_whole.get(path, 0) + 1
+                elif path in apart:
+                    left_apart[path] = left_apart.get(path, 0) + 1
                 else:
                     missed[path] = missed.get(path, 0) + 1
     counted = run + sum(missed.values())
     share = 100.0 * run / counted if counted else 100.0
     floor, whose = unit_floor(read)
     held["unit lines"] = {"run": run, "of": counted, "floor": floor, "missed": missed,
-                          "whole": [{"file": path, "lines": count, "why": whole[path]["why"]} for path, count in left_whole.items()]}
+                          "whole": [{"file": path, "lines": count, "why": whole[path]["why"]} for path, count in left_whole.items()],
+                          **({"entry points": [{"file": path, "lines": count, "why": apart[path]} for path, count in left_apart.items()]} if apart else {})}
     said = (f"unit tests run {run} of the {counted} lines the step adds or changes ({share:.0f}%; the floor {floor:g}%, {whose})"
-            + (f"; {sum(left_whole.values())} lines left to the product whole, each file with its why ({', '.join(left_whole)})" if left_whole else ""))
+            + (f"; {sum(left_whole.values())} lines left to the product whole, each file with its why ({', '.join(left_whole)})" if left_whole else "")
+            + (f"; {sum(left_apart.values())} lines of the entry points left to the product whole by the script ({', '.join(left_apart)})" if left_apart else ""))
     if share + 1e-9 >= floor:
         return "", said
     return (f"{said}: under the floor. The lines no unit test runs, by file: " + ", ".join(f"{path} ({count})" for path, count in sorted(missed.items()))
