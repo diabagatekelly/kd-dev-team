@@ -6,6 +6,9 @@ the step is opened by the conductor (`conduct.py run SLICE --way principles`), n
 the script holds is the outcome. No `red` or `green`, no mark in any file.
 
     python3 -I principles.py test SLICE [TEST ...]     each test file (or those named) run alone by `test-one`, each run logged
+    python3 -I principles.py test SLICE --before [TEST ...]
+                                                       the same on the code as it was when the step was opened (its base laid out alone, the
+                                                       tests as they are now): a test failing there was seen failing
     python3 -I principles.py check SLICE               `[[check]]`: the stack's check whole, every test file alone (logged), the design's import
                                                        rule and what the runs left running; refused on any of those. Reported, never refused:
                                                        the lines the step adds or changes that unit tests do not run, against the floor
@@ -52,8 +55,13 @@ import io
 import json
 import pathlib
 import re
+import shutil
+import socket
+import subprocess
 import sys
+import tempfile
 import time
+import urllib.parse
 
 _HERE = pathlib.Path(__file__).resolve().parent
 
@@ -99,16 +107,84 @@ def logged(read):
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
-def run_tests(read, machine, kept, tests, out):
-    """Each test file run alone by `test-one`, each run logged: {test: passed}."""
+def run_tests(read, machine, kept, tests, out, at=None):
+    """Each test file run alone by `test-one`, each run logged: {test: passed}. With `at`, run in that folder (the step's base laid out, its tests as
+    they are now): a run there that fails is the test seen failing on the code as it was."""
     found = {}
     with open(read["made"] / LOG, "a", encoding="utf-8", newline="\n") as log:
         for test in tests:
-            code, said = machine.vm(builder.one_test(read, kept, test, proven=False), timeout=builder.WAIT)
+            code, said = machine.vm(builder.one_test(read, kept, test, proven=False), timeout=builder.WAIT, **({"at": at} if at else {}))
             found[test] = code == 0
-            log.write(json.dumps({"test": test, "passed": code == 0, "at": start.now(), "hash": digest(read, test)}) + "\n")
+            log.write(json.dumps({"test": test, "passed": code == 0, "at": start.now(), "hash": digest(read, test), **({"before": True} if at else {})}) + "\n")
             print(f"- {test}: {'passed' if code == 0 else 'failed: ' + last(said)}", file=out)
     return found
+
+
+def before(read, machine, kept, held, tests, out):
+    """Each test run on the code as it was when the step was opened: the step's base laid out alone, the tests as they are now copied in, the
+    install's folder borrowed from the project; logged as any run, so that a test that fails there was seen failing."""
+    with tempfile.TemporaryDirectory(prefix="kd-before-") as folder:
+        copy = pathlib.Path(folder) / "copy"
+        code, said = machine.git("worktree", "add", "--detach", str(copy), held["base"])
+        if code != 0:
+            raise Refused(f"the step's base could not be laid out ({last(said)})")
+        try:
+            for path in builder.files(machine):
+                if builder.among_tests(path):
+                    (copy / path).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(read["project"] / path, copy / path)
+            installed = start.installed_folder(read)
+            if installed and (read["project"] / installed).is_dir() and not (copy / installed).exists():
+                (copy / installed).symlink_to(read["project"] / installed, target_is_directory=True)
+            return run_tests(read, machine, kept, tests, out, at=copy)
+        finally:
+            machine.git("worktree", "remove", "--force", str(copy))
+            machine.git("worktree", "prune")
+
+
+def owed(kept):
+    """[(an entry of the register still owed, what it is for)]: each one with no value yet, but the build's own `load` where no page is built."""
+    return [(name, entry.get("holds", "")) for name, entry in (kept.get("entries") or {}).items() if not entry.get("value") and name != "load"]
+
+
+def free_port():
+    with socket.socket() as held:
+        held.bind(("127.0.0.1", 0))
+        return held.getsockname()[1]
+
+
+def started_elsewhere(read, machine, kept):
+    """'' where the product, started by `start` with the port and the data folder the system gives (the settings of `made-up-settings` that hold
+    the address's port and the `data` entry's folder), answers there; else what failed, in plain words. A product that fixes its port or its data
+    folder in its source cannot be started twice, nor its tests run side by side."""
+    given = start.made_up_settings(kept) or {}
+    address = (kept["entries"].get("address") or {}).get("value", "")
+    port = str(urllib.parse.urlsplit(address).port or "")
+    data = (kept["entries"].get("data") or {}).get("value", "").strip().strip("/")
+    port_name = next((name for name, value in given.items() if value == port), None)
+    data_name = next((name for name, value in given.items() if data and value.strip().strip("/") == data), None)
+    if not port:
+        return "the register's `address` names no port, so the product cannot be asked at another"
+    if port_name is None:
+        return (f"no setting of `made-up-settings` holds the address's port ({port}): the product fixes its port in its source, and cannot be started at "
+                "another port the system gives. A setting it reads its port from, written there with that value, lets it")
+    if data and data_name is None:
+        return (f"no setting of `made-up-settings` holds the `data` folder ({data}): the product fixes where it keeps what it is given, and two of it would "
+                "share one. A setting it reads that folder from, written there with that value, lets it")
+    other = free_port()
+    with tempfile.TemporaryDirectory(prefix="kd-data-") as folder:
+        environ = machine.environ
+        machine.environ = {**environ, **given, port_name: str(other), **({data_name: folder} if data_name else {})}
+        try:
+            process = machine.begin(kept["entries"]["start"]["value"])
+        finally:
+            machine.environ = environ
+        answered = machine.answers(process, f"http://127.0.0.1:{other}/")
+        machine.end(process)
+    if not answered:
+        return (f"started with {port_name}={other}" + (f" and {data_name} a new folder" if data_name else "") + f", the product did not answer at "
+                f"http://127.0.0.1:{other}: it reads its port, or its data folder, from somewhere else than those settings")
+    return ""
 
 
 def seen(read, held, tests):
@@ -118,8 +194,8 @@ def seen(read, held, tests):
     runs = [each for each in logged(read) if each.get("at", "") >= since]
     for test in tests:
         mine = [each for each in runs if each["test"] == test]
-        if not mine:
-            continue
+        if not mine or any(not each["passed"] and each.get("before") for each in mine):
+            continue        # failing on the code as it was is seen failing
         failed = next((each for each in mine if not each["passed"]), None)
         if mine[0]["passed"] and failed is None:
             found[test] = "never seen failing: its first run passed"
@@ -145,6 +221,8 @@ def check(read, machine, kept, out, record=True):
     imports, _said = builder.gate_imports(read, machine, kept, number, held, moved, now)
     left = builder.left_running(machine)
     wrong = ([f"`{command}` fails"] if code != 0 else []) + [f"{test} fails" for test, ok in passed.items() if not ok] + imports + ([left] if left else [])
+    elsewhere = started_elsewhere(read, machine, kept) if kept["entries"].get("start", {}).get("value") else ""
+    wrong += [f"the product cannot be started elsewhere: {elsewhere}"] if elsewhere else []
     floor, floor_said = builder.unit_lines(read, machine, kept, number, held, now)
     missed = [path for path in ((held.get("unit lines") or {}).get("missed") or {}) if not excepted(held, "whole", path)] if floor else []
     added = [path for path, how in moved.items() if how == "A" and path in passed]
@@ -159,7 +237,11 @@ def check(read, machine, kept, out, record=True):
     for path in missed:
         print(f"- reported: {path} has lines no unit test runs: a test of the behaviour they hold, or `exception SLICE whole {path} WHY`", file=out)
     for test, why in unseen.items():
-        print(f"- reported: {test} was {why}: `exception SLICE {'unseen' if why.startswith('never') else 'changed'} {test} WHY`, or seen failing", file=out)
+        print(f"- reported: {test} was {why}: run it now on the code as it was when the step was opened, `principles.py test SLICE --before {test}` "
+              f"(where it fails there it was seen failing), or record why, `exception SLICE {'unseen' if why.startswith('never') else 'changed'} {test} WHY`",
+              file=out)
+    for name, what in owed(kept):
+        print(f"- reported: the register's `{name}` is still owed: {what}. Written with `start.py set SLICE {name} VALUE`", file=out)
     print("The check holds." if not wrong else "The check does not hold: what it says above is mended, then `check` again.", file=out)
     return not wrong, missed + list(unseen)
 
@@ -204,6 +286,8 @@ def commit(read, machine, kept, message, out):
              *trace_wrong(read, machine, kept, number, held, held["last check"]["passed"])]
     for name in OUTCOMES:
         wrong += getattr(builder, name)(read, machine, kept, number, held, moved, now)[0]
+    if last_step(read, kept, number):
+        wrong += [f"the register's `{name}` is still owed at the cut's last step: {what}" for name, what in owed(kept)]
     if not wrong:
         problem = builder.start_again(read, machine, kept)
         wrong += [f"the product does not start as `start` says: {problem}"] if problem else []
@@ -219,6 +303,15 @@ def commit(read, machine, kept, message, out):
     start.write(read["made"] / "exists.md", start.exists(read, start.built(read, machine, "HEAD"))[0])
     print(f"Step {number} is committed: {made[:7]} {message.strip()}", file=out)
     return 0
+
+
+def last_step(read, kept, number):
+    """Whether this is the cut's last step of rows (the journeys' step after it aside)."""
+    try:
+        steps = [each for each in json.loads((read["made"] / builder.CUT).read_text(encoding="utf-8")).get("steps", []) if not each.get("journeys")]
+    except (OSError, ValueError):
+        return False
+    return bool(steps) and steps[-1].get("step") == number
 
 
 def exception(read, machine, kept, kind, target, why, out):
@@ -277,7 +370,10 @@ def main(arguments, out=sys.stdout, machine=None):
         machine.environ = {**machine.environ, builder.REGISTER_AT: str(read["register"])}
         with builder.settings_given(machine, kept):
             if command == "test":
-                open_step(kept)
+                _number, held = open_step(kept)
+                if rest[:1] == ["--before"]:
+                    passed = before(read, machine, kept, held, rest[1:] or test_files(read, machine, kept), out)
+                    return 0
                 passed = run_tests(read, machine, kept, rest or test_files(read, machine, kept), out)
                 return 0 if all(passed.values()) else 1
             if command == "check":

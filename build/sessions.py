@@ -42,7 +42,13 @@ MODELS = {"cold": SONNET, "walk": SONNET, "tests": SONNET, "code": SONNET, "stru
 READER_MINUTES = 30                                                 # the ceilings of `design/end-evals.md` section 5, by model
 READER_COST = {"haiku": 1.0, "opus": 5.0}
 READER_COST_ELSE = 3.0
-SHELL_WAIT = 3600000                         # milliseconds a builder's shell gives one command: its gate may run for many minutes
+# A builder's shell gives one command five minutes where the command asks no other, and thirty at most where it does. Met in the four arms' first
+# pass (2026-12-19): two sessions sat thirty minutes each on a bare `node --test` held open by a process a test left running, under a wait of an hour.
+# The commands that rightly take longer are the build's own: a step's gate or a principles commit (a clean copy installed and checked, each unit
+# test file run with its coverage, the product started), step 0's proof (the journey tool's browser installed, a minute to three) and a mutation of
+# the step as it stands (as long as the step's audit, minutes): each asks its wait (`timeout`), up to the most.
+SHELL_WAIT_DEFAULT = 300000
+SHELL_WAIT = 1800000
 # A reader's shell gives one command five minutes at most: met in the readers' second round (2026-12-13), a cold reader started the product in
 # the foreground in one call, it never returned, and the run sat at the shell's hour until its own thirty minutes were up, with no findings
 # written. Five minutes is many times what the slowest command a reader needs takes here (the tests whole, about a minute; an install from the

@@ -39,6 +39,9 @@ class Principled(tb.Building):
     def setUp(self):
         super().setUp()
         self.ok("step", "1", ROW1, builder.PRINCIPLES)
+        self.moved = ""
+        self.addCleanup(setattr, principles, "started_elsewhere", principles.started_elsewhere)
+        principles.started_elsewhere = lambda read, machine, kept: self.moved       # the product started elsewhere: its own tests below
 
     def principle(self, *arguments):
         said = io.StringIO()
@@ -102,6 +105,41 @@ class Principled(tb.Building):
         self.assertRegex(said, r"The mutation of step 1 as it stands took \d+ seconds")
         self.assertIsNone(self.register()["steps"]["1"].get("commit") or None, "nothing of the step is committed or moved")
         self.assertEqual(self.git("rev-parse", "HEAD"), self.register()["steps"]["1"]["base"])
+
+
+    def test_the_check_names_each_entry_still_owed_and_what_it_is_for(self):
+        kept = self.register()
+        kept["entries"]["subscriber-link"] = {"holds": "the path of a subscriber's link, with {code}", "by": "the builder", "value": "", "proven": None}
+        self.keep(kept)
+        code, said = self.principle("check")
+        self.assertIn("- reported: the register's `subscriber-link` is still owed: the path of a subscriber's link, with {code}. Written with `start.py set "
+                      "SLICE subscriber-link VALUE`", said)
+
+    def test_a_test_never_seen_failing_is_offered_a_run_on_the_code_as_it_was(self):
+        self.lay({"box.py": tb.BOX, "till.py": tb.TILL, RENEW: PLAIN})
+        code, said = self.principle("check")
+        self.assertIn(f"run it now on the code as it was when the step was opened, `principles.py test SLICE --before {RENEW}`", said)
+        self.principle("test", "--before", RENEW)
+        self.assertTrue([each for each in principles.logged(self.read()) if each.get("before") and not each["passed"]], "it fails on the code as it was")
+        code, said = self.principle("check")
+        self.assertNotIn(f"{RENEW} was never seen failing", said)
+
+    def test_a_product_that_fixes_its_port_or_its_data_folder_is_said_so_plainly(self):
+        principles.started_elsewhere = type(self).real_moved
+        read, kept = self.read(), self.register()
+        self.assertIn("no setting of `made-up-settings` holds the address's port (8000): the product fixes its port in its source",
+                      principles.started_elsewhere(read, self.machine, kept))
+        kept["entries"]["made-up-settings"] = {"holds": "", "by": "the builder", "value": "PORT=8000", "proven": None}
+        asked = []
+        self.machine.answers = lambda process, address: asked.append(address) or False
+        said = principles.started_elsewhere(read, self.machine, kept)
+        self.assertRegex(said, r"started with PORT=\d+, the product did not answer at http://127\.0\.0\.1:\d+: it reads its port")
+        self.assertNotIn(":8000", asked[0])
+        self.machine.answers = lambda process, address: True
+        self.assertEqual(principles.started_elsewhere(read, self.machine, kept), "")
+
+
+Principled.real_moved = staticmethod(principles.started_elsewhere)
 
 
 if __name__ == "__main__":

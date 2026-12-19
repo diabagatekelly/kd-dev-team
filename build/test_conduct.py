@@ -676,6 +676,7 @@ class EachStep(Handed):
                          {"KD_SESSION": "step-1", "KD_KIND": "build", "KD_MODEL": "claude-sonnet-5-5", "KD_MAX_COST": "3", "KD_MAX_MINUTES": "30", "KD_STEP": "1"})
         self.assertEqual(first["minutes"], 30)
         self.assertEqual(environ["BASH_MAX_TIMEOUT_MS"], str(conduct.sessions.SHELL_WAIT), "a builder's one command may be its gate")
+        self.assertEqual(environ["BASH_DEFAULT_TIMEOUT_MS"], str(conduct.sessions.SHELL_WAIT_DEFAULT), "and waits five minutes where it asks no longer")
         record = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"]
         self.assertEqual((record["model"], record["ceilings"]), ("claude-sonnet-5-5", {"usd": 3.0, "minutes": 30}))
         self.assertIn(f"builder.py step planning/slice-001 2 {' '.join(conduct.shlex.quote(row) for row in self.rest_of())}", self.started[1]["given"])
@@ -1347,3 +1348,10 @@ class ThePrinciplesWay(TheConductor):
         self.assertIn("building/slice-001/trace.json", texts[0])
         self.assertIn("The build stops at step 1: step 1 is still open after 1 session started again for it", said, "its gate is never run by script")
         self.assertEqual(self.conduct("run", "--command", "the builder", "--way", "nothing")[0], 2)
+        self.assertIn("principles.py test planning/slice-001", texts[0].split("[[")[0] if "[[" in texts[0] else conduct.principles_values(
+            self.read(), self.register(), {"step": "1", "rows": [ROW1]}, 8600)["test"])
+        said = io.StringIO()
+        conduct.where_it_stands(self.read(), self.machine, self.register(), said)
+        self.assertIn("built the principles way", said.getvalue())
+        self.assertIn("rows named in the trace", said.getvalue())
+        self.assertNotIn("seen red", said.getvalue(), "the principles way's step is spoken of by what that way checks")
