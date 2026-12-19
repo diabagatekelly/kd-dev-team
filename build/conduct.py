@@ -1492,7 +1492,8 @@ TEXT_OF = {**{kind: TEXTS / "20-readers" / "eval" / f"{kind}-text.md" for kind i
            **{kind: TEXTS / "22-fix" / "eval" / f"{kind}-text.md" for kind in ("lead", "sorting", "grave", "fix", "fix-read")},
            "build": TEXTS / "17-build" / "eval" / "shape-text.md", "step0": TEXTS / "17-build" / "eval" / "step0-text.md", "cut": TEXTS / "17-build" / "eval" / "cut-text.md",
            "journey": TEXTS / "17-build" / "eval" / "journey-text.md", "principles": TEXTS / "17-build" / "eval" / "principles-text.md",
-           "principles journeys": TEXTS / "17-build" / "eval" / "principles-journeys-text.md"}
+           "principles journeys": TEXTS / "17-build" / "eval" / "principles-journeys-text.md",
+           "planner": planner.TEXT, "planner against": planner.AGAINST}       # the plan's planner's, which `planner.py` fills: carried with the rest
 ANGLES = ("tests", "code", "structure", "security", "reliability")      # and accessibility, where the slice has a screen
 RUNNING = ("walk", "security", "reliability", "accessibility", "lead")   # the product started for them in their room, emptied, at their own port
 UNINSTALLED = ("cold", "matching", "sorting", "grave")                   # no install in their room: the cold reader follows the README, the others run no code
