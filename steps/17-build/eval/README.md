@@ -400,7 +400,9 @@ The session line is the plugin's own (`steer.SESSION`) unless `--session` names 
 whatever happens. For `current`, a steps' run whose last session ended within a minute, or at its ceiling, having committed nothing is given one
 more go. `--readers cold-1,cold-3,structure` names the end's readers and `--no-fix` starts no fixer after them, their findings counted; on `bare`
 they run only so, the runner laying in its records, in no commit, the least the end reads (the register's entries from `.kd/entries.json`, made-up
-settings, step 0 as the plan's commit, one step at the head). `--read-built` runs them on an arm already built in OUT. For every arm but `bare`, the runner lays the place, runs
+settings, step 0 as the plan's commit, one step at the head). `--read-built` runs them on an arm already built in OUT. The arm `based` is the owner's choice of 2026-12-19: the principles way's steps with no
+audit of each, its journeys step, and its lean end, measured as the others and, beside them, by the floor's figure of each step, the exceptions,
+the journeys present and passing, the grave findings and what the fixes weakened. For every arm but `bare`, the runner lays the place, runs
 step 0, the cut and the steps (`--way principles` for that arm), measures, runs the end and its fix stage (`conduct.py end`), and measures again.
 For `bare`, sessions build the whole slice in the place, each handed the paragraph (`arms.BARE`, which also tells, in plain words, the few
 entries of `.kd/entries.json` the held-out tests find the product by), started again while the last says MORE, eight at most; measured after them,

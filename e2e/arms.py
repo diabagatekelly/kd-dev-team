@@ -5,13 +5,15 @@ what it left measured twice, after the steps and after the fix stage.
     python3 -I e2e/arms.py ARM OUT --clone P [--session COMMAND] [--port PORT --standin-port PORT2] [--stop-at DOLLARS] [--no-end]
                                              [--readers NAMES] [--no-fix] [--read-built]
 
-ARM is `bare`, `principles`, `current` or `drafted`; P a clone of the repository whose scripts build it (for `current`, `main` at 0.1.26; else this
+ARM is `bare`, `principles`, `current`, `drafted` or `based`; P a clone of the repository whose scripts build it (for `current`, `main` at 0.1.26; else this
 branch's head); OUT a new folder, where the place is laid (`OUT/project`, by this repository's `starting_place.py 0 --stack node`), each command's
 words kept (`OUT/commands.log`) and the measures written (`OUT/measures.json`). COMMAND is the session line (the plugin's own, `steer.SESSION`, where
 none is given).
 
     bare        one session in the place, handed the plan and one paragraph (`BARE`), nothing of the build's scripts: measured after it
     principles  the conductor's step 0, the cut, the steps built the principles way (`conduct.py run --way principles`), then its end and fix stage
+    based       the owner's base (2026-12-19): the principles way's steps with no audit of each, its journeys step, and its lean end (`conduct.py
+                end` as that way runs it), with the floor, the exceptions, the journeys and the grave findings measured beside the rest
     current     the same with P's scripts and texts as they are (0.1.26)
     drafted     the same with P's scripts and texts as they are (this branch)
 
@@ -48,7 +50,7 @@ import time
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 SLICE = "planning/slice-001"
-ARMS = ("bare", "principles", "current", "drafted")
+ARMS = ("bare", "principles", "current", "drafted", "based")
 BARE = ("Build the whole slice of the plan in `planning/`, test first, with clean code; commit each step when its tests pass. The plan holds every "
         "document of it: the slice's requirements, its design and its stack.\n\n"
         "Tests from outside will run the product once it is built. They find it by one file, `.kd/entries.json`, which you write and commit: "
@@ -242,6 +244,45 @@ def measure(runner, project, base, ports, test_command):
             "lines": lines_added(runner, project, base), "by stage": by_stage(made)}
 
 
+def based_measures(runner, project, before=None):
+    """What the base's way holds, measured from its records: the floor's figure of each step (`unit lines`), the exceptions each counted, the
+    journeys (the journeys step's runs and the end's `journeys.json`: present, passed, with a video and a trace), the grave findings (the end's
+    scripts' and the readers'), and, with `before` (the head before the fixes), what the fixes weakened, read by `request.weakened`."""
+    made = pathlib.Path(project) / "building" / "slice-001"
+    kept = json.loads((made / "register.json").read_text(encoding="utf-8")) if (made / "register.json").is_file() else {}
+    floor, counted, journeys = {}, {}, {}
+    for number, held in sorted((kept.get("steps") or {}).items(), key=lambda each: int(each[0])):
+        lines = held.get("unit lines") or {}
+        if lines.get("of"):
+            floor[number] = {"run": lines["run"], "of": lines["of"], "share": round(100.0 * lines["run"] / lines["of"], 1),
+                             "whole": len(lines.get("whole") or []), "entry points": len(lines.get("entry points") or [])}
+        if held.get("counted"):
+            counted[number] = held["counted"]
+        for name, run in (held.get("journeys run") or {}).items():
+            journeys[name] = {"at the step": bool(run.get("passed") and run.get("video") and run.get("trace"))}
+    ended = json.loads((made / "journeys.json").read_text(encoding="utf-8")) if (made / "journeys.json").is_file() else {}
+    for name, run in (ended.get("journeys run") or {}).items():
+        journeys.setdefault(name, {})["at the end"] = bool(run.get("passed") and run.get("video") and run.get("trace"))
+    record = json.loads((made / "end.json").read_text(encoding="utf-8")) if (made / "end.json").is_file() else {}
+    grave = {"scripts": sum(1 for each in record.get("checks", []) for one in each.get("findings", []) if one.get("grave")), "readers": 0}
+    for path in sorted((made / "read").glob("*.jsonl")) if (made / "read").is_dir() else []:
+        for line in path.read_text(encoding="utf-8").splitlines():
+            try:
+                grave["readers"] += bool(json.loads(line).get("grave"))
+            except (ValueError, AttributeError):
+                continue
+    found = {"floor": floor, "exceptions": counted, "journeys": journeys, "grave": grave}
+    if before:
+        try:
+            requesting = _load("request_arms", ROOT / "build" / "request.py")
+            read = requesting.start.load(str(pathlib.Path(project) / SLICE))
+            machine = requesting.start.Machine(read["project"])
+            found["weakened by the fixes"] = {kind: len(lines) for kind, lines in requesting.weakened(read, machine, requesting.register.load(read["register"]), before).items()}
+        except Exception as error:     # noqa: BLE001 - said, not raised: the measures are written whatever happens
+            found["weakened by the fixes"] = {"not read": str(error)[:200]}
+    return found
+
+
 def test_results(runner, project, command, tests):
     """{a test file: whether it passed alone} by the register's `test-one`."""
     return {test: runner.run(command.replace("{file}", shlex.quote(test)), project, timeout=1800)[0] == 0 for test in tests}
@@ -325,12 +366,15 @@ def run_arm(arm, out, clone, session, ports, runner=None, stop_at=None, end=True
             return measures
         conduct = str(pathlib.Path(clone) / "build" / "conduct.py")
         stages = [("step0", ["step0", SLICE, "--command", session]), ("cut", ["cut", SLICE, "--command", session]),
-                  ("run", ["run", SLICE, "--command", session, "--audit", *(["--way", "principles"] if arm == "principles" else [])])]
+                  ("run", ["run", SLICE, "--command", session, *([] if arm == "based" else ["--audit"]),
+                           *(["--way", "principles"] if arm in ("principles", "based") else [])])]
         for name, words in stages:
             stage(runner, out, project, conduct, name, words, stop_at, made)
             if name == "run" and arm == "current" and once_more(runner, project, made):
                 stage(runner, out, project, conduct, "run-again", words, stop_at, made)
         measures["after steps"] = measure(runner, project, base, ports, test_command)
+        if arm == "based":
+            measures["after steps"]["based"] = based_measures(runner, project)
         if not end:
             return measures
         before = git(runner, project, "rev-parse", "HEAD")[1].strip()
@@ -345,6 +389,8 @@ def run_arm(arm, out, clone, session, ports, runner=None, stop_at=None, end=True
         after_passed = test_results(runner, project, one, tests) if one else {}
         measures["after fixes"] = measure(runner, project, base, ports, test_command)
         measures["fix changed"] = fix_changed(runner, project, before, after_passed, before_passed)
+        if arm == "based":
+            measures["after fixes"]["based"] = based_measures(runner, project, before)
         return measures
     except Stopped as error:
         measures["stopped"] = str(error)

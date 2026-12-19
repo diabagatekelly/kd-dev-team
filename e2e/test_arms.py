@@ -94,6 +94,29 @@ class Arms(unittest.TestCase):
         self.assertEqual(json.loads((self.top / "bare" / "read-measures.json").read_text(encoding="utf-8"))["readers"], ["walk"])
         self.assertEqual((self.top / "bare" / "read.out").read_text(), "the conductor's words for end")
 
+    def test_the_based_arm_builds_the_principles_way_with_no_audit_of_each_step_and_measures_what_that_way_holds(self):
+        # The owner's choice of 2026-12-19: the principles way as the base, its lean end, and what it holds measured before and after the fixes.
+        runner = StandIn(self.top / "based")
+        measures = arms.run_arm("based", self.top / "based", "/c", "the session", None, runner)
+        run = next(words for words, _given in runner.asked if isinstance(words, list) and "run" in words and "--way" in words)
+        self.assertNotIn("--audit", run)
+        self.assertEqual(run[-2:], ["--way", "principles"])
+        ended = next(words for words, _given in runner.asked if isinstance(words, list) and "end" in words[3:4])
+        self.assertEqual(ended[3:], ["end", arms.SLICE, "--command", "the session"], "the lean end is that way's own default")
+        self.assertIn("based", measures["after steps"])
+        self.assertIn("based", measures["after fixes"])
+        made = self.top / "m" / "building" / "slice-001"
+        (made / "read").mkdir(parents=True)
+        (made / "register.json").write_text(json.dumps({"steps": {
+            "1": {"unit lines": {"run": 81, "of": 94, "whole": [], "entry points": [{"file": "src/main.js"}]}, "counted": {"whole": 1}},
+            "2": {"way": "journeys", "journeys run": {"J1": {"passed": True, "video": True, "trace": True}}}}}))
+        (made / "journeys.json").write_text(json.dumps({"journeys run": {"J1": {"passed": False, "video": "v", "trace": "t"}}}))
+        (made / "end.json").write_text(json.dumps({"checks": [{"check": "scans", "findings": [{"grave": True}, {"grave": False}]}]}))
+        (made / "read" / "cold-1.jsonl").write_text('{"grave": true}\n{"grave": false}\n')
+        self.assertEqual(arms.based_measures(runner, self.top / "m"), {
+            "floor": {"1": {"run": 81, "of": 94, "share": 86.2, "whole": 0, "entry points": 1}}, "exceptions": {"1": {"whole": 1}},
+            "journeys": {"J1": {"at the step": True, "at the end": False}}, "grave": {"scripts": 1, "readers": 1}})
+
     def test_the_lines_and_the_records_are_read(self):
         project = self.top / "p"
         project.mkdir()
