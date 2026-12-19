@@ -399,7 +399,7 @@ def left_from(mark, value_prefix, proc="/proc"):
         if any(line.startswith(f"{mark}={value_prefix}".encode("utf-8")) for line in environ) or where.startswith(value_prefix):
             found.append(int(each.name))
     for pid in found:
-        for sign in (signal.SIGTERM, signal.SIGKILL):
+        for sign in (signal.SIGTERM, getattr(signal, "SIGKILL", signal.SIGTERM)):      # Windows has no SIGKILL
             with contextlib.suppress(OSError):
                 os.kill(pid, sign)
             time.sleep(0.2)
