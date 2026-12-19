@@ -1325,6 +1325,51 @@ class ThePrinciplesWay(TheConductor):
     """`run --way principles`: each step opened by script the principles way before its session, its text `principles-text.md` with every place filled
     by a command of `principles.py`, its commit that command's, and the conductor's check of it and the audit after it as for any step."""
 
+    def test_a_step_committed_with_a_row_waiting_on_a_gap_lets_the_principles_way_go_on_the_gap_said_at_every_stop(self):
+        # Met in the four arms' pass 1b: the principles way's run stopped at the first step that left a row waiting on a gap, and the later steps
+        # were never built. The protocol's way stops there still.
+        steps, closed = conduct.the_cut(self.read(), self.register()), []
+        original = conduct.step_closed
+
+        def step_closed(read, machine, kept, command, out, audited, record, step, beside, again=False):
+            closed.append(step["step"])
+            if step["step"] == self.wrong_at:
+                return {}, kept, "it went wrong"
+            kept.setdefault("steps", {})[step["step"]] = {"rows": step["rows"], "commit": step["step"] * 40, "waits": [ROW2] if step["step"] == "1" else []}
+            return {}, kept, ""
+        conduct.step_closed = step_closed
+        self.addCleanup(setattr, conduct, "step_closed", original)
+
+        def run(way, wrong_at=None):
+            self.wrong_at, said = wrong_at, io.StringIO()
+            closed.clear()
+            code = conduct.steps_run(self.read(), self.machine, self.register(), "the builder", said, False, {"steps": {}, **({"way": way} if way else {})}, steps, None)
+            return code, said.getvalue()
+        code, said = run("principles")
+        self.assertEqual((code, closed), (1, ["1", "2"]), said)
+        self.assertIn(f"- step 1 is committed with {ROW2} waiting on a gap: the gap is kept, and the build goes on to the next step", said)
+        self.assertIn(f"The build stops after step 2, every step of the cut committed: {ROW2} waits on a gap, which goes to its planning stage", said)
+        code, said = run("principles", wrong_at="2")
+        self.assertIn(f"The build stops at step 2: it went wrong; and {ROW2} waits on a gap, which goes to its planning stage", said)
+        code, said = run(None)
+        self.assertEqual((code, closed), (1, ["1"]), said)
+        self.assertIn(f"The build stops at step 1: {ROW2} waits on a gap, which goes to its planning stage", said)
+
+    def test_next_says_the_principles_way_goes_on_to_the_next_step_with_the_gap_kept(self):
+        kept = self.register()
+        tb.start.register.stamp(kept, ROW2, "gap", "2026-12-13T00:00:00Z", step="1", stage="answers", missing="what she is thanked with", plan=kept["plan"])
+        kept["steps"] = {"1": {"rows": [ROW1, ROW2], "commit": "1" * 40, "waits": [ROW2]}}
+        self.keep(kept)
+        found, then = conduct.stands(self.read(), self.machine, self.register())
+        self.assertIn(f"{ROW2} waits on a gap that went to the answers stage (what she is thanked with)", found[-1][2])
+        self.assertNotIn("next: step 2", found[-1][2], "the protocol's way stops at the gap")
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        found, then = conduct.stands(self.read(), self.machine, self.register())
+        self.assertIn("1 of 2 committed; next: step 2", found[-1][2])
+        self.assertIn(f"{ROW2} waits on a gap that went to the answers stage (what she is thanked with), kept while the steps go on, and the end refuses "
+                      "while it waits", found[-1][2])
+        self.assertIn("conduct.py run planning/slice-001 --command COMMAND --audit", then)
+
     def test_the_step_is_opened_by_script_and_the_session_handed_the_principles_text(self):
         texts = []
         original = conduct.session

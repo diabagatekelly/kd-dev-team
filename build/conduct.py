@@ -67,13 +67,16 @@ builder after another, a step each; and the end of the slice, from the end's scr
                                                          meets a conflict (it is taken back, and the conflict looked at by hand). `next` names it
                                                          where a gap stands, no step is open with its work in it, and the plan on the code host, as
                                                          last fetched, is newer than the branch's
-    python3 -I conduct.py end SLICE --command COMMAND [--light] [--kept KEPT] [--advisories FILE]
+    python3 -I conduct.py end SLICE --command COMMAND [--light] [--kept KEPT] [--advisories FILE] [--readers NAMES] [--no-fix]
                                                          the end of a built slice (stages 18 to 22), each session through COMMAND, and it stops where
                                                          the pull request is to be written (below). Run again after any stop, it goes on from what its
                                                          records hold, and repeats no session that ended and no script on a head it has read. --light:
                                                          two cold readers, not three (a slice that adds no outside system, no lasting thing, no stored
                                                          data and no secret; the owner's or planning's word, not this script's). --kept and --advisories
-                                                         are `end.py all`'s
+                                                         are `end.py all`'s. --readers NAMES (`cold-1,cold-3,structure`) and --no-fix:
+                                                         a reading alone, for a comparison (`e2e/arms.py`): those readers only, no
+                                                         fixer, nothing matched or checked after them, a gap or a script's refusal said
+                                                         and read past
 
 SLICE is the slice's folder, for example planning/slice-001.
 
@@ -978,8 +981,23 @@ def run(read, machine, kept, command, out, audited=False, again=False):
     return code
 
 
+def kept_gaps(kept):
+    """The rows of committed steps that wait on a gap, in the cut's order."""
+    return [row for _number, held in sorted((kept.get("steps") or {}).items(), key=lambda each: int(each[0])) if held.get("commit")
+            for row in held.get("waits", [])]
+
+
 def steps_run(read, machine, kept, command, out, audited, record, steps, beside, again=False):
-    stop = lambda words: (print(f"The build stops at step {step['step']}: {words}", file=out), keep(read, record), 1)[2]   # noqa: E731
+    # The principles way goes on past a step committed with rows waiting on a gap, the gap kept and said at every stop; the end refuses while a row
+    # waits (met in the four arms' pass 1b: the run stopped at the first such step, and the later steps were never built). The protocol's way stops.
+    onward = record.get("way") == "principles"
+
+    def stop(words):
+        waits = kept_gaps(kept) if onward and kept else []
+        kept_too = f"; and {gap_words(waits)}" if waits else ""
+        print(f"The build stops at step {step['step']}: {words}{kept_too}", file=out)
+        keep(read, record)
+        return 1
     stale = builder.stale_step(read, machine, kept)
     if stale and stale["wrong"]:
         print(f"The build stops at step {stale['step']}: it {stale['why']}, and it cannot be opened again by script: " + "; and ".join(stale["wrong"]), file=out)
@@ -1019,9 +1037,16 @@ def steps_run(read, machine, kept, command, out, audited, record, steps, beside,
             beside.add(said, step["step"], kept)
             print(f"- the audit of step {step['step']}'s commit runs beside what follows", file=out)
         keep(read, record)
-        if held.get("waits"):
+        if held.get("waits") and not onward:
             return stop(gap_words(held["waits"]))
+        if held.get("waits"):
+            print(f"- step {step['step']} is committed with {', '.join(held['waits'])} waiting on a gap: the gap is kept, and the build goes on to the "
+                  "next step (the end refuses while a row waits)", file=out)
     keep(read, record)
+    waits = kept_gaps(kept) if onward else []
+    if waits:
+        print(f"The build stops after step {steps[-1]['step']}, every step of the cut committed: {gap_words(waits)}", file=out)
+        return 1
     return 0
 
 
@@ -1221,12 +1246,16 @@ def stands(read, machine, kept):
         return found, (f"`{command('conduct.py', 'run')} --command COMMAND --audit`, which closes step {left['step']} first ("
                        + ("its gate run by script" if left["gate alone"] else "one session started again to finish it and gate it")
                        + f") and goes on with the steps{then}; on the owner's machine `steer.py next --do` does it")
+    held = kept.get("steps") or {}
+    onward = conducting(read).get("way") == "principles" and any(not (held.get(step["step"]) or {}).get("commit") for step in steps)
+    waiting = "".join(f"; {row} waits on a gap that went to the {each['stage']} stage ({each['missing']}), kept while the steps go on, and the end refuses "
+                      "while it waits" for row, each in gaps) if onward else ""
     if gaps and newer_plan(read, machine):
         row, each = gaps[0]
         said("the steps", "next", f"{row} waits on a gap that went to the {each['stage']} stage, and the plan on the code host is newer than the branch's")
         return found, (f"inside the VM: `{command('conduct.py', 'bring')}` brings the default branch in, then `{command('start.py', 'register')}` makes the register "
                        f"again and the cut is made again (`{command('conduct.py', 'cut')} --command COMMAND`)")
-    if gaps:
+    if gaps and not onward:
         row, each = gaps[0]
         said("the steps", "next", f"{row} waits on a gap that went to the {each['stage']} stage ({each['missing']})")
         return found, (f"the gap is settled at the {each['stage']} stage and the plan merged again; then inside the VM `{command('start.py', 'register')}`, the cut made "
@@ -1242,7 +1271,8 @@ def stands(read, machine, kept):
                        f"(`{command('builder.py', 'reopen')} {stale['step']}` alone)")
     if left:
         said("the steps", "next", f"{len(steps) - len(left)} of {len(steps)} committed; " + "".join(f"{each}; " for each in audits) + f"next: step {left[0]}"
-             + (f" (it {stale['why']}: `run` sets its record aside and opens it again with the cut's rows, by script, before its session)" if stale else ""))
+             + (f" (it {stale['why']}: `run` sets its record aside and opens it again with the cut's rows, by script, before its session)" if stale else "")
+             + waiting)
         return found, f"`{command('conduct.py', 'run')} --command COMMAND --audit`"
     if audits:
         said("the steps", "next", f"every step of the cut committed ({len(steps)}); " + "; ".join(audits))
@@ -1727,6 +1757,9 @@ class TheEnd:
         self.read, self.machine, self.command, self.out, self.light, self.options = read, machine, command, out, light, list(options)
         self.record, self.lock = the_record(read), threading.Lock()
         self.folder = start.relative(read, read["folder"])
+        # A reading alone, for a comparison (`e2e/arms.py`): the readers named (`--readers`), and no fixer (`--no-fix`): after the readers the end
+        # stops, and the scripts' refusals are said and read past, as nothing is to be fixed or sent.
+        self.chosen, self.fixing = None, True
 
     def keep(self):
         with self.lock:
@@ -1841,6 +1874,9 @@ class TheEnd:
             raise Stop(f"`end.py all` left no record of the slice at {head[:7]} ({start.made_in(self.read)}/{ending.RECORD}): what it said above is put right, and the end run again")
         grave = [(each["check"], one) for each in held["checks"] for one in each.get("findings", []) if one.get("grave")]
         refused = [each for each in held["checks"] if each.get("refused")]
+        if refused and not grave and not self.fixing:
+            self.say("- the end's scripts refused, and the reading goes on (--no-fix): " + "; ".join(f"{each['check']}: {each['refused'][:200]}" for each in refused))
+            refused = []
         if grave or refused:
             raise Stop("before any session is paid for, the end's scripts stand in the way:\n"
                        + "\n".join(f"- grave: {check}: {one['place']}: {one['says'][:300]}" for check, one in grave)
@@ -1855,7 +1891,7 @@ class TheEnd:
         kept = self.kept()
         items = [name for name, _what in reading.items(read, kept)]
         folder = read["made"] / fixing.READ
-        names = readers_of(read, self.light)
+        names = self.chosen or readers_of(read, self.light)
         waiting = [name for name in names if not (folder / f"{name}.jsonl").is_file() and len(self.tries(name)) < TRIES]
         if waiting and not self.record.get("readers at"):       # the head the readers read: the cold read of the delivered head is made where it moved
             self.record["readers at"] = self.machine.git("rev-parse", "HEAD")[1].strip()
@@ -2288,7 +2324,9 @@ class TheEnd:
         steps = kept.get("steps") or {}
         open_ = [number for number, held in steps.items() if not held.get("commit")]
         gaps = builder.standing_gaps(kept)
-        if gaps:
+        if gaps and not self.fixing:
+            self.say(f"- {', '.join(row for row, _each in gaps)} {'waits' if len(gaps) == 1 else 'wait'} on a gap: read as built, as nothing is fixed or sent (--no-fix)")
+        elif gaps:
             row, each = gaps[0]
             raise Stop(f"{row} waits on a gap that went to the {each['stage']} stage ({each['missing']}): it is settled there, the register made again and built, "
                        "and the end run again")
@@ -2297,6 +2335,11 @@ class TheEnd:
         own_port(kept)
         self.scripts()
         self.readers()
+        if not self.fixing:
+            self.keep()
+            self.say(f"The readers have read, and no fixer is started (--no-fix): their files are in {start.made_in(self.read)}/{fixing.READ}/. Nothing is "
+                     "matched, fixed or checked before a pull request.")
+            return 0
         self.matching()
         found, tried, sure = self.leads()
         self.the_fix(found, tried, sure)
@@ -2327,10 +2370,15 @@ def scripts_run(folder, options, out, machine):
     return ending.main(["all", str(folder), *options], out, machine)
 
 
-def conduct_end(read, machine, command, out, light=False, options=()):
+def conduct_end(read, machine, command, out, light=False, options=(), readers=None, fixing_=True):
     if not command.strip():
         raise Refused("no session is named: end SLICE --command COMMAND, COMMAND the shell's line that starts one, its text on its standard input")
+    every = readers_of(read, light)
+    wrong = [name for name in readers or () if name not in every]
+    if readers is not None and (wrong or not readers):
+        raise Refused(f"{', '.join(wrong) or 'nothing'} is no reader of this slice: --readers names some of {', '.join(every)}, a comma between")
     the_end = TheEnd(read, machine, command, out, light, options)
+    the_end.chosen, the_end.fixing = readers, fixing_
     try:
         return the_end.conduct()
     except (Stop, Refused, start.Refused, reading.Refused, register.Unreadable, OSError) as error:
@@ -2430,7 +2478,7 @@ def conduct_red(read, machine, kept, path, command, out):
 
 
 COMMANDS = {"next": 2, "step0": 4, "cut": 3, "run": 2, "fix": 5, "end": 4, "red": 4, "bring": 2}
-END_OPTIONS = {"--command": 1, "--kept": 1, "--advisories": 1, "--light": 0}
+END_OPTIONS = {"--command": 1, "--kept": 1, "--advisories": 1, "--light": 0, "--readers": 1, "--no-fix": 0}
 
 
 def end_options(rest):
@@ -2513,7 +2561,9 @@ def main(arguments, out=sys.stdout, machine=None):
             return bring(read, machine, kept, out)
         if command == "end":
             options = [word for name in ("--kept", "--advisories") if name in given for word in (name, given[name])]
-            return conduct_end(read, machine, given["--command"], out, light=given.get("--light", False), options=options)
+            return conduct_end(read, machine, given["--command"], out, light=given.get("--light", False), options=options,
+                               readers=[each.strip() for each in given["--readers"].split(",") if each.strip()] if "--readers" in given else None,
+                               fixing_=not given.get("--no-fix"))
         if way:
             record = conducting(read)
             record["way"] = way

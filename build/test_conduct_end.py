@@ -1049,6 +1049,35 @@ class TheCommand(Ending):
         self.assertEqual(self.end("--light")[0], 0)
         self.assertEqual(sorted(name for name in self.names() if name.startswith("cold-")), ["cold-1", "cold-2"])
 
+    def test_a_reading_alone_runs_the_readers_named_and_no_fixer_past_a_scripts_refusal_and_a_gap(self):
+        # Met in the four arms' pass 1b: the end's readers could not be run on an arm built without the protocol's records, nor some readers alone.
+        refuse = self.records_end
+
+        def refused(grave=False):
+            refuse(grave)
+            held = json.loads((self.made / "end.json").read_text(encoding="utf-8"))
+            held["checks"][0]["refused"] = "the register's `journey-one` is not written"
+            (self.made / "end.json").write_text(json.dumps(held), encoding="utf-8")
+        self.records_end = refused
+        kept = self.register()
+        row = kept["rows"][0]["name"]
+        start.register.stamp(kept, row, "gap", "2026-12-19T00:00:00Z", step="1", stage="answers", missing="what she is shown", plan=kept["plan"])
+        self.keep(kept)
+        code, said = self.end("--readers", "cold-1,cold-3,structure", "--no-fix")
+        self.assertEqual(code, 0, said)
+        self.assertEqual(sorted(self.names()), ["cold-1", "cold-3", "scripts", "structure"], "the readers named, and no matching, fixer nor later reader")
+        self.assertIn(f"- {row} waits on a gap: read as built", said)
+        self.assertIn("- the end's scripts refused, and the reading goes on (--no-fix):", said)
+        self.assertIn("The readers have read, and no fixer is started (--no-fix)", said)
+        self.assertTrue((self.made / "read" / "cold-3.jsonl").is_file())
+        code, said = self.end("--readers", "cold-9")
+        self.assertEqual(code, 1, said)
+        self.assertIn("cold-9 is no reader of this slice: --readers names some of cold-1, cold-2, cold-3, walk", said)
+        self.started.clear()
+        code, said = self.end()
+        self.assertEqual(code, 1, said)
+        self.assertIn(f"{row} waits on a gap that went to the answers stage", said, "the whole end refuses while a row waits")
+
     def test_an_open_step_or_a_standing_gap_stops_the_end_before_anything_runs(self):
         kept = self.register()
         kept["steps"]["1"]["commit"] = ""
