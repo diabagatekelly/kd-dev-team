@@ -316,6 +316,7 @@ CUT = "cut.json"                   # the cut into steps, as the script that cond
 SET_ASIDE = register.SET_ASIDE      # each open step set aside by `reopen`, kept in the register with when and why
 REGISTER_AT = start.REGISTER_AT    # handed to every run this script makes: where the register is
 BATCH, UNREACHED, FIX, CHECKED = "--batch", "--unreached", "--fix", "--check"
+PRINCIPLES = "--principles"       # the principles way (`principles.py`): the step opened by the conductor, its builder held to outcomes alone
 JOURNEYS = "--journeys"            # the journeys step (`conduct.py cut` appends it where the stack picks the journeys): each journey of `.kd/journeys.json` a row
 NO_BROWSER = "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD"     # set for an install in the audit's copies: no copy fetches a browser (they have no network either)
 GAP_SHOWN = "gap shown its pages"   # the step's record of each row a `gap` of research or answers was first shown the plan's kept pages for
@@ -947,11 +948,11 @@ def journey_rows(read, kept, number, named):
 
 
 def step(read, machine, kept, number, rows, out):
-    way = "journeys" if JOURNEYS in rows else "fix" if FIX in rows else "batch" if BATCH in rows else "one"
-    if sum(each in rows for each in (FIX, BATCH, JOURNEYS)) > 1:
+    way = "journeys" if JOURNEYS in rows else "fix" if FIX in rows else "batch" if BATCH in rows else "principles" if PRINCIPLES in rows else "one"
+    if sum(each in rows for each in (FIX, BATCH, JOURNEYS, PRINCIPLES)) > 1:
         raise Refused(f"a step is built the batch way or is a fix, and not both, and the journeys' step is neither: step SLICE N {FIX} FINDING ..., "
                       f"or step SLICE N {JOURNEYS}")
-    rows = [row for row in rows if row not in (BATCH, FIX, JOURNEYS)]
+    rows = [row for row in rows if row not in (BATCH, FIX, JOURNEYS, PRINCIPLES)]
     steps = kept.setdefault("steps", {})
     if not re.fullmatch(r"[1-9]\d*", number) or number in steps:
         raise Refused(f"'{number}' is not the number of a new step: steps are numbered from 1, and {', '.join(steps) or 'none'} is opened already")
@@ -1893,9 +1894,22 @@ def installed(read, machine, copy):
             raise Refused(f"`{install}` fails in a copy of the step's commit ({last(said)}): the step is not as its gate found it")
 
 
-def tests_of(kept, held, number):
+def trace_tests(made):
+    """{a row: [its test files]} of a principles build's trace (`principles.py`: `building/SLICE-NAME/trace.json`, the builder's), each test a file or a
+    file and a test's name after `::`, as files; {} where there is none."""
+    try:
+        rows = json.loads((pathlib.Path(made) / "trace.json").read_text(encoding="utf-8")).get("rows") or {}
+    except (OSError, ValueError, AttributeError):
+        return {}
+    return {row: list(dict.fromkeys(str(each).split("::")[0] for each in tests)) for row, tests in rows.items() if isinstance(tests, list)}
+
+
+def tests_of(kept, held, number, made=None):
     """The step's own tests that were seen red, in the order of its rows, a criterion's before its branches: [(the row, the test)]. A fix step's are each
-    finding's reproduction, then each criterion's test it corrected (whose row the fix does not hold)."""
+    finding's reproduction, then each criterion's test it corrected (whose row the fix does not hold). A principles step's are its trace's."""
+    if way_of(held) == "principles" and made is not None:
+        traced = trace_tests(made)
+        return [(row, test) for row in held["rows"] for test in traced.get(row, [])]
     found, fix = {}, way_of(held) == "fix"
     for row in kept["rows"]:
         for each in row["stamps"]:
@@ -2675,7 +2689,7 @@ def audit(read, machine, kept, number, out, slots=None):
                 unit_lines = [(test, one_test(read, kept, test)) for test in units]
             except Refused as error:
                 whole_why = str(error)
-        alone = [(row, test, one_test(read, kept, test)) for row, test in tests_of(kept, held, number) if (there["project"] / test).is_file() and test not in integration]
+        alone = [(row, test, one_test(read, kept, test)) for row, test in tests_of(kept, held, number, read["made"]) if (there["project"] / test).is_file() and test not in integration]
         apart_lines = record.setdefault(NO_UNIT, {})
         if integration and not units:          # every test drives the product: no unit test runs any line, and nothing is run
             for each in found:
