@@ -4,7 +4,7 @@ The plan is merged and is the source of truth: `[[handover]]` lists every docume
 
 ## How the step is built
 
-Before writing code, list the behaviours this step needs: each requirement's outcome, and the cases beneath it that could go wrong. Write the tests for all of them first, through the code's public interface, one behaviour per test, named as a statement of what the product does. Run them and see each fail for the reason you expect. From then on the tests are fixed: if one turns out wrong, say why when you change it. Then write the code in one pass, aiming at the design directly, with no placeholder steps. For intricate logic, an algorithm or a state machine, go one test at a time instead. When everything passes, read your code once more against what we value below and tidy what falls short.
+Before writing code, list the behaviours this step needs: each requirement's outcome, and the cases beneath it that could go wrong. Write the tests for all of them first, through the code's public interface, one behaviour per test, named as a statement of what the product does. Run them with `[[test]]`, here and every time after (it keeps the record of what was seen failing, and ends anything a test leaves running), and see each fail for the reason you expect. From then on the tests are fixed: if one turns out wrong, say why when you change it. Then write the code in one pass, aiming at the design directly, with no placeholder steps. For intricate logic, an algorithm or a state machine, go one test at a time instead. When everything passes, read your code once more against what we value below and tidy what falls short.
 
 ## What we value, and why
 
@@ -20,7 +20,7 @@ Before writing code, list the behaviours this step needs: each requirement's out
 
 ## What must be true when you finish
 
-`[[check]]` passes: every test, the stack's own linters, and the design's dependency rules. It also tells you which lines only the whole product reaches and which new tests were never seen failing; mend those or say why with `[[exception]]`. `[[trace]]` lists, for each requirement, the tests that prove it. Then `[[commit]]` makes the step's commit.
+`[[check]]` passes: every test, the stack's own linters, and the design's dependency rules. It also tells you which lines only the whole product reaches and which new tests were never seen failing; mend those or say why with `[[exception]]`. `[[trace]]` lists, for each requirement, the tests that prove it. Then `[[commit]]` makes the step's commit. The check, the mutation run and the commit can take several minutes: give each a timeout that long.
 
 ## When something is in the way
 
