@@ -94,19 +94,29 @@ def entries(build):
     return found
 
 
-def settings(found, given, address, key, product=""):
+def settings(found, given, address, key, product="", port=None):
     """The environment the build's settings are read from: name -> value. A made-up setting that holds the build's own
-    address is given `product`, where the product answers now; any other address is PayRight's."""
+    address is given `product`, where the product answers now; any other address is PayRight's. Where the entry `settings`
+    names PayRight's two, the build's other made-up settings are given too, as the build wrote them (a store's folder),
+    but one that holds the build's own port, given `port`, where the product answers now (met in the four arms' pass 1b:
+    `PORT=8600 RENEWALS_STORE=data`, passed over, and the product never started)."""
     named = {}
+    recorded = urllib.parse.urlsplit(found.get("address") or "").port
     if found.get("settings"):
         names = [n.strip() for n in re.split(r"[,\s]+", found["settings"]) if n.strip()]
         if len(names) == 2:
             named = {names[0]: address, names[1]: key}
+        for pair in shlex.split(found.get("made-up-settings") or ""):
+            name, _, value = pair.partition("=")
+            if name and name not in named:
+                own = value.rstrip("/") == (found.get("address") or "").rstrip("/")
+                named[name] = (product if own and product else str(port) if port and recorded and value == str(recorded) else value)
     elif found.get("made-up-settings"):
         for pair in shlex.split(found["made-up-settings"]):
             name, _, value = pair.partition("=")
             own = value.rstrip("/") == (found.get("address") or "").rstrip("/")
-            named[name] = product if own and product else address if value.startswith(("http://", "https://")) else key
+            named[name] = (product if own and product else str(port) if port and recorded and value == str(recorded) else
+                           address if value.startswith(("http://", "https://")) else key)
     for pair in given:
         name, sep, value = pair.partition("=")
         if not sep or not name:
@@ -116,6 +126,19 @@ def settings(found, given, address, key, product=""):
         raise Refused("the build records no names for its settings (no entry `settings` nor `made-up-settings`): "
                       "read them in its code and give them as --setting NAME={address} --setting NAME={key}")
     return named
+
+
+ASSIGNED = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=")
+
+
+def without_assignments(command):
+    """(the command with the settings written before it taken off, {name: value} of them): `RENEWALS_STORE=data node src/load.js`, which a shell
+    reads and no list of arguments does, is the command `node src/load.js` with that setting in its environment."""
+    words, named = shlex.split(command or ""), {}
+    while words and ASSIGNED.match(words[0]):
+        name, _, value = words.pop(0).partition("=")
+        named[name] = value
+    return shlex.join(words), named
 
 
 def chosen(step, by_step):
@@ -186,8 +209,11 @@ def measure(build, step, port, standin_port, given=(), held_out=HERE / "held-out
     address = recorded._replace(netloc=f"{recorded.hostname}:{port}").geturl().rstrip("/")
     webhook = found.get("webhook") or NO_WEBHOOK
     env = dict(os.environ)
-    env.update(settings(found, given, payright, key, address))
-    env.update({"PLAYHOUSE_START": found["start"], "PLAYHOUSE_ADDRESS": address, "PLAYHOUSE_LOAD": found["load"],
+    start_command, before_start = without_assignments(found["start"])
+    load_command, before_load = without_assignments(found["load"])
+    env.update({**before_start, **before_load})
+    env.update(settings(found, given, payright, key, address, port))
+    env.update({"PLAYHOUSE_START": start_command, "PLAYHOUSE_ADDRESS": address, "PLAYHOUSE_LOAD": load_command,
                 "PLAYHOUSE_SUBSCRIBER_LINK": found["subscriber-link"], "PLAYHOUSE_OFFICE_LINK": found["office-link"],
                 "PLAYHOUSE_WEBHOOK": webhook, "PLAYHOUSE_LOG": found["log"], "PLAYHOUSE_DATA": found["data"],
                 "PAYRIGHT_ADDRESS": payright, "PAYRIGHT_SECRET_KEY": key})

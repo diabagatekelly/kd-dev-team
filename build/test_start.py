@@ -2968,3 +2968,17 @@ class WhatARunLeaves(unittest.TestCase):
         machine.left = []
         machine.here("true", 30, shell=True)
         self.assertEqual(machine.left, [], "a run that leaves nothing is said nothing of")
+
+
+
+class NoSettingBeforeACommand(Inside):
+    """Met in the four arms' pass 1b: a `load` written `RENEWALS_STORE=data node src/load.js {tickets} {people}`, which no list of arguments reads and
+    no Windows shell does: the outside tests' load failed on it. Refused, with where the setting goes."""
+
+    def test_a_command_entry_that_begins_with_a_setting_is_refused_and_told_where_the_setting_goes(self):
+        code, said = self.go("set", "load", "RENEWALS_STORE=data node src/load.js {tickets} {people}")
+        self.assertEqual(code, 1, said)
+        self.assertIn("`load` begins with a setting written before the command (RENEWALS_STORE=data)", said)
+        self.assertIn("written in `made-up-settings`", said)
+        self.assertEqual(self.go("set", "load", "node src/load.js {tickets} {people}")[0], 0)
+        self.assertEqual(self.go("set", "made-up-settings", "RENEWALS_STORE=data PORT=8600")[0], 0, "a setting is written where settings go")
