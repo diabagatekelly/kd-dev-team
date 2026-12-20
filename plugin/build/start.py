@@ -1870,6 +1870,7 @@ NOT_PROVED = {"type-aware lint": "its rules are many and the tool's own; those o
               "marks that silence a check": "which mark a tool takes for unused is the tool's own word; a new mark is refused by the gate",
               "code left in a comment": "what looks like code in a comment is each tool's own call, and the row says in words whether one holds it"}
 RULE = re.compile(r"\b[A-Z]{1,4}\d{3,4}\b")
+REPORTED = re.compile(r"\breported\b|\bno threshold\b", re.I)      # a check's figure said, never a gate (coverage and duplication, 0.1.30)
 
 
 def over(number):
@@ -1978,6 +1979,9 @@ def limits_of(read):
             continue
         if kind == "code in comments and to-dos":
             not_proved.append(f"code left in a comment ({kind}): {NOT_PROVED['code left in a comment']}")
+        if REPORTED.search(limit) and not re.search(r"\d", stack.masked(limit)):
+            not_proved.append(f"{kind}: a figure reported, no threshold: nothing is refused for it")       # the owner's word for 0.1.30
+            continue
         if kind in stack.ONCE_A_SLICE or kind not in PROVABLE:
             not_proved.append(f"{kind}: " + ("it runs once a slice, at its end, and not at step 0" if kind in stack.ONCE_A_SLICE else NOT_PROVED.get(kind, "no file is written to break it")))
             continue

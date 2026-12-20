@@ -589,8 +589,9 @@ class Rest(Slice):
         self.refused(self.changed("| unused code | ruff F401, F841 | uv run ruff check | 0 |\n", ""), "`## Checks` has no row for unused code")
         said = self.go("next", None)[1]
         for each in ("format, cognitive complexity, imports and cycles", "advisories and licences",
-                     "Their numbers where nothing asks another: complexity 10, depth 4, parameters 4, a function 40, a file 300, a line 100, cognitive complexity 15, "
-                     "coverage of changed lines 100%; a stricter one freely, a looser one with `looser: <why>` in its row",
+                     "Their numbers where nothing asks another: complexity 10, depth 4, parameters 4, a function 40, a file 300, a line 100, "
+                     "cognitive complexity 15; a stricter one freely, a looser one with `looser: <why>` in its row. Coverage and duplication are figures "
+                     "reported, never a threshold in the check",
                      "(`once a slice`): security reading and advisories and licences; every other at every step"):
             self.assertIn(each, said)
 
@@ -636,12 +637,13 @@ class Rest(Slice):
         self.refused(self.changed("| uv run complexipy . | 15 |", "| uv run complexipy . | 25 |"), "sets cognitive complexity 25, looser than 15")
         code, said = self.go("draw", self.changed(size, size.replace("a line 100 columns (E501)", "a line 120 columns (E501); looser: the tables of prices are kept one to a line")))
         self.assertEqual(code, 0, said)
-        # Coverage of changed lines is the whole: a figure short of it is the user's, said as looser.
+        # Coverage is a figure reported, no gate (the owner's word for 0.1.30, met in their build on 0.1.27: a 100% per-file threshold in the one check
+        # command); a plan drawn with a threshold still draws.
         coverage = "| coverage of changed lines | not picked: no earlier code to change | | |"
-        self.assertEqual(self.go("draw", self.changed(coverage, "| coverage of changed lines | coverage.py | uv run coverage report | 100% of the changed lines |"))[0], 0)
-        self.refused(self.changed(coverage, "| coverage of changed lines | coverage.py | uv run coverage report | 90% of the changed lines |"), "sets coverage 90, looser than 100")
-        self.refused(self.changed(coverage, "| coverage of changed lines | coverage.py | uv run coverage report | all of them |"), "none found for coverage. Where nothing asks another: 100%")
-        self.assertEqual(self.go("draw", self.changed(coverage, "| coverage of changed lines | coverage.py | uv run coverage report | 90%; looser: the user's word, 2026-12-12: \"90 is enough\" |"))[0], 0)
+        for limit in ("reported, no threshold", "100% of the changed lines", "90% of the changed lines"):
+            with self.subTest(limit=limit):
+                code, said = self.go("draw", self.changed(coverage, f"| coverage of changed lines | coverage.py | uv run coverage report | {limit} |"))
+                self.assertEqual(code, 0, said)
 
     def test_a_picked_row_is_held_by_a_tool_and_a_command_and_a_person_is_not_picked(self):
         # The paid pass of 2026-12-13: "by reading" and "read by hand" as the tool of a security reading; `once a slice` in the command's cell.

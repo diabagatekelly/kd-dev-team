@@ -230,6 +230,14 @@ def criteria(read_):
     return own, listed(read_["answered"], "Criteria")
 
 
+SPLIT_AT = 40      # rows past which a plan is larger than one slice: the examples hold 6, the protocol's two real plans 126 and 160 (0.1.30)
+
+
+def parts(read_):
+    """The parts of the design (its `C` blocks), by name."""
+    return [block["name"] for block in read_["readiness"]["designed"]["blocks"] if block.get("letter") == "C"]
+
+
 def drawing(read_):
     """The text of NNN_plan.md, which is the text of the plan's pull request, and the line said of it."""
     story, blocks = read_["story"], {block["name"]: block for block in read_["blocks"]}
@@ -248,8 +256,8 @@ def drawing(read_):
     lines += ["Nothing is built from this plan before it is merged. Merging it accepts what is left open below, as written; a comment here overturns any line of it, "
               "and the plan is changed at the stage whose it is.", ""]
     path = [line for line in under(read_["sources"]["slice"], "Thin path") if line.strip()]
-    if path:
-        lines += ["## What is built", "", *path, ""]
+    size = f"Size: {len(own)} criteria of the slice, {len(added)} rows the answers add, {len(parts(read_))} parts of the design."    # its true size (0.1.30)
+    lines += ["## What is built", "", *path, "", size, ""]
     lines += [f"## Left open, by harm ({len(things)})", ""]
     # A real plan leaves twenty or more things open (the two read before the pilot: 23 and 26), most of them met and put right by whoever builds it:
     # those of low harm are one line of names, so that what the owner must read stays what could hurt someone.
@@ -284,7 +292,9 @@ def drawing(read_):
     high = sum(1 for name, _text in things if name in blocks and harm(blocks[name]) == "high")
     said = (f"the plan of {title(read_)}: {len(own) + len(added)} criteria; {len(things)} things left open, {high} of high harm and {len(low)} of low; {len(decided(read_))} decided by the owner; "
             f"{len(chosen)} answers, {len(earned)} decisions and {len(picks)} picks chosen without asking"
-            + ("; no pull request, at the user's word" if read_["skipped"] else "; its pull request is opened from this drawing by the open command, never by hand"))
+            + ("; no pull request, at the user's word" if read_["skipped"] else "; its pull request is opened from this drawing by the open command, never by hand")
+            + (f"; it is larger than a slice is meant to be ({len(own) + len(added)} rows, over {SPLIT_AT}): propose once, to the owner, a split into a first "
+               "slice and what follows; the choice is theirs" if len(own) + len(added) > SPLIT_AT else ""))
     return "\n".join(lines) + "\n", said
 
 

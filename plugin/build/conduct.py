@@ -736,7 +736,9 @@ def principles_values(read, kept, step, fake_port):
     """The places of the principles way's text (`principles-text.md`), each a command of `principles.py` or a file of the build's records."""
     scripts, slice_ = _HERE.as_posix(), start.relative(read, read["folder"])
     client = start.client_of(read)
-    return {**common_values(read, kept), "handover": f"{start.made_in(read)}/handover.md", "rows": ", ".join(f"`{row}`" for row in step["rows"]),
+    own = {row["name"] for row in kept.get("rows", []) if (row.get("from") or "the slice") == "the slice"}      # the slice's own criteria (0.1.30)
+    return {**common_values(read, kept), "handover": f"{start.made_in(read)}/handover.md",
+            "rows": ", ".join(f"`{row}`" + (" (a criterion of the slice)" if row in own else "") for row in step["rows"]),
             "client": f"`{client['pick']}`" if client else "the stack's own way of speaking to the running product",
             "check": f"`python3 -I {scripts}/principles.py check {slice_}`",
             "mutation": f"`python3 -I {scripts}/principles.py mutation {slice_}`",
@@ -2293,10 +2295,15 @@ class TheEnd:
                 stage = "research" if sorted_[name]["goes"] == "research" else (sorted_[name].get("stage") or "answers").strip().lower()
                 asked[name] = planner.ask(read, self.machine, self.kept(), name, stage, found[name].get("meets") or found[name].get("did", ""),
                                           [found[name].get("place", "")] if found[name].get("place") else [], "the end", self.out, self.command, stamped=False)
+                if asked[name].get("says") == "later":      # placed for a later slice: filed with the pull request, labelled with that slice
+                    planner.place(read, name, found[name].get("meets") or found[name].get("did", ""), asked[name], "a finding of the end")
                 self.keep()
-                self.say(f"- {name} went to {sorted_[name]['goes']}: the planner " + (f"did not return ({asked[name]['unanswered']})" if "unanswered" in asked[name]
-                                                                                       else f"{asked[name]['says']} ({asked[name]['where']})"))
-            if asked[name].get("says") in ("answered", "decided for the owner") and found[name].get("grave"):
+                self.say(f"- {name} went to {sorted_[name]['goes']}: the planner " + (
+                    f"did not return ({asked[name]['unanswered']})" if "unanswered" in asked[name] else
+                    f"placed it for {asked[name]['slice']}: not built in this slice" if asked[name].get("says") == "later" else
+                    f"{asked[name]['says']} ({asked[name]['where']})"))
+            # What the plan says is a defect of this slice; an answer into it names the criterion that needs it: either is fixed where grave (0.1.30)
+            if asked[name].get("says") in ("the plan says", "answered", "decided for the owner") and found[name].get("grave"):
                 chosen.append(name)
         notes = [name for name in sure if name not in chosen and name not in done]       # everything not fixed (met in the 0.1.27 smoke run: none)
         left_rows = {row: name for name in notes for row in ((asked.get(name) or {}).get("rows") or [])}   # an answer no fixer builds: said in the notes
@@ -2306,7 +2313,9 @@ class TheEnd:
         start.write(read["made"] / NOTES, "# Notes: what the end found and did not fix\n\n" + "".join(
             f"- {name} ({sorted_[name]['goes']}{', grave' if found[name].get('grave') else ''}), at {found[name].get('place') or found[name].get('item', '')}: "
             f"{(found[name].get('meets') or found[name].get('did', '')).strip()}\n" for name in notes)
-            + "".join(f"- {row}, the plan's answer to {name}, is built by no step of this slice\n" for row, name in left_rows.items()))
+            + "".join(f"- {row}, the plan's answer to {name}, is built by no step of this slice\n" for row, name in left_rows.items())
+            + "".join(f"- {each['row']}: placed for {each['slice']}, not built in this slice ({each['why']}): {each['question']}\n"      # the planner's (0.1.30)
+                      for each in planner.placed(read)))
         if notes:
             self.say(f"- {len(notes)} findings are not fixed in this slice: notes, kept in {start.made_in(read)}/{NOTES} "
                      f"({', '.join(notes[:8])}{' ...' if len(notes) > 8 else ''})")

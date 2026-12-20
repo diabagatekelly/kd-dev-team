@@ -102,11 +102,10 @@ MATCHED = ("cognitive complexity", "imports and cycles", "security reading", "ad
            "code in comments and to-dos", "unused and undeclared packages", *[kind for kind in CHECKS if kind not in ADDED])
 NUMBERED = ("test timeouts and order",)   # a number of any name, each with what holds it; the size limits are read one by one (LIMITS)
 # The numbers a check is held to where the stack sets none stricter (decision 108), each read from the row's last cell as its name and
-# its number (`depth 4`) or its number and its name (`4 parameters`). Lower is stricter, but for coverage.
+# its number (`depth 4`) or its number and its name (`4 parameters`). Lower is stricter.
 LIMITS = {"size limits": (("complexity", r"(?<!cognitive )\bcomplexity", 10), ("depth", r"\bdepth", 4), ("parameters", r"\bparameters", 4),
                           ("a function", r"\bfunction", 40), ("a file", r"\bfile", 300), ("a line", r"\bline(?!s)", 100)),
           "cognitive complexity": (("cognitive complexity", r"^|\bcognitive complexity", 15),)}
-COVERAGE = 100
 LOOSER = re.compile(r"\blooser\s*:\s*\S", re.I)
 # A picked row is held by a tool, run by a command (the paid pass of 2026-12-13): "by reading" and "read by hand" were written as the tool of a
 # security reading, and `once a slice` in the command's cell. A person is no tool: such a row is `not picked:`, and says who reads it.
@@ -374,10 +373,7 @@ def _said(kind, limit):
 def numbers(kind, limit):
     """{name: the number the row's last cell gives it, or None} for each number a check of this kind is held to."""
     found = {name: int(said.group(1)) if said else None for name, said in _said(kind, limit).items()}
-    if kind == "coverage of changed lines":
-        said = re.search(r"(\d+(?:\.\d+)?)\s*%", masked(limit))
-        found["coverage"] = float(said.group(1)) if said else None
-    return found
+    return found        # coverage is a figure reported, no threshold (the owner's word for 0.1.30): a plan that sets one still draws
 
 
 def _counted(kind, limit):
@@ -617,9 +613,8 @@ def problems(read_):
         missing = [name for name, number in given.items() if number is None]
         if missing:
             found.append(f"the check of {kind} gives its limits as numbers in its last cell, each a name and its number: none found for {', '.join(missing)}. "
-                         "Where nothing asks another: " + (", ".join(f"{name} {defaults[name]}" for name in missing if name in defaults) or f"{COVERAGE}%"))
-        looser = [f"{name} {number:g}, looser than {defaults.get(name, COVERAGE)}" for name, number in given.items() if number is not None
-                  and (number < COVERAGE if name == "coverage" else number > defaults[name])]
+                         "Where nothing asks another: " + ", ".join(f"{name} {defaults[name]}" for name in missing if name in defaults))
+        looser = [f"{name} {number:g}, looser than {defaults[name]}" for name, number in given.items() if number is not None and number > defaults[name]]
         if looser and not LOOSER.search(row):
             found.append(f"the check of {kind} sets {'; '.join(looser)}: a looser number says why in its row, `looser: <why>`; a stricter one needs nothing")
         # Each number of the size limits names the rule or flag that holds it, or says it is not held (the paid pass of 2026-12-13: "depth 4"
@@ -871,7 +866,8 @@ def main(arguments, out=sys.stdout):
         print(f"Pages kept for the slice: {len(read_['kept'])}. A version and what a boundary needs are read from a page, never remembered.", file=out)
         print("The checks, a row each under `## Checks`: " + ", ".join(CHECKS) + ". A tool a row names that is no pick already is a pick of its own (`For: checks`)", file=out)
         print("Their numbers where nothing asks another: " + ", ".join(f"{name} {default}" for each in LIMITS.values() for name, _pattern, default in each)
-              + f", coverage of changed lines {COVERAGE}%; a stricter one freely, a looser one with `looser: <why>` in its row. "
+              + "; a stricter one freely, a looser one with `looser: <why>` in its row. Coverage and duplication are figures reported, never a "
+              + "threshold in the check. "
               + f"Once a slice, at its end, and so marked in the row (`once a slice`): {' and '.join(ONCE_A_SLICE)}; every other at every step. "
               + "Each number of the size limits followed by the rule or flag that holds it, in brackets (`depth 4 (PLR1702)`), and each number of "
               + f"{' and '.join(NUMBERED)} by the option, setting or plugin of the row's tool that holds it (`a test 5 seconds (--timeout 5)`), "

@@ -221,6 +221,20 @@ class Drawn(Slice):
         self.assertRegex(self.plan(), r"- and \d+ from the answers, each under the criterion it belongs to: `008_answered.md`")
         self.assertIn("- **renew-and-pay / 1**", self.plan())
 
+    def test_the_plan_says_its_true_size_after_what_is_built_and_a_plan_over_a_slices_size_is_said_to_be_split_once(self):
+        # The owner's word for 0.1.30, met in their build on 0.1.27: a slice of 6 criteria grew to 87 rows, and nothing said its size before.
+        code, said = self.go()
+        own, added = plan.criteria(plan.load(self.folder))
+        parts = len(plan.parts(plan.load(self.folder)))
+        self.assertRegex(self.plan(), rf"## What is built\n\n(?:.+\n)*?\nSize: {len(own)} criteria of the slice, {len(added)} rows the answers add, {parts} parts of the design\.\n")
+        self.assertNotIn("a split", said)
+        with mock.patch.object(plan, "SPLIT_AT", len(own) + len(added) - 1):
+            code, said = self.go()
+        self.assertIn(f"larger than a slice is meant to be ({len(own) + len(added)} rows, over {len(own) + len(added) - 1}): propose once, to the owner, a split "
+                      "into a first slice and what follows; the choice is theirs", said)
+        skill = (pathlib.Path(plan.__file__).resolve().parent.parent / "steps" / "14-plan" / "eval" / "plan-skill.md").read_text(encoding="utf-8")
+        self.assertIn("plan is larger than a slice, propose once, to the user, a split", " ".join(skill.split()), "the stage's text acts on the line")
+
     def test_a_plan_drawn_already_is_not_written_again(self):
         self.go()
         with mock.patch.object(pathlib.Path, "write_text", side_effect=OSError(30, "Read-only file system")):

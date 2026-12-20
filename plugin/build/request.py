@@ -1043,6 +1043,8 @@ def text_of_slice(read, machine, kept, found):
     if principled:
         # The owner's word for 0.1.29: every defect no fixer took is an issue graded by severity, and the request counts them, with no list of them.
         lines += ["", "## Follow-up issues", "", f"Filed as issues with this pull request, by severity: {BY_GRADE}", ""]
+        if planner.placed(read):
+            lines += [f"Placed for a later slice by the planner, each an issue labelled with that slice: {LATER}", ""]
         defects = []
     else:
         lines += ["", "## Follow-up issues", "", "Each defect that still stands is an issue of its own, opened with this pull request, to be taken next:", ""]
@@ -1125,6 +1127,7 @@ def issues_of(read, kept):
     issues = []
     principled = builder.way_of_build(load_json(read["made"] / "conducted.json") or {}) == "principles"
     hidden = {value: name for name, value in (start.made_up_settings(kept) or {}).items() if len(value) >= 8 and start.SECRET_NAME.search(name)}
+    later = {each["row"]: each for each in planner.placed(read)}            # what the planner placed for a later slice (0.1.30)
     for defect in defects_of(read, held["standing"] if principled else carried(held)):     # on the principles way the small ones too: no fixer took them
         first = defect["findings"][0]
         page = page_said(defect) if defect["grave"] else ""
@@ -1141,7 +1144,19 @@ def issues_of(read, kept):
         text, heading = "\n".join(body) + "\n", short(defect["defect"], 100)
         for value, name in hidden.items():          # a made-up secret setting's value is never filed, whatever a reader quoted
             text, heading = text.replace(value, f"({name}, a made-up value)"), heading.replace(value, f"({name})")
-        issues.append({"key": defect["key"], "title": heading, "body": text, **({"grade": grade, "label": LABEL % grade} if principled else {})})
+        placed = [later[each["finding"]] for each in defect["findings"] if each["finding"] in later]
+        labels = ([LABEL % grade] if principled else []) + [for_slice(each) for each in placed]
+        issues.append({"key": defect["key"], "title": heading, "body": text, **({"grade": grade, "label": LABEL % grade} if principled else {}),
+                       **({"labels": list(dict.fromkeys(labels)), "later": True} if placed else {})})
+    standing = {each["finding"] for each in held["standing"]}
+    for row, each in later.items():
+        if row in standing:
+            continue                # its own defect's issue carries the slice it was placed for
+        body = [f"Placed for {each['slice']} by the planner of {read['folder'].name}, during its build ({each.get('from') or 'a gap'}): {each['why']}", "",
+                f"What was met: {each['question']}", "", f"Nothing of it is built in {read['folder'].name}: no row, no setting, no screen. It is placed in "
+                "the set of slices, by this issue's number, when that slice is planned.", "", marker(read, f"later:{row}")]
+        issues.append({"key": f"later:{row}", "title": short(f"For {each['slice']}: {each['question']}", 100), "body": "\n".join(body) + "\n",
+                       "labels": [for_slice(each)], "later": True})
     for test in unsteady_of(read):
         body = [f"A test that is not steady: `{test}` failed in the whole run of the tests on a clean clone of the branch, and passed run again alone.", "",
                 "Severity: not grave." if principled else "Grave: no.", "",
@@ -1156,6 +1171,19 @@ def issues_of(read, kept):
 GRADES = ("grave", "not grave", "a line")           # the readers' `grave` and the sorting's `a line`: the grades a finding already has
 LABEL = "severity: %s"
 BY_GRADE = "{issues by severity}"                   # in the request's text until `open` has filed them
+
+
+LATER = "{issues placed for later}"                  # in the request's text until `open` has filed them
+
+
+def for_slice(placed):
+    """The label of an issue placed for a later slice: the slice by its name, as the code host takes a label (50 characters at most)."""
+    return ("for " + placed["slice"].strip())[:50]
+
+
+def by_later(issues, made):
+    numbers = [made[each["key"]].rstrip("/").rsplit("/", 1)[-1] for each in issues if each.get("later") and each["key"] in made]
+    return f"{len(numbers)} (" + ", ".join(f"#{number}" for number in numbers) + ")." if numbers else "none."
 
 
 def grade_of(defect):
@@ -1388,7 +1416,7 @@ def open_request(read, machine, dest, gh):
     body = (dest / TEXT).read_text(encoding="utf-8").replace(NOT_LINKED, IN_THE_VM.format(folder=start.made_in(read)) if inside else RECORDS.format(dest=dest.as_posix()))
     for key, url in made.items():
         body = body.replace(placeholder(key), url)
-    body = body.replace(BY_GRADE, by_grade(load_json(dest / ISSUES) or [], made))
+    body = body.replace(BY_GRADE, by_grade(load_json(dest / ISSUES) or [], made)).replace(LATER, by_later(load_json(dest / ISSUES) or [], made))
     start.write(dest / "body.md", body)
     code, said = host(machine, gh, "pr", "list", "--head", branch, "--state", "open", "--json", "number,url")
     if code != 0:
@@ -1433,11 +1461,14 @@ def open_issues(machine, dest, gh):
             continue
         path = dest / f"issue-{number}.md"
         start.write(path, each["body"])
-        if each.get("label") and each["label"] not in labelled_:
-            # A label not there yet is made, never a failure (`--force` makes it, or leaves the one there as it is said).
-            host(machine, gh, "label", "create", each["label"], "--force", "--description", "how grave a defect left standing is, as its finding says")
-            labelled_.add(each["label"])
-        code, said = host(machine, gh, "issue", "create", "--title", each["title"], "--body-file", str(path), *(["--label", each["label"]] if each.get("label") else []))
+        labels = each.get("labels") or ([each["label"]] if each.get("label") else [])
+        for label in labels:
+            if label not in labelled_:
+                # A label not there yet is made, never a failure (`--force` makes it, or leaves the one there as it is said).
+                host(machine, gh, "label", "create", label, "--force", "--description",
+                     "the later slice it is placed for" if label.startswith("for ") else "how grave a defect left standing is, as its finding says")
+                labelled_.add(label)
+        code, said = host(machine, gh, "issue", "create", "--title", each["title"], "--body-file", str(path), *[part for label in labels for part in ("--label", label)])
         if code != 0:
             raise Refused(f"the code host did not take the issue {each['key']} (\"{each['title']}\": {start.last(said)}): no pull request is opened yet; "
                           f"{len(made)} issues opened before it are kept in {OPENED}, and `open` is run again, which opens none of them twice")

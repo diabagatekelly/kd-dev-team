@@ -2109,6 +2109,15 @@ class TheStacksLimits(Project):
         self.assertIn("- NO: cognitive complexity 15 (cognitive complexity): nothing refused a file written to break it", said)
         self.assertIn("- NO: duplication (duplication): nothing refused a file written to break it", said)
 
+    def test_duplication_said_as_a_figure_reported_is_no_limit_to_prove(self):
+        # The owner's word for 0.1.30, met in their build on 0.1.27: a zero-duplication threshold in the one check command. A figure is no gate.
+        self.stack_says("| duplication | not picked: one module a part | | |", "| duplication | jscpd | uv run jscpd | a figure reported, never a threshold in the check |")
+        self.machine.stands.update({"uv run jscpd": f"{PY} -I {LINT} lines=40"})
+        code, said = self.step0()
+        self.assertEqual(code, 0, said)
+        self.assertIn("duplication: a figure reported, no threshold: nothing is refused for it", said)
+        self.assertNotIn("- NO: duplication", said)
+
     def test_a_rule_that_counts_statements_set_down_for_a_functions_lines_refuses_nothing_and_goes_back_to_the_stack_as_a_gap(self):
         # The paid pass of 2026-12-13: a rule that counts statements was named for "a function 40 lines". The made-up lint counts statements.
         self.stack_says("a function 40 statements", "a function 40 lines")

@@ -38,7 +38,8 @@ TEXTS = _HERE.parent / "steps" / "17-build" / "eval"
 TEXT, AGAINST = TEXTS / "planner-text.md", TEXTS / "planner-against-text.md"
 COMMAND = "KD_PLAN_COMMAND"           # the session line the conductor hands each builder, for its planner
 RECORD = "gaps-answered.md"           # in the slice's folder: each gap the plan answered during the build, and its answer
-SAYS = ("the plan says", "answered", "decided for the owner")
+SAYS = ("the plan says", "answered", "decided for the owner", "later")
+PLACED = "placed-later.json"          # in the build's folder: what the planner placed for a later slice, each issued with the pull request (0.1.30)
 MINUTES = 10                          # a planner's ceiling, and its money's in proportion to a reader's
 UNANSWERED = "unanswered: the planner did not return"
 SUBJECT = start.GAP_SUBJECT                    # each answer's commit, as the start tells it
@@ -109,12 +110,18 @@ def document_of(read, where):
     return None
 
 
-def checked(held, read, changed):
-    """Why the planner's answer does not hold, or ''."""
+def checked(held, read, changed, kept=None):
+    """Why the planner's answer does not hold, or ''. The owner's rule for 0.1.30 (met in their build on 0.1.27, where the slice grew from 6
+    criteria to 87 rows): what the plan says is no gap; new behaviour comes into this slice only where a criterion of the slice cannot hold without
+    it, and names it; anything else is placed for a later slice, and nothing of the plan is changed for it."""
     if held is None:
         return "no answer"
     if held.get("says") not in SAYS:
         return f"\"says\" is {held.get('says')!r}, and it is one of {', '.join(SAYS)}"
+    if held["says"] == "later":
+        if not str(held.get("slice") or "").strip() or not str(held.get("why") or "").strip():
+            return "a later slice is named (`slice`: the slice of the set it belongs to, or `a new slice`) with why (`why`)"
+        return "it is placed for later, and the plan was changed all the same" if changed else ""
     if not str(held.get("answer") or "").strip():
         return "an answer is given in words"
     if document_of(read, held.get("where")) is None:
@@ -123,7 +130,38 @@ def checked(held, read, changed):
         return "the plan says it, and the plan was changed all the same"
     if held["says"] != "the plan says" and not changed:
         return "an answer was given, and no document of the plan holds it"
+    if held["says"] != "the plan says" and kept is not None:
+        own = {row["name"] for row in kept.get("rows", []) if (row.get("from") or "the slice") == "the slice"}
+        criterion = str(held.get("criterion") or "").strip()
+        if not criterion:
+            return ("an answer into this slice names the criterion of the slice that cannot hold without it (`criterion`); new behaviour no criterion "
+                    "needs is placed for a later slice (`\"says\": \"later\"`)")
+        if criterion not in own:
+            return f"{criterion} is no criterion of the slice: one of {', '.join(sorted(own))}"
     return ""
+
+
+def placed(read):
+    """[each placement for a later slice] the build's folder keeps, or []."""
+    try:
+        listed = json.loads((read["made"] / PLACED).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [each for each in listed if isinstance(each, dict) and each.get("row") and each.get("slice")] if isinstance(listed, list) else []
+
+
+def place(read, row, question, held, source, step=None):
+    """What the planner placed for a later slice, kept in the build's folder (`placed-later.json`) and said in its notes: the end files each as an issue
+    labelled with the slice it belongs to, which the startup's report asks to be placed in the set of slices (the owner's rule for 0.1.30)."""
+    path = read["made"] / PLACED
+    listed = [each for each in placed(read) if each.get("row") != row] + [{"row": row, "question": question.strip(), "slice": held["slice"].strip(),
+                                                                       "why": held["why"].strip(), "from": source, "step": step, "at": start.now()}]
+    start.write(path, json.dumps(listed, indent=2, ensure_ascii=False) + "\n")
+    notes = read["made"] / "notes.md"
+    was = notes.read_text(encoding="utf-8") if notes.is_file() else "# Notes\n"
+    line = f"- {row}: placed for {held['slice'].strip()}, not built in this slice ({held['why'].strip()}): {question.strip()}"
+    if line not in was:
+        start.write(notes, was.rstrip("\n") + "\n\n" + line + "\n")
 
 
 ANSWER_NAME = re.compile(r"^## A(\d+)\b", re.M)
@@ -220,6 +258,8 @@ def ask(read, machine, kept, row, stage, question, files, step, out, command=Non
     values = {"slice": start.relative(read, read["folder"]), "made": start.made_in(read), "pages": start.relative(read, read["folder"] / "pages"),
               "row": row, "stage": stage, "question": question.strip(), "files": ", ".join(f"`{each}`" for each in files) or "nothing in particular",
               "challenged": "", "next answer": next_answer(read),
+              "criteria": ", ".join(f"`{each['name']}`" for each in kept.get("rows", []) if (each.get("from") or "the slice") == "the slice") or "none",
+              "set": ", ".join(f"`{start.relative(read, path)}`" for path in sorted(read["planning"].glob("*_slices*.md"))) or "the set of slices",
               "draws": "; ".join(f"`{draw_command(read, script)}`" for stage_, script in DRAWS if stage_ in MID_BUILD)}
 
     def unanswered(why):
@@ -235,38 +275,46 @@ def ask(read, machine, kept, row, stage, question, files, step, out, command=Non
     stood = answers_now(read)
     held, why = one(read, machine, command, "planner", TEXT, values, name)
     changed = bool(machine.git("status", "--porcelain", "--", inside)[1].strip())
-    wrong = why or checked(held, read, changed)
-    beyond = "" if wrong else beyond_the_answer(read, stood, answers_now(read), changed_paths(machine, inside), held)
+    wrong = why or checked(held, read, changed, kept)
+    beyond = "" if wrong or held.get("says") == "later" else beyond_the_answer(read, stood, answers_now(read), changed_paths(machine, inside), held)
     if beyond:                 # once more, to the planner, in plain words
         again, why = one(read, machine, command, "planner", TEXT, {**values, "challenged": (
             f"Add the answer and change nothing that stands: {beyond}. Put back what you changed beyond your answer, and write answer.json again.")},
             f"{name}-kept")
         changed = bool(machine.git("status", "--porcelain", "--", inside)[1].strip())
-        wrong = why or checked(again, read, changed) or beyond_the_answer(read, stood, answers_now(read), changed_paths(machine, inside), again)
+        wrong = why or checked(again, read, changed, kept) or beyond_the_answer(read, stood, answers_now(read), changed_paths(machine, inside), again)
         held = again if not wrong else held
     if not wrong and outside_plan(machine, inside) != before:
         wrong = "it changed what is not the plan's"
-    if not wrong and held.get("costly") is True and held["says"] != "the plan says":
+    if not wrong and held.get("costly") is True and held["says"] not in ("the plan says", "later"):
         against, why = one(read, machine, command, "against", AGAINST, {**values, "where": held["where"], "answer": held["answer"]}, f"{name}-against")
         if against and str(against.get("against") or "").strip():
             settled, why = one(read, machine, command, "planner", TEXT, {**values, "challenged": (
                 f"Your first answer, now in {held['where']}, was: {held['answer']}. Another planner argued against it: {against['against'].strip()} Settle it, "
                 "once: keep your answer or change it in the plan, and write answer.json again.")}, f"{name}-settled")
             changed = bool(machine.git("status", "--porcelain", "--", inside)[1].strip())
-            wrong = why or checked(settled, read, changed)
+            wrong = why or checked(settled, read, changed, kept)
             held = settled if not wrong else held
-    if not wrong and held["says"] != "the plan says":
+    if not wrong and held["says"] not in ("the plan says", "later"):
         refused = redrawn(read, machine)
         if refused:              # once more, to the planner, with what the plan's own draw said
             again, why = one(read, machine, command, "planner", TEXT, {**values, "challenged": (
                 f"Your answer is now in the plan, and the plan's own draw refused your change: {refused} Put it right in the plan, draw again until each "
                 "draw passes, and write answer.json again.")}, f"{name}-drawn")
             changed = bool(machine.git("status", "--porcelain", "--", inside)[1].strip())
-            wrong = why or checked(again, read, changed) or redrawn(read, machine)
+            wrong = why or checked(again, read, changed, kept) or redrawn(read, machine)
             held = again if not wrong else held
     if wrong:
         return unanswered(f"{UNANSWERED} with an answer that holds ({wrong})")
-    held = {key: held[key] for key in ("says", "where", "answer")} | {"costly": bool(held.get("costly"))}
+    if held["says"] == "later":
+        held = {"says": "later", "slice": held["slice"].strip(), "why": held["why"].strip()}
+        if stamped:            # a builder's gap; a finding of the end's is placed by the end, beside its own record
+            place(read, row, question, held, "a builder's gap", step)
+            register.stamp(kept, row, "gap answered", start.now(), step=step, stage=stage, question=question.strip(), plan=kept["plan"], **held)
+            register.save(read["register"], kept)
+        return held
+    held = {key: held[key] for key in ("says", "where", "answer")} | {"costly": bool(held.get("costly"))} | (
+        {"criterion": str(held["criterion"]).strip()} if held.get("criterion") else {})
     if held["says"] != "the plan says":
         path = read["folder"] / RECORD
         was = path.read_text(encoding="utf-8") if path.is_file() else ("# Gaps answered during the build\n\nEach gap a builder met, answered in the plan by its "
@@ -295,7 +343,7 @@ def ask(read, machine, kept, row, stage, question, files, step, out, command=Non
 
 def counted(kept):
     """{"answered": N, "the plan says": M, "decided for the owner": K, "unanswered": U} of the gaps the planner was asked."""
-    found = {"answered": 0, "the plan says": 0, "decided for the owner": 0, "unanswered": 0}
+    found = {"answered": 0, "the plan says": 0, "decided for the owner": 0, "later": 0, "unanswered": 0}
     for row in kept.get("rows", []):
         for each in row.get("stamps", []):
             if each.get("what") == "gap answered":

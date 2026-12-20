@@ -102,15 +102,17 @@ GH = textwrap.dedent('''
         labels = held("labels.json", [])
         (state / "labels.json").write_text(json.dumps(sorted(set(labels) | {args[2]})), encoding="utf-8")
     elif args[:2] == ["issue", "create"]:
-        if option("--label") and option("--label") not in held("labels.json", []):
-            print(f"could not add label: '{option('--label')}' not found", file=sys.stderr)
+        wanted = [args[at + 1] for at, each in enumerate(args[:-1]) if each == "--label"]
+        if [each for each in wanted if each not in held("labels.json", [])]:
+            print(f"could not add label: '{[each for each in wanted if each not in held('labels.json', [])][0]}' not found", file=sys.stderr)
             sys.exit(1)
         if option("--title") in held("refused-issues.json", []):
             print("could not create the issue: a made-up refusal", file=sys.stderr)
             sys.exit(1)
         issues = held("issues.json", [])
         issues.append({"number": len(issues) + 1, "url": f"https://code.example/someone/till/issues/{len(issues) + 1}", "title": option("--title"),
-                       "body": pathlib.Path(option("--body-file")).read_text(encoding="utf-8"), "label": option("--label")})
+                       "body": pathlib.Path(option("--body-file")).read_text(encoding="utf-8"), "label": option("--label"),
+                       "labels": [args[at + 1] for at, each in enumerate(args[:-1]) if each == "--label"]})
         (state / "issues.json").write_text(json.dumps(issues), encoding="utf-8")
         print("Creating issue in someone/till\\n" + issues[-1]["url"])
     elif args[0] == "api":
@@ -742,6 +744,31 @@ class AfterItIsWritten(Written):
         self.assertNotIn("a price said twice", body, "no list of the findings themselves")
         self.assertNotIn("madeup0123456789", json.dumps(self.issues()), "a made-up secret setting's value is never filed")
         self.assertIn("(PAY_SECRET_KEY, a made-up value)", json.dumps(self.issues()))
+
+    def test_what_the_planner_placed_for_a_later_slice_is_an_issue_labelled_with_that_slice_and_counted_in_the_request(self):
+        # The owner's rule for 0.1.30: a placement lives where planning meets it, an open issue the startup's report asks to be placed in the set.
+        self.machine.enter()
+        (self.made / "conducted.json").write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        self.machine.leave()
+        self.with_issues()
+        self.machine.enter()
+        (self.made / "placed-later.json").write_text(json.dumps([
+            {"row": ROW1, "question": "What she is told when her refund's reply is lost", "slice": "slice 2: refunds", "why": "no criterion refunds",
+             "from": "a builder's gap"},
+            {"row": "cold-1:2", "question": "a price said twice", "slice": "a new slice", "why": "no slice of the set prices", "from": "a finding of the end"}]),
+            encoding="utf-8")
+        code, said = self.request("write", None)
+        self.assertEqual(code, 0, said)
+        self.machine.leave()
+        self.opened()
+        issues = {each["title"]: each for each in self.issues()}
+        later = issues["For slice 2: refunds: What she is told when her refund's reply is lost"]
+        self.assertEqual(later["labels"], ["for slice 2: refunds"])
+        self.assertIn("no criterion refunds", later["body"])
+        self.assertIn("for a new slice", issues["a price said twice"]["labels"], "the finding's own issue carries the slice it was placed for")
+        body = self.pulls()[0]["body"]
+        numbers = sorted(int(each["url"].rsplit("/", 1)[1]) for each in (later, issues["a price said twice"]))
+        self.assertIn(f"Placed for a later slice by the planner, each an issue labelled with that slice: 2 (#{numbers[0]}, #{numbers[1]}).", body)
 
     def test_an_issue_the_code_host_holds_already_by_its_marker_is_taken_and_not_opened_again(self):
         self.with_issues()

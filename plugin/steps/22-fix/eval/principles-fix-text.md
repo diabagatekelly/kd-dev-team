@@ -8,7 +8,7 @@ What showed each one happen:
 
 `[[handover]]` lists every document of the plan and the stack's commands, and `[[made]]/register.md` holds the plan's rows and answers.
 
-For each finding, before any code changes: a test that goes the way its run went and asserts what a person should meet instead, run with [[test]] and seen failing for that reason. Then the least change that mends the cause, leaving the parts of the code as the design drew them, and the test passing. Name each finding's test in [[trace]], under the finding's name. Where the only mend needs something the plan does not say, ask it with [[gap]].
+For each finding, before any code changes: a test that goes the way its run went and asserts what a person should meet instead, run with [[test]] and seen failing for that reason. Then the least change that mends the cause, leaving the parts of the code as the design drew them, and the test passing. That test is the only one the fix adds. Name each finding's test in [[trace]], under the finding's name. Where the only mend needs something the plan does not say, ask it with [[gap]].
 
 A setting the mend makes the product need is written once in the register, with a made-up value (`python3 -I [[scripts]]/start.py set [[slice]] made-up-settings "NAME=VALUE ..."`, every setting the product reads), never given by hand in front of a command: the commit starts the product with the register's settings alone.
 

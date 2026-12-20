@@ -93,6 +93,31 @@ class Principled(tb.Building):
         code, said = self.principle("check")
         self.assertIn(f"- reported: {ROW1}'s trace names no test through the product", said, "said by the check, refused by the commit")
 
+    def test_only_a_criterion_of_the_slice_itself_must_name_a_test_through_the_product(self):
+        # The owner's word for 0.1.30, met in their build on 0.1.27: 87 rows each with a test through the running product, the tests twice the code.
+        self.addCleanup(setattr, start, "client_of", start.client_of)
+        start.client_of = lambda read: {"pick": "urllib", "names": ["urllib"]}
+        self.lay({RENEW: PLAIN, "box.py": tb.BOX, "till.py": tb.TILL})
+        self.traced({ROW1: [RENEW]})
+        read, kept = self.read(), self.register()
+        passed = {RENEW: True}
+        self.assertTrue(any("trace names no test through the product" in each
+                            for each in principles.trace_wrong(read, self.machine, kept, "1", kept["steps"]["1"], passed)), "the slice's own criterion")
+        for row in kept["rows"]:
+            if row["name"] == ROW1:
+                row["from"] = "answer A945: What she is told when her refund's reply is lost"
+        self.assertEqual(principles.trace_wrong(read, self.machine, kept, "1", kept["steps"]["1"], passed), [],
+                         "a row an answer adds is proved by direct tests where they reach it")
+
+    def test_a_test_the_step_adds_that_drives_a_browser_is_a_journey_and_lives_with_them_never_in_the_fast_tests(self):
+        # Met in the owner's build on 0.1.27: 24 of 60 test files drove a browser inside the one shuffled, parallel run under a 5-second limit.
+        browsing = "tests/test_page_shown.py"
+        self.lay({browsing: PLAIN.replace("import unittest", "import unittest  # with playwright's page")})
+        code, said = self.principle("check")
+        self.assertIn(f"- NO: {browsing} drives a browser (it names playwright): a test that drives a browser is a journey, or a screen's own test, and is "
+                      "written where the journeys are", said)
+        self.assertEqual(code, 1, said)
+
     def test_an_exception_is_recorded_and_counted(self):
         code, said = self.principle("exception", "unseen", RENEW, "it was written over the code an earlier step built already")
         self.assertEqual(code, 0, said)
@@ -265,14 +290,50 @@ class Principled(tb.Building):
         self.assertEqual(builder.waiting(kept, "1"), [], "the row waits on nothing")
         self.assertEqual(principles.planner.counted(kept)["the plan says"], 1)
 
+    def test_a_gap_the_plan_answers_elsewhere_is_a_defect_of_this_slice_built_as_the_plan_says(self):
+        # The owner's rule for 0.1.30 (1 of 4): what the merged plan says and the code does not do is no gap, and grows nothing.
+        doc = sorted(path.name for path in self.read()["folder"].glob("0*.md"))[0]
+        self.planned(({"says": "the plan says", "where": f"planning/slice-001/{doc}:3", "answer": "the plan gives the address setting", "costly": False}, None))
+        rows = len(self.register()["rows"])
+        code, said = self.principle("gap", ROW1, "design", "The plan names no setting for the product's own public address")
+        self.assertEqual(code, 0, said)
+        self.assertIn("It is no gap: a defect of this slice, built as the plan says.", said)
+        self.assertEqual(len(self.register()["rows"]), rows)
+
+    def test_new_behaviour_is_answered_into_this_slice_only_where_a_criterion_of_the_slice_needs_it_and_names_it(self):
+        # The owner's rule for 0.1.30 (2 of 4): an answer into this slice names the criterion of the slice that cannot hold without it.
+        read = self.read()
+        answer = {"says": "answered", "where": "008_answers.md:1", "answer": "the refund is asked again with its reference", "costly": False}
+        self.assertIn("names the criterion of the slice that cannot hold without it", principles.planner.checked(answer, read, True, self.register()))
+        self.assertIn("is no criterion of the slice", principles.planner.checked({**answer, "criterion": "A945"}, read, True, self.register()))
+        self.assertEqual(principles.planner.checked({**answer, "criterion": ROW1}, read, True, self.register()), "")
+
+    def test_new_behaviour_no_criterion_needs_is_placed_for_a_later_slice_and_nothing_is_built_for_it(self):
+        # The owner's rule for 0.1.30 (3 of 4), met in their build on 0.1.27: the slice grew from 6 criteria to 87 rows as gaps were answered into it.
+        seen = self.planned(({"says": "later", "slice": "slice 2: refunds", "why": "no criterion of this slice refunds anything"}, None))
+        head, rows = self.git("rev-parse", "HEAD"), len(self.register()["rows"])
+        code, said = self.principle("gap", ROW1, "answers", "What she is told when her refund's reply is lost")
+        self.assertEqual(code, 0, said)
+        self.assertIn(f"{ROW1}: not in this slice: placed for slice 2: refunds (no criterion of this slice refunds anything). Build without it: nothing is "
+                      "built for it, no setting, no screen.", said)
+        self.assertEqual((self.git("rev-parse", "HEAD"), len(self.register()["rows"])), (head, rows), "the plan unchanged, no row added")
+        self.assertIn(f"only where a criterion of the slice itself (`{ROW1}`", seen[0][2], "the planner is handed the slice's own criteria")
+        self.assertNotIn("[[", seen[0][2])
+        self.assertIn("the slice of the set it fits (`planning/003_slices.md`)", seen[0][2])
+        placed = json.loads((self.made / principles.planner.PLACED).read_text(encoding="utf-8"))
+        self.assertEqual([(each["row"], each["slice"], each["from"]) for each in placed], [(ROW1, "slice 2: refunds", "a builder's gap")])
+        self.assertIn("placed for slice 2: refunds", (self.made / "notes.md").read_text(encoding="utf-8"))
+        self.assertIn("a later slice is named", principles.planner.checked({"says": "later", "why": "x"}, self.read(), False, self.register()))
+        self.assertIn("the plan was changed all the same", principles.planner.checked({"says": "later", "slice": "slice 2", "why": "x"}, self.read(), True, self.register()))
+
     def test_where_the_planner_says_its_answer_is_is_read_leniently_against_the_slices_plan(self):
         # Met in the 0.1.27 smoke run: `008_answers.md:1112`, and a where with no line, were refused.
         read = self.read()
         doc = sorted(path.name for path in read["folder"].glob("0*.md"))[0]
         for where in (f"planning/slice-001/{doc}:3", f"{doc}:3", doc, f"planning/slice-001/{doc}", f"slice-001/{doc}:2"):
             with self.subTest(where=where):
-                self.assertEqual(principles.planner.checked({"says": "the plan says", "where": where, "answer": "it says so"}, read, False), "")
-        self.assertIn("names no document of the plan", principles.planner.checked({"says": "the plan says", "where": "nothing.md:1", "answer": "x"}, read, False))
+                self.assertEqual(principles.planner.checked({"says": "the plan says", "where": where, "answer": "it says so"}, read, False, self.register()), "")
+        self.assertIn("names no document of the plan", principles.planner.checked({"says": "the plan says", "where": "nothing.md:1", "answer": "x"}, read, False, self.register()))
 
     def test_the_next_answers_name_is_the_scripts_from_the_plan_as_it_stands(self):
         # Met in the 0.1.27 smoke run: every planner named its new answer A945, as none before it was kept.
@@ -298,7 +359,7 @@ class Principled(tb.Building):
         original_stale = principles.planner.stale_stages
         principles.planner.stale_stages = lambda read_: stale.pop(0) if stale else []
         self.addCleanup(setattr, principles.planner, "stale_stages", original_stale)
-        answer = {"says": "answered", "where": "008_answers.md:1", "answer": "the refund is asked again with its reference", "costly": False}
+        answer = {"says": "answered", "where": "008_answers.md:1", "answer": "the refund is asked again with its reference", "costly": False, "criterion": ROW1}
         seen = self.planned((answer, ("planning/slice-001/008_answers.md", GAP_ANSWER)), (answer, None))
         code, said = self.principle("gap", ROW1, "answers", "What she is told when her refund's reply is lost")
         self.assertEqual([kind for kind, *_rest in seen], ["planner", "planner"], said)
@@ -316,7 +377,7 @@ class Principled(tb.Building):
         original_stale = principles.planner.stale_stages
         principles.planner.stale_stages = lambda read_: stale.pop(0) if stale else ["open facts", "design", "stack"]
         self.addCleanup(setattr, principles.planner, "stale_stages", original_stale)
-        answer = {"says": "answered", "where": "008_answers.md", "answer": "the refund is asked again with its reference", "costly": False}
+        answer = {"says": "answered", "where": "008_answers.md", "answer": "the refund is asked again with its reference", "costly": False, "criterion": ROW1}
         self.planned((answer, ("planning/slice-001/008_answers.md", GAP_ANSWER)))
         code, said = self.principle("gap", ROW1, "answers", "What she is told when her refund's reply is lost")
         self.assertEqual(drawn, ["answers"], said)
@@ -329,7 +390,7 @@ class Principled(tb.Building):
         self.addCleanup(setattr, principles.planner, "draw_stage", original)
         read = self.read()
         design = sorted(path.name for path in read["folder"].glob("010_design*.md"))[0]
-        answer = {"says": "answered", "where": "008_answers.md", "answer": "the refund is asked again with its reference", "costly": False}
+        answer = {"says": "answered", "where": "008_answers.md", "answer": "the refund is asked again with its reference", "costly": False, "criterion": ROW1}
         seen = self.planned((answer, (f"planning/slice-001/{design}", "\nA part more.\n")), (answer, None))
         code, said = self.principle("gap", ROW1, "answers", "What she is told when her refund's reply is lost")
         self.assertEqual(len(seen), 2, said)
@@ -355,7 +416,7 @@ class Principled(tb.Building):
     def test_a_costly_answer_is_argued_against_once_and_settled_and_the_plans_change_committed_alone(self):
         read = self.read()
         where = "planning/slice-001/008_answers.md"
-        answer = {"says": "answered", "where": f"{where}:1", "answer": "the token is kept until the payment is known", "costly": True}
+        answer = {"says": "answered", "where": f"{where}:1", "answer": "the token is kept until the payment is known", "costly": True, "criterion": ROW1}
         seen = self.planned((answer, (where, GAP_ANSWER)),
                             ({"against": "a kept token is a stored secret"}, None), (dict(answer, answer="the token is kept, as the plan's research allows"), None))
         self.lay({"till.py": tb.TILL})                     # the builder's own work, in no commit, which the plan's commit leaves alone

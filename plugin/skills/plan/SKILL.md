@@ -86,7 +86,9 @@ Harm: medium
 **The work.** Run `next`; write the story and the blocks; run it
 again until nothing is left. Then run `draw`: put right what it
 refuses in your file, and draw again. Where it says the drawing could
-not be written, say so, leave it, and open nothing.
+not be written, say so, leave it, and open nothing. Where it says the
+plan is larger than a slice, propose once, to the user, a split into
+a first slice and what follows; the choice is theirs.
 
 **Then the pull request.** First, where the planning folder has a
 `sources.md` and the report gives a scan command, run it for each
