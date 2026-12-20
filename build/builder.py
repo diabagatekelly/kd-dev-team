@@ -1093,7 +1093,9 @@ def reopen(read, machine, kept, number, out):
                 marked += 1
     again.setdefault(SET_ASIDE, []).append({"step": number, "at": at, "why": found["why"], "stamps": marked, "record": aside})
     said = io.StringIO()
-    step(read, machine, again, number, [*([BATCH] if way_of(aside) == "batch" else []), *found["cut"]], said)
+    # Opened again the way it was opened: the principles way's step stays one (met in the owner's build on 0.1.27, a step reopened the protocol's way).
+    way = [BATCH] if way_of(aside) == "batch" else [PRINCIPLES] if way_of(aside) == "principles" else []
+    step(read, machine, again, number, [*way, *found["cut"]], said)
     print(f"step {number} {found['why']}: its record is set aside (kept in the register under `{SET_ASIDE}`, with when and why), with the {marked} stamps of "
           "its reds, greens and gaps, which no gate counts; its tests are seen red again in the step opened again.", file=out)
     print(said.getvalue().rstrip(), file=out)

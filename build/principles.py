@@ -406,7 +406,8 @@ def commit(read, machine, kept, message, out):
     if made is None:
         print(f"- NO: {said}\nThe commit is not made.", file=out)
         return 1
-    held.update(commit=made, at=start.now(), waits=builder.waiting(kept, number), counted=counted(held))
+    held.update(commit=made, at=start.now(), waits=builder.waiting(kept, number), counted=counted(held),
+                marks={row: (register.row(kept, row) or {}).get("mark") for row in held["rows"]})      # each row's words as built: it stands while they do
     register.save(read["register"], kept)
     start.write(read["made"] / "exists.md", start.exists(read, start.built(read, machine, "HEAD"))[0])
     tally = ", ".join(f"{kind} {count}" for kind, count in held["counted"].items())

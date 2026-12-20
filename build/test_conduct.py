@@ -91,6 +91,24 @@ class TheCut(Conducted):
         self.assertIn("- NO: the cut has 1 steps: a slice is cut into 2 to 8", said)
         self.assertFalse((self.made / conduct.CUT).exists())
 
+    def test_a_principles_step_built_stands_after_the_register_is_made_again_unless_the_plan_changed_its_row(self):
+        # Met in the owner's build on 0.1.27: the principles way writes no stamps, so after the register was made again every row its seven steps
+        # built read as unbuilt, and a second cut would have dealt them all again.
+        rest = self.cut_in_two()
+        data = self.register()
+        head = self.git("rev-parse", "HEAD")
+        data["steps"] = {"1": {"rows": [ROW1, ROW2], "way": "principles", "base": head, "commit": head, "plan": "as it was"}}
+        self.keep(data)
+        stand, built = conduct.standing(self.read(), self.register())
+        self.assertEqual(built, {ROW1: "1", ROW2: "1"}, "rows the plan did not change stand: their words as the plan had them at the step's commit")
+        code, said = self.conduct("cut", self.write_cut([{"rows": [ROW1, *rest], "ends with": "all again"}]))
+        self.assertIn(f"- NO: step 2 names {ROW1}, which step 1 built and committed", said)
+        marks = {row["name"]: row["mark"] for row in data["rows"]}
+        data["steps"]["1"]["marks"] = {ROW1: marks[ROW1], ROW2: "the words it had once"}
+        self.keep(data)
+        stand, built = conduct.standing(self.read(), self.register())
+        self.assertEqual(built, {ROW1: "1"}, "a row whose words the plan changed is left for the new cut, as on the protocol's way")
+
     def test_a_cut_made_again_holds_the_rows_left_and_what_is_built_stands(self):
         # Met on 2026-12-14: after a gap, a second cut dealt every row again, and the builder's script refused its step 2, which step 1 had built.
         rest = self.cut_in_two()
@@ -335,6 +353,24 @@ class TheConductor(Conducted):
         self.assertEqual((kept["steps"]["2"]["rows"], kept["steps"]["2"]["base"], kept["steps set aside"][0]["record"]["rows"]),
                          (self.rest, self.git("rev-parse", "HEAD"), [self.rest[0]]))
         self.assertNotIn("the cut gives it", said.split("the gate's result")[-1], "the session's step is as the cut says")
+
+    def test_a_principles_step_opened_from_the_plan_as_it_was_is_opened_again_the_principles_way_its_sessions_kept(self):
+        # Met in the owner's build on 0.1.27: step 8, built the principles way and open after two sessions, met a plan drawn again and a new cut.
+        self.does["1"] = self.renew_and_thank
+        self.conduct("run", "--command", "the builder")
+        self.ok("step", "2", self.rest[0], conduct.builder.PRINCIPLES)
+        record = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))
+        record["steps"]["2"] = {"rows": [self.rest[0]], "began": "2026-12-19T00:00:00Z", "again": 1}
+        (self.made / conduct.CONDUCTED).write_text(json.dumps(record), encoding="utf-8")
+        self.plan_drawn_again()
+        self.assertEqual(self.conduct("cut", self.write_cut([{"rows": self.rest, "ends with": "the rest of the slice"}]))[0], 0)
+        said = io.StringIO()
+        conduct.builder.reopen(self.read(), self.machine, self.register(), "2", said)
+        kept = self.register()
+        self.assertEqual((kept["steps"]["2"]["way"], kept["steps"]["2"]["rows"]), ("principles", self.rest), said.getvalue())
+        self.assertEqual(kept["steps set aside"][0]["record"]["way"], "principles")
+        self.assertEqual(json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["2"]["again"], 1,
+                         "its record of sessions is kept: one more session is the owner's word, as it was")
 
     def test_where_something_is_in_the_way_the_build_stops_and_says_it_and_no_session_is_started(self):
         self.opened_before_the_plan_changed()
