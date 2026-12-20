@@ -686,9 +686,11 @@ def problems(read_):
     if lacking:
         found.append(f"`.gitignore` at the project's root lacks {', '.join(lacking[:6])}: add them there with your file tool, a line each; nothing is taken out of one that exists")
     systems = lines_of(repository, "Systems")
-    if systems and len({each.lower() for each in SYSTEMS.findall(systems)}) < 2 and not re.search(r"\bonly\s*:\s*\S", systems, re.I):
-        found.append("`Systems:` names two systems or more that the checks will run on (a fault only one system shows is otherwise met after the merge), "
-                     "or `<one> only: <what in the requirements limits it>`")
+    # One system is a whole answer (the owner's word for 0.1.29: a hosted product's checks are run once, not once a system); two still draw, and
+    # `<one> only: ...`, as plans drew it before.
+    if systems and not SYSTEMS.search(systems) and not re.search(r"\bonly\s*:\s*\S", systems, re.I):
+        found.append("`Systems:` names the system the checks run on: the one the product is deployed on (Linux for anything hosted), and a second only "
+                     "where the requirements have a person run the product itself on it")
     if "not picked" not in sections:
         found.append("`## Not picked` names what nothing of this slice forces (where it will run for good, how it is deployed, sign-in, a store that only a "
                      "later slice needs), each with whose it is when something does; or `- nothing: <why>`. What is left out is not told from what was forgotten")

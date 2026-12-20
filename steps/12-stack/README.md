@@ -44,7 +44,7 @@ forces, nothing more.
 | nine kinds of check each have a row or `not picked:` with why; limits are numbers | which tool, and what counts |
 | `install` and `test` are given as typed; the VM's runtime and the hosts an install fetches from are said | that the hosts are the user's to allow before a build |
 | a remote that exists is named as found and nothing asked; with none the owner is asked once, and none is named before they decide, nor before this copy has it | that the user makes it, on their own machine: the VM sends nothing while a project is planned |
-| what is listed as ignored is in `.gitignore`, with where a secret would sit; two systems or more, or one with what limits it | what installing writes into the project; generated files left out of the format |
+| what is listed as ignored is in `.gitignore`, with where a secret would sit; a system the checks run on (one is whole: where it is deployed) | what installing writes into the project; generated files left out of the format |
 | a project with a file that says its stack names it under `## Already there` | what is there is the pick |
 
 ## Set beside kad
@@ -68,7 +68,7 @@ script. Read with their incidents:
 | Leave the rest explicitly open, with an owner | carried: `## Not picked` |
 | ADR-worthy choices handed to a writer | not here: stage 14 keeps what earns a record |
 | `repo-bootstrap`: four questions (create here, branch name, remote, what is ignored), then `git init`, `gh repo create`, a first push | one question, the remote. The folder is a repository since its VM was made (startup); the branch and what is ignored are picked. Nothing is created or pushed from the VM: the user is handed the one command |
-| `ci-pipeline`: the workflow written inside the first delivery, two systems, pinned actions, no secrets (incident 33) | decided here (when, which commands, which systems), written with the first build: a plan has nothing to check |
+| `ci-pipeline`: the workflow written inside the first delivery, the systems named (one where it is deployed), pinned actions, no secrets (incident 33) | decided here (when, which commands, which systems), written with the first build: a plan has nothing to check |
 | The screen-change check's own job | not this stage's: owed to the build and its review |
 | Versions "pinned when the fixer installs them" | read from a page before the build, or said not read |
 
