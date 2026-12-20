@@ -317,13 +317,22 @@ def standing(read, kept):
         said = {}
     stand, built = [], {}
     again = {row["name"] for row in register.criteria(kept) if not row.get("stamps")}   # a row the plan changed starts again with no stamp: it is left
+    now = {row["name"]: row.get("mark") for row in register.criteria(kept)}
     for number, held in sorted((kept.get("steps") or {}).items(), key=lambda each: int(each[0])):
         if not held.get("commit"):
             break
         if held.get("way") in ("fix", "journeys"):
             continue
         stand.append({"step": number, "rows": list(held["rows"]), "ends with": said.get(number) or "built and committed"})
-        built.update({row: number for row in held["rows"] if row not in held.get("waits", []) and row not in again})
+        if builder.principled(held):
+            # The principles way writes no stamps (met in the owner's build on 0.1.27: after the register was made again, every row its steps built
+            # read as unbuilt). A row it built stands unless the plan changed it: its mark as the step's commit kept it, or, for a step committed
+            # before that was kept, as the plan stood at that commit.
+            then = held.get("marks") or start.row_marks_at(read, held["commit"])
+            changed = {row for row in held["rows"] if then.get(row) != now.get(row)}
+        else:
+            changed = again
+        built.update({row: number for row in held["rows"] if row not in held.get("waits", []) and row not in changed})
     return stand, built
 
 

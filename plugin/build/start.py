@@ -2491,6 +2491,26 @@ def answered_only(read, machine, kept):
     return False
 
 
+def row_marks_at(read, commit):
+    """{each row of the plan: its mark (`register.row_mark`: its words, its home, where it is shown)} as the plan stood at a commit, read from git:
+    the register a build keeps is in no commit, but the plan is. {} where the plan cannot be read there."""
+    planning = relative(read, read["planning"])
+    done = subprocess.run(["git", "-C", str(read["project"]), "archive", commit, "--", planning], capture_output=True, stdin=subprocess.DEVNULL)
+    if done.returncode != 0:
+        return {}
+    with tempfile.TemporaryDirectory() as folder:
+        with tarfile.open(fileobj=io.BytesIO(done.stdout)) as archive:
+            try:
+                archive.extractall(folder, filter="data")
+            except TypeError:          # a Python before 3.12
+                archive.extractall(folder)
+        try:
+            found, wrong = rows(load(str(pathlib.Path(folder) / planning / read["folder"].name)))
+        except Exception:         # noqa: BLE001 - a plan of then this copy cannot read: no mark, and the row is taken as changed
+            return {}
+    return {} if wrong else {row["name"]: register.row_mark({**row, "stamps": []}) for row in found}
+
+
 def healed(read, machine, kept, out):
     """The register made again where it is stale only by the planner's answers (`answered_only`), without asking the plan's later stages to be current,
     keeping what the build wrote: the register as it stands then. Any other change to the plan is left to refuse as before."""
