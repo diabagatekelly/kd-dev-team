@@ -1198,11 +1198,25 @@ class TheCommand(Ending):
         self.walked = {self.items[0]: "does not hold"}
         self.ways["walk:1"] = ("the fix", "")
         code, said = self.end()
-        self.assertEqual(sorted(names for _step, names, *_rest in self.fixers), [["cold-1:1"], ["cold-3:1"], ["walk:1"]], said)
-        self.assertEqual(self.record()["notes"], ["structure:1"])
-        self.assertIn("1 findings are not fixed in this slice: notes, kept in building/slice-001/notes.md (structure:1)", said)
-        steps = [step for step, *_rest in self.fixers]
-        self.assertEqual(len(set(steps)), 3, "each defect its own fix step, and its own commit; a walk's finding is a requirement not met")
+        # The owner's word for 0.1.29 (met in their build on 0.1.27: 38 fix sessions one after another, nine hours): only what is grave is fixed; a
+        # finding that breaks a requirement and is not grave, a walk's among them, is filed as an issue with the pull request.
+        self.assertEqual(sorted(names for _step, names, *_rest in self.fixers), [["cold-1:1"]], said)
+        self.assertEqual(sorted(self.record()["notes"]), ["cold-3:1", "structure:1", "walk:1"])
+        self.assertIn("3 findings are not fixed in this slice: notes, kept in building/slice-001/notes.md", said)
+
+    def test_the_grave_findings_are_fixed_a_part_of_the_design_at_a_time_in_one_round(self):
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        self.found = {"cold-1": [dict(SECURITY, place="box.py:5", grave=True), dict(SECURITY, place="box.py:9", grave=True)],
+                      "cold-3": [dict(SECURITY, place="till.py:3", grave=True)]}
+        self.ways = {name: ("the fix", "") for name in ("cold-1:1", "cold-1:2", "cold-3:1")}
+        self.broke = [dict(BROKE, grave=True)]          # what the fix's reader finds after the fixes is not fixed in a further round
+        code, said = self.end()
+        self.assertEqual(sorted(names for _step, names, *_rest in self.fixers), [["cold-1:1", "cold-1:2"], ["cold-3:1"]], said)
+        self.assertNotIn("the second fix", said)
+        self.assertEqual(conduct.groups_of(["a:1", "b:2"], {"a:1": {"place": "src/pay/refund.ts:3"}, "b:2": {"place": "src/pay/card.ts:9"}}, {}),
+                         [["a:1", "b:2"]], "with no part the design names, by the top folder below the source's own")
+        many = {f"c:{at}": {"place": f"src/x{at}.ts:1"} for at in range(1, 9)}
+        self.assertEqual([len(each) for each in conduct.groups_of(list(many), many, {})], [6, 2], "no more than six findings for one session")
 
     def test_an_answer_the_planner_gives_a_finding_is_held_by_the_fix_step_that_builds_it_or_left_in_the_notes(self):
         # Met in the owner's build on 0.1.27: answers the planner wrote for readers' findings were held by no step, the request's check failed with
@@ -1278,6 +1292,45 @@ class TheCommand(Ending):
         self.assertIn("2 grave findings stand; see building/slice-001/grave-standing.md", said, "one count line, no list for the owner")
         self.assertIn("cold-1:1", (self.made / "grave-standing.md").read_text(encoding="utf-8"))
         self.assertEqual(code, 0, said)
+
+    def test_on_the_principles_way_a_commit_after_the_review_runs_the_checks_before_the_pull_request_and_nothing_else(self):
+        # Met in the owner's build on 0.1.27: each small commit after the fixes (a setting, a line of a document, a dependency moved) made the end run
+        # again from its scripts, its mutation, its leads and a fresh read: about 50 minutes a pass, four passes, and no pull request for hours.
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        self.found = {"structure": [dict(SECURITY, place="box.py:7")]}
+        scanned = []
+        self.addCleanup(setattr, conduct, "scans_run", conduct.scans_run)
+        conduct.scans_run = lambda read, machine, kept, options: scanned.append(machine.git("rev-parse", "HEAD")[1].strip()) or te.end.result("scans", [], "something")
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        reviewed = self.git("rev-parse", "HEAD")
+        self.assertEqual(self.record()["reviewed"]["commit"], reviewed)
+        self.lay({"docs/later.md": "A line written after the review.\n"})
+        self.git("add", "docs/later.md")
+        self.git("commit", "-q", "-m", "A line of a document, after the review")
+        head = self.git("rev-parse", "HEAD")
+        self.started, scripted = [], self.scripted
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertEqual((self.started, self.scripted - scripted), ([], 0), "no reader, no mutation, no lead, no fresh read, no `end.py all`")
+        self.assertEqual(scanned, [head], "the scans on the new head")
+        self.assertIn(f"- yes: the end's scripts: `end.py all` at {reviewed[:7]}, where the review was done; the scans again at {head[:7]}", said)
+        self.assertEqual(self.record()["reviewed"]["commit"], reviewed, "the review stays of the commit it was done at")
+        text = "\n".join(conduct.requesting.text_of_slice(start.load(self.folder), self.machine, self.register(), []))
+        self.assertIn(f"The readers' findings, the fixes and the slice's mutation are of {reviewed[:7]}, where the review was done; the 1 commits after it "
+                      "were held by the checks before this pull request alone.", text)
+
+    def test_a_commit_before_the_review_is_done_or_on_the_protocol_way_starts_the_end_again_as_it_did(self):
+        for way in ("principles", "protocol"):
+            (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": way}), encoding="utf-8")
+            (self.made / conduct.THE_END).unlink(missing_ok=True)
+            code, said = self.end(*(["--no-fix"] if way == "principles" else []))
+            self.assertNotIn("reviewed", self.record(), way)
+            self.git("commit", "-q", "--allow-empty", "-m", f"Something after the end, on the {way} way")
+            scripted = self.scripted
+            self.end(*(["--no-fix"] if way == "principles" else []))
+            self.assertEqual(self.scripted - scripted, 1, f"{way}: the end's scripts on the new head")
+            self.assertNotIn("reviewed", self.record(), way)
 
     def test_the_security_reader_is_asked_for_by_the_plans_security_pass(self):
         read = start.load(self.folder)

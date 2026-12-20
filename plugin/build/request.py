@@ -525,11 +525,69 @@ def check_tree(read, machine, kept):
 def check_clone(read, machine, kept):
     """The stack's install, check and every test on a clean copy of the head, with the register's made-up settings: the integration tests, which the
     audit at each step's commit runs on no change, run here once the slice is done and its findings fixed, and must pass (the owner, 2026-12-17)."""
+    unsteady = []
+
+    def again(copy, said):
+        unsteady[:] = run_alone(read, machine, kept, copy, said)
+        return unsteady
+
     with builder.settings_given(machine, kept):
-        code, said = start.clean_check(read, machine, "HEAD", tests=True)
+        code, said = start.clean_check(read, machine, "HEAD", tests=True, again=again)
     if code != 0:
         return NO, f"{said}: the branch is mended by a fix step, which its gate commits, and this is run again"
+    keep_unsteady(read, unsteady)
     return YES, said
+
+
+UNSTEADY = "unsteady.json"      # in the build's folder: the tests that failed on the clean clone's whole run and passed run again alone
+FAILING_LINE = re.compile(r"(?i)\b(?:fail(?:ed|ure)?|error|not ok)\b|[✗×✖]")
+
+
+def run_alone(read, machine, kept, copy, said):
+    """Each test file the whole run says failed (a line of its output that says a failure and names the file, by its path or as a module), run again
+    alone in the clean copy by the register's `test-one`, once: [each file] where every one passes alone; [] where one fails alone too, where the output
+    names no test file (the stack's runner does not say which), or where `test-one` is not written (met in the owner's build on 0.1.27: two tests ran past
+    their 5-second limit under load on the clean clone, and passed run again, three times of three)."""
+    if not ((kept["entries"].get(start.TEST_ONE) or {}).get("value") or "").strip():
+        return []
+    code, listed = machine.git("ls-tree", "-r", "--name-only", "HEAD")
+    files = [path for path in listed.splitlines() if builder.among_tests(path)] if code == 0 else []
+    failing = [line for line in said.splitlines() if FAILING_LINE.search(line)]
+
+    def named(path):
+        forms = (path, str(pathlib.PurePosixPath(path).with_suffix("")).replace("/", "."))
+        return any(re.search(r"(?<![\w./-])" + re.escape(form) + r"(?![\w/-])", line) for line in failing for form in forms)
+    found = [path for path in files if named(path)]
+    if not found:
+        return []
+    for path in found:
+        try:
+            command = builder.one_test(read, kept, path, proven=False)
+        except (Refused, start.Refused):
+            return []
+        if machine.vm(command, at=copy)[0] != 0:
+            return []
+    return found
+
+
+def keep_unsteady(read, unsteady):
+    """The unsteady tests kept in the build's folder, and each named in the notes, once (`notes.md`)."""
+    path = read["made"] / UNSTEADY
+    if not unsteady:
+        path.unlink(missing_ok=True)
+        return
+    start.write(path, json.dumps({"tests": unsteady, "at": now()}, indent=2) + "\n")
+    notes = read["made"] / "notes.md"
+    held = notes.read_text(encoding="utf-8") if notes.is_file() else "# Notes\n"
+    more = [f"- unsteady test `{test}`: it failed in the clean clone's whole run and passed run again alone; filed as an issue" for test in unsteady
+            if f"`{test}`" not in held]
+    if more:
+        start.write(notes, held.rstrip("\n") + "\n\n" + "\n".join(more) + "\n")
+
+
+def unsteady_of(read):
+    held = load_json(read["made"] / UNSTEADY) or {}
+    return [each for each in held.get("tests") or [] if isinstance(each, str)]
 
 
 def check_register(read, machine, kept):
@@ -560,6 +618,19 @@ def check_scripts(read, machine, kept):
     if record is None:
         return NO, f"the end's checks have no record ({start.made_in(read)}/{end.RECORD}): `end.py all SLICE` is run inside the VM, with `--kept KEPT` from the second slice"
     head = machine.git("rev-parse", "HEAD")[1].strip()
+    later, reviewed = record.get("after review") or {}, reviewed_at(read)
+    if record.get("commit") != head and reviewed and record.get("commit") == reviewed:
+        # The principles way's review is done at `reviewed`: a later commit is held by the scans on its head, and the rest is of the review's commit.
+        if later.get("commit") != head:
+            return NO, (f"the review was done at {reviewed[:7]}, and the scans were not run on the head {head[:7]}: `conduct.py end` runs them, and the "
+                        "checks before the pull request, and nothing else")
+        grave = [one for each in later.get("checks", []) for one in each.get("findings", []) if one.get("grave")]
+        refused = [each["check"] for each in later.get("checks", []) if each.get("refused")]
+        if grave or refused:
+            return NO, (f"the scans on {head[:7]} refused" if refused else f"the scans on {head[:7]} found {len(grave)} grave ({grave[0]['place']}: {grave[0]['says'][:200]})"
+                        ) + ": a secret in a commit is taken out of the branch's history before anything is pushed, and `conduct.py end` run again"
+        return YES, (f"`end.py all` at {reviewed[:7]}, where the review was done; the scans again at {head[:7]}: "
+                     f"{sum(len(each.get('findings', [])) for each in later.get('checks', []))} findings, none grave")
     if record.get("commit") != head:
         return NO, (f"the end's checks were run at {str(record.get('commit'))[:7]}, and the branch is at {head[:7]}: they are run again on the slice as it stands "
                     "(`end.py all SLICE`), since a fix may have changed what they find")
@@ -576,6 +647,14 @@ def check_scripts(read, machine, kept):
     return YES, f"`end.py all` at {head[:7]}: {sum(len(each.get('findings', [])) for each in record['checks'])} findings, none grave ({counts})"
 
 
+def reviewed_at(read):
+    """The commit the principles way's review was done at (the end's record's `reviewed`), or '': after it, a later commit has the checks before the pull
+    request alone, and the readers, the fixes, the mutation and the journeys are of that commit (the owner's word for 0.1.29)."""
+    if builder.way_of_build(load_json(read["made"] / "conducted.json") or {}) != "principles":
+        return ""
+    return str((the_end_record(read).get("reviewed") or {}).get("commit") or "")
+
+
 def journeys_record(read):
     return load_json(read["made"] / end.JOURNEYED)
 
@@ -588,6 +667,8 @@ def check_journeys(read, machine, kept):
         return YES, f"not run: the stack picks no journey tool ({why})"
     record = journeys_record(read)
     head = machine.git("rev-parse", "HEAD")[1].strip()
+    if isinstance(record, dict) and reviewed_at(read) and record.get("commit") == reviewed_at(read):
+        head = record["commit"]         # the principles way's review is done at that commit: the journeys are of it, a later commit held by the checks alone
     if not isinstance(record, dict) or record.get("commit") != head:
         return NO, (f"the journeys were not run on the head {head[:7]} ({start.made_in(read)}/{end.JOURNEYED}" + (f" is of {str(record.get('commit'))[:7]}" if isinstance(record, dict) else " is not there")
                     + "): `end.py all SLICE` runs them")
@@ -712,6 +793,8 @@ def head_said(read, machine=None):
     if not isinstance(held, dict):
         return "the delivered head was not read cold once more: the end's record says nothing of it (`conduct.py end` reads it after the fix rounds)"
     now = machine.git("rev-parse", "HEAD")[1].strip() if machine is not None else held.get("head")
+    if reviewed_at(read) and now != held.get("head"):
+        now = held.get("head")      # the principles way's review is done: a later commit is held by the checks before the pull request alone
     if not held.get("made"):
         if now != held.get("head"):
             return (f"the delivered head was not read cold once more: it was decided at {str(held.get('head'))[:7]} ({held.get('why')}), and the branch has "
@@ -945,15 +1028,30 @@ def text_of_slice(read, machine, kept, found):
         grave = [one for each in defects if each["grave"] for one in each["findings"]]
         defects = [each for each in defects if not each["grave"]]
         notes = (load_json(read["made"] / fixing.END_CONDUCTED) or {}).get("notes") or []
+        reviewed = reviewed_at(read)
+        after = machine.git("rev-list", "--count", f"{reviewed}..HEAD")[1].strip() if reviewed else ""
+        if after not in ("", "0"):
+            lines += ["", f"The readers' findings, the fixes and the slice's mutation are of {reviewed[:7]}, where the review was done; the {after} commits "
+                          "after it were held by the checks before this pull request alone."]
         lines += [""] + ([f"{len(grave)} grave findings stand; see `{start.made_in(read)}/{GRAVE_STANDING}`."] if grave else []) + (
             [f"{len(notes)} findings were not fixed in this slice; see `{start.made_in(read)}/notes.md`."] if notes else [])
-    lines += ["", "## Follow-up issues", "", "Each defect that still stands is an issue of its own, opened with this pull request, to be taken next:", ""]
+    unsteady = unsteady_of(read)
+    if unsteady:
+        lines += ["", f"{len(unsteady)} test{'s' if len(unsteady) > 1 else ''} unsteady on the clean clone ({', '.join(unsteady)}), filed as an issue: "
+                      "each failed in the whole run and passed run again alone."]
+    principled = builder.way_of_build(load_json(read["made"] / "conducted.json") or {}) == "principles"
+    if principled:
+        # The owner's word for 0.1.29: every defect no fixer took is an issue graded by severity, and the request counts them, with no list of them.
+        lines += ["", "## Follow-up issues", "", f"Filed as issues with this pull request, by severity: {BY_GRADE}", ""]
+        defects = []
+    else:
+        lines += ["", "## Follow-up issues", "", "Each defect that still stands is an issue of its own, opened with this pull request, to be taken next:", ""]
     for each in defects:            # a grave defect the owner shipped with carries what the check of the plan's pages said of it
         lines.append(f"- {short(each['defect'], 160)}{' (grave)' if each['grave'] else ''}"
                      f"{''.join(dict.fromkeys(labelled(one) for one in each['findings']))}: {placeholder(each['key'])}")
         if each["grave"] and page_said(each):
             lines.append(f"  - {page_said(each)}")
-    if not defects:
+    if not defects and not principled:
         lines.append("- None: each confirmed finding was fixed, each by a test seen failing first, or is a line below.")
     script_found = [(each["check"], one) for each in record.get("checks", []) for one in each.get("findings", [])]
     if script_found:
@@ -971,14 +1069,17 @@ def text_of_slice(read, machine, kept, found):
                   "noticed. Each asks whether a test is owed, or the code is right either way (`" + start.relative(read, builder.audit_file(read, "slice")) + "`):", ""]
         lines += [f"- {each['file']}:{each['line']}: {each['change']}, and no unit test noticed: is a test owed?" for each in asked[:SHOWN]]
         lines += [f"- and {len(asked) - SHOWN} more" ] if len(asked) > SHOWN else []
-    lines += ["", "## Gone since the fixes", "", "Read before a fix was made, tried again on the product as it stands, and not met again:", ""]
-    lines += [f"- {each['finding']}, at {each['place']}: {short(each['meets'])}" for each in held["gone"]] or ["- None."]
-    lines += ["", "## True, small and not grave: a line each", ""]
-    lines += [f"- {each['finding']}, at {each['place']}: {short(each['meets'])}" for each in small] or ["- None."]
     shown = [name for name, each in held["tried"].items() if each["result"] == "not reproduced"]
-    lines += ["", "## Leads tried and not reproduced", ""]
-    lines += [f"- {name}, at {held['found'][name].get('place') or held['found'][name].get('item')}: `{held['tried'][name]['command']}` gave: {short(held['tried'][name]['gave'])}"
-              for name in shown] or ["- None."]
+    if principled:          # counted, the findings in the build's records (`read/`), never listed
+        lines += ["", f"Gone since the fixes: {len(held['gone'])}; leads tried and not reproduced: {len(shown)}; the small ones are issues above."]
+    else:
+        lines += ["", "## Gone since the fixes", "", "Read before a fix was made, tried again on the product as it stands, and not met again:", ""]
+        lines += [f"- {each['finding']}, at {each['place']}: {short(each['meets'])}" for each in held["gone"]] or ["- None."]
+        lines += ["", "## True, small and not grave: a line each", ""]
+        lines += [f"- {each['finding']}, at {each['place']}: {short(each['meets'])}" for each in small] or ["- None."]
+        lines += ["", "## Leads tried and not reproduced", ""]
+        lines += [f"- {name}, at {held['found'][name].get('place') or held['found'][name].get('item')}: `{held['tried'][name]['command']}` gave: {short(held['tried'][name]['gave'])}"
+                  for name in shown] or ["- None."]
     lines += ["", "## What the fakes assumed", "", "Each reply of a fake that no research holds is listed in `assumed.md`, in this pull request; each is a question for research."]
     compared = check_of(record, "compare") or {}
     pairs, new, naming = compared.get("shown to the owner", []), compared.get("new", []), end.states_named(kept)
@@ -1022,10 +1123,13 @@ def issues_of(read, kept):
     held = findings_of(read, kept)
     title = kept.get("title") or start.plan_.title(read)
     issues = []
-    for defect in defects_of(read, carried(held)):
+    principled = builder.way_of_build(load_json(read["made"] / "conducted.json") or {}) == "principles"
+    hidden = {value: name for name, value in (start.made_up_settings(kept) or {}).items() if len(value) >= 8 and start.SECRET_NAME.search(name)}
+    for defect in defects_of(read, held["standing"] if principled else carried(held)):     # on the principles way the small ones too: no fixer took them
         first = defect["findings"][0]
         page = page_said(defect) if defect["grave"] else ""
-        body = [f"What a person meets: {first['meets']}", "", f"Grave: {'yes' if defect['grave'] else 'no'}.", ""]
+        grade = grade_of(defect)
+        body = [f"What a person meets: {first['meets']}", "", f"Severity: {grade}." if principled else f"Grave: {'yes' if defect['grave'] else 'no'}.", ""]
         body += [page, ""] if page else []
         body += ["The findings, each where it was found:", ""]
         body += [f"- `{each['finding']}`, at {each['place']}: {short(each['meets'], 400)}" + (" (grave)" if each["grave"] else "") + labelled(each)
@@ -1034,8 +1138,36 @@ def issues_of(read, kept):
         if defect["said"]:
             body += ["", f"The owner's word: \"{defect['said']}\""]
         body += ["", f"Found at the end of {read['folder'].name} ({title}), on its branch, and left standing in its pull request.", "", marker(read, defect["key"])]
-        issues.append({"key": defect["key"], "title": short(defect["defect"], 100), "body": "\n".join(body) + "\n"})
+        text, heading = "\n".join(body) + "\n", short(defect["defect"], 100)
+        for value, name in hidden.items():          # a made-up secret setting's value is never filed, whatever a reader quoted
+            text, heading = text.replace(value, f"({name}, a made-up value)"), heading.replace(value, f"({name})")
+        issues.append({"key": defect["key"], "title": heading, "body": text, **({"grade": grade, "label": LABEL % grade} if principled else {})})
+    for test in unsteady_of(read):
+        body = [f"A test that is not steady: `{test}` failed in the whole run of the tests on a clean clone of the branch, and passed run again alone.", "",
+                "Severity: not grave." if principled else "Grave: no.", "",
+                "A test that fails under load and passes alone hides a real failure the day it is one: its time limit, its waits or what it shares with "
+                "another test are looked at.", "", f"Found at the end of {read['folder'].name} ({title}), by the check of a clean clone before its pull request.",
+                "", marker(read, f"unsteady:{test}")]
+        issues.append({"key": f"unsteady:{test}", "title": short(f"An unsteady test: {test}", 100), "body": "\n".join(body) + "\n",
+                       **({"grade": "not grave", "label": LABEL % "not grave"} if principled else {})})
     return issues
+
+
+GRADES = ("grave", "not grave", "a line")           # the readers' `grave` and the sorting's `a line`: the grades a finding already has
+LABEL = "severity: %s"
+BY_GRADE = "{issues by severity}"                   # in the request's text until `open` has filed them
+
+
+def grade_of(defect):
+    """A defect's severity, as its findings and their sorting say it: grave where any is, a line where every one went to a line, else not grave."""
+    return "grave" if defect["grave"] else "a line" if all(is_line(each) for each in defect["findings"]) else "not grave"
+
+
+def by_grade(issues, made):
+    """The words the request's text holds for the issues filed, by severity: `grave 1 (#4); not grave 2 (#5, #6)`."""
+    found = {grade: [made[each["key"]].rstrip("/").rsplit("/", 1)[-1] for each in issues if each.get("grade") == grade and each["key"] in made] for grade in GRADES}
+    said = [f"{grade} {len(numbers)} (" + ", ".join(f"#{number}" for number in numbers) + ")" for grade, numbers in found.items() if numbers]
+    return ("; ".join(said) + ".") if said else "none: every defect was fixed."
 
 
 def text_of_lane(read, machine, kept, found):
@@ -1256,6 +1388,7 @@ def open_request(read, machine, dest, gh):
     body = (dest / TEXT).read_text(encoding="utf-8").replace(NOT_LINKED, IN_THE_VM.format(folder=start.made_in(read)) if inside else RECORDS.format(dest=dest.as_posix()))
     for key, url in made.items():
         body = body.replace(placeholder(key), url)
+    body = body.replace(BY_GRADE, by_grade(load_json(dest / ISSUES) or [], made))
     start.write(dest / "body.md", body)
     code, said = host(machine, gh, "pr", "list", "--head", branch, "--state", "open", "--json", "number,url")
     if code != 0:
@@ -1282,7 +1415,7 @@ def open_issues(machine, dest, gh):
     issues = load_json(dest / ISSUES) or []
     earlier = load_json(dest / OPENED) or {}
     made = dict(earlier.get("issues") or {})
-    held = None
+    held, labelled_ = None, set()
     for number, each in enumerate(issues, 1):
         if each["key"] in made:
             continue
@@ -1300,7 +1433,11 @@ def open_issues(machine, dest, gh):
             continue
         path = dest / f"issue-{number}.md"
         start.write(path, each["body"])
-        code, said = host(machine, gh, "issue", "create", "--title", each["title"], "--body-file", str(path))
+        if each.get("label") and each["label"] not in labelled_:
+            # A label not there yet is made, never a failure (`--force` makes it, or leaves the one there as it is said).
+            host(machine, gh, "label", "create", each["label"], "--force", "--description", "how grave a defect left standing is, as its finding says")
+            labelled_.add(each["label"])
+        code, said = host(machine, gh, "issue", "create", "--title", each["title"], "--body-file", str(path), *(["--label", each["label"]] if each.get("label") else []))
         if code != 0:
             raise Refused(f"the code host did not take the issue {each['key']} (\"{each['title']}\": {start.last(said)}): no pull request is opened yet; "
                           f"{len(made)} issues opened before it are kept in {OPENED}, and `open` is run again, which opens none of them twice")

@@ -1,4 +1,4 @@
-You are fixing confirmed findings in a slice that is built. This folder is the project: the slice's plan is merged and every step is committed. The fix is step [[step]], opened already, and it holds these findings, each by its name, with where its reader placed it and what it says a person meets:
+You are fixing confirmed findings in a slice that is built. This folder is the project: the slice's plan is merged and every step is committed. The fix is step [[step]], opened already, and it holds these findings, of one part of the code, each by its name, with where its reader placed it and what it says a person meets:
 
 [[confirmed]]
 

@@ -19,6 +19,7 @@ import subprocess
 import sys
 import textwrap
 import unittest
+from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 
@@ -97,13 +98,19 @@ GH = textwrap.dedent('''
                           "comments": held("comments.json", []), "reviews": held("reviews.json", [])}))
     elif args[:2] == ["issue", "list"]:
         print(json.dumps([{"number": i["number"], "url": i["url"], "body": i["body"]} for i in held("issues.json", [])]))
+    elif args[:2] == ["label", "create"]:
+        labels = held("labels.json", [])
+        (state / "labels.json").write_text(json.dumps(sorted(set(labels) | {args[2]})), encoding="utf-8")
     elif args[:2] == ["issue", "create"]:
+        if option("--label") and option("--label") not in held("labels.json", []):
+            print(f"could not add label: '{option('--label')}' not found", file=sys.stderr)
+            sys.exit(1)
         if option("--title") in held("refused-issues.json", []):
             print("could not create the issue: a made-up refusal", file=sys.stderr)
             sys.exit(1)
         issues = held("issues.json", [])
         issues.append({"number": len(issues) + 1, "url": f"https://code.example/someone/till/issues/{len(issues) + 1}", "title": option("--title"),
-                       "body": pathlib.Path(option("--body-file")).read_text(encoding="utf-8")})
+                       "body": pathlib.Path(option("--body-file")).read_text(encoding="utf-8"), "label": option("--label")})
         (state / "issues.json").write_text(json.dumps(issues), encoding="utf-8")
         print("Creating issue in someone/till\\n" + issues[-1]["url"])
     elif args[0] == "api":
@@ -282,6 +289,25 @@ class BeforeItIsOpened(Requesting):
         self.assertTrue(ran and all(at and pathlib.Path(at).resolve() != self.project.resolve() for _command, at in ran), "in a clean copy, not the project")
         self.machine.told.append(("uv run python -m unittest", (1, "FAIL: test_she_is_thanked (tests.test_page.Page)")))
         self.no("a clean clone", "`uv run python -m unittest` fails there: FAIL: test_she_is_thanked (tests.test_page.Page)", "mended by a fix step")
+
+    def test_a_test_that_fails_on_the_clean_clone_and_passes_run_again_alone_is_unsteady_and_the_check_holds(self):
+        # Met in the owner's build on 0.1.27: on the clean clone two tests ran past their 5-second limit under load; run again they passed, three of three.
+        test = next(path for path in self.git("ls-files").splitlines() if path.startswith("tests/") and path.endswith(".py") and "test_" in path)
+        dotted = test[:-3].replace("/", ".")
+        self.machine.told[:0] = [(f"unittest {test}", (0, "OK")), ("uv run python -m unittest", (1, f"FAIL: test_slow ({dotted}.Slow)\nAssertionError: too slow"))]
+        answer, said = self.check("a clean clone")
+        self.assertEqual(answer, "yes", said)
+        self.assertIn(f"1 test failed in the whole run and passed run again alone, unsteady: {test}", said)
+        read = start.load(self.folder)
+        self.assertEqual(json.loads((self.made / rq.UNSTEADY).read_text(encoding="utf-8"))["tests"], [test])
+        self.assertIn(test, (self.made / "notes.md").read_text(encoding="utf-8"))
+        issue = next(each for each in rq.issues_of(read, self.register()) if each["key"] == f"unsteady:{test}")
+        self.assertIn("passed run again alone", issue["body"])
+        self.assertIn(f"1 test unsteady on the clean clone ({test}), filed as an issue", "\n".join(rq.text_of_slice(read, self.machine, self.register(), [])))
+        self.machine.told[0] = (f"unittest {test}", (1, "FAIL: test_slow"))
+        self.no("a clean clone", "fails there", "mended by a fix step")
+        self.machine.told[:2] = [("uv run python -m unittest", (1, "Ran 3 tests\nsomething went wrong"))]
+        self.no("a clean clone", "fails there")
 
     def test_an_open_step_a_standing_gap_or_a_row_no_step_holds_is_a_no(self):
         kept = self.register()
@@ -686,6 +712,36 @@ class AfterItIsWritten(Written):
         self.assertEqual(len(self.issues()), 2, "run again, `open` opens no issue twice")
         self.assertEqual([each[:2] for each in self.asked()], [["issue", "list"], ["issue", "create"], ["issue", "create"], ["pr", "list"], ["pr", "create"],
                                                                ["pr", "list"], ["pr", "edit"]])
+
+    def test_on_the_principles_way_each_defect_not_fixed_is_an_issue_graded_and_the_request_counts_them_by_grade(self):
+        # The owner's word for 0.1.29: every finding no fixer takes is filed as an issue graded by severity, with no list of them in the request.
+        self.machine.enter()
+        (self.made / "conducted.json").write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        self.machine.leave()
+        self.with_issues()
+        self.machine.enter()
+        (self.made / "read" / "cold-1.jsonl").write_text(lines({**COLD, "grave": True}, {**COLD, "place": "till.py:3"},
+                                                               {**COLD, "place": "till.py:5", "meets": "the page shows the key madeup0123456789"}),
+                                                         encoding="utf-8")
+        (self.made / "read" / "sorted.jsonl").write_text(lines({"finding": "cold-1:1", "goes": "planning", "stage": "answers"},
+                                                               {"finding": "cold-1:2", "goes": "research", "stage": ""},
+                                                               {"finding": "cold-1:3", "goes": "a line", "stage": ""}), encoding="utf-8")
+        (self.made / "read" / "groups.json").write_text(json.dumps([{"defect": "a number kept for nothing", "findings": ["cold-1:1"]},
+                                                                    {"defect": "a price said twice", "findings": ["cold-1:2"]},
+                                                                    {"defect": "a word out of place", "findings": ["cold-1:3"]}]), encoding="utf-8")
+        with mock.patch.object(rq.start, "made_up_settings", return_value={"PAY_SECRET_KEY": "madeup0123456789", "DATA_DIR": "data/"}):
+            code, said = self.request("write", None)
+        self.assertEqual(code, 0, said)
+        self.machine.leave()
+        self.opened()
+        grades = {each["title"]: each["label"] for each in self.issues()}
+        self.assertEqual(sorted(grades.values()), ["severity: a line", "severity: grave", "severity: not grave"], grades)
+        self.assertIn("severity: grave", json.loads((self.state / "labels.json").read_text(encoding="utf-8")), "a label not there yet is made")
+        body = self.pulls()[0]["body"]
+        self.assertIn("Filed as issues with this pull request, by severity: grave 1 (#1); not grave 1 (#2); a line 1 (#3).", body)
+        self.assertNotIn("a price said twice", body, "no list of the findings themselves")
+        self.assertNotIn("madeup0123456789", json.dumps(self.issues()), "a made-up secret setting's value is never filed")
+        self.assertIn("(PAY_SECRET_KEY, a made-up value)", json.dumps(self.issues()))
 
     def test_an_issue_the_code_host_holds_already_by_its_marker_is_taken_and_not_opened_again(self):
         self.with_issues()

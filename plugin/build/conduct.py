@@ -1596,6 +1596,23 @@ def security_asked(read):
     return any(len(cells) >= 4 and cells[3].strip().lower().startswith("yes") for cells in rows[2:])
 
 
+GROUP_MOST = 6         # findings one fix session takes, at most: a larger group is split
+
+
+def groups_of(names, found, parts):
+    """The findings to fix, grouped by the part of the design their file is in (`builder.part_of`), else by the folder that holds the file below the
+    source's own (`src/pay`), else by the file at the project's root; each group split to at most `GROUP_MOST`, in the order the findings come."""
+    keyed = {}
+    for name in names:
+        path = str(found[name].get("place") or found[name].get("item") or name).split(":")[0].strip()
+        part = builder.part_of(path, parts) if parts and path else None
+        folders = pathlib.PurePosixPath(path).parts[:-1]
+        below = folders[1:2] if folders and folders[0] in ("src", "lib", "app", "source", "pkg") else ()
+        key = part or "/".join(folders[:1] + below) or path
+        keyed.setdefault(key, []).append(name)
+    return [group[at:at + GROUP_MOST] for group in keyed.values() for at in range(0, len(group), GROUP_MOST)]
+
+
 def lean_readers(read):
     """The principles way's end by default: two cold readers, the structure reader and the walk, and the security reader where the plan asks for it."""
     return [*LEAN, *(["security"] if security_asked(read) else [])]
@@ -2254,17 +2271,19 @@ class TheEnd:
 
     def lean_fix(self, found, tried, sure):
         """The principles way's fix (the owner's choice of 2026-12-19; met in the four arms' pass 3, where one fixer took 18 findings and its mend of
-        one made another grave): only what went to the fix and is grave, or breaks a requirement of the plan (the sorting's `breaks`), is fixed; the
-        rest are notes in the pull request, unfixed. One defect at a time, as the matching grouped them: a fixer of its own, its failing test first,
-        its own fix step and commit, whose gate runs the whole suite, so that what a fix breaks is seen at that defect and one fix can be reverted
-        alone. Then one fix's reader over them all, and what it found broken fixed the same way, one at a time; then it stops."""
+        one made another grave; and in the owner's build on 0.1.27, where 38 fixers ran one after another): only what went to the fix and is grave is
+        fixed; the rest are notes, each filed as an issue with the pull request. A part of the design at a time (`groups_of`, six findings at most): a
+        fixer of its own, each finding's test seen failing first, one fix step and one commit, whose gate runs the whole suite. Then one fix's reader
+        over them all, whose findings stand: one round, then it stops."""
         read, kept = self.read, self.kept()
         sorted_ = {each["finding"]: each for _at, each in fixing.read_sorted(read["made"] / fixing.READ / "sorted.jsonl", sure)}
         rows = {row["name"] for row in register.criteria(kept)}
         done = requesting.fixed_findings(kept)
         bound = [name for name in sure if sorted_[name]["goes"] == "the fix" and name not in done]
         walked = lambda name: bool(name.rsplit(":", 1)[0] == "walk" or reading.LATE_WALK.fullmatch(name.rsplit(":", 1)[0]))   # noqa: E731 - a requirement not met
-        chosen = [name for name in bound if found[name].get("grave") or (sorted_[name].get("breaks") or "").strip() in rows or walked(name)]
+        # Only what is grave (the owner's word for 0.1.29, met in their build on 0.1.27: 38 fix sessions one after another, nine hours): a finding that
+        # is not grave, whatever requirement it touches, is filed as an issue with the pull request.
+        chosen = [name for name in bound if found[name].get("grave")]
         # What the sorting sent to planning or research goes to the plan's planner, as a builder's gap does; what comes back as a real change of the
         # plan is fixed in the same pass, as a finding that breaks a requirement (the owner's choice of 2026-12-19).
         asked = self.record.setdefault("asked", {})
@@ -2277,7 +2296,7 @@ class TheEnd:
                 self.keep()
                 self.say(f"- {name} went to {sorted_[name]['goes']}: the planner " + (f"did not return ({asked[name]['unanswered']})" if "unanswered" in asked[name]
                                                                                        else f"{asked[name]['says']} ({asked[name]['where']})"))
-            if asked[name].get("says") in ("answered", "decided for the owner"):
+            if asked[name].get("says") in ("answered", "decided for the owner") and found[name].get("grave"):
                 chosen.append(name)
         notes = [name for name in sure if name not in chosen and name not in done]       # everything not fixed (met in the 0.1.27 smoke run: none)
         left_rows = {row: name for name in notes for row in ((asked.get(name) or {}).get("rows") or [])}   # an answer no fixer builds: said in the notes
@@ -2291,25 +2310,16 @@ class TheEnd:
         if notes:
             self.say(f"- {len(notes)} findings are not fixed in this slice: notes, kept in {start.made_in(read)}/{NOTES} "
                      f"({', '.join(notes[:8])}{' ...' if len(notes) > 8 else ''})")
-        units, placed = [], set()
-        groups = read["made"] / fixing.READ / "groups.json"
-        for each in json.loads(groups.read_text(encoding="utf-8")) if groups.is_file() else []:
-            names = [name for name in each.get("findings", []) if name in chosen and name not in placed]
-            if names:
-                units.append(names)
-                placed.update(names)
-        units += [[name] for name in chosen if name not in placed]
+        units = groups_of(chosen, found, builder.parts_of(read))       # a part of the design at a time, one session and one commit each
         steps = self.one_at_a_time(units, found, tried, "the fix of")
         self.after_planning(found, tried)
         if not steps:
             return
-        path = self.fix_read(steps[-1], first=steps[0])
+        self.fix_read(steps[-1], first=steps[0])
         self.scripts()
-        broke = {f"{path.stem}:{at}": each for at, each in reading.read_findings(path) if each["ran"]} if path.is_file() else {}
-        broke = {name: each for name, each in broke.items() if name not in requesting.fixed_findings(self.kept())}
-        if self.one_at_a_time([[name] for name in broke], broke, {}, "the second fix of"):
-            self.scripts()
-            self.say("- what the fixes broke is fixed, one at a time, and not read again: then it stops")
+        # One round (the owner's word for 0.1.29): what the fix's reader finds is fixed in no further round; it stands, a grave one counted in
+        # `grave-standing.md`, every one filed as an issue with the pull request.
+        self.say("- the fixes are read once, and what that read finds is not fixed in a further round: it stands, and is filed as an issue")
 
     def one_at_a_time(self, units, found, tried, which):
         """Each unit of findings (one defect's) fixed by a fixer of its own, in its own step: [the steps committed]. Picked up where the record left it."""
@@ -2593,6 +2603,9 @@ class TheEnd:
         if not steps or open_:
             raise Stop(f"step {open_[0]} is open and not committed: its gate comes first" if open_ else "no step is committed: the slice is built first (`conduct.py run`)")
         own_port(kept)
+        principled = builder.way_of_build(conducting(self.read)) == "principles"
+        if principled and self.record.get("reviewed"):
+            return self.after_review()
         self.scripts()
         self.readers()
         if builder.way_of_build(conducting(self.read)) == "principles":
@@ -2613,6 +2626,33 @@ class TheEnd:
         self.grave()
         if builder.way_of_build(conducting(self.read)) != "principles":
             self.owners()          # the principles way asks no owner to read and decide (the owner's rule): its grave findings are counted in a file
+        else:
+            # The review is done at this commit (the owner's word for 0.1.29, met in their build on 0.1.27: each small commit after the fixes started
+            # the whole end again, about 50 minutes a pass, four passes): a later commit is held by the checks before the pull request alone.
+            self.record["reviewed"] = {"commit": self.machine.git("rev-parse", "HEAD")[1].strip(), "at": start.now()}
+        return self.ready()
+
+    def after_review(self):
+        """The principles way's end after its review is done (`reviewed`): the readers, the one round of fixes, the mutation and the fresh read are of the
+        commit they were made at, and are not made again; the head as it stands has the scans (`end.py scans`, kept in the end's record as `after review`)
+        and the checks before the pull request."""
+        head = self.machine.git("rev-parse", "HEAD")[1].strip()
+        at = self.record["reviewed"]["commit"]
+        self.say(f"The review was done at {at[:7]}" + (f"; the branch is at {head[:7]}, and only the checks before the pull request are run on it: no reader, no "
+                                                       "mutation, no lead tried again, no fresh read" if head != at else ""))
+        if head != at:
+            held = requesting.end_record(self.read) or {}
+            later = held.get("after review") or {}
+            if later.get("commit") != head:
+                kept = self.kept()
+                with builder.settings_given(self.machine, kept):
+                    each = scans_run(self.read, self.machine, kept, self.options)
+                ending.say(each, self.out)
+                held["after review"] = {"commit": head, "at": start.now(), "checks": [each]}
+                start.write(self.read["made"] / ending.RECORD, json.dumps(held, indent=2, ensure_ascii=False) + "\n")
+        return self.ready()
+
+    def ready(self):
         self.say("The checks before the pull request (`request.py ready`):")
         code = requesting.main(["ready", str(self.read["folder"])], self.out, self.machine)
         self.record["ready"] = {"at": start.now(), "holds": code == 0}
@@ -2635,6 +2675,15 @@ class TheEnd:
 def troubled(held):
     """Whether the end's record holds what stops the end: a grave finding, or a check refused."""
     return any(each.get("refused") or any(one.get("grave") for one in each.get("findings", [])) for each in held.get("checks", []))
+
+
+def scans_run(read, machine, kept, options):
+    """The seam of the scans on a head after the review (`end.py scans`): its result. The unit tests put a stand-in here."""
+    advisories = options[options.index("--advisories") + 1] if "--advisories" in options[:-1] else None
+    try:
+        return ending.scans(read, machine, kept, advisories)
+    except (ending.Refused, start.Refused) as error:
+        return ending.result("scans", [], "nothing", [f"refused: {error}"], refused=str(error))
 
 
 def scripts_run(folder, options, out, machine):

@@ -813,7 +813,7 @@ def first_failure(said):
     return f"{heading.group(0).strip().strip('_ ')}: {raised[-1].strip() if raised else last(block)}"[:300]
 
 
-def clean_check(read, machine, commit, tests=False):
+def clean_check(read, machine, commit, tests=False, again=None):
     """The stack's check run on the commit itself, in a new folder that holds what the commit holds and nothing else: (how it ended, what it said).
     With `tests`, the stack's test command too, after the check: every test, the integration tests among them (`request.py ready`, before a slice is
     delivered)."""
@@ -828,6 +828,13 @@ def clean_check(read, machine, commit, tests=False):
         try:
             for command in (install, check, *([test] if tests else [])):
                 code, said = machine.vm(command, at=copy)
+                if code != 0 and again is not None and command == test:
+                    unsteady = again(copy, said)         # each test that failed run again alone, once: [] where one fails alone too, or none is named
+                    if unsteady:
+                        passed = f"`{check}` and `{test}` (every test, the integration tests among them) pass"
+                        return 0, (f"{passed} on the commit itself, in a new folder that held what the commit holds and nothing else, after `{install}`; "
+                                   f"{len(unsteady)} test{'s' if len(unsteady) > 1 else ''} failed in the whole run and passed run again alone, unsteady: "
+                                   + ", ".join(unsteady))
                 if code != 0:
                     first = first_failure(said)
                     return code, f"`{command}` fails there: {last(said)}" + (f"; the first: {first}" if first else "")
@@ -1600,7 +1607,8 @@ def page_at(kept, path=""):
 # way, the commit's start held, and the end's rooms, given the register's settings alone, had no product).
 SYSTEM_NAMES = {"PATH", "HOME", "USER", "LOGNAME", "SHELL", "LANG", "LANGUAGE", "TERM", "TZ", "TMPDIR", "TMP", "TEMP", "PWD", "SYSTEMROOT", "SYSTEMDRIVE",
                 "COMSPEC", "PATHEXT", "WINDIR", "APPDATA", "LOCALAPPDATA", "USERPROFILE", "PROGRAMDATA", "PROGRAMFILES", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE",
-                "SSL_CERT_DIR", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE", "VIRTUAL_ENV", "NVM_DIR", "JAVA_HOME", "GOPATH", "GOROOT", "CARGO_HOME", "RUSTUP_HOME"}
+                "SSL_CERT_DIR", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE", "VIRTUAL_ENV", "NVM_DIR", "JAVA_HOME", "GOPATH", "GOROOT", "CARGO_HOME", "RUSTUP_HOME",
+                "HOSTNAME", "DISPLAY", "LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH", "NODE_OPTIONS", "NODE_PATH", "CI"}
 SYSTEM_PREFIXES = ("LC_", "XDG_", "UV_", "NPM_CONFIG_", "PIP_", "PLAYWRIGHT_", "COREPACK_", "PNPM_", "YARN_", "BUN_", "DENO_")
 QUIET_PREFIXES = ("KD_", "SBX_", "CLAUDE", "ANTHROPIC", "BASH_", "OTEL_", "GIT_", "SSH_", "PYTHON", "DOCKER", "GH_", "GITHUB_", "SUDO_", "MAIL", "OLDPWD", "SHLVL", "_")
 
