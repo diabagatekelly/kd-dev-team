@@ -37,6 +37,8 @@ start = tb.start
 COLD = tq.COLD
 SECURITY = {"place": "box.py:5", "meets": "she asks for a receipt and is given none", "command": "", "ran": False, "grave": False}
 BROKE = {"place": "till.py:6", "meets": "she is no longer thanked once a receipt is given", "command": "python3 box.py thanks", "ran": True, "grave": False}
+PRINCIPLES = _load("principles")          # the principles way's script, as a fixer of that way calls it
+PRINCIPLES.builder, PRINCIPLES.start, PRINCIPLES.register = conduct.builder, conduct.builder.start, conduct.builder.start.register
 RESULT = {"type": "result", "subtype": "success", "is_error": False, "num_turns": 4, "total_cost_usd": 0.25}
 
 
@@ -66,6 +68,7 @@ class Ending(tq.Requesting):
         self.items = [name for name, _what in tf.fx.reading.items(start.load(self.folder), self.register())]
         self.found, self.ways, self.tried, self.broke, self.bad, self.grave, self.again, self.walked = {}, {}, {}, [], set(), False, {}, {}
         self.started, self.fixers, self.scripted, self.places, self.verdicts, self.rooms_read = [], [], 0, {}, {}, {}
+        self.principled_said = []
         rooms = self.top / "rooms"
         rooms.mkdir()
         for name, value in (("reading_session", self.reading), ("scripts_run", self.scripts), ("session", self.fixer), ("ROOMS", str(rooms))):
@@ -134,6 +137,12 @@ class Ending(tq.Requesting):
         step, names = environ["KD_STEP"], environ["KD_ROWS"].split("\n")
         self.fixers.append((step, names, environ["KD_MODEL"], given, minutes))
         self.started.append((f"fix-{step}", "fix"))
+        held = (self.register().get("steps") or {}).get(step) or {}
+        if held.get("principles"):           # a fix of the principles way: opened by the conductor, held to that way's commit
+            self.principled_fix(step, names)
+            pathlib.Path(folder).mkdir(parents=True, exist_ok=True)
+            (pathlib.Path(folder) / "record.jsonl").write_text(lines(RESULT | {"total_cost_usd": 1.5}), encoding="utf-8")
+            return 0, 300.0
         self.ok("step", step, "--fix", *names)
         for name in names:
             second = name.startswith("fix-read-")
@@ -146,6 +155,29 @@ class Ending(tq.Requesting):
         pathlib.Path(folder).mkdir(parents=True, exist_ok=True)
         (pathlib.Path(folder) / "record.jsonl").write_text(lines(RESULT | {"total_cost_usd": 1.5}), encoding="utf-8")
         return 0, 300.0
+
+    def principled_fix(self, step, names):
+        """The principles way's fixer: each finding's test seen failing by `principles.py test`, the mend, the trace, and `principles.py commit`."""
+        principles = PRINCIPLES
+        principles.started_elsewhere = lambda read, machine, kept: ""      # the fixture's product fixes its port: its own tests, apart
+        tests = {}
+        for name in names:
+            test = f"tests/test_fix_{len(tests) + int(step)}.py"
+            self.lay({test: tf.REPRO.replace(tf.FINDING, name).replace("# kd-fixes: " + name + "\n", "")})
+            tests[name] = [test]
+        said = io.StringIO()
+        principles.main(["test", str(self.folder), *[each for paths in tests.values() for each in paths]], said, self.machine)
+        self.lay({"till.py": tf.FIXED})
+        for test in [each for paths in tests.values() for each in paths]:       # a later fix's test meets the code an earlier fix built: said so
+            principles.main(["exception", str(self.folder), "unseen", test, "the code an earlier fix of this end built holds what it checks already"],
+                            io.StringIO(), self.machine)
+        trace = self.made / "trace.json"
+        held = json.loads(trace.read_text(encoding="utf-8")) if trace.is_file() else {"rows": {}}
+        held["rows"].update(tests)
+        trace.write_text(json.dumps(held), encoding="utf-8")
+        said = io.StringIO()
+        code = principles.main(["commit", str(self.folder), "The fix of " + ", ".join(names)], said, self.machine)
+        self.principled_said.append((code, said.getvalue()))
 
     # --- the conducting ----------------------------------------------------------------------------------------------------------
 
@@ -1171,6 +1203,62 @@ class TheCommand(Ending):
         self.assertIn("1 findings are not fixed in this slice: notes, kept in building/slice-001/notes.md (structure:1)", said)
         steps = [step for step, *_rest in self.fixers]
         self.assertEqual(len(set(steps)), 3, "each defect its own fix step, and its own commit; a walk's finding is a requirement not met")
+
+    def test_an_answer_the_planner_gives_a_finding_is_held_by_the_fix_step_that_builds_it_or_left_in_the_notes(self):
+        # Met in the owner's build on 0.1.27: answers the planner wrote for readers' findings were held by no step, the request's check failed with
+        # seven rows unheld, and the session made a step of its own by hand to hold them.
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        original = conduct.planner.ask
+        conduct.planner.ask = lambda read, machine, kept, row, stage, question, files, step, out, command=None, stamped=True: (
+            {"says": "answered", "where": "008_answers.md", "answer": "she is told", "costly": False, "rows": [{"cold-1:1": "A945", "structure:1": "A946"}[row]]})
+        self.addCleanup(setattr, conduct.planner, "ask", original)
+        rows = self.register()["rows"]
+        made_up = [dict(rows[0], name=name, criterion="made up", stamps=[]) for name in ("A945", "A946")]
+        kept = self.register()
+        kept["rows"] += made_up               # as the register made again holds the planner's answers
+        self.keep(kept)
+        self.found = {"cold-1": [dict(SECURITY, grave=True)], "structure": [dict(SECURITY, place="box.py:7")]}
+        self.ways = {"cold-1:1": ("planning", "answers"), "structure:1": ("a line", "")}
+        code, said = self.end()
+        (step, names, _model, text, _minutes), = self.fixers
+        self.assertIn("A945", self.register()["steps"][step]["rows"], "the answer is held by the fix step that builds it")
+        self.assertIn("A945", text)
+        self.assertIn("structure:1", self.record()["notes"])
+
+    def test_a_room_whose_product_never_answered_is_no_try_and_the_end_says_why_no_session_started(self):
+        # Met in the owner's build on 0.1.27: a fix made the product need a new setting, the rooms' product gave no answer, and two sessions that
+        # never began were counted as the two tries ("did not pass twice (not run)").
+        reading = self.reading
+
+        def no_answer(spec, environ, given, minutes, folder):
+            if environ["KD_KIND"] == "walk":
+                pathlib.Path(folder).mkdir(parents=True, exist_ok=True)
+                (pathlib.Path(folder) / "record.jsonl").write_text("", encoding="utf-8")
+                pathlib.Path(spec["printed"]).write_text("Error: BLOB_TOKEN is not set\n", encoding="utf-8")
+                return conduct.sessions.NO_ANSWER, 1.0
+            return reading(spec, environ, given, minutes, folder)
+        conduct.reading_session = no_answer
+        code, said = self.end()
+        self.assertEqual(code, 1, said)
+        self.assertIn("walk's room started no session: the product, started with the register's made-up settings, gave no answer at its port "
+                      "(Error: BLOB_TOKEN is not set)", said)
+        self.assertIn("start.py set SLICE made-up-settings", said)
+        self.assertEqual(self.record()["sessions"] and [each for each in self.record()["sessions"] if each["name"] == "walk"][0]["how"], "a fault of the room")
+        self.assertEqual(conduct.TheEnd(self.read(), self.machine, "x", io.StringIO()).tries("walk"), [], "a session that never began is no try")
+
+    def test_a_fix_on_a_principles_build_is_opened_by_script_held_to_that_ways_commit_and_handed_its_commands(self):
+        # Met in the owner's build on 0.1.27: the fixes were gated the protocol's way, refused 95 times over the marks of files the fix never touched.
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        self.found = {"cold-1": [dict(SECURITY, grave=True)]}
+        self.ways = {"cold-1:1": ("the fix", "")}
+        code, said = self.end()
+        (step, names, _model, text, _minutes), = self.fixers
+        held = self.register()["steps"][step]
+        self.assertEqual((held["way"], held.get("principles")), ("fix", True), said)
+        self.assertIn("principles.py commit planning/slice-001", text)
+        self.assertNotIn("builder.py gate", text)
+        self.assertIn("never given by hand in front of a command", text)
+        self.assertTrue(held.get("commit"), self.principled_said)
 
     def test_the_principles_ways_end_asks_no_owner_and_keeps_its_notes_and_its_grave_findings_in_files(self):
         # Met in the 0.1.27 smoke run: the pull request was refused with a list for the owner, what the sorting sent to the owner went nowhere, and

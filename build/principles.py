@@ -197,7 +197,7 @@ def started_elsewhere(read, machine, kept):
     other = free_port()
     with tempfile.TemporaryDirectory(prefix="kd-data-") as folder:
         environ = machine.environ
-        machine.environ = {**environ, **given, port_name: str(other), **({data_name: folder} if data_name else {})}
+        machine.environ = start.product_environ(environ, {**given, port_name: str(other), **({data_name: folder} if data_name else {})})[0]
         try:
             process = machine.begin(kept["entries"]["start"]["value"])
         finally:
@@ -413,6 +413,23 @@ def commit(read, machine, kept, message, out):
     tally = ", ".join(f"{kind} {count}" for kind, count in held["counted"].items())
     print(f"Step {number} is committed: {made[:7]} {message.strip()}" + (f" (exceptions counted: {tally})" if tally else ""), file=out)
     return 0
+
+
+def after_commit(read, machine, kept, number, out):
+    """What a session changed after its step's commit, committed on that step by script, the step's commit then the new one: None, or why it was not
+    (met in the owner's build on 0.1.27: a line added to a document after step 8's commit stopped the build, and the session committed it by hand).
+    The commit is made as any is (`builder.commit_of`: checked alone in a new folder first); the step keeps its first commit as `after commit`."""
+    held = (kept.get("steps") or {}).get(number) or {}
+    if not held.get("commit") or not builder.principled(held):
+        return f"step {number} is no committed step of the principles way"
+    now = builder.tree(read, machine)
+    made, said = builder.commit_of(read, machine, held["commit"], now, f"Step {number}: what its session changed after its commit", "the step's commit")
+    if made is None:
+        return said
+    held.update({"after commit": held["commit"], "commit": made})
+    register.save(read["register"], kept)
+    print(f"- what step {number}'s session changed after its commit is committed on it, by script: {made[:7]}", file=out)
+    return None
 
 
 def last_step(read, kept, number):

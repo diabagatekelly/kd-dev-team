@@ -1472,6 +1472,7 @@ class ThePrinciplesWay(TheConductor):
         self.assertTrue(texts and "[[" not in texts[0], texts[:1])
         self.assertIn("principles.py check planning/slice-001", texts[0])
         self.assertIn("principles.py commit planning/slice-001", texts[0])
+        self.assertIn("never given by hand in front of a command", texts[0], "a setting the product needs is written in the register")
         self.assertIn("building/slice-001/trace.json", texts[0])
         self.assertIn("The build stops at step 1: step 1 is still open after 1 session started again for it", said, "its gate is never run by script")
         self.assertEqual(self.conduct("run", "--command", "the builder", "--way", "nothing")[0], 2)
