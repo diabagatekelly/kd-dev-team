@@ -367,6 +367,50 @@ class Principled(tb.Building):
         self.assertIn("till.py", self.git("status", "--porcelain"), "the builder's work is left out of that commit")
         self.assertIn(ROW1, (read["folder"] / principles.planner.RECORD).read_text(encoding="utf-8"))
         self.assertEqual(self.register()["steps"]["1"]["base"], self.git("rev-parse", "HEAD"), "the step's work lies on the plan's answer")
+        # Met in the owner's build on 0.1.27: the register kept the plan's mark from before the answer, and every `start.py set` after it refused.
+        self.assertEqual(self.register()["plan"], start.load(self.folder)["plan mark"], "the register is made again on the plan as committed")
+        code, said = self.go("set", "made-up-settings", "REPLACE_BANK_KEY=none")
+        self.assertEqual(code, 0, said)
+
+    def answered_as_on_0_1_27(self):
+        """A gap answered as 0.1.27 left it: the plan's answer committed by the planner, and the register still of the plan's mark before it."""
+        read = self.read()
+        answers = read["folder"] / "008_answers.md"
+        answers.write_text(answers.read_text(encoding="utf-8") + GAP_ANSWER, encoding="utf-8")
+        (read["folder"] / principles.planner.RECORD).write_text("# Gaps answered during the build\n\n## renew-and-pay / 1, step 1\n", encoding="utf-8")
+        self.git("add", "--", "planning")
+        self.git("commit", "-q", "-m", f"{principles.planner.SUBJECT}{ROW1}")
+        self.assertTrue(start.state(self.read(), self.register()).startswith("stale"))
+
+    def test_a_gap_named_for_no_stage_of_planning_is_refused_and_told_the_scripts_are_no_gap(self):
+        # Met in the owner's build on 0.1.27: `gap ... build ...` asked of the build's own scripts.
+        code, said = self.principle("gap", ROW1, "build", "The builder's script refuses what the plan allows here")
+        self.assertEqual(code, 1, said)
+        self.assertIn("'build' is no stage of planning", said)
+        self.assertIn("A question about the build's own scripts is no gap", said)
+
+    def test_a_register_stale_only_by_the_planners_answers_is_made_again_by_set_and_register(self):
+        # Met in the owner's build on 0.1.27: the register kept the plan's mark from before the answer; `set` refused it as stale, and `register`
+        # refused the plan as not drawn, its later stages carried as the planner leaves them.
+        self.answered_as_on_0_1_27()
+        code, said = self.go("set", "made-up-settings", "REPLACE_BANK_KEY=none")
+        self.assertEqual(code, 0, said)
+        self.assertIn("the register is made again: the plan changed only by the answers its planner gave", said)
+        self.assertEqual(self.register()["entries"]["made-up-settings"]["value"], "REPLACE_BANK_KEY=none")
+        self.assertFalse(start.state(self.read(), self.register()).startswith("stale"))
+        self.answered_as_on_0_1_27()
+        self.assertEqual(self.go("register")[0], 0)
+
+    def test_any_other_change_to_the_plan_is_refused_as_before(self):
+        self.answered_as_on_0_1_27()
+        read = self.read()
+        design = sorted(read["folder"].glob("010_design*.md"))[0]
+        design.write_text(design.read_text(encoding="utf-8") + "\nA part more.\n", encoding="utf-8")
+        self.git("add", "--", "planning")
+        self.git("commit", "-q", "-m", "a change to the design")
+        code, said = self.go("set", "made-up-settings", "REPLACE_BANK_KEY=none")
+        self.assertEqual(code, 1, said)
+        self.assertIn("the plan changed after the register was made", said)
 
     def test_the_check_names_each_entry_still_owed_and_what_it_is_for(self):
         kept = self.register()

@@ -41,7 +41,7 @@ RECORD = "gaps-answered.md"           # in the slice's folder: each gap the plan
 SAYS = ("the plan says", "answered", "decided for the owner")
 MINUTES = 10                          # a planner's ceiling, and its money's in proportion to a reader's
 UNANSWERED = "unanswered: the planner did not return"
-SUBJECT = "The plan answers a gap: "          # each answer's commit
+SUBJECT = start.GAP_SUBJECT                    # each answer's commit, as the start tells it
 MODEL = sessions.MODELS["cut"]        # the planning stages' model, as the cut's
 
 
@@ -273,7 +273,10 @@ def ask(read, machine, kept, row, stage, question, files, step, out, command=Non
                                                                           "planner at once; one decided for the owner says so.\n")
         start.write(path, was.rstrip("\n") + "\n\n" + record_line(row, question, held, step))
         said = io.StringIO()
-        # Mid-build, the plan's later stages are carried as drawn (above): the register is made again from it without asking them current.
+        # Mid-build, the plan's later stages are carried as drawn (above): the register is made again from it without asking them current, on a read
+        # of the plan as it stands now (met in the owner's build on 0.1.27: made from the read taken before the answer, the register kept the plan's
+        # old mark, and every `start.py set` after it refused).
+        read = start.load(str(read["folder"]))
         if start.make_again(read, machine, kept, said, checked=False) != 0:
             return unanswered(f"the register could not be made again from the plan: {said.getvalue().strip()[-300:]}")
         machine.git("add", "--", inside)

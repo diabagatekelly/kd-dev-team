@@ -1750,6 +1750,7 @@ def main(arguments, out=sys.stdout, machine=None):
             raise Refused(f"the register could not be read: {error}") from None
         if kept is None:
             raise Refused(f"the build of {read['folder'].name} has not started: there is no register yet. The start's `start` command makes it")
+        kept = start.healed(read, machine, kept, out)        # stale only by the planner's answers: made again, keeping what the build wrote
         if start.state(read, kept).startswith("stale"):
             raise Refused("the plan changed after the register was made: the register is made again first, with the start's `register` command")
         machine.environ = {**machine.environ, builder.REGISTER_AT: str(read["register"])}
