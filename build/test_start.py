@@ -414,7 +414,9 @@ class Project(unittest.TestCase):
     def lay_out(self):
         shutil.copytree(PLAN, self.owner)
         self.git("init", "-q", "-b", "main")
-        for name, value in (("user.email", "someone@example.org"), ("user.name", "Someone"), ("core.autocrlf", "false")):
+        # No maintenance in the background: met on git 2.56, its lock left in `.git/objects` while the repository was being copied.
+        for name, value in (("user.email", "someone@example.org"), ("user.name", "Someone"), ("core.autocrlf", "false"), ("maintenance.auto", "false"),
+                            ("gc.auto", "0")):
             self.git("config", name, value)
         self.git("remote", "add", "origin", "https://github.com/someone/something.git")
         if self.at != "planned":
