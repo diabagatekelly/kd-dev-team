@@ -1325,6 +1325,19 @@ class ThePrinciplesWay(TheConductor):
     """`run --way principles`: each step opened by script the principles way before its session, its text `principles-text.md` with every place filled
     by a command of `principles.py`, its commit that command's, and the conductor's check of it and the audit after it as for any step."""
 
+    def test_a_run_after_the_planners_answer_left_the_register_stale_makes_it_again_and_goes_on(self):
+        # Met in the owner's build on 0.1.27: the register kept the plan's mark from before an answer, and the run refused it as stale.
+        read = self.read()
+        answers = read["folder"] / "008_answers.md"
+        answers.write_text(answers.read_text(encoding="utf-8") + "\n## A945: What she is told\nKind: chosen\nGap: " + ROW1 + "\nSays: she is told.\n"
+                           "Rests on: the gap " + ROW1 + " met during the build\n", encoding="utf-8")
+        (read["folder"] / "gaps-answered.md").write_text("# Gaps answered during the build\n", encoding="utf-8")
+        self.git("add", "--", "planning")
+        self.git("commit", "-q", "-m", f"{conduct.start.GAP_SUBJECT}{ROW1}")
+        code, said = self.conduct("run", "--command", "the builder", "--way", "protocol")
+        self.assertNotIn("the plan changed after the register was made", said)
+        self.assertIn("the register is made again: the plan changed only by the answers its planner gave", said)
+
     def test_a_run_before_step_0_is_proven_says_so_plainly(self):
         # Met in the 0.1.27 smoke run: `run` with no step 0 in the register ended in a traceback.
         kept = self.register()
