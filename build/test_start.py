@@ -3003,3 +3003,30 @@ class NoSettingBeforeACommand(Inside):
             machine.vm("node src/load.js a b")
         self.assertEqual(machine.seen, {"KEPT": "1", "DATA_DIR": "data/", "PORT": "8600"})
         self.assertEqual(machine.environ, {"KEPT": "1"}, "the machine's own environment keeps none")
+
+
+
+class TheProductStartedWithTheRegistersSettingsAlone(unittest.TestCase):
+    """Met in the owner's build on 0.1.27: a fix made the product need a new setting, and the fix sessions got past the commit's start by putting the
+    setting in front of the command by hand; the end's rooms, given the register's settings alone, then had no product."""
+
+    def test_a_setting_given_by_hand_in_front_of_a_command_is_not_handed_to_the_product(self):
+        environ = {"PATH": "/bin", "HOME": "/home/agent", "LANG": "C.UTF-8", "HTTPS_PROXY": "http://proxy:3128", "BLOB_TOKEN": "made-up-by-hand",
+                   "KD_REGISTER": "building/slice-001/register.json", "UV_CACHE_DIR": "/tmp/uv", "LC_ALL": "C"}
+        handed, left = start.product_environ(environ, {"PORT": "8600"})
+        self.assertEqual(handed, {"PATH": "/bin", "HOME": "/home/agent", "LANG": "C.UTF-8", "HTTPS_PROXY": "http://proxy:3128", "UV_CACHE_DIR": "/tmp/uv",
+                                  "LC_ALL": "C", "PORT": "8600"})
+        self.assertEqual(left, ["BLOB_TOKEN"])
+        said = start.not_registered(left)
+        self.assertIn("BLOB_TOKEN was given to this command and is not in the register: the product is started with the register's made-up settings alone", said)
+        self.assertIn("start.py set SLICE made-up-settings", said)
+
+
+class ASettingIsNoEntry(Inside):
+    def test_a_settings_name_given_as_an_entry_is_told_the_form_it_is_written_in(self):
+        # Met in the owner's build on 0.1.27: `start.py set SLICE BLOB_TOKEN value`, refused as no entry's name, with no word of where it goes.
+        self.assertEqual(self.go("set", "made-up-settings", "PORT=8600")[0], 0)
+        code, said = self.go("set", "BLOB_TOKEN", "made-up")
+        self.assertEqual(code, 1, said)
+        self.assertIn("BLOB_TOKEN is a setting, not an entry: it is written in `made-up-settings`, with every setting the product reads, as "
+                      "`start.py set SLICE made-up-settings \"PORT=8600 BLOB_TOKEN=made-up\"`", said)
