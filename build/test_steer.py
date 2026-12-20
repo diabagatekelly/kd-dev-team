@@ -357,6 +357,15 @@ class Preflight(Steering):
         self.assertIn("- yes: the model's sign-in: the VM tool holds your subscription's sign-in for every VM (it says: (oauth configured)), and adds it", out)
         self.assertIn("- pypi.org: the stack's install fetches its packages there (allowed to this VM alone by the build, under your yes)", out)
         self.assertIn("Still yours when it comes: the commands only you can run (above), whenever one is needed; merging the pull request;", out)
+        self.assertIn("a grave defect still standing", out, "the protocol's way, which these tests name")
+        # Met in the owner's build on 0.1.27: the yes promised the build comes back to them for a serious defect, and the end brought three to them,
+        # one at a time; on the principles way, a build's default, no finding is the owner's, and a gap goes to the plan's planner.
+        was = os.environ.pop("KD_WAY_DEFAULT", None)
+        self.addCleanup(lambda: os.environ.__setitem__("KD_WAY_DEFAULT", was) if was is not None else None)
+        yours = self.says("preflight").split("Still yours when it comes:")[1].split("\n")[0]
+        self.assertNotIn("grave defect", yours)
+        self.assertNotIn("a gap that goes back to planning", yours)
+        self.assertIn("merging the pull request", yours)
 
     def test_a_key_of_the_models_service_in_the_vm_a_site_refused_and_an_install_tool_no_one_can_install_are_each_a_no(self):
         self.all_good()
@@ -1081,8 +1090,19 @@ class NotTwice(Steering):
         self.assertIn("Where it stands now, from the VM's records (nothing was run):\n- step 0: done (the build's records say nothing more of it)\n- the cut: done: 5 steps\n"
                       "- the steps: next: every step of the cut committed (5); the audit of step 5's commit running now (40 of its changes made so far)", said)
         self.assertEqual(json.loads(self.says("next", "--json"))["stands now"][-1], said.splitlines()[-1][2:])
+
         self.machine.state = None
         self.assertIn("Where it stands now could not be read: the VM could not say where the build stands", self.says("next"))
+
+
+    def test_on_the_principles_way_the_steps_are_said_with_no_audit_of_each_commit(self):
+        # Met in the owner's build on 0.1.27: `next` said "and the audit of each commit" for two hours, and the session told them audits were pending.
+        was = os.environ.pop("KD_WAY_DEFAULT", None)
+        self.addCleanup(lambda: os.environ.__setitem__("KD_WAY_DEFAULT", was) if was is not None else None)
+        self.at_the_state(stands=[["step 0", "done", ""], ["the cut", "done", "5 steps"], ["the steps", "next", "0 of 5 committed; next: step 1"]])
+        thing = self.next_()
+        self.assertNotIn("audit", thing["says"])
+        self.assertIn("each held to its outcomes at its commit; the slice's mutation is made once, at the end", thing["says"])
 
     def test_inside_the_vm_it_is_refused(self):
         self.machine.enter()
@@ -1262,3 +1282,24 @@ class WhatRunsInTheVM(Steering):
     def test_with_nothing_running_nothing_is_said(self):
         self.at_the_state(stands=[["the steps", "next", "6 of 8 committed"]])
         self.assertNotIn("Running now", self.says("next"))
+
+
+
+class ThePlaywrightDownloads(unittest.TestCase):
+    """Met in the owner's build on 0.1.27: Playwright fetched its video tool from a second host the stack did not list, the VM refused it (403), and
+    the install was said finished."""
+
+    def test_a_stack_that_picks_playwright_is_given_both_its_download_hosts(self):
+        original = (steer.start.hosts, steer.start.journeys_of)
+        self.addCleanup(lambda: (setattr(steer.start, "hosts", original[0]), setattr(steer.start, "journeys_of", original[1])))
+        steer.start.hosts = lambda read: ["registry.npmjs.org", "cdn.playwright.dev"]
+        steer.start.journeys_of = lambda read: {"pick": "@playwright/test"}
+        self.assertEqual(steer.wanted_hosts({}, False), ["registry.npmjs.org", "cdn.playwright.dev", "playwright.download.prss.microsoft.com"])
+        steer.start.journeys_of = lambda read: None
+        self.assertEqual(steer.wanted_hosts({}, False), ["registry.npmjs.org", "cdn.playwright.dev"])
+
+    def test_an_install_that_printed_a_refused_download_is_not_finished(self):
+        said = ("Chrome for Testing downloaded\nError: Download failed: server returned code 403 body 'Approval required for "
+                "playwright.download.prss.microsoft.com:443.\n")
+        self.assertIn("playwright.download.prss.microsoft.com", steer.download_refused(said))
+        self.assertEqual(steer.download_refused("downloaded\n"), "")
