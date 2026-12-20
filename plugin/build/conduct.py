@@ -395,6 +395,16 @@ def as_committed(read, machine, kept, step):
     return wrong
 
 
+def principles_script():
+    """The principles way's script, loaded once, as a step's after-commit is made by it."""
+    if not PRINCIPLES_LOADED:
+        PRINCIPLES_LOADED.append(_load("principles", _HERE / "principles.py"))
+    return PRINCIPLES_LOADED[0]
+
+
+PRINCIPLES_LOADED = []
+
+
 def keep(read, record):
     start.write(read["made"] / CONDUCTED, json.dumps(record, indent=2, ensure_ascii=False) + "\n")
 
@@ -431,8 +441,17 @@ def gate_checked(read, machine, step, said, audited, out):
         kept = register.load(read["register"])
     except register.Unreadable as error:
         return None, f"the register is not as the builder's script wrote it ({error}): what the session did cannot be read"
-    wrong = as_committed(read, machine, kept, step)
     held = kept.get("steps", {}).get(step["step"])
+    if held and held.get("commit") and builder.principled(held) and builder.not_committed(read, machine, kept) \
+            and machine.git("rev-parse", "HEAD")[1].strip() == held["commit"]:
+        # What the session changed after its step's commit is committed on that step by script, not left to stop the build (met in the owner's build
+        # on 0.1.27, a line of a document after step 8's commit). Refused as any commit is where its check does not hold.
+        why = principles_script().after_commit(read, machine, kept, step["step"], out)
+        if why:
+            print(f"- what step {step['step']}'s session changed after its commit is not committed: {why}", file=out)
+        kept = register.load(read["register"])
+        held = kept.get("steps", {}).get(step["step"])
+    wrong = as_committed(read, machine, kept, step)
     if held and step.get("fix") and builder.way_of(held) != "fix":
         wrong.append(f"step {step['step']} was opened as no fix: a fix is opened with `builder.py step SLICE {step['step']} --fix FINDING ...`")
     said["gate"] = {"holds": not wrong, "wrong": wrong}
@@ -526,7 +545,7 @@ class Beside:
         self.collect(record, out)
 
 
-def fix(read, machine, kept, findings, command, out, audited=False, text=None, more=None, minutes=None, max_cost=None):
+def fix(read, machine, kept, findings, command, out, audited=False, text=None, more=None, minutes=None, max_cost=None, rows_too=()):
     """One fixer session for the findings that go to the fix (stage 22): the next step, opened by the session with `builder.py step SLICE N --fix
     FINDING ...`, checked as a step's gate is, and audited on its commit where it is asked for, as any step is. `text`, where the end hands one, is the
     fixer's text with its places filled (a function of the step's number), handed on its standard input."""
@@ -541,6 +560,18 @@ def fix(read, machine, kept, findings, command, out, audited=False, text=None, m
         raise Refused(f"step {open_[0]} is open and not committed: its gate comes first, then the fix")
     number = str(max(map(int, steps or {"0": None})) + 1)
     record = conducting(read)
+    if builder.way_of_build(record) == "principles":
+        # A fix of the principles way is held to that way's commit (met in the owner's build on 0.1.27: the fixes were gated the protocol's way, and
+        # refused 95 times over the marks of files they never touched): opened by script, marked as built that way, no audit of its own.
+        opened = io.StringIO()
+        builder.step(read, machine, kept, number, [builder.FIX, *findings], opened)
+        kept = register.load(read["register"])
+        kept["steps"][number]["principles"] = True
+        # The rows the planner's answer to a finding added to the plan are built by the fix of that finding, and held by its step (met in the owner's
+        # build on 0.1.27: held by no step, the request's check refused them).
+        kept["steps"][number]["rows"] += [row for row in rows_too if row not in kept["steps"][number]["rows"]]
+        register.save(read["register"], kept)
+        audited = False
     said = record["steps"][number] = {"rows": list(findings), "fix": True, "began": start.now()}
     print(f"step {number}, a fix ({', '.join(findings)}): a fixer session is started", file=out)
     _kept, why = conducted(read, machine, {"step": number, "rows": list(findings), "fix": True}, command, said, audited, out,
@@ -711,7 +742,9 @@ def principles_values(read, kept, step, fake_port):
             "mutation": f"`python3 -I {scripts}/principles.py mutation {slice_}`",
             "exception": f"`python3 -I {scripts}/principles.py exception {slice_} KIND TARGET WHY` (KIND `whole`, `unseen`, `changed` or `check`)",
             "trace": f"`{start.made_in(read)}/trace.json` (`{{\"rows\": {{\"ROW\": [\"TEST FILE\", \"TEST FILE::test name\"]}}}}`)",
-            "commit": f"`python3 -I {scripts}/principles.py commit {slice_} \"MESSAGE\"`",
+            "commit": (f"`python3 -I {scripts}/principles.py commit {slice_} \"MESSAGE\"` (it starts the product with the register's made-up settings alone: "
+                       f"a setting the product comes to need is written there once, `python3 -I {scripts}/start.py set {slice_} made-up-settings \"NAME=VALUE ...\"`, "
+                       "with every setting it reads, and never given by hand in front of a command)"),
             "gap": f"`python3 -I {scripts}/principles.py gap {slice_} ROW STAGE \"QUESTION\" [FILE ...]` (it waits for the plan's answer, {planner.MINUTES} minutes "
                    "at most: give it that timeout)", "step": step["step"], "fake port": str(fake_port),
             "test": f"`python3 -I {scripts}/principles.py test {slice_} [TEST ...]`"}
@@ -1502,7 +1535,8 @@ TEXT_OF = {**{kind: TEXTS / "20-readers" / "eval" / f"{kind}-text.md" for kind i
            "build": TEXTS / "17-build" / "eval" / "shape-text.md", "step0": TEXTS / "17-build" / "eval" / "step0-text.md", "cut": TEXTS / "17-build" / "eval" / "cut-text.md",
            "journey": TEXTS / "17-build" / "eval" / "journey-text.md", "principles": TEXTS / "17-build" / "eval" / "principles-text.md",
            "principles journeys": TEXTS / "17-build" / "eval" / "principles-journeys-text.md",
-           "planner": planner.TEXT, "planner against": planner.AGAINST}       # the plan's planner's, which `planner.py` fills: carried with the rest
+           "planner": planner.TEXT, "planner against": planner.AGAINST,
+           "principles fix": TEXTS / "22-fix" / "eval" / "principles-fix-text.md"}       # the plan's planner's, which `planner.py` fills: carried with the rest
 ANGLES = ("tests", "code", "structure", "security", "reliability")      # and accessibility, where the slice has a screen
 RUNNING = ("walk", "security", "reliability", "accessibility", "lead")   # the product started for them in their room, emptied, at their own port
 UNINSTALLED = ("cold", "matching", "sorting", "grave")                   # no install in their room: the cold reader follows the README, the others run no code
@@ -1541,6 +1575,7 @@ def kind_of(name):
 # as a stranger, with no plan, and none could see a requirement built wrongly (met in the four arms' passes 2 to 4: A938's price on an old renewal
 # in three builds of four, and a card form's link that went nowhere).
 LEAN = ("cold-1", "cold-3", "structure", "walk")
+ROOM_FAULT = "a fault of the room"         # how a session ended whose room started none (`sessions.ended`): no try of it
 NOTES = "notes.md"           # in the build's folder: what the principles way's end found and did not fix
 SLICE_AUDIT = "slice"                           # the one mutation of the slice's unit tests at the principles way's end, its record `audit-slice.json`
 
@@ -1865,7 +1900,8 @@ class TheEnd:
             raise Stop(f"the register is not as the builder's script wrote it ({error})") from None
 
     def tries(self, name):
-        return [each for each in self.record["sessions"] if each["name"] == name]
+        """The tries of a session so far: not one whose room started none (the product gave no answer at its port), which is no try of the session."""
+        return [each for each in self.record["sessions"] if each["name"] == name and each.get("how") != ROOM_FAULT]
 
     # --- one session --------------------------------------------------------------------------------------------------------
 
@@ -1953,6 +1989,13 @@ class TheEnd:
                 self.record["sessions"].append(entry)
             self.keep()
             cost = f"${entry['cost usd']:.2f}" if entry["cost usd"] is not None else "its cost not said by its record"
+            if entry["how"] == ROOM_FAULT:
+                # Met in the owner's build on 0.1.27: a fix made the product need a setting the register did not have, the rooms' product gave no
+                # answer, and sessions that never began were counted as the tries. No try is counted, and the end says why none started.
+                printed = (folder / "product-output.txt").read_text(encoding="utf-8", errors="replace").strip().splitlines() if (folder / "product-output.txt").is_file() else []
+                raise Stop(f"{name}'s room started no session: the product, started with the register's made-up settings, gave no answer at its port "
+                           f"({printed[-1].strip() if printed else 'it printed nothing'}). Where it needs a setting the register lacks, it is written with "
+                           "`start.py set SLICE made-up-settings \"NAME=VALUE ...\"` (every setting the product reads, each made up), and the end run again")
             self.say(f"- {name}: {entry['how']} ({entry['why']}); {cost}, {round(seconds / 60, 1)} minutes"
                      + ("" if can else f"; not kept apart from the other sessions here ({why})")
                      + f"; its file {'holds' if held else 'does not hold'}: {said[:400]}")
@@ -2077,7 +2120,7 @@ class TheEnd:
                 self.say(f"- the sorting: {said}")
         return found, tried, sure
 
-    def fixer(self, names, found, tried, which):
+    def fixer(self, names, found, tried, which, rows_too=()):
         """One fixer (`fix`, the step's gate checked and the audit run on its lines): Stop where its step is not committed, or a finding waits on a gap."""
         self.stopped_at(f"the fixer of {which}")
         read, kept = self.read, self.kept()
@@ -2091,14 +2134,20 @@ class TheEnd:
         def text(number):
             values = {"step": number, "step arguments": f"{number} {builder.FIX} " + " ".join(names), "slice": self.folder, "made": start.made_in(read),
                       "scripts": _HERE.as_posix(), "helper": start.helper_said(kept),
-                      "confirmed": sessions.listed({name: found[name] for name in names}), "reproductions": reproductions(names, found, tried),
+                      "confirmed": sessions.listed({name: found[name] for name in names}) + (
+                          f"\n\nThe plan's planner answered these findings in the plan, in {', '.join(rows_too)} (`{start.relative(read, read['folder'])}`): "
+                          "the fix builds what that answer says, and its step holds it." if rows_too else ""),
+                      "reproductions": reproductions(names, found, tried),
                       "outside": outside_said(read, self.machine, kept), **journey_places(read, kept), **method_places(read, kept)}
+            if builder.way_of_build(conducting(read)) == "principles":
+                return filled("principles fix", {**principles_values(read, kept, {"step": number, "rows": list(names)}, 0), **values})
             return filled("fix", values)
 
         more = {"KD_SESSION": f"fix-{step}", "KD_KIND": "fix", "KD_MODEL": model, "KD_MAX_COST": f"{max_cost:g}", "KD_MAX_MINUTES": f"{minutes:g}",
                 "BASH_DEFAULT_TIMEOUT_MS": str(sessions.SHELL_WAIT_DEFAULT), "BASH_MAX_TIMEOUT_MS": str(sessions.SHELL_WAIT)}
         self.say(f"The fix ({which}, {model}): {', '.join(names)}")
-        if fix(read, self.machine, kept, list(names), self.command, self.out, audited=True, text=text, more=more, minutes=minutes, max_cost=max_cost) != 0:
+        if fix(read, self.machine, kept, list(names), self.command, self.out, audited=True, text=text, more=more, minutes=minutes, max_cost=max_cost,
+               rows_too=rows_too) != 0:
             if step in self.left():
                 return None
             raise Stop(f"the {which} did not end in a commit of its gate, as said above: fix step {step} is put right by hand (`builder.py next SLICE` says what it "
@@ -2231,12 +2280,14 @@ class TheEnd:
             if asked[name].get("says") in ("answered", "decided for the owner"):
                 chosen.append(name)
         notes = [name for name in sure if name not in chosen and name not in done]       # everything not fixed (met in the 0.1.27 smoke run: none)
-        if notes != self.record.get("notes"):
-            self.record["notes"] = notes
+        left_rows = {row: name for name in notes for row in ((asked.get(name) or {}).get("rows") or [])}   # an answer no fixer builds: said in the notes
+        if notes != self.record.get("notes") or left_rows != self.record.get("answer rows left", {}):
+            self.record["notes"], self.record["answer rows left"] = notes, left_rows
             self.keep()
         start.write(read["made"] / NOTES, "# Notes: what the end found and did not fix\n\n" + "".join(
             f"- {name} ({sorted_[name]['goes']}{', grave' if found[name].get('grave') else ''}), at {found[name].get('place') or found[name].get('item', '')}: "
-            f"{(found[name].get('meets') or found[name].get('did', '')).strip()}\n" for name in notes))
+            f"{(found[name].get('meets') or found[name].get('did', '')).strip()}\n" for name in notes)
+            + "".join(f"- {row}, the plan's answer to {name}, is built by no step of this slice\n" for row, name in left_rows.items()))
         if notes:
             self.say(f"- {len(notes)} findings are not fixed in this slice: notes, kept in {start.made_in(read)}/{NOTES} "
                      f"({', '.join(notes[:8])}{' ...' if len(notes) > 8 else ''})")
@@ -2263,9 +2314,11 @@ class TheEnd:
     def one_at_a_time(self, units, found, tried, which):
         """Each unit of findings (one defect's) fixed by a fixer of its own, in its own step: [the steps committed]. Picked up where the record left it."""
         fixes, steps = {each["for"]: each for each in self.record["fixes"]}, []
+        asked = self.record.get("asked") or {}
         for names in units:
             label = f"{which} {names[0]}"
-            step = fixes[label]["step"] if label in fixes else self.fixer(names, found, tried, label)
+            rows_too = [row for name in names for row in ((asked.get(name) or {}).get("rows") or [])]
+            step = fixes[label]["step"] if label in fixes else self.fixer(names, found, tried, label, rows_too)
             if self.committed(step) is not None:
                 steps.append(step)
         return steps

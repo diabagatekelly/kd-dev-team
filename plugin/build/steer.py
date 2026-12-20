@@ -409,9 +409,32 @@ def browser_needed(read, machine, tool):
     return machine.vm(BROWSER_PROBE, timeout=120)[0] != 0
 
 
+# Where Playwright fetches what it installs: its own site, and the second it falls back to for its video tool (met in the owner's build on 0.1.27:
+# that one was refused, 403, and the install was said finished).
+PLAYWRIGHT_HOSTS = ("cdn.playwright.dev", "playwright.download.prss.microsoft.com")
+
+
 def wanted_hosts(read, browser):
-    """The sites the build allows to this VM alone, under the owner's yes: the stack's, and the system's package sites where a browser is installed."""
-    return [*start.hosts(read), *(start.PACKAGE_SITES if browser else ())]
+    """The sites the build allows to this VM alone, under the owner's yes: the stack's, the system's package sites where a browser is installed, and
+    Playwright's own where the stack picks it for the journeys."""
+    found = [*start.hosts(read), *(start.PACKAGE_SITES if browser else ())]
+    if "playwright" in str((start.journeys_of(read) or {}).get("pick", "")).lower():
+        found += [host for host in PLAYWRIGHT_HOSTS if host not in found]
+    return found
+
+
+REFUSED_DOWNLOAD = re.compile(r"Download failed: server returned code (\d+)|Approval required for ([\w.-]+)")
+APPROVAL = re.compile(r"Approval required for ([\w-]+(?:\.[\w-]+)+)")
+
+
+def download_refused(said):
+    """What an install printed of a download refused, in words, or '': a tool's install can print a refused download and still end 0."""
+    hit = REFUSED_DOWNLOAD.search(said)
+    if not hit:
+        return ""
+    host = (APPROVAL.search(said) or [None, "a site"])[1]
+    return (f"the install printed a download refused by {host}" + (f" (code {hit.group(1)})" if hit.group(1) else "") + ": it is not finished. The site "
+            "is allowed to the VM (`next --do` allows the sites the stack and its picks name), and the install run again")
 
 
 def sites_refused(machine, name, hosts):
@@ -704,6 +727,14 @@ def covers(read, machine, browser=None):
 
 NOT_COVERED = ["the commands only you can run (above), whenever one is needed", "merging the pull request", "a grave defect still standing: hold the slice, or ship "
                "with it as an issue", "a gap that goes back to planning", "a check still red after three rounds of fixes"]
+# On the principles way, a build's default, no finding is the owner's (a grave one still standing is counted in the pull request, `grave-standing.md`)
+# and a gap is answered in the plan by its planner (met in the owner's build on 0.1.27: the yes promised a serious defect would come back to them).
+NOT_COVERED_PRINCIPLES = [NOT_COVERED[0], NOT_COVERED[1], NOT_COVERED[4]]
+
+
+def not_covered(read):
+    """What still comes back to the owner under their yes, by the way the slice is built."""
+    return NOT_COVERED_PRINCIPLES if conduct.builder.way_of_build(conduct.conducting(read)) == "principles" else NOT_COVERED
 
 
 def preflight(read, machine, out, as_json=False):
@@ -714,7 +745,7 @@ def preflight(read, machine, out, as_json=False):
     said = {"slice": read["folder"].name, "checks": [{"what": what, "answer": answer, "said": words, **({"line": line} if line else {})}
                                                      for what, answer, words, line in found],
             "made": made(read, machine, browser), "sites": [{"site": host, "why": why, "how": how} for host, why, how in listed], "yours": lines,
-            "yes covers": covers(read, machine, browser), "not covered": NOT_COVERED, "yes": own("yes", read), "holds": not any(answer == NO for _w, answer, _s, _l in found)}
+            "yes covers": covers(read, machine, browser), "not covered": not_covered(read), "yes": own("yes", read), "holds": not any(answer == NO for _w, answer, _s, _l in found)}
     if as_json:
         print(json.dumps(said, indent=2, ensure_ascii=False), file=out)
         return 0 if said["holds"] else 1
@@ -733,7 +764,7 @@ def preflight(read, machine, out, as_json=False):
     print("\nYour one yes covers all of this, and nothing is asked again for any of it:", file=out)
     for each in said["yes covers"]:
         print(f"- {each}", file=out)
-    print("Still yours when it comes: " + "; ".join(NOT_COVERED) + ".", file=out)
+    print("Still yours when it comes: " + "; ".join(not_covered(read)) + ".", file=out)
     print(f"Your yes is kept with: {said['yes']}" + ("" if said["holds"] else "\nThe build does not go past the first no above until it says yes."), file=out)
     return 0 if said["holds"] else 1
 
@@ -774,7 +805,7 @@ def keep_yes(read, machine, out):
     folder = build_folder(read)
     folder.mkdir(parents=True, exist_ok=True)
     start.write(folder / allow.YES, json.dumps({"slice": read["folder"].resolve().as_posix(), "at": start.now(), "version": version(),
-                                                "covers": covers(read, machine), "not covered": NOT_COVERED}, indent=2, ensure_ascii=False) + "\n")
+                                                "covers": covers(read, machine), "not covered": not_covered(read)}, indent=2, ensure_ascii=False) + "\n")
     print(f"Your yes for the build of {read['folder'].name} is kept ({(folder / allow.YES).as_posix()}): it covers what preflight said, and nothing of it is asked again. "
           f"Next: {own('next', read)}", file=out)
     return 0
@@ -824,7 +855,7 @@ def vm_state(read, machine):
     found, next_ = conduct.stands(read, machine, kept)
     ended = conduct.the_record(read)
     owners = []
-    if ended.get("stopped"):
+    if ended.get("stopped") and conduct.builder.way_of_build(conduct.conducting(read)) != "principles":      # the principles way brings no finding to the owner
         try:
             owners = requesting.owners_said(read, requesting.findings_of(read, kept))
         except (Refused, start.Refused):
@@ -1060,9 +1091,13 @@ def vm_thing(read, machine, state, latest):
             return thing("reopen", THEIRS, f"step {stale['step']} {stale['why']}, and it cannot be opened again by script", at=at,
                          theirs=f"what is in the way of opening step {stale['step']} again with the cut's rows: " + "; and ".join(stale["wrong"]),
                          keeps=f"once it is put right: {own('next', read, '--do')}, which opens it again by script and starts its session")
+        principled = conduct.builder.way_of_build(conduct.conducting(read)) == "principles"     # no audit of each commit on that way (the owner's build, 0.1.27)
         return thing("run", VM_SIDE, (f"step {stale['step']} {stale['why']}: its record is set aside and it is opened again with the cut's rows, by script; then "
-                                      if stale else "") + "the steps: a fresh builder session for each step not yet committed, each through its gate, and the audit of "
-                     "each commit (how many are committed, and any audit running, is said under where the build stands)", at=at)
+                                      if stale else "") + ("the steps: a fresh builder session for each step not yet committed, each held to its outcomes at its "
+                                                           "commit; the slice's mutation is made once, at the end (how many are committed is said under where the "
+                                                           "build stands)" if principled else
+                                                           "the steps: a fresh builder session for each step not yet committed, each through its gate, and the audit "
+                                                           "of each commit (how many are committed, and any audit running, is said under where the build stands)"), at=at)
     if stage == "the end":
         if state["owners"]:
             listed = []
@@ -1331,7 +1366,9 @@ def do(read, machine, next_, out):
             command = in_vm("conduct.py", "red", slice_, inside, "--command", SESSION)
         else:
             raise Refused(f"{name} is nothing this script does: it is the owner's")
-        return machine.stream(command, out)
+        code, said = machine.stream(command, out)
+        refused = download_refused(said) if name in ("runtime", "browser") else ""
+        return (1, refused) if code == 0 and refused else (code, said)
     print(said, file=out, flush=True)
     return code, "\n".join(said.splitlines()[-TAIL:])
 

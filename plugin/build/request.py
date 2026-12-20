@@ -544,13 +544,15 @@ def check_register(read, machine, kept):
         row, each = gaps[0]
         return NO, f"{row} waits on a gap that went to the {each['stage']} stage ({each['missing']}): the slice is not whole until it is settled there and built"
     built = reading.built(kept)
-    left = [row["name"] for row in register.criteria(kept) if row["name"] not in built]
+    answered = (load_json(read["made"] / fixing.END_CONDUCTED) or {}).get("answer rows left") or {}       # the planner's answers to findings no fixer took
+    left = [row["name"] for row in register.criteria(kept) if row["name"] not in built and row["name"] not in answered]
     if left:
         return NO, (f"{len(left)} rows of the register no committed step holds (the first: {left[0]}): each is built in a step of its own, or the register is "
                     "made again where the plan dropped it")
     fixes = sum(1 for held in steps.values() if builder.way_of(held) == "fix")
     return YES, (f"each of the register's {len(register.criteria(kept))} rows is held by a step its gate committed ({len(steps)} steps"
-                 + (f", {fixes} of them fixes" if fixes else "") + "), and no gap stands")
+                 + (f", {fixes} of them fixes" if fixes else "") + "), and no gap stands"
+                 + (f"; {len(answered)} answers the planner gave findings no fixer took are built by no step, each said in the notes" if answered else ""))
 
 
 def check_scripts(read, machine, kept):
@@ -776,11 +778,14 @@ def check_plan(read, machine, kept):
     if not base:
         return NO, "git could not say where the branch last took in the default branch, so the plan it holds cannot be compared: it is put right in the VM's copy, and this is run again"
     inside = start.relative(read, read["folder"])
-    # The plan's planner answers a gap during the build in the plan itself, each answer a commit of its own (`planner.py`): those, and nothing else.
-    answered = [subject for subject in machine.git("log", "--format=%s", f"{base}..HEAD", "--", inside)[1].splitlines() if subject.strip()]
-    if answered and all(subject.startswith(planner.SUBJECT) for subject in answered) and not machine.git("status", "--porcelain", "--", inside)[1].strip():
-        return YES, (f"the plan is as the default branch holds it where the branch last took it in ({base[:7]}), and {len(answered)} gaps the plan's planner "
-                     "answered in it during the build, each its own commit")
+    # The branch's plan is the default branch's plus the answers the plan's planner gave during the build (`planner.py`): the documents that differ are
+    # those such an answer changes alone, every answer that stood stands as it was, and every new one says the gap it answers (met in the owner's build
+    # on 0.1.27: the plan merged again was taken in, and the planner's answers made the check say no).
+    gave = gap_answers_only(read, machine, base, inside)
+    if gave is not None and not machine.git("status", "--porcelain", "--", inside)[1].strip():
+        return YES, (f"the plan is main's plan, and {gave} answers the plan's planner gave during the build, where the branch last took it in "
+                     f"({base[:7]})" if gave else f"the plan is as the default branch holds it where the branch last took it in ({base[:7]}): no commit of "
+                     "the branch changed a document of it, and the register is drawn from it as it stands")
     if machine.git("diff", "--quiet", base, "HEAD", "--", inside)[0] != 0 or machine.git("status", "--porcelain", "--", inside)[1].strip():
         return NO, (f"the plan's documents on the branch are not as the default branch holds them where the branch last took it in ({base[:7]}), or one is changed and in no commit: a change to the plan "
                     "is made at the stage whose it is, drawn again and merged into the default branch, and the default branch merged into the build's, never "
@@ -790,9 +795,37 @@ def check_plan(read, machine, kept):
 
 
 def merge_base(read, machine):
+    """Where the branch last took in the default branch: its own, or the code host's as last fetched where that is newer (met in the owner's build on
+    0.1.27: the plan merged again was taken in from `origin/main`, and the VM's own `main` was never moved)."""
     default = start.default_branch(read, machine)
     code, said = machine.git("merge-base", default or "HEAD", "HEAD")
-    return said.strip() if code == 0 else ""
+    base = said.strip() if code == 0 else ""
+    if default:
+        code, there = machine.git("merge-base", f"origin/{default}", "HEAD")
+        there = there.strip() if code == 0 else ""
+        if there and (not base or machine.git("merge-base", "--is-ancestor", base, there)[0] == 0):
+            base = there
+    return base
+
+
+def gap_answers_only(read, machine, base, inside):
+    """How many answers the plan's planner gave on the branch since `base`, where the plan differs by those alone; None where it differs otherwise."""
+    names = [name for name in machine.git("diff", "--name-only", base, "HEAD", "--", inside)[1].splitlines() if name.strip()]
+    if any(not start.ANSWERED.search(name[len(inside) + 1:] if name.startswith(inside + "/") else name) for name in names):
+        return None
+    gave = 0
+    for name in names:
+        if not re.search(r"\d+_answers\.md$", name):
+            continue
+        before = {each["name"]: each["fields"] for each in start.answers.read(machine.git("show", f"{base}:{name}")[1])}
+        after = start.answers.read((read["project"] / name).read_text(encoding="utf-8"))
+        if any(each["name"] in before and each["fields"] != before[each["name"]] for each in after) or set(before) - {each["name"] for each in after}:
+            return None
+        new = [each for each in after if each["name"] not in before]
+        if any(not each["fields"].get("Gap") for each in new):
+            return None
+        gave += len(new)
+    return gave
 
 
 def check_holds(read, machine, kept):

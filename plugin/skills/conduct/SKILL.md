@@ -86,13 +86,17 @@ decided the build has none, and each session keeps its own ceiling.
 
 - A line only they can run: give that one line, and when they say it
   is done, run `next` again. Their yes stands; do not ask it again.
-- A gap a builder met: say which row waits, on what, and the stage
+- A gap a builder met, on a slice built the protocol's way (`--way
+  protocol`; on the principles way, the default, the plan's planner
+  answers it at once and nothing stops): say which row waits, on what, and the stage
   that takes it up. The plan is settled there like any change to it:
   that stage's text loaded, its document changed and drawn again on
   this machine, each stage after it drawn again, and the plan's pull
   request brought up to date by the plan's open command, for the
   owner to merge. Start no step meanwhile. Once it is merged, `next`.
-- A grave defect at the end: their choice is to hold the slice or to
+- A grave defect at the end, on a slice built the protocol's way (on
+  the principles way none is brought to them: what still stands is
+  counted in the pull request): their choice is to hold the slice or to
   ship with it as an issue to be taken next, and `next` says for each
   defect what holding is. To ship is kept with the `owner` command as
   printed, the defect's finding and their own words. Where `next`
