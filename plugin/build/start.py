@@ -137,6 +137,7 @@ import fnmatch
 import hashlib
 import html
 import importlib.util
+import io
 import json
 import os
 import pathlib
@@ -146,6 +147,7 @@ import shlex
 import shutil
 import signal
 import subprocess
+import tarfile
 import sys
 import tempfile
 import time
@@ -2451,6 +2453,56 @@ def load_proof(read, machine, kept, find, at, given, out):
     return 0
 
 
+GAP_SUBJECT = "The plan answers a gap: "       # the subject of each commit the plan's planner makes during a build (`planner.py`)
+ANSWERED = re.compile(r"(?:^|/)(?:\d+_answers\.md|\d+_answered\.md|gaps-answered\.md|\d+_questions/.+)$")     # what such a commit may change
+
+
+def answered_only(read, machine, kept):
+    """Whether the plan differs from the register's mark only by the commits its planner made answering gaps (`GAP_SUBJECT`, each changing the
+    answers, their drawing, the questions or `gaps-answered.md` alone): the newest commits that touched the slice's plan are all such, nothing of
+    the plan is changed in no commit, and the plan as it stood before the first of them holds the register's mark. Met in the owner's build on 0.1.27:
+    the register kept the plan's mark from before an answer, and no command could make it again."""
+    inside = relative(read, read["folder"])
+    if machine.git("status", "--porcelain", "--", inside)[1].strip():
+        return False
+    code, said = machine.git("log", "--format=%H %s", "--", inside)
+    commits = []
+    for line in said.splitlines() if code == 0 else []:
+        sha, _, subject = line.partition(" ")
+        if not subject.startswith(GAP_SUBJECT):
+            break
+        names = machine.git("diff-tree", "--no-commit-id", "--name-only", "-r", sha, "--", inside)[1].split()
+        if not names or not all(ANSWERED.search(name[len(inside) + 1:] if name.startswith(inside + "/") else name) for name in names):
+            return False
+        commits.append(sha)
+    planning = relative(read, read["planning"])
+    for sha in commits:            # the register made again after some of them: the plan before any one of them may hold its mark
+        done = subprocess.run(["git", "-C", str(read["project"]), "archive", f"{sha}^", "--", planning], capture_output=True, stdin=subprocess.DEVNULL)
+        if done.returncode != 0:
+            return False
+        with tempfile.TemporaryDirectory() as folder:
+            with tarfile.open(fileobj=io.BytesIO(done.stdout)) as archive:
+                try:
+                    archive.extractall(folder, filter="data")
+                except TypeError:          # a Python before 3.12
+                    archive.extractall(folder)
+            if plan_mark(pathlib.Path(folder) / planning, read["folder"].name) == kept.get("plan"):
+                return True
+    return False
+
+
+def healed(read, machine, kept, out):
+    """The register made again where it is stale only by the planner's answers (`answered_only`), without asking the plan's later stages to be current,
+    keeping what the build wrote: the register as it stands then. Any other change to the plan is left to refuse as before."""
+    if kept is None or not state(read, kept).startswith("stale") or not answered_only(read, machine, kept):
+        return kept
+    said = io.StringIO()
+    if make_again(read, machine, kept, said, checked=False) != 0:
+        return kept
+    print("- the register is made again: the plan changed only by the answers its planner gave during the build, its later stages carried as drawn", file=out)
+    return register.load(read["register"])
+
+
 def make_again(read, machine, kept, out, checked=True):
     """Inside the VM: the register, what exists and the hand-over made again from the plan as it stands, keeping what the build wrote. With `checked`
     false, the plan's readiness is not asked first: a gap answered mid-build by the plan's planner, its answers drawn again and its later stages
@@ -2576,7 +2628,8 @@ def main(arguments, out=sys.stdout, machine=None):
         print(f"the build of {read['folder'].name} has not started: there is no register yet. The `start` command makes it, on the user's own machine, once every check says yes", file=out)
         return 1
     if command == "register":
-        return make_again(read, machine, kept, out)
+        return make_again(read, machine, kept, out, checked=not answered_only(read, machine, kept))
+    kept = healed(read, machine, kept, out)
     if state(read, kept).startswith("stale"):
         print("the plan changed after the register was made: the register is made again first, with the `register` command, and what the build wrote in it is kept", file=out)
         return 1

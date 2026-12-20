@@ -444,7 +444,8 @@ def gap(read, machine, kept, row, stage, question, files, out):
         raise Refused(f"{row} is not held by step {number} (it holds {', '.join(held['rows'])}): a gap is asked in the step that meets it")
     stage = stage.strip().lower().replace("-", " ")
     if stage not in builder.STAGES:
-        raise Refused(f"'{stage}' is no stage of planning: the question is the stage's whose it is, one of: {', '.join(builder.STAGES)}")
+        raise Refused(f"'{stage}' is no stage of planning: the question is the stage's whose it is, one of: {', '.join(builder.STAGES)}. A question about "
+                      "the build's own scripts is no gap: the plan has nothing to answer of it, and it is said in the step's report")
     if len(question.split()) < 3:
         raise Refused("the question is said in a sentence: `gap SLICE ROW STAGE \"QUESTION\" [FILE ...]`")
     pages = [start.relative(read, path) for path in sorted([*(read["folder"] / "pages").glob("*.txt"), *read["folder"].glob("*_research/*.md")])
