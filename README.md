@@ -96,7 +96,7 @@ own sign-in to the code host.
 
 | What | Where | Released |
 |---|---|---|
-| Planning, stages 0 to 14: the stage texts as skills, the startup hooks and every planning script | `plugin/`, version 0.1.28 in `plugin/.claude-plugin/plugin.json` | yes |
+| Planning, stages 0 to 14: the stage texts as skills, the startup hooks and every planning script | `plugin/`, version 0.1.29 in `plugin/.claude-plugin/plugin.json` | yes |
 | The build: the skill that conducts it, its scripts, and the texts its sessions read | `plugin/skills/conduct/`, `plugin/build/` and `plugin/steps/`, from `build/` and the texts under `steps/17-build/`, `steps/20-readers/`, `steps/22-fix/`, `steps/23-request/`, `steps/24-conduct/` | yes, since 0.1.20 |
 
 `plugin/` is assembled from the adopted texts and scripts by

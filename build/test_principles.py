@@ -412,6 +412,21 @@ class Principled(tb.Building):
         self.assertEqual(code, 1, said)
         self.assertIn("the plan changed after the register was made", said)
 
+    def test_what_a_session_changed_after_its_steps_commit_is_committed_on_that_step_by_script(self):
+        # Met in the owner's build on 0.1.27: after step 8's commit its session added a line to a document, and the build stopped with one file in no
+        # commit; the session committed it by hand. The commit itself leaves nothing behind (it refuses a project that changed while it checked).
+        kept = self.register()
+        kept["steps"]["1"]["commit"] = self.git("rev-parse", "HEAD")
+        self.keep(kept)
+        self.lay({"NOTES.md": "One line added after the commit.\n"})
+        said = io.StringIO()
+        self.assertIsNone(principles.after_commit(self.read(), self.machine, self.register(), "1", said), said.getvalue())
+        held = self.register()["steps"]["1"]
+        self.assertEqual(held["commit"], self.git("rev-parse", "HEAD"))
+        self.assertEqual(self.git("log", "-1", "--format=%s"), "Step 1: what its session changed after its commit")
+        self.assertEqual(self.git("status", "--porcelain", "--", "NOTES.md"), "")
+        self.assertTrue(held.get("after commit"))
+
     def test_the_check_names_each_entry_still_owed_and_what_it_is_for(self):
         kept = self.register()
         kept["entries"]["subscriber-link"] = {"holds": "the path of a subscriber's link, with {code}", "by": "the builder", "value": "", "proven": None}

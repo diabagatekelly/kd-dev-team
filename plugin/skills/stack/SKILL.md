@@ -257,8 +257,11 @@ as left out of the format and the lint.
   generates, what installing writes into the project, where a
   secret would sit on this machine, local data and logs), each
   added to `.gitignore` at the project's root with your file tool;
-  nothing is taken out of one that exists. `Systems:` two or more
-  that the checks will run on, or `<one> only: <what limits it>`.
+  nothing is taken out of one that exists. `Systems:` the one the
+  checks run on, where it is deployed (Linux for anything hosted);
+  a second only where the requirements have a person run the
+  product itself on it, never for the user's own machine: the
+  build runs in the VM.
   `CI:` when it runs and what: the install, the `browser` command
   where the journeys are picked, and the `check` command,
   nothing they do not have, every action held to a commit, no

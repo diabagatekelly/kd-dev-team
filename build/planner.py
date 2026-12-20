@@ -277,6 +277,7 @@ def ask(read, machine, kept, row, stage, question, files, step, out, command=Non
         # of the plan as it stands now (met in the owner's build on 0.1.27: made from the read taken before the answer, the register kept the plan's
         # old mark, and every `start.py set` after it refused).
         read = start.load(str(read["folder"]))
+        rows_before = {row["name"] for row in kept.get("rows", [])}
         if start.make_again(read, machine, kept, said, checked=False) != 0:
             return unanswered(f"the register could not be made again from the plan: {said.getvalue().strip()[-300:]}")
         machine.git("add", "--", inside)
@@ -285,6 +286,7 @@ def ask(read, machine, kept, row, stage, question, files, step, out, command=Non
             return unanswered(f"its change could not be committed ({made.strip()[-200:]})")
         held["commit"] = machine.git("rev-parse", "HEAD")[1].strip()
         kept = register.load(read["register"])
+        held["rows"] = [row["name"] for row in kept.get("rows", []) if row["name"] not in rows_before]     # the rows the answer adds: built by a step
     if stamped:              # a builder's gap, on its row; a finding of the end's is kept in the end's own record
         register.stamp(kept, row, "gap answered", start.now(), step=step, stage=stage, question=question.strip(), plan=kept["plan"], **held)
         register.save(read["register"], kept)

@@ -813,7 +813,7 @@ def first_failure(said):
     return f"{heading.group(0).strip().strip('_ ')}: {raised[-1].strip() if raised else last(block)}"[:300]
 
 
-def clean_check(read, machine, commit, tests=False):
+def clean_check(read, machine, commit, tests=False, again=None):
     """The stack's check run on the commit itself, in a new folder that holds what the commit holds and nothing else: (how it ended, what it said).
     With `tests`, the stack's test command too, after the check: every test, the integration tests among them (`request.py ready`, before a slice is
     delivered)."""
@@ -828,6 +828,13 @@ def clean_check(read, machine, commit, tests=False):
         try:
             for command in (install, check, *([test] if tests else [])):
                 code, said = machine.vm(command, at=copy)
+                if code != 0 and again is not None and command == test:
+                    unsteady = again(copy, said)         # each test that failed run again alone, once: [] where one fails alone too, or none is named
+                    if unsteady:
+                        passed = f"`{check}` and `{test}` (every test, the integration tests among them) pass"
+                        return 0, (f"{passed} on the commit itself, in a new folder that held what the commit holds and nothing else, after `{install}`; "
+                                   f"{len(unsteady)} test{'s' if len(unsteady) > 1 else ''} failed in the whole run and passed run again alone, unsteady: "
+                                   + ", ".join(unsteady))
                 if code != 0:
                     first = first_failure(said)
                     return code, f"`{command}` fails there: {last(said)}" + (f"; the first: {first}" if first else "")
@@ -1531,6 +1538,12 @@ def unset_entry(read, kept, name, out):
 
 def set_entry(read, kept, name, value, out):
     if not register.ENTRY.match(name):
+        if re.fullmatch(r"[A-Z_][A-Z0-9_]*", name):        # a setting's name (met in the owner's build on 0.1.27, with no word of where it goes)
+            held = (kept["entries"].get(MADE_UP) or {}).get("value", "").strip()
+            whole = " ".join(each for each in [held, f"{name}={value.strip()}"] if each)
+            print(f"{name} is a setting, not an entry: it is written in `{MADE_UP}`, with every setting the product reads, as `start.py set SLICE {MADE_UP} "
+                  f"\"{whole}\"`; that entry is written whole, so the settings it holds already are given again with it", file=out)
+            return 1
         print(f"'{name}' is not the name of an entry: small letters, figures and hyphens, as `start`, `address`, `load` or `office-link`", file=out)
         return 1
     if not value.strip() or "\n" in value:
@@ -1589,6 +1602,37 @@ def page_at(kept, path=""):
     return kept["entries"]["address"]["value"].rstrip("/") + path
 
 
+# What of the machine's environment the product is started with beside the register's made-up settings: the system's own and its tools', never a
+# setting given by hand in front of a command (met in the owner's build on 0.1.27: the fix sessions passed a setting the product came to need that
+# way, the commit's start held, and the end's rooms, given the register's settings alone, had no product).
+SYSTEM_NAMES = {"PATH", "HOME", "USER", "LOGNAME", "SHELL", "LANG", "LANGUAGE", "TERM", "TZ", "TMPDIR", "TMP", "TEMP", "PWD", "SYSTEMROOT", "SYSTEMDRIVE",
+                "COMSPEC", "PATHEXT", "WINDIR", "APPDATA", "LOCALAPPDATA", "USERPROFILE", "PROGRAMDATA", "PROGRAMFILES", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE",
+                "SSL_CERT_DIR", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE", "VIRTUAL_ENV", "NVM_DIR", "JAVA_HOME", "GOPATH", "GOROOT", "CARGO_HOME", "RUSTUP_HOME",
+                "HOSTNAME", "DISPLAY", "LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH", "NODE_OPTIONS", "NODE_PATH", "CI"}
+SYSTEM_PREFIXES = ("LC_", "XDG_", "UV_", "NPM_CONFIG_", "PIP_", "PLAYWRIGHT_", "COREPACK_", "PNPM_", "YARN_", "BUN_", "DENO_")
+QUIET_PREFIXES = ("KD_", "SBX_", "CLAUDE", "ANTHROPIC", "BASH_", "OTEL_", "GIT_", "SSH_", "PYTHON", "DOCKER", "GH_", "GITHUB_", "SUDO_", "MAIL", "OLDPWD", "SHLVL", "_")
+
+
+def product_environ(environ, given):
+    """(the environment the product is started with: the system's and its tools' own, and the register's made-up settings; the names left out that
+    read as a setting given by hand)."""
+    handed, left = {}, []
+    for name, value in environ.items():
+        upper = name.upper()
+        if upper in SYSTEM_NAMES or upper.startswith(SYSTEM_PREFIXES) or upper.endswith("_PROXY") or name != upper:
+            handed[name] = value
+        elif not upper.startswith(QUIET_PREFIXES) and name not in given:
+            left.append(name)
+    return {**handed, **given}, sorted(left)
+
+
+def not_registered(left):
+    """The words for settings given to a command and not in the register, or ''."""
+    return (f"{', '.join(left)} {'was' if len(left) == 1 else 'were'} given to this command and {'is' if len(left) == 1 else 'are'} not in the register: the "
+            "product is started with the register's made-up settings alone, so a setting it needs is written there once, with every setting it reads, "
+            f"`start.py set SLICE {MADE_UP} \"NAME=VALUE ...\"`, and nothing is given by hand in front of a command") if left else ""
+
+
 def started(read, machine, kept):
     """The product started by the registered command: (the process, None) once it answers at the registered address, or (None, why it did not)."""
     command, address = kept["entries"]["start"]["value"], page_at(kept)
@@ -1597,7 +1641,7 @@ def started(read, machine, kept):
     environ, given = machine.environ, made_up_settings(kept)
     if given is None:
         return None, (f"the register's `{MADE_UP}` is not NAME=VALUE for each setting, a space between (`{kept['entries'][MADE_UP]['value']}`): it is put right with the `set` command")
-    machine.environ = {**environ, **given}
+    machine.environ, left = product_environ(environ, given)
     try:
         process = machine.begin(command)
     finally:
@@ -1607,7 +1651,8 @@ def started(read, machine, kept):
     said = machine.end(process)
     return None, (f"started by `{command}`, the product did not answer at {address} within {machine.wait} seconds. Its last words: {said}. "
                   "The register's `start` and `address` say how it is started and where it answers: one of them is put right, with the `set` command; "
-                  f"where the product now needs a setting to start, a made-up value for it is written in the entry `{MADE_UP}`, as NAME=VALUE")
+                  f"where the product now needs a setting to start, a made-up value for it is written in the entry `{MADE_UP}`, as NAME=VALUE"
+                  + (f". {not_registered(left)}" if left else ""))
 
 
 @contextlib.contextmanager

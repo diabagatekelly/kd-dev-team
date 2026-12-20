@@ -737,8 +737,11 @@ class Rest(Slice):
         self.refused(self.changed("CI: on pull requests", "On pull requests"), "`## Repository` says its `CI:`")
         self.refused(self.changed(".venv/, __pycache__/, .env, *.db", ".venv/, __pycache__/"), "`Ignored:` names where a secret would sit on this machine")
         self.refused(self.changed(".venv/, __pycache__/, .env, *.db", ".venv/, .env, *.log, dist/"), "`.gitignore` at the project's root lacks *.log, dist/", "nothing is taken out of one that exists")
-        self.refused(self.changed("Systems: ubuntu, macos", "Systems: ubuntu"), "`Systems:` names two systems or more")
+        # The owner's word for 0.1.29: a hosted product's checks run once, on the system it is deployed on; a second system is not asked for.
+        self.assertEqual(self.go("draw", self.changed("Systems: ubuntu, macos", "Systems: ubuntu"))[0], 0)
+        self.refused(self.changed("Systems: ubuntu, macos", "Systems: the cloud"), "`Systems:` names the system the checks run on")
         self.assertEqual(self.go("draw", self.changed("Systems: ubuntu, macos", "Systems: windows only: the requirements say the office has one Windows machine"))[0], 0)
+        self.assertEqual(self.go("draw", STACK)[0], 0, "a plan drawn with two systems still draws")
         (self.project / ".gitignore").unlink()
         self.refused(STACK, "`.gitignore` at the project's root lacks .venv/, __pycache__/, .env, *.db")
 

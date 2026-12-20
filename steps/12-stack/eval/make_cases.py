@@ -185,7 +185,7 @@ Branch: main
 Remote: @REMOTE@
 Commits as: the address the code host gives the user for commits, set in this copy before the first one
 Ignored: .venv/, __pycache__/, .env, *.db, *.log
-Systems: ubuntu, macos
+Systems: ubuntu
 CI: on pull requests and on main: install, the checks, the tests; written with the first build, every action held to a commit, no secret.
 
 ## Not picked

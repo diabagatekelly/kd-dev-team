@@ -37,6 +37,8 @@ start = tb.start
 COLD = tq.COLD
 SECURITY = {"place": "box.py:5", "meets": "she asks for a receipt and is given none", "command": "", "ran": False, "grave": False}
 BROKE = {"place": "till.py:6", "meets": "she is no longer thanked once a receipt is given", "command": "python3 box.py thanks", "ran": True, "grave": False}
+PRINCIPLES = _load("principles")          # the principles way's script, as a fixer of that way calls it
+PRINCIPLES.builder, PRINCIPLES.start, PRINCIPLES.register = conduct.builder, conduct.builder.start, conduct.builder.start.register
 RESULT = {"type": "result", "subtype": "success", "is_error": False, "num_turns": 4, "total_cost_usd": 0.25}
 
 
@@ -66,6 +68,7 @@ class Ending(tq.Requesting):
         self.items = [name for name, _what in tf.fx.reading.items(start.load(self.folder), self.register())]
         self.found, self.ways, self.tried, self.broke, self.bad, self.grave, self.again, self.walked = {}, {}, {}, [], set(), False, {}, {}
         self.started, self.fixers, self.scripted, self.places, self.verdicts, self.rooms_read = [], [], 0, {}, {}, {}
+        self.principled_said = []
         rooms = self.top / "rooms"
         rooms.mkdir()
         for name, value in (("reading_session", self.reading), ("scripts_run", self.scripts), ("session", self.fixer), ("ROOMS", str(rooms))):
@@ -134,6 +137,12 @@ class Ending(tq.Requesting):
         step, names = environ["KD_STEP"], environ["KD_ROWS"].split("\n")
         self.fixers.append((step, names, environ["KD_MODEL"], given, minutes))
         self.started.append((f"fix-{step}", "fix"))
+        held = (self.register().get("steps") or {}).get(step) or {}
+        if held.get("principles"):           # a fix of the principles way: opened by the conductor, held to that way's commit
+            self.principled_fix(step, names)
+            pathlib.Path(folder).mkdir(parents=True, exist_ok=True)
+            (pathlib.Path(folder) / "record.jsonl").write_text(lines(RESULT | {"total_cost_usd": 1.5}), encoding="utf-8")
+            return 0, 300.0
         self.ok("step", step, "--fix", *names)
         for name in names:
             second = name.startswith("fix-read-")
@@ -146,6 +155,29 @@ class Ending(tq.Requesting):
         pathlib.Path(folder).mkdir(parents=True, exist_ok=True)
         (pathlib.Path(folder) / "record.jsonl").write_text(lines(RESULT | {"total_cost_usd": 1.5}), encoding="utf-8")
         return 0, 300.0
+
+    def principled_fix(self, step, names):
+        """The principles way's fixer: each finding's test seen failing by `principles.py test`, the mend, the trace, and `principles.py commit`."""
+        principles = PRINCIPLES
+        principles.started_elsewhere = lambda read, machine, kept: ""      # the fixture's product fixes its port: its own tests, apart
+        tests = {}
+        for name in names:
+            test = f"tests/test_fix_{len(tests) + int(step)}.py"
+            self.lay({test: tf.REPRO.replace(tf.FINDING, name).replace("# kd-fixes: " + name + "\n", "")})
+            tests[name] = [test]
+        said = io.StringIO()
+        principles.main(["test", str(self.folder), *[each for paths in tests.values() for each in paths]], said, self.machine)
+        self.lay({"till.py": tf.FIXED})
+        for test in [each for paths in tests.values() for each in paths]:       # a later fix's test meets the code an earlier fix built: said so
+            principles.main(["exception", str(self.folder), "unseen", test, "the code an earlier fix of this end built holds what it checks already"],
+                            io.StringIO(), self.machine)
+        trace = self.made / "trace.json"
+        held = json.loads(trace.read_text(encoding="utf-8")) if trace.is_file() else {"rows": {}}
+        held["rows"].update(tests)
+        trace.write_text(json.dumps(held), encoding="utf-8")
+        said = io.StringIO()
+        code = principles.main(["commit", str(self.folder), "The fix of " + ", ".join(names)], said, self.machine)
+        self.principled_said.append((code, said.getvalue()))
 
     # --- the conducting ----------------------------------------------------------------------------------------------------------
 
@@ -1166,11 +1198,81 @@ class TheCommand(Ending):
         self.walked = {self.items[0]: "does not hold"}
         self.ways["walk:1"] = ("the fix", "")
         code, said = self.end()
-        self.assertEqual(sorted(names for _step, names, *_rest in self.fixers), [["cold-1:1"], ["cold-3:1"], ["walk:1"]], said)
-        self.assertEqual(self.record()["notes"], ["structure:1"])
-        self.assertIn("1 findings are not fixed in this slice: notes, kept in building/slice-001/notes.md (structure:1)", said)
-        steps = [step for step, *_rest in self.fixers]
-        self.assertEqual(len(set(steps)), 3, "each defect its own fix step, and its own commit; a walk's finding is a requirement not met")
+        # The owner's word for 0.1.29 (met in their build on 0.1.27: 38 fix sessions one after another, nine hours): only what is grave is fixed; a
+        # finding that breaks a requirement and is not grave, a walk's among them, is filed as an issue with the pull request.
+        self.assertEqual(sorted(names for _step, names, *_rest in self.fixers), [["cold-1:1"]], said)
+        self.assertEqual(sorted(self.record()["notes"]), ["cold-3:1", "structure:1", "walk:1"])
+        self.assertIn("3 findings are not fixed in this slice: notes, kept in building/slice-001/notes.md", said)
+
+    def test_the_grave_findings_are_fixed_a_part_of_the_design_at_a_time_in_one_round(self):
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        self.found = {"cold-1": [dict(SECURITY, place="box.py:5", grave=True), dict(SECURITY, place="box.py:9", grave=True)],
+                      "cold-3": [dict(SECURITY, place="till.py:3", grave=True)]}
+        self.ways = {name: ("the fix", "") for name in ("cold-1:1", "cold-1:2", "cold-3:1")}
+        self.broke = [dict(BROKE, grave=True)]          # what the fix's reader finds after the fixes is not fixed in a further round
+        code, said = self.end()
+        self.assertEqual(sorted(names for _step, names, *_rest in self.fixers), [["cold-1:1", "cold-1:2"], ["cold-3:1"]], said)
+        self.assertNotIn("the second fix", said)
+        self.assertEqual(conduct.groups_of(["a:1", "b:2"], {"a:1": {"place": "src/pay/refund.ts:3"}, "b:2": {"place": "src/pay/card.ts:9"}}, {}),
+                         [["a:1", "b:2"]], "with no part the design names, by the top folder below the source's own")
+        many = {f"c:{at}": {"place": f"src/x{at}.ts:1"} for at in range(1, 9)}
+        self.assertEqual([len(each) for each in conduct.groups_of(list(many), many, {})], [6, 2], "no more than six findings for one session")
+
+    def test_an_answer_the_planner_gives_a_finding_is_held_by_the_fix_step_that_builds_it_or_left_in_the_notes(self):
+        # Met in the owner's build on 0.1.27: answers the planner wrote for readers' findings were held by no step, the request's check failed with
+        # seven rows unheld, and the session made a step of its own by hand to hold them.
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        original = conduct.planner.ask
+        conduct.planner.ask = lambda read, machine, kept, row, stage, question, files, step, out, command=None, stamped=True: (
+            {"says": "answered", "where": "008_answers.md", "answer": "she is told", "costly": False, "rows": [{"cold-1:1": "A945", "structure:1": "A946"}[row]]})
+        self.addCleanup(setattr, conduct.planner, "ask", original)
+        rows = self.register()["rows"]
+        made_up = [dict(rows[0], name=name, criterion="made up", stamps=[]) for name in ("A945", "A946")]
+        kept = self.register()
+        kept["rows"] += made_up               # as the register made again holds the planner's answers
+        self.keep(kept)
+        self.found = {"cold-1": [dict(SECURITY, grave=True)], "structure": [dict(SECURITY, place="box.py:7")]}
+        self.ways = {"cold-1:1": ("planning", "answers"), "structure:1": ("a line", "")}
+        code, said = self.end()
+        (step, names, _model, text, _minutes), = self.fixers
+        self.assertIn("A945", self.register()["steps"][step]["rows"], "the answer is held by the fix step that builds it")
+        self.assertIn("A945", text)
+        self.assertIn("structure:1", self.record()["notes"])
+
+    def test_a_room_whose_product_never_answered_is_no_try_and_the_end_says_why_no_session_started(self):
+        # Met in the owner's build on 0.1.27: a fix made the product need a new setting, the rooms' product gave no answer, and two sessions that
+        # never began were counted as the two tries ("did not pass twice (not run)").
+        reading = self.reading
+
+        def no_answer(spec, environ, given, minutes, folder):
+            if environ["KD_KIND"] == "walk":
+                pathlib.Path(folder).mkdir(parents=True, exist_ok=True)
+                (pathlib.Path(folder) / "record.jsonl").write_text("", encoding="utf-8")
+                pathlib.Path(spec["printed"]).write_text("Error: BLOB_TOKEN is not set\n", encoding="utf-8")
+                return conduct.sessions.NO_ANSWER, 1.0
+            return reading(spec, environ, given, minutes, folder)
+        conduct.reading_session = no_answer
+        code, said = self.end()
+        self.assertEqual(code, 1, said)
+        self.assertIn("walk's room started no session: the product, started with the register's made-up settings, gave no answer at its port "
+                      "(Error: BLOB_TOKEN is not set)", said)
+        self.assertIn("start.py set SLICE made-up-settings", said)
+        self.assertEqual(self.record()["sessions"] and [each for each in self.record()["sessions"] if each["name"] == "walk"][0]["how"], "a fault of the room")
+        self.assertEqual(conduct.TheEnd(self.read(), self.machine, "x", io.StringIO()).tries("walk"), [], "a session that never began is no try")
+
+    def test_a_fix_on_a_principles_build_is_opened_by_script_held_to_that_ways_commit_and_handed_its_commands(self):
+        # Met in the owner's build on 0.1.27: the fixes were gated the protocol's way, refused 95 times over the marks of files the fix never touched.
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        self.found = {"cold-1": [dict(SECURITY, grave=True)]}
+        self.ways = {"cold-1:1": ("the fix", "")}
+        code, said = self.end()
+        (step, names, _model, text, _minutes), = self.fixers
+        held = self.register()["steps"][step]
+        self.assertEqual((held["way"], held.get("principles")), ("fix", True), said)
+        self.assertIn("principles.py commit planning/slice-001", text)
+        self.assertNotIn("builder.py gate", text)
+        self.assertIn("never given by hand in front of a command", text)
+        self.assertTrue(held.get("commit"), self.principled_said)
 
     def test_the_principles_ways_end_asks_no_owner_and_keeps_its_notes_and_its_grave_findings_in_files(self):
         # Met in the 0.1.27 smoke run: the pull request was refused with a list for the owner, what the sorting sent to the owner went nowhere, and
@@ -1190,6 +1292,45 @@ class TheCommand(Ending):
         self.assertIn("2 grave findings stand; see building/slice-001/grave-standing.md", said, "one count line, no list for the owner")
         self.assertIn("cold-1:1", (self.made / "grave-standing.md").read_text(encoding="utf-8"))
         self.assertEqual(code, 0, said)
+
+    def test_on_the_principles_way_a_commit_after_the_review_runs_the_checks_before_the_pull_request_and_nothing_else(self):
+        # Met in the owner's build on 0.1.27: each small commit after the fixes (a setting, a line of a document, a dependency moved) made the end run
+        # again from its scripts, its mutation, its leads and a fresh read: about 50 minutes a pass, four passes, and no pull request for hours.
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        self.found = {"structure": [dict(SECURITY, place="box.py:7")]}
+        scanned = []
+        self.addCleanup(setattr, conduct, "scans_run", conduct.scans_run)
+        conduct.scans_run = lambda read, machine, kept, options: scanned.append(machine.git("rev-parse", "HEAD")[1].strip()) or te.end.result("scans", [], "something")
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        reviewed = self.git("rev-parse", "HEAD")
+        self.assertEqual(self.record()["reviewed"]["commit"], reviewed)
+        self.lay({"docs/later.md": "A line written after the review.\n"})
+        self.git("add", "docs/later.md")
+        self.git("commit", "-q", "-m", "A line of a document, after the review")
+        head = self.git("rev-parse", "HEAD")
+        self.started, scripted = [], self.scripted
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertEqual((self.started, self.scripted - scripted), ([], 0), "no reader, no mutation, no lead, no fresh read, no `end.py all`")
+        self.assertEqual(scanned, [head], "the scans on the new head")
+        self.assertIn(f"- yes: the end's scripts: `end.py all` at {reviewed[:7]}, where the review was done; the scans again at {head[:7]}", said)
+        self.assertEqual(self.record()["reviewed"]["commit"], reviewed, "the review stays of the commit it was done at")
+        text = "\n".join(conduct.requesting.text_of_slice(start.load(self.folder), self.machine, self.register(), []))
+        self.assertIn(f"The readers' findings, the fixes and the slice's mutation are of {reviewed[:7]}, where the review was done; the 1 commits after it "
+                      "were held by the checks before this pull request alone.", text)
+
+    def test_a_commit_before_the_review_is_done_or_on_the_protocol_way_starts_the_end_again_as_it_did(self):
+        for way in ("principles", "protocol"):
+            (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": way}), encoding="utf-8")
+            (self.made / conduct.THE_END).unlink(missing_ok=True)
+            code, said = self.end(*(["--no-fix"] if way == "principles" else []))
+            self.assertNotIn("reviewed", self.record(), way)
+            self.git("commit", "-q", "--allow-empty", "-m", f"Something after the end, on the {way} way")
+            scripted = self.scripted
+            self.end(*(["--no-fix"] if way == "principles" else []))
+            self.assertEqual(self.scripted - scripted, 1, f"{way}: the end's scripts on the new head")
+            self.assertNotIn("reviewed", self.record(), way)
 
     def test_the_security_reader_is_asked_for_by_the_plans_security_pass(self):
         read = start.load(self.folder)
