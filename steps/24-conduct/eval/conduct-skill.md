@@ -22,13 +22,18 @@ line gives it by its full path, with three of its commands:
   nothing. `yes SLICE` keeps the owner's one yes.
 
 Every other command it needs, `next` prints in full. Run each exactly
-as printed, in a call of its own. Nothing else is run for the build:
-no command of your own, no other script of the build, nothing in the
-VM by hand, no file of the project written, moved or copied, no token
-or sign-in touched. Whether a step passed is the script's to say.
-Where you cannot do what it names (a command fails, a tool is not
-there, a folder cannot be written), say so in its words, say what is
-left undone, and stop. A way round it is a build nobody checked.
+as printed, in a call of its own. You may look at anything. Where
+the scripts have no answer (a stray file, a setting to record, a
+stale record, a session to try again), act to get the build moving:
+run the build's other commands, commit, record, bring a branch up to
+date. Write each act down as you do it, `did SLICE "WHAT" "WHY"` (why
+the scripts did not cover it), then run `next` again. Never say a
+step, a check or the end passed: only the scripts do. Never edit a
+test, a check's settings or the build's records of what passed to
+get something through, and never touch a token or sign-in. The yes,
+merging, and anything that deletes or reaches outside the project
+stay the owner's. Where you cannot tell whether an act is safe, ask
+the owner once, saying what you would do.
 
 **`next` first, every time:** at the start of a session, after each
 answer of the owner's, and whenever a run returns. It reads the

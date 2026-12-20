@@ -235,6 +235,15 @@ class Drawn(Slice):
         skill = (pathlib.Path(plan.__file__).resolve().parent.parent / "steps" / "14-plan" / "eval" / "plan-skill.md").read_text(encoding="utf-8")
         self.assertIn("plan is larger than a slice, propose once, to the user, a split", " ".join(skill.split()), "the stage's text acts on the line")
 
+    def test_what_the_answers_placed_for_later_is_counted_by_slice_beside_the_size(self):
+        # The owner's word for 0.1.31: a slice gets the facts and requirements it needs now; the plan says what was placed for later.
+        answered = ("# Answered\n\n## Placed for later, by slice\n\n- slice 2: devices: A2: A second device (usable without it: one device.)\n"
+                    "- slice 2: devices: A6: A lost device (usable without it: none lost yet.)\n- a new slice: A3: A leaked key (usable without it: by hand.)\n\n## Goes back\n")
+        self.assertEqual(plan.placed(answered), {"slice 2: devices": 2, "a new slice": 1})
+        with mock.patch.object(plan, "placed", return_value={"slice 2: devices": 2, "a new slice": 1}):
+            self.go()
+        self.assertRegex(self.plan(), r"\nSize: .*\. Placed for later: 3 \(slice 2: devices 2, a new slice 1\)\.\n")
+
     def test_a_plan_drawn_already_is_not_written_again(self):
         self.go()
         with mock.patch.object(pathlib.Path, "write_text", side_effect=OSError(30, "Read-only file system")):

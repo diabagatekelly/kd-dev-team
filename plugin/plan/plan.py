@@ -233,6 +233,16 @@ def criteria(read_):
 SPLIT_AT = 40      # rows past which a plan is larger than one slice: the examples hold 6, the protocol's two real plans 126 and 160 (0.1.30)
 
 
+def placed(answered):
+    """{the slice that takes it: how many} of what the answers placed for later (`## Placed for later, by slice` of their drawing, 0.1.31)."""
+    found = {}
+    for line in under(answered or "", "Placed for later, by slice"):
+        hit = re.match(r"^\s*[-*] (.+?): A\d+: ", line)
+        if hit:
+            found[hit.group(1)] = found.get(hit.group(1), 0) + 1
+    return found
+
+
 def parts(read_):
     """The parts of the design (its `C` blocks), by name."""
     return [block["name"] for block in read_["readiness"]["designed"]["blocks"] if block.get("letter") == "C"]
@@ -257,6 +267,9 @@ def drawing(read_):
               "and the plan is changed at the stage whose it is.", ""]
     path = [line for line in under(read_["sources"]["slice"], "Thin path") if line.strip()]
     size = f"Size: {len(own)} criteria of the slice, {len(added)} rows the answers add, {len(parts(read_))} parts of the design."    # its true size (0.1.30)
+    later = placed(read_["answered"])
+    if later:                    # and what the answers placed for a later slice, by slice (0.1.31)
+        size += f" Placed for later: {sum(later.values())} (" + ", ".join(f"{where} {count}" for where, count in later.items()) + ")."
     lines += ["## What is built", "", *path, "", size, ""]
     lines += [f"## Left open, by harm ({len(things)})", ""]
     # A real plan leaves twenty or more things open (the two read before the pilot: 23 and 26), most of them met and put right by whoever builds it:

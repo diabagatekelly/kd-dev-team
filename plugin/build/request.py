@@ -585,6 +585,12 @@ def keep_unsteady(read, unsteady):
         start.write(notes, held.rstrip("\n") + "\n\n" + "\n".join(more) + "\n")
 
 
+def acts_of(read):
+    """How many acts of the conducting session's own its file holds (`steer.py did`), a line each."""
+    path = read["made"] / "acts.md"
+    return sum(1 for line in path.read_text(encoding="utf-8").splitlines() if line.startswith("- ")) if path.is_file() else 0
+
+
 def unsteady_of(read):
     held = load_json(read["made"] / UNSTEADY) or {}
     return [each for each in held.get("tests") or [] if isinstance(each, str)]
@@ -1035,6 +1041,10 @@ def text_of_slice(read, machine, kept, found):
                           "after it were held by the checks before this pull request alone."]
         lines += [""] + ([f"{len(grave)} grave findings stand; see `{start.made_in(read)}/{GRAVE_STANDING}`."] if grave else []) + (
             [f"{len(notes)} findings were not fixed in this slice; see `{start.made_in(read)}/notes.md`."] if notes else [])
+    acts = acts_of(read)
+    if acts:            # the conducting session's own acts, counted, each in its file (the owner's word for 0.1.31)
+        lines += ["", f"The conducting session acted where the scripts had no answer {acts} time{'s' if acts > 1 else ''}, each a line in "
+                      f"`{start.made_in(read)}/acts.md`."]
     unsteady = unsteady_of(read)
     if unsteady:
         lines += ["", f"{len(unsteady)} test{'s' if len(unsteady) > 1 else ''} unsteady on the clean clone ({', '.join(unsteady)}), filed as an issue: "

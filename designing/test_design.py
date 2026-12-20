@@ -70,6 +70,7 @@ Says: Every payment request carries a reference of the product's own, so that a 
 Rests on: payright F6: "Sending the same reference again within 24 hours returns the first payment"
 Settles: L.call-external-01.payment-request
 Under: renew-and-pay
+Serves: renew-and-pay / 1
 Criterion: Given a renewal whose payment request was sent, when it is sent again within 24 hours, then one payment is shown.
 
 ## A2: Two changes at once
@@ -95,6 +96,7 @@ Says: No page read says what has happened when a request gets no reply.
 Test: cut the connection after sending.
 Harm: high
 Settles: C.payright.O1
+Serves: renew-and-pay / 1
 
 ## A6: How fast
 Kind: owner

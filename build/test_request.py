@@ -292,6 +292,16 @@ class BeforeItIsOpened(Requesting):
         self.machine.told.append(("uv run python -m unittest", (1, "FAIL: test_she_is_thanked (tests.test_page.Page)")))
         self.no("a clean clone", "`uv run python -m unittest` fails there: FAIL: test_she_is_thanked (tests.test_page.Page)", "mended by a fix step")
 
+    def test_the_acts_of_the_conducting_session_are_counted_in_the_request_with_their_file_and_none_listed(self):
+        # The owner's word for 0.1.31: what the session did of its own is written down, counted in the pull request, and read in its file.
+        read = start.load(self.folder)
+        self.assertNotIn("acts.md", "\n".join(rq.text_of_slice(read, self.machine, self.register(), [])))
+        (self.made / "acts.md").write_text("# What the conducting session did\n\n- 2026-12-20T10:00:00Z: committed a stray line (why: left after a commit)\n"
+                                          "- 2026-12-20T11:00:00Z: retried the end (why: the VM had restarted)\n", encoding="utf-8")
+        text = "\n".join(rq.text_of_slice(start.load(self.folder), self.machine, self.register(), []))
+        self.assertIn("The conducting session acted where the scripts had no answer 2 times, each a line in `building/slice-001/acts.md`.", text)
+        self.assertNotIn("committed a stray line", text)
+
     def test_a_test_that_fails_on_the_clean_clone_and_passes_run_again_alone_is_unsteady_and_the_check_holds(self):
         # Met in the owner's build on 0.1.27: on the clean clone two tests ran past their 5-second limit under load; run again they passed, three of three.
         test = next(path for path in self.git("ls-files").splitlines() if path.startswith("tests/") and path.endswith(".py") and "test_" in path)

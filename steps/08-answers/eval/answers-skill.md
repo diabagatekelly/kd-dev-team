@@ -5,8 +5,8 @@ description: Settle every drawn question of the chosen slice, from the documents
 
 # Answers
 
-The questions are drawn. This stage settles every one of them and
-writes the criteria that follow. It asks the user nothing: what is
+The questions are drawn. This stage settles or places every one of
+them and writes the criteria that follow. It asks the user nothing: what is
 theirs to decide is gathered, and reaches them once, as one short
 list ranked by harm.
 
@@ -29,11 +29,12 @@ and nothing more. `L.entry.*` is every thing of a library entry;
 
 ```markdown
 ## A1: <a short title>
-Kind: fact | chosen | owner | test | not here | look up
+Kind: fact | chosen | owner | test | not here | look up | later
 Says: <what holds, what is chosen, what is to decide, what is not known, or why it does not arise>
 Rests on: <fact: the document and its line, fact or criterion; chosen: the reason>
 Settles: <ids, separated by commas>
 Under: <the slice's item, or `new: a-name`>
+Serves: <the criterion of the slice it is needed for>
 Criterion: Given <a state>, when <one action or event>, then <what someone can see>.
 ```
 
@@ -47,19 +48,23 @@ Criterion: Given <a state>, when <one action or event>, then <what someone can s
 2. `not here`: the question does not arise in this slice. Say why
    in one line. A question wrongly dismissed is lost for good: where
    you are not sure, answer it.
-3. `look up`: it turns on how a thing the slice is committed to
+3. `later`: it arises, and a criterion of the slice can hold, safely
+   with real data, without it now. `Slice:` the slice of the set
+   that takes it, or `a new slice`; `Usable without it:` what the
+   person does meanwhile. No criterion.
+4. `look up`: it turns on how a thing the slice is committed to
    behaves, and its research document does not say, or leaves it
    as an open point: the first read was a short one. Do not answer
    it from what such systems usually do, and do not make it a test
    yet: say in `Says` exactly what must be known. They are looked
    up together, below.
-4. `test`: looked up, and no page says. Say what is not known, the test that would settle it
+5. `test`: looked up, and no page says. Say what is not known, the test that would settle it
    (`Test:`), and `Harm:` high, medium or low if the guess is wrong.
    Write no criterion on the guess. An open point of the research
    is never a fact, however likely it looks: it is a `look up`
    first, and a test only once its pages have been read again and
    do not say.
-5. `owner`: only one of these four. A rule of the product in the
+6. `owner`: only one of these four. A rule of the product in the
    user's own field that the documents cannot know. A matter of
    taste, or of how they want to experience the product. A risk, a
    cost or an obligation they must accept, and any choice that
@@ -78,7 +83,7 @@ Criterion: Given <a state>, when <one action or event>, then <what someone can s
    theirs. How fast and how reliable it must be, and what law or
    contract binds it, are theirs wherever the documents do not say:
    the script refuses them chosen.
-6. `chosen`: everything else. Good practice in security, in what a
+7. `chosen`: everything else. Good practice in security, in what a
    person is told and in what is recorded is applied, not asked. A
    technical problem with a known solution is solved: say what is
    chosen and, in `Rests on`, why. The user can overturn it later.
@@ -91,7 +96,8 @@ Criterion: Given <a state>, when <one action or event>, then <what someone can s
    those words say.
 
 **Criteria.** Write one where someone could see the behaviour go
-wrong, under the slice's item it belongs to. What an answer says
+wrong, under the slice's item it belongs to, and with `Serves:` the
+criterion of the slice that needs it; a `test` names one too. What an answer says
 the product does, or never does, and someone could check, has its
 criterion: a thing only said is a thing nobody tests.
 

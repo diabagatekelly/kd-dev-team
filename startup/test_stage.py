@@ -1329,6 +1329,20 @@ class Stage(unittest.TestCase):
                       'planning/003_slices.md): #15 "Loans show twice", #140 "A typo"\n', out)
         self.assertIn("- next stage by the documents: slice, the coming-back", out)
 
+    def test_what_the_answers_placed_for_a_later_slice_makes_a_coming_back_due_until_the_set_holds_it(self):
+        # The owner's word for 0.1.31: what a slice's answers place for later reaches the set without the owner carrying it.
+        answered = ("# Answered\n\n## Criteria\n\nNone.\n\n## Placed for later, by slice\n\n"
+                    "- slice 2: A2: A second device (usable without it: she signs in on her one device.)\n"
+                    "- a new slice: A3: A leaked key (usable without it: replaced by hand.)\n\n## Goes back\n\nNothing.\n")
+        both = the_set(row(1, "chosen", "record-a-loan"), row(2, "open", "record-a-return, see-who-has-it"))
+        self.planned(both, slices={1: the_slice("record-a-loan / 1")})
+        (self.machine.project / "planning" / "slice-001" / "008_answered.md").write_text(answered, encoding="utf-8")
+        out = self.report()
+        self.assertIn("  - answers placed for later, each written in planning/003_slices.md on the line of the slice that takes it, or as a new row, "
+                      "with its name: slice-001 A2 (slice 2: A second device), slice-001 A3 (a new slice: A leaked key)\n", out)
+        (self.machine.project / "planning" / "003_slices.md").write_text(both + "\nPlaced: slice-001 A2 on slice 2; slice-001 A3 as slice 3.\n", encoding="utf-8")
+        self.assertNotIn("answers placed for later", self.report())
+
     def test_an_issue_placed_in_an_earlier_version_of_the_set_stays_placed(self):
         earlier = the_set(row(1, "built", "record-a-loan"), more="\n## Issues\n- #15: slice 1.\n")
         self.planned(earlier, tracker=["issue\t15\t-\tLoans show twice"])

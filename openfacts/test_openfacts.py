@@ -44,6 +44,7 @@ Says: No page says what has happened when a payment request gets no reply.
 Test: in test mode, send a payment and ask for it again by its reference.
 Harm: high
 Settles: C.payright.O1
+Serves: renew-and-pay / 1
 
 ## A2: Events out of order
 Kind: test
@@ -51,6 +52,7 @@ Says: No page says whether two events can arrive out of order.
 Test: settle and refund a payment within a second, with a real bank card.
 Harm: medium
 Settles: C.payright.O2
+Serves: renew-and-pay / 1
 
 ## A3: Calls are bounded
 Kind: chosen
@@ -321,6 +323,7 @@ Says: A payment asked for again by its reference is PayRight's first payment, no
 Rests on: payright F3: "returns the first payment"
 Settles: C.payright.O1
 Under: renew-and-pay
+Serves: renew-and-pay / 1
 Criterion: Given a renewal whose request got no reply, when it is sent again with its reference, then she is charged once.
 """
 SHOWN = '\n## Shown by a test\n- F3: The same reference gives the first payment. "returns the first payment" (test T1)\n'

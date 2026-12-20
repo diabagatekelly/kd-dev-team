@@ -5,8 +5,8 @@ description: Decide which of the library's questions matter for the chosen slice
 
 # Questions
 
-This stage finds every question the slice must answer before it is
-built. It answers none of them, decides nothing and asks the user
+This stage finds every question the slice may meet, for the next
+stage to settle or place. It answers none of them, decides nothing and asks the user
 nothing: the next stage answers, from the documents first.
 
 Your judgement is three things, written in `kept.md` in the folder
