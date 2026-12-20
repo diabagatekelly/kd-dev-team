@@ -1423,6 +1423,17 @@ class ThePrinciplesWay(TheConductor):
         self.assertEqual((code, closed), (1, ["1"]), said)
         self.assertIn(f"The build stops at step 1: {ROW2} waits on a gap, which goes to its planning stage", said)
 
+    def test_the_principles_text_tells_the_slices_own_criteria_from_the_rows_the_answers_add(self):
+        # The owner's word for 0.1.30: only the slice's own criteria each get a test through the running product.
+        read, kept = self.read(), self.register()
+        for row in kept["rows"]:
+            if row["name"] == ROW2:
+                row["from"] = "answer A945: What she is told when her refund's reply is lost"
+        text = conduct.filled("principles", conduct.principles_values(read, kept, {"step": "1", "rows": [ROW1, ROW2]}, 8600))
+        self.assertIn(f"`{ROW1}` (a criterion of the slice), `{ROW2}`", text)
+        self.assertIn("Each criterion of the slice also gets one test through the running product", text)
+        self.assertIn("never waits in real time", text)
+
     def test_the_journeys_step_of_the_principles_way_is_handed_its_text_and_a_section_of_its_own(self):
         # The owner's choice of 2026-12-19: the journeys step is built the principles way too, its text the principles text and one section more.
         read, kept, step = self.read(), self.register(), {"step": "3", "rows": ["J1", "J2"], "journeys": True}

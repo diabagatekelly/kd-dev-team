@@ -187,9 +187,9 @@ another rule under its name:
 | type-aware lint | ... | ... | ... |
 | strict types | | | |
 | size limits | | | complexity 10 (rule), depth 4 (rule), parameters 4 (rule), a function 40 lines (rule), a file 300 lines (rule), a line 100 columns (rule) |
-| duplication | | | |
+| duplication | | | a figure reported, never a threshold in the check |
 | unused code | | | |
-| coverage of changed lines | | | 100% unless the user says another figure; which files count, which do not; and the unit tests' own share, `unit 80%` unless another figure is asked, a looser one with `looser: <why>` |
+| coverage of changed lines | | | a figure reported, never a threshold in the check; which files count, which do not; and the unit tests' own share, `unit 80%` unless another figure is asked, a looser one with `looser: <why>` |
 | test timeouts and order | | | a test 5 seconds (the option that holds it) |
 | secrets and workflows | | | |
 | format | | | |

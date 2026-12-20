@@ -35,8 +35,8 @@ The trace (`[[trace]]`): `building/SLICE-NAME/trace.json`, written by the builde
     {"rows": {"ROW": ["tests/renewal.test.js", "tests/unit/price.test.js::rounds to the penny"], ...}}
 
 each test a file from the project's folder, or a file and a test's name after `::`. At the commit, every row of the step is there or waits on a gap,
-each test file named is there and passed at the step's last check, and each row a person meets (one a state shows) names at least one integration
-test (`builder.integration_tests`). The audit and the pull request read the rows' tests from it (`builder.trace_tests`).
+each test file named is there and passed at the step's last check, and each criterion of the slice's own document (`from: the slice`) names at least
+one integration test (`builder.integration_tests`); a row an answer adds is proved at the cheapest level that reaches it. The audit and the pull request read the rows' tests from it (`builder.trace_tests`).
 
 Which of the gate's checks hold here, and why (the outcomes alone; `OUTCOMES`):
     kept: the tests and the stack's check pass (`check`); the design's import rule (`gate_imports`); no secret in the tree (`gate_secrets`); the
@@ -292,6 +292,27 @@ def journeys_run(read, machine, kept, held):
     return wrong
 
 
+def browsing(read, kept, moved):
+    """Each test file the step adds that drives a browser outside the journeys' folder, a line each (the owner's word for 0.1.30, met in their build on
+    0.1.27: 24 of 60 test files drove a browser inside the one shuffled, parallel run of the fast tests). A browser's test is a journey, or a screen's
+    own test where its row is about what the screen does, and runs by the journeys' command, apart from the fast tests; one added before is left."""
+    at = ((kept["entries"].get(start.JOURNEYS_AT) or {}).get("value") or "").strip().strip("/")
+    found = []
+    for path, how in sorted(moved.items()):
+        if how != "A" or not builder.among_tests(path) or (at and (path + "/").startswith(at + "/")):
+            continue
+        try:
+            text = (read["project"] / path).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        hit = builder.DRIVERS.search(text)
+        if hit:
+            found.append(f"{path} drives a browser (it names {hit.group(0)}): a test that drives a browser is a journey, or a screen's own test, and is "
+                         f"written where the journeys are ({at + '/' if at else 'none here: the stack picks no journey tool'}), run by their command apart "
+                         "from the fast tests; what the page's code does is tested directly, and a row through the product with the stack's client")
+    return found
+
+
 def fixed_here(read, moved):
     """Each port a test file or helper the step added or changed fixes (`sessions.fixed_ports`, as the end's `ports` check reads them), a line each:
     met in the four arms' pass 3, both builds' helpers started the product at a fixed port, and the end's rooms then found `npm test` failing there."""
@@ -322,6 +343,7 @@ def check(read, machine, kept, out, record=True):
     wrong += journeys_run(read, machine, kept, held)
     wrong += builder.gate_outside(read, machine, kept, number, held, moved, now)[0]
     wrong += fixed_here(read, moved)
+    wrong += browsing(read, kept, moved)
     wrong += settings_wrong(kept)
     floor, floor_said = builder.unit_lines(read, machine, kept, number, held, now, entry_points(read, machine, kept, now))
     missed = [path for path in ((held.get("unit lines") or {}).get("missed") or {}) if not excepted(held, "whole", path)] if floor else []
@@ -371,11 +393,18 @@ def trace_wrong(read, machine, kept, number, held, passed):
         # As the protocol's gate holds every row's own test (`gate_outer`): each requirement of the step has, among the tests its trace names, one that
         # goes through the product whole (`builder.integration_tests`), where the stack picks a client to speak to it with (the owner's choice of
         # 2026-12-19: from the protocol's way, the trace the record, no mark in a test file).
-        client = start.client_of(read)
+        # Only a criterion of the slice itself (the owner's word for 0.1.30: 87 rows each with a test through the product, the tests twice the code):
+        # a row an answer adds is proved at the cheapest level that reaches it, and through the product only where nothing lower can.
+        client = start.client_of(read) if own_criterion(kept, row) else None
         if client and not any(test in through for test in named):
             wrong.append(f"{row}'s trace names no test through the product: one of its tests speaks to the product whole with {client['pick']}, as a "
                          "person or an outside system meets it, and the direct tests beneath it prove the rest")
     return wrong
+
+
+def own_criterion(kept, row):
+    """Whether a row is a criterion of the slice's own document (`from: the slice`), not one an answer of the plan adds."""
+    return ((register.row(kept, row) or {}).get("from") or "the slice") == "the slice"
 
 
 def commit(read, machine, kept, message, out):
@@ -480,11 +509,15 @@ def gap(read, machine, kept, row, stage, question, files, out):
         print(f"{row}: the planner did not return an answer that holds ({said['unanswered']}). Take the reading that fits the plan best, build on it, and go on: "
               "the gap is recorded unanswered, and the end's scripts report it.", file=out)
         return 0
+    if said["says"] == "later":
+        print(f"{row}: not in this slice: placed for {said['slice']} ({said['why']}). Build without it: nothing is built for it, no setting, no screen. "
+              "Go on with the step.", file=out)
+        return 0
     if said.get("commit"):
         kept = register.load(read["register"])
         kept["steps"][number]["base"] = said["commit"]        # the plan's answer is its own commit, under the step's work
         register.save(read["register"], kept)
-    print(f"{row}: {said['says']} ({said['where']}): {said['answer']}" + (" The plan's change is committed on the branch, and the register made again from it."
+    print(f"{row}: {said['says']} ({said['where']}): {said['answer']}" + (" It is no gap: a defect of this slice, built as the plan says." if said["says"] == "the plan says" else "") + (" The plan's change is committed on the branch, and the register made again from it."
                                                                            if said.get("commit") else "") + " Go on with the step on this answer.", file=out)
     return 0
 

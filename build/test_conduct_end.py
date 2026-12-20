@@ -1272,6 +1272,7 @@ class TheCommand(Ending):
         self.assertIn("principles.py commit planning/slice-001", text)
         self.assertNotIn("builder.py gate", text)
         self.assertIn("never given by hand in front of a command", text)
+        self.assertIn("That test is the only one the fix adds.", text, "the owner's word for 0.1.30: a fix adds its reproduction alone")
         self.assertTrue(held.get("commit"), self.principled_said)
 
     def test_the_principles_ways_end_asks_no_owner_and_keeps_its_notes_and_its_grave_findings_in_files(self):
@@ -1331,6 +1332,23 @@ class TheCommand(Ending):
             self.end(*(["--no-fix"] if way == "principles" else []))
             self.assertEqual(self.scripted - scripted, 1, f"{way}: the end's scripts on the new head")
             self.assertNotIn("reviewed", self.record(), way)
+
+    def test_a_grave_finding_of_new_behaviour_no_criterion_needs_is_placed_for_a_later_slice_and_one_the_plan_says_is_fixed(self):
+        # The owner's rule for 0.1.30 (4 of 4): unless it is a reliability issue of the slice itself, what the end finds is not added to grow the
+        # scope; it goes back to planning, placed where it fits in the plan.
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        answers = {"cold-1:1": {"says": "later", "slice": "slice 2: refunds", "why": "no criterion of this slice refunds anything"},
+                   "cold-3:1": {"says": "the plan says", "where": "008_answers.md:4", "answer": "the plan says she is told", "costly": False}}
+        original = conduct.planner.ask
+        conduct.planner.ask = lambda read, machine, kept, row, stage, question, files, step, out, command=None, stamped=True: dict(answers[row])
+        self.addCleanup(setattr, conduct.planner, "ask", original)
+        self.found = {"cold-1": [dict(SECURITY, grave=True)], "cold-3": [dict(SECURITY, place="till.py:3", grave=True)]}
+        self.ways = {"cold-1:1": ("planning", "answers"), "cold-3:1": ("planning", "answers")}
+        code, said = self.end()
+        self.assertEqual([names for _step, names, *_rest in self.fixers], [["cold-3:1"]], "the plan says it: a defect of this slice, fixed as grave")
+        placed = json.loads((self.made / conduct.planner.PLACED).read_text(encoding="utf-8"))
+        self.assertEqual([(each["row"], each["slice"], each["from"]) for each in placed], [("cold-1:1", "slice 2: refunds", "a finding of the end")])
+        self.assertIn("cold-1:1: placed for slice 2: refunds", (self.made / "notes.md").read_text(encoding="utf-8"))
 
     def test_the_security_reader_is_asked_for_by_the_plans_security_pass(self):
         read = start.load(self.folder)
