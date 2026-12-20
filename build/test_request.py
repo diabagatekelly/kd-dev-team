@@ -509,6 +509,31 @@ class BeforeItIsOpened(Requesting):
         kept["plan"] = start.load(self.folder)["plan mark"]        # the register made again from the plan as it stands
         self.keep(kept)
 
+    def test_the_branchs_plan_is_mains_plus_the_planners_gap_answers_whatever_the_vms_own_main_holds(self):
+        """Met in the owner's build on 0.1.27: the plan merged again on the code host was taken in from `origin/main`, the VM's own `main` was not moved,
+        the planner had answered gaps on the branch, and the plan's check said no."""
+        self.git("checkout", "-q", "main")
+        self.changed("014_plan.md", "# ", "#  ")
+        self.commit("The plan drawn again at its stage", "planning")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.git("reset", "-q", "--hard", "HEAD~1")        # the VM's own main, not moved since
+        self.git("checkout", "-q", "build/slice-001")
+        self.git("merge", "-q", "--no-ff", "-m", "Bring in main: the plan as merged again", "origin/main")
+        answers = self.read()["folder"] / "008_answers.md"
+        answers.write_text(answers.read_text(encoding="utf-8") + "\n## A945: What she is told\nKind: chosen\nGap: cold-1:1\nSays: she is told.\n"
+                           "Rests on: the gap cold-1:1 met during the build\n", encoding="utf-8")
+        (self.read()["folder"] / "gaps-answered.md").write_text("# Gaps answered during the build\n", encoding="utf-8")
+        self.commit("The plan answers a gap: cold-1:1", "planning")
+        self.drawn_again()
+        answer, said = self.check("the plan")
+        self.assertEqual(answer, "yes", said)
+        self.assertIn("main's plan, and 1 answers the plan's planner gave during the build", said)
+        text = answers.read_text(encoding="utf-8").replace("Gap: cold-1:1\n", "")
+        answers.write_text(text, encoding="utf-8")
+        self.commit("An answer with no gap", "planning")
+        self.drawn_again()
+        self.assertEqual(self.check("the plan")[0], "no", "an answer that is no gap's is the branch's own change")
+
     def test_a_plan_drawn_again_and_merged_in_through_the_default_branch_is_a_yes_and_one_changed_by_the_branch_itself_a_no(self):
         """Met on 2026-12-14: an end that went back to planning, each new plan merged into the default branch and that into the build's, was told the
         branch had changed the plan."""
