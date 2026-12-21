@@ -244,6 +244,15 @@ class Drawn(Slice):
             self.go()
         self.assertRegex(self.plan(), r"\nSize: .*\. Placed for later: 3 \(slice 2: devices 2, a new slice 1\)\.\n")
 
+    def test_what_is_kept_in_mind_and_what_the_review_moved_to_core_are_counted_beside_the_size(self):
+        # The owner's design for 0.1.33: the plan says its criteria, what is kept in mind, what is placed for later and what the review moved to core.
+        answered = ("# Answered\n\n## Kept in mind\n\n- records-seen: A4: Encrypted: Her records are encrypted.\n- records-seen: A6: Slow: She is told to wait.\n\n"
+                    "Moved to core by the review: 1 (A7).\n\n## Goes back\n")
+        self.assertEqual(plan.minded(answered), (2, 1))
+        with mock.patch.object(plan, "minded", return_value=(2, 1)):
+            self.go()
+        self.assertRegex(self.plan(), r"\nSize: .*\. Kept in mind: 2; moved to core by the review: 1\.\n")
+
     def test_a_plan_drawn_already_is_not_written_again(self):
         self.go()
         with mock.patch.object(pathlib.Path, "write_text", side_effect=OSError(30, "Read-only file system")):

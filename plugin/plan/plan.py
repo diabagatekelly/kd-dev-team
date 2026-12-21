@@ -243,6 +243,13 @@ def placed(answered):
     return found
 
 
+def minded(answered):
+    """(how many answers are kept in mind, how many the review moved to core), from the answers' drawing (0.1.33); (0, 0) for one drawn before."""
+    kept = [line for line in under(answered or "", "Kept in mind") if re.match(r"^\s*[-*] .+?: A\d+: ", line)]
+    moved = re.search(r"^Moved to core by the review: (\d+)", answered or "", re.M)
+    return len(kept), int(moved.group(1)) if moved else 0
+
+
 def parts(read_):
     """The parts of the design (its `C` blocks), by name."""
     return [block["name"] for block in read_["readiness"]["designed"]["blocks"] if block.get("letter") == "C"]
@@ -268,6 +275,9 @@ def drawing(read_):
     path = [line for line in under(read_["sources"]["slice"], "Thin path") if line.strip()]
     size = f"Size: {len(own)} criteria of the slice, {len(added)} rows the answers add, {len(parts(read_))} parts of the design."    # its true size (0.1.30)
     later = placed(read_["answered"])
+    kept_in_mind, moved = minded(read_["answered"])
+    if "## Kept in mind" in (read_["answered"] or "") or kept_in_mind or moved:        # and what is kept in mind, and what the review moved (0.1.33)
+        size += f" Kept in mind: {kept_in_mind}; moved to core by the review: {moved}."
     if later:                    # and what the answers placed for a later slice, by slice (0.1.31)
         size += f" Placed for later: {sum(later.values())} (" + ", ".join(f"{where} {count}" for where, count in later.items()) + ")."
     lines += ["## What is built", "", *path, "", size, ""]

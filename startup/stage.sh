@@ -842,6 +842,7 @@ STAGES
     answers*)
       say "- the questions no answer settles yet, sixty at a time: $ANSWERS next $folder/$slice"
       say "  what the answers still need looked up in the research, together: $ANSWERS lookups $folder/$slice"
+      say "  what is not core, argued into core by a second session where it can be: $ANSWERS review $folder/$slice"
       say "  the answers are checked and drawn by script once none is left: $ANSWERS draw $folder/$slice" ;;
     questions*)
       say "- what a question may apply to, and the library's kinds: $QUESTIONS things $folder/$slice"

@@ -732,6 +732,16 @@ def journey_places(read, kept):
 WAYS = ("principles", "protocol")
 
 
+def kept_in_mind(read, kept, rows):
+    """The lines the answers' drawing keeps in mind (0.1.33) under the items of a step's rows, as notes for its builder, or `none`."""
+    drawn = sorted(read["folder"].glob("[0-9]*_answered.md"))
+    text = drawn[-1].read_text(encoding="utf-8") if drawn else ""
+    items = {((start.register.row(kept, row) or {}).get("under") or row.split(" / ")[0]).strip() for row in rows}
+    lines = [line.strip() for line in text.split("## Kept in mind", 1)[1].split("\n## ", 1)[0].splitlines()] if "## Kept in mind" in text else []
+    found = [line for line in lines if line.startswith("- ") and line[2:].split(":", 1)[0].strip() in items]
+    return ("\n\n" + "\n".join(found) + "\n\n") if found else "none."
+
+
 def principles_values(read, kept, step, fake_port):
     """The places of the principles way's text (`principles-text.md`), each a command of `principles.py` or a file of the build's records."""
     scripts, slice_ = _HERE.as_posix(), start.relative(read, read["folder"])
@@ -739,6 +749,7 @@ def principles_values(read, kept, step, fake_port):
     own = {row["name"] for row in kept.get("rows", []) if (row.get("from") or "the slice") == "the slice"}      # the slice's own criteria (0.1.30)
     return {**common_values(read, kept), "handover": f"{start.made_in(read)}/handover.md",
             "rows": ", ".join(f"`{row}`" + (" (a criterion of the slice)" if row in own else "") for row in step["rows"]),
+            "kept in mind": kept_in_mind(read, kept, step["rows"]),
             "client": f"`{client['pick']}`" if client else "the stack's own way of speaking to the running product",
             "check": f"`python3 -I {scripts}/principles.py check {slice_}`",
             "mutation": f"`python3 -I {scripts}/principles.py mutation {slice_}`",

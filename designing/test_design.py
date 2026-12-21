@@ -607,3 +607,16 @@ class NoSuchFolder(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class KeptInMind(unittest.TestCase):
+    """The owner's design for 0.1.33: an answer kept in mind is answered with no criterion, and is no row a build is held to."""
+
+    def test_an_answer_kept_in_mind_wants_no_home_and_is_no_row(self):
+        listed = design.answers.read(ANSWERS.replace("## A2: Two changes at once\nKind: chosen\n", "## A2: Two changes at once\nKind: chosen\nWeight: in mind\nUnder: renew-and-pay\n")
+                                     .replace("## A3: The secret key\nKind: chosen\n", "## A3: The secret key\nKind: chosen\nWeight: core\nBecause: cannot be undone: the key\n"))
+        criteria, built = design.rows(SLICE, listed, {"A2": ["C1"], "A3": ["C1"]})
+        self.assertEqual([row[0] for row in built], ["A3"], "the answer kept in mind is no row, however the design homes it")
+        read = {"slice": {"slice": SLICE, "research": {}}, "facts": {"blocks": [], "answers": listed}}
+        self.assertNotIn("A2", design.wanted(read))
+        self.assertIn("A3", design.wanted(read))

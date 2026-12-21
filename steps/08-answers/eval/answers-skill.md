@@ -34,6 +34,8 @@ Says: <what holds, what is chosen, what is to decide, what is not known, or why 
 Rests on: <fact: the document and its line, fact or criterion; chosen: the reason>
 Settles: <ids, separated by commas>
 Under: <the slice's item, or `new: a-name`>
+Weight: core | in mind
+Because: on the path | cannot be undone: <how>
 Serves: <the criterion of the slice it is needed for>
 Criterion: Given <a state>, when <one action or event>, then <what someone can see>.
 ```
@@ -95,11 +97,21 @@ Criterion: Given <a state>, when <one action or event>, then <what someone can s
    and refuses the answer otherwise. Say no more of the thing than
    those words say.
 
-**Criteria.** Write one where someone could see the behaviour go
-wrong, under the slice's item it belongs to, and with `Serves:` the
-criterion of the slice that needs it; a `test` names one too. What an answer says
-the product does, or never does, and someone could check, has its
-criterion: a thing only said is a thing nobody tests.
+**Core or kept in mind.** An answer that arises in the slice (not
+`later`, not `not here`) is core where it passes one of two tests,
+and says which in `Because`: on the path (it is what a criterion of
+the slice does, the outside system's ordinary replies to that
+criterion's own calls among it: refused, no answer, sent twice), or
+cannot be undone (getting it wrong loses or exposes the person's
+data or money). Else it is kept in mind: `Says` what the product
+does, in a line or two, with no criterion, for whoever builds near
+it. A value taken in has one core rule; the ways it can be wrong are
+kept in mind beneath it, unless one passes a test.
+
+**Criteria.** A core answer has its criterion, under the slice's
+item it belongs to and with `Serves:` the criterion of the slice
+that needs it; a `test` names one too: a thing only said is a thing
+nobody tests, so a core answer has its criterion.
 
 - one Given, one action or event, one outcome a person could check
   by looking. The outcome, never the mechanism;
@@ -125,8 +137,13 @@ the script draws nothing while one is.
 **The work.** Run `next`. Answer what it lists by adding blocks to
 the end of the answers file with your file tool, never through the
 shell and never by writing the file again whole. Run `next` again,
-until none is left. Then run `draw`: put right what it names and
-draw again. Where it says the drawing could not be written, say so
+until none is left.
+
+**The review.** Then run the report's `review` command: a second
+session is handed every answer not core and argues each into core
+where one of the two tests holds. Make each it names core, with its
+`Because`, `Serves` and criterion, without arguing back; one round.
+Then run `draw`: put right what it names and draw again. Where it says the drawing could not be written, say so
 and leave it.
 
 **Ask nothing, change nothing else.** No preference is asked of the

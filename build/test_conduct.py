@@ -1434,6 +1434,17 @@ class ThePrinciplesWay(TheConductor):
         self.assertIn("Each criterion of the slice also gets one test through the running product", text)
         self.assertIn("never waits in real time", text)
 
+    def test_what_the_answers_keep_in_mind_reaches_the_step_as_notes_and_not_rows(self):
+        # The owner's design for 0.1.33: an edge case kept in mind is handled where it is a line or two, with no test, nothing to prove, never a gap.
+        read, kept = self.read(), self.register()
+        drawn = sorted(read["folder"].glob("*_answered.md"))[-1]
+        drawn.write_text(drawn.read_text(encoding="utf-8") + "\n## Kept in mind\n\n- renew-and-pay: A950: A long name: a name of 200 letters is shown whole.\n"
+                         "- refund-a-renewal: A951: A slow refund: she is told it is on its way.\n", encoding="utf-8")
+        text = conduct.filled("principles", conduct.principles_values(read, kept, {"step": "1", "rows": [ROW1]}, 8600))
+        self.assertIn("- renew-and-pay: A950: A long name: a name of 200 letters is shown whole.", text)
+        self.assertNotIn("A951", text, "only what is under this step's items")
+        self.assertIn("no test is asked of it, nothing to prove, and it is never a gap", text)
+
     def test_the_journeys_step_of_the_principles_way_is_handed_its_text_and_a_section_of_its_own(self):
         # The owner's choice of 2026-12-19: the journeys step is built the principles way too, its text the principles text and one section more.
         read, kept, step = self.read(), self.register(), {"step": "3", "rows": ["J1", "J2"], "journeys": True}
