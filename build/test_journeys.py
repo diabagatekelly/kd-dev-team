@@ -139,6 +139,22 @@ class Traces(unittest.TestCase):
         self.assertEqual(journeys.frame_of(held, "A913: only Jo"), JPEG)
         self.assertEqual(journeys.moment(held, "A913: only Jo"), 2, "with no context's start, the first time the trace holds")
 
+    def test_a_frame_named_by_its_own_file_in_the_zip_is_read(self):
+        """Newer versions of the journey tool name a frame by `file`, its path in the zip, and keep none under `resources/`."""
+        name = "screencast/page@b6f9-1797887250831.jpeg"
+        path = self.folder / "trace.zip"
+        events = [{"type": "context-options", "monotonicTime": 100},
+                  {"type": "before", "callId": "s", "startTime": 200, "title": "step 0: the page opens"},
+                  {"type": "screencast-frame", "pageId": "page@b6f9", "file": name, "width": 412, "height": 839, "timestamp": 1592.025},
+                  {"type": "screencast-frame", "file": "screencast/gone.jpeg", "timestamp": 1600},
+                  {"type": "after", "callId": "s", "endTime": 2000}]
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr("1-trace.trace", "\n".join(json.dumps(each) for each in events))
+            archive.writestr(name, JPEG + b"new")
+        held = journeys.read_trace(path)
+        self.assertEqual([each["picture"] for each in held["frames"]], [name], "a frame whose file the zip lacks is none")
+        self.assertEqual(journeys.frame_of(held, "step 0: the page opens"), JPEG + b"new")
+
     def test_a_step_with_no_frame_before_its_end_has_none(self):
         path = trace(self.folder / "trace.zip", [{"type": "before", "callId": "s", "startTime": 1, "title": "A913: x"}, {"type": "after", "callId": "s", "endTime": 5},
                                                  {"type": "screencast-frame", "sha1": "late", "timestamp": 9}], {"late": JPEG})
