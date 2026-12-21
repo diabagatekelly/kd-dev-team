@@ -6158,3 +6158,126 @@ asking is listed apart, so it can be overturned.
       defect at a time fixers; the sorting's `breaks`; the principles
       text's gap paragraph as the owner last wrote it; a build of the
       owner's own through `steer.py` on this release.
+
+143. **Planning goes on by itself, questions its own slice, compares
+    where the product runs first, and writes a VM the build can read;
+    released as 0.1.34 (2026-12-21).** Two real planning sessions on
+    0.1.32 showed four faults, and the owner said how each should go.
+    - **A stage done goes straight on.** A session stopped after every
+      stage and waited for "Continue": every text ended "Stop there",
+      and the routing table's own word that this was no wait did not
+      hold against it. The rule is said once, in the routing table and
+      under the report's line for reading the documents again: with
+      nothing of a stage waiting on the user, read the documents again
+      and take the stage they name in the same turn, a line or two said
+      of the one finished. A session stops only where something is the
+      user's: a question a stage's text asks, a cut of the slice, a
+      refusal it cannot put right, a site to allow, their word to wait,
+      and before the plan's pull request is merged. What goes back is
+      taken up unasked. Each text ends "Then go on" with its limits;
+      a stage the user said to skip still stops.
+    - **The slice is questioned each time it grows.** The answers took
+      a slice of 4 criteria to 64, a whole group taken in, and nothing
+      asked again whether it could be a slice of its own; asked, the
+      session argued that the planning was done. The answers' `next`
+      and `draw` now say the size by group every time, and the slice
+      stage's question wherever a `new:` group exists, taken in or not,
+      or the answers add more criteria than the slice has of its own
+      (chosen so: the owner asked for the question to be asked
+      constantly, and the group that should have been cut had been
+      taken in, which silenced the old send-back). The answers, slice,
+      open-facts and design texts ask it; planning done and groundwork
+      reused are no reasons against a cut, and groundwork a person can
+      see working is a slice. A name cut out to another slice is read
+      from the slice's `## Left for later` by its name: it goes back no
+      more, and `draw` refuses its criteria until each answer is `not
+      here`; a slice built ahead of the one in hand is the one chosen,
+      and the other goes back to `open` with its documents kept.
+    - **The approach covers the field, and where it runs comes first.**
+      Three hosts were compared from a search while the owner already
+      had accounts with two of the largest, which nothing named since
+      no name could come from memory; and where the product runs was
+      decided at the answers and sent back by the stack five stages
+      late. Now the approach asks which accounts of the kind the user
+      has, may name the most widely used providers as leads to read,
+      searches with no yes on the user's own machine (a VM still asks),
+      keeps six a need and says which well-known ones it dropped. Every
+      cell is still the page's own words; nothing of a candidate is
+      stated from memory. Where the product runs and keeps its data is
+      a need of the slice until a document settles it, committed at the
+      approach and a fact for the answers after; the stack's send-back
+      stays the net.
+    - **The VM is written as the build reads it.** Preflight read a
+      prose `Hosts:` as no site, and called a Node stack Python (the
+      registry's line on every VM said "not used by a build of a
+      Python stack"). The hosts are read by name and address wherever
+      they stand on the line; `stack.py draw`, under a new mark of its
+      drawing, refuses a `Hosts:` that is no list, a host an install or
+      download names that the list lacks (a GitHub release file's
+      sent-on host among them), and the journeys' browser installed by
+      no line of `## The VM` or the install. The report names the
+      processor of the VM a build makes, so a downloaded file is the
+      one built for it; the stack text has each pick's needs on the
+      machine read from its install page, and the deploy said, from
+      which machine and with what, the owner's own recommended.
+      Readiness's check of what the check command needs stays the net.
+      Two sessions of two wrote `Hosts:` with semicolons and a note in
+      brackets after each site: it is read so (and as a list of lines),
+      the refusal prints the line as the build reads it, and preflight
+      names, per host, an address of an install the list lacks.
+    - **What is set up outside is said, by whom and where.** The plan
+      committed to an account of the owner's that its first step needed,
+      and nothing said what was to be set up; the owner had to ask. The
+      stack writes `## Set up outside`, a row for each thing committed to
+      and each pick that deploys: what must exist, by whom (the owner for
+      anything that signs in as them, makes an account or can cost
+      money), on which machine (their own recommended), its sites, the
+      step that first needs it, and a secret's name, typed at the open
+      facts' key prompt. `draw` refuses a thing with no row, or a row
+      that does not say who, where and when; readiness, which draws the
+      stack's checks again, sends it back; the plan's pull request lists
+      the rows for the owner before they merge; preflight says each
+      before the yes, with whether its tool is installed on the owner's
+      machine and its `check:` answers, reading only that it answered.
+    - **The stack stage catches what the build's start met.** Two real
+      builds each needed plan pull requests before any session ran. Now
+      `draw` refuses a line the build runs (`installed with:`, the
+      commands) that is no command: it must parse as the shell reads it,
+      begin with a program, a path, `NAME=value` or a word of the
+      shell's, and join its parts with `&&`, never with words. It
+      refuses the journeys' download sites missing from `Hosts:`, taken
+      from one list the build's allowing and start check read too, and a
+      language with no `Types:` (the pick of its runtime's types, or
+      `none:`). `next` says what the VM is: Debian 13 on this machine's
+      processor, with sudo, curl and tar and without xz, so a command is
+      written for it the first time (xz is said, not added to the base:
+      installing it would give every build the system's package sites).
+      `stack.py try` asks each download address for its headers alone,
+      follows it to its last host and reads its file's processor;
+      nothing is downloaded or run, and a network that refuses is said.
+      The text has each stated rule of the code held over all it speaks
+      of, or say what it leaves out. The build's own folder (`acts.md`)
+      is never counted by the start's check of the owner's folder.
+    - **The scan asks less.** A value joined by a dot or a colon to a
+      technical name is no find; a slash still counts, since a path may
+      hold a name of the owner's. A cell written in lower case, ten
+      letters or fewer, that the plugin's own texts use is an ordinary
+      word and not looked for; a name with its capital always is. A
+      plan drawn again is scanned in its added lines alone (`--since`).
+    - **Nothing of money is said to the owner** (their word: "I don't
+      care about that, make it stop"). `next` and `next --do` no longer
+      print what was spent, the yes no longer recites each session's
+      limit, and the conduct text says nothing of money or of sessions
+      counted. Each session's own limit holds as before, what was spent
+      stays in the build's records (`state`), and a session stopped at
+      its limit still says so.
+    - **Left as on main, at the owner's word:** a correction of the plan
+      during a build is a plan pull request for the owner to merge, and
+      a step stopped is done again only at their word.
+    - **A stack drawn before draws as it was;** answers drawn before
+      draw the same drawing (the size is said, never written into it).
+    - **The scan of a file of the user's** no longer finds a cell as
+      one part of a public host of three parts or more.
+    - **Not proven without a paid run:** that a session goes on, asks
+      the slice's question and proposes a cut, names the largest
+      providers and asks about existing accounts. Unit tests only.

@@ -271,6 +271,10 @@ def drawing(read_):
     if later:                    # and what the answers placed for a later slice, by slice (0.1.31)
         size += f" Placed for later: {sum(later.values())} (" + ", ".join(f"{where} {count}" for where, count in later.items()) + ")."
     lines += ["## What is built", "", *path, "", size, ""]
+    # What must exist outside before a step of the build needs it (0.1.34): the owner sees it here, before merging, and not first at the build.
+    setup = listed(read_["stacked"], "Set up outside")
+    if setup:
+        lines += ["## Yours to set up before the build", "", *[f"- {line}" for line in setup], ""]
     lines += [f"## Left open, by harm ({len(things)})", ""]
     # A real plan leaves twenty or more things open (the two read before the pilot: 23 and 26), most of them met and put right by whoever builds it:
     # those of low harm are one line of names, so that what the owner must read stays what could hurt someone.

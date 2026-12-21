@@ -210,7 +210,8 @@ EVERY_VM = (("api.anthropic.com", "the model's service: every session of the bui
             ("platform.claude.com", "the model's sign-in"),
             ("github.com", "the code host: the build's branch fetched and sent by `git` over https, signed in by the VM tool's gatekeeper as you"),
             ("api.github.com", "the code host's own tool, `gh`, in the VM: the pull request, its issues, its checks and comments"),
-            ("registry.npmjs.org", "not used by a build of a Python stack"))
+            # Said of every stack (met on the owner's build: "not used by a build of a Python stack", of a Node stack, read as the stack's language).
+            ("registry.npmjs.org", "the Node package registry, on every VM's list whatever the stack: a stack that installs from it lists it as its own too"))
 GH_INSTALL = {"Darwin": "brew install gh", "Linux": "sudo apt install gh", "Windows": "winget install --id GitHub.cli"}
 YES, NO, UNSHOWN = "yes", "no", "not shown"
 # The owner's choice (2026-12-15), said before the yes in one plain sentence: their own sign-in to the code host passed through to the VM, over a
@@ -414,7 +415,7 @@ def browser_needed(read, machine, tool):
 
 # Where Playwright fetches what it installs: its own site, and the second it falls back to for its video tool (met in the owner's build on 0.1.27:
 # that one was refused, 403, and the install was said finished).
-PLAYWRIGHT_HOSTS = ("cdn.playwright.dev", "playwright.download.prss.microsoft.com")
+PLAYWRIGHT_HOSTS = start.stack.JOURNEY_HOSTS["playwright"]      # one list, the stack's, read by its draw and by the start check too
 
 
 def wanted_hosts(read, browser):
@@ -665,7 +666,37 @@ def looked(read, machine, browser):
             else:
                 check("your sign-in for the VM", UNSHOWN, f"the build gives the VM tool your sign-in for {name} alone, once the VM is made ({keep_line(name, gh)}): "
                       f"{AS_YOU}. That the VM then reaches the code host is shown after, from inside it")
+    sections = read["stacked_"]["sections"]
+    for host in [host for host in start.stack.named_hosts(sections) if host not in hosts]:
+        check("the stack's sites", NO, f"{host}: an install or download of the stack names it, and its `Hosts:` does not list it, so the VM would be "
+              "refused it: that goes back to the stack stage")
+    for row in start.stack.setup_rows(sections.get(start.stack.SETUP, [])):
+        check(f"set up outside: {row['name']}", *set_up(row, machine))
     return found
+
+
+def set_up(row, machine):
+    """(yes | no | not shown, what to say) of one thing the stack says is set up outside before a step needs it (0.1.34). What can be seen without a
+    secret is seen: its tool on this machine's path, and its `check:`, a command of that tool, run here and read only for whether it answered (its
+    output is never kept or said, as the code host's is not). Nothing is signed in to, made or installed: that is the owner's."""
+    fields = row["fields"]
+    if row["nothing"]:
+        return YES, f"nothing to set up: {row['nothing']}"
+    when = f"needed first at {fields.get('first needed', 'a step the stack does not name')}"
+    secret = (f"; its secret, {fields['secret']}, is typed by you at the hidden prompt of the open facts' `key` command, never in a file or the conversation"
+              if fields.get("secret") else "")
+    what = f"{row['says']}, on {fields.get('on', 'a machine the stack does not name')}" + (f", reaching {fields['sites']}" if fields.get("sites") else "")
+    if fields.get("by", "").lower().startswith("build"):
+        return UNSHOWN, f"{what}: the build sets it up as the plan says, with a sign-in you already gave; {when}{secret}"
+    tool, check_ = fields.get("tool", "").split()[:1], fields.get("check", "")
+    if tool and not shutil.which(tool[0], path=machine.environ.get("PATH")):
+        return NO, f"{what}: yours to set up; `{tool[0]}` is not installed on this machine, and installing it and signing in with it are yours; {when}{secret}"
+    if tool and check_:
+        code, _said = machine.here(shlex.split(check_))
+        if code != 0:
+            return NO, f"{what}: yours to set up; `{tool[0]}` is installed and `{check_}` did not answer as signed in: signing in is yours, in your own terminal; {when}{secret}"
+        return YES, f"{what}: `{tool[0]}` is installed here and `{check_}` answered (only that it answered is read); {when}{secret}"
+    return UNSHOWN, f"{what}: yours to set up before the build reaches it, and nothing here can see whether it is done; {when}{secret}"
 
 
 def made(read, machine, browser):
@@ -709,7 +740,6 @@ def covers(read, machine, browser=None):
     _install, how = install_tool(read)
     browser = browser_needed(read, machine, inspected(machine)) if browser is None else browser
     hosts, name = wanted_hosts(read, browser), vm_name(machine)
-    model, opus, most = sessions.ceilings(sessions.SONNET), sessions.ceilings(sessions.OPUS), sessions.ceilings(sessions.SONNET, rows=10 ** 6)
     return [f"making the VM {vm_name(machine)} where it is not there, and locking its web to its list",
             f"giving the VM tool your code host's sign-in for that VM alone, and its copy the code host as `origin` over https: {AS_YOU}",
             "carrying this plugin's files into the VM, and again whenever the copy there is not this machine's",
@@ -720,8 +750,6 @@ def covers(read, machine, browser=None):
             "installing the stack's install tool in the VM where it is not there" + (f" (`{how}`)" if how else ""),
             f"the start: the branch {read['branch']} and the build's records, made in the VM's copy of the project",
             "every session of the build, in the VM, signed in with your subscription: step 0, the cut, each step, the end's readers and fixers, a red check's fixer",
-            f"no spending limit: each session keeps its own ceiling as a silent guard (${model[0]:g} and {model[1]:g} minutes, ${opus[0]:g} on Opus; "
-            f"a builder's grows with its step's rows, to ${most[0]:g} and {most[1]:g} minutes at most), and the running total is said at each stop",
             "from the VM: the branch sent, the pull request and its follow-up issues opened, its checks watched (from this machine instead, where the VM does "
             "not reach the code host)",
             "after you merge it: the VM destroyed, once its commits and records are out",
@@ -1193,13 +1221,6 @@ def stood(stage, how, words):
     return f"{stage}: {how}: {words}" if str(words).strip() else f"{stage}: {how} (the build's records say nothing more of it)"
 
 
-def said_spent(spent_):
-    if not spent_:
-        return "Spent so far: not known (the build's records are in the VM, and were not read)."
-    return (f"Spent so far, as the build's records hold it: {spent_['sessions']} sessions, {spent_['minutes']:g} minutes, ${spent_['usd']:.2f}"
-            + (f" ({spent_['no cost']} said no cost, so it is more)" if spent_["no cost"] else "") + ".")
-
-
 def twice(read, next_):
     """The last time this same thing was done at this same point and stopped, or None."""
     if next_["name"] in NOT_TWICE:
@@ -1209,7 +1230,9 @@ def twice(read, next_):
 
 
 def said_next(read, machine, out, as_json=False):
-    """`next`: where the build stands, the one next thing and the side it runs on, what was spent. Nothing is changed."""
+    """`next`: where the build stands, the one next thing and the side it runs on. Nothing is changed. Nothing of money: the owner's word for 0.1.34
+    ("I don't care about that, make it stop"); what the build spent stays in its records, printed by `state` alone, when asked, and a session
+    stopped at its own limit still says so, since that is why it stopped."""
     being = doing_now(read)
     if being:
         # What it said when it began is kept, and where the build stands now is read again from the VM's records: met on 2026-12-15, five hours of
@@ -1231,13 +1254,12 @@ def said_next(read, machine, out, as_json=False):
     stands, next_, spent_ = the_next(read, machine, out)
     again = twice(read, next_)
     if as_json:
-        print(json.dumps({"slice": read["folder"].name, "stands": stands, "next": next_, "spent": spent_, "stopped before": again}, indent=2, ensure_ascii=False), file=out)
+        print(json.dumps({"slice": read["folder"].name, "stands": stands, "next": next_, "stopped before": again}, indent=2, ensure_ascii=False), file=out)
         return 0
     print(f"Where the build of {read['folder'].name} stands (nothing was run):", file=out)
     for each in stands:
         print(f"- {each}", file=out)
     say_running(next_.get("running"), out)
-    print(said_spent(spent_), file=out)
     say_thing(read, next_, again, out)
     return 0
 
@@ -1260,7 +1282,7 @@ def say_thing(read, next_, again, out):
     print(f"Next (on {next_['side']}): {next_['says']}", file=out)
     if again:
         print(f"  it was done at this same point and stopped ({again.get('ended')}), its last lines:\n" + "\n".join(f"    {line}" for line in again.get("tail", [])[-8:])
-              + f"\n  it is done again only at your word, since it may start paid sessions again: {own('next', read, '--again')}", file=out)
+              + f"\n  it is done again only at your word, since it may start its sessions again: {own('next', read, '--again')}", file=out)
     else:
         print(f"  done by: {own('next', read, '--do')}" + ("  (run as a background command: it can last hours)" if next_["side"] == VM_SIDE else ""), file=out)
 
@@ -1446,8 +1468,7 @@ def doing(read, machine, next_, out):
     keep_steered(read, {"name": next_["name"], "at": next_["at"], "began": began, "ended": start.now(), "exit": code, "tail": said.splitlines()[-TAIL:]})
     (folder / DOING).unlink(missing_ok=True)
     print(f"\n{'Done' if code == 0 else 'It stopped'}: {next_['says']} (it ended {code}).", file=out)
-    _stands, after, spent_ = the_next(read, machine, out)
-    print(said_spent(spent_), file=out)
+    _stands, after, _spent = the_next(read, machine, out)
     say_thing(read, after, twice(read, after), out)
     return code
 
@@ -1465,7 +1486,6 @@ def do_next(read, machine, out, again=False):
             print(f"Where the build of {read['folder'].name} stands:", file=out)
             for each in stands:
                 print(f"- {each}", file=out)
-            print(said_spent(spent_), file=out)
             say_thing(read, next_, before, out)
             return 1 if next_["name"] != "done" else 0
         return doing(read, machine, next_, out)
@@ -1480,7 +1500,7 @@ def fix_round(read, machine, findings, out):
     the fix: one that goes back to a stage of the plan or to research is refused, with where it goes. This plugin's files are carried in first where
     the VM's copy is not this machine's. Met on 2026-12-15: the owner answered "fix" to two grave defects, and no command of their machine did it."""
     if allow.yes_kept(allow.data_folder(), read["folder"]) is None:
-        raise Refused(f"your one yes is not given yet, and a fix round starts a paid session in the VM under it: {own('preflight', read)} says plainly what it "
+        raise Refused(f"your one yes is not given yet, and a fix round starts a session in the VM under it: {own('preflight', read)} says plainly what it "
                       f"covers, and {own('yes', read)} keeps it")
     findings = list(dict.fromkeys(findings))
     held = one_at_a_time(read)

@@ -2007,7 +2007,6 @@ class TheEnd:
             with self.lock:
                 self.record["sessions"].append(entry)
             self.keep()
-            cost = f"${entry['cost usd']:.2f}" if entry["cost usd"] is not None else "its cost not said by its record"
             if entry["how"] == ROOM_FAULT:
                 # Met in the owner's build on 0.1.27: a fix made the product need a setting the register did not have, the rooms' product gave no
                 # answer, and sessions that never began were counted as the tries. No try is counted, and the end says why none started.
@@ -2015,7 +2014,7 @@ class TheEnd:
                 raise Stop(f"{name}'s room started no session: the product, started with the register's made-up settings, gave no answer at its port "
                            f"({printed[-1].strip() if printed else 'it printed nothing'}). Where it needs a setting the register lacks, it is written with "
                            "`start.py set SLICE made-up-settings \"NAME=VALUE ...\"` (every setting the product reads, each made up), and the end run again")
-            self.say(f"- {name}: {entry['how']} ({entry['why']}); {cost}, {round(seconds / 60, 1)} minutes"
+            self.say(f"- {name}: {entry['how']} ({entry['why']}); {round(seconds / 60, 1)} minutes"
                      + ("" if can else f"; not kept apart from the other sessions here ({why})")
                      + f"; its file {'holds' if held else 'does not hold'}: {said[:400]}")
             return held, said
@@ -2043,7 +2042,7 @@ class TheEnd:
             self.say("- the end's scripts refused, and the reading goes on (--no-fix): " + "; ".join(f"{each['check']}: {each['refused'][:200]}" for each in refused))
             refused = []
         if grave or refused:
-            raise Stop("before any session is paid for, the end's scripts stand in the way:\n"
+            raise Stop("before any session is started, the end's scripts stand in the way:\n"
                        + "\n".join(f"- grave: {check}: {one['place']}: {one['says'][:300]}" for check, one in grave)
                        + ("\n" if grave and refused else "") + "\n".join(f"- refused: {each['check']}: {each['refused'][:300]}" for each in refused)
                        + "\nA secret or the owner's own data in a commit is taken out of the branch's history, anything else grave is fixed by a fix step, and a "

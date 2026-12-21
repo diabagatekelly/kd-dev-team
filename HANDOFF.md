@@ -10,7 +10,7 @@ test holds it.
 ## Where it stands
 
 - **Planning, stages 0 to 14, is released** as the plugin
-  `kd-dev-team`, version 0.1.32 (`plugin/, named by
+  `kd-dev-team`, version 0.1.34 (`plugin/, named by
   `.claude-plugin/marketplace.json`; a test holds the two versions
   equal). Since 0.1.18 readiness walks each criterion as its test
   would be written (decision 134). Since 0.1.19 startup offers a

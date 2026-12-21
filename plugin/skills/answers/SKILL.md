@@ -6,9 +6,9 @@ description: Settle every drawn question of the chosen slice, from the documents
 # Answers
 
 The questions are drawn. This stage settles or places every one of
-them and writes the criteria that follow. It asks the user nothing: what is
-theirs to decide is gathered, and reaches them once, as one short
-list ranked by harm.
+them and writes the criteria that follow. It asks the user nothing
+but a cut of the slice (below): what is theirs to decide is
+gathered, and reaches them once, as one short list ranked by harm.
 
 Your judgement is one file, the answers, at the path the report
 names. A script says which questions no answer settles yet, refuses
@@ -69,8 +69,9 @@ Criterion: Given <a state>, when <one action or event>, then <what someone can s
    taste, or of how they want to experience the product. A risk, a
    cost or an obligation they must accept, and any choice that
    cannot be taken back once made. What is in or out. Where the
-   product runs and who keeps its data (their own machine, a host,
-   another's service), anything they would have to keep running,
+   product runs and who keeps its data, where the approach did not
+   decide it (once it has, that is a fact resting on the approach),
+   anything they would have to keep running,
    pay for or look after, and anything they would have to do, carry
    or install each time they use it (a second step to sign in, an
    app on their phone): never chosen for them, however good the
@@ -162,13 +163,25 @@ it does not belong to, split a name, or drop a criterion, to keep
 the count down. Say what goes back, in the command's numbers; the
 slice stage takes it from there, with the user.
 
-**Come back from the slice.** A name the slice took in: draw again,
-and change nothing. A name it cut out to another slice: change in
-place each answer under that name to `not here`, saying which slice
-takes it, with no criterion; put right any answer that leaned on
-one of them; then draw again.
+**Is it still one slice?** `next` and `draw` say the size by group
+every time, and say when the slice has grown. Each time, ask of each
+group whether it could be a slice of its own that a person can use
+and see working by itself (sign in and be told so; connect and see
+nothing yet), built before or after this one. Where one could,
+propose that cut to the user at once, as the slice's text says of
+what comes back: one proposal, with your recommendation and what
+each slice would then hold. The cut is theirs. Planning done for the
+larger slice is never a reason against it, nor is groundwork that
+later slices reuse: groundwork a person can see working is a slice.
 
-**Stop there.** Say, in the command's own numbers, how many answers
+**Come back from the slice.** A name the slice took in: draw again,
+and change nothing. A name it cut out to another slice (`draw`
+refuses each criterion still under it): change in place each answer
+under that name to `not here`, saying which slice takes it, with no
+criterion; put right any answer that leaned on one of them; then
+draw again.
+
+**Then go on.** Say in a line or two, in the command's own numbers, how many answers
 settle how many questions and of which kinds, how many criteria
 were written, what goes back to the slice, and what waits for the
 owner, the gravest first. No design.

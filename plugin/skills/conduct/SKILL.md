@@ -14,9 +14,9 @@ what they printed, and put to the owner what is theirs.
 One script is your whole contact with the build. The report's build
 line gives it by its full path, with three of its commands:
 
-- `next SLICE` says where the build stands, the one next thing, the
-  side it runs on, and what has been spent. It changes nothing and is
-  safe to run at any time.
+- `next SLICE` says where the build stands, the one next thing and
+  the side it runs on. It changes nothing and is safe to run at any
+  time.
 - `next SLICE --do` does that one thing, then says where it stands.
 - `preflight SLICE` checks everything the build needs, changing
   nothing. `yes SLICE` keeps the owner's one yes.
@@ -51,7 +51,11 @@ answer, plainly:
   sentence as it prints it, whole. It is the one thing the yes gives
   away that cannot be taken back while the VM runs;
 - each command only they can run, each as one line to paste in their
-  own terminal, all together.
+  own terminal, all together;
+- each thing to set up outside, as preflight says it: whether it is
+  seen done here, and what they must do where it is not. Signing in,
+  making an account and installing on their machine are theirs: do
+  none of it for them.
 
 Then ask for one yes. It covers everything preflight listed, for the
 whole build, and nothing of it is asked again. Where a no has no line
@@ -76,18 +80,19 @@ machine because the VM does not reach the code host, that is the
 script's way on, not a stop: say so in a line and go on.
 
 Where `next` says a thing was done at this same point and stopped, it
-is not done again unasked: `--again` may start paid sessions again,
-and it is the owner's word. Say what stopped, with its last lines,
+is not done again unasked: `--again` starts its sessions again, and
+it is the owner's word. Say what stopped, with its last lines,
 and ask whether to try it again.
 
 **Where it stops for the owner.** `next` says `Next (yours)`, what is
 theirs to say, and the command that keeps their word. Only there do
 you put anything to them: that one thing, in plain words, with what
 each choice leads to. Where it lists several, put the first alone and
-the next after its answer. At every stop, say the running total as
-`next` printed it, or, where it says the total is not known yet, that
-and why. Never ask about money and set no limit: the owner
-decided the build has none, and each session keeps its own ceiling.
+the next after its answer. Say nothing of money or of how many
+sessions ran: each session keeps its own limit, and what was spent is
+in the build's records, which `state` prints, read only when the
+owner asks. Where a session stopped at its limit, say so plainly: it
+is why it stopped.
 
 - A line only they can run: give that one line, and when they say it
   is done, run `next` again. Their yes stands; do not ask it again.
@@ -108,8 +113,8 @@ decided the build has none, and each session keeps its own ceiling.
   names a stage of the plan, holding is going back to that stage.
   Where it prints the `fix` command, holding is running it at their
   word, once every defect has its answer: one round, with the
-  findings of each defect they said to fix. It starts a paid session
-  in the VM, so run it as a background command, and say what it
+  findings of each defect they said to fix. It starts a session in
+  the VM, so run it as a background command, and say what it
   printed when it returns. Where the fixer met a gap in the plan, the
   defect comes back to the owner with the choice `next` now prints:
   say that plainly, as where the build stands and not as a failure.
@@ -120,8 +125,8 @@ decided the build has none, and each session keeps its own ceiling.
   line and why.
 
 **At the end.** When the pull request is green, tell the owner what
-was built and for whom, each follow-up issue still standing, the
-pull request's address, and the running total. Merging it is theirs:
+was built and for whom, each follow-up issue still standing, and the
+pull request's address. Merging it is theirs:
 never merge, and send nothing to the default branch. When they say it
 is merged, run `next`, then `next SLICE --do`: the records are copied
 out and the VM is destroyed. The build of this slice is then over.

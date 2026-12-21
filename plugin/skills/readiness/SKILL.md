@@ -159,7 +159,8 @@ statements that do not agree>`. Only what two documents say
 differently, each quoted: not what a document could say more
 fully, and not what you would have designed otherwise. A pick that
 does not hold, a package that does not install, a tool nothing
-installs and a criterion's `cannot` or `nothing` go back by
+installs, a thing committed to that `## Set up outside` of the stack
+has no row for, and a criterion's `cannot` or `nothing` go back by
 themselves: they are not written here a second time. Two criteria
 that give one input two different outcomes, met while walking, do
 go here, each quoted. This is not a second review of each stage.
@@ -173,15 +174,16 @@ could not be written, say so and leave it.
 
 - *Ready:* say so, with what is known and left open (an open fact,
   a version no page says, what is assumed of a pick, a stage that
-  was skipped). Stop.
+  was skipped), and go on.
 - *Not ready:* say each thing that goes back, in plain words, with
   the stage whose it is and the two statements that do not agree,
   or the criterion no test could be written for and what it lacks,
   the gravest first; and that nothing is built from the plan until
-  each is changed at its stage. Stop. Change nothing meanwhile.
+  each is changed at its stage. Change nothing here meanwhile, and
+  take them up as below.
 
-**The user says to go on, after being told what goes back.** Read
-the documents again with the report's command. It lists what was
+**Taking up what goes back.** Read the documents again with the
+report's command. It lists what was
 sent back, and how each is taken up: at its stage, the earliest
 stage first, with that stage's text loaded, changing only that
 thing, in that stage's own document, drawn again by that stage's
@@ -207,5 +209,5 @@ stage again. If they still say no, the first line of the file is
 anything already written, and you run `draw`: what the script finds
 is drawn as known and accepted. Do not start the next stage.
 
-**Stop there.** Write no code, no manifest and no workflow; install
+**Then go on.** Write no code, no manifest and no workflow; install
 nothing; open no pull request.
