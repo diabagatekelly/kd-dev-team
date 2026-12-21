@@ -45,6 +45,9 @@ Nothing is picked that the slice does not force.
     ## The VM               `Runtime: there already: ... | installed with: ...`, a line for each other thing the machine needs, `Hosts: <each host an
                             install or download fetches from, separated by commas, a why in brackets after one> | none: <why>`, and `Deploy:
                             <from which machine, with which pick, reaching which sites> | none: <why>`
+    ## Set up outside       a row each thing committed to and each pick `For: deploy`: `- <thing>: <what must exist>; by: owner | build; on:
+                            <machine>; sites: <hosts>; first needed: <step>; tool: <command>; check: <a command of it>; secret: <NAME>`, or
+                            `- <thing>: nothing: <why>`
     ## Repository           `Branch:`, `Remote:`, `Commits as:`, `Ignored:`, `Systems:`, `CI:`
     ## Not picked           `- hosting: <why nothing of this slice forces it, and whose it is when something does>`
     ## Already there        (a project with code) the stack that exists, by the file that says it
@@ -54,6 +57,9 @@ Usage:
     python3 -I stack.py next SLICE     what the slice forces that has no pick yet, and what does not hold as written
     python3 -I stack.py draw SLICE     refuse what does not hold; else write NNN_stacked.md beside it
     python3 -I stack.py state SLICE    none | written N of M | drawn, N waiting, N back | stale
+    python3 -I stack.py try SLICE      each download address of `## The VM` and the install, asked from this machine for its headers alone:
+                                       where it ends, whether `Hosts:` lists every host on the way, whether its file is built for the VM's
+                                       processor; nothing is downloaded or run, and a network that refuses is said, not failed
 
 A user who says to skip the stage: the file is one line, `Skipped at the user's word, DATE: "their
 words"`, and the drawing says that nothing was picked.
@@ -63,10 +69,16 @@ No model, no cost.
 import importlib.util
 import os
 import pathlib
+import platform
 import re
+import shlex
 import subprocess
 import sys
+import datetime
 import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
 
 _HERE = pathlib.Path(__file__).resolve().parent
 
@@ -87,7 +99,7 @@ FIRST = {"language": "the language and its runtime: no test can be written witho
          "packages": "what installs packages, its lockfile and how versions are held"}
 KINDS = ("runtime", "built-in", "package", "tool")
 FIELDS = ("For", "Kind", "Pick", "Version", "Read at", "Because", "Instead of", "Gives up", "Built-in", "Meets", "Either way", "Licence", "License",
-          "Advisories", "Costs", "Safe by default", "Agrees with", "About", "Says", "Options", "Recommended", "If left", "Harm", "Decided")
+          "Advisories", "Costs", "Safe by default", "Agrees with", "Types", "Released", "About", "Says", "Options", "Recommended", "If left", "Harm", "Decided")
 FIELD = re.compile(r"(" + "|".join(sorted(FIELDS, key=len, reverse=True)) + r")\s*:\s*(.*)$")
 BACK = ("design", "screens", "approach", "research", "answers", "requirements", "slice")
 STAMP = "<!-- drawn from: %s; waiting: %d; back: %d -->"
@@ -164,10 +176,15 @@ RUNNING = {"integration": "the stack's standard way a test speaks to the product
                        "system's; it speaks to the running product only, so its language may differ from the product's"}
 JOURNEY_COMMANDS = {"journeys": "the command that runs every journey (as `pnpm exec playwright test`)",
                     "browser": "the install of the journey tool's own browser (as `pnpm exec playwright install --with-deps chromium`)"}
-# What the build reads of `## The VM` (0.1.33): the hosts of its `Hosts:` line, every host an install or download line there or under `## Commands`
+# What the build reads of `## The VM` (0.1.34): the hosts of its `Hosts:` line, every host an install or download line there or under `## Commands`
 # names among them, and the journeys' browser installed by a line the build and CI run. Met on the owner's build: a `Hosts:` written in prose was
 # read as no site at all, and an install's download host was listed nowhere. A stack drawn before is drawn as it was (`vm_asked`).
-VM_STAMP = "<!-- the VM's sites and installs read as the build reads them -->"
+VM_STAMP = "<!-- the VM's sites and installs, and what is set up outside, read as the build reads them -->"
+# What must exist outside before a step of the build needs it, a row a thing (0.1.34): met on the owner's build, the plan committed to an account
+# of theirs and its first step needed it reachable, and nothing said what was to be set up, by whom, on which machine or with what sign-in.
+SETUP = "set up outside"
+SETUP_FIELDS = ("by", "on", "sites", "first needed", "tool", "check", "secret")
+BY = ("owner", "build")
 HOST = re.compile(r"(?<![\w@/.-])([a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+)(?![\w@/-]|\.\w)", re.I)
 ADDRESS = re.compile(r"\b[a-z][a-z0-9+.-]*://([^/\s:)>`'\"]+)", re.I)
 # The endings of a file's name, which a host's last part never is: `node.js`, `package.json`, `gitleaks.tar.gz` are no hosts.
@@ -175,7 +192,175 @@ NOT_A_HOST = frozenset("js mjs cjs ts tsx jsx json md py txt gz xz bz2 zip tar t
                        "sig asc pem env log bin whl dmg pkg csv tsv xml svg png jpg".split())
 # Where a download is sent on to, as a page says it: GitHub's release files (`github.com/<owner>/<repo>/releases/download/...`) come from this host.
 SENT_ON = ((re.compile(r"://github\.com/[^/\s]+/[^/\s]+/releases/download/", re.I), "release-assets.githubusercontent.com"),)
+# Where the journeys' tool fetches its browser: its own site, and the second it falls back to for its video tool (met in the owner's build on 0.1.27:
+# that one was refused, 403, and the install was said finished). One list, read by the stack's draw and by the build's allowing and start check alike
+# (met on the owner's build on 0.1.32: the build allowed these two, then its own start check refused them as no host of the stack's).
+# The third, where its Chromium download is sent on to, was met on the owner's build on 0.1.32 (refused, the download never came).
+JOURNEY_HOSTS = {"playwright": ("cdn.playwright.dev", "playwright.download.prss.microsoft.com", "storage.googleapis.com")}
+# The folders of the plan and of the build that a check run over the whole tree must leave out (0.1.34): met on the owner's build, the format, lint
+# and secrets checks failed on the planning folder's saved pages and on the build's own folders.
+WHOLE_TREE = ("type-aware lint", "format", "duplication", "secrets and workflows")
+BUILDS_OWN = ("building", ".kd")
+# A package manager's rule that a version be some time old before it is installed (met on the owner's build: a version picked the day it came out
+# was refused by the rule the same stack had turned on), as a stack states it: its name, then a number and its unit.
+RELEASE_AGE = re.compile(r"(?:minimum[- ]?release[- ]?age|min[- ]?release[- ]?age|release[- ]age|minimumReleaseAge)\D{0,20}?(\d+)\s*(minutes?|hours?|days?)?", re.I)
+# The VM a build makes, as the VM tool's image was met in the owner's builds (2026-12-15 to 12-21): what a command written for it may lean on, and
+# what it lacks. Its processor is this machine's own. Not asked of a VM here: none exists while a project is planned.
+VM_BASE = {"system": "Debian 13 (Linux)", "has": ("sudo", "apt-get", "curl", "tar", "gzip", "git", "python3"), "has not": ("xz",)}
+# A word a command may begin with besides a program's name or path: the shell's own.
+SHELL_WORDS = frozenset("sudo env set export cd if for while case test [ . exec command".split())
 one = design.one
+
+
+def vm_cpu():
+    """This machine's processor as a release file names it: a VM made here runs on the same."""
+    machine = platform.machine().lower()
+    return "arm64" if machine in ("arm64", "aarch64") else "x64" if machine in ("x86_64", "amd64", "x64") else machine
+
+
+def not_a_command(line):
+    """Why a line the build runs as a command is none, or '' (0.1.34). Met on the owner's build: `Runtime: installed with:` written as a sentence, run by
+    the build's shell, which stopped at an apostrophe. A command parses as the shell reads it (no quote left open), begins with a program's name in
+    lower case, a path, a `NAME=value` or a word of the shell's, and joins its parts with `&&`, `;` or `|`, never with prose (`, then`)."""
+    text = line.strip().strip("`").strip()
+    if not text:
+        return "it is empty"
+    try:
+        words = shlex.split(text)
+    except ValueError as error:
+        return f"the shell cannot read it ({error}): a quote or an apostrophe is left open"
+    first = words[0] if words else ""
+    if not (re.fullmatch(r"[a-z0-9_][a-z0-9_.+-]*", first) or re.match(r"[./~$]", first) or re.fullmatch(r"[A-Z_][A-Z0-9_]*=\S*", first) or first in SHELL_WORDS):
+        return f"it begins with '{first}', which is no program: a command begins with the program it runs"
+    if first.lower() in PROSE:
+        return f"it begins with '{first}', a word of prose"
+    quote = ""
+    for at, char in enumerate(text):
+        if quote:
+            quote = "" if char == quote else quote
+        elif char in "\"'":
+            quote = char
+        elif char == "," and text[at + 1:at + 2] == " ":
+            return "its parts are joined by words (`, then`): a command joins them with `&&`"
+    return ""
+
+
+def run_lines(sections):
+    """[(where, the command)] of every line the build runs from the stack: `## Commands`' install, test, check, journeys and browser, and each
+    `installed with:` of `## The VM`."""
+    found = []
+    commands = sections.get("commands", [])
+    for name in ("install", "test", "check", "journeys", "browser"):
+        said = lines_of(commands, name)
+        ticked = re.match(r"`([^`]+)`", said)
+        command = ticked.group(1) if ticked else re.split(r",\s|;\s|\s\(|:\s", said, maxsplit=1)[0].strip()
+        if said and not re.match(r"not picked\b", said, re.I):
+            found.append((f"`- {name}:`", command))
+    for line in sections.get("the vm", []):
+        name, colon, rest = line.partition(":")
+        how = re.match(r"\s*installed with:\s*(.*)$", rest, re.I) if colon else None
+        if how:
+            found.append((f"`{name.strip(' -*`')}:`", how.group(1).strip().strip("`")))
+    return found
+
+
+CPU_NAMES = {"arm64": ("arm64", "aarch64"), "x64": ("x64", "amd64", "x86_64")}
+
+
+class _Hops(urllib.request.HTTPRedirectHandler):
+    """Follows a redirect as any client does, keeping each address it was sent on to."""
+
+    def __init__(self):
+        self.hops = []
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        self.hops.append(newurl)
+        made = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if made is not None:
+            made.method = "HEAD"
+        return made
+
+
+def headers_of(address, timeout=20):
+    """(each address it was sent on to, the last one) of one download, asked for its headers alone: nothing is downloaded or run."""
+    hops = _Hops()
+    opener = urllib.request.build_opener(hops)
+    with opener.open(urllib.request.Request(address, method="HEAD", headers={"User-Agent": "kd-dev-team stack try"}), timeout=timeout) as answer:
+        return hops.hops, answer.geturl()
+
+
+def tried(sections, ask=headers_of, cpu=None):
+    """What `try` says of each download address of the stack: its last host and whether `Hosts:` lists every host on the way, and whether its file
+    is built for this VM's processor. (the lines, how many do not hold)."""
+    cpu, listed = cpu or vm_cpu(), hosts_of(sections.get("the vm", []))
+    vm = [each for each in sections.get("the vm", []) if not re.match(r"[-* ]*`?(hosts|deploy)`?\s*:", each, re.I)]
+    lines = vm + [lines_of(sections.get("commands", []), name) for name in ("install", "browser")]
+    addresses = list(dict.fromkeys(re.findall(r"https?://[^\s`'\")>,;]+", " ".join(lines))))
+    said, wrong = [], 0
+    for address in addresses:
+        try:
+            hops, last = ask(address)
+        except (urllib.error.URLError, OSError, ValueError) as error:
+            said.append(f"- {address}: not reached here ({getattr(error, 'reason', error)}): nothing is known of where it is sent on to")
+            continue
+        hosts = list(dict.fromkeys(urllib.parse.urlsplit(each).hostname for each in [address, *hops] if urllib.parse.urlsplit(each).hostname))
+        lacking = [host for host in hosts if host not in listed]
+        named = next((kind for kind, words in CPU_NAMES.items() if any(re.search(r"(?<![a-z0-9])" + word + r"(?![a-z0-9])", address.lower()) for word in words)), "")
+        notes = [f"`Hosts:` lacks {', '.join(lacking)}" if lacking else "every host on the way is in `Hosts:`"]
+        if named and named != cpu:
+            notes.append(f"its file is built for {named}, and the VM is {cpu}: the VM's is named, and CI's apart")
+        wrong += bool(lacking) or bool(named and named != cpu)
+        said.append(f"- {address}: ends at {urllib.parse.urlsplit(last).hostname}" + (f" by way of {', '.join(hosts[1:])}" if len(hosts) > 1 else "") + "; " + "; ".join(notes))
+    return said or ["- no download address in `## The VM` or the install: nothing to try"], wrong
+
+
+def checks_leave_out(read_):
+    """A check run over the whole tree (`WHOLE_TREE`) that names no exclusion of the planning folder and the build's own (`BUILDS_OWN`)."""
+    planning = read_["folder"].parent
+    try:
+        planning = planning.resolve().relative_to(read_["project"].resolve()).as_posix()
+    except ValueError:
+        planning = planning.name
+    found = []
+    for kind, (with_, command, limit) in checks(read_).items():
+        if kind not in WHOLE_TREE or re.match(r"not picked\b", with_, re.I):
+            continue
+        row = " ".join((with_, command, limit))
+        lacking = [name for name in (planning, *BUILDS_OWN) if name not in row]
+        if lacking:
+            found.append(f"the check of {kind} runs over the whole tree, and its row names no leaving out of {', '.join(f'`{each}/`' for each in lacking)}: "
+                         f"the plan's folder (saved pages, example tokens) and the build's own are no code of the product. Its row says it, as its "
+                         f"command or setting has it (`leaves out {planning}/, building/, .kd/`)")
+    return found
+
+
+def release_age(read_, today=None):
+    """Each pick released inside the age the stack's package manager is held to (`RELEASE_AGE`), or with no `Released:` date where one is."""
+    text = " ".join([read_.get("situation", "")] + [" ".join(lines) for lines in read_["sections"].values()]
+                    + [" ".join(sum(block["fields"].values(), [])) for block in read_["blocks"]])
+    rule = RELEASE_AGE.search(text)
+    if not rule:
+        return []
+    unit = (rule.group(2) or "days").lower().rstrip("s")
+    age = datetime.timedelta(**{{"minute": "minutes", "hour": "hours", "day": "days"}[unit]: int(rule.group(1))})
+    today, found = today or datetime.date.today(), []
+    for block in read_["blocks"]:
+        if not one(block, "Kind").lower().startswith(("package", "tool")):
+            continue
+        when = re.search(r"\d{4}-\d\d-\d\d", one(block, "Released"))
+        if not when:
+            found.append(f"{block['name']} (line {block['line']}): the stack holds its installs to a release age ({rule.group(0).strip()}), so the pick says "
+                         "`Released: YYYY-MM-DD`, read on its registry page")
+        elif datetime.datetime.combine(datetime.date.fromisoformat(when.group(0)), datetime.time()) + age > datetime.datetime.combine(today, datetime.time()):
+            found.append(f"{block['name']} (line {block['line']}): {one(block, 'Version')} was released {when.group(0)}, inside the release age the stack holds "
+                         f"its installs to ({rule.group(0).strip()}): the install would refuse it. Pick the newest version older than that")
+    return found
+
+
+def journey_hosts(read_, given):
+    """The hosts the journeys' picked tool fetches its browser from, where the build knows them (`JOURNEY_HOSTS`)."""
+    picks = " ".join(one(block, "Pick") for block in read_["blocks"] if block["name"] in given.get("journeys", [])).lower()
+    return [host for name, hosts in JOURNEY_HOSTS.items() if name in picks for host in hosts]
 
 
 def hosts_in(text):
@@ -190,16 +375,91 @@ def hosts_in(text):
     return list(dict.fromkeys(found))
 
 
+def hosts_line(section):
+    """What `Hosts:` says, with the list lines under it where it is written as a list (`Hosts:` and then `- nodejs.org (the runtime)`)."""
+    for at, line in enumerate(section):
+        if re.match(r"[-* ]*`?hosts`?\s*:", line, re.I):
+            said = [line.partition(":")[2].strip()]
+            for each in section[at + 1:]:
+                if not each.startswith(("- ", "* ")):
+                    break
+                said.append(each[2:].strip())
+            return ", ".join(part for part in said if part)
+    return ""
+
+
 def hosts_of(section):
-    """The hosts `## The VM` lists on its `Hosts:` line, as the build reads them: [] for `none: <why>`."""
-    line = lines_of(section, "Hosts")
+    """The hosts `## The VM` lists under `Hosts:`, as the build reads them: by name or address, whatever stands between them (commas,
+    semicolons, "and", a list of lines, a note in brackets or after a colon); [] for `none: <why>`."""
+    line = hosts_line(section)
     return [] if re.match(r"none\b", line, re.I) else hosts_in(line)
 
 
+def named_hosts(sections):
+    """Every host an install or download line names: `## The VM` but its `Hosts:` and `Deploy:` (the machine a deploy runs from is the owner's
+    where they keep it so), and the install and browser commands; with the host a GitHub release file is sent on to."""
+    vm, commands = sections.get("the vm", []), sections.get("commands", [])
+    lines = [each for each in vm if not re.match(r"[-* ]*`?(hosts|deploy)`?\s*:", each, re.I) and not each.startswith(("- ", "* "))]
+    lines += [lines_of(commands, name) for name in ("install", "browser")]
+    named = [host for each in lines for host in hosts_in(each)] + [host for each in lines for pattern, host in SENT_ON if pattern.search(each)]
+    return list(dict.fromkeys(named))
+
+
 def vm_asked(read_):
-    """Whether `## The VM` is read as the build reads it (`VM_STAMP`): always, but of a stack drawn before 0.1.33, told by its drawing."""
+    """Whether `## The VM` is read as the build reads it (`VM_STAMP`): always, but of a stack drawn before 0.1.34, told by its drawing."""
     stacked = read_.get("stacked")
     return not (stacked and stacked.is_file() and VM_STAMP not in stacked.read_text(encoding="utf-8", errors="replace"))
+
+
+def setup_rows(section):
+    """[{"name", "says", "fields": {field: value}, "nothing": why or None}] of `## Set up outside`, a row a line:
+    `- <thing>: <what must exist>; by: owner | build; on: <machine>; sites: <hosts>; first needed: <step>; tool: <its command>; check: <a
+    command of that tool that says whether it is signed in and prints no secret>; secret: <its NAME, typed at the key prompt>`, or
+    `- <thing>: nothing: <why>`."""
+    found = []
+    for line in section:
+        if not line.startswith(("- ", "* ")):
+            continue
+        name, _colon, rest = line[2:].partition(":")
+        parts = [part.strip() for part in rest.split(";")]
+        nothing = re.match(r"nothing\s*:\s*(\S.*)", parts[0], re.I) if parts else None
+        fields = {}
+        for part in parts[1:]:
+            key, colon, value = part.partition(":")
+            if colon and key.strip().lower() in SETUP_FIELDS:
+                fields[key.strip().lower()] = value.strip().strip("`")
+        found.append({"name": name.strip(" `*"), "says": parts[0] if parts else "", "fields": fields, "nothing": nothing.group(1) if nothing else None})
+    return found
+
+
+def setup_problems(read_, given):
+    """What `## Set up outside` lacks: a row for each thing the approach committed to and each pick `For: deploy`, and in each row who does it,
+    on which machine and which step first needs it."""
+    found, rows = [], setup_rows(read_["sections"].get(SETUP, []))
+    named = lambda thing: any(thing.lower() in row["name"].lower() for row in rows)   # noqa: E731
+    lacking = [thing for thing in questions.committed(read_["slice"].get("approach", "")) if not named(thing)]
+    for block in read_["blocks"]:
+        if block["name"] in given.get("deploy", []) and not (named(block["name"]) or (one(block, "Pick") and named(one(block, "Pick")))):
+            lacking.append(f"{block['name']} ({one(block, 'Pick')})")
+    if lacking:
+        found.append(f"`## Set up outside` has no row for {', '.join(lacking)}: a row a thing the slice is committed to or deploys with, "
+                     "`- <thing>: <what must exist before the build's first step that needs it>; by: owner | build; on: <machine>; sites: <hosts>; "
+                     "first needed: <step>`, or `- <thing>: nothing: <why>`. What signs in as the owner, makes an account or can cost money is theirs")
+    for row in rows:
+        if row["nothing"]:
+            continue
+        missing = [field for field in ("by", "on", "first needed") if not row["fields"].get(field)]
+        if missing:
+            found.append(f"`## Set up outside`: {row['name']} says its {', '.join(f'`{each}:`' for each in missing)}, each after a `;`, or `nothing: <why>`")
+        by = row["fields"].get("by", "").lower()
+        if by and not by.startswith(BY):
+            found.append(f"`## Set up outside`: {row['name']} is set up `by: owner` or `by: build`, the build only for what the plan lets it make with a "
+                         f"sign-in the owner already gave; it says '{by[:30]}'")
+        tool, check = row["fields"].get("tool", ""), row["fields"].get("check", "")
+        if check and (not tool or check.split()[0] != tool.split()[0]):
+            found.append(f"`## Set up outside`: {row['name']}'s `check:` is a command of its `tool:` ({tool or 'none named'}), which preflight runs on the "
+                         "owner's machine and says only whether it answered")
+    return found
 
 
 def vm_problems(read_, given):
@@ -207,26 +467,49 @@ def vm_problems(read_, given):
     and the journeys' browser installed by no line the build and CI run."""
     found, sections = [], read_["sections"]
     vm, commands = sections.get("the vm", []), sections.get("commands", [])
-    line = lines_of(vm, "Hosts")
+    line = hosts_line(vm)
     if not line or re.match(r"none\s*:\s*\S", line, re.I):
         listed = []
     else:
         listed = hosts_of(vm)
-        for part in re.split(r"[,;](?![^(]*\))", line):
-            bare = re.sub(r"\s*\([^)]*\)\s*", " ", part).strip(" `.*")
-            if bare and not (len(hosts_in(bare)) == 1 and hosts_in(bare)[0] == bare.lower()):
+        # Read as tolerantly as the build reads it (commas, semicolons, "and", a note in brackets or after a colon); a part that names no host is
+        # words standing for one nobody named, which the build cannot allow.
+        for part in re.split(r"[,;](?![^(]*\))|\s+and\s+", line):
+            bare = re.sub(r"\s*\([^)]*\)\s*", " ", part).split(": ")[0].strip(" `.*")
+            if bare and not hosts_in(bare):
                 found.append(f"`Hosts:` in `## The VM` is a list of hosts and nothing else, separated by commas, a why in brackets after one where wanted "
                              f"(`nodejs.org (the runtime), registry.npmjs.org`): '{bare[:60]}' is not a host. A host not known yet is read on its page, "
-                             "or seen where a download is sent on to, never left in words: the build allows the VM exactly the hosts it reads there")
-    # `Deploy:` names the sites of the machine it deploys from, which is the owner's own where they keep it so: not the VM's list.
-    lines = [each for each in vm if not re.match(r"[-* ]*`?(hosts|deploy)`?\s*:", each, re.I)] + [lines_of(commands, name) for name in ("install", "browser")]
-    named = [host for each in lines for host in hosts_in(each)]
-    named += [host for each in lines for pattern, host in SENT_ON if pattern.search(each)]
-    lacking = [host for host in dict.fromkeys(named) if host not in listed]
+                             "or seen where a download is sent on to, never left in words: the build allows the VM exactly the hosts it reads there. "
+                             f"What it reads now: `Hosts: {', '.join(listed) or 'none'}`")
+    lacking = [host for host in named_hosts(sections) if host not in listed]
     if lacking and line:
         found.append(f"`## The VM` names {', '.join(lacking)} in an install or a download, and `Hosts:` lacks {'it' if len(lacking) == 1 else 'them'}: every host "
                      "an install fetches from is listed, and the host a download is sent on to (GitHub's release files come from "
-                     "release-assets.githubusercontent.com); the VM is locked to that list before the build")
+                     "release-assets.githubusercontent.com); the VM is locked to that list before the build. Written as the build reads it: "
+                     f"`Hosts: {', '.join(listed + lacking)}`")
+    for where, command in run_lines(sections):
+        why = not_a_command(command)
+        if why:
+            found.append(f"{where} is run by the build as a command, and {why}: '{command[:70]}'. Write the command alone, as it is typed, and what it is for "
+                         "on a line of its own")
+    absent = [host for host in journey_hosts(read_, given) if host not in listed]
+    if absent and line:
+        found.append(f"the journeys' tool fetches its browser from {', '.join(absent)}, and `Hosts:` lacks {'it' if len(absent) == 1 else 'them'}: the build "
+                     f"allows them, and its start holds the VM to `Hosts:`. Written as the build reads it: `Hosts: {', '.join(listed + absent)}`")
+    typed = False
+    for block in read_["blocks"]:
+        if "language" in FORCES.findall(one(block, "For")):
+            typed = bool(re.match(r"P\d+\b", one(block, "Types")))
+            if not typed and not re.match(r"none\s*:\s*\S", one(block, "Types")):
+                found.append(f"{block['name']} (line {block['line']}): the language says `Types:` the pick that gives its runtime's own types to the type "
+                             "checker (TypeScript on Node takes Node's types, a package of its own), or `none: <why none is needed>`")
+    if typed:
+        # Every package picked, where the language reads types from packages: met on the owner's second build, a picked package shipped none.
+        for block in read_["blocks"]:
+            if one(block, "Kind").lower().startswith("package") and not re.match(r"own\b|P\d+\b|none\s*:\s*\S", one(block, "Types"), re.I):
+                found.append(f"{block['name']} (line {block['line']}): the language reads types from packages, so each package says `Types:` `own` where it "
+                             "ships its own, the pick that gives them (`P7`), or `none: <why the checker needs none of it>`")
+    found += checks_leave_out(read_) + release_age(read_)
     browser = lines_of(commands, "browser")
     if "journeys" in given and browser and not re.match(r"not picked\b", browser, re.I):
         words = re.sub(r"\s+", " ", browser.strip("` ")).split(",")[0].strip("` ")
@@ -646,7 +929,7 @@ def problems(read_):
             found.append(f"{name} is picked twice ({', '.join(given[name])}): one pick")
     found += running_problems(read_, given, none)
     if vm_asked(read_):
-        found += vm_problems(read_, given)
+        found += vm_problems(read_, given) + setup_problems(read_, given)
     for name, why in none.items():
         if name in needed and not why:
             found.append(f"{name} is under `## Not picked` with no reason")
@@ -844,6 +1127,8 @@ def drawing(read_):
     lines += [f"| {kind} | {with_} | {command} | {limit} |" for kind, (with_, command, limit) in checks(read_).items()]
     for heading in ("commands", "the vm", "repository"):
         lines += ["", f"## {heading.capitalize() if heading != 'the vm' else 'The VM'}", "", *read_["sections"].get(heading, [])]
+    if read_["sections"].get(SETUP):
+        lines += ["", "## Set up outside", "", *read_["sections"][SETUP]]
     lines += ["", "## For the owner, by harm", ""]
     rank = lambda block: answers.HARMS.index(one(block, "Harm").lower().split()[0].strip(".,:;")) if one(block, "Harm") else 2   # noqa: E731
     for block in sorted(waiting(read_), key=rank):
@@ -900,7 +1185,7 @@ def keep(read_, text, said, out):
 
 
 def main(arguments, out=sys.stdout):
-    if len(arguments) < 2 or arguments[0] not in ("next", "draw", "state"):
+    if len(arguments) < 2 or arguments[0] not in ("next", "draw", "state", "try"):
         print(__doc__, file=out)
         return 2
     command, folder = arguments[0], arguments[1]
@@ -910,6 +1195,16 @@ def main(arguments, out=sys.stdout):
     if command == "state":
         print(state(folder), file=out)
         return 0
+    if command == "try":
+        document, _stacked = find(folder)
+        if document is None:
+            print("no stack yet: write NNN_stack.md in the slice's folder, NNN the next number there", file=out)
+            return 1
+        _blocks, sections, _situation = read(document.read_text(encoding="utf-8"))
+        said, wrong = tried(sections)
+        print(f"Each download address of the stack, asked from this machine for its headers alone (nothing downloaded, nothing run); the VM is {vm_cpu()}:", file=out)
+        print("\n".join(said), file=out)
+        return 1 if wrong else 0
     read_ = load(folder)
     if read_["designed"] is None or not read_["designed"].is_file():
         print("no design drawn in the slice's folder: the stack is picked against what the design's boundaries need, and it comes first", file=out)
@@ -941,6 +1236,9 @@ def main(arguments, out=sys.stdout):
         print(f"The project's remote: {read_['origin'] or 'none: where the code is kept and who can see it is the owner`s, asked once'}", file=out)
         print("Already there: " + (", ".join(read_["manifests"]) + ": the project has a stack; read it before any pick" if read_["manifests"] else "no file that says a stack: nothing is picked yet"), file=out)
         print(f"Pages kept for the slice: {len(read_['kept'])}. A version and what a boundary needs are read from a page, never remembered.", file=out)
+        print(f"The VM a build makes: {VM_BASE['system']} on {vm_cpu()}, this machine's processor; it has {', '.join(VM_BASE['has'])}, and not "
+              f"{', '.join(VM_BASE['has not'])}. Each command under `## The VM` is written for it, its downloads the files built for {vm_cpu()}; CI's "
+              "runners are named apart. Before `draw`, `try` asks each download address for its headers from here and says where it ends", file=out)
         print("The checks, a row each under `## Checks`: " + ", ".join(CHECKS) + ". A tool a row names that is no pick already is a pick of its own (`For: checks`)", file=out)
         print("Their numbers where nothing asks another: " + ", ".join(f"{name} {default}" for each in LIMITS.values() for name, _pattern, default in each)
               + "; a stricter one freely, a looser one with `looser: <why>` in its row. Coverage and duplication are figures reported, never a "

@@ -513,9 +513,9 @@ class TheStops(Ending):
         self.grave = True
         code, said = self.end()
         self.assertEqual(code, 1, said)
-        self.assertIn("The end stops: before any session is paid for, the end's scripts stand in the way:\n- grave: scans: till.py:1", said)
+        self.assertIn("The end stops: before any session is started, the end's scripts stand in the way:\n- grave: scans: till.py:1", said)
         self.assertEqual(self.names(), ["scripts"])
-        self.assertIn("before any session is paid for", self.record()["stopped"]["why"])
+        self.assertIn("before any session is started", self.record()["stopped"]["why"])
         self.grave = False
         code, said = self.end()
         self.assertEqual(code, 0, said)

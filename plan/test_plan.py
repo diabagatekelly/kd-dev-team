@@ -124,6 +124,15 @@ class Next(Slice):
                                        "against the free limit.")
 
 
+    def test_what_is_set_up_outside_is_shown_to_the_owner_before_they_merge(self):
+        # Met on the owner's build: an account of theirs the first step needed, seen first when the build began.
+        read_ = plan.load(self.folder)
+        self.assertIn("## Yours to set up before the build\n\n- PayRight: a test account and its test key; by: owner; on: the owner's machine; sites: none; "
+                      "first needed: step 1", plan.drawing(read_)[0])
+        read_["stacked"] = read_["stacked"].split("\n## Set up outside", 1)[0]       # a stack drawn before 0.1.34
+        self.assertNotIn("## Yours to set up before the build", plan.drawing(read_)[0])
+
+
 class Refused(Slice):
     def test_a_story_says_who_what_and_why(self):
         self.refused(self.changed("Who: A subscriber who holds a season ticket\n", ""), "`## Story` says `Who:` (who is better off)")

@@ -2464,6 +2464,12 @@ class TheUsersOwnFolder(Project):
         self.assertIn("until each of these says yes: merged, the user's own folder.", said)
         self.assertFalse((self.copy / "building").exists())
 
+    def test_the_builds_own_folder_with_its_acts_is_never_counted(self):
+        # Met on the owner's build on 0.1.32: `steer.py did` wrote building/<slice>/acts.md before the start, and the start check stopped on it.
+        self.lay({"building/slice-001/acts.md": "- 2026-12-21: allowed a site. Why: the stack named it\n", ".kd/journeys.json": "[]\n"}, self.owner)
+        said = self.yes("the user's own folder", "this folder holds nothing the repository does not hold")
+        self.assertNotIn("building", said)
+
     def test_what_the_owner_said_stays_is_named_as_the_check_named_it_and_the_register_keeps_the_names(self):
         self.lay({"notes/bank-export.csv": "never read\n", ".env": "KEY=never-read\n"}, self.owner)
         code, said = self.go("start", "--kept", "notes/")

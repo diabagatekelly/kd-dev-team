@@ -773,6 +773,7 @@ STAGES
     say "  the project. Nothing real of it is written in a document: an example is invented, and said to be. It is listed in $folder/sources.md"
     say "  (what it is, its full path, the date). Before the plan's pull request is opened, each file listed is checked for, and what is found"
     say "  (the place, never the value) is rewritten or shown to the user: $source scan FILE $folder"
+    say "  a plan drawn again after it was committed is scanned in the lines it changed alone: $source scan FILE $folder --since HEAD"
   fi
   say "- found: ${found:-no planning document}"
   [ -z "$list" ] || count "$dir/$list" "$list"
@@ -875,6 +876,7 @@ STAGES
     "stack and repository"*)
       say "- what the slice forces to be picked and has no pick yet, and what does not hold as written (a pick, the checks, the repository): $STACK next $folder/$slice"
       say "  a version, and what a boundary needs of a pick, are read from a page kept with the page command above, never remembered"
+      say "  each download address asked for its headers alone from this machine, nothing downloaded or run, before drawing: $STACK try $folder/$slice"
       say "  the stack is checked and drawn by script, never written by hand: $STACK draw $folder/$slice"
       if in_a_vm; then say "- this VM sends nothing while a project is planned: a remote is made by the user, on their own machine, never from here"
       else say "- a remote the project lacks is made here at the user's word, with the code host's tool, which sends nothing yet; nothing else is sent while a project is planned"; fi

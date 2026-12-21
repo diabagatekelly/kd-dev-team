@@ -176,6 +176,7 @@ one = design.one
 STARTUP = _HERE.parent / "startup"
 RULES = _HERE / "rules.md"          # the one page of rules, the same for every project: written with the builder's text, not yet
 BUILDING = "building"
+OWN_FOLDERS = (BUILDING + "/", ".kd/")   # the build's records and what its scripts draw into its commits (`.kd/entries.json`, `.kd/journeys.json`): its own
 KEPT_TEST = "test-as-it-was"        # the trivial test as the builder wrote it, kept while it is broken for the proof
 STAMP = "<!-- drawn from: %s -->"
 YES, NO, LATER = "yes", "no", "later"
@@ -924,7 +925,9 @@ def check_folder(read, machine):
     if code != 0:
         return NO, f"cannot be answered: git could not say what this folder holds that the repository does not ({last(said)}). It is asked again once git answers here"
     plan = relative(read, read["planning"]) + "/"           # the plan's own documents are the checks' before this one: a change to one is never made under a build
-    names = [line[3:].strip() for line in said.splitlines() if len(line) > 3 and not line[3:].strip().strip('"').startswith(plan)]
+    # The build's own folder is its scripts' (the records, `steer.py did`'s acts.md): never the owner's to be asked of, on any path to the start (met on the
+    # owner's build on 0.1.32: acts.md, written before the start, stopped `next --do`, and the session ran the start by hand with `--kept building/`).
+    names = [line[3:].strip() for line in said.splitlines() if len(line) > 3 and not line[3:].strip().strip('"').startswith((plan, *OWN_FOLDERS))]
     kept = [name for name in names if name in read.get("kept by the owner", [])]
     unknown = [name for name in read.get("kept by the owner", []) if name not in names]
     stray = [name for name in names if name not in kept]
@@ -1039,6 +1042,10 @@ def check_vm(read, machine):
                     f"sbx policy allow network --sandbox {name} {','.join(refused)}")
     # Where the slice has screens, the system's package sites too: the browser the screens are checked in is installed from them (`steer.py`).
     packages = list(PACKAGE_SITES) if has_screens(read) else []
+    # And the journeys' tool's own download sites, which the build allows (`steer.wanted_hosts`): met on the owner's build on 0.1.32, the build allowed
+    # them and this check then refused them as no host of the stack's.
+    tool = str((journeys_of(read) or {}).get("pick", "")).lower()
+    packages += [host for kind, hosts in stack.JOURNEY_HOSTS.items() if kind in tool for host in hosts if host not in listed]
     rules, beyond = own_rules(machine, name, listed + packages)
     if rules is None:
         return NO, (f"cannot be answered: whether the VM {name} may reach a host beyond the stack's is not known, since {beyond}. "

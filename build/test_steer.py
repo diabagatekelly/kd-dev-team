@@ -15,6 +15,7 @@ import os
 import pathlib
 import shutil
 import tarfile
+import tempfile
 import unittest
 from unittest import mock
 
@@ -382,7 +383,9 @@ class Preflight(Steering):
                                    "the repository reached": "yes", "a pull request and an issue may be opened": "yes"})
         self.assertEqual(found["yours"], [])
         self.assertEqual([each["site"] for each in found["sites"]], [host for host, _why in steer.EVERY_VM] + HOSTS)
-        self.assertIn("no spending limit", " ".join(found["yes covers"]))
+        # The owner's word for 0.1.34: nothing of money in what the yes covers.
+        self.assertNotIn("$", " ".join(found["yes covers"]))
+        self.assertNotIn("spending", " ".join(found["yes covers"]))
         out = self.says("preflight")
         self.assertIn("Commands only you can run: none.", out)
         self.assertIn("- yes: the model's sign-in: the VM tool holds your subscription's sign-in for every VM (it says: (oauth configured)), and adds it", out)
@@ -655,10 +658,13 @@ class TheNextThing(Steering):
         self.assertIn("- the pull request: done: written in building/slice-001/request.md, of ccccccc\n", out)
         self.assertNotRegex(out, r"\n- [^\n]*:\s*\n")
 
-    def test_the_running_total_is_said_at_each_stop(self):
+    def test_nothing_of_money_is_said_at_a_stop_and_the_records_still_hold_it(self):
+        # The owner's word for 0.1.34 ("I don't care about that, make it stop"): `next` and `--do` say nothing of it; `state` holds it.
         self.at_the_state(stands=[["the steps", "done", ""], ["the end", "next", "not conducted"]], spent={"sessions": 12, "minutes": 95.5, "usd": 7.4, "no cost": 1})
-        self.assertIn("Spent so far, as the build's records hold it: 12 sessions, 95.5 minutes, $7.40 (1 said no cost, so it is more).", self.says("next"))
-        self.assertIn("Spent so far, as the build's records hold it: 12 sessions", self.says("next", "--do"))
+        for said in (self.says("next"), self.says("next", "--do"), self.says("next", "--json")):
+            self.assertNotIn("Spent", said)
+            self.assertNotIn("$7.40", said)
+            self.assertNotIn("7.4", said)
 
 
 class HoldAndFix(Steering):
@@ -720,7 +726,7 @@ class HoldAndFix(Steering):
         self.assertIn("Doing (on the VM): a further fix round for cold-1:2, walk:3, at your word: one fixer session in the VM, its gate and its audit", out)
         self.assertIn("a line of the conductor's", out)
         self.assertIn("Done: a further fix round for cold-1:2, walk:3", out)
-        self.assertIn("Spent so far, as the build's records hold it: 0 sessions", out)
+        self.assertNotIn("Spent so far", out)
         self.assertIn("Next (yours): 3 grave defects still stand", out, "the records say where it stands after the round, as `next --do` says it")
         kept = steer.steered(self.read())[-1]
         self.assertEqual((kept["name"], kept["exit"]), ("fix", 0))
@@ -759,7 +765,7 @@ class HoldAndFix(Steering):
         self.machine.state = {"register": "made", "head": "c" * 40, "reaches": True, "stands": self.STOPPED, "next": "", "owners": self.OWNERS, "gaps": [],
                               "stopped": "x", "written": "", "opened": None, "watched": None, "reds": {}, "spent": None}
         out = self.says("fix", "cold-1:2", code=1)
-        self.assertIn("- REFUSED: your one yes is not given yet, and a fix round starts a paid session in the VM under it", out)
+        self.assertIn("- REFUSED: your one yes is not given yet, and a fix round starts a session in the VM under it", out)
         self.at_the_state(inside=True, stands=[["the cut", "done", ""], ["the steps", "next", "1 of 3 committed"]])
         out = self.says("fix", "cold-1:2", code=1)
         self.assertIn("- REFUSED: no grave defect stands for your word: the build's next thing is the steps", out)
@@ -1316,6 +1322,43 @@ class WhatRunsInTheVM(Steering):
 
 
 
+class SetUpOutside(unittest.TestCase):
+    """Met on the owner's build: the plan committed to an account of theirs that its first step needed, and preflight never said what was to be set
+    up, by whom or where; the owner had to ask whether everything in the stack was reachable."""
+
+    class Here:
+        def __init__(self, tools, answers):
+            self.environ, self.answers, self.asked = {"PATH": tools}, answers, []
+
+        def here(self, command, **_named):
+            self.asked.append(command)
+            return self.answers, "a line that is never said"
+
+    def row(self, line):
+        return steer.start.stack.setup_rows([line])[0]
+
+    def test_each_row_says_what_is_yours_and_whether_it_is_seen_here_without_a_secret(self):
+        tools = tempfile.mkdtemp()
+        for name in ("examplecli", "examplecli.exe"):
+            (pathlib.Path(tools) / name).write_text("", encoding="utf-8")
+            (pathlib.Path(tools) / name).chmod(0o755)
+        line = ("- the host's account: an account with a spending limit; by: owner; on: the owner's machine; sites: api.host.example; first needed: step 1; "
+                "tool: examplecli; check: examplecli whoami; secret: HOST_TEST_KEY")
+        answer, said = steer.set_up(self.row(line), self.Here(tools, 0))
+        self.assertEqual(answer, steer.YES)
+        self.assertIn("`examplecli` is installed here and `examplecli whoami` answered (only that it answered is read); needed first at step 1", said)
+        self.assertIn("HOST_TEST_KEY, is typed by you at the hidden prompt of the open facts' `key` command", said)
+        self.assertNotIn("never said", said)
+        answer, said = steer.set_up(self.row(line), self.Here(tools, 1))
+        self.assertEqual(answer, steer.NO)
+        self.assertIn("did not answer as signed in: signing in is yours, in your own terminal", said)
+        answer, said = steer.set_up(self.row(line), self.Here(tempfile.mkdtemp(), 0))
+        self.assertEqual((answer, "is not installed on this machine, and installing it and signing in with it are yours" in said), (steer.NO, True))
+        answer, said = steer.set_up(self.row("- a store: a bucket; by: build; on: the VM; first needed: step 2"), self.Here(tools, 0))
+        self.assertEqual(answer, steer.UNSHOWN)
+        self.assertEqual(steer.set_up(self.row("- the payments service: nothing: its test mode needs no account"), self.Here(tools, 0))[0], steer.YES)
+
+
 class ThePlaywrightDownloads(unittest.TestCase):
     """Met in the owner's build on 0.1.27: Playwright fetched its video tool from a second host the stack did not list, the VM refused it (403), and
     the install was said finished."""
@@ -1325,7 +1368,9 @@ class ThePlaywrightDownloads(unittest.TestCase):
         self.addCleanup(lambda: (setattr(steer.start, "hosts", original[0]), setattr(steer.start, "journeys_of", original[1])))
         steer.start.hosts = lambda read: ["registry.npmjs.org", "cdn.playwright.dev"]
         steer.start.journeys_of = lambda read: {"pick": "@playwright/test"}
-        self.assertEqual(steer.wanted_hosts({}, False), ["registry.npmjs.org", "cdn.playwright.dev", "playwright.download.prss.microsoft.com"])
+        # (i) and the third, where its Chromium is sent on to (met on the owner's build on 0.1.32): one list, the stack's, read by its draw too.
+        self.assertEqual(steer.wanted_hosts({}, False), ["registry.npmjs.org", "cdn.playwright.dev", "playwright.download.prss.microsoft.com", "storage.googleapis.com"])
+        self.assertEqual(steer.PLAYWRIGHT_HOSTS, steer.start.stack.JOURNEY_HOSTS["playwright"])
         steer.start.journeys_of = lambda read: None
         self.assertEqual(steer.wanted_hosts({}, False), ["registry.npmjs.org", "cdn.playwright.dev"])
 

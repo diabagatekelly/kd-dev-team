@@ -1,3 +1,4 @@
+import subprocess
 import unittest
 
 from standin_machine import Machine
@@ -190,6 +191,36 @@ class Source(unittest.TestCase):
         done = self.run_script("scan", path, self.machine.project)
         self.assertEqual(done.returncode, 1, done.stdout)
         self.assertIn('- planning/notes.md line 1: a value of column "Vendor"', done.stdout)
+
+    def test_an_ordinary_word_and_a_technical_name_are_no_find_and_a_name_or_a_number_still_is(self):
+        # Met on a real plan's redraws: "crypto" of a module's name, and a public host, each stopped the session to ask leave.
+        path = self.machine.root / "ledger.csv"
+        path.write_text("Note,Payee,Amount\nsecret,Lindqvist,1234.56\ncrypto,Okafor,77.10\n", encoding="utf-8")
+        self.write("planning/stack.md", "It imports node:crypto and crypto.subtle; a secret is typed at the prompt.\n")
+        done = self.run_script("scan", path, self.machine.project)
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.write("planning/notes.md", "Lindqvist pays 1234.56, kept under /home/okafor/files.\n")
+        done = self.run_script("scan", path, self.machine.project)
+        self.assertEqual(done.returncode, 1, done.stdout)
+        for column in ("Payee", "Amount"):
+            self.assertIn(f'- planning/notes.md line 1: a value of column "{column}"', done.stdout)
+        self.assertNotIn("stack.md", done.stdout)
+
+    def test_a_redraw_is_scanned_in_the_lines_it_added_alone(self):
+        path = self.machine.root / "ledger.csv"
+        path.write_text("Payee\nLindqvist\nOkafor\n", encoding="utf-8")
+        self.write("planning/old.md", "Lindqvist, written before and allowed by the user.\n")
+        project = self.machine.project
+        git = lambda *words: subprocess.run(["git", "-C", str(project), *words], check=True, capture_output=True)   # noqa: E731
+        git("init", "-q"); git("add", "-A"); git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "before")
+        self.write("planning/old.md", "Lindqvist, written before and allowed by the user.\nA new line of the redraw.\n")
+        done = self.run_script("scan", path, project, "--since", "HEAD")
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertIn("in what changed since HEAD", done.stdout)
+        self.write("planning/old.md", "Lindqvist, written before and allowed by the user.\nOkafor, new in the redraw.\n")
+        done = self.run_script("scan", path, project, "--since", "HEAD")
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("- planning/old.md line 2: a value of column", done.stdout)
 
     def test_what_git_keeps_for_itself_is_not_read(self):
         self.write(".git/COMMIT_EDITMSG", "Okafor\n")
