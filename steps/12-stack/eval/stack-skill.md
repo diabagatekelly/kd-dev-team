@@ -116,7 +116,10 @@ Advisories: none listed: <where looked, and how many of how many were read>
   gives a client of its own for (with none committed to, those the
   situation allows), each held on its own pages against what this
   slice forces and who keeps it; `Instead of:` names the runner-up
-  and what lost it. What happens to be installed on this machine or
+  and what lost it. It says `Types:` the pick that gives its
+  runtime's own types to the type checker, where they come as a
+  package of their own (TypeScript on Node takes Node's), or `none:
+  <why>`. What happens to be installed on this machine or
   in a VM is never a reason and is not said as one.
 - **The runtime's own first.** For everything past the first three,
   the pick is the runtime's own module, or the system's own tool
@@ -229,7 +232,9 @@ reads `not picked: the build's import rule holds it`; no rule that
 holds something else is picked in its place.
 
 Each limit is run at the build's step 0 against a file written to
-break it, so a rule counts what its row says: where the tool counts
+break it, so a rule counts what its row says, over everything it
+speaks of (a line limit over comments too), or its brackets say what
+it leaves out: where the tool counts
 a function's statements, the row says `a function 40 statements`.
 
 What the language's own tools hold comes first, then one tool for
@@ -259,10 +264,16 @@ as left out of the format and the lint.
   `Runtime:` `installed with: <command>`, or, only where this
   session is inside that VM and asked it, `there already: <what
   answers here, and its version>`; then a line for each other thing
-  the machine needs. A file downloaded is the one built for the
-  machine the VM runs on, which the report names; CI's is named
-  apart. `Hosts:` hosts and nothing else, separated by commas, a why
-  in brackets after one where wanted: every host an address of those
+  the machine needs. The build runs each `installed with:` as it
+  stands: the command alone, as typed, its parts joined by `&&`, what
+  it is for on a line of its own. Write it for the VM `next`
+  describes, its system, its processor and what it lacks; a file
+  downloaded is the one built for that processor, and CI's is named
+  apart. Before `draw`, run the report's `try`: it asks each download
+  address for its headers and says where it ends. `Hosts:` hosts and nothing else, separated by commas, a why
+  in brackets after one where wanted (`Hosts: nodejs.org (the
+  runtime), registry.npmjs.org, github.com,
+  release-assets.githubusercontent.com`): every host an address of those
   lines names, the journey tool's browser download among them, and
   the host a download is sent on to (GitHub's release files come from
   `release-assets.githubusercontent.com`), each read on a page or
@@ -270,6 +281,22 @@ as left out of the format and the lint.
   before a build, and adding a host is the user's to do. `Deploy:`
   from which machine, with which pick, reaching which sites; or
   `none: <why nothing of this slice is deployed>`.
+- `## Set up outside`: a row for each thing the approach committed
+  to and each pick that speaks to an outside system (its client, a
+  deploy tool): what must exist before the build's first step that
+  needs it (an account, a sign-in on a named machine, a key and where
+  it is kept, a resource made, a spending limit), who does it, where,
+  and that step. `- <thing>: <what>; by: owner; on: the owner's
+  machine; sites: <hosts>; first needed: <step>; tool: <its command>;
+  check: <a command of it that says whether it is signed in and
+  prints no secret>; secret: <NAME>`, or `- <thing>: nothing: <why>`.
+  What signs in as the owner, makes an account or can cost money is
+  theirs, always; `by: build` only for what the plan lets the build
+  make with a sign-in they already gave. Their own machine is
+  recommended, so that no credential of theirs enters the VM. A
+  secret a test or the product needs is typed by them at the open
+  facts' `key` prompt, never written in a file. The plan shows these
+  rows to the owner, and preflight checks each before their yes.
 - `## Repository`: `Branch:` the default branch. `Remote:` the one
   found, or `none yet`. `Commits as:` the address the code host
   accepts for the user's commits, set in this copy before the first

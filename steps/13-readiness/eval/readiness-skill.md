@@ -159,7 +159,8 @@ statements that do not agree>`. Only what two documents say
 differently, each quoted: not what a document could say more
 fully, and not what you would have designed otherwise. A pick that
 does not hold, a package that does not install, a tool nothing
-installs and a criterion's `cannot` or `nothing` go back by
+installs, a thing committed to that `## Set up outside` of the stack
+has no row for, and a criterion's `cannot` or `nothing` go back by
 themselves: they are not written here a second time. Two criteria
 that give one input two different outcomes, met while walking, do
 go here, each quoted. This is not a second review of each stage.
