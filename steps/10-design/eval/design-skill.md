@@ -243,11 +243,12 @@ of it is designed. Say that it is out, and whose it is to change.
 **The work.** Run `next`. Give what it lists its homes; run it
 again, until none is left. Then run `draw`: put right what it names
 and draw again. Where it says the drawing could not be written, say
-so and leave it.
+so and leave it. Once it counts the parts, ask the answers text's
+question again, in a line: could any group be a slice of its own?
 
 **Then, once.** If things go back, say each with the stage whose it
-is, and stop: the design is taken up again when that stage has
-changed its document. If decisions wait for the owner, show them,
+is, and take it up there: the design is taken up again when that
+stage has changed its document. If decisions wait for the owner, show them,
 the gravest first: what is to decide, the options, the one
 recommended and why, what happens if it is left; ask for all in one
 message, and stop. What they decide is recorded on that decision,
@@ -276,7 +277,7 @@ start the next stage.
 home now. Change only that, in place; never write the file again
 whole.
 
-**Stop there.** Say, in the command's own numbers, how many parts
+**Then go on.** Say in a line or two, in the command's own numbers, how many parts
 and boundaries, what has its home and what has none, the decisions
 and which earn a record, what is leaned on and not known, and what
 waits for the owner or goes back. No screen, no stack, no code.

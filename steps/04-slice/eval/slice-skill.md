@@ -58,7 +58,8 @@ has. A slice is one behaviour, from a person's action to what they
 are shown, through everything it takes to get there. Its actor is a
 real person, never "the system". It is never a layer or a task:
 groundwork rides with the first slice that needs it, sized to that
-slice. Too big is the whole activity at once; too thin is something
+slice, unless a person could use it and see it working by itself
+(sign in and be told so), which makes it a slice. Too big is the whole activity at once; too thin is something
 nobody could be shown. Where the thin cut is not obvious: the
 ordinary path before its variations; one kind of input at a time;
 one step of a sequence that is of use by itself; the same thing over
@@ -103,12 +104,15 @@ for later". No technology, provider, storage, structure or layout: a
 provider the user set as a limit is named as that limit and no
 more, and one the user floats in passing is left out of both
 documents. No two criteria contradict. Nothing of tests, review or
-delivery: criteria are not a definition of done. Then tell the user
-what the slice is, its size and what it needs from outside.
+delivery: criteria are not a definition of done. Where the product
+runs and keeps its data is a need from outside until a document
+settles it (a limit, or an earlier slice's approach): the approach
+compares it. Then tell the user what the slice is, its size and what
+it needs from outside.
 
 **Holding the line.** When the user wants a slice wider, two joined,
-everything in the first, the groundwork first or all the error
-handling first: say once what that costs them (what is shown later,
+everything in the first, groundwork nobody could see working
+first, or all the error handling first: say once what that costs them (what is shown later,
 what is built before anything is learned), with the size of each
 cut, and what the thin cut gives, and offer the thin cut again; for error handling, offer it
 spread over the slices as above. Change nothing yet. If they still
@@ -158,11 +162,19 @@ one of two:
 - **it rides with this slice**: the thin path could not be shown,
   or could not be used safely, without it;
 - **a slice of its own**: a person could be shown the path without
-  it. Say what they do meanwhile, or why the build would wait.
+  it, or could use it and see it working by itself, built before
+  this slice or after it. Say what they do meanwhile, or why the
+  build would wait.
 
-Recommend the thin cut wherever there is one, and say what each
-choice costs, as when holding the line. Then wait. Write only what
-the user chose, in their words:
+Ask the same of every group the answers' size shows grown, the
+slice's own items too, and of what a group taken in earlier has
+become. Recommend the thin cut wherever there is one, and say what
+each choice costs, as when holding the line: one proposal, and what
+each slice would then hold. Planning already done for the larger
+slice is never a reason against a cut, and neither is groundwork
+that later slices reuse: groundwork a person can see working is a
+slice. Where what is planned carries over to the smaller slice, say
+so. Then wait. Write only what the user chose, in their words:
 
 - one that rides: a line under `## Taken in`, a section added to
   the slice's document, `- <its name>: <why the path needs it>
@@ -172,10 +184,15 @@ the user chose, in their words:
   both numbers: `Criteria: <n> of its own, <m> taken in.`;
 - one cut out: a new row of the set (in place, unless the report
   says a changed set is a new document), built on this slice or
-  ahead of it; its line under "Left for later" of this slice, with
-  `Usable without it:` or `Blocker:`; and "What changed". Its
-  Items are the item or the limit of the requirements it comes
-  from; where none says it, name that for the requirements stage.
+  ahead of it; its line under "Left for later" of this slice,
+  starting with its name letter for letter (`- keep-it-safe:
+  slice 4.`), with `Usable without it:` or `Blocker:`; and "What
+  changed". Its Items are the item or the limit of the requirements
+  it comes from; where none says it, name that for the requirements
+  stage. Built ahead of this one, it is the slice `chosen`, and this
+  one goes back to `open`, built on it, its documents kept: they
+  are taken up again when it is chosen, and only what the cut
+  changed is drawn again.
 
 Never take one in unasked, and never write a criterion here: the
 answers are drawn again after, and say what is left.
@@ -186,5 +203,5 @@ has turned something up (two slices are one, an item was wrong), it
 is the same: propose, wait for the yes, and leave the item to the
 requirements stage.
 
-**Stop there.** No approach, no research, no design. Nothing on the
+**Then go on.** No approach, no research, no design. Nothing on the
 tracker is closed, labelled, commented on or begun.

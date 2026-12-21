@@ -173,6 +173,6 @@ whole: every other row stays word for word. Then draw again. Where the folder ho
 the security text next and look at that file again for what the
 change brings, whether or not `draw` refused anything of it.
 
-**Stop there.** Say how many questions were drawn and of which
+**Then go on.** Say in a line or two how many questions were drawn and of which
 parts, in the command's own numbers, which kinds were dropped whole
 and why, and anything the command refused. No answers, no design.
