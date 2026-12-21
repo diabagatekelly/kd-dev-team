@@ -519,6 +519,7 @@ class TheNextThing(Steering):
         out = self.says("next", "--do")
         self.assertEqual(self.machine.made, ["create"])
         self.assertIn("Done: the project's VM made", out)
+        self.assertIn(f"- to look inside the VM yourself, from a terminal of your own: sbx exec -it -w ", out, "said once, when the VM is made")
         self.as_machine(said.replace("- VM for this project: none", f"- VM for this project: {name}") + "\n- websites from this VM: any can be read and nothing sent", name)
         self.assertEqual(self.next_()["name"], "lock")
         self.says("next", "--do")
@@ -665,6 +666,136 @@ class TheNextThing(Steering):
             self.assertNotIn("Spent", said)
             self.assertNotIn("$7.40", said)
             self.assertNotIn("7.4", said)
+
+
+class TheStacksProof(Steering):
+    """The stack's proof, the last thing of planning (0.1.34): the plan drawn ready, its documents files of the owner's folder alone, not merged."""
+
+    def setUp(self):
+        super().setUp()
+        self.git("rm", "-r", "-q", "--cached", "planning")
+        self.git("commit", "-q", "-m", "Before the plan")
+        self.base = self.git("rev-parse", "HEAD")
+        self.git("fetch", "-q", str(self.owner), "main", where=self.copy)
+        self.git("reset", "-q", "--hard", "FETCH_HEAD", where=self.copy)
+
+    def proving(self, **state):
+        self.at_the_state(**{"before merge": {"default": self.base, "stack": start.stack_mark(self.read()), "at": "2026-12-21T00:00:00Z"},
+                             "plan": self.read()["plan mark"], **state})
+
+    def next_(self):
+        return json.loads(self.says("prove", "--json"))["next"]
+
+    def test_before_the_yes_preflight_says_what_the_proof_lays_and_makes_and_the_yes_is_the_builds(self):
+        self.all_good()
+        self.assertEqual(self.next_()["name"], "yes")
+        out = self.says("preflight", "--proof", code=0)
+        for words in ("Before the stack's proof of slice-001", "the same yes covers the build after the merge",
+                      "- yes: the plan: readiness is drawn Ready and no drawing is stale; the plan itself is drawn after the proof",
+                      "- yes: merged: the plan of slice-001 is not merged, and need not be for the stack's proof",
+                      "laying the plan's documents as they stand here in the VM's copy, as one commit of the build's branch that no pull request holds"):
+            self.assertIn(words, out)
+        self.assertIn("- no: merged:", self.says("preflight", code=1), "the build itself still wants the plan merged")
+        self.yes()
+        self.assertEqual(self.steer("next")[0], 0)
+        kept = json.loads((self.build() / "yes.json").read_text(encoding="utf-8"))
+        self.assertEqual(kept["holds"]["sites"], sorted(steer.wanted_hosts(self.read(), True)))
+
+    def test_from_the_start_to_step_0_the_proof_takes_the_builds_own_way_and_stops_once_step_0_is_committed(self):
+        self.proving(register="none")
+        found = self.next_()
+        self.assertEqual((found["name"], found["side"]), ("start", "this machine"))
+        self.assertIn("the plan's documents as they stand here laid in the VM's copy as one commit", found["says"])
+        self.proving(stands=[["the start", "done", ""], ["step 0", "next", "not proven"]])
+        self.assertEqual((self.next_()["name"], self.next_()["side"]), ("step0", "the VM"))
+        self.says("prove", "--do")
+        self.assertIn('conduct.py" step0', self.machine.streamed[-1])
+        self.proving(stands=[["step 0", "done", "committed at abc1234"], ["the cut", "next", "no cut"]], **{"step 0": {"commit": "a" * 40, "how": "it holds"}})
+        self.assertEqual((self.next_()["name"], self.next_()["side"]), ("proven", "this machine"), "the cut is the build's, after the merge")
+
+    def test_a_stage_of_the_plan_changed_during_the_proof_lays_the_plan_again_with_no_word_of_the_owners(self):
+        self.proving(plan="another mark", stands=[["the start", "done", ""], ["step 0", "next", "not proven"]])
+        found = self.next_()
+        self.assertEqual((found["name"], found["side"]), ("lay", "this machine"))
+        self.proving(**{"step 0": {"commit": "a" * 40}, "before merge": {"default": self.base, "stack": "1"}})
+        found = self.next_()
+        self.assertEqual(found["name"], "lay")
+        self.assertIn("to be proven again: the stack's drawing changed since", found["says"])
+        self.proving(plan="another mark", stands=[["step 0", "done", ""], ["the cut", "next", ""]], **{"step 0": {"commit": "a" * 40}})
+        self.assertEqual(self.next_()["name"], "proven", "step 0 committed and the stack as it was: the plan's other changes wait for the merge")
+
+    def test_laid_again_the_plan_is_a_commit_on_the_default_branch_in_the_vms_copy_and_step_0_is_put_on_it_there(self):
+        self.proving(plan="another mark", stands=[["the start", "done", ""], ["step 0", "next", "not proven"]])
+        out = self.says("prove", "--do")
+        self.assertIn("laid in the VM's copy as one commit", out)
+        laid = self.git("rev-parse", start.LAID, where=self.copy)
+        self.assertEqual(self.git("rev-parse", f"{laid}^", where=self.copy), self.base)
+        self.assertEqual(self.machine.streamed[-1], f'python3 -I "$HOME/{steer.VM_FOLDER}/build/start.py" onto planning/slice-001 {start.LAID}')
+
+    def test_step_0_stopped_says_the_stacks_faults_go_back_to_the_stack_stage_and_anything_else_is_the_owners_word(self):
+        self.proving(stands=[["the start", "done", ""], ["step 0", "next", "not proven"]])
+        self.machine.stream_ends = (1, "Step 0 stops: what it lacks, from the records:\n- step 0 is not proven")
+        self.assertEqual(self.steer("prove", "--do")[0], 1)
+        out = self.says("prove")
+        self.assertIn("what it met that is the stack's goes back to the stack stage", out)
+        self.assertIn('steer.py" prove planning/slice-001 --again', out)
+
+    def test_proven_the_proof_is_drawn_in_the_slices_folder_and_planning_goes_on(self):
+        self.proving(stands=[["step 0", "done", ""], ["the cut", "next", ""]], **{"step 0": {"commit": "a" * 40, "how": "`uv sync --frozen` is held to the lockfile."}})
+        out = self.says("prove", "--do")
+        (drawn,) = sorted(self.folder.glob("*_proven.md"))
+        text = drawn.read_text(encoding="utf-8")
+        self.assertIn(f"<!-- drawn from: {start.stack_mark(self.read())}; proven: yes -->", text)
+        self.assertRegex(text, r"The stack was proven in the VM on \d{4}-\d\d-\d\d: install, checks, tests\.")
+        self.assertIn(f"It is kept in the VM {self.machine.vm_called}, on the branch build/slice-001, as one commit (aaaaaaa)", text)
+        self.assertIn("the plan's pull request holds none of it", text)
+        self.assertIn("Done: the stack is proven", out)
+        self.assertEqual(self.next_()["name"], "over")
+        self.assertEqual(self.steer("prove", "--do")[0], 0)
+        self.assertEqual(int(drawn.name[:3]), 1 + max(int(path.name[:3]) for path in self.folder.parent.glob("**/[0-9][0-9][0-9]_*") if path != drawn))
+
+    def test_where_no_vm_is_made_the_proof_is_drawn_not_proven_with_why(self):
+        self.assertIn("in a few words", self.says("prove", "--not", "no", code=1))
+        self.says("prove", "--not", "the owner said not now (2026-12-21)")
+        (drawn,) = sorted(self.folder.glob("*_proven.md"))
+        self.assertIn("The stack is not proven: the owner said not now (2026-12-21). The build's first step proves it, after the merge.", drawn.read_text(encoding="utf-8"))
+        self.assertEqual(self.next_()["name"], "over")
+
+
+class AfterTheProof(Steering):
+    """The plan merged after the stack's proof: the build finds the register the proof made, step 0 committed in it."""
+
+    def test_step_0_is_put_on_the_plan_as_merged_before_anything_else(self):
+        self.at_the_state(**{"before merge": {"default": "b" * 40, "stack": "1"}, "stands": [["step 0", "done", ""], ["the cut", "next", ""]]})
+        found = self.next_()
+        self.assertEqual((found["name"], found["side"]), ("arrive", "this machine"))
+        out = self.says("next", "--do")
+        for words in ("- yes: merged: the plan of slice-001 is merged", "- yes: the user's own folder:", "- yes: the tracker:", "- yes: the VM:",
+                      f"- main as it stands here is in the VM's copy ({start.MERGED})"):
+            self.assertIn(words, out)
+        self.assertEqual(self.git("rev-parse", start.MERGED, where=self.copy), self.git("rev-parse", "main"))
+        self.assertEqual(self.machine.streamed[-1], f'python3 -I "$HOME/{steer.VM_FOLDER}/build/start.py" onto planning/slice-001 {start.MERGED} --merged')
+
+    def test_a_yes_given_at_the_proof_is_asked_again_only_where_what_it_covers_changed(self):
+        self.at_the_state(stands=[["step 0", "done", ""], ["the cut", "next", ""]])
+        self.assertEqual(self.next_()["name"], "cut")
+        path = self.build() / "yes.json"
+        kept = json.loads(path.read_text(encoding="utf-8"))
+        kept["holds"]["sites"] = kept["holds"]["sites"][1:]
+        path.write_text(json.dumps(kept), encoding="utf-8")
+        found = self.next_()
+        self.assertEqual((found["name"], found["side"]), ("yes", "yours"))
+        self.assertIn("what your yes covered has changed since you gave it: the sites", found["says"])
+        del kept["holds"]
+        path.write_text(json.dumps(kept), encoding="utf-8")
+        self.assertEqual(self.next_()["name"], "cut", "a yes kept before it said what it holds stands as it is")
+
+    def test_next_says_how_the_owner_looks_inside_the_vm_themselves(self):
+        self.at_the_state(stands=[["step 0", "done", ""], ["the cut", "next", ""]])
+        out = self.says("next")
+        folder = self.owner.resolve().as_posix()
+        self.assertIn(f"- to look inside the VM yourself, from a terminal of your own: sbx exec -it -w {steer.shlex.quote(folder)} {self.machine.vm_called} bash "
+                      f"(the project is at {folder} there). Looking is safe; changing a file there disturbs the build", out)
 
 
 class HoldAndFix(Steering):

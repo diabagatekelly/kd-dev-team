@@ -31,6 +31,10 @@ Nobody writes either file by hand. Its form:
      "helper": {"laid": ["tests/drive.py", ...], "uses": "tests/drive.py", "how": "..."} | {"laid": [], "why": "..."},     the helper that drives pages,
                                                          decided at the start (`start.py`) and kept when the register is made again
      "step 0 commit": {"base": "...", "commit": "..."},     only while "step 0" is null after it was committed: its commit stands, and is put back when it is proven again
+     "before the merge": {"default": "...", "stack": "...", "at": "..."},     only while a register made by the stack's proof waits for the plan's merge
+                                                         (`steer.py prove`, 0.1.34): the default branch's commit the plan was laid on, the mark of the stack's
+                                                         drawing step 0 is proven on; taken out once step 0's commit is put on the plan as merged (`start.py onto`)
+     "step 0 refused": {"at": "...", "said": ["..."]},     what `start.py step0` last refused, each proof that failed, until step 0 is proven
      "limits": {"at": "...", "plan": "...", "proved": ["<a limit (its kind)>"], "gaps": [{"what": "gap", "stage": "stack", "kind": "...", "limit": "...", "missing": "...", "plan": "..."}],
                 "not proved": ["<a limit or a kind: why>"]},     step 0's proof of the stack's limits, the last made (`start.py`)
      "steps": {"1": {"rows": ["renew-and-pay / 1"], "way": "one" | "batch", "base": "<the commit it started from>", "commit": "" | "<its own>",
@@ -64,6 +68,8 @@ ASIDE = NAME + ".unreadable"
 ZERO_COMMIT = "step 0 commit"       # step 0's commit, kept here while step 0 waits to be proven again: {"base": "...", "commit": "..."}
 BROWSER = "browser"                 # the journey tool's own browser, installed at step 0 where the stack picks the journeys: {"at", "seconds", "megabytes", "command"}
 SET_ASIDE = "steps set aside"       # each open step set aside by the builder's `reopen` after the plan changed: [{"step", "at", "why", "stamps", "record"}]
+BEFORE_MERGE = "before the merge"   # a register the stack's proof made before the plan's merge: {"default", "stack", "at"}
+REFUSED = "step 0 refused"          # what `start.py step0` last refused, each proof that failed: {"at", "said": [...]}
 # What an entry a builder writes holds, where the build knows the entry: said in the register's table of entries.
 KNOWN = {"test-one-covered": "how one test file is run alone with line coverage written as an lcov file: the stack's own test command with {file} where the "
                              "file goes and {out} where the folder for its lcov goes, or `none: WHY` where the stack has no coverage tool. Proven by the `step0` command "
@@ -122,7 +128,7 @@ def new(slice_, title, plan, rows, old=None, parts=None):
     entries = {name: {"holds": holds, "by": by, "value": "", "proven": None} for name, holds, by in OWN}
     for name, entry in (old or {}).get("entries", {}).items():
         entries[name] = {**entries.get(name, {}), **entry}
-    steps = {name: (old or {})[name] for name in ("from", "kept by the owner", "steps", "stamped", ZERO_COMMIT, SET_ASIDE, BROWSER) if name in (old or {})}     # the start's own, and the builder's script's: each step, and how many stamps were given
+    steps = {name: (old or {})[name] for name in ("from", "kept by the owner", "steps", "stamped", ZERO_COMMIT, SET_ASIDE, BROWSER, BEFORE_MERGE, REFUSED) if name in (old or {})}     # the start's own, and the builder's script's: each step, and how many stamps were given
     return {"register": FORM, "slice": slice_, "title": title, "plan": plan, "parts": dict(parts or {}), "rows": drawn, "entries": entries,
             "step 0": (old or {}).get("step 0"), **steps}, said
 
@@ -270,6 +276,8 @@ def drawing(data):
         lines += ["", "## The stack's limits, proven at step 0", "", f"Proven {limits['at']}: each shown to refuse a file written to break it, and to pass one within it.", "",
                   *[f"- refused: {each}" for each in limits["proved"]], *[f"- a gap of the {gap['stage']} stage: {gap['limit']} ({gap['kind']}): {gap['missing']}" for gap in limits["gaps"]],
                   *[f"- not proved: {each}" for each in limits["not proved"]]]
+    if data.get(BEFORE_MERGE):
+        lines += ["", f"Made by the stack's proof before the plan's merge ({data[BEFORE_MERGE].get('at', '')}): step 0's commit is put on the plan as merged at the build's start."]
     helper = data.get("helper")
     if helper:
         lines += ["", "## The helper that drives pages", "", (f"{', '.join(helper['laid'])}: {helper.get('how', '')}. A test loads `{helper.get('uses', '')}`."

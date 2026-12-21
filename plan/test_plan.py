@@ -132,6 +132,16 @@ class Next(Slice):
         read_["stacked"] = read_["stacked"].split("\n## Set up outside", 1)[0]       # a stack drawn before 0.1.34
         self.assertNotIn("## Yours to set up before the build", plan.drawing(read_)[0])
 
+    def test_whether_the_stack_was_proven_in_the_vm_is_said_as_its_drawing_says_it(self):
+        # 0.1.34: step 0 of the build runs before the plan's pull request, and the pull request says so.
+        self.assertNotIn("## The stack proven", plan.drawing(plan.load(self.folder))[0], "a plan drawn before the proof was asked says nothing of it")
+        (self.folder / "014_proven.md").write_text("# The stack proven: Slice 1\n\n<!-- drawn from: 1; proven: yes -->\n\nDrawn by the build's script.\n\n"
+                                                   "The stack was proven in the VM on 2026-12-21: install, checks, tests, journey.\n", encoding="utf-8")
+        self.assertIn("## The stack proven\n\nThe stack was proven in the VM on 2026-12-21: install, checks, tests, journey.\n", plan.drawing(plan.load(self.folder))[0])
+        (self.folder / "014_proven.md").write_text("<!-- drawn from: 1; proven: no -->\n\nThe stack is not proven: the owner said not now. The build's first step "
+                                                   "proves it, after the merge.\n", encoding="utf-8")
+        self.assertIn("## The stack proven\n\nThe stack is not proven: the owner said not now.", plan.drawing(plan.load(self.folder))[0])
+
 
 class Refused(Slice):
     def test_a_story_says_who_what_and_why(self):

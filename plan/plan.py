@@ -109,12 +109,13 @@ def load(folder):
     named = {"slice": sorted(folder.glob("[0-9]*_slice.md")), "requirements": sorted(folder.parent.glob("[0-9]*_requirements.md")), "problem": problem}
     ready = text_of(read_["ready"])
     drawn = [read_["ready"], document]
+    proven = sorted(folder.glob("[0-9]*_proven.md"))        # the stack's proof in the VM, drawn by the build's script before the plan (0.1.34)
     return {"folder": folder, "readiness": read_, "document": document, "plan": plan, "text": text, "story": story, "blocks": blocks,
             "ready": ready, "designed": text_of(read_["stacked"]["designed"]), "screened": text_of(read_["stacked"]["screened"]),
             "answered": text_of(read_["facts"]["answered"]), "stacked": text_of(read_["stacked"]["stacked"]),
             "sources": {"slice": read_["slice"]["slice"], "requirements": read_["requirements"], "problem": text_of(problem[-1]) if problem else ""},
             "named": {name: found[-1].name if found else "" for name, found in named.items()},
-            "skipped": bool(answers.SKIPPED.search(text)),
+            "skipped": bool(answers.SKIPPED.search(text)), "proven": text_of(proven[-1]) if proven else "",
             "mark": str(questions.cksum(b"".join(path.read_bytes() for path in drawn if path is not None and path.is_file())))}
 
 
@@ -275,6 +276,10 @@ def drawing(read_):
     setup = listed(read_["stacked"], "Set up outside")
     if setup:
         lines += ["## Yours to set up before the build", "", *[f"- {line}" for line in setup], ""]
+    # Whether the stack was proven in the VM before this plan's pull request (0.1.34), as the proof's drawing says it; nothing for a plan drawn before.
+    proof = next((line.strip() for line in read_.get("proven", "").splitlines() if line.startswith(("The stack was proven", "The stack is not proven"))), "")
+    if proof:
+        lines += ["## The stack proven", "", proof, ""]
     lines += [f"## Left open, by harm ({len(things)})", ""]
     # A real plan leaves twenty or more things open (the two read before the pilot: 23 and 26), most of them met and put right by whoever builds it:
     # those of low harm are one line of names, so that what the owner must read stays what could hurt someone.

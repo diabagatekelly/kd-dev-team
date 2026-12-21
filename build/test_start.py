@@ -225,7 +225,7 @@ MADE = ["exists.md", "handover.md", "register.json", "register.md"]
 AT = "2026-01-01T00:00:00Z"
 NOTICE = "\n╭──────────────────────────────────╮\n│ Docker Sandboxes Update Available │\n├──────────────────────────────────┤\n│ v0.54.0  →  v0.54.1               │\n╰──────────────────────────────────╯\n"
 # What the start asks of the VM with nothing but git and a shell: run for real, in the VM's copy.
-BY_GIT = ("git ", "if git ", "f=$(git ", "if [ -f ", "rm -rf ")
+BY_GIT = ("git ", "if git ", "f=$(git ", "if [ -f ", "rm -rf ", "d=$(mktemp", "f=$(mktemp")       # the last two: the plan laid, a bundle taken (the proof)
 
 
 def a_rule(*resources, scope=f"sandbox:{VM}", kind="network", decision="allow", status="active", via="added"):
@@ -1665,6 +1665,125 @@ class Inside(Project):
         return said
 
 
+class TheStacksProof(Project):
+    """The stack's proof, before the plan's merge (0.1.34): the default branch holds what was there before the plan, the plan's documents are files of
+    the user's folder alone, drawn ready, and the VM's copy is at that branch."""
+
+    def setUp(self):
+        super().setUp()
+        self.git("rm", "-r", "-q", "--cached", "planning")
+        self.git("commit", "-q", "-m", "Before the plan")
+        self.base = self.git("rev-parse", "HEAD")
+        self.git("fetch", "-q", str(self.owner), "main", where=self.copy)
+        self.git("reset", "-q", "--hard", "FETCH_HEAD", where=self.copy)
+
+    def proof(self):
+        code, said = self.go("start", "--proof")
+        self.assertEqual(code, 0, said)
+        return said
+
+    def test_without_the_proof_a_plan_not_merged_is_refused_as_before(self):
+        code, said = self.go("start")
+        self.assertEqual(code, 1, said)
+        self.assertIn("- NO: merged: ", said)
+        self.assertFalse((self.copy / "building").exists())
+        self.untouched_but_the_plan()
+
+    def test_the_proof_lays_the_plan_as_it_stands_here_as_one_commit_in_the_vm_and_makes_the_branch_from_it(self):
+        said = self.proof()
+        self.assertIn("- yes: the plan: readiness is drawn Ready and no drawing is stale; the plan itself is drawn after the proof", said)
+        self.assertIn("- yes: merged: the plan of slice-001 is not merged, and need not be for the stack's proof", said)
+        self.assertRegex(said, r"- the plan's documents as they stand here \(\d+ files\), laid in the VM's copy as one commit \([0-9a-f]{7}\) on [0-9a-f]{7}, and found there "
+                               r"file for file")
+        self.assertEqual(self.git("rev-parse", "--abbrev-ref", "HEAD", where=self.copy), "build/slice-001")
+        head = self.git("rev-parse", "HEAD", where=self.copy)
+        self.assertEqual(self.git("rev-parse", "HEAD^", where=self.copy), self.base, "one commit, on the default branch as it is")
+        self.assertEqual(self.git("diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD", where=self.copy).split("\n")[0].split("/")[0], "planning")
+        self.assertEqual(self.git("rev-parse", start.LAID, where=self.copy), head)
+        kept = self.register()
+        self.assertEqual(kept["from"], head)
+        self.assertEqual(kept[register.BEFORE_MERGE]["default"], self.base)
+        self.assertEqual(kept[register.BEFORE_MERGE]["stack"], start.stack_mark(self.read()))
+        self.assertFalse((self.copy / "building" / "slice-001" / "plan-laid.b64").exists(), "the archive is taken away")
+        self.untouched_but_the_plan()
+        self.machine.enter()
+        self.assertEqual(self.go("state"), (0, "started, step 0 not proven\n"), "the plan in the VM is the plan here, file for file")
+
+    def untouched_but_the_plan(self):
+        self.assertFalse((self.owner / "building").exists())
+        self.assertEqual(self.git("rev-parse", "--abbrev-ref", "HEAD", where=self.owner), "main")
+        self.assertEqual(self.git("rev-parse", "HEAD", where=self.owner), self.base)
+        self.assertEqual(self.git("status", "--porcelain", where=self.owner), "?? planning/")
+
+    def committed_step_0(self):
+        """In the VM: a step 0 committed on the branch, as the gate commits one, and the register saying so."""
+        self.machine.enter()
+        self.lay({"pyproject.toml": "[project]\nname = \"playhouse\"\n"})
+        self.git("add", "--", "pyproject.toml")
+        self.git("commit", "-q", "-m", "Step 0: the manifest")
+        kept = self.register()
+        kept["step 0"] = {"at": AT, "how": "proven", "check": "sh check.sh", "test": "tests/test_trivial.py", "head": kept["from"], "base": kept["from"],
+                          "commit": self.git("rev-parse", "HEAD")}
+        self.keep(kept)
+        self.machine.leave()
+
+    def merged(self):
+        """The plan merged here, and the default branch fetched into the VM's copy as the build's `arrive` does."""
+        self.commit("The plan of slice 1", "planning")
+        self.git("fetch", "-q", str(self.owner), f"+main:{start.MERGED}", where=self.copy)
+        return self.git("rev-parse", "HEAD")
+
+    def test_after_the_merge_step_0s_commit_is_put_on_the_plan_as_merged_and_the_register_made_again(self):
+        self.proof()
+        self.committed_step_0()
+        merged = self.merged()
+        self.machine.enter()
+        code, said = self.go("onto", start.MERGED, "--merged")
+        self.assertEqual(code, 0, said)
+        self.assertIn(f"- step 0 is on {merged[:7]}, the plan as merged", said)
+        head = self.git("rev-parse", "HEAD")
+        self.assertEqual(self.git("rev-parse", "HEAD^"), merged)
+        kept = self.register()
+        self.assertEqual((kept["from"], kept["step 0"]["base"], kept["step 0"]["commit"]), (merged, merged, head))
+        self.assertNotIn(register.BEFORE_MERGE, kept)
+        self.assertEqual(self.go("state"), (0, "step 0 proven\n"))
+        self.assertEqual(self.go("onto", start.MERGED, "--merged")[0], 1, "once only: the register no longer waits for the merge")
+
+    def test_where_the_stacks_drawing_changed_since_step_0_is_proven_again_its_commit_kept(self):
+        self.proof()
+        self.committed_step_0()
+        kept = self.register()
+        kept[register.BEFORE_MERGE]["stack"] = "1"          # proven on another drawing of the stack
+        self.keep(kept)
+        merged = self.merged()
+        self.machine.enter()
+        code, said = self.go("onto", start.MERGED, "--merged")
+        self.assertEqual(code, 0, said)
+        self.assertIn("the stack's drawing is not the one step 0 was proven on: step 0 is proven again, its commit kept", said)
+        kept = self.register()
+        self.assertIsNone(kept["step 0"])
+        self.assertEqual(kept[register.ZERO_COMMIT], {"base": merged, "commit": self.git("rev-parse", "HEAD")})
+
+    def test_a_stage_changed_during_the_proof_is_laid_again_and_the_branch_moved_to_it_keeping_what_step_0_wrote(self):
+        self.proof()
+        self.machine.enter()
+        self.lay({"pyproject.toml": "[project]\nname = \"playhouse\"\n"})        # step 0's work, in no commit yet
+        self.machine.leave()
+        self.lay({"planning/slice-001/pages/a-page.txt": "a page the stack read\n"})
+        laid, why = start.lay_plan(self.read(), self.machine, self.base, io.StringIO())
+        self.assertTrue(laid, why)
+        self.machine.enter()
+        code, said = self.go("onto", start.LAID)
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.git("rev-parse", "HEAD"), laid)
+        self.assertTrue((self.copy / "pyproject.toml").is_file(), "what step 0 wrote is kept")
+        self.assertTrue((self.copy / "planning" / "slice-001" / "pages" / "a-page.txt").is_file())
+        kept = self.register()
+        self.assertEqual(kept["from"], laid)
+        self.assertIn(register.BEFORE_MERGE, kept, "still before the merge")
+        self.assertEqual(self.go("state"), (0, "started, step 0 not proven\n"))
+
+
 class ThePlanMergedAgain(Inside):
     # Met on 2026-12-14: a gap of the stack went back before step 0 was committed, the plan was merged again, and the gate refused its commits.
     def test_the_plans_own_commits_before_step_0_move_where_the_branch_is_made_from(self):
@@ -1732,6 +1851,22 @@ class StepZero(Inside):
         self.assertIn("has started: step 0 proven.", said)
         self.assertIn(f"- start: proven: started by it, the product answered at {ADDRESS}", said)
         self.assertIn("- step 0: `uv sync --frozen` is held to the lockfile", said)
+
+    def test_every_proof_that_can_still_be_made_is_made_and_all_that_failed_are_said_and_kept_together(self):
+        # 0.1.34: two real builds met one fault of the stack at a time at step 0, each a pull request of the plan.
+        self.machine.told = [("sh check.sh", lambda _command: (1, "E501 line too long")), ("uv run python -m unittest", self.checked)]
+        kept = self.register()
+        kept["entries"]["test-one-covered"]["value"] = "made-up-runner {file} {out}"
+        self.keep(kept)
+        code, said = self.step0()
+        self.assertEqual(code, 1, said)
+        self.assertIn("- NO: `sh check.sh` fails with nothing broken: E501 line too long", said)
+        self.assertIn("- NO: the register's `test-one-covered` ('made-up-runner {file} {out}') is not it", said)
+        self.assertRegex(said, r"Step 0 is refused: no step is built on it until every proof holds. \d+ proofs failed, each said above.")
+        refused = self.register()[register.REFUSED]["said"]
+        self.assertGreaterEqual(len(refused), 2)
+        self.assertTrue(refused[0].startswith("`sh check.sh` fails with nothing broken"))
+        self.assertIsNone(self.register()["step 0"])
 
     def test_a_start_command_written_again_is_not_the_one_that_was_proven(self):
         self.assertEqual(self.step0()[0], 0)
