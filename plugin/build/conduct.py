@@ -732,13 +732,23 @@ def journey_places(read, kept):
 WAYS = ("principles", "protocol")
 
 
-def kept_in_mind(read, kept, rows):
-    """The lines the answers' drawing keeps in mind (0.1.33) under the items of a step's rows, as notes for its builder, or `none`."""
+def kept_in_mind_said(read):
+    """Every line the answers' drawing keeps in mind (0.1.33), for the walk, or `none.`."""
+    lines = [line for line in kept_in_mind_lines(read)]
+    return ("\n\n" + "\n".join(lines) + "\n\n") if lines else "none."
+
+
+def kept_in_mind_lines(read):
     drawn = sorted(read["folder"].glob("[0-9]*_answered.md"))
     text = drawn[-1].read_text(encoding="utf-8") if drawn else ""
-    items = {((start.register.row(kept, row) or {}).get("under") or row.split(" / ")[0]).strip() for row in rows}
     lines = [line.strip() for line in text.split("## Kept in mind", 1)[1].split("\n## ", 1)[0].splitlines()] if "## Kept in mind" in text else []
-    found = [line for line in lines if line.startswith("- ") and line[2:].split(":", 1)[0].strip() in items]
+    return [line for line in lines if line.startswith("- ")]
+
+
+def kept_in_mind(read, kept, rows):
+    """The lines the answers' drawing keeps in mind (0.1.33) under the items of a step's rows, as notes for its builder, or `none`."""
+    items = {((start.register.row(kept, row) or {}).get("under") or row.split(" / ")[0]).strip() for row in rows}
+    found = [line for line in kept_in_mind_lines(read) if line[2:].split(":", 1)[0].strip() in items]
     return ("\n\n" + "\n".join(found) + "\n\n") if found else "none."
 
 
@@ -1841,6 +1851,8 @@ def values_of(read, place, kind, out_folder, room, given):
         if kind in ("tests", "code"):
             values["handed"] = "\n".join(reading.handed(copied, machine, kept, tests=kind == "tests"))
         values["outside"] = outside_said(copied, machine, kept, room)
+        if kind == "walk":
+            values["kept in mind"] = kept_in_mind_said(copied)
     else:       # a cold copy holds no plan and no register: the fakes are read in the project, the settings as the copy's drawn entries hold them
         values["outside"] = outside_said(read, start.Machine(read["project"]), register.load(read["register"]), entries=entries)
     if given.get("findings") is not None:

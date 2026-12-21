@@ -478,10 +478,12 @@ def review(folder, out=sys.stdout, command=None, model=None):
     return 0
 
 
-def weighing_for(answered, answers=()):
-    """Whether the rule of 0.1.33 holds: answers that weigh any answer (`Weight:`), or a drawing made under it. Answers written before it weigh none,
-    and are drawn as they were."""
-    return any(one(answer, "Weight") for answer in answers) or (answered is not None and answered.is_file() and WEIGHING in answered.read_text(encoding="utf-8"))
+def weighing_for(answered, answers=(), folder=None):
+    """Whether the rule of 0.1.33 holds: answers that weigh any answer (`Weight:`), a drawing made under it, or a slice whose questions were kept in
+    0.1.32's form (`## States reached` in kept.md), as every plan made since is. Answers written before them weigh none, and are drawn as they were."""
+    kept = sorted(pathlib.Path(folder).glob("[0-9]*_questions/kept.md")) if folder is not None else []
+    return (any(one(answer, "Weight") for answer in answers) or (answered is not None and answered.is_file() and WEIGHING in answered.read_text(encoding="utf-8"))
+            or bool(kept and re.search(r"^## States reached", kept[-1].read_text(encoding="utf-8"), re.M)))
 
 
 def serving_for(answered):
@@ -539,7 +541,7 @@ def main(arguments, out=sys.stdout):
     if drawn is None:
         print("no questions.md in the slice's questions folder: there is nothing to answer yet", file=out)
         return 1
-    serving, weighing = serving_for(answered), weighing_for(answered, answers)
+    serving, weighing = serving_for(answered), weighing_for(answered, answers, folder)
     found, taken = problems(answers, ids, questions.read_slice(folder), serving, weighing) if answers else ([], {})
     left = [name for name in ids if name not in taken]
     waiting = [answer for answer in answers if one(answer, "Kind").lower() == "look up"]

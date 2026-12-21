@@ -1445,6 +1445,19 @@ class ThePrinciplesWay(TheConductor):
         self.assertNotIn("A951", text, "only what is under this step's items")
         self.assertIn("no test is asked of it, nothing to prove, and it is never a gap", text)
 
+    def test_the_walk_is_handed_every_line_kept_in_mind_and_none_where_there_is_none(self):
+        read = self.read()
+        self.assertEqual(conduct.kept_in_mind_said(read), "none.")
+        drawn = sorted(read["folder"].glob("*_answered.md"))[-1]
+        drawn.write_text(drawn.read_text(encoding="utf-8") + "\n## Kept in mind\n\n- renew-and-pay: A950: A long name: a name of 200 letters is shown whole.\n"
+                         "- refund-a-renewal: A951: A slow refund: she is told it is on its way.\n", encoding="utf-8")
+        said = conduct.kept_in_mind_said(read)
+        self.assertIn("- renew-and-pay: A950: A long name", said)
+        self.assertIn("- refund-a-renewal: A951: A slow refund", said)
+        text = conduct.TEXT_OF["walk"].read_text(encoding="utf-8")
+        self.assertIn("[[kept in mind]]", text)
+        self.assertIn("graded as any other: grave only where the person's data or money is lost or exposed", " ".join(text.split()))
+
     def test_the_journeys_step_of_the_principles_way_is_handed_its_text_and_a_section_of_its_own(self):
         # The owner's choice of 2026-12-19: the journeys step is built the principles way too, its text the principles text and one section more.
         read, kept, step = self.read(), self.register(), {"step": "3", "rows": ["J1", "J2"], "journeys": True}

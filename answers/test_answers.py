@@ -671,3 +671,8 @@ class KeptInMind(Folder):
         for words in ("Weight: core | in mind", "Because: on the path | cannot be undone", "**Core or kept in mind.**", "**The review.**",
                       "a thing only said is a thing nobody tests, so a core answer has its criterion", "run the report's `review` command"):
             self.assertIn(words, text)
+
+    def test_a_slice_whose_questions_were_kept_under_0_1_32_is_weighed_whether_or_not_its_answers_weigh_any(self):
+        (self.slice / "007_questions" / "kept.md").write_text("# Kept\n\n## States reached\n- nothing\n", encoding="utf-8")
+        said = self.refused(THIN)
+        self.assertIn("A1 (line 3): a chosen answer that arises in the slice is `Weight: core` or `Weight: in mind`", said)

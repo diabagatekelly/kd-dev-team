@@ -16,6 +16,7 @@ How an item is walked:
 - After every refusal, try every other action from that state: the refused one again, a new one while this one stands, removing it, going back. Where none leads the person on, the item does not hold, whatever the plan says.
 - `could not be reached` is only for an item you tried every way the plan gives; `did` says what stopped you.
 - What goes wrong on the way to an item is written in that item's `did`.
+- What the plan keeps in mind, answered and with no criterion of its own: [[kept in mind]] Where the product mishandles one you meet, write it in the `did` of the item you met it on, and that item does not hold: it is graded as any other: grave only where the person's data or money is lost or exposed.
 
 What an item needs to be there first, you load with the register's `load` command or make through the pages, with made-up data. You change nothing of the code, the tests or the plan, and fix nothing.
 
