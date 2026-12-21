@@ -155,6 +155,7 @@ def problems(answers, ids, slice_read, serving=False):
     facts = {name[:-3].lower(): set(re.findall(r"^- ([FOS]\d+)\b", text, re.M)) for name, text in slice_read["research"].items()}
     outside = {questions.slug(name): name for name in questions.committed(slice_read["approach"]) if questions.slug(name) in facts}
     words = said_by(slice_read)
+    cut = cut_out(slice_read["slice"])
     for answer in answers:
         name, kind = answer["name"], one(answer, "Kind").lower()
         say = lambda words: found.append(f"{name} (line {answer['line']}): {words}")   # noqa: E731
@@ -239,6 +240,9 @@ def problems(answers, ids, slice_read, serving=False):
         under = one(answer, "Under")
         if under and not under.startswith("new:") and under.strip("`* ") not in items:
             say(f"Under names an item of the slice ({', '.join(sorted(items)) or 'it has none yet'}) or `new: a-name`; it says '{under}'")
+        if written and under.strip("`* ").startswith("new:") and under.strip("`* ")[4:].strip().lower() in cut:
+            say(f"its criteria are under `{under.strip('`* ')}`, which the slice cut out to another slice (its `## Left for later`): it is `not here`, "
+                "saying which slice takes it, with no criterion")
         for criterion in written:
             if not re.search(r"\bgiven\b.*\bwhen\b.*\bthen\b", criterion, re.I):
                 say(f"a criterion is one Given, when, then: '{criterion[:60]}'")
@@ -247,22 +251,65 @@ def problems(answers, ids, slice_read, serving=False):
     return found, taken
 
 
+def listed(slice_text, heading):
+    """The names a section of the slice's document gives at the start of its lines (`- keep-it-safe: ...`), in lower case."""
+    return {line.strip()[2:].split(":")[0].strip(" `*").lower()
+            for name, lines in questions.sections(slice_text).items() if name.lower().startswith(heading)
+            for line in lines if line.strip().startswith(("- ", "* "))}
+
+
+def cut_out(slice_text):
+    """The names sent back that the slice cut out to another slice: its `## Left for later` begins a line with each, letter for letter."""
+    return listed(slice_text, "left for later")
+
+
+def sizes(answers, slice_text):
+    """The slice's size by group, in criteria: {its item, or `new: a-name`: [all, the slice's own]}, the slice's items first."""
+    found = {}
+    for name in questions.criteria(slice_text):
+        entry = found.setdefault(name.split(" / ")[0], [0, 0])
+        entry[0] += 1
+        entry[1] += 1
+    for answer in answers:
+        under, count = one(answer, "Under").strip("`* "), len(answer["fields"].get("Criterion", []))
+        if count and under:
+            found.setdefault("new: " + under[4:].strip() if under.startswith("new:") else under, [0, 0])[0] += count
+    return found
+
+
+def size_lines(answers, slice_text):
+    """What `next` and `draw` say of the slice's size every time: each group with its count, and, where the slice has grown, the slice stage's
+    question. Grown is any `new:` group, taken in or not, or the answers adding more criteria than the slice has of its own: on the owner's real
+    plan a slice of 4 reached 64, a whole group taken in, and nothing asked whether it could be a slice of its own."""
+    groups = sizes(answers, slice_text)
+    if not any(each[0] for each in groups.values()):
+        return []
+    taken, cut = listed(slice_text, "taken in"), cut_out(slice_text)
+    own, total = sum(each[1] for each in groups.values()), sum(each[0] for each in groups.values())
+    said = lambda name: " (taken in)" if name[5:].lower() in taken else " (cut out)" if name[5:].lower() in cut else ""   # noqa: E731
+    lines = ["size by group, in criteria (the slice's own in brackets): " + ", ".join(
+        f"{name} {count}" + (f" ({mine})" if not name.startswith("new: ") else said(name)) for name, (count, mine) in groups.items())
+        + f"; {total} in all, {own} the slice's own"]
+    if any(name.startswith("new: ") for name in groups) or total - own > own:
+        lines.append(f"the slice has grown from {own} to {total} criteria: ask whether any group could be a slice of its own that a person can use and see "
+                     "working by itself, built before or after this one; where one can, propose that cut to the user at once, as the slice stage's text says")
+    return lines
+
+
 def grown(answers, slice_text):
     """What the answers add that no item of the slice holds: [(name, criteria, answers)], the largest first; and the names "Taken in" has that the answers do not.
 
     A criterion under `new: a-name` is behaviour the slice was not cut to hold (on the plans read, three
     criteria in five). Each name goes back to the slice stage, once, until the slice's own document
     takes it in under "Taken in" or the answers no longer carry it."""
-    taken_in = {line.strip()[2:].split(":")[0].strip(" `*").lower()
-                for heading, lines in questions.sections(slice_text).items() if heading.lower().startswith("taken in")
-                for line in lines if line.strip().startswith(("- ", "* "))}
+    taken_in, cut = listed(slice_text, "taken in"), cut_out(slice_text)
     found = {}
     for answer in answers:
         under, written = one(answer, "Under").strip("`* "), answer["fields"].get("Criterion", [])
         if not written or not under.startswith("new:"):
             continue
         name = under[4:].strip()
-        if name.lower() not in taken_in:
+        if name.lower() not in taken_in | cut:
             entry = found.setdefault(name, [0, []])
             entry[0] += len(written)
             entry[1].append(answer["name"])
@@ -405,6 +452,8 @@ def main(arguments, out=sys.stdout):
             print(f"and {len(left) - many} more: answer these, then ask again.", file=out)
         if not left and waiting:
             print(f"{len(waiting)} answers are still to look up ({', '.join(answer['name'] for answer in waiting)}): `lookups` lists what each needs.", file=out)
+        for line in size_lines(answers, questions.read_slice(folder)["slice"]):
+            print(line, file=out)
         if found:
             print("\nNot holding in the answers as written:\n" + "\n".join(found), file=out)
         return 0
@@ -422,11 +471,15 @@ def main(arguments, out=sys.stdout):
                      "together, and each then becomes a fact, a choice or a test")
     if left:
         found.append(f"{len(left)} questions are settled by no answer (the first: {', '.join(left[:5])}): `next` lists them")
+    sized = size_lines(answers, questions.read_slice(folder)["slice"])
     if found:
-        print("\n".join(found), file=out)
+        print("\n".join(found + sized), file=out)
         return 1
     text, said = drawing(answers, ids, taken, mark, questions.read_slice(folder)["slice"], serving)
-    return keep(answered, text, said, out)
+    code = keep(answered, text, said, out)
+    for line in sized:
+        print(line, file=out)
+    return code
 
 
 if __name__ == "__main__":

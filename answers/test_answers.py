@@ -373,6 +373,41 @@ class Drawn(Folder):
         self.assertIn("- slice: \"Taken in\" there names keeping it safe, and the answers carry nothing under that name: "
                       "a thing is taken in by the name it was sent back under, letter for letter (keep-it-safe)\n", (self.slice / "008_answered.md").read_text())
 
+    def test_the_size_is_said_by_group_at_every_draw_and_a_slice_not_grown_asks_nothing(self):
+        code, said = self.run_it("draw")
+        self.assertEqual(code, 0, said)
+        self.assertIn("size by group, in criteria (the slice's own in brackets): renew-and-pay 2 (1), refund-a-renewal 1 (1); 3 in all, 2 the slice's own\n", said)
+        self.assertNotIn("has grown", said)
+        self.assertIn("size by group", self.run_it("next")[1])
+
+    def test_a_new_group_even_taken_in_asks_whether_it_could_be_a_slice_of_its_own(self):
+        # The owner's real plan: a slice of 4 reached 64, a whole group taken in, and nothing asked again whether it could be cut.
+        self.write(FACT.replace("Under: renew-and-pay", "Under: new: keep-it-safe") + REST)
+        (self.slice / "004_slice.md").write_text(SLICE + "\n## Taken in\n- keep-it-safe: nothing can be shown of a renewal without it (the user, 2026-12-02: \"keep it\")\n")
+        code, said = self.run_it("draw")
+        self.assertEqual(code, 0, said)
+        self.assertIn("renew-and-pay 1 (1), refund-a-renewal 1 (1), new: keep-it-safe 1 (taken in); 3 in all, 2 the slice's own", said)
+        self.assertIn("the slice has grown from 2 to 3 criteria: ask whether any group could be a slice of its own that a person can use and see working "
+                      "by itself, built before or after this one; where one can, propose that cut to the user at once", said)
+
+    def test_answers_that_add_more_than_the_slices_own_criteria_ask_it_too(self):
+        more = FACT.replace("## A1: Calls are bounded", "## A1: Calls are bounded").replace(
+            "Criterion: Given PayRight", "Criterion: Given a renewal, when she renews twice, then one is kept.\nCriterion: Given a refund, when it is sent, then it is shown.\nCriterion: Given PayRight")
+        self.write(more + REST)
+        code, said = self.run_it("draw")
+        self.assertEqual(code, 0, said)
+        self.assertIn("the slice has grown from 2 to 5 criteria", said)
+
+    def test_a_name_cut_out_to_another_slice_goes_back_no_more_and_its_criteria_are_refused(self):
+        self.write(FACT.replace("Under: renew-and-pay", "Under: new: keep-it-safe") + REST)
+        (self.slice / "004_slice.md").write_text(SLICE + "\n## Left for later\n- keep-it-safe: slice 3. Usable without it: she renews by hand.\n")
+        code, said = self.run_it("draw")
+        self.assertEqual(code, 1, said)
+        self.assertIn("A1 (line 3): its criteria are under `new: keep-it-safe`, which the slice cut out to another slice (its `## Left for later`): "
+                      "it is `not here`, saying which slice takes it, with no criterion", said)
+        self.assertIn("new: keep-it-safe 1 (cut out)", said)
+        self.assertEqual(answers.grown(answers.read((self.slice / "008_answers.md").read_text()), (self.slice / "004_slice.md").read_text())[0], [])
+
     def test_the_owners_list_is_ranked_by_harm_whatever_the_order_written(self):
         low = ("\n## A7: Wording\nKind: owner\nSays: The wording of a refusal is not said.\nOptions: plain | formal\n"
                "Recommended: plain.\nIf left: plain is used.\nHarm: low\nSettles: L.call-external-05.refund-request\n")
