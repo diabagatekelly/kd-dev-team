@@ -797,6 +797,7 @@ class OnlyWhatTheCriteriaReach(unittest.TestCase):
         for words in ("This stage finds the questions the slice's own criteria reach", "## States reached",
                       "- <a thing, by its table's name>: <a state> (<item / n>), <another state> (<item / n>)",
                       "does something a criterion of the slice does make it arise?", "| <what in the slice makes it arise> (<item / n>) |",
-                      "keep it only if, without it, the slice's own thing could lose or expose the person's data or money"):
+                      "keep it only if, without it, the slice's own thing could lose or expose the person's data or money",
+                      "A state the outside system can answer a criterion's own call with (refused, not answering, signed out, ended) is met"):
             self.assertIn(words, text)
         self.assertNotIn("When unsure, keep it. A question wrongly dropped is lost for good; one wrongly kept costs a line", text)

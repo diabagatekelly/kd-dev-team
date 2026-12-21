@@ -33,7 +33,10 @@ no states" below. A slice that keeps nothing says `- nothing`.
 
 **The states reached.** For each lasting thing, the states a
 criterion of the slice can put it in or meet it in, each with that
-criterion. Only those are drawn against each event; every other
+criterion. A state the outside system can answer a criterion's own
+call with (refused, not answering, signed out, ended) is met, and so
+is the state of whoever is turned away where a criterion lets only
+some in. Only those are drawn against each event; every other
 state of `states.md` is put on record once, for the slice that
 reaches it.
 
