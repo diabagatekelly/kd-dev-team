@@ -207,8 +207,14 @@ COMMANDS_TOO = "- journeys: uv run pytest tests/journeys\n- browser: uv run play
 NONE_TOO = "- journeys: not picked: the slice has no screen\n- browser: not picked: the slice has no screen\n"
 
 
+BROWSER_IN_THE_VM = "Browser: installed with: uv run playwright install --with-deps chromium, here and in CI\n"
+
+
 def with_picks(text, *blocks, commands=""):
-    return text.replace("\n## Not picked", "".join(blocks) + "\n## Not picked").replace("\n## The VM", commands + "\n## The VM")
+    # The journeys' browser is installed by a line of `## The VM` (0.1.33): the build and CI run it there.
+    vm = BROWSER_IN_THE_VM if "playwright install" in commands else ""
+    return text.replace("\n## Not picked", "".join(blocks) + "\n## Not picked").replace("\n## The VM", commands + "\n## The VM").replace(
+        "\nHosts: pypi.org", "\n" + vm + "Hosts: pypi.org")
 
 
 STACK = with_picks(BEFORE, CLIENT, PARSER, JOURNEYS, commands=COMMANDS_TOO)
@@ -838,3 +844,49 @@ class Running(Slice):
         self.assertEqual(code, 0, said)
         self.assertIn("| integration | subprocess | built-in |", (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
         self.refused(self.with_(commands=NONE_TOO, not_picked="- integration: none\n"), "the integration client is always picked where the product runs")
+
+
+class TheVM(Slice):
+    """`## The VM` as the build reads it (0.1.33). Met on the owner's build: a `Hosts:` line in prose was read as no site, and a download's host
+    was listed nowhere."""
+    SCANNER = "Tools: installed with: the scanner's file for arm64, https://github.com/example-org/scanner/releases/download/v1.2.3/scanner_linux_arm64.tar.gz\n"
+
+    def test_a_hosts_line_in_prose_is_refused_and_a_list_with_its_whys_draws(self):
+        prose = "Hosts: pypi.org (every package); the site its runtime comes from, not read on a page\n"
+        self.refused(self.changed("Hosts: pypi.org, files.pythonhosted.org\n", prose),
+                     "`Hosts:` in `## The VM` is a list of hosts and nothing else", "'the site its runtime comes from' is not a host")
+        listed = "Hosts: pypi.org (every package, its index), files.pythonhosted.org (the files themselves)\n"
+        code, said = self.go("draw", self.changed("Hosts: pypi.org, files.pythonhosted.org\n", listed))
+        self.assertEqual(code, 0, said)
+        self.assertIn(stack.VM_STAMP, (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
+
+    def test_every_host_a_download_names_is_listed_and_the_host_a_release_file_is_sent_on_to(self):
+        text = self.changed("Hosts: pypi.org", self.SCANNER + "Hosts: pypi.org")
+        self.refused(text, "`## The VM` names github.com, release-assets.githubusercontent.com in an install or a download, and `Hosts:` lacks them")
+        self.refused(self.changed("Runtime: there already: python3 answers 3.12", "Runtime: installed with: the 3.12 release from python.org"),
+                     "names python.org in an install")
+        code, said = self.go("draw", self.changed("files.pythonhosted.org\n", "files.pythonhosted.org, github.com, release-assets.githubusercontent.com\n", text))
+        self.assertEqual(code, 0, said)
+        # Deployed from the owner's own machine, its sites are not the VM's.
+        deployed = self.changed("Hosts: pypi.org", "Deploy: from the owner's machine with P9, reaching deploy.example.com\nHosts: pypi.org")
+        self.assertEqual(self.go("draw", deployed)[0], 0)
+
+    def test_a_stack_drawn_before_is_drawn_as_it_was(self):
+        prose = self.changed("Hosts: pypi.org, files.pythonhosted.org\n", "Hosts: pypi.org (every package); the host its files come from\n")
+        self.assertEqual(self.go("draw")[0], 0)
+        drawn = self.folder / "012_stacked.md"
+        drawn.write_text(drawn.read_text(encoding="utf-8").replace(stack.VM_STAMP + "\n", ""), encoding="utf-8")
+        code, said = self.go("draw", prose)
+        self.assertEqual(code, 0, said)
+        self.assertNotIn(stack.VM_STAMP, drawn.read_text(encoding="utf-8"))
+
+    def test_the_journeys_browser_is_installed_by_a_line_the_build_and_ci_run(self):
+        text = STACK.replace(BROWSER_IN_THE_VM, "")
+        self.refused(text, "the journeys are picked, and their browser (`uv run playwright install --with-deps chromium`) is installed by neither")
+
+    def test_a_host_is_read_by_its_address_or_its_name_and_a_files_name_or_a_version_is_none(self):
+        self.assertEqual(stack.hosts_in("the 26.15.1 release of Node.js from nodejs.org, then npm install -g pnpm@12.30.1 and package.json; "
+                                        "https://registry.npmjs.org/pnpm, e.g. scan_1.2.3_checksums.txt"), ["registry.npmjs.org", "nodejs.org"])
+        self.assertEqual(stack.hosts_of(["Hosts: none: everything is in the runtime's own library"]), [])
+        self.assertEqual(stack.hosts_of(["Hosts: nodejs.org (the runtime); registry.npmjs.org (every package); github.com and where its downloads lead"]),
+                         ["nodejs.org", "registry.npmjs.org", "github.com"])

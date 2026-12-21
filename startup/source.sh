@@ -48,6 +48,15 @@ scan() {
   # environment, so no value is ever an argument or a file on disk.
   found=$(cd "$2" && find . -type f ! -path './.git/*' ! -path '*/.git/*' ! -path '*/pages/*' ! -path './pages/*' -exec grep -Il . {} + 2>/dev/null | sed 's|^\./||' | sort \
     | VALUES="$values" xargs awk '
+      # A value that is one part of a public host of three parts or more (a cell "Download" in `playwright.download.prss.microsoft.com`) is
+      # no find: a dot is no word boundary inside a host. Met on a real plan: a public host stopped the session to ask leave.
+      function in_a_host(line, start, size,    first, last, token, parts) {
+        first = start; last = start + size - 1
+        while (first > 1 && substr(line, first - 1, 1) ~ /[a-z0-9.-]/) first--
+        while (last < length(line) && substr(line, last + 1, 1) ~ /[a-z0-9.-]/) last++
+        token = substr(line, first, last - first + 1); sub(/^[.-]+/, "", token); sub(/[.-]+$/, "", token)
+        return length(token) > size && split(token, parts, ".") >= 3 && parts[split(token, parts, ".")] ~ /^[a-z][a-z]+$/
+      }
       BEGIN {
         n = split(ENVIRON["VALUES"], lines, "\n")
         for (i = 1; i <= n; i++) { tab = index(lines[i], "\t"); if (tab) { column[i] = substr(lines[i], 1, tab - 1); value[i] = substr(lines[i], tab + 1) } }
@@ -60,7 +69,7 @@ scan() {
           while ((p = index(rest, value[i])) > 0) {
             before = (at + p == 1) ? "" : substr(line, at + p - 1, 1)
             after = substr(line, at + p + length(value[i]), 1)
-            if (before !~ /[a-z0-9]/ && after !~ /[a-z0-9]/) {
+            if (before !~ /[a-z0-9]/ && after !~ /[a-z0-9]/ && !in_a_host(line, at + p, length(value[i]))) {
               key = FILENAME SUBSEP FNR SUBSEP column[i]
               if (!(key in said)) { said[key] = 1; printf "- %s line %d: a value of column \"%s\"\n", FILENAME, FNR, column[i] }
               break

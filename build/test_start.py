@@ -701,6 +701,12 @@ class TheVM(Project):
         self.machine.rules = RULES
         self.no("the VM", "is allowed pypi.org, files.pythonhosted.org by a rule added for it alone, and the stack does not list them")
 
+    def test_a_hosts_line_written_in_prose_is_read_for_each_host_it_names(self):
+        # Met on the owner's build: `Hosts:` in prose, its hosts between semicolons and brackets, was read as no site, and preflight said none.
+        self.changed("012_stack.md", "Hosts: pypi.org, files.pythonhosted.org",
+                     "Hosts: pypi.org (every package); files.pythonhosted.org (the files) and the host its downloads lead to, not read on a page")
+        self.assertEqual(start.hosts(self.read()), ["pypi.org", "files.pythonhosted.org"])
+
     # --- its hosts are the stack's, and no more ---------------------------------------------------------------------------
     def test_a_host_added_for_this_vm_alone_that_the_stack_does_not_list_says_no_with_the_command_that_removes_it(self):
         self.machine.rules = [*RULES, a_rule("downloads.example")]

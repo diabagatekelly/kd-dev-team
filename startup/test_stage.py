@@ -138,6 +138,9 @@ class Stage(unittest.TestCase):
         out = self.report()
         self.assertIn("- found: no planning document", out)
         self.assertIn("- next stage by the documents: problem", out)
+        # The owner typed "Continue" seventeen times in one session: a stage finished goes straight on to the next, unasked.
+        self.assertIn("  and go straight on, in the same turn, with the stage it names, a line or two said of the one finished; stop only where something is\n"
+                      "  the user's: a question a stage's text asks them, a cut of the slice, a refusal you cannot put right, a site to allow, the plan's pull request to merge", out)
 
     def test_the_next_stage_is_named_with_the_document_it_writes(self):
         self.chosen()
@@ -516,6 +519,7 @@ class Stage(unittest.TestCase):
         self.assertIn("- sent back by the answers (planning/slice-001/008_answered.md), each to the stage whose it is:\n"
                       "  - slice: keep-it-safe: 40 criteria the slice was not cut to hold, where it has 5 of its own (A32, A33)\n", out)
         self.assertIn("each is taken up at its stage, the earliest stage first, with that stage's text", out)
+        self.assertIn("- each is said to the user, then taken up at once, unasked", out)
         self.assertNotIn("tests of open facts (its document", out)
 
     def test_answers_whose_drawing_sends_nothing_back_are_done(self):
@@ -761,8 +765,10 @@ class Stage(unittest.TestCase):
         # On the user's own machine the stack's text has the session make the remote at their word; the report said "never from here".
         self.assertIn("- a remote the project lacks is made here at the user's word, with the code host's tool, which sends nothing yet", out)
         self.assertNotIn("this VM", out)
+        self.assertRegex(out, r"- the VM a build makes on this machine is Linux on \S+, its processor: a file `## The VM` downloads is the one built for ")
         self.machine.inside_vm()
         self.assertIn("- this VM sends nothing while a project is planned: a remote is made by the user, on their own machine, never from here", self.report())
+        self.assertRegex(self.report(), r"- this VM is Linux on \S+: a file `## The VM` downloads is the one built for ")
 
     def test_a_stack_written_and_not_drawn_keeps_the_stage_next(self):
         self.stacked(drawn=False)

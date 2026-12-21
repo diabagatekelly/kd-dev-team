@@ -179,6 +179,18 @@ class Source(unittest.TestCase):
         done = self.run_script("scan", path, self.machine.project)
         self.assertEqual(done.returncode, 0, done.stdout)
 
+    def test_a_value_that_is_one_part_of_a_public_host_is_no_find(self):
+        # Met on the owner's plan: a cell found as one part of a download host of the journeys' tool, and the session stopped to ask leave.
+        path = self.machine.root / "vendors.csv"
+        path.write_text("Vendor,Amount\nDownload,12.00\nOkafor,3.00\n", encoding="utf-8")
+        self.write("planning/stack.md", "Hosts: cdn.example.dev, files.download.example.com\n")
+        done = self.run_script("scan", path, self.machine.project)
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.write("planning/notes.md", "A download from okafor.example is still found by its own word: Download.\n")
+        done = self.run_script("scan", path, self.machine.project)
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn('- planning/notes.md line 1: a value of column "Vendor"', done.stdout)
+
     def test_what_git_keeps_for_itself_is_not_read(self):
         self.write(".git/COMMIT_EDITMSG", "Okafor\n")
         self.assertEqual(self.run_script("scan", self.sheet, self.machine.project).returncode, 0)

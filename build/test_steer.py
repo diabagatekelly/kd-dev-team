@@ -1329,6 +1329,10 @@ class ThePlaywrightDownloads(unittest.TestCase):
         steer.start.journeys_of = lambda read: None
         self.assertEqual(steer.wanted_hosts({}, False), ["registry.npmjs.org", "cdn.playwright.dev"])
 
+    def test_the_package_registry_every_vm_reaches_says_nothing_of_the_stacks_language(self):
+        # Met on the owner's build: preflight said "not used by a build of a Python stack" of a Node stack, and it was read as the stack's language.
+        self.assertNotIn("Python", dict(steer.EVERY_VM)["registry.npmjs.org"])
+
     def test_an_install_that_printed_a_refused_download_is_not_finished(self):
         said = ("Chrome for Testing downloaded\nError: Download failed: server returned code 403 body 'Approval required for "
                 "playwright.download.prss.microsoft.com:443.\n")

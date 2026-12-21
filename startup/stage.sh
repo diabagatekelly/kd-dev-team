@@ -761,6 +761,8 @@ report() {
 $(stages)
 STAGES
   say "- after a stage is finished, read the documents again: $SELF report"
+  say "  and go straight on, in the same turn, with the stage it names, a line or two said of the one finished; stop only where something is"
+  say "  the user's: a question a stage's text asks them, a cut of the slice, a refusal you cannot put right, a site to allow, the plan's pull request to merge"
   source="sh \"$(cd "$(dirname "$0")" && pwd)/source.sh\""
   if in_a_vm; then
     say "- a file of the user's (a sheet, an export) is not in this VM and is never brought into it: the user runs, in a terminal on their own"
@@ -876,6 +878,10 @@ STAGES
       say "  the stack is checked and drawn by script, never written by hand: $STACK draw $folder/$slice"
       if in_a_vm; then say "- this VM sends nothing while a project is planned: a remote is made by the user, on their own machine, never from here"
       else say "- a remote the project lacks is made here at the user's word, with the code host's tool, which sends nothing yet; nothing else is sent while a project is planned"; fi
+      # A file the stack has the VM download is built for one processor: a plan named the Intel files for a VM that is ARM on the owner's machine.
+      case "$(uname -m 2>/dev/null)" in arm64|aarch64) cpu=arm64 ;; x86_64|amd64) cpu=x64 ;; *) cpu=$(uname -m 2>/dev/null) ;; esac
+      if in_a_vm; then say "- this VM is Linux on $cpu: a file \`## The VM\` downloads is the one built for $cpu; CI's, on its own runners, is named apart"
+      else say "- the VM a build makes on this machine is Linux on $cpu, its processor: a file \`## The VM\` downloads is the one built for $cpu; CI's, on its own runners, is named apart"; fi
       [ -z "$kbrought" ] || say "- a decision the owner takes on the stack's list is recorded on that decision in $folder/$kdone (\`Decided: <the choice> (the user, DATE: \"their words\")\`), and the stack drawn again: $STACK draw $folder/$slice"
       [ -z "$ddone" ] || say "- the design is changed only in $folder/$ddone, and drawn again by script: $DESIGN draw $folder/$slice"
       [ -z "$sdone" ] || say "- the screens are changed only in $folder/$sdone and their pages, and drawn again by script: $SCREENS draw $folder/$slice"
@@ -906,7 +912,7 @@ STAGES
   if [ -n "$sentby" ]; then
     say "- sent back by $sentby ($folder/$sentin), each to the stage whose it is:"
     sent_back "$dir/$sentin"
-    say "- once the user has been told and says to go on, each is taken up at its stage, the earliest stage first, with that stage's text: only what was sent back is changed, in that stage's own document, which is then drawn again by its own command"
+    say "- each is said to the user, then taken up at once, unasked: each is taken up at its stage, the earliest stage first, with that stage's text: only what was sent back is changed, in that stage's own document, which is then drawn again by its own command"
     say "  a thing sent back that its stage's own document already settles changes nothing there: say which of its words settle it; it is then for $sentby to take up again, not the earlier stage"
     say "  every stage after a changed one is then drawn again in its order: read the documents again after each"
   fi

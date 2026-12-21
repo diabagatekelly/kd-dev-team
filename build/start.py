@@ -507,9 +507,10 @@ def repository(read, name):
 
 
 def hosts(read):
-    """The hosts the stack lists for an install to fetch from."""
-    line = stack.lines_of(read["stacked_"]["sections"].get("the vm", []), "Hosts")
-    return [] if re.match(r"none\b", line, re.I) else [each.strip(" `.") for each in line.split(",") if HOST.match(each.strip(" `."))]
+    """The hosts the stack lists for an install to fetch from, read as its own script reads them (`stack.hosts_of`): each host its `Hosts:` line
+    names, whatever words stand between them (met on the owner's build: a line in prose, `nodejs.org (the runtime); registry.npmjs.org (...)`,
+    was read as no site at all, and preflight said the stack listed none)."""
+    return [each for each in stack.hosts_of(read["stacked_"]["sections"].get("the vm", [])) if HOST.match(each)]
 
 
 def pick_of(read, name):

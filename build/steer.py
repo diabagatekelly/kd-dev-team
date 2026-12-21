@@ -210,7 +210,8 @@ EVERY_VM = (("api.anthropic.com", "the model's service: every session of the bui
             ("platform.claude.com", "the model's sign-in"),
             ("github.com", "the code host: the build's branch fetched and sent by `git` over https, signed in by the VM tool's gatekeeper as you"),
             ("api.github.com", "the code host's own tool, `gh`, in the VM: the pull request, its issues, its checks and comments"),
-            ("registry.npmjs.org", "not used by a build of a Python stack"))
+            # Said of every stack (met on the owner's build: "not used by a build of a Python stack", of a Node stack, read as the stack's language).
+            ("registry.npmjs.org", "the Node package registry, on every VM's list whatever the stack: a stack that installs from it lists it as its own too"))
 GH_INSTALL = {"Darwin": "brew install gh", "Linux": "sudo apt install gh", "Windows": "winget install --id GitHub.cli"}
 YES, NO, UNSHOWN = "yes", "no", "not shown"
 # The owner's choice (2026-12-15), said before the yes in one plain sentence: their own sign-in to the code host passed through to the VM, over a
