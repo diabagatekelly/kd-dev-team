@@ -359,7 +359,17 @@ def read_kept(text):
     if any("creates" in heading for heading in parts):
         lasting = [(match.group(1).strip(), match.group(2).strip())
                    for match in (re.match(r"\s*[-*]\s+`?([^`:]+)`?:\s*(.+)", line) for line in part("creates")) if match]
-    return {"values": values, "others": others, "library": library, "lasting": lasting}
+    # The states a criterion of the slice can put each lasting thing in or meet it in (0.1.32): None in a file kept before, which draws every state.
+    reached = None
+    if any("reached" in heading for heading in parts):
+        reached = []
+        for line in part("reached"):
+            match = re.match(r"\s*[-*]\s+`?([^`:]+)`?:\s*(.+)", line)
+            for piece in re.split(r"[;,]\s*(?![^()]*\))", match.group(2)) if match else []:
+                said = re.match(r"\s*`?([^`(]+?)`?\s*(?:\(([^)]*)\))?\s*$", piece)
+                if said:
+                    reached.append((match.group(1).strip(), said.group(1).strip(), (said.group(2) or "").strip("` ")))
+    return {"values": values, "others": others, "library": library, "lasting": lasting, "reached": reached}
 
 
 def read_security(text):
@@ -429,10 +439,23 @@ def expand(cell, entries):
     return [name.strip("` ") for name in re.split(r"[,;]\s*", cell) if name.strip("` ")]
 
 
-def problems(kept, names, entries, sources=()):
+def problems(kept, names, entries, sources=(), tables=None):
     """Why kept.md cannot be drawn from: every thing kept has its states, every entry once, every thing a known one,
-    every value sourced."""
+    every value sourced. Kept under 0.1.32's rule (a list of the states reached): each state reached is one of its thing's, with the criterion of
+    the slice that reaches it, and each library question kept names the criterion that makes it arise."""
     found, seen = [], {}
+    own = [what[10:] for what in names.values() if what.startswith("criterion ")]
+    serving = kept.get("reached") is not None
+    for thing, state, criterion in kept.get("reached") or []:
+        held = (tables or {}).get(slug(thing))
+        if held is None:
+            found.append(f"{thing}: no table of states.md has it: a state reached is named under its lasting thing's own name")
+        elif state not in held:
+            found.append(f"{state} is no state of {thing} in states.md ({', '.join(held)})")
+        if not criterion:
+            found.append(f"{state}: a state reached names the criterion of the slice that reaches it (`{own[0] if own else 'item / 1'}`)")
+        elif criterion not in own:
+            found.append(f"{criterion} is no criterion of the slice ({', '.join(own)})")
     ids = {entry["id"] for entry in entries}
     values = {slug(value["name"]) for value in kept["values"]}
     things = set(names) | values | set(kept["others"]) | set(classes(kept["values"]))
@@ -469,11 +492,18 @@ def problems(kept, names, entries, sources=()):
                 found.append(f"{name}: no reason given")
             if not dropped and not applies:
                 found.append(f"{name}: kept, and applies to nothing")
+            if serving and not dropped and not any(criterion in row["why"] for criterion in own):
+                found.append(f"{name}: kept, and its Why names no criterion of the slice that makes it arise (`{own[0] if own else 'item / 1'}`)")
             for thing in applies:
                 if slug(thing) not in things:
                     found.append(f"{name}: applies to {thing!r}, which is no criterion, lasting thing, thing committed to, value taken in or other thing listed")
     found += [f"{entry['id']}: neither kept nor dropped" for entry in entries if entry["id"] not in seen]
     return found, seen
+
+
+def tables_of(things):
+    """{a lasting thing's short name: its states}, from `states`."""
+    return {slug(thing): [state for state, _source, _row in table] for thing, table in things.items()}
 
 
 def draw(read, kept, entries):
@@ -483,10 +513,11 @@ def draw(read, kept, entries):
     if kept.get("skipped"):
         lines[4] = ("Drawn by script from the slice's documents alone. The library was not gone through and no value was listed: "
                     "skipped at the user's word (skipped.md), a risk for the owner's list. Nothing here is answered.")
-    _found, judged = problems(kept, known(read), entries)
-    by_id = {entry["id"]: entry for entry in entries}
     things, _dead = states(read["research"].get("states.md", ""))
-    lasting = {slug(thing): [state for state, _source, _row in table] for thing, table in things.items()}
+    _found, judged = problems(kept, known(read), entries, tables=tables_of(things))
+    by_id = {entry["id"]: entry for entry in entries}
+    reached = None if kept.get("reached") is None else {(slug(thing), state) for thing, state, _criterion in kept["reached"]}
+    lasting = {slug(thing): [state for state, _source, _row in table if reached is None or (slug(thing), state) in reached] for thing, table in things.items()}
     asked = {}
     for name, applies in judged.items():
         for thing in applies:
@@ -505,7 +536,7 @@ def draw(read, kept, entries):
     drawn = []
     for name, applies in judged.items():
         for thing in applies:
-            each = f" (in each of its states: {', '.join(lasting[slug(thing)])})" if slug(thing) in lasting else ""
+            each = f" (in each of its states: {', '.join(lasting[slug(thing)])})" if lasting.get(slug(thing)) else ""
             drawn.append(f"- L.{name}.{slug(thing)}: {thing}{each}: {by_id[name]['question']}")
     lines += section("From the library", drawn, 0, "Not gone through." if kept.get("skipped") else None)[1:]
 
@@ -538,14 +569,20 @@ def draw(read, kept, entries):
     events = [(slug(name), slug(name), f"what {name} describes is done") for name in criteria(read["slice"])]
     events += [(key, key, words) for key, words in EVENTS.items()]
     events += [(f"{slug(name)}-{key}", key, words % name) for name in committed(read["approach"]) for key, words in OUTSIDE.items()]
+    unreached = []
     for thing, table in things.items():
         for state, _source, _row in table:
+            if reached is not None and (slug(thing), state) not in reached:
+                unreached.append(f"- {thing}: {state}")
+                continue
             for name, key, words in events:
                 if already(thing, key):
                     spared += 1
                     continue
                 drawn.append(f"- S.{slug(thing)}.{state}.{name}: {thing} is `{state}` and {words}: what happens to it, and what is the person shown?")
     lines += section("Each state, each event", drawn, spared, None if things else "No lasting thing has states written for this slice.")
+    if unreached:          # on record once, for the slice that reaches them (0.1.32)
+        lines += section("Not reached by this slice", unreached, 0)
 
     security = kept.get("security")
     if security is not None:
@@ -674,7 +711,8 @@ def main(arguments, out=sys.stdout):
     if kept is None:
         print("no kept.md in the slice's questions folder: nothing to draw from", file=out)
         return 1
-    found = [] if kept.get("skipped") else problems(kept, known(read), entries, criteria(read["slice"]) + list(read["research"]))[0]
+    found = [] if kept.get("skipped") else problems(kept, known(read), entries, criteria(read["slice"]) + list(read["research"]),
+                                                    tables_of(states(read["research"].get("states.md", ""))[0]))[0]
     if kept.get("security") is not None and not found:
         found = insecure(kept["security"], kept, known(read))
         if found:   # the questions stage may meet these, after a change: they are the security stage's to put right
