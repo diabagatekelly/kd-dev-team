@@ -565,7 +565,7 @@ class TheStagesText(unittest.TestCase):
 
     def test_the_questions_text_finds_widely_and_asks_no_question_settled_in_this_slice(self):
         text = " ".join((pathlib.Path(answers.__file__).resolve().parent.parent / "steps" / "07-questions" / "eval" / "questions-skill.md").read_text(encoding="utf-8").split())
-        self.assertIn("finds every question the slice may meet, for the next stage to settle or place", text)
+        self.assertIn("finds the questions the slice's own criteria reach, for the next stage to settle or place", text)
         self.assertNotIn("must answer before it is built", text)
 
     def test_the_slice_stage_writes_in_the_set_what_the_answers_placed_with_its_name(self):

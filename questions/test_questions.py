@@ -731,3 +731,72 @@ class NoSuchFolder(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+REACHED = KEPT.replace("""
+## Library
+| Entry | Applies to | Why |
+|---|---|---|
+| call-external-01 | payment-request; A renewal payment | the payment is taken by a request |
+| call-external-02 | PayRight | she waits on the same screen |
+""", """
+## States reached
+- A renewal payment: pending (renew-and-pay / 1)
+
+## Library
+| Entry | Applies to | Why |
+|---|---|---|
+| call-external-01 | payment-request; A renewal payment | the payment is taken by a request (renew-and-pay / 1) |
+| call-external-02 | PayRight | she waits on the same screen (renew-and-pay / 1) |
+""")
+
+
+class OnlyWhatTheCriteriaReach(unittest.TestCase):
+    """The owner's word for 0.1.32 ("fewer questions in the first place"; met on their real slice 1: 6 criteria, about 1,021 questions, 600 of
+    them each state of each lasting thing over its whole life against each event): the grid asks only of the states a criterion of the slice can
+    put a thing in or meet it in, and a library question is kept only where a criterion makes it arise."""
+
+    def test_only_the_states_a_criterion_reaches_are_drawn_and_the_rest_are_on_record_once(self):
+        folder, library = project(kept=REACHED)
+        code, said = run("draw", folder, library)
+        self.assertEqual(code, 0, said)
+        text = (folder / "007_questions" / "questions.md").read_text(encoding="utf-8")
+        self.assertIn("- S.renewal-payment.pending.", text)
+        self.assertNotIn("- S.renewal-payment.lost.", text)
+        self.assertNotIn("- S.season-ticket.lapsed.", text)
+        self.assertIn("## Not reached by this slice\n\n- A renewal payment: lost\n- The season ticket: lapsed\n", text)
+        self.assertIn("A renewal payment (in each of its states: pending)", text)
+
+    def test_a_state_reached_names_the_criterion_that_reaches_it_and_is_a_state_of_its_thing(self):
+        for line, words in (("- A renewal payment: pending", "pending: a state reached names the criterion of the slice that reaches it"),
+                            ("- A renewal payment: pending (renew-and-pay / 9)", "renew-and-pay / 9 is no criterion of the slice"),
+                            ("- A renewal payment: settled (renew-and-pay / 1)", "settled is no state of A renewal payment in states.md"),
+                            ("- A parcel: sent (renew-and-pay / 1)", "A parcel: no table of states.md")):
+            with self.subTest(line=line):
+                folder, library = project(kept=REACHED.replace("- A renewal payment: pending (renew-and-pay / 1)", line))
+                code, said = run("draw", folder, library)
+                self.assertEqual(code, 1, said)
+                self.assertIn(words, said)
+
+    def test_a_kept_library_question_names_the_criterion_that_makes_it_arise(self):
+        folder, library = project(kept=REACHED.replace("she waits on the same screen (renew-and-pay / 1)", "she waits on the same screen"))
+        code, said = run("draw", folder, library)
+        self.assertEqual(code, 1, said)
+        self.assertIn("call-external-02: kept, and its Why names no criterion of the slice that makes it arise (`renew-and-pay / 1`)", said)
+
+    def test_a_plan_kept_before_this_rule_draws_every_state_as_it_did(self):
+        folder, library = project()
+        code, said = run("draw", folder, library)
+        self.assertEqual(code, 0, said)
+        text = (folder / "007_questions" / "questions.md").read_text(encoding="utf-8")
+        self.assertIn("- S.renewal-payment.lost.", text)
+        self.assertNotIn("Not reached by this slice", text)
+
+    def test_the_stages_text_asks_only_what_the_criteria_reach_and_names_the_form_the_script_holds(self):
+        text = " ".join((pathlib.Path(questions.__file__).resolve().parent.parent / "steps" / "07-questions" / "eval" / "questions-skill.md").read_text(encoding="utf-8").split())
+        for words in ("This stage finds the questions the slice's own criteria reach", "## States reached",
+                      "- <a thing, by its table's name>: <a state> (<item / n>), <another state> (<item / n>)",
+                      "does something a criterion of the slice does make it arise?", "| <what in the slice makes it arise> (<item / n>) |",
+                      "keep it only if, without it, the slice's own thing could lose or expose the person's data or money"):
+            self.assertIn(words, text)
+        self.assertNotIn("When unsure, keep it. A question wrongly dropped is lost for good; one wrongly kept costs a line", text)

@@ -5,8 +5,8 @@ description: Decide which of the library's questions matter for the chosen slice
 
 # Questions
 
-This stage finds every question the slice may meet, for the next
-stage to settle or place. It answers none of them, decides nothing and asks the user
+This stage finds the questions the slice's own criteria reach, for
+the next stage to settle or place. It answers none of them, decides nothing and asks the user
 nothing: the next stage answers, from the documents first.
 
 Your judgement is three things, written in `kept.md` in the folder
@@ -31,21 +31,30 @@ that `states.md` has a table for goes by that table's name. One it
 has no table for is listed all the same: see "A lasting thing with
 no states" below. A slice that keeps nothing says `- nothing`.
 
-**The library.** For every question: can what it describes arise
-from something this slice adds or changes, so that what the product
-then does would matter to whoever uses or maintains it?
+**The states reached.** For each lasting thing, the states a
+criterion of the slice can put it in or meet it in, each with that
+criterion. Only those are drawn against each event; every other
+state of `states.md` is put on record once, for the slice that
+reaches it.
+
+**The library.** For every question: does something a criterion of
+the slice does make it arise? Keep it only then, and name that
+criterion in `Why`. A failure of what a criterion acts on (a call it
+makes, a reply lost, a request sent twice) arises; a question asked
+because the product may one day grow does not: each kept question
+becomes an answer, a criterion and tests.
 
 - It is kept even where a document already answers it. You are not
   judging whether it is answered, only whether it must be asked.
-- It is dropped only when the slice does nothing of that kind, or
-  the condition cannot arise for anything it does. Say which.
+- It is dropped when no criterion of the slice makes it arise. Say
+  why.
 - It is dropped too when the harm it asks about needs something
   the documents say this product does not have: many users, people
   who do not trust each other, several people running it, more than
   one installation, a public address. Give the document's own line
   as the reason. Where the documents do not say, it is kept.
-- When unsure, keep it. A question wrongly dropped is lost for
-  good; one wrongly kept costs a line.
+- When unsure, keep it only if, without it, the slice's own thing
+  could lose or expose the person's data or money.
 - Judge each question by itself, not its kind: twelve questions of
   one kind are twelve decisions. A kept question has a row of its
   own and its own reason, in this slice's words: what here makes it
@@ -86,6 +95,9 @@ criterion's name or a research document and fact.
 ## What the slice creates and keeps
 - <a thing, by its table's name in states.md>: <item / n>
 
+## States reached
+- <a thing, by its table's name>: <a state> (<item / n>), <another state> (<item / n>)
+
 ## What the slice takes in
 | Value | Kind | From | Sensitive | Source |
 |---|---|---|---|---|
@@ -98,8 +110,8 @@ criterion's name or a research document and fact.
 ## Library
 | Entry | Applies to | Why |
 |---|---|---|
-| call-external-01 | `short-name`; <another thing> | <what in the slice makes it arise> |
-| call-external-04 | `short-name` | <its own reason> |
+| call-external-01 | `short-name`; <another thing> | <what in the slice makes it arise> (<item / n>) |
+| call-external-04 | `short-name` | <its own reason> (<item / n>) |
 | user-input-04, user-input-11 | dropped | <why neither can arise here> |
 | migration: all | dropped | <why the slice does nothing of the kind> |
 ```
