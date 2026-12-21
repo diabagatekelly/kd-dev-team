@@ -173,6 +173,9 @@ what comes back: one proposal, with your recommendation and what
 each slice would then hold. The cut is theirs. Planning done for the
 larger slice is never a reason against it, nor is groundwork that
 later slices reuse: groundwork a person can see working is a slice.
+Where you would not recommend a cut, say the size in a line and go
+on; a cut they declined is not proposed again unless that group has
+grown since.
 
 **Come back from the slice.** A name the slice took in: draw again,
 and change nothing. A name it cut out to another slice (`draw`
