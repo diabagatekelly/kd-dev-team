@@ -131,6 +131,9 @@ a person could not tell apart, join them without argument.
   `gh issue view <number>` reads one whose title does not say
   enough. Only an issue that no slice and no row covers is put to
   the user, in or out, and it is placed when they have answered.
+- Write each answer it lists as placed for later on the line of the
+  slice that takes it, or as a new row, with its name as the report
+  gives it (`slice-001 A2`).
 - Say whether the list still holds. A change to it is named for the
   requirements stage, where the user confirms it: add or change no
   item yourself.

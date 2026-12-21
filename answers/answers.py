@@ -5,11 +5,14 @@ A session writes `NNN_answers.md` in the slice's folder: one block an answer, an
 settles as many of the drawn questions as it truly answers.
 
     ## A1: <a short title>
-    Kind: fact | chosen | owner | test | not here | look up
+    Kind: fact | chosen | owner | test | not here | look up | later
     Says: <what holds, what is chosen, what is to decide, what is not known, or why it does not arise>
     Rests on: <fact: the document and its line, fact or criterion; chosen: the reason>
     Settles: <ids of questions.md, separated by commas; `L.entry.*` is every thing of that entry>
     Under: <the slice's item a criterion belongs to, or `new: a-name`>
+    Serves: <the criterion of the slice it is needed for, `item / n`>   (an answer with a criterion, and a test)
+    Slice: <the slice of the set that takes it, or `a new slice`>   (later)
+    Usable without it: <what the person does meanwhile>         (later)
     Criterion: Given ..., when ..., then ...          (none, one or several)
     Options: <one> | <another>                        (owner)
     Recommended: <one of them, and why>               (owner)
@@ -43,11 +46,16 @@ _spec = importlib.util.spec_from_file_location("questions", pathlib.Path(__file_
 questions = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(questions)
 
-KINDS = ("fact", "chosen", "owner", "test", "not here", "look up")
+KINDS = ("fact", "chosen", "owner", "test", "not here", "look up", "later")
 HARMS = ("high", "medium", "low")
 NEEDS = {"fact": ("Says", "Rests on"), "chosen": ("Says", "Rests on"), "owner": ("Says", "Options", "Recommended", "If left", "Harm"),
-         "test": ("Says", "Test", "Harm"), "not here": ("Says",), "look up": ("Says",)}
-FIELDS = ("Kind", "Says", "Rests on", "Settles", "Under", "Criterion", "Options", "Recommended", "If left", "Harm", "Test", "Decided", "Gap")
+         "test": ("Says", "Test", "Harm"), "not here": ("Says",), "look up": ("Says",), "later": ("Says", "Slice", "Usable without it")}
+FIELDS = ("Kind", "Says", "Rests on", "Settles", "Under", "Serves", "Slice", "Usable without it", "Criterion", "Options", "Recommended", "If left", "Harm",
+          "Test", "Decided", "Gap")
+# The owner's word for 0.1.31 ("for a slice, the facts and requirements we need at that time"; met on their real plan: 6 criteria, 91 answers, 56 rows
+# before the build began): what would carry a criterion or a test names the criterion of the slice it serves, and the rest is placed for a later slice.
+# A drawing made under that rule says so; answers drawn before it are drawn again as they were.
+SERVING = "<!-- each criterion and each test serves a criterion of the slice -->"
 SKIPPED = re.compile(r"^skipped at the user's word", re.I | re.M)
 STAMP = "<!-- drawn from: %s -->"
 # A wait, a retry or a giving up with no number is a criterion nobody can check (kad's `numbers-on-waits`).
@@ -136,10 +144,11 @@ def sources(slice_read):
     return names
 
 
-def problems(answers, ids, slice_read):
-    """Every reason the answers cannot be drawn from, a line each; none when they hold."""
+def problems(answers, ids, slice_read, serving=False):
+    """Every reason the answers cannot be drawn from, a line each; none when they hold. `serving`: the rule of 0.1.31 holds (`SERVING`)."""
     found, seen, taken = [], set(), {}
-    items = {name.split(" / ")[0] for name in questions.criteria(slice_read["slice"])}
+    own = questions.criteria(slice_read["slice"])
+    items = {name.split(" / ")[0] for name in own}
     known = sources(slice_read)
     # What the slice is committed to and has a research document for: an answer that speaks of one
     # rests on a fact that document holds (met on the real plans: one answer in five did not).
@@ -209,6 +218,14 @@ def problems(answers, ids, slice_read):
         if kind == "owner" and one(answer, "Options") and len([each for each in one(answer, "Options").split("|") if each.strip()]) < 2:
             say("a decision for the owner has at least two options, separated by `|`: with one, it is chosen and recorded")
         written = answer["fields"].get("Criterion", [])
+        serves = one(answer, "Serves").strip("`* ")
+        if kind == "later" and (written or one(answer, "Under") or serves):
+            say("a placed answer carries no criterion, no `Under` and no `Serves`: it is built by the slice it names, and nothing of it here")
+        elif serving and (written or kind == "test") and not serves:
+            say(("an answer to test names the criterion of the slice it serves" if kind == "test" and not written else "an answer with a criterion names the criterion of the slice it serves")
+                + f" (`Serves: {own[0] if own else 'item / 1'}`): what no criterion of the slice needs now is placed (`Kind: later`)")
+        elif serves and serves not in own:
+            say(f"'{serves}' is no criterion of the slice ({', '.join(own) or 'it has none'})")
         if kind == "look up" and (written or one(answer, "Under")):
             say("a `look up` answer waits for research: it has no criterion yet")
         elif written and kind not in ("fact", "chosen") and not (kind == "owner" and one(answer, "Decided")):
@@ -253,12 +270,12 @@ def grown(answers, slice_text):
     return sorted(((name, count, names) for name, (count, names) in found.items()), key=lambda each: -each[1]), sorted(taken_in - carried)
 
 
-def drawing(answers, ids, taken, mark, slice_text=""):
-    """The text of NNN_answered.md: the criteria, the owner's list, what to test, what was chosen."""
+def drawing(answers, ids, taken, mark, slice_text="", serving=False):
+    """The text of NNN_answered.md: the criteria, the owner's list, what to test, what was chosen, what was placed for later."""
     by_kind = {kind: [answer for answer in answers if one(answer, "Kind").lower() == kind] for kind in KINDS}
     rank = lambda answer: HARMS.index(one(answer, "Harm").lower().split()[0].strip(".,:;"))   # noqa: E731
     count = lambda answer: sum(1 for owner in taken.values() if owner == answer["name"])   # noqa: E731
-    lines = ["# Answered", "", STAMP % mark, "",
+    lines = ["# Answered", "", STAMP % mark, *([SERVING] if serving else []), "",
              "Drawn by script from the answers. Nothing here is written by hand: change the answers and draw again.", ""]
     lines += ["## Criteria", ""]
     number = 0
@@ -288,6 +305,11 @@ def drawing(answers, ids, taken, mark, slice_text=""):
     for answer in by_kind["chosen"]:
         lines.append(f"- {answer['name']}: {one(answer, 'Says')} Because: {one(answer, 'Rests on')}")
     lines += [""] if by_kind["chosen"] else ["Nothing.", ""]
+    placed = placed_of(answers)
+    if placed:
+        lines += ["## Placed for later, by slice", ""]
+        lines += [f"- {where}: {answer['name']}: {answer['title']} (usable without it: {one(answer, 'Usable without it')})" for where, answer in placed]
+        lines += [""]
     (back, unknown), own = grown(answers, slice_text), len(questions.criteria(slice_text))
     lines += ["## Goes back", ""]
     for name, count, names in back:
@@ -299,9 +321,22 @@ def drawing(answers, ids, taken, mark, slice_text=""):
                      f"a thing is taken in by the name it was sent back under, letter for letter ({', '.join(each[0] for each in back)})")
     lines += [""] if back else ["Nothing.", ""]
     said = (f"{len(answers)} answers settle {len(ids)} questions: {len(by_kind['fact'])} facts, {len(by_kind['chosen'])} chosen, "
-            f"{len(waiting)} for the owner, {len(by_kind['owner']) - len(waiting)} decided by the owner, {len(by_kind['test'])} to test, {len(by_kind['not here'])} not here; {number} criteria"
+            f"{len(waiting)} for the owner, {len(by_kind['owner']) - len(waiting)} decided by the owner, {len(by_kind['test'])} to test, {len(by_kind['not here'])} not here"
+            + (f", {len(placed)} placed for later" if placed else "") + f"; {number} criteria"
             + (f"; {len(back)} things go back to the slice, with {sum(each[1] for each in back)} criteria" if back else ""))
     return "\n".join(lines), said
+
+
+def placed_of(answers):
+    """[(the slice that takes it, the answer)] of each answer placed for later, by slice and in the answers' order."""
+    found = [(one(answer, "Slice").strip(), answer) for answer in answers if one(answer, "Kind").lower() == "later"]
+    order = list(dict.fromkeys(where for where, _answer in found))
+    return sorted(found, key=lambda each: order.index(each[0]))
+
+
+def serving_for(answered):
+    """Whether the rule of 0.1.31 holds for a drawing: a new one, or one drawn under it; not answers drawn before it, drawn again as they were."""
+    return answered is None or not answered.is_file() or SERVING in answered.read_text(encoding="utf-8")
 
 
 def keep(answered, text, said, out):
@@ -352,7 +387,8 @@ def main(arguments, out=sys.stdout):
     if drawn is None:
         print("no questions.md in the slice's questions folder: there is nothing to answer yet", file=out)
         return 1
-    found, taken = problems(answers, ids, questions.read_slice(folder)) if answers else ([], {})
+    serving = serving_for(answered)
+    found, taken = problems(answers, ids, questions.read_slice(folder), serving) if answers else ([], {})
     left = [name for name in ids if name not in taken]
     waiting = [answer for answer in answers if one(answer, "Kind").lower() == "look up"]
     if command == "lookups":
@@ -389,7 +425,7 @@ def main(arguments, out=sys.stdout):
     if found:
         print("\n".join(found), file=out)
         return 1
-    text, said = drawing(answers, ids, taken, mark, questions.read_slice(folder)["slice"])
+    text, said = drawing(answers, ids, taken, mark, questions.read_slice(folder)["slice"], serving)
     return keep(answered, text, said, out)
 
 

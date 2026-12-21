@@ -37,6 +37,9 @@ On the owner's machine, in the project's folder:
                                                      the owner's word, since it may start paid sessions again. For a step still open after a
                                                      session started again for it, the owner's word for one more session (the conductor's `run
                                                      ... --again`)
+    python3 -I steer.py did SLICE "WHAT" "WHY"        an act of the conducting session's own, where the scripts had no answer (what it ran or changed,
+                                                     and why they did not cover it), written down as it is done: a line of `acts.md` in the build's
+                                                     folder, carried into the VM before the pull request is written, which counts them
     python3 -I steer.py owner SLICE FINDING WORDS    the owner's word on a grave defect, to ship with it as an issue, kept in the VM (`request.py owner`)
     python3 -I steer.py fix SLICE FINDING [FINDING ...]
                                                      the owner's word to hold the slice and fix grave defects that stand: one further round in the
@@ -1351,6 +1354,9 @@ def do(read, machine, next_, out):
         elif name == "fix":
             command = conductor(read, "fix", *next_["findings"]) + " --audit"
         elif name == "write":
+            refused = carry_acts(read, machine)
+            if refused:
+                return 1, refused
             command = in_vm("request.py", "write", slice_)
         elif name == "red" and not next_.get("red"):
             fetched_here(read, machine, next_, out)
@@ -1547,11 +1553,37 @@ OUTSIDE_ONLY = ("this is done from the owner's machine, in the project's folder:
                 "the VM tool from there")
 
 
+ACTS = "acts.md"        # in the build's folder: each act of the conducting session's own, a line each (the owner's word for 0.1.31)
+
+
+def did(read, what, why, out):
+    """An act of the conducting session's own, where the scripts had no answer, written down as it is done: when, what it ran or changed, and why the
+    scripts did not cover it. The owner, 2026-12-20: let the agent work with some guidelines, and do not blindly trust its output: the checks judge it."""
+    if len(what.split()) < 2 or len(why.split()) < 4:
+        print("- REFUSED: what was run or changed, and why the scripts did not cover it, each said in a few words: `did SLICE \"WHAT\" \"WHY\"`", file=out)
+        return 1
+    path = read["made"] / ACTS
+    was = path.read_text(encoding="utf-8") if path.is_file() else "# What the conducting session did where the scripts had no answer\n\n"
+    line = f"- {start.now()}: {' '.join(what.split())} (why: {' '.join(why.split())})"
+    start.write(path, (was if was.endswith("\n") else was + "\n") + line + "\n")
+    print(f"{line[2:]}: kept in {start.made_in(read)}/{ACTS}. Now `next`, for the scripts to say where the build stands.", file=out)
+    return 0
+
+
+def carry_acts(read, machine):
+    """The session's own acts, kept on this machine, put in the VM's copy, where the pull request's text is written and counts them: None, or why not."""
+    acts = read["made"] / ACTS
+    if not acts.is_file():
+        return None
+    code, said = machine.put(f"{start.made_in(read)}/{ACTS}", acts.read_text(encoding="utf-8"))
+    return None if code == 0 else f"the conducting session's acts could not be put in the VM ({start.last(said)})"
+
+
 def main(arguments, out=sys.stdout, machine=None):
     if arguments[:1] == ["digest"] and len(arguments) == 1:
         print(json.dumps(digest_said()), file=out)
         return 0
-    shapes = {"preflight": (2, 3), "yes": (2, 2), "next": (2, 3), "owner": (4, 4), "fix": (3, 1000), "state": (2, 2)}
+    shapes = {"preflight": (2, 3), "yes": (2, 2), "next": (2, 3), "owner": (4, 4), "fix": (3, 1000), "state": (2, 2), "did": (4, 4)}
     if not arguments or arguments[0] not in shapes or not shapes[arguments[0]][0] <= len(arguments) <= shapes[arguments[0]][1]:
         print(__doc__, file=out)
         return 2
@@ -1564,6 +1596,8 @@ def main(arguments, out=sys.stdout, machine=None):
         print(start.questions.absent(folder), file=out)
         return 1
     read = start.load(folder)
+    if verb == "did":
+        return did(read, rest[0], rest[1], out)
     machine = machine or Machine(read["project"])
     try:
         if verb == "state":

@@ -542,6 +542,10 @@ def main(arm):
 
         def draw(script=questions):
             said = io.StringIO()
+            if hasattr(script, "SERVING"):          # the examples' answers, written before 0.1.31: drawn as they were (`answers.serving_for`)
+                answered = script.find(slice_folder)[2]
+                if answered is not None and not answered.exists():
+                    answered.write_text("# Answered\n", encoding="utf-8", newline="\n")
             assert script.main(["draw", str(slice_folder)], said) == 0, (name, said.getvalue())
 
         documents = q.playhouse(**s.PAID)

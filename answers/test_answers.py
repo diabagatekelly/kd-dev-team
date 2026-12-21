@@ -31,6 +31,7 @@ Says: A payment request is refused after 30 seconds.
 Rests on: payright F3: "A request is refused after 30 seconds."
 Settles: L.call-external-05.*
 Under: renew-and-pay
+Serves: renew-and-pay / 1
 Criterion: Given PayRight does not reply, when 30 seconds have passed, then she is shown that nothing was taken.
 """
 REST = """
@@ -55,6 +56,7 @@ Says: Whether PayRight's library writes the key on a failure is not said on its 
 Test: a failed call in PayRight's test mode, and the records read after.
 Harm: medium
 Settles: X.credentials.logs
+Serves: renew-and-pay / 1
 
 ## A5: Transport
 Kind: not here
@@ -201,7 +203,7 @@ class Refused(Folder):
 
     def test_a_choice_that_speaks_of_what_is_committed_to_and_names_no_fact_of_it(self):
         speaks = REST.replace("A renewal with no token is refused before anything is sent.", "PayRight refuses a renewal with no token.")
-        self.assertIn("A2 (line 11): it speaks of PayRight and rests on no fact of payright.md", self.refused(FACT + speaks))
+        self.assertIn("A2 (line 12): it speaks of PayRight and rests on no fact of payright.md", self.refused(FACT + speaks))
         self.write(FACT + speaks.replace("Rests on: nothing can be charged without it.", "Rests on: payright F4: \"A reply names the payment.\""))
         self.assertEqual(self.run_it("draw")[0], 0)
 
@@ -262,7 +264,7 @@ class Refused(Folder):
 
     def test_a_decision_the_owner_has_taken_carries_its_criterion_and_leaves_their_list(self):
         decided = REST.replace("Harm: high\n", "Harm: high\nDecided: one named person (the user, 2026-11-25: \"Only Ana refunds.\")\n"
-                               "Under: refund-a-renewal\nCriterion: Given a refund, when anyone but the named person asks, then it is refused.\n")
+                               "Under: refund-a-renewal\nServes: refund-a-renewal / 1\nCriterion: Given a refund, when anyone but the named person asks, then it is refused.\n")
         self.write(FACT + decided)
         code, said = self.run_it("draw")
         self.assertEqual(code, 0, said)
@@ -343,7 +345,7 @@ class Drawn(Folder):
 
     def test_the_largest_new_name_is_said_first_and_each_names_its_answers(self):
         more = ("\n## A8: Kept safe\nKind: chosen\nSays: The record is kept whole.\nRests on: a half-written record is worse than none.\n"
-                "Settles: L.call-external-05.refund-request\nUnder: new: saved-data\n"
+                "Settles: L.call-external-05.refund-request\nUnder: new: saved-data\nServes: renew-and-pay / 1\n"
                 "Criterion: Given a renewal, when the power goes, then the record is whole or absent.\n"
                 "Criterion: Given a full disk, when she renews, then she is shown that nothing was kept.\n")
         self.write(FACT.replace("Under: renew-and-pay", "Under: new: keep-it-safe").replace("L.call-external-05.*", "L.call-external-05.payment-request") + more + REST)
@@ -441,3 +443,132 @@ class NoSuchFolder(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+THIN_SLICE = """# Slice 1
+
+- **records-seen / 1**: Given a person signed in on one device, when she opens her records, then she sees them.
+"""
+THIN_QUESTIONS = """# Questions
+
+<!-- drawn from: 2 -->
+
+- L.store-unavailable.records: What does the product do when the store gives no answer while the records are read?
+- L.second-device.account: How is a second device added, and a lost one shut out?
+- L.key-leaked.store-key: How is a leaked key replaced?
+- X.her-records.at-rest: Are her records readable where they are stored?
+- L.backup.records: Is what is kept copied each day, and how is it brought back?
+"""
+THIN = """## A1: The store gives no answer
+Kind: chosen
+Says: Where the store gives no answer within 5 seconds, she is told her records cannot be shown now and nothing is changed.
+Rests on: a read that hangs leaves her with no word of what happened.
+Settles: L.store-unavailable.records
+Under: records-seen
+Serves: records-seen / 1
+Criterion: Given the store gives no answer, when she opens her records, then after 5 seconds she is told they cannot be shown now.
+
+## A2: A second device
+Kind: later
+Says: A second device and shutting out a lost one belong with managing devices.
+Settles: L.second-device.account
+Slice: slice 2: devices
+Usable without it: she signs in on her one device.
+
+## A3: A leaked key
+Kind: later
+Says: Replacing a leaked key is the work of keeping the product running.
+Settles: L.key-leaked.store-key
+Slice: a new slice
+Usable without it: the key is replaced by hand by whoever runs the product, as the owner's runbook says.
+
+## A4: Records encrypted where stored
+Kind: chosen
+Says: Her records are encrypted where they are stored.
+Rests on: a copy of the store taken away must not show her records.
+Settles: X.her-records.at-rest
+Under: records-seen
+Serves: records-seen / 1
+Criterion: Given her records are stored, when the store's file is read without the product, then none of her records can be read in it.
+
+## A5: A daily copy
+Kind: later
+Says: A daily copy and bringing it back belong with keeping what is kept safe over time.
+Settles: L.backup.records
+Slice: slice 3: keeping it safe
+Usable without it: her records are as safe as the one store they are in.
+"""
+
+
+class ThinSlice(Folder):
+    """The owner's word for 0.1.31: a slice gets the facts and requirements it needs now. Each answer that would carry a criterion names the criterion
+    of the slice it serves; what no criterion needs now is placed for a named later slice, with what the person does meanwhile."""
+
+    def setUp(self):
+        super().setUp()
+        (self.slice / "004_slice.md").write_text(THIN_SLICE)
+        (self.slice / "007_questions" / "questions.md").write_text(THIN_QUESTIONS)
+
+    def test_what_a_criterion_needs_now_is_settled_naming_it_and_the_rest_is_placed_for_a_named_later_slice(self):
+        self.write(THIN)
+        code, said = self.run_it("draw")
+        self.assertEqual(code, 0, said)
+        self.assertIn("5 answers settle 5 questions", said)
+        self.assertIn("3 placed for later; 2 criteria", said)
+        text = (self.slice / "008_answered.md").read_text()
+        self.assertIn("- **records-seen / A1.1**: Given the store gives no answer", text)
+        self.assertNotIn("A2.", text.split("## Criteria")[1].split("##")[0])
+        self.assertIn("## Placed for later, by slice\n\n- slice 2: devices: A2: A second device (usable without it: she signs in on her one device.)", text)
+        self.assertIn("- a new slice: A3: A leaked key", text)
+        self.assertIn("- slice 3: keeping it safe: A5: A daily copy", text)
+
+    def test_a_criterion_names_the_criterion_of_the_slice_it_serves(self):
+        said = self.refused(THIN.replace("Serves: records-seen / 1\nCriterion: Given the store", "Criterion: Given the store"))
+        self.assertIn("A1 (line 3): an answer with a criterion names the criterion of the slice it serves (`Serves: records-seen / 1`)", said)
+        said = self.refused(THIN.replace("Serves: records-seen / 1\nCriterion: Given the store", "Serves: records-seen / 9\nCriterion: Given the store"))
+        self.assertIn("'records-seen / 9' is no criterion of the slice (records-seen / 1)", said)
+
+    def test_a_placed_answer_carries_no_criterion_and_says_which_slice_takes_it_and_what_she_does_meanwhile(self):
+        said = self.refused(THIN.replace("Usable without it: she signs in on her one device.\n",
+                                         "Usable without it: she signs in on her one device.\nCriterion: Given two devices, when she adds one, then both show her records.\n"))
+        self.assertIn("A2", said)
+        self.assertIn("a placed answer carries no criterion, no `Under` and no `Serves`", said)
+        said = self.refused(THIN.replace("Usable without it: she signs in on her one device.\n", ""))
+        self.assertIn("a later answer says its `Usable without it`", said)
+
+    def test_an_answer_to_test_is_kept_only_for_a_criterion_it_serves(self):
+        said = self.refused(THIN.replace("## A5: A daily copy\nKind: later", "## A5: A daily copy\nKind: test\nTest: a copy made and brought back.\nHarm: low"))
+        self.assertIn("A5", said)
+        self.assertIn("an answer to test names the criterion of the slice it serves", said)
+
+    def test_answers_drawn_before_this_rule_still_draw_as_they_stand(self):
+        self.write(FACT + REST)
+        (self.slice / "004_slice.md").write_text(SLICE)
+        (self.slice / "007_questions" / "questions.md").write_text(QUESTIONS)
+        (self.slice / "008_answered.md").write_text("# Answered\n\n<!-- drawn from: 1 -->\n")
+        code, said = self.run_it("draw")
+        self.assertEqual(code, 0, said)
+        self.assertNotIn(answers.SERVING, (self.slice / "008_answered.md").read_text(encoding="utf-8"), "drawn as it was: the rule is not taken on later")
+        self.write(THIN.replace("Serves: records-seen / 1\n", ""))
+        (self.slice / "004_slice.md").write_text(THIN_SLICE)
+        (self.slice / "007_questions" / "questions.md").write_text(THIN_QUESTIONS)
+        (self.slice / "008_answered.md").unlink()
+        self.assertEqual(self.run_it("draw")[0], 1, "a new drawing holds the rule")
+
+
+class TheStagesText(unittest.TestCase):
+    def test_the_answers_text_names_what_the_script_holds_of_a_placed_answer_and_of_what_an_answer_serves(self):
+        text = " ".join((pathlib.Path(answers.__file__).resolve().parent.parent / "steps" / "08-answers" / "eval" / "answers-skill.md").read_text(encoding="utf-8").split())
+        for words in ("Kind: fact | chosen | owner | test | not here | look up | later", "Serves: <the criterion of the slice it is needed for>",
+                      "`later`: it arises, and a criterion of the slice can hold, safely with real data, without it now", "Usable without it:"):
+            self.assertIn(words, text)
+
+    def test_the_questions_text_finds_widely_and_asks_no_question_settled_in_this_slice(self):
+        text = " ".join((pathlib.Path(answers.__file__).resolve().parent.parent / "steps" / "07-questions" / "eval" / "questions-skill.md").read_text(encoding="utf-8").split())
+        self.assertIn("finds every question the slice may meet, for the next stage to settle or place", text)
+        self.assertNotIn("must answer before it is built", text)
+
+    def test_the_slice_stage_writes_in_the_set_what_the_answers_placed_with_its_name(self):
+        text = " ".join((pathlib.Path(answers.__file__).resolve().parent.parent / "steps" / "04-slice" / "eval" / "slice-skill.md").read_text(encoding="utf-8").split())
+        self.assertIn("Write each answer it lists as placed for later on the line of the slice that takes it, or as a new row, with its name as the report "
+                      "gives it (`slice-001 A2`)", text)

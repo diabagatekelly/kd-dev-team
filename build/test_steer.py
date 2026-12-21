@@ -226,6 +226,37 @@ class Steering(ts.Project):
         return steer.build_folder(self.read())
 
 
+class WhatTheSessionDid(Steering):
+    def test_each_act_of_the_conducting_sessions_own_is_a_line_in_the_builds_folder_in_the_scripts_form(self):
+        # The owner's word for 0.1.31: the conducting session may act where the scripts have no answer, and each act is written down as it is done.
+        said = self.says("did", "git add docs/notes.md and committed it on the step", "a line of a document was left uncommitted after the step's commit")
+        self.assertIn("kept in building/slice-001/acts.md", said)
+        self.says("did", "recorded the setting PORT_WAIT", "the start refused for a setting the register did not hold")
+        lines = (self.folder.parent.parent / "building" / "slice-001" / steer.ACTS).read_text(encoding="utf-8").splitlines()
+        acts = [line for line in lines if line.startswith("- ")]
+        self.assertEqual(len(acts), 2)
+        self.assertRegex(acts[0], r"^- \d{4}-\d\d-\d\dT[^ ]+: git add docs/notes\.md and committed it on the step \(why: a line of a document was left "
+                                  r"uncommitted after the step's commit\)$")
+        self.assertIn("each said in a few words", self.says("did", "retried the session", "it failed", code=1))
+
+    def test_the_conduct_text_lets_the_session_act_writes_each_act_down_and_keeps_the_checks_the_scripts(self):
+        text = " ".join((pathlib.Path(steer.__file__).resolve().parent.parent / "steps" / "24-conduct" / "eval" / "conduct-skill.md").read_text(encoding="utf-8").split())
+        self.assertNotIn("Nothing else is run for the build", text)
+        for words in ('`did SLICE "WHAT" "WHY"`', "then run `next` again", "Never say a step, a check or the end passed: only the scripts do",
+                      "ask the owner once, saying what you would do"):
+            self.assertIn(words, text)
+
+    def test_the_acts_are_carried_into_the_vm_before_the_pull_request_is_written_there(self):
+        put = []
+        machine = mock.Mock(put=lambda path, text: put.append((path, text)) or (0, ""))
+        read = steer.start.load(str(self.folder))
+        self.assertIsNone(steer.carry_acts(read, machine), "nothing to carry")
+        self.says("did", "committed a stray line on the step", "a line was left after the step's commit")
+        self.assertIsNone(steer.carry_acts(read, machine))
+        self.assertEqual([path for path, _text in put], ["building/slice-001/acts.md"])
+        self.assertIn("committed a stray line on the step", put[0][1])
+
+
 class Preflight(Steering):
     def lines(self, said):
         return said.split("\nWhat will be installed", 1)[0].splitlines()[1:]

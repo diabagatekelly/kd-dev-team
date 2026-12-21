@@ -232,7 +232,7 @@ kind == "requirements" {
   next
 }
 kind == "earlier" || kind == "set" {
-  line = $0
+  line = $0; settext = settext $0 "\n"
   while (match(line, /#[0-9]+/)) { placed[substr(line, RSTART + 1, RLENGTH - 1) + 0] = 1; line = substr(line, RSTART + RLENGTH) }
   if (kind == "earlier" || $0 !~ /^[ \t]*\|/) next
   n = split($0, cell, "|")
@@ -272,6 +272,8 @@ kind == "slice" {
 kind == "work" {
   n = split($0, field, "\t")
   if (field[1] == "issue") { issues[++issues_n] = field[2] + 0; title[field[2] + 0] = field[3]; next }
+  # What the answers of a slice placed for a later slice (0.1.31): due until the set holds its name (`slice-001 A2`).
+  if (field[1] == "placed") { if (index(settext, field[2]) == 0) later = add(later, field[2] " (" field[3] ": " field[4] ")", ", "); next }
   if (field[1] != "merged") next
   names = trim(field[3]); s = chosen
   if (match(tolower(names), /^slice[ \t]*[0-9]+[ \t]*:/)) {
@@ -324,6 +326,7 @@ END {
   }
   for (i = 1; i <= issues_n; i++) if (!(issues[i] in placed)) waiting = add(waiting, "#" issues[i] " \"" title[issues[i]] "\"", ", ")
   if (waiting != "") due_line("open issues not placed yet (each is placed, by its number, in " folder "/" set "): " waiting)
+  if (later != "") due_line("answers placed for later, each written in " folder "/" set " on the line of the slice that takes it, or as a new row, with its name: " later)
   if (due != "") {
     if (all_built && all_checked && !(all_marked && were_checked)) {
       if (questions) due_line("with those, every slice cut so far is built, and " questions (questions == 1 ? " question" : " questions") " of the list " (questions == 1 ? "is" : "are") " not yet confirmed: the activity is not done, and the requirements stage takes them next")
@@ -382,6 +385,13 @@ report() {
     # The tracker is asked only once there is a set: nothing is checked off or placed before it.
     work=$(sh "$(dirname "$0")/tracker.sh" work 2>/dev/null) && unread="" || unread=yes
     [ -z "$unread" ] || work=""
+    # What each slice's answers placed for later (`## Placed for later, by slice` of its drawing), for the coming-back to write in the set (0.1.31).
+    for each in $(cd "$dir" && ls -d slice-[0-9]* 2>/dev/null | sort); do
+      drawn=$(numbered "$dir/$each" "answered.md")
+      [ -z "$drawn" ] || work=$(printf '%s\n%s' "$work" "$(awk -v s="$each" '/^## / { inside = ($0 ~ /^## Placed for later/); next }
+        inside && /^- / && match($0, /: A[0-9]+: /) { name = substr($0, RSTART + 2, RLENGTH - 4); rest = substr($0, RSTART + RLENGTH); sub(/ \(usable without it:.*$/, "", rest)
+                                                      printf "placed\t%s %s\t%s\t%s\n", s, name, substr($0, 3, RSTART - 3), rest }' "$dir/$each/$drawn")")
+    done
     set -- kind=requirements
     [ -z "$list" ] || set -- "$@" "$dir/$list"
     set -- "$@" kind=earlier
