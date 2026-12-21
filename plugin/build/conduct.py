@@ -1144,8 +1144,10 @@ def zero_wrong(read, machine, kept):
         return [f"step 0 stops for the owner: {kept[start.FOR_THE_OWNER]['why']}"]
     if not done:
         unwritten = [name for name in ("start", "address") if not kept["entries"].get(name, {}).get("value")]
+        refused = (kept.get(register.REFUSED) or {}).get("said") or []      # each proof that failed in its last run, all together (0.1.34)
         return [("the register's " + " and ".join(f"`{name}`" for name in unwritten) + " is not written, and " if unwritten else "")
-                + "step 0 is not proven: `start.py step0 SLICE TEST OLD NEW` was not run to its end, or it refused"]
+                + "step 0 is not proven: `start.py step0 SLICE TEST OLD NEW` was not run to its end, or it refused"
+                + (f"; its last run refused {len(refused)} proofs:" if refused else ""), *[f"  {each}" for each in refused]]
     wrong = []
     if not done.get("commit"):
         wrong.append("step 0 is proven and not committed: `builder.py gate SLICE MESSAGE` was not run to its end, or it refused")

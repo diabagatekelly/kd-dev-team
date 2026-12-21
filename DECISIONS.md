@@ -6281,3 +6281,68 @@ asking is listed apart, so it can be overturned.
     - **Not proven without a paid run:** that a session goes on, asks
       the slice's question and proposes a cut, names the largest
       providers and asks about existing accounts. Unit tests only.
+
+144. **The stack is proven in the VM before the plan's pull request
+    (2026-12-21, in 0.1.34).** Two real builds' step 0 found one fault
+    of the stack at a time (a sentence for an install line, a site the
+    VM lacked three times, files for the wrong processor, no types for
+    the runtime, a formatter and a scanner over the plan's folders, a
+    version younger than the package manager's own minimum age, a trace
+    the scripts could not read), each mended at the stack and each a
+    plan pull request: six in one project before a real step ran. The
+    owner: "Maybe step 0 of build needs to run as the last step of the
+    planning phase"; plan corrections during a build still go through
+    the plan's pull request.
+    - **A stage of its own, the build's way.** `the stack proven` comes
+      after readiness and before the owner's list (`stage.sh`); its
+      document, `NNN_proven.md`, is drawn by `steer.py prove` alone,
+      stamped with the stack drawing's mark: proven, or not proven with
+      why (`prove SLICE --not "WHY"`: no VM tool here, the owner's no or
+      not now). No new text: the conduct text carries it in a paragraph,
+      since its yes, its VM and its owner's lines are the build's; the
+      readiness and plan texts say a line each. A plan drawn before it
+      (an owner's list there and no proof), and startup scripts with no
+      build beside them, go on as before.
+    - **The same code path.** `prove` is `next` with the plan not merged:
+      the same preflight (with `--proof`), the same yes, VM, lock,
+      sign-in, carry, sites, browser, runtime and start, then step 0's
+      session and `start.py step0`. It stops once step 0 is committed and
+      draws the proof. The yes keeps what it holds (the sites, the
+      install, the runtime, the browser): the build asks it again only
+      where one of these changed, and says which.
+    - **Checks relaxed for the proof, each because the plan is laid,
+      not merged:** the plan's own drawing (readiness is still asked
+      drawn ready with nothing stale), the plan on the default branch
+      (`check_merged`, and `strays` at the start), and `.gitignore` in
+      the owner's folder (it goes with the plan, as `open.sh` sends it).
+      The folder, the tracker, the VM and its locks, the VM's copy, the
+      install tool and the browser are asked as before. The plan's
+      documents, as the owner's own git would add them, are made one
+      commit on the default branch in the VM's copy by git's plumbing
+      (an index and a folder of its own; `refs/kd/plan`), held file for
+      file, and the branch made from it. Nothing is written, switched or
+      committed in the owner's folder, and nothing is sent.
+    - **A fault goes back and the proof runs again by itself.** A stage
+      changed meanwhile changes the plan's mark: `prove` lays it again
+      and `start.py onto` puts step 0 on it (`git reset --keep` before
+      step 0's commit, keeping what its session wrote; `git rebase
+      --onto` after); a stack drawn again since step 0 was proven has it
+      proven again, its commit kept. `step0` now makes every proof it can
+      past a working install and says all that failed together, kept in
+      the register (`step 0 refused`), which `conduct.py` says.
+    - **After the merge.** `next` finds the register made before it and
+      first asks again the folder, the tracker, the VM and the plan held
+      on the default branch here, carries that branch in as a bundle
+      (`refs/kd/merged`), and `onto --merged` puts step 0's commit on
+      it; the register is made again and the build goes on to the cut.
+      What step 0 wrote stays on the build's branch, in no plan pull
+      request. The VM made at the proof is named in the report while the plan
+      waits and once the slice is ready to build, and destroyed only at the owner's word.
+    - **Looking inside.** When the VM is made, and in `next` while one is
+      there, a line says how the owner opens a shell in it from a
+      terminal of their own (`sbx exec -it -w FOLDER NAME bash`), that
+      looking is safe and that changing a file there disturbs the build.
+    - **Not proven without a paid run:** that a session takes the stage,
+      mends a fault at the stack and goes on unasked; that `sbx` takes
+      `exec -it -w`, and the plumbing, bundle and rebase in a real VM.
+      Unit tests only, with the build's fakes.

@@ -210,4 +210,6 @@ anything already written, and you run `draw`: what the script finds
 is drawn as known and accepted. Do not start the next stage.
 
 **Then go on.** Write no code, no manifest and no workflow; install
-nothing; open no pull request.
+nothing; open no pull request. Drawn ready, the stack is proven next,
+in the VM, with the conduct text: the build's own step 0, before the
+plan's pull request.

@@ -95,6 +95,9 @@ Whatever the user asks for:
   the user gives as an example is not written down.
 - A stage with no text of its own here is not built yet. Say so and
   stop: do not do its work some other way, and do not offer to.
+- The stack proven is a stage of planning, with the conduct text:
+  the build's step 0, run before the plan's pull request. Its one yes
+  is the user's, asked once; all else of it goes on unasked.
 - A slice planned and ready to build, with the build's commands: say
   so and offer the build. On the user's word, load its text before
   running anything of it; never start it unasked.

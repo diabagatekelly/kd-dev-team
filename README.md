@@ -52,6 +52,7 @@ order:
 | 11 | Screens | a design system once, then every state of every screen as a page |
 | 12 | Stack | what the slice forces to be picked, with exact versions, and the repository |
 | 13 | Readiness | every drawing read together, each criterion walked as its test would be written, and what does not hold sent back |
+| 13b | The stack proven | the build's step 0 run in the VM before the plan's pull request: install, checks, tests and journey proven, a fault of the stack mended at its stage |
 | 14 | Plan | the plan drawn as the text of one pull request, which the owner merges |
 
 [docs/phases.md](docs/phases.md) says what each stage is for, what it

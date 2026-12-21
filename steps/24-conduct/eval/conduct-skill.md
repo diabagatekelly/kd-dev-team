@@ -1,12 +1,13 @@
 ---
 name: conduct
-description: Conduct the build of a slice whose plan is merged, from the owner's machine, through the one script that steers it - it checks what the build needs, keeps the owner's one yes, and says the one next thing and the side it runs on; the session runs what it names, says what it printed, and speaks to the owner only where the script stops for their word. Use when the startup report says a slice is planned and ready to build and the user says to build it, when the user says to go on with, pick up or check on a build, when they answer anything the build put to them (a yes, a line they ran, a grave defect, a gap, a pull request merged), and when they ask where a build stands or what it has cost.
+description: Conduct the build of a slice whose plan is merged, from the owner's machine, through the one script that steers it - it checks what the build needs, keeps the owner's one yes, and says the one next thing and the side it runs on; the session runs what it names, says what it printed, and speaks to the owner only where the script stops for their word. Use when the startup report names the stack proven as the next stage (the build's step 0, run before the plan's pull request), when it says a slice is planned and ready to build and the user says to build it, when the user says to go on with, pick up or check on a build, when they answer anything the build put to them (a yes, a line they ran, a grave defect, a gap, a pull request merged), and when they ask where a build stands or what it has cost.
 ---
 
 # The build
 
-The plan is merged. The build makes the slice in a VM on the owner's
-machine, one step at a time, and ends in a pull request they merge.
+The plan is merged (at the stack's proof, below, not yet). The build
+makes the slice in a VM on the owner's machine, one step at a time,
+and ends in a pull request they merge.
 Scripts decide every step of it: what is next, where it runs, whether
 it passed, when it stops. Your part is to run what they name, say
 what they printed, and put to the owner what is theirs.
@@ -69,13 +70,33 @@ lines yourself: installing a tool, signing in, turning a lock on,
 allowing a site. Each changes their machine for more than this build,
 or acts as them, and is theirs.
 
+**The stack proven, before the plan's pull request.** Where the report
+names this stage, the plan is not merged yet: step 0 of the build runs
+now, so that what the stack lacks is found before anything is merged.
+Run `preflight SLICE --proof` and `prove SLICE`, which take the build's
+own way as `next` does and stop once step 0 is proven: read `prove`
+for `next` throughout. The yes asked here is the build's one yes; the
+build does not ask it again unless what it covers changes. Where the
+VM tool cannot run here, or the owner says no or not now, run `prove
+SLICE --not "WHY"` with their words, and go on. Where step 0 stops on
+a fault of the stack's (a site, a version, a download, a line that is
+no command, a check's settings), take it to the stack stage with its
+text, mend it there and draw the stack and readiness again; then `prove
+SLICE --do` lays the plan again and proves it, with no word of the
+owner's. Several faults said together are mended together. Put to the
+owner only what is theirs: a new site for the VM, a licence, a cost, a
+decision. Once proven, read the documents again: the plan's stage comes
+next and its pull request is opened as before, holding nothing step 0
+wrote. The VM stays for the build, destroyed only at the owner's word.
+
 **After the yes, one thing at a time.** Where `next` names a thing on
 this machine or in the VM, run `next SLICE --do`. In the VM it can
 last hours: run it as a background command, the shell tool's own, and
 when it returns, read what it printed and run `next` again. Never two
 at once: while one runs, `next` says what is being done; wait for it.
 Between one thing and the next, ask nothing and say little: the yes
-covers it. Where `next` says the pull request is done from this
+covers it. When the VM is made, say once the line `next` prints of how
+to look inside it; again only if asked. Where `next` says the pull request is done from this
 machine because the VM does not reach the code host, that is the
 script's way on, not a stop: say so in a line and go on.
 
