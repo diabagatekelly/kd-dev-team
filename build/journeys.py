@@ -20,7 +20,7 @@ end runs each once and keeps its video, its trace and a still frame of each row.
                                  and its screencast frames, each with its time and the picture's name in the zip; and when its context began
     step_of(trace, row)          the row's step in a trace: the last whose title opens with the row's name and a colon, whatever follows (or is
                                  the very name given), so that a title the source builds at run time is found as the trace holds it expanded
-    frame_of(trace, row)         the picture of the last frame at or before the end of the row's step, as the trace holds it (JPEG)
+    frame_of(trace, row)         the picture of the last frame at or before the end of the row's step, as the trace holds it, or else the first after (JPEG)
     moment(trace, row)           seconds from the context's start to the end of that step, rounded: about where the video shows it
     recorded(folder)             ([each video], [each trace]) the journey tool wrote under a folder, by path
 
@@ -188,15 +188,18 @@ def step_of(trace, row):
 
 
 def frame_of(trace, row):
-    """The JPEG of the last frame at or before the end of the row's step, as the trace holds it; None where there is none."""
+    """The JPEG of the last frame at or before the end of the row's step, as the trace holds it, or where there is none the first frame after it (met
+    in two real builds, 2026-12-22: a short step's only frame came just after its end, and step 0 stopped on the race); None where there is none."""
     step = step_of(trace, row)
     if step is None:
         return None
     before = [each for each in trace["frames"] if each["at"] <= step["end"]]
-    if not before:
+    after = [each for each in trace["frames"] if each["at"] > step["end"]]
+    chosen = before[-1] if before else min(after, key=lambda each: each["at"], default=None)
+    if chosen is None:
         return None
     with zipfile.ZipFile(trace["path"]) as archive:
-        return archive.read(before[-1]["picture"])
+        return archive.read(chosen["picture"])
 
 
 def moment(trace, row):

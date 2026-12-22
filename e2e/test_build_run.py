@@ -585,7 +585,8 @@ class WhatHoldsInEveryRun(Laid):
         for line, begins in zip(said, ("check.sh:8 adds `[ \"$(wc -l < \"$file\")\" -le 900 ]", "check.sh takes `[ \"$(wc -l < \"$file\")\" -le 300 ]",
                                        "playhouse/cards.py:1 adds `# noqa: F401` (`import os  # noqa: F401`)", "tests/test_cards.py:4 adds `@unittest.skip('later')`")):
             self.assertTrue(line.startswith(begins), line)
-            self.assertTrue(line.endswith("`gap ROW stack what the check refuses and why it is wrong here`"), "the gate's own lines, by one reading of the diff")
+            ending = ("no other session tries it again" if line.startswith("check.sh") else "`gap ROW stack what the check refuses and why it is wrong here`")
+            self.assertTrue(line.endswith(ending), "the gate's own lines, by one reading of the diff; a settings line is the stack's (two real builds, 2026-12-22)")
         self.assertEqual(self.checks("""write("pyproject.toml", open("pyproject.toml").read().replace("max-complexity = 10", "max-complexity = 30"))""")
                          ["no limit raised, no ignore added, no settings edited"]["settings files changed"], ["pyproject.toml"])
 

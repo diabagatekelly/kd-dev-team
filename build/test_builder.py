@@ -2870,15 +2870,40 @@ class Loosened(Cycled):
     def test_a_tool_section_of_the_manifest_the_checks_script_and_a_file_of_settings_edited_are_refused_and_a_package_added_is_not(self):
         self.lay({"pyproject.toml": '[project]\nname = "playhouse"\ndependencies = ["requests"]\n\n[tool.ruff.lint.mccabe]\nmax-complexity = 30\n',
                   "check.sh": "uv run python -m unittest\n", ".flake8": "[flake8]\nmax-line-length = 200\n"})
-        said = self.no(f"- NO: pyproject.toml:5 adds `[tool.ruff.lint.mccabe]` to a tool's settings (in [tool.ruff.lint.mccabe]): the settings are put back as they were; {MEND}",
+        said = self.no(f"- NO: pyproject.toml:5 adds `[tool.ruff.lint.mccabe]` to a tool's settings (in [tool.ruff.lint.mccabe]): the settings are put back as they were; {builder.SETTINGS_MEND}",
                        "- NO: pyproject.toml:6 adds `max-complexity = 30` to a tool's settings (in [tool.ruff.lint.mccabe])",
                        "- NO: check.sh:1 adds `uv run python -m unittest` to a tool's settings",
                        "- NO: check.sh takes `uv run ruff check && uv run python -m unittest` out of a tool's settings (line 1 as the step found it)",
-                       f"- NO: .flake8, a file of a tool's settings, is added by the step: it is put back as it was; {MEND}")
+                       f"- NO: .flake8, a file of a tool's settings, is added by the step: it is put back as it was; {builder.SETTINGS_MEND}")
         self.assertNotIn("requests", said)
         self.lay({"check.sh": "uv run ruff check && uv run python -m unittest\n", "pyproject.toml": '[project]\nname = "playhouse"\ndependencies = ["requests"]\n'})
         (self.project / ".flake8").unlink()
         self.ok("gate", "Renewing: her ticket renewed")
+
+    def test_a_workflow_line_is_the_stacks_until_the_stack_changes_and_then_the_step_lays_it_and_proves_step_0_again(self):
+        # Met in two real builds, 2026-12-22: a criterion asked a check at each push, the stack ran it once a slice; three sessions in turn met this
+        # refusal of the workflow's line, and nothing let the stack, once settled, be laid in a step after step 0.
+        was = (self.project / ".github" / "workflows" / "check.yml").read_text(encoding="utf-8")
+        self.lay({"till.py": TILL_NOW, ".github/workflows/check.yml": was + "      - run: uv run pip-audit\n"})
+        at = len(was.splitlines()) + 1
+        said = self.no(f"- NO: .github/workflows/check.yml:{at} adds `- run: uv run pip-audit` to a tool's settings: the settings are put back as they were; "
+                       f"{builder.SETTINGS_MEND}")
+        self.assertIn("`gap ROW stack <what the row needs, and what the stack runs>`, asked once", said)
+        kept = self.register()
+        self.assertEqual(kept["steps"]["1"][builder.SETTINGS_REFUSED]["stack"], builder.start.stack_mark(self.read()), "kept with the stack's mark then")
+        zero = dict(kept["step 0"])
+        self.assertEqual(zero["stack"], builder.start.stack_mark(self.read()), "the mark step 0 was proven on, kept with it")
+        self.assertEqual(zero["proved with"]["test"], [TRIVIAL, OLD, NEW])
+        kept["step 0"]["stack"] = "4040"            # as though the stack's drawing changed since step 0 was proven on it
+        self.keep(kept)
+        said = self.ok("gate", "Renewing: her ticket renewed")
+        self.assertIn("the stack's drawing changed since step 0 was proven, so the step lays what step 0 would, and its commit proves step 0 again", said)
+        self.assertIn("Step 0 is proven, and the register says so.", said)
+        kept = self.register()
+        self.assertEqual((kept["step 0"]["commit"], kept["step 0"]["base"]), (zero["commit"], zero["base"]), "step 0 stays as committed")
+        self.assertEqual(kept["step 0"]["stack"], builder.start.stack_mark(self.read()), "the mark kept anew by the step's commit")
+        self.assertNotIn(builder.SETTINGS_REFUSED, kept["steps"]["1"])
+        self.assertTrue(kept["steps"]["1"]["commit"])
 
     def test_a_manifests_tool_section_is_read_as_text_in_toml_and_json(self):
         toml = ['[project]', 'dependencies = []', '[tool.poetry.dependencies]', 'x = "1"', '[tool.mypy]', 'strict = false', '[workspace.lints.clippy]', 'all = "allow"']

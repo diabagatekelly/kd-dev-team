@@ -1835,7 +1835,10 @@ class StepZero(Inside):
         self.assertEqual(kept["step 0"], {"at": AT, "how": f"`uv sync --frozen` is held to the lockfile; `sh check.sh` passes, and fails when `tests/test_trivial.py` is broken; "
                                                            "9 of the stack's limits each refused a file written to break it, and passed one within it (4 not proved, each said); "
                                                            f"the product starts by `{START}` and answers at {ADDRESS}.",
-                                          "check": "sh check.sh", "test": "tests/test_trivial.py", "head": head, "base": "", "commit": ""})
+                                          "check": "sh check.sh", "test": "tests/test_trivial.py", "head": head, "base": "", "commit": "",
+                                          # what a step after it proves it again with, where the stack's drawing changes (two real builds, 2026-12-22)
+                                          "stack": start.stack_mark(self.read()), "proved with": {"test": ["tests/test_trivial.py", "assertEqual(1, 1)", "assertEqual(1, 2)"]}})
+        self.assertTrue(kept["step 0"]["stack"])
         self.assertEqual(kept["entries"]["start"]["proven"], {"at": AT, "how": f"started by it, the product answered at {ADDRESS}"})
         self.assertEqual(kept["entries"]["address"]["proven"], {"at": AT, "how": "the product answered there once started by `start`"})
         self.assertIsNone(kept["entries"]["load"]["proven"])
@@ -3042,7 +3045,7 @@ class Running(Inside):
         self.assertIn("- STOPS FOR THE OWNER: the trace of tests/journeys/test_it_answers.py holds no step named `step 0: ...` (1 steps read, the first: it answers)", said)
         self.assertIn("nothing is guessed", self.register()["for the owner"]["why"])
         self.trace.update(title="step 0: it answers", frame=False)
-        self.assertIn("no picture of the page at or before its end", self.step0()[1])
+        self.assertIn("and no picture of the page: this version", self.step0()[1])
         self.trace.update(frame=True, video=False)
         code, said = self.step0()
         self.assertIn("passes and writes no video (`.webm`) under {out}", said)

@@ -390,6 +390,32 @@ class TheLateWalk(Ending):
         self.assertEqual(self.end()[0], 0)
         self.assertEqual(self.started, [], "every item is listed now: no walk more")
 
+    def test_an_item_no_walk_lists_after_the_end_has_finished_is_walked_late_by_the_end_that_next_names(self):
+        # Met in two real builds, 2026-12-22: after the end had finished, a mended check added a frame no walk had looked at; the checks said one item
+        # was listed by no walk, running them again changed nothing, and the item was walked by hand.
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        self.assertEqual(self.end()[0], 0)
+        self.assertTrue(self.record()["ready"]["holds"] and self.record().get("reviewed"))
+        kept = self.register()          # what the end's mend committed: an item no walk has looked at
+        kept["rows"].append({**kept["rows"][0], "name": "renew-and-pay / 9"})
+        kept["steps"]["2"] = {**kept["steps"]["1"], "rows": ["renew-and-pay / 9"], "commit": self.git("rev-parse", "HEAD")}
+        self.keep(kept)
+        (self.made / conduct.CUT).write_text(json.dumps({"cut": 1, "plan": kept["plan"], "steps": [{"step": number, "rows": kept["steps"][number]["rows"]}
+                                                                                                  for number in ("1", "2")]}), encoding="utf-8")
+        self.assertEqual(self.check("the readers")[0], "no")
+        read = start.load(self.folder)
+        tq.rq.main(["ready", str(self.folder)], io.StringIO(), self.machine)
+        found, then = conduct.stands(read, self.machine, self.register())
+        self.assertIn("conduct.py end", then, "the checks said no since the end held: the end is what is next")
+        self.walked = {"row renew-and-pay / 9": "holds"}
+        self.started.clear()
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.names(), ["walk-2"], "only the walk of what no walk lists")
+        self.assertIn("A late walk (walk-2) of the 1 items no walk lists: row renew-and-pay / 9", said)
+        self.assertIn("The end is conducted, and every check holds", said)
+        self.assertNotIn("by hand", said)
+
     def test_two_walks_that_list_one_item_twice_or_leave_one_unlisted_are_refused_together(self):
         folder = self.top / "walks"
         folder.mkdir()

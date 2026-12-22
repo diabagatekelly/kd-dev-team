@@ -515,6 +515,38 @@ class TheStepLeftOpen(Conducted):
         self.assertEqual(json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"]["again"], 2)
         self.assertEqual(self.conduct("fix", "cold-1:3", "--command", "x", "--again")[0], 2, "`--again` is the run's alone")
 
+    def test_a_commit_refused_for_a_workflow_line_is_asked_of_the_stacks_planner_once_and_no_session_meets_the_same_refusal_again(self):
+        # Met in two real builds, 2026-12-22: three builder sessions in turn met the gate's refusal of the workflow's line, then the owner was asked.
+        def walled():
+            if self.register().get("steps"):
+                return                  # the session started again does nothing
+            self.built_not_gated()
+            was = (self.project / ".github" / "workflows" / "check.yml").read_text(encoding="utf-8")
+            self.lay({".github/workflows/check.yml": was + "      - run: uv run pip-audit\n"})
+            self.assertEqual(self.build("gate", "Renewing, and the advisories at each push")[0], 1)
+        asked, original = [], conduct.planner.run_session
+        conduct.planner.run_session = lambda command, project, environ, folder, minutes, given: (asked.append(given), (0, 1.0))[1]
+        self.addCleanup(setattr, conduct.planner, "run_session", original)
+        self.does["1"], self.ends["1"] = walled, 0
+        code, said = self.conduct("run", "--command", "the builder")
+        self.assertEqual(len(asked), 1, said)
+        self.assertIn("which the stack stage would answer", asked[0])
+        self.assertIn("Step 1's commit is refused for what its rows need of the workflow or a tool's settings, which the stack as drawn does not run", asked[0])
+        self.assertIn("the stack stage's planner is asked once, by script, before any session is started again for it", said)
+        self.assertEqual([step for _command, step, *_rest in self.started], ["1", "1"], said)
+        words = self.handed[1]["KD_OPEN_STEP"]
+        self.assertIn("the stack stage's planner did not settle them in the stack: they are put back as they were and the step committed without them", words)
+        record = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"]
+        self.assertIn("unanswered", record["stack asked"])
+        self.started.clear()
+        code, said = self.conduct("run", "--command", "the builder", "--again")
+        self.assertEqual(len(asked), 1, "asked once, never again for the same refusal")
+        self.assertTrue(conduct.left_open(self.read(), self.machine, self.register())["walled"])
+        kept = self.register()
+        kept["steps"]["1"][conduct.builder.SETTINGS_REFUSED]["stack"] = "4040"
+        self.keep(kept)
+        self.assertEqual(conduct.left_open(self.read(), self.machine, self.register())["walled"], [], "the stack moved since that refusal")
+
     def test_a_gate_run_by_script_that_refuses_is_said_and_the_step_gets_its_one_session_again(self):
         def built_and_broken():
             if self.register().get("steps"):

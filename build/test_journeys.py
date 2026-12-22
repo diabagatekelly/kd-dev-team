@@ -186,9 +186,15 @@ class Traces(unittest.TestCase):
         self.assertEqual([each["picture"] for each in held["frames"]], [name], "a frame whose file the zip lacks is none")
         self.assertEqual(journeys.frame_of(held, "step 0: the page opens"), JPEG + b"new")
 
-    def test_a_step_with_no_frame_before_its_end_has_none(self):
-        path = trace(self.folder / "trace.zip", [{"type": "before", "callId": "s", "startTime": 1, "title": "A913: x"}, {"type": "after", "callId": "s", "endTime": 5},
-                                                 {"type": "screencast-frame", "sha1": "late", "timestamp": 9}], {"late": JPEG})
+    def test_a_step_with_no_frame_before_its_end_has_the_first_frame_after_it(self):
+        # Met in two real builds, 2026-12-22: a step of 37 ms whose only frame came just after its end stopped step 0, and passed when run again.
+        path = trace(self.folder / "trace.zip", [{"type": "before", "callId": "s", "startTime": 563.8, "title": "A913: x"}, {"type": "after", "callId": "s", "endTime": 600.9},
+                                                 {"type": "screencast-frame", "sha1": "late", "timestamp": 612.4},
+                                                 {"type": "screencast-frame", "sha1": "later", "timestamp": 900}], {"late": JPEG + b"late", "later": JPEG + b"later"})
+        self.assertEqual(journeys.frame_of(journeys.read_trace(path), "A913: x"), JPEG + b"late")
+
+    def test_a_step_with_no_frame_at_all_has_none(self):
+        path = trace(self.folder / "trace.zip", [{"type": "before", "callId": "s", "startTime": 1, "title": "A913: x"}, {"type": "after", "callId": "s", "endTime": 5}], {})
         self.assertIsNone(journeys.frame_of(journeys.read_trace(path), "A913: x"))
 
     def test_what_is_no_trace_is_said(self):

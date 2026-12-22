@@ -144,6 +144,11 @@ UNLOOKED = re.compile(r"not (?:read|checked)\b", re.I)
 # A check run once a slice, at its end, and not at every step: its row says so in these words, and no other row does.
 ONCE = re.compile(r"\bonce a slice\b", re.I)
 ONCE_A_SLICE = ("security reading", "advisories and licences")
+# A criterion that says what the build, its checks or the code host's workflow do, or how often: met by a row of `## Checks` (or `CI:`) that names it,
+# so that step 0 lays it, or sent back to the slice (met in two real builds, 2026-12-22: a criterion asked a check at each build, the stack ran it once
+# a slice, and the build had no way through).
+BUILD_SAID = re.compile(r"\b(?:CI|GitHub Actions)\b|continuous integration|\b(?:CI|build|code host's) (?:workflow|pipeline)\b"
+                        r"|\b(?:at|on|in|for|with) (?:each|every) (?:build|push|commit|pull request)\b", re.I)
 EXACT = re.compile(r"v?\d+(\.\d+){1,3}([-+.][0-9A-Za-z.]+)?")
 LOOSE = re.compile(r"[\^~<>*]|\blatest\b|\bx\b|\bor (later|newer|above)\b", re.I)
 # A licence that asks something of whoever ships the product, or is not free to use: the owner's to accept.
@@ -806,6 +811,21 @@ def about(read_, name):
     return [block for block in read_["blocks"] if block["letter"] == "O" and re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", one(block, "About"), re.I)]
 
 
+def build_criteria(read_):
+    """{name: words} of each criterion of the slice, and of an answer, that says what the build, its checks or the code host's workflow do (`BUILD_SAID`)."""
+    found = dict(re.findall(r"^\s*[-*] \*\*([a-z0-9-]+ / \d+)\*\*:?\s*(.*)$", read_["slice"]["slice"], re.M))
+    found.update({answer["name"]: one(answer, "Criterion") for answer in read_["facts"]["answers"] if answer["fields"].get("Criterion")})
+    return {name: words for name, words in found.items() if BUILD_SAID.search(words)}
+
+
+def build_problems(read_):
+    """Each criterion of `build_criteria` that no row of `## Checks`, no line of `## Repository` and no line of `## Goes back` names."""
+    named = " ".join(line for name in ("checks", "repository", "goes back") for line in read_["sections"].get(name, []))
+    return [f"{name} says what the build, its checks or its workflow do (\"{words[:90]}\"): the row of `## Checks`, or `CI:`, that does it names {name}, so "
+            "that step 0 lays it; where the stack runs it otherwise, one of the two is changed here: the stack, or `## Goes back` says "
+            f"`- slice: {name}: <what the stack runs>`" for name, words in build_criteria(read_).items() if not re.search(rf"(?<![\w-]){re.escape(name)}\b", named)]
+
+
 def problems(read_):
     """(every reason the stack cannot be drawn from, a line each; what the slice forces that has no pick: {id: what it is})."""
     found, seen = [], set()
@@ -1055,6 +1075,7 @@ def problems(read_):
     for line in back(read_):
         if line.partition(":")[0].strip().lower() not in BACK or not line.partition(":")[2].strip():
             found.append(f"`## Goes back` names the stage whose it is ({', '.join(BACK)}), then what: '{line[:60]}'")
+    found += build_problems(read_)
     return found, left
 
 

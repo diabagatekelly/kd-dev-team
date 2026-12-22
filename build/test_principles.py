@@ -453,6 +453,38 @@ class Principled(tb.Building):
         self.assertEqual(principles.planner.beyond_the_answer(read, {first: "x"}, {first: "y"}, ["planning/slice-001/008_answers.md"], {"changes": first}), "",
                          "one existing answer the planner names may change")
 
+    def test_a_gap_of_the_stack_is_settled_in_the_criterion_or_the_stack_and_an_answer_that_changes_neither_does_not_hold(self):
+        # Met in two real builds, 2026-12-22: the planner answered that the stack's document was at fault, changed nothing, and the gate went on
+        # refusing the workflow's line three sessions in turn.
+        original = principles.planner.draw_stage
+        drawn = []
+        principles.planner.draw_stage = lambda read_, machine, stage: drawn.append(stage) or ""
+        self.addCleanup(setattr, principles.planner, "draw_stage", original)
+        original_stale = principles.planner.stale_stages
+        principles.planner.stale_stages = lambda read_: ["stack"] if not drawn else []
+        self.addCleanup(setattr, principles.planner, "stale_stages", original_stale)
+        answer = {"says": "answered", "where": "008_answers.md", "answer": "the criterion stands, and the stack's document is the one at fault", "costly": False,
+                  "criterion": ROW1}
+        question = "The criterion asks the advisories read at each push, and the stack reads them once a slice"
+        seen = self.planned((answer, ("planning/slice-001/008_answers.md", GAP_ANSWER)), (answer, None))
+        head = self.git("rev-parse", "HEAD")
+        code, said = self.principle("gap", ROW1, "stack", question)
+        self.assertEqual(len(seen), 2, said)
+        self.assertIn("a gap of the stack stage is settled in the plan: the criterion changed to what the stack does, or the stack's document changed", seen[1][2])
+        self.assertIn("unanswered", said)
+        self.assertEqual(self.git("rev-parse", "HEAD"), head, "nothing of the plan is committed")
+        self.assertIn("stack.py draw planning/slice-001", seen[0][2], "the stack's own draw is the planner's for a gap of the stack")
+        self.assertIn("Where a criterion and the stack disagree", seen[0][2])
+        drawn.clear()
+        settled = {**answer, "answer": "the stack reads the advisories at every push too, in its workflow", "where": "012_stack.md"}
+        self.planned((settled, ("planning/slice-001/012_stacked.md", "\n<!-- drawn again by the stack's own script -->\n")))
+        code, said = self.principle("gap", ROW1, "stack", question)
+        self.assertEqual(code, 0, said)
+        self.assertIn("The plan's change is committed on the branch", said)
+        self.assertIn("The stack's drawing changed: the step lays what it now says, as step 0 would", said)
+        self.assertEqual(drawn, ["stack"])
+        self.assertTrue(principles.start.restacked(self.read(), self.register()))
+
     def test_a_gap_the_planner_does_not_answer_is_recorded_unanswered_and_the_builder_goes_on(self):
         self.planned((None, None))
         code, said = self.principle("gap", ROW1, "design", "The plan names no setting for the product's own public address")

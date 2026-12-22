@@ -97,6 +97,8 @@ this machine or in the VM, run `next SLICE --do`. In the VM it can
 last hours: run it as a background command, the shell tool's own, and
 when it returns, read what it printed and run `next` again. Never two
 at once: while one runs, `next` says what is being done; wait for it.
+Asked to be told of each step, also run `watch SLICE` as a background
+command while it runs; when it returns, say its line and run it again.
 Between one thing and the next, ask nothing and say little: the yes
 covers it. When the VM is made, say once the line `next` prints of how
 to look inside it; again only if asked. Where `next` says the pull request is done from this

@@ -1463,6 +1463,19 @@ def stack_mark(read):
     return str(questions.cksum(pathlib.Path(path).read_bytes())) if path and pathlib.Path(path).is_file() else ""
 
 
+def proven_mark(kept):
+    """The mark of the stack's drawing step 0 was proven on: kept with step 0 in every register (0.1.36), else the one a proof's register keeps before
+    the merge; '' where neither is kept (a register of an older release)."""
+    return ((kept or {}).get("step 0") or {}).get("stack") or ((kept or {}).get(register.BEFORE_MERGE) or {}).get("stack") or ""
+
+
+def restacked(read, kept):
+    """Whether the stack's drawing is no longer the one step 0 was proven on: what step 0 laid is then laid again to match it, and step 0 proven again
+    (before any step, by `onto`; in a step, at its commit: `builder.step0_again`)."""
+    mark = proven_mark(kept)
+    return bool(mark) and mark != stack_mark(read)
+
+
 def plan_files(read, machine):
     """{path from the project's folder: its bytes as a commit would hold them} of the plan's documents and the project's `.gitignore`, as the user's own
     git would add them (`plan/open.sh` commits these and nothing else), or None and why. An end of line is written as git keeps a text file."""
@@ -2465,7 +2478,7 @@ def journey_proven(read, machine, kept, given, out):
                 "stops here: nothing is guessed")
         frame = journeys.frame_of(trace, marks[-1])
         if not journeys.is_jpeg(frame):
-            return for_the_owner(kept, f"the trace of {test} holds its step `{marks[-1]}` and no picture of the page at or before its end: this version of "
+            return for_the_owner(kept, f"the trace of {test} holds its step `{marks[-1]}` and no picture of the page: this version of "
                                        "the journey tool records no frames the scripts can read, and no row's frame could be cut for the walk. The build "
                                        "stops here: nothing is guessed")
         moment_ = journeys.moment(trace, marks[-1])
@@ -2496,11 +2509,15 @@ def running_proven(read, machine, kept, test, integration, journey, out, browser
     return [each for each in found if each]
 
 
-def step0(read, machine, kept, test, old, new, out, integration=None, journey=None):
+def step0(read, machine, kept, test, old, new, out, integration=None, journey=None, again=False):
     """The proofs of step 0, each said as it is made. An install that fails stops them, since nothing else can run; past it, every proof is made
     whatever an earlier one said, and all that failed are said together and kept in the register (`step 0 refused`), so that several faults met in
     one run are put right in one go (0.1.34). Any refuses step 0. Nothing is committed here: step 0's commit is the gate's (`builder.py gate`), which
-    checks it as it checks a step. Proven again, step 0 keeps the commit it has."""
+    checks it as it checks a step. Proven again, step 0 keeps the commit it has. Step 0 keeps the mark of the stack's drawing it was proven on and
+    the words it was proven with (`stack`, `proved with`, 0.1.36), so that a step after it can prove it again: `again`, at a step's commit
+    (`builder.step0_again`), where the mark is kept anew only once that commit is made."""
+    proved_with = {"test": [test, old, new], **({"integration": list(integration)} if integration else {}), **({"journey": list(journey)} if journey else {})}
+    previous = dict(kept.get("step 0") or {})
     def refuse(found):
         kept[register.REFUSED] = {"at": now(), "said": [each[len(FOR_THE_OWNER) + 2:] if each.startswith(f"{FOR_THE_OWNER}: ") else each for each in found]}
         register.save(read["register"], kept)
@@ -2552,7 +2569,10 @@ def step0(read, machine, kept, test, old, new, out, integration=None, journey=No
                    + (f", and the trivial journey `{journey[0]}` leaves a video, a trace and a frame of its step" if journeys_of(read) else "") + "; ")
     kept["step 0"] = {"at": at, "how": f"`{install}` is held to the lockfile; `{check}` passes, and fails when `{test}` is broken; {limits_said(kept)}; {running}"
                       f"the product starts by `{command}` and answers at {address}.", "check": check, "test": test, "head": head[1] if head[0] == 0 else "", **made,
-                      **({"integration": integration[0]} if running else {}), **({"journey": journey[0]} if running and journeys_of(read) else {})}
+                      **({"integration": integration[0]} if running else {}), **({"journey": journey[0]} if running and journeys_of(read) else {}),
+                      "stack": stack_mark(read), "proved with": proved_with}
+    if again:           # at a step's commit: step 0 stays as committed, its mark kept anew by that commit
+        kept["step 0"] = {**previous, **kept["step 0"], "head": previous.get("head", kept["step 0"]["head"]), "stack": previous.get("stack", "")}
     register.save(read["register"], kept)
     keep_drawn(read, kept)
     print("Step 0 is proven, and the register says so." + ("" if made["commit"] else " Its commit is the gate's to make, after checking it alone in a new folder and looking "
@@ -2642,7 +2662,8 @@ def load_proof(read, machine, kept, find, at, given, out):
 
 
 GAP_SUBJECT = "The plan answers a gap: "       # the subject of each commit the plan's planner makes during a build (`planner.py`)
-ANSWERED = re.compile(r"(?:^|/)(?:\d+_answers\.md|\d+_answered\.md|gaps-answered\.md|\d+_questions/.+)$")     # what such a commit may change
+# what such a commit may change: the slice's criteria and the stack's document and drawing too, for a gap of the stack stage (0.1.36)
+ANSWERED = re.compile(r"(?:^|/)(?:\d+_answers\.md|\d+_answered\.md|gaps-answered\.md|\d+_questions/.+|\d+_slice\.md|\d+_stack\.md|\d+_stacked\.md)$")
 
 
 def answered_only(read, machine, kept):
@@ -2792,7 +2813,7 @@ def onto(read, machine, kept, ref, merged, out):
     fresh = load(str(read["folder"]))
     mark = stack_mark(fresh)
     said = [f"step 0 is on {target[:7]}, the plan " + ("as merged" if merged else "as it stands on the user's machine, laid again") + (f": its commit is {head[:7]}" if committed else "")]
-    if mark != before.get("stack") and kept.get("step 0"):
+    if restacked(fresh, kept) and kept.get("step 0"):
         if zero.get("commit"):
             kept[ZERO_COMMIT] = {"base": target, "commit": head}
         kept["step 0"] = None

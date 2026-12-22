@@ -38,6 +38,10 @@ On the owner's machine, in the project's folder:
                                                      session started again for it, the owner's word for one more session (the conductor's `run
                                                      ... --again`); for a check before the pull request that still says no after two mends,
                                                      their word for two more (the conductor's `end ... --again`)
+    python3 -I steer.py watch SLICE [--minutes N]     run in the background while a `--do` runs, where the owner asked to be told of each step: it
+                                                     reads where the build stands as `next` does, a look a minute, starts nothing, and ends with one
+                                                     plain line as soon as a step is committed or opened or the `--do` ends (the build stopped or
+                                                     ended), and by itself after N minutes (20) with nothing changed; it is then run again
     python3 -I steer.py preflight SLICE --proof [--json]
                                                      the same, for the stack's proof (0.1.34): the plan drawn ready and not merged yet, and what
                                                      the proof lays in the VM said too. The one yes it asks is the build's
@@ -162,6 +166,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 
 _HERE = pathlib.Path(__file__).resolve().parent
 ROOT = _HERE.parent
@@ -948,7 +953,10 @@ def vm_state(read, machine):
     left = conduct.left_open(read, machine, kept) if stale is None else None
     what = requesting.load_json(read["made"] / requesting.WHAT) or {}
     watched = requesting.watched_lines(read["made"])
+    steps = kept.get("steps") or {}
     return {"register": "made", "head": head, "reaches": reached, "stands": [list(each) for each in found], "next": next_, "owners": owners, "gaps": gaps,
+            "steps": {"step 0": bool((kept.get("step 0") or {}).get("commit")), "committed": [number for number, held in steps.items() if held.get("commit")],
+                      "open": [number for number, held in steps.items() if not held.get("commit")]},
             "plan newer": bool(gaps) and conduct.newer_plan(read, machine), "stopped": (ended.get("stopped") or {}).get("why", ""),
             "unmended": bool((ended.get("stopped") or {}).get("unmended")),
             "written": what.get("head", ""), "opened": requesting.load_json(read["made"] / requesting.OPENED), "watched": watched[-1] if watched else None,
@@ -1006,9 +1014,9 @@ def journeys_out(read, machine, state, out):
     return 0, ""
 
 
-def asked_state(read, machine):
+def asked_state(read, machine, timeout=600):
     """The VM's state, asked of the VM through this plugin's copy there: (the state, or None and why)."""
-    code, said = machine.vm(in_vm("steer.py", "state", start.relative(read, read["folder"])), timeout=600)
+    code, said = machine.vm(in_vm("steer.py", "state", start.relative(read, read["folder"])), timeout=timeout)
     try:
         return json.loads(said.strip().splitlines()[-1]), ""
     except (ValueError, IndexError):
@@ -1350,7 +1358,7 @@ def proof_thing(read, machine, state, latest):
         return thing("over", THEIRS, "the build of this slice was started from its plan merged: the stack is proven at that start, as before", theirs="nothing",
                      keeps=STAGE_ON)
     committed = bool((state.get("step 0") or {}).get("commit"))
-    restacked = before.get("stack") != start.stack_mark(read)
+    restacked = start.restacked(read, {"step 0": state.get("step 0"), register.BEFORE_MERGE: before})       # the one reading of it, as `onto`'s
     if restacked or (not committed and state.get("plan") != read["plan mark"]):
         return thing("lay", HERE_SIDE, "the plan as it stands here laid again in the VM's copy, and step 0 put on it" + (
             ", to be proven again: the stack's drawing changed since" if restacked and state.get("step 0") else ""), at=f"{head}: {read['plan mark']}")
@@ -1846,11 +1854,80 @@ def carry_acts(read, machine):
     return None if code == 0 else f"the conducting session's acts could not be put in the VM ({start.last(said)})"
 
 
+# --- watching a `--do` (met in two real builds, 2026-12-22) ---------------------------------------------------------------------------
+#
+# The owner asked both builds to be told each time a step starts, and `next --do` runs many steps as one command: each conducting session built a
+# watcher of its own by hand, and one failed three times. `watch` is that watcher: it reads where the build stands as `next` does, starts nothing,
+# and ends with one line at the first change, or by itself after its minutes.
+
+WATCH_MINUTES = 20          # by default: it always ends by itself, and is run again
+WATCH_EVERY = 60            # seconds between two looks
+clock, pause = time.monotonic, time.sleep       # the unit tests stand in for them
+
+
+def progress(read, machine):
+    """((the steps as the VM's state holds them, or None), the state, or {}), and what the VM said where it could not say."""
+    state, why = asked_state(read, machine, timeout=120)
+    return ((state or {}).get("steps"), state or {}), why
+
+
+def steps_said(steps):
+    committed, opened = steps.get("committed") or [], steps.get("open") or []
+    return f"{len(committed)} steps committed so far, " + (f"step {', '.join(opened)} open" if opened else "none open")
+
+
+def changed(before, now):
+    """The one line of what changed between two looks at the steps, or ''."""
+    if not before or not now:
+        return ""
+    if now.get("step 0") and not before.get("step 0"):
+        return "Step 0 is committed."
+    done = [number for number in now.get("committed") or [] if number not in (before.get("committed") or [])]
+    if done:
+        return f"Step {', '.join(done)} is committed: {steps_said(now)}."
+    opened = [number for number in now.get("open") or [] if number not in (before.get("open") or [])]
+    if opened:
+        return f"Step {', '.join(opened)} is opened: {len(now.get('committed') or [])} steps committed so far."
+    return ""
+
+
+def watch(read, machine, out, minutes=WATCH_MINUTES):
+    """One line, as soon as a step is committed or opened or the `--do` that runs ends (the build stopped or ended), or after `minutes` with nothing
+    changed. It reads; it starts nothing."""
+    began = clock()
+    (first, _state), _why = progress(read, machine)
+    running = doing_now(read)
+    if running is None:
+        pause(WATCH_EVERY)          # a `--do` started just before may not have taken its lock yet
+        running = doing_now(read)
+        if running is None:
+            print(f"Nothing is being done: {own('next', read)} says where the build stands and what is next.", file=out)
+            return 0
+    while True:
+        pause(WATCH_EVERY)
+        if doing_now(read) is None:
+            (_now, state), _why = progress(read, machine)
+            print("The build is no longer being done (it stopped or ended)" + (f": {state['stopped'][:400]}" if state.get("stopped") else "")
+                  + f". {own('next', read)} says where it stands and what is next.", file=out)
+            return 0
+        (now, _state), why = progress(read, machine)
+        line = changed(first, now)
+        if line:
+            print(line, file=out)
+            return 0
+        first = now or first
+        if clock() - began >= minutes * 60:
+            print(f"Nothing changed in {minutes} minutes: " + (steps_said(first) if first else f"where the build stands was not read ({why})")
+                  + f"; still being done: {running.get('says', 'something')}. It is run again to go on watching.", file=out)
+            return 0
+
+
 def main(arguments, out=sys.stdout, machine=None):
     if arguments[:1] == ["digest"] and len(arguments) == 1:
         print(json.dumps(digest_said()), file=out)
         return 0
-    shapes = {"preflight": (2, 4), "yes": (2, 2), "next": (2, 3), "prove": (2, 4), "owner": (4, 4), "fix": (3, 1000), "state": (2, 2), "did": (4, 4)}
+    shapes = {"preflight": (2, 4), "yes": (2, 2), "next": (2, 3), "prove": (2, 4), "owner": (4, 4), "fix": (3, 1000), "state": (2, 2), "did": (4, 4),
+              "watch": (2, 4)}
     if not arguments or arguments[0] not in shapes or not shapes[arguments[0]][0] <= len(arguments) <= shapes[arguments[0]][1]:
         print(__doc__, file=out)
         return 2
@@ -1858,6 +1935,9 @@ def main(arguments, out=sys.stdout, machine=None):
     options = {"preflight": ([], ["--json"], ["--proof"], ["--proof", "--json"]), "next": ([], ["--json"], ["--do"], ["--again"]),
                "prove": ([], ["--json"], ["--do"], ["--again"])}
     if verb in options and rest not in options[verb] and not (verb == "prove" and rest[:1] == ["--not"] and len(rest) == 2):
+        print(__doc__, file=out)
+        return 2
+    if verb == "watch" and rest and not (len(rest) == 2 and rest[0] == "--minutes" and rest[1].isdigit() and int(rest[1]) > 0):
         print(__doc__, file=out)
         return 2
     if start.questions.absent(folder):
@@ -1888,6 +1968,8 @@ def main(arguments, out=sys.stdout, machine=None):
             return owner_word(read, machine, rest[0], rest[1], out)
         if verb == "fix":
             return fix_round(read, machine, rest, out)
+        if verb == "watch":
+            return watch(read, machine, out, int(rest[1]) if rest else WATCH_MINUTES)
         if rest in (["--do"], ["--again"]):
             return do_next(read, machine, out, again=rest == ["--again"])
         return said_next(read, machine, out, as_json=rest == ["--json"])

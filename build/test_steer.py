@@ -1323,6 +1323,7 @@ class WhereItStands(tc.Conducted):
                                                          "at": "2026-12-14T00:00:00Z"})
         self.keep(data)
         found = self.state()
+        self.assertEqual(found["steps"], {"step 0": True, "committed": ["1"], "open": []}, "what `watch` compares")
         self.assertEqual(found["gaps"], [{"row": tc.ROW2, "stage": "answers", "missing": "what she is shown"}])
         self.assertEqual(steer.vm_thing(self.read(), self.machine, found, None)["name"], "gap")
 
@@ -1467,6 +1468,66 @@ class WhatRunsInTheVM(Steering):
         self.at_the_state(stands=[["the steps", "next", "6 of 8 committed"]])
         self.assertNotIn("Running now", self.says("next"))
 
+
+
+class Watching(Steering):
+    """`watch SLICE`, run by the conducting session in the background while a `--do` runs, where the owner asked to be told of each step (met in two
+    real builds, 2026-12-22: each conducting session built a watcher of its own by hand, and one failed three times). It starts nothing."""
+    DOING = {"since": "2026-12-22T09:00:00Z", "says": "the steps", "side": "the VM"}
+
+    def watch(self, changes, doing=(True,), minutes=None):
+        """What `watch` prints, the VM's state changed by `changes` (a function of each look after the first, its count) and a `--do` running
+        while `doing` says so (one a look, the last repeated); the clock moves a minute a look."""
+        looks, clock = [0], [0.0]
+
+        def pause(seconds):
+            clock[0] += seconds
+            looks[0] += 1
+            changes(looks[0])
+
+        def now():
+            return None if not (doing[min(looks[0], len(doing) - 1)]) else self.DOING
+        with mock.patch.object(steer, "pause", pause), mock.patch.object(steer, "clock", lambda: clock[0]), mock.patch.object(steer, "doing_now", lambda read: now()):
+            said = self.says("watch", *(["--minutes", str(minutes)] if minutes else []))
+        return said, looks[0], self.machine.streamed
+
+    def steps(self, committed, opened, zero=True):
+        self.machine.state = {**self.machine.state, "steps": {"step 0": zero, "committed": committed, "open": opened}}
+
+    def test_a_step_committed_or_opened_ends_it_with_one_line(self):
+        self.at_the_state()
+        self.steps(["1", "2"], ["3"])
+        said, looks, streamed = self.watch(lambda look: look == 3 and self.steps(["1", "2", "3"], []))
+        self.assertEqual(said.strip(), "Step 3 is committed: 3 steps committed so far, none open.")
+        self.assertEqual((looks, streamed), (3, []), "nothing is started")
+        said, _looks, _streamed = self.watch(lambda look: self.steps(["1", "2", "3"], ["4"]))
+        self.assertEqual(said.strip(), "Step 4 is opened: 3 steps committed so far.")
+        self.steps([], [], zero=False)
+        said, _looks, _streamed = self.watch(lambda look: self.steps([], [], zero=True))
+        self.assertEqual(said.strip(), "Step 0 is committed.")
+
+    def test_the_do_ending_ends_it_with_where_the_build_stands(self):
+        self.at_the_state(stopped="the end stopped: a made-up reason")
+        self.steps(["1"], [])
+        said, looks, _streamed = self.watch(lambda look: None, doing=(True, True, False))
+        self.assertEqual(looks, 2)
+        self.assertIn("The build is no longer being done (it stopped or ended): the end stopped: a made-up reason", said)
+        self.assertIn(f"{steer.own('next', self.read())} says where it stands", said)
+
+    def test_with_nothing_being_done_it_ends_at_once_and_with_nothing_changed_it_ends_by_itself(self):
+        self.at_the_state()
+        self.steps(["1"], ["2"])
+        said, looks, _streamed = self.watch(lambda look: None, doing=(False,))
+        self.assertEqual(looks, 1, "one look more, for a `--do` just started")
+        self.assertIn("Nothing is being done", said)
+        said, looks, _streamed = self.watch(lambda look: None, minutes=5)
+        self.assertEqual(looks, 5, "a look a minute, five minutes")
+        self.assertIn("Nothing changed in 5 minutes: 1 steps committed so far, step 2 open; still being done: the steps.", said)
+        self.assertIn("run again", said)
+
+    def test_its_minutes_are_a_whole_number_of_one_or_more(self):
+        self.assertEqual(self.steer("watch", "--minutes", "none")[0], 2)
+        self.assertEqual(self.steer("watch", "--minutes", "0")[0], 2)
 
 
 class SetUpOutside(unittest.TestCase):

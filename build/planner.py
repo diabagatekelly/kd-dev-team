@@ -192,14 +192,25 @@ def draw_stage(read, machine, stage):
 
 
 MID_BUILD = ("questions", "answers")          # the stages a gap's answer is drawn by mid-build: the later ones are not drawn again, and are carried
+# A gap of the stack stage is settled in the plan: the criterion changed to what the stack does, or the stack's document changed and drawn again by
+# its own script (met in two real builds, 2026-12-22: the planner answered that the stack's document was at fault, changed nothing, and the gate went
+# on refusing the workflow's line three sessions in turn). The stack is drawn mid-build for it alone; its later stages are carried as drawn.
+STACK = "stack"
 
 
-def redrawn(read, machine):
+def drawn_by(stage):
+    """The stages a gap's answer is drawn by mid-build, in their order: the stack's own too for a gap of the stack stage."""
+    return (*MID_BUILD, STACK) if stage == STACK else MID_BUILD
+
+
+def redrawn(read, machine, stage=None):
     """The answer drawn by its own stage, mid-build (met in the 0.1.27 planner's proof: drawing the whole plan again on a built branch made the design
     and the stack react to the code, and the planner removed an answer and edited both to get through): the questions and the answers drawn again
-    where they stand stale, in that order, and nothing after them. '' where they hold, else the refusal, with its stage."""
-    for _round in range(len(MID_BUILD) + 1):
-        stale = [stage for stage in stale_stages(read) if stage in MID_BUILD]
+    where they stand stale, in that order, and nothing after them but the stack for a gap of its own. '' where they hold, else the refusal, with its
+    stage."""
+    stages = drawn_by(stage)
+    for _round in range(len(stages) + 1):
+        stale = [each for each in stale_stages(read) if each in stages]
         if not stale:
             return ""
         said = draw_stage(read, machine, stale[0])
@@ -208,10 +219,13 @@ def redrawn(read, machine):
     return "the answers were drawn again and still stand stale"
 
 
-def documents(read, machine):
-    """The plan's documents a planner may change (the answers, their drawing and the questions'), by path from the project."""
+def documents(read, machine, stage=None):
+    """The plan's documents a planner may change (the answers, their drawing and the questions'; for a gap of the stack stage, the slice's criteria and
+    the stack's document and drawing besides), by path from the project."""
     drawn, written, answered = start.answers.find(read["folder"])
     allowed = {start.relative(read, path) for path in (written, answered) if path is not None}
+    if stage == STACK:
+        allowed |= {start.relative(read, path) for pattern in ("[0-9]*_slice.md", "[0-9]*_stack.md", "[0-9]*_stacked.md") for path in read["folder"].glob(pattern)}
     questions = read["folder"] / (drawn.parent.name if drawn else "007_questions")
     return allowed, start.relative(read, questions) + "/"
 
@@ -223,16 +237,34 @@ def answers_now(read):
     return {each["name"]: json.dumps(each["fields"], sort_keys=True) for each in found}
 
 
-def beyond_the_answer(read, before, after, changed, held):
-    """What a planner changed beyond adding its answer, in plain words, or '': a document other than the answers' or the questions', or an answer
-    that stood removed or rewritten, but the one it names (`changes`) where an existing answer truly must change."""
-    allowed, questions = documents(read, None)
+def beyond_the_answer(read, before, after, changed, held, stage=None):
+    """What a planner changed beyond adding its answer, in plain words, or '': a document other than the answers' or the questions' (or, for a gap of
+    the stack stage, the slice's or the stack's), or an answer that stood removed or rewritten, but the one it names (`changes`) where an existing
+    answer truly must change."""
+    allowed, questions = documents(read, None, stage)
     others = [path for path in changed if path not in allowed and not path.startswith(questions) and not path.endswith("/" + RECORD)]
     if others:
         return f"{others[0].rsplit('/', 1)[-1]} is not the answers' nor the questions' document"
     named = str((held or {}).get("changes") or "").strip()
     touched = [name for name, text in before.items() if after.get(name) != text and name != named]
     return f"{touched[0]} is removed or changed, and it stood before the gap" if touched else ""
+
+
+def disagreeing(read, stage, before):
+    """Why an answer to a gap of the stack stage does not hold, or '': it changes neither a criterion nor the stack's drawing, so the two still disagree
+    (`before`: the stack's mark and the criteria as the plan stood before it)."""
+    if stage != STACK:
+        return ""
+    fresh = start.load(str(read["folder"]))
+    if (start.stack_mark(fresh), start.readiness.criteria(fresh["readiness"])) != before:
+        return ""
+    return ("a gap of the stack stage is settled in the plan: the criterion changed to what the stack does, or the stack's document changed and drawn "
+            "again so the stack does it; this answer changes neither")
+
+
+def criteria_now(read):
+    fresh = start.load(str(read["folder"]))
+    return start.stack_mark(fresh), start.readiness.criteria(fresh["readiness"])
 
 
 def changed_paths(machine, inside):
@@ -257,7 +289,7 @@ def ask(read, machine, kept, row, stage, question, files, step, out, command=Non
               "challenged": "", "next answer": next_answer(read),
               "criteria": ", ".join(f"`{each['name']}`" for each in kept.get("rows", []) if (each.get("from") or "the slice") == "the slice") or "none",
               "set": ", ".join(f"`{start.relative(read, path)}`" for path in sorted(read["planning"].glob("*_slices*.md"))) or "the set of slices",
-              "draws": "; ".join(f"`{draw_command(read, script)}`" for stage_, script in DRAWS if stage_ in MID_BUILD)}
+              "draws": "; ".join(f"`{draw_command(read, script)}`" for stage_, script in DRAWS if stage_ in drawn_by(stage))}
 
     def unanswered(why):
         put_back(machine, inside)
@@ -270,16 +302,17 @@ def ask(read, machine, kept, row, stage, question, files, step, out, command=Non
         return unanswered("no planner's command is given (`KD_PLAN_COMMAND`): the build is not conducted")
     before = outside_plan(machine, inside)
     stood = answers_now(read)
+    agreed = criteria_now(read) if stage == STACK else None
     held, why = one(read, machine, command, "planner", TEXT, values, name)
     changed = bool(machine.git("status", "--porcelain", "--", inside)[1].strip())
     wrong = why or checked(held, read, changed, kept)
-    beyond = "" if wrong or held.get("says") == "later" else beyond_the_answer(read, stood, answers_now(read), changed_paths(machine, inside), held)
+    beyond = "" if wrong or held.get("says") == "later" else beyond_the_answer(read, stood, answers_now(read), changed_paths(machine, inside), held, stage)
     if beyond:                 # once more, to the planner, in plain words
         again, why = one(read, machine, command, "planner", TEXT, {**values, "challenged": (
             f"Add the answer and change nothing that stands: {beyond}. Put back what you changed beyond your answer, and write answer.json again.")},
             f"{name}-kept")
         changed = bool(machine.git("status", "--porcelain", "--", inside)[1].strip())
-        wrong = why or checked(again, read, changed, kept) or beyond_the_answer(read, stood, answers_now(read), changed_paths(machine, inside), again)
+        wrong = why or checked(again, read, changed, kept) or beyond_the_answer(read, stood, answers_now(read), changed_paths(machine, inside), again, stage)
         held = again if not wrong else held
     if not wrong and outside_plan(machine, inside) != before:
         wrong = "it changed what is not the plan's"
@@ -293,13 +326,15 @@ def ask(read, machine, kept, row, stage, question, files, step, out, command=Non
             wrong = why or checked(settled, read, changed, kept)
             held = settled if not wrong else held
     if not wrong and held["says"] not in ("the plan says", "later"):
-        refused = redrawn(read, machine)
-        if refused:              # once more, to the planner, with what the plan's own draw said
+        refused = redrawn(read, machine, stage)
+        unsettled = "" if refused else disagreeing(read, stage, agreed)
+        if refused or unsettled:              # once more, to the planner, with what the plan's own draw said, or what a gap of the stack asks
             again, why = one(read, machine, command, "planner", TEXT, {**values, "challenged": (
                 f"Your answer is now in the plan, and the plan's own draw refused your change: {refused} Put it right in the plan, draw again until each "
-                "draw passes, and write answer.json again.")}, f"{name}-drawn")
+                "draw passes, and write answer.json again." if refused else f"Your answer is now in the plan, and {unsettled}. Settle it in the plan, "
+                "draw again until each draw passes, and write answer.json again.")}, f"{name}-drawn")
             changed = bool(machine.git("status", "--porcelain", "--", inside)[1].strip())
-            wrong = why or checked(again, read, changed, kept) or redrawn(read, machine)
+            wrong = why or checked(again, read, changed, kept) or redrawn(read, machine, stage) or disagreeing(read, stage, agreed)
             held = again if not wrong else held
     if wrong:
         return unanswered(f"{UNANSWERED} with an answer that holds ({wrong})")
