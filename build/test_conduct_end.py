@@ -212,7 +212,7 @@ class TheWholeEnd(Ending):
         self.assertEqual([(step, names, model) for step, names, model, _text, _minutes in self.fixers], [("2", ["security:1"], sessions.OPUS)])
         for name, kind, _model, text, spec, minutes in (each for each in self.started if len(each) == 6):
             self.assertNotIn("[[", text, f"{name}'s text is filled whole")
-            self.assertEqual(minutes, 30)
+            self.assertEqual(minutes, sessions.STALL_MINUTES)
             self.assertEqual(spec["command"], "the session")
             self.assertEqual("start" in spec, kind in conduct.RUNNING, f"{name}: the product is started for the kinds that need it running, and no other")
         walk = next(each for each in self.started if each[0] == "walk")
@@ -248,7 +248,7 @@ class TheWholeEnd(Ending):
         self.assertEqual(len(record["sessions"]), 15, [each["name"] for each in record["sessions"]])
         for each in record["sessions"]:
             self.assertEqual((each["cost usd"], each["seconds"], each["how"], each["try"]), (0.25, 60.0, "finished", 1), each["name"])
-            self.assertEqual(each["ceilings"], {"usd": 5.0 if each["name"] == "security" else 3.0, "minutes": 30})
+            self.assertEqual(each["ceilings"], {"minutes": sessions.STALL_MINUTES}, "no money's ceiling is kept, and the minutes are the stall guard")
             self.assertTrue(each["apart"].startswith("no: "))
             self.assertTrue((self.top / "copy" / each["kept in"] / "text.md").is_file())
         fixed = json.loads((self.made / "conducted.json").read_text(encoding="utf-8"))["steps"]["2"]["session"]
@@ -916,7 +916,7 @@ class TheGraveHeldAgainstThePages(Ending):
         grave = [each for each in self.started if each[0] == "grave"]
         self.assertEqual(len(grave), 1)
         _name, kind, model, text, spec, minutes = grave[0]
-        self.assertEqual((kind, model, minutes), ("grave", sessions.SONNET, 30))
+        self.assertEqual((kind, model, minutes), ("grave", sessions.SONNET, sessions.STALL_MINUTES))
         self.assertNotIn("start", spec, "nothing runs in its room")
         self.assertFalse(self.rooms_read["grave"], "its room holds no reader's file")
         self.assertIn("1. `cold-1:1`: defect 1\n", text, "by the name of its first finding, then its title, the matching's words")
@@ -1421,7 +1421,7 @@ class TheRoom(unittest.TestCase):
         self.assertEqual(code, 0, (self.top / "kept" / "stderr.txt").read_text(encoding="utf-8"))
         self.assertGreaterEqual(seconds, 0)
         self.assertIn("the text, on its standard input made-up", (self.top / "out" / "findings.jsonl").read_text(encoding="utf-8"))
-        self.assertEqual(conduct.of_the_record(self.top / "kept", 3.0, code)["cost usd"], 0.12)
+        self.assertEqual(conduct.of_the_record(self.top / "kept", code)["cost usd"], 0.12)
         self.assertIn("started", (self.top / "printed.txt").read_text(encoding="utf-8"))
         self.assertFalse(sessions.answers(ports[0]), "the product is stopped once the session has ended")
 
@@ -1432,7 +1432,7 @@ class TheRoom(unittest.TestCase):
         code, _seconds = conduct.reading_session(spec, dict(os.environ), "text", 2, self.top / "kept")
         self.assertEqual(code, sessions.NO_ANSWER)
         self.assertIn("gave no answer at port", (self.top / "kept" / "stderr.txt").read_text(encoding="utf-8"))
-        self.assertEqual(conduct.of_the_record(self.top / "kept", 3.0, code)["how"], "a fault of the room")
+        self.assertEqual(conduct.of_the_record(self.top / "kept", code)["how"], "a fault of the room")
         self.assertFalse((self.top / "out" / "findings.jsonl").exists())
 
     def test_a_session_past_its_minutes_is_ended_and_said_so(self):
@@ -1440,13 +1440,14 @@ class TheRoom(unittest.TestCase):
         code, seconds = conduct.reading_session(spec, dict(os.environ), "text", 0.05, self.top / "kept")
         self.assertIsNone(code)
         self.assertLess(seconds, 50)
-        self.assertEqual(conduct.of_the_record(self.top / "kept", 3.0, code)["how"], sessions.MINUTES)
+        self.assertEqual(conduct.of_the_record(self.top / "kept", code)["how"], sessions.MINUTES)
 
-    def test_a_session_past_its_money_is_said_so_from_the_tools_own_result_line(self):
+    def test_a_session_the_tool_ended_at_a_money_ceiling_is_said_so_and_one_that_cost_much_is_not(self):
         (self.top / "kept" / "record.jsonl").write_text(json.dumps({"type": "result", "subtype": "error_max_budget_usd", "total_cost_usd": 3.02}) + "\n", encoding="utf-8")
-        self.assertEqual(conduct.of_the_record(self.top / "kept", 3.0, 1)["how"], sessions.MONEY)
-        (self.top / "kept" / "record.jsonl").write_text(json.dumps({"type": "result", "subtype": "success", "total_cost_usd": 3.5}) + "\n", encoding="utf-8")
-        self.assertEqual(conduct.of_the_record(self.top / "kept", 3.0, 0)["how"], sessions.MONEY)
+        self.assertEqual(conduct.of_the_record(self.top / "kept", 1)["how"], sessions.MONEY, "a ceiling handed the tool by hand is still reported")
+        (self.top / "kept" / "record.jsonl").write_text(json.dumps({"type": "result", "subtype": "success", "total_cost_usd": 35.5}) + "\n", encoding="utf-8")
+        found = conduct.of_the_record(self.top / "kept", 0)
+        self.assertEqual((found["how"], found["cost usd"]), (sessions.FINISHED, 35.5), "no money's verdict of the scripts' own; the cost kept as it was")
 
     def test_where_the_machine_cannot_keep_a_session_apart_it_says_why(self):
         self.assertEqual(sessions.apart(line=["no-such-tool-here", "--pid"]), (False, "`no-such-tool-here` is not on this machine"))
@@ -1468,8 +1469,8 @@ class TheModels(unittest.TestCase):
         self.assertEqual({kind for kind, model in sessions.MODELS.items() if model == sessions.OPUS}, {"security", "fix"})
         self.assertEqual(set(sessions.MODELS), {"cold", "walk", "tests", "code", "structure", "security", "reliability", "accessibility", "matching", "lead",
                                                  "sorting", "grave", "fix", "fix-read", "build", "step0", "cut"})
-        self.assertEqual(sessions.ceilings(sessions.OPUS), (5.0, 30))
-        self.assertEqual(sessions.ceilings(sessions.SONNET), (3.0, 30))
+        self.assertEqual(sessions.ceilings(), (None, sessions.STALL_MINUTES))
+        self.assertEqual(sessions.ceilings(2.0, 12), (2.0, 12), "a caller that gives its own keeps them")
         self.assertTrue(all(path.is_file() for path in conduct.TEXT_OF.values()), "the journeys step's text among them")
 
 

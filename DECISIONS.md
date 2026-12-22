@@ -6346,3 +6346,29 @@ asking is listed apart, so it can be overturned.
       mends a fault at the stack and goes on unasked; that `sbx` takes
       `exec -it -w`, and the plumbing, bundle and rebase in a real VM.
       Unit tests only, with the build's fakes.
+
+145. **No money's ceiling on a build's sessions, and one guard of
+    minutes against a hang (2026-12-21, in 0.1.34).** A real build's
+    steps were cut at the minutes' ceiling (30 minutes, up to 90 for a
+    large step) and at the money's that grew with it, and each was taken
+    up by a second session; the owner asked for the limits to go, and
+    had said before that the cost does not matter to them.
+    - **No money's ceiling.** The one session command (`steer.SESSION`)
+      passes no `--max-budget-usd`, no session is handed `KD_MAX_COST`,
+      the records keep no money's ceiling, and the scripts give no
+      verdict of their own on what a session cost. What each cost is
+      still read from its record and kept as before; a session the tool
+      itself ended at a ceiling handed it by hand is still said so. A
+      caller that gives a ceiling (the evaluation's runner may) keeps it.
+    - **One guard of minutes, the same for every kind:** 240
+      (`sessions.STALL_MINUTES`), several times the longest step a build
+      has taken, whose only purpose is to end a session that has hung.
+      A builder's minutes no longer grow with its step's rows: nothing
+      needs that once the guard is this wide.
+    - **Kept, as they catch real hangs:** the shell's wait on each
+      command (five minutes by default, thirty at most; a reader's five),
+      the machine's clock beside the wall's, and a planner's ten minutes,
+      as it runs inside a builder's own command, which that shell ends.
+    - **The texts.** The tests reader is no longer told it has about half
+      an hour; it is still told to write each finding as soon as it is
+      shown, since only what is in its file is kept, whatever ends it.

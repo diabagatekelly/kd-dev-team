@@ -630,7 +630,9 @@ class TheNextThing(Steering):
                 (command,) = self.machine.streamed
                 self.assertIn(words, command)
                 self.assertTrue(command.endswith(" --command " + steer.shlex.quote(steer.SESSION) + (" --audit" if name == "run" else "")), command)
-        self.assertIn('--model "$KD_MODEL" --max-budget-usd "$KD_MAX_COST"', steer.SESSION)
+        self.assertIn('--model "$KD_MODEL" ', steer.SESSION)
+        self.assertNotIn("--max-budget-usd", steer.SESSION, "no session the build starts is handed a money's ceiling")
+        self.assertNotIn("KD_MAX_COST", steer.SESSION)
         self.assertIn("--permission-mode dontAsk", steer.SESSION)
 
     def test_a_gap_and_a_grave_defect_are_the_owners_with_the_command_that_keeps_their_word(self):

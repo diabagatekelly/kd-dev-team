@@ -952,12 +952,11 @@ class AReader(Readers):
         self.assertEqual(json.loads((out / "looked.json").read_text(encoding="utf-8"))["reader"], out.name)
         self.assertEqual([each["names"] for each in found[build_run.LOOKS]], [["a key"]])
         self.assertTrue((out / f"{out.name}.jsonl").is_file())
-        self.assertEqual(found["asked"]["ceilings"], {"usd": 3.0, "minutes": 30, "turns": 1000})
+        self.assertEqual(found["asked"]["ceilings"], {"usd": None, "minutes": 240, "turns": 1000})
         self.assertEqual(json.loads((out / "read.json").read_text(encoding="utf-8")), found)
         seen = self.seen(out)
         self.assertEqual(pathlib.Path(seen["cwd"]), (out / "project").resolve())
-        self.assertIn("--max-budget-usd", seen["argv"])
-        self.assertEqual(seen["argv"][seen["argv"].index("--max-budget-usd") + 1], "3.0")
+        self.assertNotIn("--max-budget-usd", seen["argv"], "a reader is handed no money's ceiling unless one is given")
 
     def test_a_cold_reader_starts_from_the_cold_copy_of_p_with_the_stand_in_alone_and_nothing_of_the_plan_or_the_key_in_its_reach(self):
         room = ReaderVM()
@@ -1016,10 +1015,10 @@ write(out + "/groups.json", json.dumps([{"defect": "one", "findings": ["cold-1:1
             build_run.run_reader("walk", self.top / "o4", "m", command=self.fake(), room=ReaderVM(where="outside"), held=self.held)
         self.assertIn("this is not the evaluation VM", str(refused.exception))
 
-    def test_the_ceilings_are_the_pages_by_model_unless_given_and_a_kept_build_is_copied_with_its_port_moved(self):
-        self.assertEqual(build_run.reader_ceilings("claude-haiku-5-5", None, None), (1.0, 30))
-        self.assertEqual(build_run.reader_ceilings("claude-opus-5-5", None, 12), (5.0, 12))
-        self.assertEqual(build_run.reader_ceilings("claude-sonnet-5-5", 2.0, None), (2.0, 30))
+    def test_the_ceilings_are_the_builds_unless_given_and_a_kept_build_is_copied_with_its_port_moved(self):
+        self.assertEqual(build_run.reader_ceilings(None, None), (None, 240))
+        self.assertEqual(build_run.reader_ceilings(None, 12), (None, 12))
+        self.assertEqual(build_run.reader_ceilings(2.0, None), (2.0, 240))
         kept = self.top / "kept"
         build_run.place.export(2, kept, None, 8790)
         found, out = self.reader("security", FINDS, where=str(kept), ports=(8732, 8733))

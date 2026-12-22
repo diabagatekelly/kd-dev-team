@@ -100,8 +100,8 @@ The one yes. Before it, `preflight` says plainly what it covers, and `next` does
 its web to its list, giving the VM tool the owner's code host sign-in for it, carrying this plugin's files into it, allowing to it alone exactly the sites
 preflight lists for it (the stack's, and the system's package sites where a browser is installed: each by its name, never a pattern, never for
 every VM), a browser installed there from its own system packages where the slice has screens and it has none, the stack's runtime installed there where the stack says how, the start, every session of the build in the VM (signed in with the owner's subscription), the branch sent, the pull
-request and its follow-up issues opened, its checks watched, and the VM destroyed once the owner has merged and its records are copied out. There is no spending limit: each session
-keeps the conductor's own ceiling (`sessions.ceilings`) as a silent guard. Not covered, and the owner's whenever it comes: what only they can run
+request and its follow-up issues opened, its checks watched, and the VM destroyed once the owner has merged and its records are copied out. There is no spending limit, and no
+session is handed a money's ceiling: each keeps only the conductor's guard of minutes against a hang (`sessions.STALL_MINUTES`). Not covered, and the owner's whenever it comes: what only they can run
 (installing a tool, signing in, giving the VM tool the model's sign-in, turning a lock on), merging, and the stops above.
 
 The journeys, where the stack picks them. The end runs each journey on the head in the VM and keeps its video, trace and frames in the build's
@@ -179,12 +179,12 @@ allow = _load("allow", ROOT / "startup" / "allow.py")         # where the plugin
 Refused = conduct.Refused
 
 # The one session command, the same for every session the build starts in the VM: the model's own command, headless, its text on its standard
-# input, its record the tool's stream (whose result line `sessions.py` reads the cost and the ending from), its model and its money's ceiling
-# those the conductor hands it for its kind (`KD_MODEL`, `KD_MAX_COST`, from `sessions.MODELS` and `sessions.ceilings`), the shell, the files and
-# the search and no other tool, nothing asked and nothing unlisted let through, as the evaluation's runs were started (`e2e/headless.py`,
-# `command_for`). Its minutes are the conductor's to keep. It is a shell's line run inside the VM, where `$KD_MODEL` is the session's.
+# input, its record the tool's stream (whose result line `sessions.py` reads the cost and the ending from), its model the one the conductor hands
+# it for its kind (`KD_MODEL`, from `sessions.MODELS`), no money's ceiling (the owner's word, 2026-12-21), the shell, the files and the search and
+# no other tool, nothing asked and nothing unlisted let through, as the evaluation's runs were started (`e2e/headless.py`, `command_for`). Its
+# minutes are the conductor's to keep, a guard against a session that hung (`sessions.STALL_MINUTES`). It is a shell's line run inside the VM, where `$KD_MODEL` is the session's.
 TOOLS = "Bash,Read,Write,Edit,Glob,Grep"
-SESSION = ('claude -p --output-format stream-json --verbose --model "$KD_MODEL" --max-budget-usd "$KD_MAX_COST" '
+SESSION = ('claude -p --output-format stream-json --verbose --model "$KD_MODEL" '
            f'--tools={TOOLS} --allowed-tools={TOOLS} --permission-mode dontAsk --setting-sources user --strict-mcp-config')
 
 # What the build needs inside the VM, from this plugin's folder, each a pattern of paths from it: the build's scripts and the helper a test of a page

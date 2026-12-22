@@ -164,13 +164,15 @@ def earlier(case, project, home):
 
 
 def command_for(command, prompt, model, plugin, max_cost, held, session=None):
-    """The session's command line: the case's tools and no other, its turn limit, nothing asked and nothing unlisted let through.
+    """The session's command line: the case's tools and no other, its turn limit, its money's ceiling where one is given (none where `max_cost`
+    is None), nothing asked and nothing unlisted let through.
 
     Each option that takes a list is written with its `=` and followed by another option, so that it cannot take the next word for one of its own.
     """
     tools = ",".join(held["tools"])
     return [*command, "-p", prompt, "--output-format", "stream-json", "--verbose", "--model", model,
-            "--plugin-dir", str(plugin.resolve()), "--max-turns", str(held["max_turns"]), "--max-budget-usd", str(max_cost),
+            "--plugin-dir", str(plugin.resolve()), "--max-turns", str(held["max_turns"]),
+            *([] if max_cost is None else ["--max-budget-usd", str(max_cost)]),
             f"--tools={tools}", f"--allowed-tools={tools}", "--permission-mode", "dontAsk",
             "--setting-sources", "user", "--strict-mcp-config",
             *(["--resume", session] if session else [])]

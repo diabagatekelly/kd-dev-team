@@ -429,9 +429,9 @@ class TheStepLeftOpen(Conducted):
         self.does["1"], self.ends["1"] = self.built_not_gated, None
         code, said = self.conduct("run", "--command", "the builder")
         self.assertEqual(code, 1, said)
-        self.assertIn("- the session was ended at its ceiling of 30 minutes", said)
+        self.assertIn("- the session was ended at its ceiling of 240 minutes", said)
         message = f"Step 1 holds {ROW1} and {ROW2}"
-        self.assertIn(f"step 1 was left open with its work in it by a session that was ended at its ceiling of 30 minutes, and nothing lacking can be seen "
+        self.assertIn(f"step 1 was left open with its work in it by a session that was ended at its ceiling of 240 minutes, and nothing lacking can be seen "
                       f"without a run: its gate is run by script, with the message \"{message}\"", said)
         head = self.git("rev-parse", "HEAD")
         self.assertIn(f"- the gate committed step 1 at {head[:7]}", said)
@@ -528,14 +528,15 @@ class TheStepLeftOpen(Conducted):
         self.assertEqual([step for _command, step, *_rest in self.started], ["1", "1"], said)
         self.assertIn("The build stops at step 1: step 1 is still open after 1 session started again for it (the last was ended at its ceiling of", said)
 
-    def test_a_builders_ceiling_grows_with_its_steps_rows(self):
-        self.assertEqual([conduct.sessions.ceilings(conduct.sessions.SONNET, rows=rows) for rows in (1, 6, 7, 18, 21, 60)],
-                         [(3.0, 30), (3.0, 30), (3.4, 34), (7.8, 78), (9.0, 90), (9.0, 90)])
-        self.assertEqual(conduct.sessions.ceilings(conduct.sessions.SONNET), (3.0, 30), "a reader's is as it was")
-        self.assertEqual(conduct.of_kind("build", "step-4", rows=18)[3]["KD_MAX_MINUTES"], "78")
+    def test_every_kind_of_session_has_the_one_stall_guard_for_its_minutes_and_no_money_ceiling(self):
+        self.assertEqual(conduct.sessions.STALL_MINUTES, 240)
+        for kind in conduct.sessions.MODELS:
+            model, minutes, handed = conduct.of_kind(kind, f"a-{kind}")
+            self.assertEqual((minutes, handed["KD_MAX_MINUTES"]), (240, "240"), kind)
+            self.assertNotIn("KD_MAX_COST", handed, kind)
         self.does["1"] = self.renew_and_thank
         self.conduct("run", "--command", "the builder")
-        self.assertEqual([each["KD_MAX_MINUTES"] for each in self.handed], ["30", f"{conduct.sessions.builder_minutes(len(self.rest)):g}"])
+        self.assertEqual([each["KD_MAX_MINUTES"] for each in self.handed], ["240", "240"], "whatever the step's size")
 
 
 class TheAuditBeside(TheConductor):
@@ -708,13 +709,14 @@ class EachStep(Handed):
         self.assertNotEqual(environ["KD_FAKE_PORT"], "8000", "never the product's own port")
         self.assertEqual((first["folder"] / "text.md").read_text(encoding="utf-8"), text, "its text is kept beside its record")
         self.assertEqual(first["folder"], self.made / "sessions" / "step-1" / "1")
-        self.assertEqual({name: environ[name] for name in ("KD_SESSION", "KD_KIND", "KD_MODEL", "KD_MAX_COST", "KD_MAX_MINUTES", "KD_STEP")},
-                         {"KD_SESSION": "step-1", "KD_KIND": "build", "KD_MODEL": "claude-sonnet-5-5", "KD_MAX_COST": "3", "KD_MAX_MINUTES": "30", "KD_STEP": "1"})
-        self.assertEqual(first["minutes"], 30)
+        self.assertEqual({name: environ[name] for name in ("KD_SESSION", "KD_KIND", "KD_MODEL", "KD_MAX_MINUTES", "KD_STEP")},
+                         {"KD_SESSION": "step-1", "KD_KIND": "build", "KD_MODEL": "claude-sonnet-5-5", "KD_MAX_MINUTES": "240", "KD_STEP": "1"})
+        self.assertNotIn("KD_MAX_COST", environ, "no money's ceiling is handed")
+        self.assertEqual(first["minutes"], 240)
         self.assertEqual(environ["BASH_MAX_TIMEOUT_MS"], str(conduct.sessions.SHELL_WAIT), "a builder's one command may be its gate")
         self.assertEqual(environ["BASH_DEFAULT_TIMEOUT_MS"], str(conduct.sessions.SHELL_WAIT_DEFAULT), "and waits five minutes where it asks no longer")
         record = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"]
-        self.assertEqual((record["model"], record["ceilings"]), ("claude-sonnet-5-5", {"usd": 3.0, "minutes": 30}))
+        self.assertEqual((record["model"], record["ceilings"]), ("claude-sonnet-5-5", {"minutes": 240}))
         self.assertIn(f"builder.py step planning/slice-001 2 {' '.join(conduct.shlex.quote(row) for row in self.rest_of())}", self.started[1]["given"])
 
     def rest_of(self):
