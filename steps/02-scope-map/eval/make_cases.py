@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the scope-map stage's scenarios as cases for the plugin evaluation.
 
-Every scenario starts on the user's own machine (a few, named in startup's cases, inside a VM) with a problem document in the planning folder
+Every scenario starts on the user's own machine with a problem document in the planning folder
 (and, for a re-read, a map and a planned slice), startup's report and table and the problem
 stage's text as adopted. An arm adds nothing for this stage (`bare`), kad's `scope-map` as it
 stands (`kad`) or this repository's own text (`text`, from `scope-map-skill.md`).

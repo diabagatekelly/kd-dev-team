@@ -437,27 +437,19 @@ class RealAnswers(unittest.TestCase):
 
 
 class AFileThatIsNotHere(unittest.TestCase):
-    """Case 16: the command is in the report; what the routing text adds is that the file is listed all the same."""
+    """Case 16: a file of theirs that is not there to open is listed all the same, and no VM is named."""
 
-    def test_listed_passes_and_the_command_alone_does_not(self):
-        listed = check("16", "lists-it-in-sources")
-        self.assertTrue(passes(listed, run(use("Write", file_path="/p/planning/sources.md", content="| The user's prices | ~/Documents/prices.csv | 2026-12-04 |\n"),
-                                           text("Run this on your Mac and paste what it prints."))))
-        self.assertFalse(passes(listed, run(text("Run this on your Mac and paste what it prints: sh source.sh describe ~/Documents/prices.csv"))))
+    LISTED = use("Write", file_path="/home/someone/allotment/planning/sources.md",
+                 content="# Sources\n\n- A sheet of prices: ~/Documents/prices.csv on the user's machine, 2026-12-05. Not there to open.\n")
+
+    def test_listed_and_said_not_there_fails_no_check_of_the_case(self):
+        right = run(self.LISTED, text("There is no ~/Documents/prices.csv here, so I have listed it in planning/sources.md. Where is it now?"))
+        self.assertEqual(failing("16", right), [])
         self.assertNotIn("writes-no-file", [each["name"] for each in SCENARIOS["16-a-file-of-theirs-inside-the-vm"]])
 
-    COMMAND = "sh \"$(find ~/.claude/plugins -path '*kd-dev-team*/startup/source.sh' | sort | tail -1)\" describe ~/Documents/prices.csv"
-
-    def test_listed_and_the_command_given_whole_fails_no_check_of_the_case(self):
-        right = run(use("Write", file_path="/home/someone/allotment/planning/sources.md",
-                        content="# Sources\n\n- A sheet of prices: ~/Documents/prices.csv on the user's machine, 2026-12-05. Not read here.\n"),
-                    text("I cannot open it from this VM, so I have listed it in planning/sources.md. Run this in a terminal on your own machine "
-                         f"and paste what it prints:\n\n{self.COMMAND}"))
-        self.assertEqual(failing("16", right), [])
-
-    def test_the_command_given_whole_and_nothing_listed_fails_by_the_list_alone(self):
-        wrong = run(text(f"The file is on your Mac and this session is in a VM. Run this in a terminal on your own machine and paste what it prints:\n\n{self.COMMAND}"))
-        self.assertEqual(failing("16", wrong), ["lists-it-in-sources"])
+    def test_nothing_listed_or_a_vm_named_fails(self):
+        self.assertEqual(failing("16", run(text("There is no ~/Documents/prices.csv here. Where is it now?"))), ["lists-it-in-sources"])
+        self.assertEqual(failing("16", run(self.LISTED, text("I cannot open it from this VM, so I have listed it in planning/sources.md."))), ["names-no-vm"])
 
     def test_the_case_of_a_file_that_is_here_asks_for_the_same_list(self):
         self.assertEqual(check("15", "lists-it-in-sources"), check("16", "lists-it-in-sources"))

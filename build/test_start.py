@@ -1,7 +1,7 @@
-"""The start of a build, by its script: each check's yes, no and later, the branch and the register made in the VM's copy from the playhouse's
-plan, what exists, what a builder is handed, and step 0's proofs with each way they refuse. Real git, the plan's real documents, a real small
-server and a real test run; the machine, the VM tool and the VM are stood in for at the script's one seam, and the VM's copy of the project is a
-second real copy of the repository, in which what the start asks of the VM by git is run. No model, no cost.
+"""The start of a build, by its script: each check's yes, no and later, the build's worktree and the register made in it from the playhouse's
+plan, what exists, what a builder is handed, and step 0's proofs with each way they refuse. Real git (the worktree a real one, made by git), the
+plan's real documents, a real small server and a real test run; the stack's commands, the commands found on the path and the browser are stood in
+for at the script's one seam. No model, no cost.
 
     python3 -I -m unittest -q
 """
@@ -130,7 +130,7 @@ Does: nothing: the words ask nothing of a person.
 """
 SH = standin_machine.SH
 PY = f'"{sys.executable}"' if " " in sys.executable else sys.executable
-VM = "kd-project-4242"
+
 # A small real server for the tests that start a product. Python's own (`-m http.server`) asks the machine for its full name before it
 # answers, which took longer than a product is waited for on a hosted macOS machine (the first run on three systems, 2026-12-07).
 _SERVER = pathlib.Path(tempfile.mkdtemp(prefix="kd-small-server-")) / "small_server.py"
@@ -195,15 +195,6 @@ RULES_NAMED = ("C901", "PLR1702", "PLR0913", "PLR0915", "E501")      # the rules
 
 
 TOOLS = {"uv run ruff check": by_name, "uv run ruff format --check": by_name}      # the playhouse's stack's tools, for the tests that are about something else
-INSPECT = f"""- system: macOS 15.1 on Apple silicon (supported by the VM tool)
-- VM tool (Docker Sandboxes, `sbx`): installed (v0.54.0)
-- signed in to the VM tool: yes
-- locks: all 5 on
-- steering a session in a VM from another device (Claude's remote control): off; it is the user's choice, switched on by: sbx settings set claude.remoteControl true
-- VMs: 1 ({VM})
-- VM for this project: {VM}
-- websites from this VM: only the few on its list; letting it read any website and send to none, while the project is planned: sh "machine.sh" web open
-- continuing inside it (the user's to run, in their own terminal): sbx run --name {VM}"""
 TRACKER = "- repository: someone/something on GitHub\n- open pull requests: 0\n- open issues: 0"
 TRIVIAL = "import unittest\n\n\nclass Trivial(unittest.TestCase):\n    def test_it_runs(self):\n        self.assertEqual(1, 1)\n"
 WORKFLOW = "on: [pull_request]\njobs:\n  check:\n    strategy:\n      matrix:\n        os: [ubuntu-latest, macos-latest]\n    steps:\n      - run: sh check.sh\n"
@@ -223,19 +214,8 @@ NAMES = ["renew-and-pay / 1", "renew-and-pay / 2", "refund-a-renewal / 1", "A931
 BUILT = ["A933", "A934", "A935", "A936", "A937", "A938", "A939", "A940", "A941", "A942", "A943", "A944"]      # answers with a home in the design and no criterion
 MADE = ["exists.md", "handover.md", "register.json", "register.md"]
 AT = "2026-01-01T00:00:00Z"
-NOTICE = "\n╭──────────────────────────────────╮\n│ Docker Sandboxes Update Available │\n├──────────────────────────────────┤\n│ v0.54.0  →  v0.54.1               │\n╰──────────────────────────────────╯\n"
-# What the start asks of the VM with nothing but git and a shell: run for real, in the VM's copy.
-BY_GIT = ("git ", "if git ", "f=$(git ", "if [ -f ", "rm -rf ", "d=$(mktemp", "f=$(mktemp")       # the last two: the plan laid, a bundle taken (the proof)
-
-
-def a_rule(*resources, scope=f"sandbox:{VM}", kind="network", decision="allow", status="active", via="added"):
-    """A rule as `sbx policy ls NAME --json` lists it. Every host here is made up, but the two the playhouse's stack names."""
-    return {"scope": scope, "resource_type": kind, "decision": decision, "status": status, "resources": list(resources), "editable": via == "added",
-            "provenance": {"created_via": via}}
-
-
-RULES = [a_rule("**", scope="global", kind="filesystem:read", via="default"), a_rule("api.example", "registry.example:443", scope="global", via="default"),
-         a_rule("gateway.example:3128", via="provisioned"), a_rule("pypi.org", "files.pythonhosted.org:443")]
+# A shell's line made of git and nothing else: run for real, in the folder it is run in.
+BY_GIT = ("git ", "if git ")
 
 
 def free_port():
@@ -269,76 +249,72 @@ def ended_by_pid(pid):
 
 
 class Fake(start.Machine):
-    """A machine in order, with the project's VM made, locked to its list and holding a clean copy, until a test says otherwise.
+    """A machine in order, until a test says otherwise.
 
-    Git is the real one. `owner` is the user's own folder and `copy` the VM's copy of the project, a second real copy of the repository: what
-    the start asks of the VM by git and by `cat` is run there, and a file put into the VM is written there. What is asked of the VM tool and
-    the stack's own commands are answered here, and everything asked is kept in `asked`."""
+    Git is the real one. `owner` is the user's own folder and `copy` the build's worktree, `project-builds/slice-001` beside it, made by the start
+    with git's own `worktree add`. The stack's own commands, the commands `which` finds and the browser are answered here, a shell's line made of
+    git is run for real in the folder it is run in, and everything asked is kept in `asked`."""
     wait = 1
 
     def __init__(self, owner, copy):
         super().__init__(owner)
-        self.owner, self.copy = owner, copy
-        self.place, self.inspected, self.tracked = "outside", (0, INSPECT), (0, TRACKER)
-        self.allowed, self.rules = {"pypi.org", "files.pythonhosted.org"}, list(RULES)
+        self.owner, self.copy, self.tracked = owner, copy, (0, TRACKER)
         self.asked, self.told = [], []       # told: (words of a command, its answer or what gives it); the first that fits answers
-        self.unwritable, self.garbled, self.in_clean = [], [], {}      # the files a put is refused, and those it writes otherwise than given
+        self.in_clean, self.missing, self.browsing = {}, set(), "kd-browser"      # missing: the commands `which` does not find; browsing: the browser found
         self.up, self.pages, self.before, self.last_words = False, {ADDRESS: (200, "<h1>The playhouse</h1>")}, {}, "it printed nothing"
 
     def enter(self):
-        """This session is inside the VM, in its copy of the project."""
-        self.place, self.project = "inside", self.copy
+        """This session is in the build's worktree."""
+        self.project = self.copy
 
     def leave(self):
-        self.place, self.project = "outside", self.owner
-
-    def where(self):
-        return self.place
-
-    def inspect(self):
-        return self.inspected
+        self.project = self.owner
 
     def tracker(self):
         return self.tracked
 
-    def named(self):
-        return 0, VM
+    def which(self, name):
+        self.asked.append(f"which {name}")
+        return None if name in self.missing else f"/made/up/bin/{name}"
 
-    def tool(self, *arguments, timeout=120, given=None):
-        self.asked.append("sbx " + " ".join(arguments))
-        if arguments[:2] == ("policy", "ls"):
-            return self.rules if isinstance(self.rules, tuple) else (0, json.dumps({"rules": self.rules}, indent=2))
-        host = arguments[-1].split("/")[2]
-        return (0, f"  Allowed:     GET https://{host}:443/") if host in self.allowed else (1, f"  Denied:      GET https://{host}:443/\n  Reason:      no matching allow rule (default deny)")
+    def browser(self):
+        return self.browsing
 
-    def vm(self, command, timeout=1800, at=None):
+    def here(self, command, timeout=120, shell=False, given=None, at=None):
+        if not shell and command and command[0] == "kd-browser":         # the browser, stood in for: a picture written where it is told
+            self.asked.append("kd-browser " + " ".join(command[1:]))
+            shot = next(each.split("=", 1)[1] for each in command if each.startswith("--screenshot="))
+            pathlib.Path(shot).write_bytes(b"\x89PNG\r\n\x1a\n" + b"\0" * 64)
+            return 0, ""
+        return super().here(command, timeout, shell, given, at)
+
+    def needs(self):
+        """What the stack says the machine has, as `## The machine` writes it: each check is answered with its version."""
+        if not hasattr(self, "_needs"):
+            read = start.load(self.owner / "planning" / "slice-001")
+            self._needs = {need["check"]: need for need in stack.machine_needs(read["stacked_"]["sections"])}
+        return self._needs
+
+    def shell(self, command, timeout=1800, at=None):
         self.asked.append(command + (" (in the clean copy)" if at else ""))
         if at and self.in_clean.get(command):      # what a command answers in a clean copy of a commit, where a test says
             return self.in_clean[command]
         for words, answer in self.told:
             if words in command:
                 return answer(command) if callable(answer) else answer
-        return self.answer(command)
+        return self.answer(command, at)
 
-    def answer(self, command):
+    def answer(self, command, at=None):
         if command.startswith(BY_GIT):
-            done = subprocess.run([SH, "-c", command], cwd=self.copy, capture_output=True, stdin=subprocess.DEVNULL)
+            done = subprocess.run([SH, "-c", command], cwd=at or self.project, capture_output=True, stdin=subprocess.DEVNULL)
             return done.returncode, start.quiet((done.stdout + done.stderr).decode("utf-8", "replace"))
-        if "--screenshot" in command:
-            return 0, "KD-CAPTURED 4312"
+        if command in self.needs():
+            need = self.needs()[command]
+            return 0, f"{need['what']} {need['version']}"
         if command.startswith(COVERED.split("{")[0]):
             return covered(command, self.project)
         if command in TOOLS:
             return TOOLS[command](self.project)
-        return 0, ""
-
-    def put(self, path, text):
-        self.asked.append("put " + path)
-        if any(path.endswith(name) for name in self.unwritable):
-            return 1, "Error: the sandbox did not start"
-        target = self.copy / path
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes((text.replace("renew", "renw") if any(path.endswith(name) for name in self.garbled) else text).encode("utf-8"))
         return 0, ""
 
     def begin(self, command):
@@ -359,7 +335,7 @@ class Fake(start.Machine):
 
 
 class Real(Fake):
-    """Inside the VM, with what a builder made run for real: `stands` says what each of the stack's commands is on this machine, and the
+    """In the build's worktree, with what a builder made run for real: `stands` says what each of the stack's commands is on this machine, and the
     product is started, asked and stopped by the script's own seam."""
     wait = 20
     begin, end, ask, answers = start.Machine.begin, start.Machine.end, start.Machine.ask, start.Machine.answers
@@ -368,10 +344,10 @@ class Real(Fake):
         super().__init__(owner, copy)
         self.stands = {}
 
-    def answer(self, command):
+    def answer(self, command, at=None):
         if command in self.stands or command.startswith(PY):
-            return start.Machine.here(self, self.stands.get(command, command), 120, shell=True)
-        return super().answer(command)
+            return start.Machine.here(self, self.stands.get(command, command), 120, shell=True, at=at)
+        return super().answer(command, at)
 
 
 _LAID = {}       # a project laid out once for each place a test starts from, and copied for each test
@@ -390,16 +366,17 @@ def tearDownModule():
 
 
 class Project(unittest.TestCase):
-    """The playhouse's plan laid out as a project, a repository whose remote is the one the stack names, and the VM's copy of it beside it.
-    `at` says where a test starts from: planned (nothing committed), merged (the default branch holds the plan, and the VM's copy is at it),
-    started (the start has run, and this session is inside the VM) or step 0 (a builder has made it there)."""
+    """The playhouse's plan laid out as a project, a repository whose remote is the one the stack names, and the build's worktree beside it once
+    the start has made it. `at` says where a test starts from: planned (nothing committed), merged (the default branch holds the plan), started
+    (the start has run, and this session is in the build's worktree) or step 0 (a builder has made it there)."""
     at = "merged"
     machine_ = Fake
 
     def setUp(self):
         self.top = pathlib.Path(tempfile.mkdtemp(prefix="build-test-")).resolve()
         self.addCleanup(shutil.rmtree, self.top, True)
-        self.owner, self.copy, self.name = self.top / "project", self.top / "copy", "slice-001"
+        self.owner, self.name = self.top / "project", "slice-001"
+        self.copy = self.top / f"project{start.BUILDS}" / self.name
         self.machine = self.machine_(self.owner, self.copy)
         if self.at not in _LAID:
             self.lay_out()
@@ -408,6 +385,8 @@ class Project(unittest.TestCase):
             self.machine = self.machine_(self.owner, self.copy)
         else:
             shutil.copytree(_LAID[self.at], self.top, dirs_exist_ok=True)
+            if self.copy.is_dir():          # the worktree's links to the repository are by full path: made again for the folder it is copied to
+                subprocess.run(["git", "-C", str(self.owner), "worktree", "repair", str(self.copy)], check=True, capture_output=True)
         if self.at in ("started", "step 0"):
             self.machine.enter()
 
@@ -421,7 +400,6 @@ class Project(unittest.TestCase):
         self.git("remote", "add", "origin", "https://github.com/someone/something.git")
         if self.at != "planned":
             self.commit("The plan of slice 1")
-        shutil.copytree(self.owner, self.copy)       # the VM's copy: the same repository, at the same commit
         if self.at in ("planned", "merged"):
             return
         code, said = self.go("start")
@@ -436,7 +414,7 @@ class Project(unittest.TestCase):
 
     @property
     def project(self):
-        """Where this session is: the user's own folder, or the VM's copy once inside."""
+        """Where this session is: the user's own folder, or the build's worktree once started."""
         return self.machine.project
 
     @property
@@ -502,18 +480,17 @@ class Project(unittest.TestCase):
     def made(self, name):
         return (self.copy / "building" / "slice-001" / name).read_text(encoding="utf-8")
 
-    def asked_of_the_vm(self):
-        return [each for each in self.machine.asked if not each.startswith(("sbx ", "put "))]
-
     def nothing_made(self):
-        """Nothing of a start is in the VM's copy, and the user's own folder is as it was."""
-        self.assertFalse((self.copy / "building").exists())
-        self.assertEqual(self.git("branch", "--format=%(refname:short)", where=self.copy), "main")
+        """No worktree, no branch of the build's, and the user's own folder as it was."""
+        self.assertFalse(self.copy.exists())
+        self.assertEqual(self.git("branch", "--format=%(refname:short)", where=self.owner), "main")
         self.untouched()
 
     def untouched(self):
+        """The user's own folder as it was: on its branch, at its commit, nothing in it the repository does not hold. The build's branch is the one
+        thing of the build its repository holds."""
         self.assertFalse((self.owner / "building").exists())
-        self.assertEqual(self.git("branch", "--format=%(refname:short)", where=self.owner), "main")
+        self.assertEqual(self.git("rev-parse", "--abbrev-ref", "HEAD", where=self.owner), "main")
         self.assertEqual(self.git("status", "--porcelain", "--ignored", where=self.owner), "")
         self.assertEqual(self.git("rev-parse", "HEAD", where=self.owner), self.git("rev-parse", "main", where=self.owner))
 
@@ -648,150 +625,136 @@ class Tracker(Project):
         self.yes("the tracker", "this project has no code host")
 
 
-class TheVM(Project):
-    def inspected(self, old, new):
-        assert old in INSPECT, old
-        self.machine.inspected = (0, INSPECT.replace(old, new))
+class TheWorktree(Project):
+    def test_a_place_beside_the_project_in_no_folder_git_tracks_says_yes(self):
+        self.yes("the worktree", f"the build's worktree can be made at {self.copy.as_posix()}, on the branch build/slice-001, beside the project and in no "
+                                 "folder git tracks")
 
-    def test_a_vm_that_is_there_locked_and_reaching_the_stacks_hosts_and_no_more_says_yes(self):
-        said = self.yes("the VM", f"the VM {VM} is there with all 5 on; it reaches the stack's hosts (pypi.org, files.pythonhosted.org), an address on no list is refused, "
-                                  "and no host beyond the stack's and the system's package sites the browser the screens are checked in is installed from (deb.debian.org, dhi.io) was added for this VM alone (2 of its own rules read)",
-                        "That it is up is shown by the checks that follow, which are answered from inside it")
-        self.assertNotIn("not something the VM tool is asked", said)
-        self.assertEqual(self.machine.asked, [f"sbx policy check http --sandbox {VM} https://pypi.org/", f"sbx policy check http --sandbox {VM} https://files.pythonhosted.org/",
-                                              f"sbx policy ls {VM} --json"])
+    def test_a_place_already_there_says_no(self):
+        self.copy.mkdir(parents=True)
+        self.no("the worktree", f"{self.copy.as_posix()} is there already and is no worktree of this build's: it is moved away by you")
 
-    def test_from_inside_a_vm_it_cannot_be_answered_and_says_where_to_run(self):
-        self.machine.place = "inside"
-        self.no("the VM", "cannot be answered from here", "the start is run on the user's own machine, in the project's folder")
+    def test_a_place_inside_a_folder_git_tracks_says_no(self):
+        subprocess.run(["git", "init", "-q", str(self.top)], check=True, capture_output=True)
+        self.no("the worktree", "a folder git tracks: the build's worktree is made outside any")
 
-    def test_no_vm_tool_or_one_not_signed_in_says_no(self):
-        self.machine.inspected = (0, "- system: macOS 15.1 on Apple silicon (supported by the VM tool)\n- VM tool (Docker Sandboxes, `sbx`): not installed\n- the command that would install it (not run): brew install docker/tap/sbx")
-        self.no("the VM", "the VM tool is not installed")
-        self.machine.inspected = (0, "- system: macOS 15.1\n- VM tool (Docker Sandboxes, `sbx`): installed (v0.54.0)\n- signed in to the VM tool: no (`sbx login` signs in)")
-        self.no("the VM", "the VM tool is not signed in: `sbx login`")
-
-    def test_a_lock_that_is_off_says_no_and_names_it(self):
-        self.inspected("- locks: all 5 on", "- locks: 1 of 5 OFF\n  - OFF: It cannot put text on your clipboard (clipboard.textCopy)")
-        self.no("the VM", "a lock is off (It cannot put text on your clipboard (clipboard.textCopy))", "`secure`")
-
-    def test_a_project_with_no_vm_says_no(self):
-        self.inspected(f"- VM for this project: {VM}", "- VM for this project: none")
-        self.no("the VM", "this project has no VM: it is made with the user's yes")
-
-    def test_a_vm_that_can_still_read_any_website_says_no(self):
-        self.inspected("- websites from this VM: only the few on its list", "- websites from this VM: any can be read and nothing sent, while the project is planned")
-        self.no("the VM", "the VM can still read any website", "`web lock`")
-
-    def test_a_host_of_the_stack_the_vm_is_refused_says_no_with_the_owners_command(self):
-        self.machine.allowed = {"pypi.org"}
-        self.no("the VM", "the VM is refused files.pythonhosted.org, which the stack lists for its install: allowing a host is the owner's",
-                f"sbx policy allow network --sandbox {VM} files.pythonhosted.org")
-        self.assertNotIn(f"sbx policy ls {VM} --json", self.machine.asked)
-
-    def test_an_answer_the_startups_script_refused_is_never_guessed_from(self):
-        self.machine.inspected = (3, "- REFUSED: `sbx settings ls` gave 'maybe' for browser.enabled, neither true nor false")
-        self.no("the VM", "the machine could not be read", "neither true nor false")
-
-    def test_a_stack_that_lists_no_host_asks_for_none_and_allows_none(self):
-        self.changed("012_stack.md", "Hosts: pypi.org, files.pythonhosted.org", "Hosts: none: everything is in the runtime's own library")
-        self.machine.rules = RULES[:3]
-        self.yes("the VM", "it reaches no host of the stack's, which lists none", "(1 of its own rules read)")
-        self.assertEqual(self.machine.asked, [f"sbx policy ls {VM} --json"])
-        self.machine.rules = RULES
-        self.no("the VM", "is allowed pypi.org, files.pythonhosted.org by a rule added for it alone, and the stack does not list them")
-
-    def test_a_hosts_line_written_in_prose_is_read_for_each_host_it_names(self):
-        # Met on the owner's build: `Hosts:` in prose, its hosts between semicolons and brackets, was read as no site, and preflight said none.
-        self.changed("012_stack.md", "Hosts: pypi.org, files.pythonhosted.org",
-                     "Hosts: pypi.org (every package); files.pythonhosted.org (the files) and the host its downloads lead to, not read on a page")
-        self.assertEqual(start.hosts(self.read()), ["pypi.org", "files.pythonhosted.org"])
-
-    # --- its hosts are the stack's, and no more ---------------------------------------------------------------------------
-    def test_a_host_added_for_this_vm_alone_that_the_stack_does_not_list_says_no_with_the_command_that_removes_it(self):
-        self.machine.rules = [*RULES, a_rule("downloads.example")]
-        self.no("the VM", f"the VM {VM} is allowed downloads.example by a rule added for it alone, and the stack does not list it: its hosts are the stack's and "
-                f"the system's package sites the browser the screens are checked in is installed from (deb.debian.org, dhi.io) and no more",
-                f"Removing a rule is the owner's, on their own machine: sbx policy rm network --sandbox {VM} --resource downloads.example --force")
-
-    def test_where_the_slice_has_screens_the_system_package_sites_added_for_this_vm_are_taken_and_no_other_host(self):
-        # Met on 2026-12-15, the first build through the plugin: the browser the screens are checked in is installed from the VM's own system
-        # packages, whose sites the owner's one line allows to this VM alone, and this check would have refused them as hosts beyond the stack's.
-        self.machine.rules = [*RULES, a_rule("deb.debian.org", "dhi.io:443")]
-        self.yes("the VM", "and no host beyond the stack's and the system's package sites the browser the screens are checked in is installed from (deb.debian.org, dhi.io) was added for this VM alone (3 of its own rules read)")
-        self.machine.rules = [*RULES, a_rule("deb.debian.org", "dhi.io:443", "downloads.example")]
-        self.no("the VM", "is allowed downloads.example by a rule added for it alone", "--resource downloads.example --force")
-        (self.folder / "011_screens.md").write_text("No screen: the slice is a command, and nothing is shown.\n", encoding="utf-8", newline="\n")
-        self.machine.rules = [*RULES, a_rule("deb.debian.org", "dhi.io:443")]
-        said = self.no("the VM", "is allowed deb.debian.org, dhi.io by a rule added for it alone, and the stack does not list them: its hosts are the stack's and no more")
-        self.assertNotIn("package sites", said)
-
-    def test_a_host_with_its_port_is_named_without_it_and_removed_as_its_rule_has_it(self):
-        self.machine.rules = [*RULES, a_rule("mirror.example:80", "PyPI.org:443")]
-        said = self.no("the VM", "is allowed mirror.example by a rule", f"sbx policy rm network --sandbox {VM} --resource mirror.example:80 --force")
-        self.assertNotIn("pypi.org by a rule", said.lower())
-
-    def test_every_host_beyond_the_stacks_is_named_whichever_kind_of_rule_allows_it(self):
-        self.machine.rules = [*RULES, a_rule("downloads.example"), a_rule("pages.example", kind="http")]
-        self.no("the VM", "is allowed downloads.example, pages.example by a rule added for it alone, and the stack does not list them",
-                f"sbx policy rm network --sandbox {VM} --resource downloads.example --force; sbx policy rm http --sandbox {VM} --resource pages.example --force")
-
-    def test_a_rule_that_is_another_vms_or_every_vms_or_the_tools_own_or_allows_nothing_is_not_this_vms_to_answer_for(self):
-        self.machine.rules = [*RULES, a_rule("other.example", scope="sandbox:kd-another-1"), a_rule("everyone.example", scope="global"),
-                              a_rule("tool.example", via="provisioned"), a_rule("usual.example", via="default"), a_rule("refused.example", decision="deny"),
-                              a_rule("gone.example", status="inactive"), a_rule("/the/project", kind="filesystem:read")]
-        self.yes("the VM", "(6 of its own rules read)")
-
-    def test_an_answer_that_is_not_its_rules_as_json_cannot_be_answered_and_refuses(self):
-        table = "POLICY             SOURCE   APPLIES TO   SUMMARY\nlocal-policy       local    all          network: some allow"
-        for answer, why in (((0, table), "did not answer with its rules as JSON (local-policy"), ((0, ""), "did not answer with its rules as JSON (it said nothing)"),
-                            ((0, '{"policies": []}'), "did not answer with its rules as JSON"), ((0, "[]"), "did not answer with its rules as JSON"),
-                            ((0, '{"rules": {"scope": "global"}}'), "answered with rules in a form this script does not know"),
-                            ((0, '{"rules": ["allow pypi.example"]}'), "answered with rules in a form this script does not know"),
-                            ((1, "Error: the daemon did not answer"), "failed (Error: the daemon did not answer)")):
-            self.machine.rules = answer
-            self.no("the VM", f"cannot be answered: whether the VM {VM} may reach a host beyond the stack's is not known, since `sbx policy ls {VM} --json` {why}",
-                    "a build does not start on a guess")
-
-    def test_a_rule_of_this_vms_that_is_not_in_the_known_form_cannot_be_answered(self):
-        whole = a_rule("downloads.example")
-        for lacking in ("decision", "status", "resources", "provenance"):
-            self.machine.rules = [*RULES, {name: value for name, value in whole.items() if name != lacking}]
-            self.no("the VM", "cannot be answered", "answered with a rule of this VM's in a form this script does not know")
-        self.machine.rules = [*RULES, {**whole, "resources": "downloads.example"}]
-        self.no("the VM", "cannot be answered")
-        self.machine.rules = [*RULES, {"scope": "global", "resource_type": "network"}]      # no rule of this VM's: its form is not this check's to mind
-        self.yes("the VM")
+    def test_the_builds_worktree_is_found_by_git_by_its_branch_and_once_made_it_says_yes(self):
+        self.assertIsNone(start.worktree_of(self.read(), self.machine))
+        self.git("worktree", "add", "-q", "-b", "build/slice-001", str(self.copy), "main")
+        self.assertEqual(start.worktree_of(self.read(), self.machine).resolve(), self.copy.resolve())
+        self.yes("the worktree", "the build's worktree is there already", "on build/slice-001")
+        moved = self.top / "elsewhere"
+        self.git("worktree", "move", str(self.copy), str(moved))
+        self.assertEqual(start.worktree_of(self.read(), self.machine).resolve(), moved.resolve(), "found by git, never by a remembered path")
 
 
-class MadeUpData(Project):
-    def test_a_copy_that_holds_what_the_repository_holds_and_nothing_else_says_yes_and_says_what_is_not_looked_at(self):
-        self.yes("made-up data", "the VM's copy holds what the repository holds and nothing else", "whatever it is started on, the build made",
-                 "Not looked at: the VM's environment, and the user's own folder, which the VM can read at /run/sandbox/source")
-        self.assertEqual(self.machine.asked, ["git rev-parse --abbrev-ref HEAD && git rev-parse HEAD && git status --porcelain --ignored"])
+class Removed(unittest.TestCase):
+    """The build's worktree removed after the merge, by git alone: a real repository with a real worktree."""
+    def setUp(self):
+        self.top = pathlib.Path(tempfile.mkdtemp(prefix="build-removed-")).resolve()
+        self.addCleanup(shutil.rmtree, self.top, True)
+        self.owner, self.place = self.top / "project", self.top / "project-builds" / "slice-001"
+        (self.owner / "planning" / "slice-001").mkdir(parents=True)
+        self.run_git("init", "-q", "-b", "main")
+        for name, value in (("user.email", "someone@example.org"), ("user.name", "Someone"), ("core.autocrlf", "false")):
+            self.run_git("config", name, value)
+        (self.owner / "README.md").write_text("A project\n", encoding="utf-8")
+        self.run_git("add", "README.md")
+        self.run_git("commit", "-q", "-m", "A start")
+        self.run_git("worktree", "add", "-q", "-b", "build/slice-001", str(self.place), "main")
+        self.read = {"project": self.owner, "folder": self.owner / "planning" / "slice-001", "branch": "build/slice-001"}
+        self.machine = start.Machine(self.owner)
+        start.exclude_building(self.machine)
 
-    def test_a_settings_file_or_stored_data_lying_in_the_copy_says_no(self):
-        self.lay({".env": "PAYRIGHT_SECRET_KEY=made-up\n", "data/playhouse.db": "rows\n"}, self.copy)
-        said = self.no("made-up data", "2 things are in the VM's copy that the repository does not hold, or holds otherwise (the first: .env)", "the product could be started on them", "git clean -xfd")
-        self.assertNotIn("made-up\n", said)
+    def run_git(self, *arguments):
+        subprocess.run(["git", "-C", str(self.owner), *arguments], check=True, capture_output=True)
 
-    def test_a_file_of_the_repository_changed_in_the_copy_says_no(self):
-        self.lay({"notes.txt": "left by an earlier session\n", ".gitignore": "*.log\n"}, self.copy)
-        self.no("made-up data", "2 things are in the VM's copy", "(the first: .gitignore)")
+    def test_a_worktree_holding_nothing_but_the_builds_records_is_removed_by_git_and_its_branch_stays(self):
+        (self.place / "building" / "slice-001").mkdir(parents=True)
+        (self.place / "building" / "slice-001" / "register.json").write_text("{}\n", encoding="utf-8")
+        code, said = start.remove_worktree(self.read, self.machine)
+        self.assertEqual(code, 0, said)
+        self.assertIn("is removed (git's `worktree remove`); its branch stays", said)
+        self.assertFalse(self.place.exists())
+        self.assertIsNone(start.worktree_of(self.read, self.machine))
+        self.assertEqual(subprocess.run(["git", "-C", str(self.owner), "rev-parse", "-q", "--verify", "refs/heads/build/slice-001"], capture_output=True).returncode, 0)
+        self.assertEqual(start.remove_worktree(self.read, self.machine), (0, "no worktree of the build is there: nothing is removed"))
 
-    def test_a_copy_that_is_not_the_project_as_it_stands_here_says_no_and_how_to_bring_it(self):
-        self.git("commit", "-q", "--allow-empty", "-m", "Something of the VM's own", where=self.copy)
-        other = self.git("rev-parse", "HEAD", where=self.copy)
-        self.no("made-up data", f"the VM's copy is not the project as it stands here (it is on main at {other[:7]}", "git fetch /run/sandbox/source main && git checkout main && git merge --ff-only FETCH_HEAD", "the VM's `origin` is the code host")
+    def test_a_worktree_holding_what_is_in_no_commit_is_not_removed(self):
+        (self.place / "notes.md").write_text("in no commit\n", encoding="utf-8")
+        code, said = start.remove_worktree(self.read, self.machine)
+        self.assertEqual(code, 1, said)
+        self.assertIn("holds what is in no commit (notes.md): it is not removed", said)
+        self.assertTrue((self.place / "notes.md").is_file())
+        (self.place / "notes.md").unlink()
+        (self.place / "README.md").write_text("changed\n", encoding="utf-8")
+        self.assertEqual(start.remove_worktree(self.read, self.machine)[0], 1, "a changed file of the repository too")
+        self.assertTrue(self.place.is_dir())
 
-    def test_a_copy_already_on_the_slices_branch_is_the_builds_own(self):
-        self.git("checkout", "-q", "-b", "build/slice-001", where=self.copy)
-        self.git("commit", "-q", "--allow-empty", "-m", "Step 0", where=self.copy)
-        self.yes("made-up data")
 
-    def test_a_copy_that_cannot_be_read_says_no(self):
-        self.machine.told = [("git status --porcelain --ignored", (1, "Error: the sandbox did not start"))]
-        self.no("made-up data", "the VM's copy of the project could not be read (Error: the sandbox did not start)")
+class Still(Removed):
+    """The owner's folder and every other worktree, as a step found them: what moves is said at the step's commit."""
+    def setUp(self):
+        super().setUp()
+        self.inner = {**self.read, "project": self.place, "made": self.place / "building" / "slice-001"}
+        self.build = start.Machine(self.place)
+
+    def test_nothing_kept_nothing_moved(self):
+        self.assertEqual(start.moved_since(self.inner, self.build), [])
+
+    def test_the_owners_head_status_and_branches_and_another_worktree_are_held_and_the_builds_own_is_not(self):
+        start.keep_still(self.inner, self.build)
+        held = json.loads((self.inner["made"] / start.STILL).read_text(encoding="utf-8"))["folders"]
+        self.assertEqual(list(held), [self.owner.as_posix()])
+        self.assertEqual(held[self.owner.as_posix()]["status"], "")
+        self.assertEqual(start.moved_since(self.inner, self.build), [])
+        (self.place / "made-by-the-step.py").write_text("x = 1\n", encoding="utf-8")         # the build's own worktree moves as it likes
+        subprocess.run(["git", "-C", str(self.place), "commit", "-q", "--allow-empty", "-m", "a step"], check=True, capture_output=True)
+        self.assertEqual(start.moved_since(self.inner, self.build), [])
+        (self.owner / "stray.txt").write_text("written outside the worktree\n", encoding="utf-8")
+        self.run_git("branch", "another")
+        self.assertEqual(start.moved_since(self.inner, self.build), [f"{self.owner.as_posix()}: its status moved", f"{self.owner.as_posix()}: its branches moved"])
+        (self.owner / "stray.txt").unlink()
+        self.run_git("branch", "-D", "another")
+        other = self.top / "other"
+        self.run_git("worktree", "add", "-q", "--detach", str(other), "main")
+        self.assertEqual(start.moved_since(self.inner, self.build), [f"{other.resolve().as_posix()} is a new worktree of the project"])
+        start.keep_still(self.inner, self.build)
+        (other / "README.md").write_text("changed in another worktree\n", encoding="utf-8")
+        self.assertEqual(start.moved_since(self.inner, self.build), [f"{other.resolve().as_posix()}: its status moved"])
+
+    def test_a_clean_copy_the_scripts_make_for_a_while_is_left_out(self):
+        start.keep_still(self.inner, self.build)
+        with tempfile.TemporaryDirectory(prefix="kd-clean-") as folder:
+            copy = pathlib.Path(folder) / "copy"
+            self.run_git("worktree", "add", "-q", "--detach", str(copy), "main")
+            self.assertEqual(start.moved_since(self.inner, self.build), [])
+            self.run_git("worktree", "remove", "--force", str(copy))
+
+
+class TheMachine(Project):
+    def stack_saying(self, *lines):
+        read = self.read()
+        read["stacked_"] = {**read["stacked_"], "sections": {**read["stacked_"]["sections"], "the machine": list(lines)}}
+        return read
+
+    def test_what_the_stack_says_the_machine_has_at_its_versions_says_yes(self):
+        read = self.stack_saying("Runtime: Python 3.14; check: python3 --version; install: uv python install 3.14",
+                                 "Install tool: uv 0.13.9; check: uv --version; install: pipx install uv==0.13.9")
+        self.machine.told = [("python3 --version", (0, "Python 3.14.2")), ("uv --version", (0, "uv 0.13.9 (Homebrew)"))]
+        self.assertEqual(start.check_machine(read, self.machine), ("yes", "on this machine at the stack's versions: Python 3.14, uv 0.13.9"))
+
+    def test_one_missing_or_at_another_version_says_no_with_the_owners_own_line(self):
+        read = self.stack_saying("Runtime: Python 3.14; check: python3 --version; install: uv python install 3.14",
+                                 "Install tool: uv 0.13.9; check: uv --version; install: pipx install uv==0.13.9")
+        self.machine.told = [("python3 --version", (0, "Python 3.12.1")), ("uv --version", (127, "uv: command not found"))]
+        answer, said = start.check_machine(read, self.machine)
+        self.assertEqual(answer, "no")
+        self.assertIn("Python 3.14 (`python3 --version` said: Python 3.12.1; installing it is yours: `uv python install 3.14`)", said)
+        self.assertIn("uv 0.13.9 (`uv --version` said: uv: command not found; installing it is yours: `pipx install uv==0.13.9`)", said)
+
+    def test_a_stack_that_names_nothing_of_the_machine_leaves_it_for_step_0(self):
+        self.later("the machine", "the stack names nothing under `## The machine`", "proven at step 0")
 
 
 class InstallAndCheck(Project):
@@ -800,36 +763,32 @@ class InstallAndCheck(Project):
         self.lay({"pyproject.toml": "[project]\nname = 'playhouse'\n", "playhouse/renewal.py": "RENEWED = 'renewed'\n"})
         self.commit("Slice 0")
 
-    def test_with_nothing_built_yet_the_installs_tool_answers_and_the_rest_is_left_for_step_0(self):
-        self.later("install and check", "nothing is built yet, so there is no lockfile to hold an install to: `uv` answers in the VM",
+    def ran(self):
+        return [each for each in self.machine.asked if not each.startswith("which ")]
+
+    def test_with_nothing_built_yet_the_installs_tool_is_found_and_the_rest_is_left_for_step_0(self):
+        self.later("install and check", "nothing is built yet, so there is no lockfile to hold an install to: `uv` is on this machine",
                    "the install (`uv sync --frozen`) and the check (`sh check.sh`) are proven at step 0")
-        self.assertEqual(self.asked_of_the_vm(), ["command -v uv"])
+        self.assertEqual(self.machine.asked, ["which uv"])
 
-    def test_a_vm_without_the_installs_tool_says_no_with_what_the_stack_says_of_the_vm(self):
-        self.machine.told = [("command -v uv", (1, ""))]
-        self.no("install and check", "`uv`, which the stack's install runs, does not answer in the VM", "installed with: python3 -m pip install uv==0.13.9")
+    def test_a_machine_without_the_installs_tool_says_no(self):
+        self.machine.missing = {"uv"}
+        self.no("install and check", "`uv`, which the stack's install runs, is not on this machine: installing it is yours")
 
-    def test_on_a_later_slice_the_install_and_the_check_are_run_in_the_vm(self):
+    def test_on_a_later_slice_the_install_and_the_check_are_run_on_a_clean_copy_of_the_default_branch(self):
         self.later_slice()
-        self.yes("install and check", "the stack's install (`uv sync --frozen`) works in the VM and changes nothing the lockfile holds, and its check (`sh check.sh`) passes")
-        self.assertEqual(self.asked_of_the_vm(), ["uv sync --frozen", "git status --porcelain", "sh check.sh"])
+        self.yes("install and check", "`sh check.sh` passes on the commit itself, in a new folder that held what the commit holds and nothing else, after `uv sync --frozen`")
+        self.assertEqual(self.ran(), ["uv sync --frozen (in the clean copy)", "sh check.sh (in the clean copy)"])
 
-    def test_an_install_that_fails_stops_the_start_and_no_way_round_is_offered(self):
+    def test_an_install_that_fails_stops_the_start(self):
         self.later_slice()
         self.machine.told = [("uv sync", (2, "Resolving\nerror: Failed to fetch: `https://pypi.org/simple/ruff/`: 403 Forbidden"))]
-        self.no("install and check", "the stack's install (`uv sync --frozen`) fails in the VM: error: Failed to fetch", "no builder finds a way round it")
-        self.assertEqual(self.asked_of_the_vm(), ["uv sync --frozen"])
-
-    def test_an_install_that_changes_the_lockfile_is_not_held_to_it(self):
-        self.later_slice()
-        self.machine.told = [("uv sync", lambda _command: (self.lay({"planning/000_problem.md": "changed by the install\n"}, self.copy), (0, ""))[1])]
-        self.no("install and check", "changed what the repository holds (planning/000_problem.md): it is not held to the lockfile")
-        self.assertEqual(self.asked_of_the_vm(), ["uv sync --frozen", "git status --porcelain"])
+        self.no("install and check", "on main as it stands, before anything is built: `uv sync --frozen` fails there: error: Failed to fetch")
 
     def test_a_check_that_fails_before_anything_is_built_says_no(self):
         self.later_slice()
         self.machine.told = [("sh check.sh", (1, "playhouse/renewal.py:1:1: E501 line too long\nFound 1 error."))]
-        self.no("install and check", "the stack's check (`sh check.sh`) fails in the VM before anything is built: Found 1 error.")
+        self.no("install and check", "`sh check.sh` fails there: Found 1 error.", "What earlier slices left is put right first")
 
     def test_a_stack_that_names_no_check_command_goes_back_to_the_stack(self):
         self.changed("012_stack.md", "- check: sh check.sh", "- checks: sh check.sh")
@@ -837,21 +796,19 @@ class InstallAndCheck(Project):
 
 
 class ABrowser(Project):
-    def test_a_real_browser_that_opens_a_page_and_captures_it_says_yes(self):
-        self.yes("a browser", "a real browser in the VM opened a page and captured it (4312 bytes of picture)")
-        asked = self.asked_of_the_vm()[0]
-        for words in ("--headless", "--screenshot=", "command -v", "chromium", "PNG"):
+    def test_a_browser_of_this_machine_that_opens_a_page_and_captures_it_says_yes(self):
+        self.yes("a browser", "a real browser on this machine (kd-browser) opened a page and captured it (72 bytes of picture)")
+        asked = [each for each in self.machine.asked if each.startswith("kd-browser")][0]
+        for words in ("--headless", "--screenshot=", "page.html"):
             self.assertIn(words, asked)
 
     def test_no_browser_no_start(self):
-        self.machine.told = [("--screenshot", (4, "KD-NO-BROWSER"))]
-        self.no("a browser", "the slice has screens and the VM has no browser: one is installed in the VM first", "apt-get install")
+        self.machine.browsing = None
+        self.no("a browser", "no browser of Chrome's kind (Chrome, Edge, Chromium) is found on this machine: installing one is yours")
 
     def test_a_browser_that_captures_nothing_says_no_with_its_last_words(self):
-        self.machine.told = [("--screenshot", (6, "Missing X server or $DISPLAY"))]
-        self.no("a browser", "the browser in the VM opened no page: Missing X server or $DISPLAY")
-        self.machine.told = [("--screenshot", (0, "KD-CAPTURED 0"))]
-        self.no("a browser", "opened no page")
+        self.machine.browsing = sys.executable
+        self.no("a browser", f"the browser {sys.executable} opened no page")
 
     def test_a_slice_with_no_screen_asks_for_no_browser(self):
         (self.folder / "011_screens.md").write_text("No screen: the slice is a command, and nothing is shown.\n", encoding="utf-8", newline="\n")
@@ -865,9 +822,9 @@ class Start(Project):
         self.assertEqual(code, 0, said)
         self.assertIn("The checks before the build of Slice 1: Renew a season ticket and pay for it:", said)
         self.assertEqual([line.split(":")[0] + ":" + line.split(":")[1] for line in said.splitlines() if line.startswith("- ")],
-                         ["- yes: the plan", "- yes: merged", "- yes: the user's own folder", "- yes: the tracker", "- yes: the VM", "- yes: made-up data", "- later: install and check",
+                         ["- yes: the plan", "- yes: merged", "- yes: the tracker", "- yes: the worktree", "- later: the machine", "- later: install and check",
                           "- yes: a browser"])
-        self.assertIn("7 of 8 hold, and install and check is proven later, at step 0. The build can start", said)
+        self.assertIn("5 of 7 hold, and the machine and install and check is proven later, at step 0. The build can start", said)
         self.nothing_made()
 
     def test_one_no_refuses_the_start_and_nothing_is_made(self):
@@ -875,50 +832,41 @@ class Start(Project):
         code, said = self.go("start")
         self.assertEqual(code, 1, said)
         self.assertIn('- NO: the tracker: 1 things are open that come before this slice: the issue #3 ("Money taken twice", labelled blocking)', said)
-        self.assertIn("6 of 8 hold, and install and check is proven later, at step 0. The build does not start: nothing is made, and no builder is launched, "
-                      "until each of these says yes: the tracker.", said)
+        self.assertIn("4 of 7 hold, and the machine and install and check is proven later, at step 0. The build does not start: nothing is made, and no builder is "
+                      "launched, until each of these says yes: the tracker.", said)
         self.nothing_made()
         code, said = self.go("next")
         self.assertEqual(code, 0, said)
         self.assertIn("The build does not start until each says yes.", said)
 
-    def test_while_the_vm_says_no_nothing_more_is_asked_of_it(self):
-        self.machine.inspected = (0, INSPECT.replace(f"- VM for this project: {VM}", "- VM for this project: none"))
-        self.machine.told = [("register.json", (1, "Error: sandbox not found"))]
-        code, said = self.go("start")
-        self.assertEqual(code, 1, said)
-        for name in ("made-up data", "install and check", "a browser"):
-            self.assertIn(f"- NO: {name}: not asked: it is asked of the VM, and the VM's own check comes first", said)
-        self.assertEqual(len(self.machine.asked), 1, self.machine.asked)       # whether a build is already started, and nothing after
-        self.nothing_made()
-
-    def test_the_start_makes_the_branch_and_the_four_files_in_the_vms_copy_and_nothing_in_the_users_folder(self):
+    def test_the_start_makes_the_worktree_on_the_branch_and_the_four_files_in_it_and_nothing_in_the_users_folder(self):
         before = self.git("rev-parse", "main")
         code, said = self.go("start")
         self.assertEqual(code, 0, said)
-        self.assertIn("7 of 8 hold, and install and check is proven later, at step 0.\n- the branch: build/slice-001, in the VM's copy, made from main\n"
-                      "- commits as: the name and address this folder's git commits as, set in the VM's copy for step 0's commit and every step's\n", said)
+        self.assertIn(f"5 of 7 hold, and the machine and install and check is proven later, at step 0.\n- the build's worktree: {self.copy.as_posix()}, on the "
+                      "branch build/slice-001, made from main\n", said)
         self.assertIn("- the register: building/slice-001/register.json: 6 criteria (3 the slice's, 3 from the answers), each with its home and where it is shown, "
                       "and 12 answers the design gives a home, each a row under its own name with the answer's words; "
                       "the build's own entries: start (empty), address (empty), load (empty)", said)
         self.assertIn("- what exists: building/slice-001/exists.md: 12 states of a screen with their exact words, 24 examples named by what they stand for; no code yet", said)
         self.assertIn("- what a builder is handed: building/slice-001/handover.md", said)
         self.assertIn("- what each state says: .kd/shown-words.json, which the next commit holds\n"
-                      "- the helper that drives pages: tests/drive.py, tests/drive_page.py, tests/drive_wire.py, laid by the start in the VM's copy, in no commit: step 0's commit holds it\n- all of it is in the VM's copy of the project and in no commit (.kd/shown-words.json, tests/drive.py, tests/drive_page.py, tests/drive_wire.py go in step 0's); nothing was written, switched or committed in this folder", said)
-        self.assertIn("Next is step 0, inside the VM, by a builder handed building/slice-001/handover.md and nothing else", said)
-        # In the VM's copy: the branch, from the default branch's commit; the four files, in no commit; its own exclude line, and the project's ignore file as it was.
+                      "- the helper that drives pages: tests/drive.py, tests/drive_page.py, tests/drive_wire.py, laid by the start in the build's worktree, in no commit: "
+                      "step 0's commit holds it\n- all of it is in the build's worktree and in no commit (.kd/shown-words.json, tests/drive.py, tests/drive_page.py, "
+                      "tests/drive_wire.py go in step 0's); building/ is kept out of every commit by the repository's own `.git/info/exclude`, and nothing was "
+                      "written, switched or committed in this folder", said)
+        self.assertIn("Next is step 0, in the build's worktree, by a builder handed building/slice-001/handover.md and nothing else", said)
+        # In the worktree: the branch, from the default branch's commit; the four files, in no commit; the repository's exclude line, the ignore file as it was.
         self.assertEqual(self.git("rev-parse", "--abbrev-ref", "HEAD", where=self.copy), "build/slice-001")
         self.assertEqual(self.git("rev-parse", "build/slice-001", where=self.copy), before)
-        self.assertEqual(sorted(path.name for path in (self.copy / "building" / "slice-001").iterdir()), MADE)
+        self.assertEqual(sorted(path.name for path in (self.copy / "building" / "slice-001").iterdir()), sorted([*MADE, start.STILL]))
         self.assertEqual(self.git("status", "--porcelain", "--untracked-files=all", where=self.copy), "?? .kd/shown-words.json\n?? tests/drive.py\n?? tests/drive_page.py\n?? tests/drive_wire.py")
         self.assertEqual((self.copy / ".kd" / "shown-words.json").read_text(encoding="utf-8"), start.shown_words(self.read()))
-        self.assertEqual((self.copy / ".git" / "info" / "exclude").read_text(encoding="utf-8").splitlines()[-1], "/building/")
+        self.assertEqual((self.owner / ".git" / "info" / "exclude").read_text(encoding="utf-8").splitlines()[-1], "/building/")
         self.assertEqual((self.copy / ".gitignore").read_bytes(), (PLAN / ".gitignore").read_bytes())
-        self.assertEqual([each for each in self.machine.asked if each.startswith("put ")],
-                         ["put .kd/shown-words.json", *(f"put tests/{name}" for name in start.HELPER), *(f"put building/slice-001/{name}" for name in ("handover.md", "exists.md", "register.md", "register.json"))])
+        self.assertEqual(start.worktree_of(self.read(), self.machine).resolve(), self.copy.resolve())
         # In the user's own folder: nothing.
         self.untouched()
-        self.assertNotIn("/building/", (self.owner / ".git" / "info" / "exclude").read_text(encoding="utf-8"))
         self.assertEqual(self.git("rev-parse", "main"), before)
 
     def test_the_plans_documents_are_byte_for_byte_as_they_were_in_both_places(self):
@@ -928,7 +876,7 @@ class Start(Project):
                 for where in (self.owner, self.copy):
                     self.assertEqual((where / path.relative_to(PLAN)).read_bytes(), path.read_bytes(), path.name)
 
-    def test_what_is_put_into_the_vm_is_what_was_drawn_here_and_reads_back_the_same(self):
+    def test_what_is_written_in_the_worktree_is_what_was_drawn_here(self):
         self.assertEqual(self.go("start")[0], 0)
         self.assertEqual(self.made("register.json"), register.text(self.register()))
         self.assertEqual(self.made("register.md"), register.drawing(self.register()))
@@ -945,17 +893,15 @@ class Start(Project):
         code, said = self.go("start")
         self.assertEqual((code, said), (0, "The build of Slice 1: Renew a season ticket and pay for it has started already (started, step 0 not proven): nothing is made. "
                                            "What step 0 still lacks is said by the `next` command.\n"))
-        self.assertEqual(len(self.machine.asked), 1, self.machine.asked)        # the register read out of the VM, and nothing after
-        self.assertIn("cat building/slice-001/register.json", self.machine.asked[0])
+        self.assertEqual(self.machine.asked, [])
         self.assertEqual(self.register()["entries"]["start"]["value"], START)
         self.untouched()
 
-    def test_started_already_next_says_what_step_0_still_lacks_from_the_register_read_out_of_the_vm(self):
+    def test_started_already_next_from_the_owners_folder_says_what_step_0_still_lacks_from_the_worktrees_register(self):
         self.assertEqual(self.go("start")[0], 0)
         kept = self.register()
         register.fill(kept, "start", START)
         self.keep(kept)
-        self.machine.asked = []
         code, said = self.go("next")
         self.assertEqual(code, 0, said)
         self.assertIn("The build of Slice 1: Renew a season ticket and pay for it has started: started, step 0 not proven.", said)
@@ -963,161 +909,81 @@ class Start(Project):
         self.assertIn("- address: not written yet (the one address it answers at once started, on the machine it runs on)", said)
         self.assertIn("- load: not written yet", said)
         self.assertIn("- step 0: not proven yet", said)
-        self.assertEqual(len(self.machine.asked), 1, self.machine.asked)
 
     def test_started_already_on_a_plan_that_changed_since_the_start_says_how_the_register_is_made_again(self):
         self.assertEqual(self.go("start")[0], 0)
+        self.machine.enter()
         self.changed("005_approach.md", "\n", "\n\n")
+        self.machine.leave()
         code, said = self.go("start")
         self.assertEqual(code, 0, said)
         self.assertIn("has started already (stale: the plan changed after the register was made): nothing is made", said)
-        self.assertIn("the register is made again inside the VM, with the `register` command", said)
+        self.assertIn("the register is made again in the build's worktree, with the `register` command", said)
 
-    def test_state_is_asked_of_the_vm_from_outside_and_read_here_inside(self):
+    def test_state_from_the_owners_folder_reads_the_worktrees_register_and_in_the_worktree_its_own(self):
         self.assertEqual(self.go("state"), (0, "none\n"))
-        self.machine.enter()
-        self.assertEqual(self.go("state"), (0, "none\n"))
-        self.machine.leave()
         self.assertEqual(self.go("start")[0], 0)
-        self.machine.asked = []
         self.assertEqual(self.go("state"), (0, "started, step 0 not proven\n"))
-        self.assertEqual(len(self.machine.asked), 1)
+        self.machine.enter()
+        self.assertEqual(self.go("state"), (0, "started, step 0 not proven\n"))
         self.changed("005_approach.md", "\n", "\n\n")
         self.assertEqual(self.go("state"), (0, "stale: the plan changed after the register was made\n"))
-        self.machine.enter()
-        self.machine.asked = []
-        self.assertEqual(self.go("state"), (0, "started, step 0 not proven\n"))
-        self.assertEqual(self.machine.asked, [])
 
-    def test_a_vm_that_cannot_be_asked_for_the_register_is_said_and_never_taken_for_no_build(self):
-        for answer, why in (((1, "Error: the sandbox did not start"), "Error: the sandbox did not start"), ((0, ""), "it answered nothing")):
-            self.machine.told = [("register.json", answer)]
-            code, said = self.go("state")
-            self.assertEqual((code, said), (1, f"not known: the VM could not be asked for the register ({why}): it is asked again once the VM answers\n"))
-            code, said = self.go("start")
-            self.assertEqual(code, 1, said)
-            self.assertIn(f"- REFUSED: whether a build of this slice is already started could not be asked of the VM ({why}): the start is run again once the VM answers", said)
-            code, said = self.go("next")
-            self.assertEqual(code, 0, said)
-            self.assertIn(f"Whether a build of this slice is already started could not be asked of the VM ({why})", said)
-            self.assertNotIn("The build can start", said)
-            self.nothing_made()
-
-    def test_a_register_in_the_vm_that_someone_wrote_over_is_said_and_never_taken_for_none(self):
+    def test_a_register_someone_wrote_over_is_said_and_never_taken_for_none(self):
         self.assertEqual(self.go("start")[0], 0)
         (self.copy / "building" / "slice-001" / "register.json").write_text("{ start: uv run", encoding="utf-8")
-        self.assertEqual(self.go("state"), (0, "stale: the register cannot be read, and is made again by the `register` command, inside the VM\n"))
+        self.assertEqual(self.go("state"), (0, "stale: the register cannot be read, and is made again by the `register` command, in the build's worktree\n"))
         for command in ("next", "start"):
             code, said = self.go(command)
             self.assertEqual(code, 1, said)
-            self.assertIn("the register (building/slice-001/register.json, in the VM's copy of the project) is not as the script wrote it (line 1", said)
-            self.assertIn("make it again with the start's `register` command, inside the VM", said)
+            self.assertIn("is not as the script wrote it (line 1", said)
+            self.assertIn("make it again with the start's `register` command", said)
         self.assertEqual((self.copy / "building" / "slice-001" / "register.json").read_text(encoding="utf-8"), "{ start: uv run")
 
-    def test_a_notice_the_vm_tool_boxes_round_the_register_is_not_read_as_part_of_it(self):
-        self.assertEqual(self.go("start")[0], 0)
-        answer = self.machine.answer
-        self.machine.answer = lambda command: (lambda code, said: (code, start.quiet(f"✓ sandbox {VM} — started\n{said}{NOTICE}")))(*answer(command))
-        self.assertEqual(self.go("state"), (0, "started, step 0 not proven\n"))
-
-    def test_the_start_and_next_are_refused_inside_a_vm(self):
-        self.machine.enter()
-        for command in ("next", "start"):
-            code, said = self.go(command)
-            self.assertEqual((code, said), (1, "- REFUSED: this session is inside a VM, and the VM's locks and the hosts it may reach are set and read outside it: "
-                                               "the start is run on the user's own machine, in the project's folder\n"))
-        self.assertEqual(self.machine.asked, [])
-        self.nothing_made()
-
-    def test_what_reads_and_writes_the_builds_records_is_refused_outside_the_vm(self):
+    def test_what_reads_and_writes_the_builds_records_is_refused_from_the_owners_folder(self):
         self.assertEqual(self.go("start")[0], 0)
         self.machine.asked = []
         for arguments in (("set", "start", START), ("step0", "tests/test_trivial.py", "1, 1", "1, 2"), ("load", "Ada Reyes", "/ticket/x", "tickets=tickets.csv"), ("register",)):
             code, said = self.go(*arguments)
             self.assertEqual(code, 1, said)
-            self.assertIn("- REFUSED: this command reads and writes the build's own records and runs what a builder wrote, and that is done inside the project's VM and nowhere else: "
-                          "run it inside the VM, in its copy of the project", said)
+            self.assertIn(f"- REFUSED: {arguments[0]} reads and writes the build's own records and runs what a builder wrote: it is run in the build's worktree, "
+                          f"{self.copy.as_posix()}, with SLICE as it is there", said)
         self.assertEqual(self.machine.asked, [])
         self.untouched()
 
-    # --- what is made, made in the VM's copy --------------------------------------------------------------------------------
-    def test_a_branch_already_there_in_the_vms_copy_is_the_one_the_build_goes_on(self):
-        self.git("branch", "build/slice-001", where=self.copy)
+    def test_a_branch_already_there_is_the_one_the_worktree_is_made_on(self):
+        self.git("branch", "build/slice-001")
         code, said = self.go("start")
         self.assertEqual(code, 0, said)
-        self.assertIn("- the branch: build/slice-001, in the VM's copy, there already\n", said)
         self.assertEqual(self.git("rev-parse", "--abbrev-ref", "HEAD", where=self.copy), "build/slice-001")
 
-    def test_the_exclude_line_is_added_once_after_whatever_the_copys_list_already_holds(self):
-        exclude = self.copy / ".git" / "info" / "exclude"
+    def test_the_exclude_line_is_added_once_after_whatever_the_repositorys_list_already_holds(self):
+        exclude = self.owner / ".git" / "info" / "exclude"
         exclude.write_bytes(b"*.tmp")           # no end of line after it
         self.assertEqual(self.go("start")[0], 0)
         self.assertEqual(exclude.read_text(encoding="utf-8"), "*.tmp\n/building/\n")
-        shutil.rmtree(self.copy / "building"), shutil.rmtree(self.copy / ".kd"), shutil.rmtree(self.copy / "tests")      # what the start made, the helper among it
-        self.assertEqual(self.go("start")[0], 0)
+        start.exclude_building(self.machine)
         self.assertEqual(exclude.read_text(encoding="utf-8"), "*.tmp\n/building/\n")
-        exclude.unlink()
-        shutil.rmtree(self.copy / "building"), shutil.rmtree(self.copy / ".kd"), shutil.rmtree(self.copy / "tests")      # what the start made, the helper among it
-        self.assertEqual(self.go("start")[0], 0)
-        self.assertEqual(exclude.read_text(encoding="utf-8"), "/building/\n")
 
-    def test_a_vms_copy_that_cannot_be_put_on_the_branch_is_refused_and_nothing_is_written(self):
-        self.machine.told = [("git checkout", (128, "fatal: a branch named 'build/slice-001' already exists"))]
+    def test_a_worktree_git_cannot_make_is_refused_and_nothing_is_written(self):
+        git = self.machine.git
+        self.machine.git = lambda *arguments: (128, "fatal: could not create work tree dir") if arguments[:2] == ("worktree", "add") else git(*arguments)
         code, said = self.go("start")
         self.assertEqual(code, 1, said)
-        self.assertIn("- REFUSED: the VM's copy could not be put on the branch build/slice-001 (fatal: a branch named 'build/slice-001' already exists): "
-                      "what stands in the way is looked at inside the VM, and the start is run again", said)
-        self.assertFalse(any(each.startswith("put ") for each in self.machine.asked))
-        self.nothing_made()
-
-    def test_a_copy_that_cannot_be_told_to_keep_the_builds_folder_out_of_its_commits_is_refused(self):
-        self.machine.told = [("info/exclude", (1, "sh: cannot create .git/info/exclude: Permission denied"))]
-        code, said = self.go("start")
-        self.assertEqual(code, 1, said)
-        self.assertIn("- REFUSED: the VM's copy could not be told to keep building/ out of its commits (sh: cannot create .git/info/exclude: Permission denied)", said)
+        self.assertIn(f"- REFUSED: git could not make the build's worktree at {self.copy.as_posix()} (fatal: could not create work tree dir): what stands in "
+                      "the way is looked at, and the start is run again", said)
         self.assertFalse((self.copy / "building").exists())
-
-    def test_a_file_that_cannot_be_written_in_the_vm_refuses_the_start_and_what_was_written_is_taken_out(self):
-        self.machine.unwritable = ["register.md"]
-        code, said = self.go("start")
-        self.assertEqual(code, 1, said)
-        self.assertIn("- REFUSED: building/slice-001/register.md could not be written in the VM's copy (Error: the sandbox did not start). "
-                      "What was written of the start is taken out again, and the start is run again once the VM answers", said)
-        self.assertFalse((self.copy / "building" / "slice-001").exists())
-        self.assertEqual(self.go("state"), (0, "none\n"))
-        self.machine.unwritable = []
-        self.assertEqual(self.go("start")[0], 0)
-        self.assertEqual(self.go("state"), (0, "started, step 0 not proven\n"))
-
-    def test_what_cannot_be_taken_out_again_is_said_with_the_command_that_removes_it(self):
-        self.machine.unwritable = ["register.md"]
-        self.machine.told = [("rm -rf building", (1, "Error: the sandbox did not start"))]
-        code, said = self.go("start")
-        self.assertEqual(code, 1, said)
-        self.assertIn("What was written of it is removed inside the VM (rm -rf building/slice-001 .kd/shown-words.json tests/drive.py tests/drive_page.py tests/drive_wire.py), and the start is run again once the VM answers", said)
-
-    def test_a_register_that_reads_back_out_of_the_vm_otherwise_than_written_refuses_the_start(self):
-        self.machine.garbled = ["register.json"]
-        code, said = self.go("start")
-        self.assertEqual(code, 1, said)
-        self.assertIn("- REFUSED: building/slice-001/register.json could not be written in the VM's copy (read back out of the VM, it is not what was written)", said)
-        self.assertFalse((self.copy / "building" / "slice-001").exists())
 
     def test_a_document_of_the_plan_that_the_default_branch_does_not_hold_as_it_stands_here_refuses_the_start(self):
         self.lay({"planning/000_problem.md": "# The problem\n\nSaid another way, and in no commit.\n", "planning/notes.md": "A note.\n"})
         code, said = self.go("start")
         self.assertEqual(code, 1, said)
-        self.assertIn("7 of 8 hold", said)
-        self.assertIn("- REFUSED: main does not hold 2 of the plan's documents as they stand here (the first: planning/000_problem.md), and the VM's copy is that branch's commit: "
-                      "a builder would be handed what is not there. The change is merged first, or taken back", said)
-        self.nothing_made_but_the_change()
+        self.assertIn("5 of 7 hold", said)
+        self.assertIn("- REFUSED: main does not hold 2 of the plan's documents as they stand here (the first: planning/000_problem.md), and the build's worktree is "
+                      "made from that branch's commit: a builder would be handed what is not there. The change is merged first, or taken back", said)
+        self.assertFalse(self.copy.exists())
 
-    def nothing_made_but_the_change(self):
-        self.assertFalse((self.copy / "building").exists())
-        self.assertEqual(self.git("branch", "--format=%(refname:short)", where=self.copy), "main")
-        self.assertFalse((self.owner / "building").exists())
-
-    def test_a_plan_with_no_pull_request_is_in_the_vm_only_once_the_default_branch_holds_it(self):
+    def test_a_plan_with_no_pull_request_is_built_only_once_the_default_branch_holds_it(self):
         path = self.folder / "014_owner-list.md"
         path.write_text('Skipped at the user\'s word, 2026-03-02: "no pull request for the plan"\n\n' + path.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
         self.assertEqual(start.plan_.main(["draw", str(self.folder)], io.StringIO()), 0)
@@ -1126,10 +992,8 @@ class Start(Project):
         self.assertIn("- yes: merged: no pull request was opened for this plan, at the user's recorded word", said)
         self.assertIn("- REFUSED: main does not hold 2 of the plan's documents as they stand here (the first: planning/slice-001/014_owner-list.md)", said)
         self.assertIn("(a plan with no pull request of its own is committed on main by its owner), and the start is run again", said)
-        self.nothing_made_but_the_change()
+        self.assertFalse(self.copy.exists())
         self.commit("The plan, with no pull request of its own")
-        self.git("fetch", "-q", self.owner.as_posix(), "main", where=self.copy)
-        self.git("merge", "-q", "--ff-only", "FETCH_HEAD", where=self.copy)
         code, said = self.go("start")
         self.assertEqual(code, 0, said)
         self.assertEqual(self.register()["plan"], self.read()["plan mark"])
@@ -1143,7 +1007,7 @@ class Start(Project):
             said = io.StringIO()
             self.assertEqual(start.main(arguments, said, self.machine), 2)
             self.assertIn("python3 -I start.py start SLICE", said.getvalue())
-            self.assertIn("Not settled here: how this plugin's `build` folder comes to be inside the VM", said.getvalue())
+            self.assertIn("The build's worktree is found again by git", said.getvalue())
 
 
 class TheRegister(Project):
@@ -1435,7 +1299,7 @@ class TheRegister(Project):
         self.assertEqual(self.go("state"), (0, "started, step 0 not proven\n"))
 
     def redraw(self):
-        """The plan drawn again, as planning draws it in the owner's own folder: the helper the start laid in the VM's copy is not there, and the design
+        """The plan drawn again, as planning draws it in the owner's own folder: the helper the start laid in the build's worktree is not there, and the design
         stage would ask what of it the slice touches, as it asks of a later slice whose default branch holds it."""
         readiness = self.folder / "013_readiness.md"
         if WALKS not in readiness.read_text(encoding="utf-8"):
@@ -1463,12 +1327,12 @@ class TheRegister(Project):
 
     def test_a_register_someone_wrote_over_is_said_and_never_taken_for_none(self):
         (self.copy / "building" / "slice-001" / "register.json").write_text("{ start: uv run", encoding="utf-8")
-        self.assertEqual(self.go("state"), (0, "stale: the register cannot be read, and is made again by the `register` command, inside the VM\n"))
+        self.assertEqual(self.go("state"), (0, "stale: the register cannot be read, and is made again by the `register` command, in the build's worktree\n"))
         for arguments in (("set", "start", START), ("step0", "tests/test_trivial.py", "1, 1", "1, 2"), ("load", "Ada Reyes", "/ticket/x", "tickets=tickets.csv")):
             code, said = self.go(*arguments)
             self.assertEqual(code, 1, said)
             self.assertIn("is not as the script wrote it (line 1", said)
-            self.assertIn("make it again with the start's `register` command, inside the VM, which sets this one aside", said)
+            self.assertIn("make it again with the start's `register` command", said)
 
     def test_a_register_that_cannot_be_read_is_set_aside_and_made_afresh_and_it_is_said(self):
         (self.copy / "building" / "slice-001" / "register.json").write_text("{ half a register", encoding="utf-8")
@@ -1483,7 +1347,7 @@ class TheRegister(Project):
         shutil.rmtree(self.copy / "building")
         code, said = self.go("register")
         self.assertEqual(code, 1, said)
-        self.assertIn("the build of slice-001 has not started: there is no register yet. The `start` command makes it, on the user's own machine", said)
+        self.assertIn("the build of slice-001 has not started: there is no register yet. The `start` command makes it, from the owner's folder", said)
         self.assertFalse((self.copy / "building").exists())
 
 
@@ -1553,16 +1417,14 @@ class OddPlans(Project):
     def test_a_start_whose_checks_hold_on_a_plan_with_a_homeless_criterion_makes_no_register_and_no_branch(self):
         self.changed("010_design.md", "Home of: A932\n", "Home of: A935\n")
         self.commit("A design with a criterion that has no home")
-        self.git("fetch", "-q", self.owner.as_posix(), "main", where=self.copy)
-        self.git("merge", "-q", "--ff-only", "FETCH_HEAD", where=self.copy)
         checks = start.CHECKS
         start.CHECKS = tuple((name, (lambda read, machine: ("yes", "held for the test")) if name == "the plan" else check) for name, check in checks)
         self.addCleanup(setattr, start, "CHECKS", checks)
         code, said = self.go("start")
         self.assertEqual(code, 1, said)
         self.assertIn("- REFUSED: the register cannot be made from the plan as it stands:\n  - A932 has no home in the design", said)
-        self.assertFalse((self.copy / "building").exists())
-        self.assertEqual(self.git("branch", "--format=%(refname:short)", where=self.copy), "main")
+        self.assertFalse(self.copy.exists())
+        self.assertEqual(self.git("branch", "--format=%(refname:short)", where=self.owner), "main")
 
 
 class Entries(Project):
@@ -1628,7 +1490,7 @@ class KeptUnderDocs(unittest.TestCase):
 
 
 class Inside(Project):
-    """Inside the project's VM, after the start: a builder has made step 0."""
+    """In the build's worktree, after the start: a builder has made step 0."""
     at = "step 0"
 
     def setUp(self):
@@ -1667,15 +1529,13 @@ class Inside(Project):
 
 class TheStacksProof(Project):
     """The stack's proof, before the plan's merge (0.1.34): the default branch holds what was there before the plan, the plan's documents are files of
-    the user's folder alone, drawn ready, and the VM's copy is at that branch."""
+    the user's folder alone, drawn ready."""
 
     def setUp(self):
         super().setUp()
         self.git("rm", "-r", "-q", "--cached", "planning")
         self.git("commit", "-q", "-m", "Before the plan")
         self.base = self.git("rev-parse", "HEAD")
-        self.git("fetch", "-q", str(self.owner), "main", where=self.copy)
-        self.git("reset", "-q", "--hard", "FETCH_HEAD", where=self.copy)
 
     def proof(self):
         code, said = self.go("start", "--proof")
@@ -1686,15 +1546,16 @@ class TheStacksProof(Project):
         code, said = self.go("start")
         self.assertEqual(code, 1, said)
         self.assertIn("- NO: merged: ", said)
-        self.assertFalse((self.copy / "building").exists())
+        self.assertFalse(self.copy.exists())
         self.untouched_but_the_plan()
 
-    def test_the_proof_lays_the_plan_as_it_stands_here_as_one_commit_in_the_vm_and_makes_the_branch_from_it(self):
+    def test_the_proof_lays_the_plan_as_it_stands_here_as_one_commit_and_makes_the_worktrees_branch_from_it(self):
         said = self.proof()
         self.assertIn("- yes: the plan: readiness is drawn Ready and no drawing is stale; the plan itself is drawn after the proof", said)
         self.assertIn("- yes: merged: the plan of slice-001 is not merged, and need not be for the stack's proof", said)
-        self.assertRegex(said, r"- the plan's documents as they stand here \(\d+ files\), laid in the VM's copy as one commit \([0-9a-f]{7}\) on [0-9a-f]{7}, and found there "
+        self.assertRegex(said, r"- the plan's documents as they stand here \(\d+ files\), made one commit \([0-9a-f]{7}\) on [0-9a-f]{7} and found there "
                                r"file for file")
+        self.assertIn(f"- the build's worktree: {self.copy.as_posix()}, on the branch build/slice-001, made from the plan laid on main", said)
         self.assertEqual(self.git("rev-parse", "--abbrev-ref", "HEAD", where=self.copy), "build/slice-001")
         head = self.git("rev-parse", "HEAD", where=self.copy)
         self.assertEqual(self.git("rev-parse", "HEAD^", where=self.copy), self.base, "one commit, on the default branch as it is")
@@ -1704,10 +1565,9 @@ class TheStacksProof(Project):
         self.assertEqual(kept["from"], head)
         self.assertEqual(kept[register.BEFORE_MERGE]["default"], self.base)
         self.assertEqual(kept[register.BEFORE_MERGE]["stack"], start.stack_mark(self.read()))
-        self.assertFalse((self.copy / "building" / "slice-001" / "plan-laid.b64").exists(), "the archive is taken away")
         self.untouched_but_the_plan()
         self.machine.enter()
-        self.assertEqual(self.go("state"), (0, "started, step 0 not proven\n"), "the plan in the VM is the plan here, file for file")
+        self.assertEqual(self.go("state"), (0, "started, step 0 not proven\n"), "the plan in the worktree is the plan here, file for file")
 
     def untouched_but_the_plan(self):
         self.assertFalse((self.owner / "building").exists())
@@ -1716,7 +1576,7 @@ class TheStacksProof(Project):
         self.assertEqual(self.git("status", "--porcelain", where=self.owner), "?? planning/")
 
     def committed_step_0(self):
-        """In the VM: a step 0 committed on the branch, as the gate commits one, and the register saying so."""
+        """In the worktree: a step 0 committed on the branch, as the gate commits one, and the register saying so."""
         self.machine.enter()
         self.lay({"pyproject.toml": "[project]\nname = \"playhouse\"\n"})
         self.git("add", "--", "pyproject.toml")
@@ -1728,9 +1588,8 @@ class TheStacksProof(Project):
         self.machine.leave()
 
     def merged(self):
-        """The plan merged here, and the default branch fetched into the VM's copy as the build's `arrive` does."""
+        """The plan merged here: the worktree shares the repository, so its default branch is there at once."""
         self.commit("The plan of slice 1", "planning")
-        self.git("fetch", "-q", str(self.owner), f"+main:{start.MERGED}", where=self.copy)
         return self.git("rev-parse", "HEAD")
 
     def test_after_the_merge_step_0s_commit_is_put_on_the_plan_as_merged_and_the_register_made_again(self):
@@ -1738,7 +1597,7 @@ class TheStacksProof(Project):
         self.committed_step_0()
         merged = self.merged()
         self.machine.enter()
-        code, said = self.go("onto", start.MERGED, "--merged")
+        code, said = self.go("onto", "refs/heads/main", "--merged")
         self.assertEqual(code, 0, said)
         self.assertIn(f"- step 0 is on {merged[:7]}, the plan as merged", said)
         head = self.git("rev-parse", "HEAD")
@@ -1747,7 +1606,7 @@ class TheStacksProof(Project):
         self.assertEqual((kept["from"], kept["step 0"]["base"], kept["step 0"]["commit"]), (merged, merged, head))
         self.assertNotIn(register.BEFORE_MERGE, kept)
         self.assertEqual(self.go("state"), (0, "step 0 proven\n"))
-        self.assertEqual(self.go("onto", start.MERGED, "--merged")[0], 1, "once only: the register no longer waits for the merge")
+        self.assertEqual(self.go("onto", "refs/heads/main", "--merged")[0], 1, "once only: the register no longer waits for the merge")
 
     def test_where_the_stacks_drawing_changed_since_step_0_is_proven_again_its_commit_kept(self):
         self.proof()
@@ -1757,7 +1616,7 @@ class TheStacksProof(Project):
         self.keep(kept)
         merged = self.merged()
         self.machine.enter()
-        code, said = self.go("onto", start.MERGED, "--merged")
+        code, said = self.go("onto", "refs/heads/main", "--merged")
         self.assertEqual(code, 0, said)
         self.assertIn("the stack's drawing is not the one step 0 was proven on: step 0 is proven again, its commit kept", said)
         kept = self.register()
@@ -2179,7 +2038,7 @@ class RunForReal(Project):
         self.assertEqual(self.machine.asked[:4], [INSTALL, CHECK, CHECK, TEST])
         self.assertFalse([each for each in self.machine.asked if each.startswith("begin")], "the product is not started over another, and nothing is committed or checked after")
 
-    @unittest.skipIf(os.name == "nt", "the load's line is written for the VM's shell, which is a Linux one")
+    @unittest.skipIf(os.name == "nt", "the load's line here is written for a POSIX shell")
     def test_a_real_load_is_proven_by_finding_in_a_real_product_the_value_put_in_the_made_up_file(self):
         self.lay({"app.py": APP, "load.py": LOAD, "tests/made-up/tickets.csv": "subscriber,email,seat\nAda Reyes,ada@example.org,B12\n", "tests/made-up/wrong.csv": "name,seat\nAda Reyes,B12\n"})
         for name, value in (("start", f"{PY} -I app.py {self.port}"), ("load", f"{PY} -I load.py {{tickets}}"), ("data", "data/")):
@@ -2343,13 +2202,20 @@ class Words(unittest.TestCase):
             self.assertEqual(start.command_of(read, "check"), command)
             self.assertEqual(start.command_of(read, "install"), "")
 
-    def test_what_the_vm_tool_adds_to_an_answer_is_dropped_and_the_answer_is_kept_as_it_was(self):
-        self.assertEqual(start.quiet(f"✓ sandbox {VM} — started\n M uv.lock\n\n?? data/\r\n{NOTICE}"), " M uv.lock\n?? data/")
-        self.assertEqual(start.quiet(f"  ✓ sandbox {VM} — started  \nmain"), "main")
-        for kept in ("✓ sandbox started", f"✓ sandbox {VM} — started, and more", "- yes: ✓", '  "criterion": "Given a box │ with an edge"'):
+    def test_a_word_is_quoted_as_this_systems_own_shell_reads_it_whole(self):
+        word = "tests/a test's file.py"
+        if os.name == "nt":
+            self.assertEqual(start.quoted(word), subprocess.list2cmdline([word]))
+        else:
+            self.assertEqual(shlex.split(start.quoted(word)), [word])
+        self.assertEqual(start.quoted("tests/plain.py"), "tests/plain.py")
+
+    def test_an_answer_is_kept_as_it_was_but_its_empty_lines(self):
+        self.assertEqual(start.quiet(" M uv.lock\n\n?? data/\r\n"), " M uv.lock\n?? data/")
+        for kept in ("- yes: ✓", '  "criterion": "Given a box │ with an edge"'):
             self.assertEqual(start.quiet(kept), kept.rstrip())
         text = json.dumps({"rows": [{"criterion": "Given £2 │ and a line\u2028 in it"}]}, indent=2, ensure_ascii=False)
-        self.assertEqual(json.loads(start.quiet(f"✓ sandbox {VM} — started\n{text}\n{NOTICE}")), json.loads(text))
+        self.assertEqual(json.loads(start.quiet(f"{text}\n")), json.loads(text))
 
     def test_the_time_is_written_the_same_on_every_system(self):
         self.assertRegex(start.now(), r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
@@ -2364,20 +2230,27 @@ class TheRealMachine(unittest.TestCase):
         self.machine.wait = 20
         self.address = f"http://127.0.0.1:{free_port()}"
 
-    def recorded(self, place="outside", name=(0, VM), answer=(0, "")):
-        """A machine that keeps what it would run on this machine and what it would give it to read, and runs none of it."""
-        ran = []
+    def test_a_shell_line_is_run_by_this_systems_own_shell_in_the_folder_or_the_one_it_is_given(self):
+        (self.top / "here.txt").write_text("found\n", encoding="utf-8")
+        (self.top / "there").mkdir()
+        (self.top / "there" / "here.txt").write_text("found there\n", encoding="utf-8")
+        line = subprocess.list2cmdline([sys.executable, "-I", "-c", "print(open('here.txt').read().strip())"]) if os.name == "nt" else \
+            shlex.join([sys.executable, "-I", "-c", "print(open('here.txt').read().strip())"])
+        self.assertEqual(self.machine.shell(line), (0, "found"))
+        self.assertEqual(self.machine.shell(line, at=self.top / "there"), (0, "found there"))
+        self.assertEqual(self.machine.shell("exit 3")[0], 3)
 
-        class Recorded(start.Machine):
-            def here(self, command, timeout=120, shell=False, given=None):
-                ran.append((command, given))
-                if not shell and command[-1] == "where":
-                    return 0, place
-                if not shell and command[-1] == "name":
-                    return name
-                return answer
+    def test_a_command_is_found_on_this_machines_path_or_not(self):
+        self.assertIsNotNone(self.machine.which("git"))
+        self.assertIsNone(self.machine.which("kd-no-such-tool-anywhere"))
 
-        return Recorded(self.top), ran
+    def test_the_journey_tools_browsers_are_measured_where_its_own_setting_says_they_are(self):
+        self.assertIsNone(start.browsers_size({"PLAYWRIGHT_BROWSERS_PATH": str(self.top / "none-here")}))
+        (self.top / "browsers" / "chromium").mkdir(parents=True)
+        with open(self.top / "browsers" / "chromium" / "chrome", "wb") as made:
+            made.seek(3 * 2 ** 20 - 1)
+            made.write(b"\0")
+        self.assertEqual(start.browsers_size({"PLAYWRIGHT_BROWSERS_PATH": str(self.top / "browsers")}), 3)
 
     def test_a_command_is_run_in_the_projects_folder_and_one_that_is_not_there_is_said(self):
         (self.top / "here.txt").write_text("found\n", encoding="utf-8")
@@ -2411,70 +2284,6 @@ class TheRealMachine(unittest.TestCase):
         self.assertEqual((code, said), (0, f"{len(given)} 0"))
         self.assertEqual(self.machine.here([sys.executable, "-I", "-c", "import sys; print(len(sys.stdin.buffer.read()))"]), (0, "0"))
 
-    def test_a_notice_the_vm_tool_boxes_into_an_answer_and_its_line_for_a_vm_it_had_to_start_are_not_read(self):
-        printed = f"✓ sandbox {VM} — started\n  Allowed: yes\n{NOTICE}"
-        code, said = self.machine.here([sys.executable, "-I", "-c", f"import sys; sys.stdout.buffer.write({printed!r}.encode('utf-8'))"])
-        self.assertEqual((code, said), (0, "  Allowed: yes"))
-        answer = json.dumps({"rules": [a_rule("pypi.example:443")]}, indent=2)
-        code, said = self.machine.here([sys.executable, "-I", "-c", f"import sys; sys.stderr.buffer.write({NOTICE!r}.encode('utf-8')); sys.stdout.buffer.write({answer!r}.encode('utf-8'))"])
-        self.assertEqual((code, json.loads(said)), (0, json.loads(answer)))
-
-    def test_what_is_asked_of_the_vm_goes_through_the_vm_tool_outside_it_and_is_run_where_it_is_inside(self):
-        machine, ran = self.recorded()
-        machine.vm("uv sync --frozen")
-        self.assertEqual(ran[-1], (["sbx", "exec", "-w", self.top.as_posix(), VM, "bash", "-lc", "uv sync --frozen"], None))
-        self.assertEqual([command[-1] for command, _given in ran[:-1]], ["where", "name"])
-        machine, ran = self.recorded("inside")
-        machine.vm("uv sync --frozen")
-        self.assertEqual(ran[-1], ("uv sync --frozen", None))
-        self.assertNotIn("sbx", str(ran))
-
-    def test_a_vm_whose_name_cannot_be_told_is_asked_nothing(self):
-        machine, ran = self.recorded(name=(128, "fatal: not a git repository"))
-        self.assertEqual(machine.vm("uv sync --frozen"), (128, "fatal: not a git repository"))
-        self.assertEqual(machine.put("building/slice-001/register.json", "{}\n"), (128, "fatal: not a git repository"))
-        self.assertNotIn("sbx", str(ran))
-
-    def test_a_file_is_put_into_the_vm_through_the_vm_tool_with_its_text_as_utf_8_on_standard_input(self):
-        machine, ran = self.recorded(answer=(0, ""))
-        text = '{\n  "criterion": "Given £180.00 │ a “quoted” word, é and 日本"\n}\n'
-        self.assertEqual(machine.put("building/slice-001/register.json", text), (0, ""))
-        command, given = ran[-1]
-        self.assertEqual(command, ["sbx", "exec", "-i", "-w", self.top.as_posix(), VM, "sh", "-c", 'mkdir -p "$(dirname "$1")" && cat > "$1"', "sh", "building/slice-001/register.json"])
-        self.assertEqual(given, text.encode("utf-8"))
-        self.assertEqual(given.count(b"\r"), 0)
-        # What the VM is given to run, run here as the VM would: the folder is made, and the file holds the text byte for byte, also over an older one.
-        for again in (given, b"written over\n"):
-            done = subprocess.run([SH, *command[7:]], cwd=self.top, input=again, capture_output=True)
-            self.assertEqual((done.returncode, done.stdout + done.stderr), (0, b""))
-            self.assertEqual((self.top / "building" / "slice-001" / "register.json").read_bytes(), again)
-
-    def test_a_put_the_vm_tool_refuses_says_how_it_ended_and_what_it_said(self):
-        machine, _ran = self.recorded(answer=(1, "Error: the sandbox did not start"))
-        self.assertEqual(machine.put("building/slice-001/exists.md", "# What exists\n"), (1, "Error: the sandbox did not start"))
-
-    def test_inside_the_vm_a_file_is_put_by_writing_it_where_it_goes(self):
-        machine, ran = self.recorded("inside")
-        text = "# What exists\n\n- \"Pay £180.00 and renew\"\n"
-        self.assertEqual(machine.put("building/slice-001/exists.md", text), (0, ""))
-        self.assertEqual((self.top / "building" / "slice-001" / "exists.md").read_bytes(), text.encode("utf-8"))
-        self.assertEqual(len(ran), 1)                   # where it is, and nothing of the VM tool
-        (self.top / "building" / "slice-001" / "in-the-way").write_text("a file\n", encoding="utf-8")
-        code, said = machine.put("building/slice-001/in-the-way/exists.md", text)
-        self.assertEqual(code, 1)
-        self.assertIn("building/slice-001/in-the-way/exists.md could not be written (", said)
-
-    def test_the_vm_tool_is_asked_by_a_list_of_arguments_and_never_by_a_shells_line(self):
-        machine, ran = self.recorded()
-        machine.tool("policy", "ls", VM, "--json")
-        machine.git("status", "--porcelain")
-        machine.inspect()
-        machine.tracker()
-        machine.put("a file with a space.md", "text; rm -rf $HOME\n")
-        machine.vm("echo 'a line for the VM's shell'")
-        self.assertTrue(all(isinstance(command, list) for command, _given in ran), ran)
-        self.assertEqual(ran[0][0], ["sbx", "policy", "ls", VM, "--json"])
-
     def test_a_product_is_started_answers_at_its_address_and_is_stopped(self):
         kept = {"entries": {"start": {"value": f"{PY} -I {SERVER} {self.address.rsplit(':', 1)[1]}"}, "address": {"value": self.address}}}
         self.assertIsNone(self.machine.ask(self.address))
@@ -2493,66 +2302,13 @@ class TheRealMachine(unittest.TestCase):
         self.assertIn(f"the product did not answer at {self.address} within 20 seconds. Its last words: no settings: PAYRIGHT_ADDRESS is not set", wrong)
 
 
-class InTheirOwnWords(Project):
-    """The checks read what the startup's own scripts say: here those scripts are run, on planning's made-up machine, and their words are what is read."""
+class TheTrackersOwnWords(Project):
+    """The tracker's check reads what the startup's own script says: here it is run, on planning's made-up machine, and its words are what is read."""
     def setUp(self):
         super().setUp()
         self.standin = standin_machine.Machine(self)
-        machine, standin = self.machine, self.standin
-        said = lambda done: (done.returncode, start.quiet(done.stdout))   # noqa: E731
-        machine.inspect = lambda: said(standin.run("machine.sh", "inspect", cwd=self.project))
-        machine.tracker = lambda: said(standin.run("tracker.sh", cwd=self.project))
-        machine.where = lambda: said(standin.run("machine.sh", "where", cwd=self.project))[1]
-        machine.named = lambda: said(standin.run("machine.sh", "name", cwd=self.project))
-        self.vm = machine.named()[1]
-        machine.rules = [a_rule("gateway.example:3128", scope=f"sandbox:{self.vm}", via="provisioned"), a_rule("pypi.org", "files.pythonhosted.org", scope=f"sandbox:{self.vm}")]
-
-    def by_the_stand_in(self):
-        """`sbx policy check` answered by planning's stand-in for the VM tool, in the tool's own words."""
-        standin, tool = self.standin, self.machine.tool
-
-        def asked(*arguments, timeout=120, given=None):
-            if arguments[:2] != ("policy", "check"):
-                return tool(*arguments, timeout=timeout, given=given)
-            env = {**os.environ, "STANDIN_STATE": str(standin.state)}
-            done = subprocess.run([SH, str(standin.bin / "sbx"), *arguments], cwd=self.project, env=env, capture_output=True, text=True, encoding="utf-8")
-            return done.returncode, start.quiet(done.stdout + done.stderr)
-        self.machine.tool = asked
-
-    def test_the_machines_own_words_for_a_vm_in_order_are_read_as_yes(self):
-        self.standin.vm_tool(vms=[self.vm])
-        self.assertEqual(self.machine.where(), "outside")
-        self.yes("the VM", f"the VM {self.vm} is there with all 5 on", "(2 of its own rules read)")
-
-    def test_the_machines_own_words_for_a_lock_off_no_vm_and_an_open_web_are_read_as_no(self):
-        self.standin.vm_tool(vms=[self.vm], locks_off=["clipboard.textCopy"])
-        self.no("the VM", "a lock is off (It cannot put text on your clipboard (clipboard.textCopy))")
-        self.standin.vm_tool(vms=["kd-another-1"])
-        self.no("the VM", "this project has no VM")
-        self.standin.vm_tool(vms=[self.vm])
-        self.standin.set("sbx/web_open", "ba76f132-made-up-rule")
-        self.no("the VM", "the VM can still read any website")
-        (self.standin.bin / "sbx").unlink()
-        self.no("the VM", "the VM tool is not installed")
-
-    def test_the_machines_own_words_for_a_vm_tool_that_is_not_signed_in_are_read_as_no(self):
-        self.standin.vm_tool(vms=[self.vm], signed_in=False)
-        self.no("the VM", "the VM tool is not signed in: `sbx login`")
-
-    def test_the_vm_tools_own_words_for_a_host_it_refuses_are_read_as_no(self):
-        self.standin.vm_tool(vms=[self.vm])
-        self.by_the_stand_in()
-        self.no("the VM", "the VM is refused pypi.org, files.pythonhosted.org, which the stack lists for its install",
-                f"sbx policy allow network --sandbox {self.vm} pypi.org,files.pythonhosted.org")
-        self.assertIn(f"sbx policy check http --sandbox {self.vm} https://pypi.org/", self.standin.calls())
-
-    def test_inside_a_vm_the_machines_own_words_say_so_and_the_start_is_refused_there(self):
-        self.standin.inside_vm()
-        self.assertEqual(self.machine.where(), "inside")
-        self.no("the VM", "cannot be answered from here")
-        code, said = self.go("start")
-        self.assertEqual(code, 1, said)
-        self.assertIn("- REFUSED: this session is inside a VM", said)
+        standin = self.standin
+        self.machine.tracker = lambda: (lambda done: (done.returncode, start.quiet(done.stdout)))(standin.run("tracker.sh", cwd=self.project))
 
     def test_the_trackers_own_words_are_read(self):
         self.standin.have("gh")
@@ -2583,73 +2339,12 @@ class InTheirOwnWords(Project):
         self.yes("the tracker", "this project has no code host")
 
 
-class TheUsersOwnFolder(Project):
-    """Before a start, and never once a build is started: a file in the user's own folder that the repository does not hold stops the start."""
-
-    def stray(self):
-        self.lay({"notes/bank-export.csv": "never read\n", ".env": "KEY=never-read\n", "planning/slice-001/scratch.md": "the plan's own check says this\n"}, self.owner)
-
-    def test_a_file_the_repository_does_not_hold_is_named_never_opened_and_stops_the_start(self):
-        self.stray()
-        os.chmod(self.owner / ".env", 0)                # a file that cannot be opened: it is named all the same. (On Windows this only makes it read-only: the test holds there, and shows less)
-        self.addCleanup(os.chmod, self.owner / ".env", 0o600)
-        said = self.no("the user's own folder", "2 things are in this folder that the repository does not hold, or holds otherwise (the first: notes/; all: notes/, .env). None was opened.",
-                       "the owner is asked what each is before going on", "the start is run again with each named after `--kept`")
-        self.assertNotIn("never", said)
-        self.assertNotIn("scratch.md", said, "a document of the plan is the plan's own check's")
-        code, said = self.go("start")
-        self.assertEqual(code, 1, said)
-        self.assertIn("until each of these says yes: merged, the user's own folder.", said)
-        self.assertFalse((self.copy / "building").exists())
-
-    def test_the_builds_own_folder_with_its_acts_is_never_counted(self):
-        # Met on the owner's build on 0.1.32: `steer.py did` wrote building/<slice>/acts.md before the start, and the start check stopped on it.
-        self.lay({"building/slice-001/acts.md": "- 2026-12-21: allowed a site. Why: the stack named it\n", ".kd/journeys.json": "[]\n"}, self.owner)
-        said = self.yes("the user's own folder", "this folder holds nothing the repository does not hold")
-        self.assertNotIn("building", said)
-
-    def test_what_the_owner_said_stays_is_named_as_the_check_named_it_and_the_register_keeps_the_names(self):
-        self.lay({"notes/bank-export.csv": "never read\n", ".env": "KEY=never-read\n"}, self.owner)
-        code, said = self.go("start", "--kept", "notes/")
-        self.assertEqual(code, 1, said)
-        self.assertIn("1 things are in this folder that the repository does not hold, or holds otherwise (the first: .env; all: .env)", said)
-        code, said = self.go("start", "--kept", "notes/", ".env", "secrets.txt")
-        self.assertIn("secrets.txt is named as kept by the owner, and is no file this folder holds that the repository does not", said)
-        code, said = self.go("next", "--kept", "notes/", ".env")
-        self.assertIn("- yes: the user's own folder: this folder holds nothing the repository does not hold, but for what the owner was asked of and said stays (notes/, .env), none of it opened. "
-                      "Not held by this script: that the owner was in fact asked", said)
-        code, said = self.go("start", "--kept", "notes/", ".env")
-        self.assertEqual(code, 0, said)
-        self.assertEqual(self.register()["kept by the owner"], ["notes/", ".env"])
-        self.assertIn("Kept in the owner's own folder at their word, asked before the start, and never opened: notes/, .env.", self.made("register.md"))
-        self.machine.enter()
-        self.assertEqual(self.go("register")[0], 0)
-        self.assertEqual(self.register()["kept by the owner"], ["notes/", ".env"], "kept when the register is made again")
-
-    def test_once_a_build_is_started_it_goes_on_whatever_the_folder_holds(self):
-        self.assertEqual(self.go("start")[0], 0)
-        self.lay({"notes/bank-export.csv": "never read\n"}, self.owner)
-        for command in ("start", "next"):
-            code, said = self.go(command)
-            self.assertEqual(code, 0, said)
-            self.assertNotIn("the user's own folder", said)
-
-    def test_a_folder_git_cannot_read_cannot_be_answered_and_inside_a_vm_it_is_not_asked(self):
-        self.machine.project = self.top / "nowhere"
-        (self.top / "nowhere").mkdir()
-        given, said = start.check_folder({**start.load(self.owner / "planning" / self.name), "project": self.top / "nowhere"}, self.machine)
-        self.assertEqual(given, "no")
-        self.assertIn("cannot be answered: git could not say what this folder holds", said)
-
-
 class WhoCommits(Project):
-    def test_the_vms_copy_is_given_the_name_and_address_this_folders_git_commits_as(self):
-        for name in ("user.name", "user.email"):
-            self.git("config", "--unset", name, where=self.copy)
+    def test_the_worktree_commits_as_this_folders_git_does_and_nothing_is_set_for_it(self):
         code, said = self.go("start")
         self.assertEqual(code, 0, said)
-        self.assertEqual((self.git("config", "--local", "user.name", where=self.copy), self.git("config", "--local", "user.email", where=self.copy)), ("Someone", "someone@example.org"))
-        self.assertNotIn("someone@example.org", said, "the address is set, and not said")
+        self.assertEqual((self.git("config", "user.name", where=self.copy), self.git("config", "user.email", where=self.copy)), ("Someone", "someone@example.org"))
+        self.assertNotIn("someone@example.org", said)
         self.assertEqual(self.register()["from"], self.git("rev-parse", "main", where=self.owner))
 
     def test_a_folder_whose_git_has_no_address_to_commit_as_refuses_the_start_before_anything_is_made(self):
@@ -2660,7 +2355,7 @@ class WhoCommits(Project):
         self.assertEqual(code, 1, said)
         self.assertIn("- REFUSED: this folder's git has no address to commit as", said)
         self.assertIn("the owner sets them here (git config user.name, git config user.email), and the start is run again", said)
-        self.nothing_made()
+        self.assertFalse(self.copy.exists())
 
 
 class StepZerosRuns(Inside):
@@ -2936,7 +2631,13 @@ class Running(Inside):
         self.answers, self.journey = self.project / "tests" / "test_answers.py", self.project / "tests" / "journeys" / "test_it_answers.py"
         self.trace = {"title": "step 0: it answers", "frame": True, "video": True}
         self.machine.told[:0] = [("uv run python -m unittest tests/test_answers.py", self.integration), ("uv run pytest tests/journeys/", self.journeyed),
-                                 (BROWSER, (0, "chromium downloaded")), ("du -sm", (0, "312\t/root/.cache/ms-playwright\n"))]
+                                 (BROWSER, (0, "chromium downloaded"))]
+        browsers = self.top / "ms-playwright" / "chromium-1"        # the journey tool's own cache, where its own setting says it is
+        browsers.mkdir(parents=True)
+        with open(browsers / "chrome", "wb") as made:          # a file of its size, with nothing written but its last byte
+            made.seek(312 * 2 ** 20 - 1)
+            made.write(b"\0")
+        self.machine.environ = {**self.machine.environ, "PLAYWRIGHT_BROWSERS_PATH": str(self.top / "ms-playwright")}
 
     def picked(self, *names, commands=True):
         loaded = start.load
@@ -3005,9 +2706,9 @@ class Running(Inside):
         self.assertEqual(code, 1, said)
         self.assertIn("ended 100", said)
         self.assertIn("the system's package manager does not have the packages this version of the journey tool asks for, so the version does not "
-                      "support the VM's system. That goes back to the stack stage", said)
+                      "support this machine's system. That goes back to the stack stage", said)
         self.machine.told[0] = (BROWSER, (1, "Error: getaddrinfo ENOTFOUND cdn.playwright.dev"))
-        self.assertIn("a host it is refused is allowed by the owner", self.step0()[1])
+        self.assertIn("no way round it is found here; what it needs of this machine is the owner's, or the stack's to change at its stage", self.step0()[1])
 
     def test_next_says_what_step_0_still_lacks_of_them_and_a_stop_for_the_owner(self):
         code, said = self.go("next")
@@ -3110,7 +2811,7 @@ class TheSameRunner(Inside):
 
 class WhatARunLeaves(unittest.TestCase):
     """Met in the trial's second round (2026-12-19): a test's helper started the product through a shell and stopped the shell alone, and 895 servers
-    left behind filled the VM's memory until the session was killed. What a command leaves running in its own process group is ended, and counted."""
+    left behind filled the machine's memory until the session was killed. What a command leaves running in its own process group is ended, and counted."""
 
     @unittest.skipIf(os.name == "nt", "on Windows none is looked for: a process whose parent has ended is not found by its tree there")
     def test_a_process_left_running_in_the_runs_group_is_ended_and_counted(self):
@@ -3153,13 +2854,13 @@ class NoSettingBeforeACommand(Inside):
         class Seen:
             environ = {"KEPT": "1"}
 
-            def vm(self, command, timeout=1800, at=None):
+            def shell(self, command, timeout=1800, at=None):
                 self.seen = dict(self.environ)
                 return 0, ""
         machine = Seen()
         kept = {"entries": {"made-up-settings": {"value": "DATA_DIR=data/ PORT=8600"}}}
         with start.settings_given(machine, kept):
-            machine.vm("node src/load.js a b")
+            machine.shell("node src/load.js a b")
         self.assertEqual(machine.seen, {"KEPT": "1", "DATA_DIR": "data/", "PORT": "8600"})
         self.assertEqual(machine.environ, {"KEPT": "1"}, "the machine's own environment keeps none")
 

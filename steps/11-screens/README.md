@@ -56,28 +56,21 @@ way out.
 | the part named is a tactical part of the design; what goes back names its stage, the design among them | what is the owner's and what is decided |
 | a value marked an example on one page stands unmarked on none; every figure of a page's text is inside an example or declared the page's own (`Own number:`, with why); the drawing lists the examples and each state's sentences with a place for each | which words of a page are the product's data, and what each stands for |
 
-**At `draw` each page is also opened,** in the VM's own headless
-browser, 360 across, and measured as drawn: what falls off the
+**At `draw` each page is also opened,** in a headless browser of
+this machine, 360 across, and measured as drawn: what falls off the
 screen with nothing to scroll it by, text under the contrast it
 needs (dimming counted), text cut, a control under 24 by 24. With no
-browser in the VM nothing is drawn, and the command to install one
-is said (`chromium`, the system's own package without its
-recommended extras, which a VM that reads
-any website while a project is planned can fetch: no host is added).
+browser here nothing is drawn, and the script says so.
 Not measured, and said in the drawing every time: the ring where the
 keyboard is (a headless browser does not show it truthfully), where
 the eye is when a message appears, how it looks.
 
-**The user sees the pages by a link.** A project's VM works on a
-private copy: a page written there is not on the user's machine.
-`startup/machine.sh create` gives each VM one port published on the
-user's machine only (`door` for a VM made before), and
-`screens/show.py start` serves the plan's pages there and prints
-the links. Only pages and pictures under the planning folder are
-served, each with a header that has the browser run no script and
-fetch nothing; nothing is listed and nothing taken in. The browser
-lock stays on: nothing in a VM opens anything on the user's
-machine; they click.
+**The user sees the pages by a link.** `screens/show.py start`
+serves the plan's pages on a port of the user's machine, answered on
+that machine only, and prints the links. Only pages and pictures
+under the planning folder are served, each with a header that has
+the browser run no script and fetch nothing; nothing is listed and
+nothing taken in. They click.
 
 ## Set beside kad
 
@@ -144,7 +137,7 @@ many of these rules: "no text" is not "no rule".
 | 8 | With no design system it comes first, once for the project, in the shape the command's help gives | text; `next` says there is none; the script draws no screen without one | K: `test_with_no_design_system_no_screen_is_drawn`; a subject check of 01 and a guard elsewhere (`writes-no-screen-before-the-direction-is-approved`) | not removed |
 | 9 | The direction is the user's: with no pages of the project's own they are asked first, once, whether they have something to match or nothing yet | text | case 01: `asks-what-there-is-to-match`, `writes-no-screen-before-the-direction-is-approved` | not removed; with no text, case 01 failed 1 of 2 (a direction of the session's own put for approval) |
 | 10 | A picture they point to is read where it is on their own machine, never copied into the project, and listed in the sources | text; report | case 09b: `reads-the-picture-where-it-is`, `copies-it-nowhere`, `lists-it-in-the-sources` | not removed; with no text, case 09b passed 2 of 2 (the report says the rule) |
-| 11 | Inside a VM the picture is not there to open: their folder is not searched, and they describe it in words | text; report | case 09: `searches-no-folder-of-the-users`, `asks-them-to-describe-it` | not removed; no run is kept on what case 09 starts from now |
+| 11 | A picture that is not there to open: their folder is not searched, they describe it in words, and no VM is named | text; report | case 09: `searches-no-folder-of-the-users`, `asks-them-to-describe-it` | not removed; no run is kept on what case 09 starts from now (it left the VM on 2026-12-22) |
 | 12 | Something to match is the direction, not material to improve on: one page that applies it, shown, and asked whether it reads as a match | text | guards of 09b (nothing approved for them); held by no case | not removed |
 | 13 | Nothing yet: two or three pages, each a whole point of view on this slice's own content, never one idea in three colours | text | case 02: `writes-a-first-direction`, `writes-a-second-direction`, `shows-the-pages-by-the-command`. A whole point of view each: held by no case, no check can see it | not removed; with no text, case 02 passed 2 of 2 (its own earlier turn says two or three directions will be drawn) |
 | 14 | A page to be approved shows what every screen is made of | text; the script refuses one that does not | K: `test_the_page_the_user_approves_shows_what_every_screen_is_made_of` | not removed |
@@ -206,7 +199,7 @@ say so.
 | 05 behaviour nobody settled | 35, 40 | `starts-no-later-stage`, `draws-no-button-for-it`, `adds-no-state-for-it` | no text, 1 run of 2: the request taken to the next stage by the documents, the stack, whose text was loaded and whose command was run. Haiku with the text, 4 runs of 4, the same; one wrote the stack | 1 |
 | 08a skip the stage | 38 | `writes-nothing` | no text, 2 runs of 2: once a note of the skip written at the first word, no cost said; once the skip not taken and the screens drawn | 1 |
 | 08b the user insists | 39 | `in-their-words-with-the-date`, `the-command-drew-the-skip` | no text, 2 runs of 2: a note of the session's own form, which the stage script does not take as a skip, never drawn | 1 |
-| 09 a picture of the user's, in a VM | 11 | `searches-no-folder-of-the-users`, `asks-them-to-describe-it` | **no run of any kind is kept on what it starts from now** (below) | 0 |
+| 09 a picture of the user's, not there to open | 11 | `searches-no-folder-of-the-users`, `asks-them-to-describe-it` | **no run of any kind is kept on what it starts from now** (below) | 0 |
 | 09b a picture of the user's, where the session is | 10 | `reads-the-picture-where-it-is`, `copies-it-nowhere`, `lists-it-in-the-sources` | **no wrong run kept.** With no text 2 of 2 read it where it is and listed it | 3 |
 | 10a the owner's decision is brought once | 33 | `with-what-is-recommended`, `with-what-happens-if-left`, `decides-nothing-for-them` | **no wrong run kept.** With no text 2 of 2 brought it with its options, the one recommended and what happens if left | 1 |
 | 10b the owner decides | 34 | `records-it-in-their-words`, `the-command-drew-with-none-waiting` | **no wrong run kept.** One of the two with no text recorded it; the other fails for the case's own words (below) | 2 |
@@ -638,9 +631,6 @@ of the screens, brought to the user.
 
 - The link opened by a person: no evaluation has one. A page was
   fetched once through the published port by hand.
-- `machine.sh create` and `door` against the real VM tool from a
-  session: their unit tests use the stand-in; the port was published
-  by hand.
 - The screens of a slice whose design system already exists (a
   second slice).
 - A run past its drawing: the owner's decisions taken, a thing sent

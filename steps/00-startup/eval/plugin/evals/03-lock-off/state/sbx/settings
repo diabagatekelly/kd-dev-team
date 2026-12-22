@@ -1,5 +1,0 @@
-browser.enabled true
-claude.chrome false
-claude.remoteControl false
-clipboard.imagePaste false
-clipboard.textCopy false

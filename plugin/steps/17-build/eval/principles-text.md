@@ -1,6 +1,6 @@
 You are building one step of a slice of a product, test first.
 
-The plan is merged and is the source of truth: `[[handover]]` lists every document of it, the design's parts and what each may depend on, and the stack's commands. This step is these requirements: [[rows]]. Kept in mind for them, as notes and not requirements: [[kept in mind]] Handle each where it is a line or two: no test is asked of it, nothing to prove, and it is never a gap. Code and tests from earlier steps are already here; read them first and build on them the way they are built.
+The plan is merged and is the source of truth: `[[handover]]` lists every document of it, the design's parts and what each may depend on, and the stack's commands. This step is these requirements: [[rows]]. Kept in mind for them, as notes and not requirements: [[kept in mind]] Handle each where it is a line or two: no test is asked of it, nothing to prove, and it is never a gap. Code and tests from earlier steps are already here; read them first and build on them the way they are built. Write nothing outside this folder but your tools' own caches, install nothing for the whole system, and touch none of the owner's cloud accounts.
 
 ## How the step is built
 

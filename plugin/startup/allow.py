@@ -16,7 +16,6 @@ Never let through here, because each reaches outside the project or runs what a 
     openfacts/openfacts.py key  takes a key
     plan/open.sh                commits, sends a branch, opens a pull request
     startup/audit.sh to, fetch  sends a record to a place of the user's
-    startup/machine.sh install, create, secure, web, door      changes the VM tool or a VM
 
 One thing is refused (decision 80): a redirect, `tee` or `sed -i` into a planning document. Every stage's
 text says a document is written with the file tool, and in one pass six Sonnet runs of 193 wrote one
@@ -38,7 +37,7 @@ direction's page where the folder they land in is, on disk, the planning folder)
 project is the session's and the user's as before.
 
 The build's scripts (`build/`) are asked before each run, but two: `build/steer.py preflight` and `next`, which look
-and change nothing, go without a question. `next` with `--do` or `--again` does the build's next thing (a VM made, a
+and change nothing, go without a question. `next` with `--do` or `--again` does the build's next thing (its worktree made, a
 session started, a pull request opened): it goes without a question only once the user's one yes for that slice is
 kept (`steer.py yes SLICE`, itself always asked, writes it in the plugin's data folder: `yes_kept` reads it), and is
 asked before every run until then. Every other script of the build is asked, as `steer.py` runs them itself.
@@ -60,8 +59,7 @@ import zlib
 
 FILTERS = {"head", "tail", "grep", "cut", "sort", "uniq", "wc"}
 ASKED = {("research/page.py", "fetch"), ("openfacts/openfacts.py", "run"), ("openfacts/openfacts.py", "key"), ("plan/open.sh", None),
-         ("startup/audit.sh", "to"), ("startup/audit.sh", "fetch"), ("startup/machine.sh", "install"), ("startup/machine.sh", "create"),
-         ("startup/machine.sh", "secure"), ("startup/machine.sh", "web"), ("startup/machine.sh", "door")}
+         ("startup/audit.sh", "to"), ("startup/audit.sh", "fetch")}
 # What a session's shell may be told before a script of this plugin: where the plugin keeps its data, and which browser opens a page.
 TOLD = re.compile(r"^(CLAUDE_PLUGIN_DATA|KD_BROWSER|KD_SHOW_PORT)=[^$`;&|<>()\n]*$")
 # The build: its scripts are asked, but the one that steers it looking and changing nothing, and doing its next thing once the user's yes is kept.
@@ -476,7 +474,7 @@ def data_folder(environ=None, told=None):
 
 
 def build_folder(data, slice_folder):
-    """The folder this plugin keeps a slice's build in, on the user's own machine: the user's yes, what was done, the records copied out of the VM.
+    """The folder this plugin keeps a slice's build in, on the user's own machine: the user's yes and what was done.
     One for each slice folder, by its full path, so that two projects with a slice of the same name keep apart."""
     path = pathlib.Path(slice_folder).resolve()
     name = re.sub(r"[^A-Za-z0-9]+", "-", path.name).strip("-") or "slice"

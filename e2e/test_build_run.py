@@ -106,10 +106,7 @@ class NoTools(build_run.start.Machine):
     with the trivial test broken (`blind`), or the product does not answer (`start`)."""
     wrong, asked, running = None, None, False
 
-    def where(self):
-        return "inside"
-
-    def vm(self, command, timeout=1800, at=None):
+    def shell(self, command, timeout=1800, at=None):
         if "sync" in command:
             return 0, ""
         if any(self.project.rglob("kd_limit_over*")):        # the stack's tools, as they meet a file step 0 wrote to break one of its limits
@@ -140,8 +137,7 @@ class VM(build_run.Room):
     machine with none of the stack's tools (`NoTools`): what a test changes of it is what it then says."""
 
     def __init__(self, environ=None, where="inside", install=(0, "installed", 0.1), wrong=None, answering=()):
-        # The mark of a VM is said to be a file that is nowhere, so that the build's own scripts, called by a made-up session, refuse the same on every machine.
-        super().__init__({**os.environ, "ANTHROPIC_API_KEY": "made-up", "KD_VM_MARK": str(pathlib.Path(tempfile.gettempdir()) / "kd-no-such-mark"), **(environ or {})})
+        super().__init__({**os.environ, "ANTHROPIC_API_KEY": "made-up", **(environ or {})})
         self.said_where, self.said_install, self.wrong, self.answering, self.installed, self.asked = where, install, wrong, set(answering), [], []
 
     def where(self):
@@ -455,15 +451,15 @@ class ARun(Laid):
     def test_a_call_of_the_laid_scripts_is_counted_with_how_it_ended_and_a_refusals_first_line(self):
         found, _out = self.run_("least", """
             script("builder")
-            script("builder", "next", "planning/slice-001")
-            script("builder", "next", "planning/slice-001")
-            script("start", "set", "planning/slice-001", "settings", "A, B")
+            script("builder", "step", "planning/slice-001", "1", "no-such-row")
+            script("builder", "step", "planning/slice-001", "1", "no-such-row")
+            script("start", "set", "planning/slice-001", "address", "nowhere")
             write(f"{scripts}/calls.jsonl", open(f"{scripts}/calls.jsonl").read() + json.dumps({"call": "cut", "began": "t", "script": "builder", "arguments": ["gate", "s", "m"]}) + "\\n")
         """)
         commands = found["commands"]
         self.assertEqual((commands["builder (no command)"]["called"], commands["builder (no command)"]["usage shown"], commands["builder (no command)"]["refused"]), (1, 1, 0))
-        self.assertEqual((commands["builder next"]["called"], commands["builder next"]["refused"]), (2, 2))
-        self.assertTrue(all(line.startswith("- REFUSED: this command reads and writes the build's own records") for line in commands["builder next"]["refusals"]), commands)
+        self.assertEqual((commands["builder step"]["called"], commands["builder step"]["refused"]), (2, 2))
+        self.assertTrue(all(line.startswith("- REFUSED: ") for line in commands["builder step"]["refusals"]), commands)
         self.assertEqual((commands["start set"]["called"], commands["start set"]["refused"]), (1, 1))
         self.assertEqual((commands["builder gate"]["called"], commands["builder gate"]["cut off"], commands["builder gate"]["refused"]), (1, 1, 0))
         self.assertEqual(found["commands named in the record's shell calls"], {"builder.py": 3, "start.py": 1})
@@ -472,7 +468,7 @@ class ARun(Laid):
         _found, out = self.run_("least")
         laid = sorted(path.relative_to(out / "scripts").as_posix() for path in (out / "scripts").rglob("*") if path.is_file() and "__pycache__" not in path.parts)
         self.assertEqual([name for name in laid if not name.startswith("kd/")], ["builder.py", "start.py"])
-        self.assertLessEqual({"kd/build/builder.py", "kd/build/start.py", "kd/build/register.py", "kd/plan/plan.py", "kd/startup/machine.sh", "kd/library/library.json"}, set(laid))
+        self.assertLessEqual({"kd/build/builder.py", "kd/build/start.py", "kd/build/register.py", "kd/plan/plan.py", "kd/library/library.json"}, set(laid))
         self.assertEqual([name for name in laid if re.search(r"test_|fixtures|e2e|held-out|reference|eval|\.md$", name)], [])
         for name in laid:
             if name.startswith("kd/"):

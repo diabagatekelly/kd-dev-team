@@ -407,7 +407,7 @@ test both ways:
 machine, so nothing of it can be opened and nothing real can be
 copied; its only failures were listings of the folder by sessions
 that then invented the examples and said so. The requirements'
-case of a file not opened inside a VM and startup's hold what the
+case of a file not there to open and startup's hold what the
 report says of such a file. 07 a merge, and 10a the last slice
 merged: the report prints each mark and each box with its file, and
 that the activity is done; with no text for the stage 4 runs of 4

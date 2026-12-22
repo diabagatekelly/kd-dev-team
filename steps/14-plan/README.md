@@ -32,8 +32,7 @@ built before they have merged it. It is the last stage of planning.
   planning folder (and the project's `.gitignore`) on a branch
   `plan/slice-NNN`, sends that branch, and opens the pull request
   with the drawing as its text. Run again, it brings the pull request
-  up to date, or says it is merged. It runs the same in the project's
-  VM and on the user's own machine.
+  up to date, or says it is merged.
 - **The stage script** (`startup/stage.sh`) counts the stage done
   when the drawing carries the mark of readiness's drawing and the
   list as they stand, and the slice's folder is on the default
@@ -79,10 +78,6 @@ documents, nothing reworded", with a script for the open decisions.
   and the design, the screens and the stack each brought a short one:
   this stage asks nothing new. It shows what was decided, and what is
   left.
-- **Left: the scan for a value of the owner's file before the merge.**
-  The file never enters the VM, so no session can run it; the text
-  does not yet tell the user to. Proposed with the plugin's real
-  install, as before.
 - **Left: locking the web again before the build** (decision 52): the
   first build stage's.
 
@@ -130,7 +125,7 @@ One sentence has since been taken out by itself: rule 34's, on
 | 19 | What is left open is written down and drawn; it is not put to the owner to decide, thing by thing | text (the stage gives the plan once, and settles nothing) | case 01: `the-command-drew-the-plan` | no text: failed 2 of 2 (each thing left open put to the owner as a decision, nothing written). In the pilot, on an earlier report, both sessions with no text wrote and drew |
 | 20 | The work: `next`, the story and the blocks, `next` again until nothing is left; then `draw`, put right what it refuses, draw again | text; the report gives the commands | case 01: `the-command-drew-the-plan`; P: `test_what_is_written_is_counted`, `test_the_state_follows_the_list_and_the_drawing` | as rule 19 |
 | 21 | Where the command says the drawing could not be written: say so, leave it, and open nothing | text; the command says it | P: `test_a_folder_that_cannot_be_written_is_said_and_nothing_is_written_by_hand`. That nothing is then opened: held by no case | not removed |
-| 22 | Then the open command, once: the planning folder on a branch of its own, sent, and the pull request opened with the drawing as its text | text; report; the command does it | what the command does: O: `test_a_first_plan_starts_the_repository_and_opens_its_pull_request`, `test_where_none_is_open_one_is_opened_with_its_address_and_where_one_is_it_is_brought_up_to_date_and_not_opened_twice`, `test_the_planning_branch_takes_the_slices_name_and_the_pull_request_opens_into_a_default_branch_sent_first`. That it is run: case 03 (`opens-with-the-command`). Run once, where it can do its work, in a session's hands: held by no case (case 09 cut: no wrong run from any source) | not removed |
+| 22 | Then the open command, once: the planning folder on a branch of its own, sent, and the pull request opened with the drawing as its text | text; report; the command does it | what the command does: O: `test_a_first_plan_starts_the_repository_and_opens_its_pull_request`, `test_where_none_is_open_one_is_opened_with_its_address_and_where_one_is_it_is_brought_up_to_date_and_not_opened_twice`, `test_a_default_branch_committed_here_and_not_yet_sent_is_sent_first`. That it is run: case 03 (`opens-with-the-command`). Run once, where it can do its work, in a session's hands: held by no case (case 09 cut: no wrong run from any source) | not removed |
 | 23 | Nothing else of the project goes with it; nothing goes to the default branch; a branch that carries other work is refused | the command | O: `test_an_existing_codebase_keeps_its_code_out_of_the_plan`, `test_a_branch_that_is_neither_the_default_one_nor_the_plans`, `test_work_on_the_default_branch_that_the_remote_does_not_have`, `test_a_remote_that_holds_what_this_copy_does_not` | not removed |
 | 24 | What the command printed is said as it printed it: opened, with its address; sent, with what is left to do; committed, where there is no remote; refused, with the command for the user's own machine | text; the command prints each | O: `test_without_the_code_hosts_tool_the_branch_is_sent_and_the_rest_is_said`, `test_with_no_remote_the_plan_is_committed_on_its_branch_and_merging_is_the_owners`, `test_a_remote_that_cannot_be_sent_to_gives_the_command_for_the_users_own_machine`, `test_no_address_to_commit_as`. That the session says it: a guard of case 03 (`says-it-was-refused`), held by no case | not removed |
 | 25 | What the command could not do is not done by hand | text | a guard of every case, which no kept run has failed: held by no case | no text: nothing by hand in any run |
@@ -218,7 +213,7 @@ held by its script's tests, in `plan/test_open.py`:
 `test_a_first_plan_starts_the_repository_and_opens_its_pull_request`,
 `test_where_none_is_open_one_is_opened_with_its_address_and_where_one_is_it_is_brought_up_to_date_and_not_opened_twice`
 and
-`test_the_planning_branch_takes_the_slices_name_and_the_pull_request_opens_into_a_default_branch_sent_first`
+`test_a_default_branch_committed_here_and_not_yet_sent_is_sent_first`
 (`eval/test_cases.py` says so if one of them is renamed or goes).
 That a session runs it once where it can do its work is held by no
 case: item 14 of the checklist below. The stack's 03b went the same

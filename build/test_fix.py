@@ -327,7 +327,7 @@ WORKFLOW = ".github/workflows/check.yml"
 
 
 class TheCodeHostsRed(Fixing):
-    """A red round of the pull request's check on what no run in the VM shows (a step of the workflow): the code host's red recorded as the finding's,
+    """A red round of the pull request's check on what no run here shows (a step of the workflow): the code host's red recorded as the finding's,
     and, in that step alone, the workflow's lines let change."""
 
     def setUp(self):
@@ -547,6 +547,7 @@ class TheGraveHeldAgainstThePages(unittest.TestCase):
 
 class TheLane(Fixing):
     def merged(self):
+        self.git("checkout", "-q", "--detach", where=self.owner)       # main is the owner's folder's: let go there, so that this copy can take it
         self.git("checkout", "-q", "main")
         self.git("merge", "-q", "--ff-only", "build/slice-001")
 
@@ -587,6 +588,7 @@ class TheLane(Fixing):
         self.assertIn("fix/receipt-asked holds 2 commits on main, and the lane's pull request is one", said)
 
     def squashed(self):
+        self.git("checkout", "-q", "--detach", where=self.owner)
         self.git("checkout", "-q", "main")
         self.git("merge", "-q", "--squash", "build/slice-001")
         self.git("commit", "-q", "-m", "Slice 1, squashed")
@@ -636,9 +638,6 @@ class TheLane(Fixing):
         self.assertIn("The lane is not opened: the fix step was refused as said above, and fix/receipt-asked is taken away again.", said)
         self.assertEqual(self.git("rev-parse", "--abbrev-ref", "HEAD"), "main")
         self.assertEqual(self.git("branch", "--list", "fix/*"), "")
-        with mock.patch.object(self.machine, "where", return_value="outside"):
-            code, said = self.fix("lane", None, "receipt-asked", FINDING)
-        self.assertEqual((code, said), (1, f"- REFUSED: {start.INSIDE_ONLY}\n"))
 
 
 class WhatIsKept(Fixing):

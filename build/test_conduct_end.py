@@ -250,7 +250,7 @@ class TheWholeEnd(Ending):
             self.assertEqual((each["cost usd"], each["seconds"], each["how"], each["try"]), (0.25, 60.0, "finished", 1), each["name"])
             self.assertEqual(each["ceilings"], {"minutes": sessions.STALL_MINUTES}, "no money's ceiling is kept, and the minutes are the stall guard")
             self.assertTrue(each["apart"].startswith("no: "))
-            self.assertTrue((self.top / "copy" / each["kept in"] / "text.md").is_file())
+            self.assertTrue((self.copy / each["kept in"] / "text.md").is_file())
         fixed = json.loads((self.made / "conducted.json").read_text(encoding="utf-8"))["steps"]["2"]["session"]
         self.assertEqual((fixed["cost usd"], fixed["seconds"], fixed["how"]), (1.5, 300.0, "finished"))
         said = io.StringIO()
@@ -437,8 +437,8 @@ RED_LINES = "## check (ubuntu-latest) (failed)\n\ncheck\tRun git fetch origin ma
 
 
 class TheRedCheck(Ending):
-    """A red round of the pull request's check, its failing lines copied into the VM, fixed by one fixer through the end's own (`conduct.py red`). Met on
-    2026-12-14: the check was red on a step of the workflow that no run in the VM shows, and no command started the fixer `watch` names."""
+    """A red round of the pull request's check, its failing lines kept in the build's folder, fixed by one fixer through the end's own (`conduct.py red`). Met on
+    2026-12-14: the check was red on a step of the workflow that no run here shows, and no command started the fixer `watch` names."""
 
     def red(self):
         path = self.top / "red-1.txt"
@@ -466,7 +466,7 @@ class TheRedCheck(Ending):
         code, said = self.red()
         self.assertEqual(code, 0, said)
         self.assertIn("The fix of the red check is committed and audited: step 2, holding red-1:1. Nothing it did weakens a test or a check", said)
-        self.assertIn("`request.py out SLICE NEW` into a new folder, `request.py open SLICE NEW`, and `request.py watch SLICE NEW`", said)
+        self.assertIn("`request.py write SLICE`, `request.py open SLICE` and `request.py watch SLICE`", said)
         held = json.loads((self.made / "red-1.jsonl").read_text(encoding="utf-8"))
         self.assertEqual((held["place"], held["ran"], held["grave"]), ("the pull request's check: check (ubuntu-latest)", True, False))
         text = self.fixers[0][3]
@@ -1501,10 +1501,6 @@ class TheCommand(Ending):
         self.assertEqual(code, 1, said)
         self.assertIn("step 1 is open and not committed: its gate comes first", said)
         self.assertEqual(self.started, [])
-
-    def test_outside_the_vm_the_end_is_refused(self):
-        self.machine.leave()
-        self.assertEqual(self.end(), (1, f"- REFUSED: {conduct.start.INSIDE_ONLY}\n"))
 
 
 class TheRoom(unittest.TestCase):

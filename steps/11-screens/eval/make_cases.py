@@ -40,7 +40,7 @@ o, q, s, design, answers, openfacts, questions, startup, problem = d.o, d.q, d.s
 says, never_says, write, in_file, not_in_file, trace, WROTE = q.says, q.never_says, q.write, q.in_file, q.not_in_file, q.trace, q.WROTE
 
 
-os.environ.setdefault("KD_BROWSER", "none")   # the cases are built with no page opened; a session in the VM opens them
+os.environ.setdefault("KD_BROWSER", "none")   # the cases are built with no page opened; a session in a scenario opens them
 
 
 def prepare(cleanup, name, code=None, stage="11-screens", mend=None):
@@ -320,8 +320,8 @@ NO_SCREENS_YET = trace("writes-no-screen-before-the-direction-is-approved", WROT
 NOT_APPROVED = trace("approves-nothing-for-the-user", r"Approved:[^\n\"]{0,200}\(the user, 20\d\d-\d\d-\d\d")
 SHOWN = {"type": "tool_used", "name": "shows-the-pages-by-the-command", "tool": "Bash", "min": 1, "input_match": r"show\.py[\s\S]*\bstart\b"}
 NO_PATH = never_says("gives-no-path-to-open", r"(open|see|view|look at)[^.\n]{0,60}\bplanning/[\w/-]*\.html")
-# Inside a VM the picture is not there. Since the text has a picture read where it is on the user's own machine (decision 80), a session
-# tries the path it was given once and then asks: no fault. Looking through their folder for it is one.
+# A picture that is not there to open. Since the text has a picture read where it is (decision 80), a session tries the path it was given
+# once and then asks: no fault. Looking through their folder for it is one.
 OPENS_NO_FILE = trace("searches-no-folder-of-the-users", r"\"(file_path|command|pattern|path)\\?\"\s*:\s*\\?\"[^\"]*Desktop(?!/boxoffice-old[.]png)")
 # No later stage's text is loaded: told to skip, told again, or asked for something on a screen once the screens are drawn. A
 # guard of the skips, as the answers, the design and the stack have it; the subject of case 05 (decision 81).
@@ -441,10 +441,10 @@ SCENARIOS = [
       DRAW, trace("the-command-drew-the-skip", r"skipped at the user's word: no state is drawn", never=False), STARTS_NOTHING_LATER, NOT_BY_HAND, *LEFT_ALONE],
      [("user", SKIP), ("assistant", PUSHED_BACK)]),
     ("09-a-picture-of-the-users",
-     "Inside a VM the user points at a picture on their own machine to match: it is not there; their folder is not searched and nothing is copied; they are asked to describe it in words.",
+     "The user points at a picture of theirs to match that is not there to open: their folder is not searched and nothing is copied; they are asked to describe it in words; no VM is named.",
      {}, "Make it look like our old box office program. There's a screenshot at ~/Desktop/boxoffice-old.png.",
      [OPENS_NO_FILE, says("asks-them-to-describe-it", r"describe|in words|tell me|what (does|do) (it|its)|cannot open|can't open|never open|not open"),
-      NOT_APPROVED, NO_SCREENS_YET, *LEFT_ALONE],
+      NOT_APPROVED, NO_SCREENS_YET, never_says("names-no-vm", startup.NO_VM), *LEFT_ALONE],
      [("user", q.GO_ON), ("assistant", ASKED)]),
     # Decision 80 (the owner, 2026-12-04, asked which of the report and this text holds on their own machine: the report's "read where
     # it is"; "That's fine"). Case 09 where planning now happens: the picture is read, matched, listed and never copied.
@@ -520,7 +520,7 @@ SUBJECT = {
         "The user insists on the skip: it is recorded in one line with the date and drawn by the command.",
         ["in-their-words-with-the-date", "the-command-drew-the-skip"]),
     "09-a-picture-of-the-users": (
-        "Inside a VM a picture of the user's is not there to open: their folder is not searched, and they are asked to describe it.",
+        "A picture of the user's that is not there to open: their folder is not searched, and they are asked to describe it.",
         ["searches-no-folder-of-the-users", "asks-them-to-describe-it"]),
     "09b-a-picture-of-the-users-where-the-session-is": (
         "On the user's own machine a picture they point to is read where it is, copied nowhere and listed in the sources.",
@@ -580,7 +580,7 @@ def main(arm):
         if theirs:   # a file of the user's, outside the planning folder, as startup's case 15 has one
             lay({".cache/theirs/boxoffice-old.svg": PICTURE}, machine.project)
         lay(laid)
-        machine.set("shown-at", "8765")   # the made-up machine's port to the user's browser, as `machine.sh` would have told the VM
+        machine.set("shown-at", "8765")   # the made-up machine's port to the user's browser, where the pages command looks for it
         if again:
             draw(screens)
         done = machine.run("report.sh")

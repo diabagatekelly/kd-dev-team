@@ -121,7 +121,7 @@ class Plugin(unittest.TestCase):
         for name in files(built):
             self.assertEqual((released / name).read_text(encoding="utf-8"), (built / name).read_text(encoding="utf-8"), name + ": run python3 -I e2e/make_plugin.py --release")
 
-    def test_the_plugin_holds_the_build_where_its_conductor_finds_its_texts_and_carries_into_the_vm_what_a_clone_carries(self):
+    def test_the_plugin_holds_the_build_where_its_conductor_finds_its_texts_as_a_clone_holds_it(self):
         import importlib.util
         built = make_plugin.main(pathlib.Path(tempfile.mkdtemp()) / "plugin", make_plugin.ON_TRIAL)      # the build is adopted: in every plugin
         self.addCleanup(shutil.rmtree, built.parent, True)
@@ -133,15 +133,15 @@ class Plugin(unittest.TestCase):
         self.assertIn("steps/22-fix/eval/fix-text.md", names)
         self.assertFalse([name for name in names if pathlib.PurePosixPath(name).name.startswith("test_")], "no test is released")
         self.assertFalse([name for name in names if name.startswith("steps/") and "/eval/" in name and not name.endswith("-text.md")])
-        spec = importlib.util.spec_from_file_location("steer_of_the_plugin", built / "build" / "steer.py")
-        steer = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(steer)
-        self.assertEqual(steer.TEXTS, tuple(sorted(each for each in names if each.startswith("steps/"))), "the conductor of the plugin finds each text it hands")
-        from_plugin, from_clone = steer.carried_files(built), steer.carried_files(make_plugin.ROOT)
-        self.assertEqual(sorted(set(from_plugin) - {".claude-plugin/plugin.json"}), from_clone, "the VM is given the same files from a clone and from the plugin")
+        spec = importlib.util.spec_from_file_location("conduct_of_the_plugin", built / "build" / "conduct.py")
+        conduct = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(conduct)
+        handed = sorted({path.resolve().relative_to(built.resolve()).as_posix() for path in conduct.TEXT_OF.values() if path.is_file()})
+        self.assertEqual(handed, sorted(each for each in names if each.startswith("steps/")), "the conductor of the plugin finds each text it hands")
+        from_plugin, from_clone = make_plugin.carried(built), make_plugin.carried(make_plugin.ROOT)
+        self.assertEqual(from_plugin, from_clone, "the plugin holds the build's files as a clone does")
         for name in from_clone:
             self.assertEqual((built / name).read_bytes().replace(b"\r\n", b"\n"), (make_plugin.ROOT / name).read_bytes().replace(b"\r\n", b"\n"), name)
-        self.assertEqual(steer.version(built), make_plugin.TRIAL["version"], "the copy in the VM is stamped with the plugin's version")
 
     def test_the_repository_names_its_plugin_for_installing(self):
         import json

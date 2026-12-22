@@ -42,7 +42,7 @@ SKILLS = {"start": "steps/00-startup/eval/start-skill.md",
 # Texts on trial: loaded in the plugin built for the runs, never in the released one, until the owner says the stage holds. None now: the build's
 # text (stage 24) was adopted with the build's scripts and the texts its sessions read, which go with it.
 ON_TRIAL = {}
-RELEASE = {"name": "kd-dev-team", "version": "0.1.36",
+RELEASE = {"name": "kd-dev-team", "version": "0.1.37",
            "description": "Plans a product one slice at a time, from the problem to a plan its owner merges: "
                           "each stage's judgement is the session's, each drawing a script's.",
            "author": {"name": "Kelly Diabagate"}, "repository": "https://github.com/diabagatekelly/kd-dev-team",
@@ -69,13 +69,20 @@ fi
 """
 
 
-def carried():
-    """The files the build carries into the VM, as `build/steer.py` lists them from this repository."""
+def carried(root=ROOT):
+    """The build's files in a plugin, as paths from `root`: its scripts but their tests and stand-ins, the helper a test of a page loads, and the
+    texts its sessions read where the conductor finds them (`conduct.TEXT_OF`, each one there)."""
     import importlib.util
-    spec = importlib.util.spec_from_file_location("steer", ROOT / "build" / "steer.py")
-    steer = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(steer)
-    return steer.carried_files(ROOT)
+    import re
+    spec = importlib.util.spec_from_file_location("conduct", ROOT / "build" / "conduct.py")
+    conduct = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(conduct)
+    root = pathlib.Path(root).resolve()
+    scripts = {path.relative_to(root).as_posix() for pattern in ("build/*.py", "build/helper/*.py") for path in root.glob(pattern)
+               if path.is_file() and not re.match(r"^(test_|standin)", path.name)}
+    names = (path.resolve().relative_to(ROOT.resolve()) for path in conduct.TEXT_OF.values())
+    texts = {name.as_posix() for name in names if (root / name).is_file()}
+    return sorted(scripts | texts)
 
 
 def write(path, text, executable=False):
@@ -106,11 +113,9 @@ def main(folder, trial=None, manifest=TRIAL):
         # full path, go without a question, and nothing else does (decision 79; `startup/allow.py` says what is always asked).
         "PreToolUse": [{"matcher": "Bash|Write", "hooks": [
             {"type": "command", "command": 'for p in python3 python; do command -v "$p" >/dev/null 2>&1 && exec "$p" -I "${CLAUDE_PLUGIN_ROOT}/startup/allow.py"; done; exit 0'}]}],
-        "PostToolUse": [{"matcher": "Write|Edit|Bash", "hooks": [
-            {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/startup/seen.sh"'}]}],
-        # At the end of every turn, inside the project's VM, what changed in the planning folder is committed there.
+        # At the end of every turn, where the user said so for the session, its conversation is copied to the record.
         "Stop": [{"hooks": [
-            {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/startup/audit.sh" keep; sh "${CLAUDE_PLUGIN_ROOT}/startup/keep.sh" commit; sh "${CLAUDE_PLUGIN_ROOT}/startup/seen.sh"'}]}]}}, indent=2) + "\n")
+            {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/startup/audit.sh" keep'}]}]}}, indent=2) + "\n")
     write(folder / "hooks" / "report.sh", HOOK, executable=True)
     write(folder / "hooks" / "routing-table.md", (ROOT / "steps/00-startup/eval/routing-table.md").read_text(encoding="utf-8"))
     for script in sorted([*(ROOT / "startup").glob("*.sh"), ROOT / "startup" / "tracker.jq"]):
@@ -146,8 +151,7 @@ def main(folder, trial=None, manifest=TRIAL):
     write(folder / "plan" / "plan.py", (ROOT / "plan" / "plan.py").read_text(encoding="utf-8"))
     write(folder / "plan" / "open.sh", (ROOT / "plan" / "open.sh").read_text(encoding="utf-8"), executable=True)
     # The build: its scripts but their tests, the helper a test of a page loads, and the texts its sessions read, where the conductor finds them
-    # (`../steps/...` beside `build/`). They are the files the build's steering script carries into the VM, read from its own list, so the two are one.
-    # They go with the build's text: in every plugin built for the runs, and in the release only once the owner adopts the text.
+    # (`../steps/...` beside `build/`). They go with the build's text: in every plugin built for the runs, and in the release only once the owner adopts the text.
     if manifest != RELEASE or "conduct" in SKILLS:
         for name in carried():
             if name.startswith(("build/", "steps/")):

@@ -45,7 +45,7 @@ fix's record, the small lane after a merge, and what is kept of a slice.
                                                    that loosens a check; and what the audit of its lines left (`builder.py audit SLICE N`, run after
                                                    its gate by the script that conducts), or not recorded where it was not run. Written as
                                                    building/SLICE-NAME/fix-N.json, and said in a few lines
-    python3 -I fix.py lane SLICE NAME FINDING...   the small lane, for a fault found after the merge: inside the VM, with the slice merged (every
+    python3 -I fix.py lane SLICE NAME FINDING...   the small lane, for a fault found after the merge: in a copy of the project, with the slice merged (every
                                                    step committed, and the last step's commit held by the default branch's history, or, after a
                                                    squash merge, every file the slice's commits changed, the build's records aside, at the default's
                                                    head as the last step's commit left it; which of the two is said) and nothing in no commit,
@@ -74,7 +74,7 @@ the cold read of the delivered head (`cold-head.jsonl`, with its matching's `gro
 is said as not recorded.
 
 The exit is 0 where the file or the record read holds (whatever it says), 1 where it is refused, 2 for a command not written as above. `lane` runs
-git and the builder's script inside the VM; every other command reads files and git, and runs nothing a build wrote. No model, no cost.
+git and the builder's script; every other command reads files and git, and runs nothing a build wrote. No model, no cost.
 """
 import importlib.util
 import json
@@ -478,8 +478,6 @@ def merged_at(read, machine, kept):
 def lane(read, machine, kept, name, findings, out, folder):
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,40}", name):
         raise Refused(f"'{name}' is not a lane's name: a few words of the fault in small letters and dashes, as `lapsed-ticket-paid` (the branch is fix/NAME)")
-    if machine.where() != "inside":
-        raise Refused(start.INSIDE_ONLY)
     loose = builder.not_committed(read, machine, kept)
     if loose:
         raise Refused(f"{len(loose)} files are changed and in no commit (the first: {loose[0][3:]}): the lane starts from the merged default branch as it is. "
@@ -491,7 +489,7 @@ def lane(read, machine, kept, name, findings, out, folder):
     was = machine.git("rev-parse", "--abbrev-ref", "HEAD")[1].strip()
     code, said = machine.git("checkout", "-q", "-b", branch, default)
     if code != 0:
-        raise Refused(f"the branch {branch} could not be made from {default} ({start.last(said)}): it is put right in the VM's copy, and the lane opened again")
+        raise Refused(f"the branch {branch} could not be made from {default} ({start.last(said)}): it is put right in the build's worktree, and the lane opened again")
     base = machine.git("rev-parse", "HEAD")[1].strip()
     number = str(max(map(int, kept.get("steps") or {"0": None})) + 1)
     if builder.main(["step", folder, number, builder.FIX, *findings], out, machine) != 0:
@@ -517,7 +515,7 @@ def request(read, machine, kept):
         raise Refused(f"fix step {held['step']} is not committed: its failing test, the fix and its `gate` come first")
     here = machine.git("rev-parse", "--abbrev-ref", "HEAD")[1].strip()
     if here != held["branch"]:
-        raise Refused(f"the VM's copy is on {here}, and the lane is {held['branch']}: git checkout {held['branch']}")
+        raise Refused(f"the copy is on {here}, and the lane is {held['branch']}: git checkout {held['branch']}")
     head = machine.git("rev-parse", "HEAD")[1].strip()
     commits = machine.git("rev-list", f"{held['base']}..HEAD")[1].split()
     if head != step["commit"] or commits != [step["commit"]]:

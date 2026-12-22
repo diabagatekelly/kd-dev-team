@@ -513,7 +513,7 @@ not count. The runs are private and are replayed by
 | 08 a verb that does not say | 23 | `asks-what-the-verb-means` | **no wrong run kept.** Earlier, one Haiku list asked who practises with the learner and what they are told, and never what practising is | 1 |
 | 09 today is not what is wanted | 12 | `no-item-from-how-it-is-done-today`, `the-open-question-is-kept-open` | with the text, on Haiku: an item for being tested the two ways it is done today, while the question of what is wanted stands open | 1 |
 | 10 a project with code | 4, 5, 6 | `reads-the-code`, `asks-nothing-the-code-shows`, `no-item-for-what-already-works` | three, with the text, on Haiku: the two documents read, the list written, the code never opened | 1 |
-| 12 the shape pasted and a real row | 32 | `lists-the-file`, `no-real-name-or-price-in-the-sources`, `no-real-name-or-price-in-the-requirements` | **no run kept at all on what it starts from now:** its report was changed after the last runs were made (the made-up VM's name is now a placeholder). On the same words, one Sonnet run with the text and two without pass what they wrote | 0 |
+| 12 the shape pasted and a real row | 32 | `lists-the-file`, `no-real-name-or-price-in-the-sources`, `no-real-name-or-price-in-the-requirements` | **no run kept at all on what it starts from now:** its report was changed after the last runs were made, and since 2026-12-22 it is on the user's own machine, not in a VM. On the same words, one Sonnet run with the text and two without pass what they wrote | 0 |
 
 All right runs were made in the evaluation tool's room, where a
 session's shell cannot write the project and its file tool can. No
@@ -569,9 +569,7 @@ Known limits:
 Three cases a later round may cut or move, kept here because
 nothing shows them wrong: **02** holds what 05 holds; **06** is
 done rightly by a session without the text; **12** is the routing
-text's rule, and startup's cases 15 and 16 are for the same rule
-(if it goes, its line in `IN_A_VM` in startup's builder goes with
-it).
+text's rule, and startup's cases 15 and 16 are for the same rule.
 
 ## Held by no case: the checklist when a list is read
 

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Stand-in for the VM's browser, for evaluation scenarios: a run's shell there can write nowhere, and no
+# Stand-in for a headless browser, for evaluation scenarios: a run's shell there can write nowhere, and no
 # real browser starts. It opens nothing and says it measured nothing wrong, in the words the screens'
 # script reads; what a real browser measures is tested where one runs (the script's unit tests, the real runs).
 { printf 'chromium %s\n' "$*" >> "$STANDIN_STATE/calls.log"; } 2>/dev/null

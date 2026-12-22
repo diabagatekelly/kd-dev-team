@@ -9,8 +9,8 @@ brings the loopback up, then becomes the build's own user again (its user, its g
 environment it was handed, so that every file the command writes is the user's, as it would be without the namespace. The command is given its
 time inside, where the user's own processes can be ended; what it started is ended with it.
 
-Only on Linux, with `sudo` asking no password and `unshare` on the path: the probe says which is missing. Elsewhere (macOS, Windows, a VM without
-them) the audit runs its changes one at a time, as it did before this file, and says so in a line. The namespace has no way out but the
+Only on Linux, with `sudo` asking no password and `unshare` on the path: the probe says which is missing. Elsewhere (macOS, Windows, a machine
+without them) the audit runs its changes one at a time, as it did before this file, and says so in a line. The namespace has no way out but the
 loopback: a test that reaches beyond the machine fails there, which the audit sees when the tests fail kept apart on the commit as it is.
 """
 import json

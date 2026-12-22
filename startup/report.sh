@@ -1,7 +1,6 @@
 #!/bin/sh
 # The one report a session is given at its start: where it is, the tracker, the documents, what is
-# kept and the record. A project is planned where the session is, on the user's own machine or
-# inside a VM (decision 79); the VM tool itself is looked at only when something is built.
+# kept and the record. A project is planned where the session is (decision 79).
 # Changes nothing. A part that cannot read its tool says REFUSED and the rest still comes.
 set -u
 

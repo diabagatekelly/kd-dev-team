@@ -34,7 +34,7 @@ def curl(state, *arguments):
     return done.stdout[:-3].strip(), done.stdout[-3:]
 
 
-@unittest.skipIf(sys.platform == "win32", "the cases are built inside the VM, which is Linux")
+@unittest.skipIf(sys.platform == "win32", "the cases are built inside the evaluation VM, which is Linux")
 class Cases(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

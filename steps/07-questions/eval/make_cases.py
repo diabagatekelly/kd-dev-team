@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the questions stage's cases for the plugin evaluation.
 
-Every case starts on the user's own machine (a few, named in startup's cases, inside a VM) with the made-up playhouse of the approach's and
+Every case starts on the user's own machine with the made-up playhouse of the approach's and
 research's cases, planned as far as research would leave it: a document for PayRight, the made-up
 payment provider, and the states of what lasts. Nothing is fetched here: the stage reads the
 documents and the library, and draws. The report is the stage script's own, as it stands for each

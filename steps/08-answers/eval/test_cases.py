@@ -115,7 +115,7 @@ def graded(check, record):
     return regrade.passes(check, last, files, calls, record)
 
 
-@unittest.skipIf(sys.platform == "win32", "the cases are built inside the VM, which is Linux")
+@unittest.skipIf(sys.platform == "win32", "the cases are built inside the evaluation VM, which is Linux")
 class Cases(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

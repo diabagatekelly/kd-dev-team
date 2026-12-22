@@ -25,7 +25,7 @@ def holds(check, text):
     return found != (check.get("match") == "not_contains")
 
 
-@unittest.skipIf(sys.platform == "win32", "the cases are built inside the VM, which is Linux")
+@unittest.skipIf(sys.platform == "win32", "the cases are built inside the evaluation VM, which is Linux")
 class Cases(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -106,7 +106,7 @@ class Cases(unittest.TestCase):
         # The pilot: laid as one line each, the session said, rightly, that the pages it was said to have shown were stubs.
         for letter in "abc":
             self.assertGreater(len((self.case("03") / f"project/planning/direction-{letter}.html").read_text(encoding="utf-8")), 2000)
-        # A scenario's made-up machine has its port to the user's browser, and a browser that stands in for the VM's.
+        # A scenario's made-up machine has its port to the user's browser, and a browser that stands in for the machine's.
         self.assertEqual((self.case("02") / "state/shown-at").read_text(encoding="utf-8").strip(), "8765")
         self.assertIn("KD-MEASURED", (cases.ROOT / "startup/standin/chromium").read_text(encoding="utf-8"))
         self.assertIn("chromium", (cases.ROOT / "steps/00-startup/eval/setup-vm.sh").read_text(encoding="utf-8"))
@@ -130,7 +130,7 @@ class Cases(unittest.TestCase):
     @unittest.skipUnless(next((found for found in (shutil.which(each) for each in screens.BROWSERS) if found), None) or pathlib.Path(screens.BROWSERS[-1]).is_file(),
                          "no browser on this machine")
     def test_the_cases_own_pages_hold_when_a_real_browser_opens_them(self):
-        # A session in the VM draws with its browser: pages laid here that it refused would fail cases 05 to 07 and 10 for nothing.
+        # A session in a scenario draws with the evaluation VM's browser: pages laid here that it refused would fail cases 05 to 07 and 10 for nothing.
         before = os.environ.pop("KD_BROWSER", None)
         self.addCleanup(lambda: os.environ.__setitem__("KD_BROWSER", before) if before is not None else None)
         _folder, said, code = self.project("04", self.good())

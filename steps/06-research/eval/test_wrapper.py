@@ -16,7 +16,7 @@ def script(path, text):
     path.chmod(path.stat().st_mode | stat.S_IEXEC)
 
 
-@unittest.skipIf(os.name == "nt", "the wrapper runs inside the VM, which is Linux")
+@unittest.skipIf(os.name == "nt", "the wrapper runs inside the evaluation VM, which is Linux")
 class Wrapper(unittest.TestCase):
     def setUp(self):
         self.top = pathlib.Path(tempfile.mkdtemp()).resolve()
@@ -38,7 +38,7 @@ class Wrapper(unittest.TestCase):
     def test_anywhere_else_it_is_the_real_tool(self):
         self.assertEqual(self.run_in(self.top / "elsewhere"), "real")
 
-    @unittest.skipIf(sys.platform == "darwin", "macOS's sh forgets the folder a command came from; the VM's keeps it")
+    @unittest.skipIf(sys.platform == "darwin", "macOS's sh forgets the folder a command came from; the evaluation VM's keeps it")
     def test_a_command_that_steps_out_of_the_project_first_is_still_on_that_machine(self):
         self.assertEqual(self.run_in(self.project, f'cd "{self.top / "elsewhere"}"; curl'),
                          f"made-up {self.project}/.cache/machine")
@@ -50,7 +50,7 @@ class Wrapper(unittest.TestCase):
 
 
     def test_a_tool_the_scenario_leaves_real_is_the_real_tool_and_the_others_stay_made_up(self):
-        # Met on 2026-11-25: the fourth example's candidates were "not allowed" by the made-up web, whatever the VM allowed.
+        # Met on 2026-11-25: the fourth example's candidates were "not allowed" by the made-up web, whatever the evaluation VM allowed.
         (self.project / ".cache" / "machine" / "real").mkdir()
         (self.project / ".cache" / "machine" / "real" / "curl").write_text("")
         self.assertEqual(self.run_in(self.project / "planning"), "real")

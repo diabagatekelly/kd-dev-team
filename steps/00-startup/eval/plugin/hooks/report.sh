@@ -7,4 +7,4 @@ report="/tmp/startup-reports/$(pwd -P | tr '/ ' '__')"
 [ -f "$report" ] || exit 0
 data="${CLAUDE_PLUGIN_DATA:-$HOME/.kd-dev-team}"
 [ ! -f "$(pwd -P)/.cache/kd-data/planning-folders" ] || data="$(pwd -P)/.cache/kd-data"
-sed -e "s|@STARTUP@|$root/startup|g" -e "s|@DATA@|$data|g" "$report"
+[ "${1:-}" = table ] || sed -e "s|@STARTUP@|$root/startup|g" -e "s|@DATA@|$data|g" "$report"

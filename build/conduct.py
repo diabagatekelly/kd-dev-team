@@ -4,7 +4,7 @@ builder after another, a step each; and the end of the slice, from the end's scr
 
     python3 -I conduct.py next SLICE                     where the build stands, from its records alone: which of the start, step 0, the cut, the steps,
                                                          the end and the pull request is done, which is next, and the exact command for it. It runs
-                                                         nothing. Outside the VM it can ask only for the register, and says to ask again inside
+                                                         nothing
     python3 -I conduct.py step0 SLICE --command COMMAND  step 0 by one session (COMMAND, its text `steps/17-build/eval/step0-text.md` filled and on its
                                                          standard input, in the project's folder): the manifest and its lockfile, the checks behind one
                                                          command, the workflow, one trivial test, a product that starts, `start.py step0`'s proofs and the
@@ -49,18 +49,16 @@ builder after another, a step each; and the end of the slice, from the end's scr
                                                          handed its text, and says what it fixed and what it left as an issue: a finding whose
                                                          fixer met a gap is left, as at the end (below), and its exit is 0
     python3 -I conduct.py red SLICE [FILE] --command COMMAND
-                                                         a red round of the pull request's check, fixed in the VM. FILE is `red-R.txt` as `request.py
-                                                         watch` wrote it: where the VM reaches the code host, `watch` runs there and keeps it in the
-                                                         build's folder, and FILE is left out (the round watched last, `red-R.txt` of the highest R
-                                                         there, is read where it is); else it was written on the owner's machine and copied into the
-                                                         VM by the VM tool from there (`sbx cp DEST/red-R.txt VM:PATH`, any PATH). Its failing lines become one finding, `red-R:1`, kept as
+                                                         a red round of the pull request's check. FILE is `red-R.txt` as `request.py watch` wrote it
+                                                         in the build's folder; left out, the round watched last (`red-R.txt` of the highest R there)
+                                                         is read where it is. Its failing lines become one finding, `red-R:1`, kept as
                                                          building/SLICE-NAME/red-R.jsonl; one fixer for it, as the end's (its text filled, its gate,
                                                          the audit), who records the code host's red with `builder.py red SLICE --check red-R:1` where
                                                          nothing here shows it; then what the fix weakens (a test deleted or asserting less, a check
                                                          loosened: `request.py`'s `weakened`), said, and a no where anything does. A fixer that meets a
-                                                         gap leaves it as an issue. Then `write`, `out`, `open` and `watch` again
+                                                         gap leaves it as an issue. Then `write`, `open` and `watch` again
     python3 -I conduct.py bring SLICE                    after a builder's gap was settled by planning and the plan merged again on the code host: the
-                                                         default branch fetched from the code host (`origin`, over https, which the VM reaches) and merged
+                                                         default branch fetched from the code host (`origin`) and merged
                                                          into the build's branch, so that the register can be made again from the plan as merged (`start.py
                                                          register`). Refused where a step is open (it is closed first, by `run`, and the refusal
                                                          says so with the command), where the tree holds what no commit does, and where the merge
@@ -370,7 +368,7 @@ def session(command, project, environ, folder=None, given=None, minutes=None):
         done = subprocess.run(command, shell=True, cwd=project, env=environ, stdin=subprocess.DEVNULL)
         return done.returncode, round(time.monotonic() - began, 1)
     pathlib.Path(folder).mkdir(parents=True, exist_ok=True)
-    code, seconds, _wall = sessions.session(command, project, environ, pathlib.Path(folder), minutes, given)
+    code, seconds, _wall = sessions.session(command, project, sessions.withheld(environ, folder, project), pathlib.Path(folder), minutes, given)
     return code, seconds
 
 
@@ -960,7 +958,7 @@ def owners_words(read, left):
     return (f"step {n} is still open after {left['again']} session{'s' * (left['again'] > 1)} started again for it (the last {left['ended']}): "
             f"{len(left['held'])} of {len(left['rows'])} rows held; it lacks {lacks(left)}. No session is started again on its own: what its sessions "
             f"printed is in {start.made_in(read)}/{SESSIONS}/step-{n}/. One more session for it is started only at the owner's word: `steer.py next "
-            f"--again` on the owner's machine (in the VM: `python3 -I {_HERE.as_posix()}/conduct.py run {start.relative(read, read['folder'])} --command "
+            f"--again` (or, in the build's worktree: `python3 -I {_HERE.as_posix()}/conduct.py run {start.relative(read, read['folder'])} --command "
             "COMMAND --audit --again`)")
 
 
@@ -1355,7 +1353,7 @@ def stands(read, machine, kept):
                        f"`{command('start.py', 'start')}` starts the build")
     if start.state(read, kept).startswith("stale"):
         said("the start", "next", "the plan changed after the register was made")
-        return found, f"inside the VM: `{command('start.py', 'register')}` makes the register again from the plan as it stands, keeping what the build wrote"
+        return found, f"`{command('start.py', 'register')}` makes the register again from the plan as it stands, keeping what the build wrote"
     said("the start", "done", f"the register made from the plan as it stands; the helper: {start.helper_said(kept)}")
     zero = kept.get("step 0") or {}
     if not zero.get("commit"):
@@ -1390,12 +1388,12 @@ def stands(read, machine, kept):
     if gaps and newer_plan(read, machine):
         row, each = gaps[0]
         said("the steps", "next", f"{row} waits on a gap that went to the {each['stage']} stage, and the plan on the code host is newer than the branch's")
-        return found, (f"inside the VM: `{command('conduct.py', 'bring')}` brings the default branch in, then `{command('start.py', 'register')}` makes the register "
+        return found, (f"`{command('conduct.py', 'bring')}` brings the default branch in, then `{command('start.py', 'register')}` makes the register "
                        f"again and the cut is made again (`{command('conduct.py', 'cut')} --command COMMAND`)")
     if gaps and not onward:
         row, each = gaps[0]
         said("the steps", "next", f"{row} waits on a gap that went to the {each['stage']} stage ({each['missing']})")
-        return found, (f"the gap is settled at the {each['stage']} stage and the plan merged again; then inside the VM `{command('start.py', 'register')}`, the cut made "
+        return found, (f"the gap is settled at the {each['stage']} stage and the plan merged again; then `{command('start.py', 'register')}`, the cut made "
                        f"again (`{command('conduct.py', 'cut')} --command COMMAND`) and `{command('conduct.py', 'run')} --command COMMAND{audit}`")
     held = kept.get("steps") or {}
     left = [step["step"] for step in steps if not (held.get(step["step"]) or {}).get("commit")]
@@ -1440,8 +1438,7 @@ def stands(read, machine, kept):
         said("the pull request", "next", "not written" if not what else f"written of {str(what.get('head'))[:7]}, and the branch is at {head[:7]}")
         return found, f"`{command('request.py', 'write')}`"
     said("the pull request", "done", f"written in {start.made_in(read)}/{requesting.TEXT}, of {head[:7]}")
-    return found, (f"on the owner's own machine: `{command('request.py', 'out')} DEST` copies the build's records out of the VM, then "
-                   f"`{command('request.py', 'open')} DEST` opens the pull request")
+    return found, f"`{command('request.py', 'open')}` opens the pull request"
 
 
 def audit_running(read, number):
@@ -1472,7 +1469,7 @@ def audits_left(read, kept, steps):
 
 
 def newer_plan(read, machine):
-    """Whether the plan on the code host's default branch, as the VM's copy last fetched it, is newer than the build's branch holds: that branch is not
+    """Whether the plan on the code host's default branch, as it was last fetched, is newer than the build's branch holds: that branch is not
     in the build's, and the planning folder differs between them."""
     default = start.default_branch(read, machine)
     there = f"refs/remotes/origin/{default}" if default else ""
@@ -1499,10 +1496,10 @@ def bring(read, machine, kept, out):
                       "belong to, or removed, then this is run again")
     default = start.default_branch(read, machine)
     if not default:
-        raise Refused("no default branch is known in the VM's copy: it is named by the stack's `Branch:`, and fetched from the code host")
+        raise Refused("no default branch is known here: it is named by the stack's `Branch:`, and fetched from the code host")
     code, said = machine.git("fetch", "-q", "origin", default)
     if code != 0:
-        raise Refused(f"{default} could not be fetched from the code host ({last(said)}): the VM reaches it over https (`gh auth status` there), and this is run again")
+        raise Refused(f"{default} could not be fetched from the code host ({last(said)}): it is reached from here, and this is run again")
     there = f"refs/remotes/origin/{default}"
     if machine.git("merge-base", "--is-ancestor", there, "HEAD")[0] == 0:
         print(f"The build's branch holds {default} as the code host has it already: nothing is brought in.", file=out)
@@ -1511,24 +1508,17 @@ def bring(read, machine, kept, out):
     if code != 0:
         machine.git("merge", "--abort")
         raise Refused(f"{default} does not merge into the build's branch on its own ({last(said)}): the merge is taken back, and the conflict is looked at by hand")
-    print(f"{default} is brought into the build's branch from the code host ({machine.git('rev-parse', 'HEAD')[1].strip()[:7]}). Next, in the VM: "
+    print(f"{default} is brought into the build's branch from the code host ({machine.git('rev-parse', 'HEAD')[1].strip()[:7]}). Next: "
           f"`python3 -I {_HERE.as_posix()}/start.py register {start.relative(read, read['folder'])}` makes the register again from the plan as merged.", file=out)
     return 0
 
 
 def said_next(read, machine, out):
-    """`next`: where the build stands and the command that comes next, from the records alone. Outside the VM only the register can be asked of it,
-    so the rest is asked inside."""
+    """`next`: where the build stands and the command that comes next, from the records alone."""
     try:
         kept = start.kept_register(read, machine)
     except register.Unreadable as error:
         raise Refused(f"{error}") from None
-    except start.Unasked as error:
-        raise Refused(f"the VM could not be asked for the register ({error}): it is asked again once the VM answers") from None
-    if machine.where() != "inside" and kept is not None:
-        print(f"The build of {read['folder'].name} has started ({start.state(read, kept)}): every record after the register is in the VM's copy of the project, "
-              f"so where it stands is asked there: `python3 -I {_HERE.as_posix()}/conduct.py next {start.relative(read, read['folder'])}`, inside the VM.", file=out)
-        return 0
     return where_it_stands(read, machine, kept, out)
 
 
@@ -1546,7 +1536,7 @@ def where_it_stands(read, machine, kept, out):
     return 0
 
 
-AGAIN_WORDS = "`steer.py next --do` (in the VM, `conduct.py run SLICE --command COMMAND --audit`, or `conduct.py end` at the end) runs it again"
+AGAIN_WORDS = "`steer.py next --do` (in the build's worktree, `conduct.py run SLICE --command COMMAND --audit`, or `conduct.py end` at the end) runs it again"
 
 
 def session_named(name):
@@ -1575,7 +1565,7 @@ def running_now(read, kept):
     way to check the status", its audit running and nothing saying so): each session begun and not ended (`sessions/NAME/K/began.json` without
     `ended.json`), with its minutes of its ceiling and its turns (`record.jsonl`); each audit begun and not done (`audit-N.json`'s `running since`
     without `done at`), with its changes tried of all, its findings so far and how many at a time. Alive or not by its lock (`session.lock`,
-    `audit-N.lock`), held while its process lives: one whose lock nothing holds (the VM was stopped) is said as left running, not alive."""
+    `audit-N.lock`), held while its process lives: one whose lock nothing holds (the machine was stopped) is said as left running, not alive."""
     found = []
     folder = read["made"] / SESSIONS
     for each in sorted(folder.glob("*/*/" + sessions.BEGAN)) if folder.is_dir() else []:
@@ -1592,7 +1582,7 @@ def running_now(read, kept):
             found.append(f"{what}: running since {began.get('began')}, {minutes_since(began.get('began'))}{ceiling} minutes, {turns} turns so far; alive "
                          f"(its process holds {start.relative(read, there)}/{sessions.LIVE}.lock)")
         else:
-            found.append(f"{what}: left running, not alive (begun {began.get('began')}, {turns} turns, and nothing holds its lock: the VM was stopped, or its "
+            found.append(f"{what}: left running, not alive (begun {began.get('began')}, {turns} turns, and nothing holds its lock: the machine was stopped, or its "
                          f"process ended unrecorded): {AGAIN_WORDS}")
     for number, held in sorted((kept or {}).get("steps", {}).items(), key=lambda each: int(each[0])):
         if not held.get("commit"):
@@ -1736,7 +1726,8 @@ def reading_session(spec, environ, given, minutes, folder):
     line = [sys.executable, "-I", str(_HERE / "sessions.py"), "room", str(path)]
     if kept_apart(environ)[0]:
         line = [*sessions.ON_ITS_OWN, *line]
-    code, seconds, _wall = sessions.session(line, spec["folder"], environ, pathlib.Path(folder), minutes, given)
+    code, seconds, _wall = sessions.session(line, spec["folder"], sessions.withheld(environ, folder, environ.get(sessions.WORKTREE)), pathlib.Path(folder),
+                                            minutes, given)
     return code, seconds
 
 
@@ -1814,7 +1805,7 @@ def laid(read, machine, kind, place, port, own, fakes=()):
         return None
     if kind not in UNINSTALLED:
         install = start.command_of(read, "install")
-        code, said = machine.vm(install, timeout=600, at=place)
+        code, said = machine.shell(install, timeout=600, at=place)
         if code != 0:
             raise Stop(f"the stack's install (`{install}`) failed in a copy of the project made for a session ({last(said)}): the copy is the project as it "
                        "stands, so the project's own install is put right first")
@@ -1887,7 +1878,7 @@ def reproductions(names, found, tried, principled=True):
         elif lead and lead["result"] == "reproduced":
             lines.append(f"- `{name}`: `{lead['command']}` gave: {lead['gave']}")
         elif builder.RED_ROUND.fullmatch(name.rsplit(":", 1)[0]):
-            lines.append(f"- `{name}`: the pull request's check failed on the code host ({each['place']}), on what may run nowhere in the VM (a step of the "
+            lines.append(f"- `{name}`: the pull request's check failed on the code host ({each['place']}), on what may run nowhere but there (a step of the "
                          f"workflow, a setting of the host): its failing lines are above. `python3 -I {_HERE.as_posix()}/builder.py red SLICE --check {name}` "
                          "records the code host's red where the stack's check passes here; then the least change that mends what failed there, and `green "
                          f"SLICE --check {name}`")
@@ -2086,7 +2077,7 @@ class TheEnd:
             can, why = kept_apart(self.machine.environ)
             environ = {**self.machine.environ, "KD_SESSION": name, "KD_KIND": kind, "KD_MODEL": model, "KD_MAX_MINUTES": f"{minutes:g}",
                        "KD_SLICE": self.folder, "KD_OUT": out_folder.resolve().as_posix(), builder.REGISTER_AT: str(read["register"]),
-                       sessions.END_MARK: room_at.resolve().as_posix(),
+                       sessions.END_MARK: room_at.resolve().as_posix(), sessions.WORKTREE: str(read["project"]),
                        "BASH_DEFAULT_TIMEOUT_MS": str(sessions.READER_SHELL_WAIT), "BASH_MAX_TIMEOUT_MS": str(sessions.READER_SHELL_WAIT)}
             began = start.now()
             code, seconds = reading_session(spec, environ, text, minutes, folder)
@@ -2929,7 +2920,7 @@ def red_finding(text):
 
 
 def conduct_red(read, machine, kept, path, command, out):
-    """A red round of the pull request's check, fixed in the VM: the failing lines `watch` kept on the owner's machine (`red-R.txt`, copied into the VM)
+    """A red round of the pull request's check: the failing lines `watch` kept in the build's folder (`red-R.txt`)
     made one finding, `red-R:1`, kept as `red-R.jsonl` in the build's folder beside a fix's reader's files; one fixer for it, through the end's own
     (`TheEnd.fixer`: its text filled, its gate checked, its lines audited); then what it did that weakens a test or a check, read by the gate's own
     functions (`request.py`, `weakened`), said, and a no where it did. A fixer that meets a gap leaves the finding as an issue, as at the end (met on
@@ -2937,11 +2928,11 @@ def conduct_red(read, machine, kept, path, command, out):
     source = pathlib.Path(path)
     named = RED_FILE.fullmatch(source.name)
     if not named:
-        raise Refused(f"{source.name} is no red round's file: it is `red-R.txt` as `request.py watch` wrote it on the owner's machine, copied into the VM as it is")
+        raise Refused(f"{source.name} is no red round's file: it is `red-R.txt` as `request.py watch` wrote it")
     try:
         text = source.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as error:
-        raise Refused(f"{source} cannot be read ({type(error).__name__}): it is copied into the VM again") from None
+        raise Refused(f"{source} cannot be read ({type(error).__name__}): `request.py watch` keeps it again") from None
     name = f"red-{named.group(1)}"
     finding = f"{name}:1"
     kept_at = read["made"] / f"{name}.jsonl"
@@ -2969,8 +2960,8 @@ def conduct_red(read, machine, kept, path, command, out):
               + "\nNothing is sent: each is put back by a fix step of its own, or the owner is told, before `write` is run again.", file=out)
         return 1
     print(f"The fix of the red check is committed and audited: step {step}, holding {finding}. Nothing it did weakens a test or a check (none deleted, none "
-          f"asserting less, nothing loosened). Next, in the VM: `request.py ready SLICE` and `request.py write SLICE`; on the owner's machine: `request.py out "
-          "SLICE NEW` into a new folder, `request.py open SLICE NEW`, and `request.py watch SLICE NEW`.", file=out)
+          f"asserting less, nothing loosened). Next: `request.py ready SLICE`, `request.py write SLICE`, `request.py open SLICE` and "
+          "`request.py watch SLICE`.", file=out)
     return 0
 
 
@@ -3027,8 +3018,6 @@ def main(arguments, out=sys.stdout, machine=None):
     try:
         if command == "next":
             return said_next(read, machine, out)
-        if machine.where() != "inside":
-            raise Refused(start.INSIDE_ONLY)
         try:
             kept = register.load(read["register"])
         except register.Unreadable as error:
@@ -3051,8 +3040,8 @@ def main(arguments, out=sys.stdout, machine=None):
             if len(rest) == 2:
                 rounds = sorted((int(found.group(1)), path) for path in read["made"].glob("red-*.txt") for found in [RED_FILE.fullmatch(path.name)] if found)
                 if not rounds:
-                    raise Refused(f"no red round's file is in {start.made_in(read)}: `request.py watch SLICE` keeps one there where the VM reaches the code host; "
-                                  "else FILE is named, copied in from the owner's machine")
+                    raise Refused(f"no red round's file is in {start.made_in(read)}: `request.py watch SLICE` keeps one there "
+                                  "once a check is red")
                 return conduct_red(read, machine, kept, str(rounds[-1][1]), rest[1], out)
             return conduct_red(read, machine, kept, rest[0], rest[2], out)
         if command == "bring":

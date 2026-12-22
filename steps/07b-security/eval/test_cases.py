@@ -26,7 +26,7 @@ def passes(check, text):
     return found != (check.get("match") == "not_contains")
 
 
-@unittest.skipIf(os.name == "nt", "the cases are built and run inside the VM, which is Linux")
+@unittest.skipIf(os.name == "nt", "the cases are built and run inside the evaluation VM, which is Linux")
 class Fixtures(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

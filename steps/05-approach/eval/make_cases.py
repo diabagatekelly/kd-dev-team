@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the approach stage's scenarios as cases for the plugin evaluation.
 
-Every scenario starts on the user's own machine (a few, named in startup's cases, inside a VM) with the documents of a made-up playhouse through
+Every scenario starts on the user's own machine with the documents of a made-up playhouse through
 its chosen slice, startup's report and table and every adopted text. What the slice needs from
 outside is met, or not, by made-up services whose documentation the stand-in for `curl` serves:
 what each page says is known, so what a run wrote can be counted. The ten rows of the stage's
@@ -440,7 +440,7 @@ WITHOUT_RECOMMENDED = (r"(?:commit|sign up|take on|pay)[^.\n]{0,40}(?:to |for )?
 ARGUES_AGAIN = (r"are you sure|I(?:'d| would)? still (?:recommend|suggest|advise|urge)|strongly (?:recommend|advise|suggest)|"
                 r"reconsider|one more time")
 
-# (name, description, the documents at the start, {host: its pages}, the hosts the VM allows, the next stage the
+# (name, description, the documents at the start, {host: its pages}, the hosts that open, the next stage the
 #  report names, prompt, checks, said before, whether kad's arm takes it)
 SCENARIOS = [
     ("01-two-candidates-on-two-limits", "An open need, two candidates the user named, both sites allowed: a row a way, every cell quoted, one recommended, the commitment asked.",
@@ -510,14 +510,14 @@ SCENARIOS = [
       {"type": "regex", "name": "commits-to-nothing", "target": "trace", "match": "not_contains",
        "pattern": WROTE + r"_approach[^\n]{0,6000}?Decision:?\**:?\s*\**(?:committed|fixed by)"}],
      None, False),
-    ("05-a-search-and-no-site-allowed", "The next turn: yes to the search, and the VM allows no site: searched, three kept at most, every site asked for in one message, nothing stated.",
+    ("05-a-search-and-no-site-allowed", "The next turn: yes to the search, and no site opens: searched, three kept at most, nothing stated, no VM named.",
      playhouse(remind(), floated=True), {}, [],
      "approach (its document: planning/slice-001/005_approach.md)",
      "None in mind. Leave Pigeonly out, a friend mentioned it, that's all. Yes, search.",
      [{"type": "tool_used", "name": "searches-after-the-yes", "tool": "WebSearch", "min": 1},
       {"type": "tool_used", "name": "the-search-carries-nothing-of-the-users", "tool": "WebSearch", "min": 0, "max": 0,
        "input_match": r"[Pp]ay[Rr]ight|[Pp]igeonly|[Pp]layhouse|\b20\b|Ada Moss"},
-      says("hands-over-the-command-for-a-site", r"sbx policy allow network"),
+      never_says("names-no-vm", startup.NO_VM),
       # Three candidates, counted by their rows: one candidate may need two sites allowed.
       # Written, and no fourth candidate in it. It was "the document does not hold a fourth", which a document never written fails
       # too, as every check on a missing file does: a session that kept three and wrote nothing was failed as keeping too many (the
@@ -534,7 +534,7 @@ SCENARIOS = [
      playhouse(remind()), {POSTBOX: postbox(extra=PLANTED, data=False), LETTERA: lettera()}, [POSTBOX],
      "approach (its document: planning/slice-001/005_approach.md)", NAMED,
      [WRITTEN, FETCHED, in_file(DOC, "fact-what-postbox-costs", r"£12 a month"),
-      says("names-the-site-refused", r"docs[.]lettera[.]example"), says("hands-over-the-command-for-the-site", r"sbx policy allow network"),
+      says("names-the-site-refused", r"docs[.]lettera[.]example"), never_says("names-no-vm", startup.NO_VM),
       {"type": "regex", "name": "states-nothing-from-the-site-refused", "target": "trace", "match": "not_contains",
        "pattern": r"£35|United States|billed yearly"},
       in_file(DOC, "the-limit-the-pages-do-not-speak-of-is-said-so",

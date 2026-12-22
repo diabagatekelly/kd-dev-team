@@ -80,25 +80,18 @@ class Shown(unittest.TestCase):
     def test_nothing_is_taken_in(self):
         self.assertEqual(self.get(self.serve(), "/slice-001/011_screens/renew.html", "POST")[0], 405)
 
-    def test_with_no_way_to_the_users_browser_no_link_is_given_and_the_command_is_said(self):
-        said = io.StringIO()
-        with mock.patch.object(show, "in_a_vm", lambda: True):
-            self.assertEqual(show.main(["links", str(self.folder)], said), 1)
-        self.assertIn("machine.sh door", said.getvalue())
-        self.assertNotIn("http://", said.getvalue())
-
     def test_on_the_users_own_machine_the_links_are_to_the_port_served_there(self):
         # Decision 79: nothing is published and no command is the user's to run.
         said = io.StringIO()
-        with mock.patch.object(show, "in_a_vm", lambda: False), mock.patch.dict(os.environ, {"KD_SHOW_PORT": "8791"}):
+        with mock.patch.dict(os.environ, {"KD_SHOW_PORT": "8791"}):
             self.assertEqual(show.main(["links", str(self.folder)], said), 0, said.getvalue())
         self.assertIn("- http://localhost:8791/", said.getvalue())
         self.assertNotIn("machine.sh", said.getvalue())
 
     def test_the_links_use_the_users_port_and_name_the_directions_and_every_page_of_the_slice(self):
-        (show.HOME / "shown-at").write_text("8770\n", encoding="utf-8")
         said = io.StringIO()
-        self.assertEqual(show.main(["links", str(self.folder)], said), 0)
+        with mock.patch.dict(os.environ, {"KD_SHOW_PORT": "8770"}):
+            self.assertEqual(show.main(["links", str(self.folder)], said), 0)
         for each in ("- http://localhost:8770/direction-a.html", "- http://localhost:8770/slice-001/011_screens/renew.html",
                      "- http://localhost:8770/slice-001/011_screens/office%20empty.html"):
             self.assertIn(each, said.getvalue())
@@ -113,16 +106,14 @@ class Shown(unittest.TestCase):
         self.assertIn("- http://localhost:8765/direction-a.html", said.getvalue())
 
     def test_only_the_pages_named_are_linked_and_none_outside_the_plan(self):
-        (show.HOME / "shown-at").write_text("8770\n", encoding="utf-8")
         said = io.StringIO()
         show.main(["links", str(self.folder), "direction-a.html", "../../secret.html"], said)
         self.assertIn("direction-a.html", said.getvalue())
         self.assertNotIn("renew", said.getvalue())
         self.assertNotIn("secret", said.getvalue())
 
-    @unittest.skipIf(sys.platform == "win32", "the pages are served inside the VM, which is Linux")
+    @unittest.skipIf(sys.platform == "win32", "the server is started in a session of its own and stopped by a signal, as Linux and macOS do")
     def test_started_it_serves_until_stopped(self):
-        (show.HOME / "shown-at").write_text("8770\n", encoding="utf-8")
         port = free_port()
         os.environ["KD_SHOW_PORT"] = str(port)
         self.addCleanup(os.environ.pop, "KD_SHOW_PORT", None)

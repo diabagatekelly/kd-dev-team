@@ -2,7 +2,7 @@
 """The builder's script: what a builder calls while it builds one step of a slice, test first, and the gate at the step's commit.
 
 It makes "red, then green" and "nothing of the slice is faked" facts a script recorded, and not lines of a session's report. Every
-command is run inside the project's VM, in its copy of the project, and nowhere else; each refusal says what to do next, in one line.
+command is run in the build's worktree, and nowhere else; each refusal says what to do next, in one line.
 
     python3 -I builder.py step SLICE N ROW...           open step N, which holds these rows of the register (a row's name, as the register has it),
                                                         built a criterion at a time; no order of reds is refused: a test may be seen red at any
@@ -53,7 +53,7 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
                                                         One allowance, for a red round of the pull request's check alone (a finding `red-R:1`, its file
                                                         `red-R.jsonl` in the build's folder, kept by `conduct.py red`): where the check passes here, the
                                                         code host's failing lines kept there are recorded as its red, since what failed (a step of the
-                                                        workflow, a setting of the host) runs nowhere in the VM. Its green is the check here, after a change;
+                                                        workflow, a setting of the host) runs nowhere but there. Its green is the check here, after a change;
                                                         the pull request's check, watched again, is what shows it mended. In that step alone the gate lets
                                                         the workflow's lines change (never a workflow added or taken out whole, nor a line taken out that
                                                         runs the stack's check or test command). The same for a mend of the end's own checks (`mend-N:K`,
@@ -117,6 +117,8 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
                                                         and listed by the end's `brought`
     python3 -I builder.py fakes SLICE                   every fake, stub and replaced module in the tests, and which the gate refuses
     python3 -I builder.py next SLICE                    what the open step still lacks that can be seen without a run. Nothing is recorded
+    python3 -I builder.py still SLICE                   the owner's folder and the other worktrees kept as they are now, where the owner moved them during
+                                                        a step: each step's commit is refused where they moved since the step opened (`start.moved_since`)
     python3 -I builder.py gate SLICE MESSAGE            every refusal of the gate; where none refuses, the step's commit, made by this script, with
                                                         MESSAGE, a sentence of three words or more, refused before anything is checked where shorter.
                                                         Before any step is opened it is step 0's gate: the plan unchanged, no secret, the fake list,
@@ -182,7 +184,7 @@ What a builder writes that this script reads, in any language, since it is read 
                               value made up. A setting's name is the build's own to choose and record here, and no gap. The gate starts the product
                               with them when it makes step 0's proof of `start` again
 
-What it keeps, in `building/SLICE-NAME/` of the VM's copy and in no commit: the register's stamps and steps (`register.json`), and for each
+What it keeps, in `building/SLICE-NAME/` of the build's worktree and in no commit: the register's stamps and steps (`register.json`), and for each
 audited step `audit-N.json`, the audit's own record of every change it made and its findings (a file apart: it is one step's, large, and written
 whole as the audit goes). At each commit it makes the list of what exists again (`exists.md`), for the next step's builder.
 
@@ -587,7 +589,7 @@ def files(machine):
     """Every file of the project that is not ignored, committed yet or not."""
     code, said = machine.git("ls-files", "-z", "--cached", "--others", "--exclude-standard")
     if code != 0:
-        raise Refused(f"git could not list what the project holds ({last(said)}): it is put right in the VM's copy, and the command run again")
+        raise Refused(f"git could not list what the project holds ({last(said)}): it is put right in the build's worktree, and the command run again")
     return sorted(name for name in filter(None, said.split("\0")) if (machine.project / name).is_file())
 
 
@@ -728,8 +730,8 @@ def placed(value, test, out=None):
     """A command with a test file's places filled, and the folder `out` where it has {out}."""
     path = pathlib.PurePosixPath(test)
     for place, word in zip(PLACES, (test, path.parent.as_posix(), path.name, path.name.split(".")[0])):
-        value = value.replace(place, shlex.quote(word))
-    return value if out is None else value.replace(OUT, shlex.quote(pathlib.Path(out).as_posix()))
+        value = value.replace(place, start.quoted(word))
+    return value if out is None else value.replace(OUT, start.quoted(pathlib.Path(out).as_posix()))
 
 
 def asserted(kept, said):
@@ -781,7 +783,7 @@ def prove(read, machine, kept, test, old, new, out):
     absent = absent.with_name("not-there-" + absent.name).as_posix()
     printed = lambda value, said: bool(value) and bool(re.search(value, said, re.M))   # noqa: E731
     wrong = {ASSERTED: [], ERRORED: []}          # what each sign said that it should not, where the command itself holds
-    code, said = machine.vm(command, timeout=WAIT)
+    code, said = machine.shell(command, timeout=WAIT)
     if code != 0:
         return refuse(f"run as written (`{command}`), {test} fails: {last(said)}. `{ONE}` is put right with the `set` command")
     for name, value, what in ((ASSERTED, sign, "a failed assertion"), (ERRORED, other, "a test that failed otherwise")):
@@ -789,7 +791,7 @@ def prove(read, machine, kept, test, old, new, out):
             wrong[name].append(f"run as written (`{command}`), {test} passes, and what is printed holds the sign of {what}")
     print(f"- yes: `{command}` passes on {test} as written", file=out)
     with Altered(read, test, whole.replace(old, new)):
-        code, said = machine.vm(command, timeout=WAIT)
+        code, said = machine.shell(command, timeout=WAIT)
     if code == 0:
         return refuse(f"with what {test} asserts turned round, `{command}` still passes: it does not run that file. `{ONE}` is put right with the `set` command")
     if sign and not printed(sign, said):
@@ -798,7 +800,7 @@ def prove(read, machine, kept, test, old, new, out):
         wrong[ERRORED].append(f"with what {test} asserts turned round, `{command}` prints the sign of a test that failed otherwise: a failed assertion could not be told from a mistake")
     print("- yes: with what it asserts turned round, it fails", file=out)
     with Altered(read, test, BROKEN + whole):
-        code, said = machine.vm(command, timeout=WAIT)
+        code, said = machine.shell(command, timeout=WAIT)
     if code == 0:
         return refuse(f"with {test} made unreadable (a line of closing brackets put first), `{command}` still passes: a mistake in a test would be taken for green. "
                       f"`{ONE}` is put right with the `set` command")
@@ -807,7 +809,7 @@ def prove(read, machine, kept, test, old, new, out):
                                "a mistake in a test could not be told from a failure of what it asserts")
     mistaken, words = printed(other, said), last(said)
     print("- yes: made unreadable, it fails", file=out)
-    code, said = machine.vm(one_test(read, kept, absent, proven=False), timeout=WAIT)
+    code, said = machine.shell(one_test(read, kept, absent, proven=False), timeout=WAIT)
     if code == 0:
         return refuse(f"asked for a file that is not there ({absent}), the command passes: a test that ran nothing would be taken for green. "
                       f"`{ONE}` is put right with the `set` command, so that a file that is not there fails")
@@ -1006,9 +1008,10 @@ def step(read, machine, kept, number, rows, out):
                       + ", or removed")
     code, head = machine.git("rev-parse", "HEAD")
     if code != 0:
-        raise Refused(f"the VM's copy has no commit to start a step from ({last(head)}): step 0 is committed first, by the `gate` command")
+        raise Refused(f"the build's worktree has no commit to start a step from ({last(head)}): step 0 is committed first, by the `gate` command")
     steps[number] = {"rows": list(dict.fromkeys(rows)), "way": way, "base": head.strip(), "opened": start.now(), "commit": "", "plan": kept["plan"]}
     register.save(read["register"], kept)
+    start.keep_still(read, machine)
     print(f"step {number} is open, from {head.strip()[:7]}: it holds {', '.join(steps[number]['rows'])}. " + (
           "It is the journeys: for each journey of " + start.JOURNEYS + ", one file of the journey tool in `" + journeys_at(kept) + "`, marked `kd-journey: J1`, "
           "that goes through each state of its path as a person does, every row its states show one named step (`test.step('ROW: what she sees', ...)`, or "
@@ -1113,13 +1116,13 @@ def run_changed(read, machine, test, text, command, at):
     """One run of a test with its file changed, and the file put back: in the project (kept meanwhile in the build's folder), or in a copy laid out for one command."""
     if at is None:
         with Altered(read, test, text):
-            return machine.vm(command, timeout=WAIT)
+            return machine.shell(command, timeout=WAIT)
     path = at / test
     held = path.read_bytes()
     try:
         path.write_bytes(text.encode("utf-8"))
         start.moved_on(path)
-        return machine.vm(command, timeout=WAIT, at=at)
+        return machine.shell(command, timeout=WAIT, at=at)
     finally:
         path.write_bytes(held)
         start.moved_on(path)
@@ -1134,7 +1137,7 @@ def seen_failing(read, machine, kept, test, command, pairs, unreached, at=None, 
     turned = turned_words(test, whole, pairs) if pairs else None
     if turned is None and not unreached:
         signs_proven(sign, other)
-    code, said = machine.vm(command, timeout=WAIT) if at is None else machine.vm(command, timeout=WAIT, at=at)
+    code, said = machine.shell(command, timeout=WAIT) if at is None else machine.shell(command, timeout=WAIT, at=at)
     if code == 0:
         raise Passed(f"{test} passes{where} (`{command}`)")
     if code in (124, 127):
@@ -1227,7 +1230,7 @@ def as_it_was(read, machine, was):
                 (copy / path).parent.mkdir(parents=True, exist_ok=True)
                 (copy / path).write_bytes((read["project"] / path).read_bytes())
         if install:
-            code, said = machine.vm(install, at=copy)
+            code, said = machine.shell(install, at=copy)
             if code != 0:
                 raise Refused(f"`{install}` fails in the copy of the project as it stood at the test's first red ({last(said)}): the test is seen red again by hand, "
                               "with what passes it taken out, then put back")
@@ -1288,7 +1291,7 @@ def journey_red(read, machine, kept, number, held, test, mark, pairs, out):
                       "word of a step it asserts and NEW another, so that it fails")
     turned = turned_words(test, text_of(read, test), pairs)
     command = one_test(read, kept, test)
-    code, said = machine.vm(command, timeout=WAIT)
+    code, said = machine.shell(command, timeout=WAIT)
     if code != 0:
         raise Refused(f"{test} fails as written (`{command}`: {last(said)}): a journey runs over the rows that are built, so it passes as written. Where the "
                       "journey is wrong it is put right; where the product is, the least mend beneath a `kd-branch` unit test seen red first; then its `red` again")
@@ -1356,7 +1359,7 @@ def without_the_step(read, machine, kept, held, test, command):
     asserts`, `by an error: FIRST LINE`, `passes`, or `not tried: why` where the copy cannot be made. One run."""
     try:
         with as_it_was(read, machine, held["base"]) as copy:
-            code, said = machine.vm(command, timeout=WAIT, at=copy)
+            code, said = machine.shell(command, timeout=WAIT, at=copy)
     except (Refused, start.Refused) as error:
         return f"not tried on the project as the step found it: {error}"
     sign, other = signs(kept)
@@ -1455,7 +1458,7 @@ def red_again(read, machine, kept, number, test, mark, was, pairs, unreached, ou
     try:
         said, shown = failing_as_it_was(read, machine, kept, test, command, was, pairs, unreached)
     except Passed:
-        code, said = machine.vm(command, timeout=WAIT)
+        code, said = machine.shell(command, timeout=WAIT)
         if code != 0:
             raise Refused(f"{test} passes on the project as it stood at its first red, and fails as it stands now ({last(said)}): what it asserts was held then "
                           f"and is broken since. The code is mended until it passes, and `red {test}` again") from None
@@ -1472,7 +1475,7 @@ def red_again(read, machine, kept, number, test, mark, was, pairs, unreached, ou
             f"red again: {test}, as it stands now, " + ("fails by an error" if shown["shown"] in BY_ERROR else "fails on what it asserts")
             + f" on the project as it stood at its first red ({last(said, 120)}), laid out alone by this script with the tests as they are now: no code was taken out")
     if before and shown["shown"] not in BY_ERROR:
-        code, now_said = machine.vm(command, timeout=WAIT)
+        code, now_said = machine.shell(command, timeout=WAIT)
         if code == 0:
             stamp(kept, mark["row"], "green", test=test, hash=content(read, kept, test), step=number, changed=before.get("changed", []), lines=before.get("lines", []), again=True,
                   order=before.get("order", before["n"]), carried=True)
@@ -1519,7 +1522,7 @@ def green(read, machine, kept, test, out):
     moved = sorted(changed(machine, was["tree"], now))
     if not moved and was.get("shown") != ABLE:         # a journey's red was over code already there: nothing changes before its green
         raise Refused(f"nothing changed since {test} was seen red: a test that passes with nothing changed is not held by the code. The code that passes it is written, then `green`")
-    code, said = machine.vm(command, timeout=WAIT)
+    code, said = machine.shell(command, timeout=WAIT)
     if code != 0:
         raise Refused(f"{test} does not pass yet (`{command}`: {last(said)}): the least code that passes it is written, then `green` again")
     how = (" At its red it failed by an error, so it was never seen failing on what it asserts: it is listed at the slice's end for the mutation tool and the readers."
@@ -1605,7 +1608,7 @@ def red_check(read, machine, kept, words, out):
               f"mends what it refuses, then `green SLICE {CHECKED} {finding}`.", file=out)
         return 0
     now = tree(read, machine)
-    code, said = machine.vm(command, timeout=WAIT)
+    code, said = machine.shell(command, timeout=WAIT)
     host = host_red(read, finding) if code == 0 else ""
     if host and is_mend(finding):       # a check of the end's own said no, on what the stack's check does not run (a journey's frame, a file the branch lacks)
         stamp(kept, finding, "red", kind=BY_CHECK, check=command, step=number, tree=now, said=host, shown=BY_END)
@@ -1655,7 +1658,7 @@ def green_check(read, machine, kept, words, out):
     moved = sorted(changed(machine, red_["tree"], now))
     if not moved:
         raise Refused(f"nothing changed since `{command}` was seen red for {finding}: the least change that mends what it refuses is made, then `green` again")
-    code, said = machine.vm(command, timeout=WAIT)
+    code, said = machine.shell(command, timeout=WAIT)
     if code != 0:
         raise Refused(f"`{command}` does not pass yet ({last(said)}): what it refuses is mended, never loosened, then `green SLICE {CHECKED} {finding}` again")
     lines = sorted({key(path, line) for path, held_ in code_lines(read, machine, red_["tree"], now)[0].items() for _number, line in held_})
@@ -1906,7 +1909,7 @@ def laid(read, machine, commit, install=True):
         aside.mkdir()
         code, said = machine.git("worktree", "add", "--detach", str(copy), commit)
         if code != 0:
-            raise Refused(f"the step's commit could not be laid out in a folder of its own ({last(said)}): it is put right in the VM's copy, and the audit run again")
+            raise Refused(f"the step's commit could not be laid out in a folder of its own ({last(said)}): it is put right in the build's worktree, and the audit run again")
         try:
             if install:
                 installed(read, machine, copy)
@@ -1923,7 +1926,7 @@ def installed(read, machine, copy):
         environ = machine.environ
         machine.environ = {**environ, NO_BROWSER: "1"}      # a copy's install never fetches the journey tool's browser: it is in the user's cache already
         try:
-            code, said = machine.vm(install, at=copy)
+            code, said = machine.shell(install, at=copy)
         finally:
             machine.environ = environ
         if code != 0:
@@ -2737,7 +2740,7 @@ def audit(read, machine, kept, number, out, slots=None):
     sign, _other = signs(kept)
     proven = bool(sign.get("value") and sign.get("proven"))
     environ = {**machine.environ, **getattr(machine, "settings", {})}      # what each run is given, as `settings_given` gives it
-    alone_run = lambda line, timeout, at, more=None: machine.vm(line, timeout=timeout, at=at)      # noqa: E731
+    alone_run = lambda line, timeout, at, more=None: machine.shell(line, timeout=timeout, at=at)      # noqa: E731
     phases = {"began": time.monotonic()}       # when each part of the audit ended, said at its end: where the minutes went
     with contextlib.ExitStack() as copies:
         there = copies.enter_context(laid(read, machine, held["commit"], install=False))
@@ -3095,11 +3098,11 @@ def resolve(read, machine, kept, name, how, test, out):
     if mark["row"] not in held["rows"]:
         raise Refused(f"{test} names {mark['row']}, which step {number} does not hold: the test that notices the change is one of that step's")
     command = one_test(read, kept, test)
-    code, said = machine.vm(command, timeout=WAIT)
+    code, said = machine.shell(command, timeout=WAIT)
     if code != 0:
         raise Refused(f"{test} fails with nothing changed ({last(said)}): it passes on the code as it stands first, then it is named")
     with Altered(read, now["path"], now["text"]):
-        code, said = machine.vm(command, timeout=WAIT)
+        code, said = machine.shell(command, timeout=WAIT)
     if code == 0:
         raise Refused(f"{test} does not fail on that change ({arrow(now)}): it still passes. The test that was missing asserts what the line does; "
                       "where nothing a person or an outside system meets depends on the line, it is deleted")
@@ -3409,7 +3412,7 @@ def lines_changed(machine, old, new, path):
     """([(number from 1, a line a file gained)], [(number from 1 at `old`, a line it lost)]) between two trees, read from git's diff."""
     code, said = machine.git("diff", "-U0", "--no-color", "--no-renames", "--no-ext-diff", "--no-textconv", old, new, "--", path)
     if code != 0:
-        raise Refused(f"git could not say what changed in {path} ({last(said)}): it is put right in the VM's copy, and the command run again")
+        raise Refused(f"git could not say what changed in {path} ({last(said)}): it is put right in the build's worktree, and the command run again")
     gained, lost, at_old, at_new = [], [], None, None
     for line in said.split("\n"):
         hunk = re.match(r"@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@", line)
@@ -3997,7 +4000,7 @@ def run_check(read, machine, kept, out):
     command = start.command_of(read, "check")
     if not command:
         raise Refused("the stack names no check command under `## Commands`: that goes back to the stack stage")
-    code, said = machine.vm(command, timeout=WAIT)
+    code, said = machine.shell(command, timeout=WAIT)
     limits = stack_limits(read)
     named = [] if code == 0 else [name for name, each in limits.items() if any(re.search(rf"\b{re.escape(rule)}\b", said) for rule in each["rules"])]
     number = next((number for number, step in kept.get("steps", {}).items() if not step.get("commit")), None)
@@ -4403,7 +4406,7 @@ def unit_lines(read, machine, kept, number, held, now, apart=None):
         for at, test in enumerate(units):
             out = pathlib.Path(folder) / str(at)
             out.mkdir()
-            machine.vm(placed(value, test, out), timeout=WAIT)
+            machine.shell(placed(value, test, out), timeout=WAIT)
             for path, lines in lcov(reports(out) or "", read["project"]).items():
                 into = ran.setdefault(path, {})
                 for line, hits in lines.items():
@@ -4591,7 +4594,7 @@ def idle(read, machine, kept, moved):
         if moved.get(path) != "A" or (text is not None and not text.strip()):
             continue        # an empty file holds no test
         with Altered(read, path, None):
-            code, _said = machine.vm(command, timeout=WAIT)
+            code, _said = machine.shell(command, timeout=WAIT)
         if code == 0:
             found.append(path)
     return found
@@ -4617,9 +4620,14 @@ def start_again(read, machine, kept):
 def commit_of(read, machine, base, now, message, since):
     """A tree made a commit on `base` by this script, checked alone in a new folder, and only then the branch moved to it: (the commit's name, what the check
     said), or (None, why it is refused). `since` says what `base` is, for the refusal of a commit made by hand."""
+    moved = start.moved_since(read, machine)
+    if moved:
+        return None, (f"outside the build's worktree, what was there when the step opened moved: {'; '.join(moved)}. A session leaves the owner's folder and every "
+                      "other worktree as it found them: what it changed there is put back as it was. Where the owner moved it, they keep it as it is now with "
+                      f"`python3 -I {_HERE.as_posix()}/builder.py still SLICE`, and the `gate` is run again")
     code, commit = machine.git("commit-tree", now, "-p", base, "-m", message.strip())
     if code != 0:
-        return None, f"the commit could not be made ({last(commit)}): it is put right in the VM's copy, and the `gate` run again"
+        return None, f"the commit could not be made ({last(commit)}): it is put right in the build's worktree, and the `gate` run again"
     if machine.git("rev-parse", "HEAD")[1].strip() != base:
         return None, (f"something was committed since {since} at {base[:7]}: a step is one commit, and this script makes it. The commit is taken back, keeping the files: "
                       f"git reset --soft {base[:7]}")
@@ -4670,7 +4678,7 @@ def gate_zero(read, machine, kept, message, out):
     base = done.get("commit") or kept.get("from") or done.get("head", "")
     since = "step 0 was committed" if done.get("commit") else "the build's branch was made" if kept.get("from") else "step 0 was proven"
     if not base:
-        raise Refused("cannot be answered: the commit step 0 was made on is not known here, so what it added cannot be told. Step 0 is proven again in the VM's copy, "
+        raise Refused("cannot be answered: the commit step 0 was made on is not known here, so what it added cannot be told. Step 0 is proven again in the build's worktree, "
                       "on the branch the start made (the start's `step0` command), then the `gate` again")
     if machine.git("rev-parse", "HEAD")[1].strip() != base:
         raise Refused(f"something was committed since {since} at {base[:7]}: step 0 is one commit, and this script makes it. The commit is taken back, keeping the files: "
@@ -4789,7 +4797,7 @@ def broken(read, machine, kept, number, held):
         for path, mark in sorted(tests(read, machine, kept)[0].items()):
             if isinstance(mark, str) or path in mine or machine.git("cat-file", "-e", f"{held['base']}:{path}")[0] != 0:
                 continue
-            code, _said = machine.vm(one_test(read, kept, path), timeout=WAIT)
+            code, _said = machine.shell(one_test(read, kept, path), timeout=WAIT)
             if code != 0:
                 fixed_in = (register.row(kept, mark["row"]) or {}).get("fix") if mark["kind"] == "fixes" else None
                 found.append({"test": path, "row": mark["row"], "kind": mark["kind"], **({"fixed in": fixed_in} if fixed_in else {})})
@@ -4809,7 +4817,7 @@ def tests_run(read, machine):
     kept on the machine, for the gate to refuse (`left_running`)."""
     command = start.command_of(read, "test")
     machine.left = []
-    code, said = machine.vm(command, timeout=WAIT)
+    code, said = machine.shell(command, timeout=WAIT)
     return command, code, said
 
 
@@ -4959,8 +4967,17 @@ def next_(read, machine, kept, out):
 
 # --- the commands ---------------------------------------------------------------------------------------------------------------
 
-COMMANDS = {"whole": 4, "reopen": 3, "step": 4, "prove": 5, "red": 3, "green": 3, "gap": 5, "audit": 3, "resolve": 4, "fakes": 2, "next": 2, "gate": 3, "check": 2, "unmet": 6, "run": 3}
-RUN = {"whole": lambda read, machine, kept, rest, out: whole(read, machine, kept, rest[0], " ".join(rest[1:]), out),
+def keep_still_said(read, machine, out):
+    """`still SLICE`: the owner's folder and the other worktrees kept as they are now, where the owner moved them during a step (`start.moved_since`)."""
+    start.keep_still(read, machine)
+    print(f"The owner's folder and the other worktrees are kept as they are now ({start.made_in(read)}/{start.STILL}): each step's commit is held against "
+          "them from here on.", file=out)
+    return 0
+
+
+COMMANDS = {"whole": 4, "reopen": 3, "step": 4, "prove": 5, "red": 3, "green": 3, "gap": 5, "audit": 3, "resolve": 4, "fakes": 2, "next": 2, "gate": 3, "check": 2, "unmet": 6, "run": 3,
+            "still": 2}
+RUN = {"still": lambda read, machine, kept, rest, out: keep_still_said(read, machine, out),"whole": lambda read, machine, kept, rest, out: whole(read, machine, kept, rest[0], " ".join(rest[1:]), out),
        "reopen": lambda read, machine, kept, rest, out: reopen(read, machine, kept, rest[0], out),
        "step": lambda read, machine, kept, rest, out: step(read, machine, kept, rest[0], rest[1:], out),
        "prove": lambda read, machine, kept, rest, out: prove(read, machine, kept, rest[0], rest[1], rest[2], out),
@@ -4982,7 +4999,7 @@ def run_command(machine, words, out):
     the stack's tests run by hand get the settings the product needs, so that none is given a default to pass without one. Its exit is the command's."""
     if not words:
         raise Refused("no command was given to run: builder.py run SLICE -- COMMAND ..., the command as it is typed")
-    code, said = machine.vm(shlex.join(words) if len(words) > 1 else words[0], timeout=WAIT)
+    code, said = machine.shell(shlex.join(words) if len(words) > 1 else words[0], timeout=WAIT)
     print(said, file=out)
     return code
 
@@ -4998,8 +5015,6 @@ def main(arguments, out=sys.stdout, machine=None):
     read = start.load(folder)
     machine = machine or start.Machine(read["project"])
     try:
-        if machine.where() != "inside":
-            raise Refused(start.INSIDE_ONLY)
         back = start.put_back(read)
         if back:
             print(f"- {back} had been left changed or taken away by a run that was stopped: it is put back as it was", file=out)

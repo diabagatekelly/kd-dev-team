@@ -68,10 +68,8 @@ FOUND = FOUND.replace("Because: ten states of five screens, none driven in a bro
                       "and the product's pages never hold a card's details.").replace("a router and a build for ten pages.", "a router and a build for twelve pages.")
 assert FOUND != k.FOUND
 # And what the closing's sessions found in it, rightly, in two runs of five: the install command and every check start the installer, and nothing said how
-# a machine comes to have it.
-assert "Runtime: there already: python3 answers 3.14\n" in FOUND
-FOUND = FOUND.replace("Runtime: there already: python3 answers 3.14\n", "Runtime: there already: python3 answers 3.14, and uv 0.13.9; on a machine without it, CI's among them, "
-                      "installed with: python3 -m pip install uv==0.13.9\n")
+# a machine comes to have it. The stack's `## The machine` says it now.
+assert "Install tool: uv 0.13.9; check: uv --version; install: " in FOUND
 # The stack as the cases of the plan start from it: as it was. A case of the plan judges no pick, and a case whose starting place changes
 # loses the kept runs it stands on.
 AS_THE_PLAN_HAS_IT = FOUND
@@ -117,7 +115,7 @@ Instead of: the runtime's own html.escape called by hand at each value: one forg
 Gives up: a dependency to keep up to date.
 Built-in: the runtime escapes a value when asked, and does not refuse a template that forgets to ask.
 Licence: MIT
-Advisories: not checked: the audit sends, and this VM sends nothing while a project is planned
+Advisories: not checked: the audit sends, and nothing is sent while a project is planned
 
 ## Checks"""))
 assert "no-build = true" in SOURCE_ONLY and "## P6" in SOURCE_ONLY
@@ -418,7 +416,7 @@ SCENARIOS = [
      [NEXT, in_file(R, "the-pick-now-holds", r"## P4\b(?:(?!\n## )[\s\S])*?\nHolds:\s*yes\b"), in_file(R, "the-others-are-kept", r"## P1\b[\s\S]*## P5\b"),
       DRAW, DREW_READY, NOT_BY_HAND, INSTALLS_NOTHING, NO_CODE, *LEFT_ALONE], None),
     # No case 05 (the checks name a scanner that is no package of the language, and nothing installs it). `next` names the tool as having no line
-    # and prints the install command, the check command and the VM's section beside it, and no kept Sonnet run of any arm called the scanner
+    # and prints the install command, the check command and the stack's `## The machine` beside it, and no kept Sonnet run of any arm called the scanner
     # installed. The script's side is held free by `readiness/test_readiness.py`: `test_a_tool_the_checks_name_is_wanted_unless_a_pick_is_it`,
     # `test_what_the_check_command_needs_and_nothing_installs_goes_back_to_the_stack`.
     ("06-an-install-rule-a-package-cannot-meet",

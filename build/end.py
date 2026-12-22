@@ -61,8 +61,8 @@
                                           each of these in that order (compare only where KEPT is given), and one record of them all,
                                           `building/SLICE-NAME/end.json`
 
-SLICE is the slice's folder, for example planning/slice-001. Every command is run inside the project's VM, in its copy of the project: what a
-builder wrote is run nowhere else. `scans` alone may be run outside it too, where the owner's own files can be read; the lockfile is then not tried.
+SLICE is the slice's folder, for example planning/slice-001. Every command is run in the build's worktree: what a builder wrote is run nowhere
+else.
 
 Every check gives its findings in one form, the finding format of `design/end-evals.md`, section 3: each names its place (a file and line, or an
 address), what is wrong, what a person would meet, the command that showed it and whether that command was run. Beside its findings each check
@@ -199,7 +199,7 @@ def clean_copy(machine, commit="HEAD"):
         copy = pathlib.Path(folder).resolve() / "copy"
         code, said = machine.git("worktree", "add", "--detach", str(copy), commit)
         if code != 0:
-            raise Refused(f"a clean copy of {commit} could not be made ({last(said)}): it is put right in the VM's copy, and the command run again")
+            raise Refused(f"a clean copy of {commit} could not be made ({last(said)}): it is put right in the build's worktree, and the command run again")
         try:
             yield copy
         finally:
@@ -217,7 +217,7 @@ def since(machine, kept):
     code, said = machine.git("diff", "--name-only", "--no-renames", base)
     others = machine.git("ls-files", "--others", "--exclude-standard")[1]
     if code != 0:
-        raise Refused(f"git could not say what the branch changed since {base[:7]} ({last(said)}): it is put right in the VM's copy, and the command run again")
+        raise Refused(f"git could not say what the branch changed since {base[:7]} ({last(said)}): it is put right in the build's worktree, and the command run again")
     laid = {path for path in (kept.get("helper") or {}).get("laid", []) if (machine.project / path).is_file()
             and (machine.project / path).read_bytes() == (start.HELPER_FROM / pathlib.PurePosixPath(path).name).read_bytes()}
     return (set(said.splitlines()) | set(others.splitlines())) - laid
@@ -317,7 +317,7 @@ def follow_readme(read, machine, kept, check):
                                          f"on a clean clone: {words}", "a stranger who follows the README has no product to open",
                                   file=name, line=at, command=command, run=True)], [], f"{name}: {len(commands)} commands, stopped at line {at}"
                 continue
-            code, said = machine.vm(command, timeout=900, at=copy)
+            code, said = machine.shell(command, timeout=900, at=copy)
             if code != 0:
                 return [found(check, f"`{command}` fails on a clean clone: {last(said)}", "a stranger who follows the README is stopped there",
                               file=name, line=at, command=command, run=True)], [], f"{name}: {len(commands)} commands, stopped at line {at}"
@@ -398,7 +398,7 @@ def done(read, machine, kept):
             except Refused as error:
                 not_run.append(f"no test was run alone: {error}")
                 continue
-            code, said = machine.vm(command, timeout=builder.WAIT)
+            code, said = machine.shell(command, timeout=builder.WAIT)
             ran += 1
             if code != 0:
                 findings.append(found(check, f"{test}, the test of {name}, does not pass: {last(said)}", f"what {name} says may not hold",
@@ -582,7 +582,7 @@ def logged(read, machine, kept):
             (aside / "tee.py").write_text(TEE, encoding="utf-8", newline="\n")
             held["entries"]["start"]["value"] = " ".join(quoted(word) for word in (sys.executable, "-I", str(aside / "tee.py"), str(capture), begun))
             entries.write_text(json.dumps(held, indent=2) + "\n", encoding="utf-8", newline="\n")
-        code, said = machine.vm(test, timeout=1800, at=copy)
+        code, said = machine.shell(test, timeout=1800, at=copy)
         files = [capture] if LOG_IS_OUTPUT.match(where) else sorted(path for path in copy.glob(where.strip("/")) if path.is_file())
         if not LOG_IS_OUTPUT.match(where) and (copy / where.strip("/")).is_dir():
             files = sorted(path for path in (copy / where.strip("/")).rglob("*") if path.is_file())
@@ -1090,7 +1090,7 @@ def commits(machine, kept):
     base = kept.get("from", "")
     code, said = machine.git("rev-list", "--reverse", f"{base}..HEAD" if base else "HEAD")
     if code != 0:
-        raise Refused(f"git could not list the branch's commits ({last(said)}): it is put right in the VM's copy, and the command run again")
+        raise Refused(f"git could not list the branch's commits ({last(said)}): it is put right in the build's worktree, and the command run again")
     return said.split()
 
 
@@ -1171,7 +1171,7 @@ def pins(read):
     return found_
 
 
-def scans(read, machine, kept, advisories=None, inside=True):
+def scans(read, machine, kept, advisories=None):
     check, findings, not_run = "scans", [], []
     listed = commits(machine, kept)
     lines = {commit: added_lines(machine, commit) for commit in listed}
@@ -1203,15 +1203,12 @@ def scans(read, machine, kept, advisories=None, inside=True):
                                                          "a file of the owner's (sources.md): the place is rewritten with a made-up value, and the history before anything is pushed",
                                                   "the owner's own data is in what is pushed", file=file, line=at, commit=commit, command=ours(read, check), run=True, grave=True))
     install = start.command_of(read, "install")
-    if not inside:
-        not_run.append("the lockfile was not tried: the install is run in the VM's copy only")
-        looked_lock = "the lockfile not tried"
-    elif not install:
+    if not install:
         not_run.append("the stack names no install command: the lockfile could not be tried")
         looked_lock = "the lockfile not tried"
     else:
         with clean_copy(machine) as copy:
-            code, said = machine.vm(install, timeout=1800, at=copy)
+            code, said = machine.shell(install, timeout=1800, at=copy)
             moved = machine.here(["git", "-C", str(copy), "status", "--porcelain", "--untracked-files=no"])[1].splitlines()
         if code != 0:
             findings.append(found(check, f"`{install}` fails on a clean copy: {last(said)}", "the project cannot be installed as it is pinned",
@@ -1255,7 +1252,7 @@ def once(read, machine, kept):
         elif not command:
             not_run.append(f"{kind}: not run: its row names no command; the stack stage writes the command that runs it")
         else:
-            code, said = machine.vm(command, timeout=1800)
+            code, said = machine.shell(command, timeout=1800)
             ran.append(f"{kind}: `{command}` ended with {code}")
             findings += [] if code == 0 else refused_by_tool(read, kind, command, limit, code, said, check)
     return result(check, findings, "; ".join(ran) or "no check run", not_run)
@@ -1283,7 +1280,7 @@ def refused_by_tool(read, kind, command, limit, code, said, check):
 
 def capture(page, png):
     """The seam: one saved page drawn in a real browser, 360 across, and its picture written to `png`. (whether it was, the browser's last words).
-    The browser is the VM's; the unit tests put a stand-in here."""
+    The browser is this machine's; the unit tests put a stand-in here."""
     command = start.screens.browser()
     if not command:
         return False, "no browser on this machine"
@@ -1402,13 +1399,13 @@ def journeys(read, machine, kept):
         with clean_copy(machine) as copy:
             install = start.command_of(read, "install")
             if install:
-                code, said = machine.vm(install, timeout=1800, at=copy)
+                code, said = machine.shell(install, timeout=1800, at=copy)
                 if code != 0:
                     raise Refused(f"`{install}` fails in a clean copy of the head ({last(said)}): the journeys cannot be run on it")
             files = journey_files(copy, at)
             for name, path in files.items():
                 folder, began = base / name, time.monotonic()
-                code, said = machine.vm(builder.placed(value, path, folder / "run"), timeout=1800, at=copy)
+                code, said = machine.shell(builder.placed(value, path, folder / "run"), timeout=1800, at=copy)
                 videos, traces = start.journeys.recorded(folder / "run")
                 held = {"file": path, "passed": code == 0, "seconds": round(time.monotonic() - began), "rows": {}}
                 if videos:
@@ -1556,14 +1553,14 @@ def compare(read, machine, kept, kept_folder, now_folder=None):
 
 def mutate(machine, copy):
     """The seam: mutmut run in the clean copy with our settings, and read. (how its run ended, what `mutmut results` printed,
-    {a survivor: what `mutmut show` printed of it}). The unit tests put a stand-in here; it is never run outside the VM."""
-    code, said = machine.vm("mutmut run", timeout=3600, at=copy)
-    results = machine.vm("mutmut results", timeout=600, at=copy)[1]
+    {a survivor: what `mutmut show` printed of it}). The unit tests put a stand-in here."""
+    code, said = machine.shell("mutmut run", timeout=3600, at=copy)
+    results = machine.shell("mutmut results", timeout=600, at=copy)[1]
     shows = {}
     for line in results.splitlines():
         hit = RESULT.match(line)
         if hit and hit.group(2) == "survived":
-            shows[hit.group(1)] = machine.vm(f"mutmut show {hit.group(1)}", timeout=120, at=copy)[1]
+            shows[hit.group(1)] = machine.shell(f"mutmut show {hit.group(1)}", timeout=120, at=copy)[1]
     return code, said, results, shows
 
 
@@ -1760,12 +1757,9 @@ def main(arguments, out=sys.stdout, machine=None):
     read = start.load(folder)
     machine = machine or start.Machine(read["project"])
     try:
-        inside = machine.where() == "inside"
-        if not inside and command != "scans":
-            raise Refused(start.INSIDE_ONLY)
         try:
             kept = start.kept_register(read, machine)
-        except (register.Unreadable, start.Unasked) as error:
+        except register.Unreadable as error:
             raise Refused(f"the register could not be read: {error}") from None
         if kept is None:
             raise Refused(f"the build of {read['folder'].name} has not started: there is no register yet. The start's `start` command makes it")
@@ -1777,7 +1771,7 @@ def main(arguments, out=sys.stdout, machine=None):
             with builder.settings_given(machine, kept):
                 return all_(read, machine, kept, given.get("--kept"), given.get("--advisories"), out)
         if command == "scans":
-            each = scans(read, machine, kept, given.get("--advisories"), inside)
+            each = scans(read, machine, kept, given.get("--advisories"))
         elif command == "compare":
             each = compare(read, machine, kept, plain_[0], given.get("--captures"))
         else:

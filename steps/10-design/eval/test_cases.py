@@ -30,7 +30,7 @@ def holds(check, text):
     return found != (check.get("match") == "not_contains")
 
 
-@unittest.skipIf(sys.platform == "win32", "the cases are built inside the VM, which is Linux")
+@unittest.skipIf(sys.platform == "win32", "the cases are built inside the evaluation VM, which is Linux")
 class Cases(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

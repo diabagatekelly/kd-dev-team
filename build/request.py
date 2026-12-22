@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""The pull request (stage 23): the checks before it is opened, what it holds and its text, and what follows it, from the VM to the owner's machine
-and back.
+"""The pull request (stage 23): the checks before it is opened, what it holds and its text, and what follows it.
 
-Inside the project's VM, in its copy of the project (what a builder wrote is run nowhere else):
+In the build's worktree, with SLICE as it is there (what a builder wrote is run nowhere else):
 
     python3 -I request.py ready SLICE              each check before a pull request is opened, a yes or a no and its line, then the measures:
                                                    the tree clean and not the default branch; the stack's install, check and every test (the
@@ -20,58 +19,45 @@ Inside the project's VM, in its copy of the project (what a builder wrote is run
                                                    the scripts' lines (`request.md`), what it is (`request.json`: the branch, the branch it goes
                                                    into, its head, its title), the follow-up issues (`issues.json`: one for each defect that still
                                                    stands and is more than a line, [{"key", "title", "body"}]) and the branch's commits as one
-                                                   file (`commits.bundle`), for the owner's machine to fetch. Nothing is sent from the VM
+                                                   file (`commits.bundle`), kept with the records for the small lane. Nothing is sent
     python3 -I request.py owner SLICE FINDING WORDS
                                                    the owner's word on a grave defect that still stands, given by one of its findings (the word on
                                                    one finding is the word on its defect: hold the slice and go back, or ship with it as an issue),
                                                    kept as one line of building/SLICE-NAME/read/owner.jsonl. Nothing else needs their word: `conduct.py
                                                    end` puts only these to them. What a fix's reader ran and no later fix step holds
                                                    (`fix-read-N.jsonl`, kept by `conduct.py end`) stands too
-    python3 -I request.py back SLICE FROM          in a new VM after the merge: the build's folder copied out at the merge (FROM, as `out` wrote
-                                                   it) laid back as building/SLICE-NAME in a copy of the merged default branch, kept out of its
-                                                   commits, so that `fix.py lane` can open the small lane there. After a squash merge the slice's
-                                                   commits are in no branch of the copy: they are laid in from the records' `commits.bundle`, and
-                                                   the default taken as merged where it holds every file the slice changed as they left it
+    python3 -I request.py back SLICE FROM          in a copy of the merged default branch: the build's records kept at the merge (FROM, as
+                                                   `merged` wrote them) laid back as building/SLICE-NAME, kept out of its commits, so that `fix.py
+                                                   lane` can open the small lane there. After a squash merge the slice's commits are in no branch of
+                                                   the copy: they are laid in from the records' `commits.bundle`, and the default taken as merged
+                                                   where it holds every file the slice changed as they left it
 
-Where the code host is reached. Inside the project's VM where its own `gh` is signed in there (`gh auth status` says so: the VM tool passes the
-owner's sign-in through for that VM alone, `steer.py`), `open`, `watch` and `comments` are run there, given no DEST: they keep what they write in
-the build's own folder, building/SLICE-NAME, the branch is sent from the VM's copy, and nothing is copied out or fetched first. Where the VM does not
-reach the code host (an owner who does not pass their sign-in through), they are run on the owner's machine as below, given DEST, as before. `merged`
-is always the owner's machine's: it asks the VM's `gh` where the VM reaches the code host, and the commits are then held on the code host.
+The code host is reached with the owner's own `gh` and `git`, signed in on this machine, by these scripts alone: no session of the build is
+handed the sign-in. What follows the pull request is kept in the build's own folder, building/SLICE-NAME:
 
-    inside the VM, where it reaches the code host:
-    python3 -I request.py open SLICE               the branch sent from the VM's copy, each follow-up issue opened once, the pull request opened
-    python3 -I request.py watch SLICE [--minutes N]                                as below, a red round's lines kept as building/SLICE-NAME/red-R.txt
-    python3 -I request.py comments SLICE
-
-On the owner's own machine, in the project's folder:
-
-    python3 -I request.py out SLICE DEST           the VM's building/SLICE-NAME copied out to DEST, a new folder, through the VM tool, and every
-                                                   file found there as the VM holds it (`out.json`: each file by git's hash of it)
-    python3 -I request.py open SLICE DEST          the commits fetched from DEST's bundle into the branch of the same name here, that branch sent to
-                                                   the remote, each follow-up issue of `issues.json` opened (one the code host holds open already,
-                                                   by the marker line `kd-defect: SLICE/KEY` its body ends with, is taken as it is), and the pull
-                                                   request opened with its text, each issue's link in it (or its text brought up to date where one
-                                                   is open): the text names where the build's records are kept (DEST). Kept as `opened.json`, each
-                                                   issue's link as soon as it is opened, so that `open` run again opens nothing twice
-    python3 -I request.py watch SLICE DEST [--minutes N]
+    python3 -I request.py open SLICE               the branch sent, each follow-up issue of `issues.json` opened (one the code host holds open
+                                                   already, by the marker line `kd-defect: SLICE/KEY` its body ends with, is taken as it is), and
+                                                   the pull request opened with its text, each issue's link in it (or its text brought up to date
+                                                   where one is open). Kept as `opened.json`, each issue's link as soon as it is opened, so that
+                                                   `open` run again opens nothing twice
+    python3 -I request.py watch SLICE [--minutes N]
                                                    the pull request's checks, waited on to a settled result (N minutes at most, 30 where none
                                                    is given): green where every check ran and passed. No check, or one still running, is never
                                                    green. A failed or cancelled check none of whose steps ran (the code host's
                                                    job says so) is no red round: it is run again once (`gh run rerun RUN --failed`)
                                                    and watched again; never run twice, it is the owner's, with no fixer and no round.
-                                                   A red check's failing lines are kept for the fixer as DEST/red-R.txt, R being the round
-                                                   (copied into the VM, where `conduct.py red SLICE FILE --command COMMAND` starts its fixer);
-                                                   three rounds red, and it is the owner's. Where no lines can be fetched, the file says
-                                                   so plainly, and whether the log's site refused the machine or no log is kept. Each
-                                                   look kept as a line of `watched.jsonl`
-    python3 -I request.py comments SLICE DEST      an outside reviewer's comments on the pull request, kept as DEST/comments.jsonl, one line of
+                                                   A red check's failing lines are kept for the fixer as building/SLICE-NAME/red-R.txt, R being
+                                                   the round (`conduct.py red SLICE --command COMMAND` starts its fixer, handed them); three
+                                                   rounds red, and it is the owner's. Where no lines can be fetched, the file says so plainly,
+                                                   and whether the log's site refused the machine or no log is kept. Each look kept as a line
+                                                   of `watched.jsonl`
+    python3 -I request.py comments SLICE           an outside reviewer's comments on the pull request, kept as comments.jsonl, one line of
                                                    JSON a comment: {"comment": "its name", "by": "who", "place": "path:line, or empty", "says": "..."}.
                                                    The pull request's own author's are left out
-    python3 -I request.py merged SLICE DEST        once the owner has merged it: what planning's coming-back is due to mark built, and the VM
-                                                   destroyed, only where every commit of its copy is held here (where the VM reaches the code host:
-                                                   on the code host) and every file of its build's folder is in DEST as the VM holds it. Where the
-                                                   VM reaches the code host and DEST is not there yet, the records are copied out into it first
+    python3 -I request.py merged SLICE DEST        once the owner has merged it: what planning's coming-back is due to mark built, the build's
+                                                   records copied into DEST (the owner's project folder's building/SLICE-NAME, `out.json` listing
+                                                   each file), and the build's worktree removed by git, only where the branch's head is held on
+                                                   the code host and the worktree holds nothing uncommitted beyond the records
 
 Anywhere:
 
@@ -90,7 +76,7 @@ the journeys (`check_journeys`): run by the end on the head, every one passed, e
 journey tool, a yes with its reason.
 
 What a pull request holds is the branch's commits: code, tests, the workflow, the README and `assumed.md`, and never the build's records
-(`building/`), which are copied out and named in its text. Its text says what was built (each row of the register), names the criteria it
+(`building/`), which are named in its text. Its text says what was built (each row of the register), names the criteria it
 completes on a line `Completes: slice N: ...` (the line planning's coming-back reads from a merged pull request: `startup/tracker.sh`), the
 follow-up issues (each defect that still stands, a finding at a time grouped by the matching, gravest first, each linked once opened), what was
 gone since the fixes (a finding the leads tried again on the product as it stands did not meet), the findings not reproduced and those that went
@@ -104,8 +90,8 @@ before it reaches the owner (the end's record, `end-conducted.json`, keeps each 
 from them (the owner, 2026-12-16): every grave defect standing without their word is theirs, the verdict's line beside it in their list, and in
 the follow-up issue and the pull request's list once they ship with it. Nothing stands in the text that is not in an issue or a line, and no finding is in two issues. The small lane's text is `fix.py`'s (`request`): there is one drawing of each.
 
-The code host is asked through its own tool, `gh`, on the owner's machine only; the unit tests hand a made-up one. The VM is destroyed by its own
-tool (`sbx rm`); the command that destroys it is handed to `merged`, so that a test destroys nothing.
+The code host is asked through its own tool, `gh`; the unit tests hand a made-up one. The worktree is removed by the command handed to `merged`
+(`start.remove_worktree` by default), so that a test removes nothing it did not make.
 
 The exit is 0 where every check holds or the command did what it says, 1 where a check says no or it is refused (`watch`: anything but green),
 2 for a command not written as above. No model, no cost.
@@ -150,10 +136,8 @@ ROUNDS = 3                      # a red check goes to a fresh fixer three times 
 MINUTES = 30                    # how long `watch` waits for the checks to settle, where no other figure is given
 PAUSE = 30                      # seconds between two looks at the checks
 SETTLED = {"pass": "passed", "fail": "failed", "cancel": "cancelled", "skipping": "skipped"}       # `gh pr checks`'s buckets that are a result
-NOT_LINKED = "The build's records: not copied out of the VM yet. `request.py open` names where they are kept."
-RECORDS = "The build's records are kept outside the repository, copied out of the VM at the merge's side: `{dest}` (`out.json` lists each file)."
-IN_THE_VM = "The build's records are kept outside the repository, in the VM's `{folder}`, and copied out to the owner's machine before the VM is retired."
-VM_GH = ("gh",)                 # the code host's own tool inside the VM, asked from the owner's machine through the VM tool
+NOT_LINKED = "The build's records: `request.py open` names where they are kept."
+RECORDS = "The build's records are kept outside the repository, in the build's worktree's `{folder}`, and in the owner's project folder's after the merge."
 SIGNED = "Logged in to"         # what `gh auth status` says of a sign-in it holds
 GH = ("gh",)
 Refused = reading.Refused
@@ -534,7 +518,7 @@ def check_tree(read, machine, kept):
         return NO, "no default branch is known here (the remote's, the stack's, `main` or `master`): the pull request goes into it, and it is fetched first"
     branch = machine.git("rev-parse", "--abbrev-ref", "HEAD")[1].strip()
     if branch in (default, "HEAD"):
-        return NO, (f"the VM's copy is on {'no branch' if branch == 'HEAD' else default}: a pull request is opened from the build's own branch, never the default "
+        return NO, (f"the build's worktree is on {'no branch' if branch == 'HEAD' else default}: a pull request is opened from the build's own branch, never the default "
                     f"(git checkout {read['branch']})")
     loose = builder.not_committed(read, machine, kept)
     if loose:
@@ -589,7 +573,7 @@ def run_alone(read, machine, kept, copy, said):
             command = builder.one_test(read, kept, path, proven=False)
         except (Refused, start.Refused):
             return []
-        if machine.vm(command, at=copy)[0] != 0:
+        if machine.shell(command, at=copy)[0] != 0:
             return []
     return found
 
@@ -646,7 +630,7 @@ def check_register(read, machine, kept):
 def check_scripts(read, machine, kept):
     record = end_record(read)
     if record is None:
-        return NO, f"the end's checks have no record ({start.made_in(read)}/{end.RECORD}): `end.py all SLICE` is run inside the VM, with `--kept KEPT` from the second slice"
+        return NO, f"the end's checks have no record ({start.made_in(read)}/{end.RECORD}): `end.py all SLICE` is run in the build's worktree, with `--kept KEPT` from the second slice"
     head = machine.git("rev-parse", "HEAD")[1].strip()
     later, reviewed = record.get("after review") or {}, reviewed_at(read)
     if record.get("commit") != head and reviewed and record.get("commit") == reviewed:
@@ -755,7 +739,7 @@ def where_to_see(read, kept):
                                                                    if held else "held by no test the end found"))
     if run:
         lines += ["", f"Each journey's video, trace and frames are in the owner's project folder, `{start.made_in(read)}/{end.JOURNEYS}/` (ignored by git, "
-                      "never committed), carried out of the VM by the steer before this pull request was opened; the moment is the build's own run's. A "
+                      "never committed), copied there by the steer before this pull request was opened; the moment is the build's own run's. A "
                       "trace opens at trace.playwright.dev, its steps named as above."]
     elif not start.journeys_of(read):
         lines += ["", "No journey was recorded: the stack picks no journey tool, and each row is held by the tests named."]
@@ -890,7 +874,7 @@ def check_plan(read, machine, kept):
         return NO, "the plan changed after the register was made: a change to the plan is made at the stage whose it is, merged, and the register made again"
     base = merge_base(read, machine)
     if not base:
-        return NO, "git could not say where the branch last took in the default branch, so the plan it holds cannot be compared: it is put right in the VM's copy, and this is run again"
+        return NO, "git could not say where the branch last took in the default branch, so the plan it holds cannot be compared: it is put right in the build's worktree, and this is run again"
     inside = start.relative(read, read["folder"])
     # The branch's plan is the default branch's plus the answers the plan's planner gave during the build (`planner.py`): the documents that differ are
     # those such an answer changes alone, every answer that stood stands as it was, and every new one says the gap it answers (met in the owner's build
@@ -910,7 +894,7 @@ def check_plan(read, machine, kept):
 
 def merge_base(read, machine):
     """Where the branch last took in the default branch: its own, or the code host's as last fetched where that is newer (met in the owner's build on
-    0.1.27: the plan merged again was taken in from `origin/main`, and the VM's own `main` was never moved)."""
+    0.1.27: the plan merged again was taken in from `origin/main`, and the copy's own `main` was never moved)."""
     default = start.default_branch(read, machine)
     code, said = machine.git("merge-base", default or "HEAD", "HEAD")
     base = said.strip() if code == 0 else ""
@@ -945,7 +929,7 @@ def gap_answers_only(read, machine, base, inside):
 def check_holds(read, machine, kept):
     base = merge_base(read, machine)
     if not base:
-        return NO, "git could not say where the branch leaves the default branch: it is put right in the VM's copy, and this is run again"
+        return NO, "git could not say where the branch leaves the default branch: it is put right in the build's worktree, and this is run again"
     moved = start.changed(machine, base, "HEAD")
     records = [path for path in moved if path.split("/")[0] == start.BUILDING]
     if records:
@@ -1290,7 +1274,7 @@ def write_request(read, machine, kept, found):
     bundle.unlink(missing_ok=True)
     code, said = machine.git("bundle", "create", str(bundle), branch)
     if code != 0:
-        raise Refused(f"the branch's commits could not be made one file (`git bundle create`: {start.last(said)}): it is put right in the VM's copy, and `write` run again")
+        raise Refused(f"the branch's commits could not be made one file (`git bundle create`: {start.last(said)}): it is put right in the build's worktree, and `write` run again")
     what = {"slice": read["folder"].name, "branch": branch, "into": into, "head": head, "title": lines[0][2:], "lane": bool(lane), "written": now(),
             "text": TEXT, "bundle": BUNDLE, "issues": ISSUES}
     start.write(read["made"] / TEXT, "\n".join(lines) + "\n")
@@ -1318,22 +1302,17 @@ def keep_owner(read, kept, finding, words):
     return theirs[finding]
 
 
-# --- out of the VM, and back ----------------------------------------------------------------------------------------------------
+# --- the records kept at the merge, and laid back -------------------------------------------------------------------------------
 
 def blob(data):
     """git's hash of a file's bytes, as `git hash-object` gives it."""
     return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
 
 
-def vm_listing(read, machine):
-    """{a file of the VM's building/SLICE-NAME, by its path inside that folder: git's hash of it}, asked of the VM."""
-    folder = start.made_in(read)
-    code, names = machine.vm(f"git -c core.quotePath=false ls-files --others -- {folder}", timeout=120)
-    code_, hashes = machine.vm(f"git -c core.quotePath=false ls-files --others -- {folder} | git hash-object --no-filters --stdin-paths", timeout=300)
-    names, hashes = [line for line in names.splitlines() if line.strip()], [line for line in hashes.splitlines() if line.strip()]
-    if code != 0 or code_ != 0 or len(names) != len(hashes) or not names:
-        raise Refused(f"the VM could not list its {folder}/ (" + (start.last(names + hashes) if names or hashes else "it holds nothing there") + "): the VM is started, and this is run again")
-    return {name[len(folder) + 1:]: each for name, each in zip(names, hashes)}
+def listing_of(folder):
+    """{a file of the folder, by its path inside it: git's hash of it}."""
+    folder = pathlib.Path(folder)
+    return {path.relative_to(folder).as_posix(): blob(path.read_bytes()) for path in sorted(folder.rglob("*")) if path.is_file()}
 
 
 def held_here(dest, listing):
@@ -1341,57 +1320,39 @@ def held_here(dest, listing):
     return [name for name, each in listing.items() if not (dest / name).is_file() or blob((dest / name).read_bytes()) != each]
 
 
-def copy_out(read, machine, dest):
+def keep_records(read, dest):
+    """The build's records copied into DEST (the owner's project folder's building/SLICE-NAME at the merge), each file found there as it is in the
+    worktree, and listed (`out.json`): the listing."""
     dest = pathlib.Path(dest).resolve()
-    if machine.where() == "inside":
-        raise Refused("the build's folder is copied out from the owner's machine, through the VM tool, and this is the VM: it is run there, in the project's folder")
-    if dest.exists():
-        raise Refused(f"{dest} is there already: the records are copied into a new folder")
-    code, name = machine.named()
-    if code != 0:
-        raise Refused(f"the project's VM is not known here ({name}): it is made and started first")
-    listing = vm_listing(read, machine)
-    where = (read["project"] / start.made_in(read)).as_posix()
-    code, said = machine.tool("cp", f"{name}:{where}", str(dest), timeout=1800)
-    if code != 0:
-        raise Refused(f"the VM tool could not copy {where} out ({start.last(said)}): the VM is started, and this is run again into a new folder")
+    listing = listing_of(read["made"])
+    if not listing:
+        raise Refused(f"the build's {start.made_in(read)}/ holds nothing to keep")
+    shutil.copytree(read["made"], dest, dirs_exist_ok=True)
     wrong = held_here(dest, listing)
     if wrong:
-        raise Refused(f"{len(wrong)} files of the copy are not as the VM holds them (the first: {wrong[0]}): the copy is taken away and made again")
-    start.write(dest / OUT, json.dumps({"vm": name, "from": where, "at": now(), "files": listing}, indent=2, ensure_ascii=False) + "\n")
+        raise Refused(f"{len(wrong)} files of the records are not in {dest} as the worktree holds them (the first: {wrong[0]}): nothing is removed")
+    start.write(dest / OUT, json.dumps({"from": read["made"].resolve().as_posix(), "at": now(), "files": listing}, indent=2, ensure_ascii=False) + "\n")
     return listing
 
 
 def copied(dest):
-    """The listing `out` kept, every file found as it was copied; Refused where the folder is no copy of the build's or not whole."""
+    """The listing `merged` kept, every file found as it was copied; Refused where the folder is no copy of the build's or not whole."""
     dest = pathlib.Path(dest)
     held = load_json(dest / OUT)
     if not isinstance(held, dict) or not isinstance(held.get("files"), dict):
-        raise Refused(f"{dest} holds no {OUT}: it is the folder `request.py out SLICE DEST` copied the build's records into")
+        raise Refused(f"{dest} holds no {OUT}: it is the folder `request.py merged SLICE DEST` kept the build's records in")
     wrong = held_here(dest, held["files"])
     if wrong:
-        raise Refused(f"{len(wrong)} files of {dest} are not as they were copied out (the first: {wrong[0]}): it is copied out again into a new folder")
+        raise Refused(f"{len(wrong)} files of {dest} are not as they were kept (the first: {wrong[0]})")
     return held
 
 
 def exclude_building(machine):
-    """`building/` kept out of the copy's commits by its own list (never the project's `.gitignore`), as the start does."""
-    code, path = machine.git("rev-parse", "--git-path", "info/exclude")
-    if code != 0:
-        raise Refused(f"git could not say where this copy keeps what it leaves out ({start.last(path)})")
-    path = pathlib.Path(path.strip())
-    path = path if path.is_absolute() else machine.project / path
-    text = path.read_text(encoding="utf-8") if path.is_file() else ""
-    line = f"/{start.BUILDING}/"
-    if line not in text.splitlines():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text + ("" if not text or text.endswith("\n") else "\n") + line + "\n", encoding="utf-8", newline="\n")
+    start.exclude_building(machine)
 
 
 def lay_back(read, machine, source):
-    """The build's folder copied out at the merge, laid back as building/SLICE-NAME in a copy of the merged default branch: (the files laid, the register)."""
-    if machine.where() != "inside":
-        raise Refused(start.INSIDE_ONLY)
+    """The build's records kept at the merge, laid back as building/SLICE-NAME in a copy of the merged default branch: (the files laid, the register)."""
     source = pathlib.Path(source)
     held = copied(source)
     if read["made"].exists():
@@ -1399,7 +1360,7 @@ def lay_back(read, machine, source):
     try:
         kept = register.parse((source / register.NAME).read_text(encoding="utf-8"), source / register.NAME)
     except OSError:
-        raise Refused(f"{source} holds no {register.NAME}: it is the folder `request.py out` copied the build's records into") from None
+        raise Refused(f"{source} holds no {register.NAME}: it is the folder `request.py merged` kept the build's records in") from None
     last_step = (kept.get("steps") or {}).get(max(kept.get("steps") or {"0": None}, key=int)) or {}
     if last_step.get("commit") and machine.git("cat-file", "-e", f"{last_step['commit']}^{{commit}}")[0] != 0 and (source / BUNDLE).is_file():
         machine.git("bundle", "unbundle", str(source / BUNDLE))         # after a squash merge, the slice's commits are in no branch here: the bundle holds them
@@ -1415,7 +1376,7 @@ def lay_back(read, machine, source):
     return sorted(held["files"]), kept, default, last, how
 
 
-# --- on the owner's machine: the code host ------------------------------------------------------------------------------------
+# --- the code host, with the owner's own tool ------------------------------------------------------------------------------------
 
 def host(machine, gh, *arguments, timeout=300):
     """The code host's own tool asked, on this machine: (how it ended, what it said)."""
@@ -1435,61 +1396,26 @@ def reaches(machine, gh):
     return code == 0 and SIGNED in said
 
 
-def vm_reaches(machine):
-    """Asked from the owner's machine: whether the project's VM reaches the code host, its own `gh` signed in there."""
-    code, said = machine.vm(shlex.join([*VM_GH, "auth", "status"]), timeout=120)
-    return code == 0 and SIGNED in said
-
-
-def records_at(read, machine, gh, what, dest):
-    """Where `what` keeps the pull request's records, and Refused where it is not run where it can be: the build's own folder inside the VM where the VM
-    reaches the code host (no DEST), DEST on the owner's machine."""
-    if machine.where() == "inside":
-        if dest is not None:
-            raise Refused(f"inside the VM, {what} keeps its records in the build's own folder, {start.made_in(read)}: it is given no DEST, which is the owner's machine's where the VM does not reach the code host")
-        if not reaches(machine, gh):
-            raise Refused(f"{what} needs the code host, and this VM does not reach it (`gh auth status` says no here): it is done from the owner's machine, "
-                          "with DEST, the folder `request.py out SLICE DEST` copied the records into")
-        return read["made"]
-    if dest is None:
-        raise Refused(f"on the owner's machine, {what} is given DEST, the folder `request.py out SLICE DEST` copied the build's records into")
-    return pathlib.Path(dest).resolve()
-
-
-def outside_only(machine, what):
-    if machine.where() == "inside":
-        raise Refused(f"{what} is done from the owner's machine, where the code host is signed in, and never in the VM: it is run there, in the project's folder")
-
-
 def opened_of(dest):
     held = load_json(pathlib.Path(dest) / OPENED)
     if not held or not held.get("url"):
-        raise Refused(f"{dest} holds no {OPENED}: the pull request is opened first, with `request.py open SLICE DEST`")
+        raise Refused(f"{dest} holds no {OPENED}: the pull request is opened first, with `request.py open SLICE`")
     return held
 
 
-def open_request(read, machine, dest, gh):
-    dest = records_at(read, machine, gh, "a pull request", dest)
-    inside = machine.where() == "inside"
-    if not inside:
-        copied(dest)
+def open_request(read, machine, gh):
+    dest = read["made"]
     what = load_json(dest / WHAT)
-    if not what or not (dest / TEXT).is_file() or not (inside or (dest / BUNDLE).is_file()):
-        raise Refused(f"{dest} holds no {WHAT}, {TEXT} or {BUNDLE}: `request.py write SLICE` is run in the VM" + ("" if inside else ", and the folder copied out again"))
+    if not what or not (dest / TEXT).is_file():
+        raise Refused(f"{start.made_in(read)} holds no {WHAT} or {TEXT}: `request.py write SLICE` is run first")
     branch, head = what["branch"], what["head"]
-    for arguments, words in () if inside else ((("bundle", "verify", str(dest / BUNDLE)), "the bundle of the VM's commits does not hold"),
-                             (("fetch", "-q", str(dest / BUNDLE), f"refs/heads/{branch}:refs/heads/{branch}"), "the VM's commits could not be fetched here")):
-        code, said = machine.git(*arguments)
-        if code != 0:
-            raise Refused(f"{words} ({start.last(said)}): " + ("this folder's own branch of that name went another way, and is looked at before anything is sent"
-                                                                  if arguments[0] == "fetch" else "it is written again in the VM and copied out again"))
     if machine.git("rev-parse", f"refs/heads/{branch}")[1].strip() != head:
-        raise Refused(f"{branch} here is not at {head[:7]}, the head `write` named: `write` is run again in the VM, and the folder copied out again")
+        raise Refused(f"{branch} is not at {head[:7]}, the head `write` named: `write` is run again")
     code, said = machine.git("push", "-q", "origin", f"refs/heads/{branch}:refs/heads/{branch}")
     if code != 0:
         raise Refused(f"the branch could not be sent to the remote ({start.last(said)}): the remote is reached from here, and this is run again")
     made = open_issues(machine, dest, gh)
-    body = (dest / TEXT).read_text(encoding="utf-8").replace(NOT_LINKED, IN_THE_VM.format(folder=start.made_in(read)) if inside else RECORDS.format(dest=dest.as_posix()))
+    body = (dest / TEXT).read_text(encoding="utf-8").replace(NOT_LINKED, RECORDS.format(folder=start.made_in(read)))
     for key, url in made.items():
         body = body.replace(placeholder(key), url)
     body = body.replace(BY_GRADE, by_grade(load_json(dest / ISSUES) or [], made)).replace(LATER, by_later(load_json(dest / ISSUES) or [], made))
@@ -1607,7 +1533,7 @@ def failing_lines(machine, gh, check):
     last_ = start.last(said) if said.strip() else "nothing was answered"
     if BLOCKED.search(said):
         return (f"NO LINES COULD BE FETCHED: the site the code host keeps its logs at refused this machine ({last_}). The log is likely there, and is read "
-                f"on the code host ({link}); the site is one this VM may not reach (`steer.py preflight` lists the sites it allows)")
+                f"on the code host ({link}); the site refused this machine")
     if MISSING.search(said):
         return f"NO LINES COULD BE FETCHED: the code host keeps no log for this job ({last_}): {link}"
     return f"NO LINES COULD BE FETCHED ({last_}): {link}"
@@ -1643,9 +1569,9 @@ def watched_lines(dest):
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()] if path.is_file() else []
 
 
-def watch(read, machine, dest, gh, minutes=MINUTES):
+def watch(read, machine, gh, minutes=MINUTES):
     """(green or not, the lines said): the checks waited on to a settled result."""
-    dest = records_at(read, machine, gh, "watching the checks", dest)
+    dest = read["made"]
     held = opened_of(dest)
     branch, head = held["branch"], held["head"]
     until, rerun, before_rerun, told, reasons = time.monotonic() + minutes * 60, [], set(), [], {}
@@ -1713,19 +1639,15 @@ def watch(read, machine, dest, gh, minutes=MINUTES):
         said = [f"Red on {head[:7]}, round {number} of {ROUNDS}: " + ", ".join(f"{each.get('name')} {SETTLED[each['bucket']]}" for each in failed) + f". Its failing lines are kept in {path}"]
         said.append(f"{ROUNDS} rounds were red: it is the owner's now, with the failing lines of each round (red-1.txt to red-{ROUNDS}.txt), and no further fixer is started"
                     if number >= ROUNDS else
-                    f"They go to one fresh fixer in the VM, told no test is weakened: `conduct.py red SLICE --command COMMAND` there, which reads {path.name} where "
-                    f"it is kept (a fix step, its gate, the audit, and what it weakens said); then `write`, `open` and `watch` again in the VM"
-                    if machine.where() == "inside" else
-                    f"They go to one fresh fixer in the VM, told no test is weakened: {path.name} copied into the VM with the VM tool, then there "
-                    f"`conduct.py red SLICE PATH/{path.name} --command COMMAND` (a fix step, its gate, the audit, and what it weakens said); then `write` "
-                    "in the VM, `out` to a new folder, `open` and `watch` here")
+                    f"They go to one fresh fixer, told no test is weakened: `conduct.py red SLICE --command COMMAND`, which reads {path.name} where "
+                    f"it is kept (a fix step, its gate, the audit, and what it weakens said); then `write`, `open` and `watch` again")
     with open(dest / WATCHED, "a", encoding="utf-8", newline="\n") as kept:
         kept.write(json.dumps(line, ensure_ascii=False) + "\n")
     return line["result"] == "green", (said if line["result"] == "never ran" else [*told, *said])
 
 
-def fetch_comments(read, machine, dest, gh):
-    dest = records_at(read, machine, gh, "an outside reviewer's comments", dest)
+def fetch_comments(read, machine, gh):
+    dest = read["made"]
     held = opened_of(dest)
     code, said = host(machine, gh, "pr", "view", held["branch"], "--json", "number,author,comments,reviews")
     if code != 0:
@@ -1790,23 +1712,24 @@ def said_verdicts(found):
             + (["A fix from a comment goes the way of any fix: a fix step, its gate, read once, before the comment is answered fixed."] if counts["fix"] else []))
 
 
-def merged(read, machine, dest, gh, destroying):
-    """Once the owner has merged the pull request: what the coming-back is due to mark, and the VM destroyed where its commits and records are out."""
-    outside_only(machine, "what follows a merge")
-    dest = pathlib.Path(dest).resolve()
-    inside = vm_reaches(machine)
-    if inside and not dest.exists():
-        copy_out(read, machine, dest)
-    held = opened_of(dest)
-    asked = ("pr", "view", held["branch"], "--json", "state,mergedAt,url")
-    code, said = machine.vm(shlex.join([*VM_GH, *asked]), timeout=300) if inside else host(machine, gh, *asked)
+def owners_folder(machine):
+    """The owner's own project folder, the first of git's worktrees, or None."""
+    listed = start.worktrees(machine) or []
+    return listed[0]["path"] if listed else None
+
+
+def merged(read, machine, dest, gh, removing):
+    """Once the owner has merged the pull request: what the coming-back is due to mark, the records kept in DEST, and the worktree removed by `removing`
+    where the branch's head is held on the code host."""
+    held = opened_of(read["made"])
+    code, said = host(machine, gh, "pr", "view", held["branch"], "--json", "state,mergedAt,url")
     if code != 0:
         raise Refused(f"the code host could not show the pull request ({start.last(said)}): its tool is signed in here, and this is run again")
     view = as_json(said, "the pull request")
     if view.get("state") != "MERGED":
         raise Refused(f"the pull request is {str(view.get('state', 'not known')).lower()}, not merged: merging is the owner's, and nothing follows it before")
     lines = []
-    text = (dest / TEXT).read_text(encoding="utf-8") if (dest / TEXT).is_file() else ""
+    text = (read["made"] / TEXT).read_text(encoding="utf-8") if (read["made"] / TEXT).is_file() else ""
     named = re.search(r"^Completes:\s*slice\s*\d+\s*:\s*(.+)$", text, re.M)
     names = [each.strip() for each in named.group(1).split(",")] if named else []
     planned = [row["name"] for row in start.rows(read)[0] if row["from"] == "the slice"]
@@ -1814,36 +1737,19 @@ def merged(read, machine, dest, gh, destroying):
     lines.append(("It names every criterion of the slice: planning's coming-back is due, and marks slice " + str(slice_number(read)) + " built" if names and not left else
                   f"It names {len(names)} of the slice's {len(planned)} criteria: the slice is not built yet, and planning's coming-back marks nothing for it"
                   + (f"; still to come: {', '.join(left)}" if left else "")) + " (the startup report reads the merged pull request's `Completes:` line)")
-    start.write(dest / MERGED, json.dumps({"url": held["url"], "merged at": view.get("mergedAt", ""), "named": names, "at": now()}, indent=2) + "\n")
-    code, name = machine.named()
+    start.write(read["made"] / MERGED, json.dumps({"url": held["url"], "merged at": view.get("mergedAt", ""), "named": names, "at": now()}, indent=2) + "\n")
+    head = machine.git("rev-parse", "HEAD")[1].strip()
+    machine.git("fetch", "-q", "origin")
+    code, said = machine.git("branch", "-r", "--contains", head)
+    if code != 0 or not said.strip():
+        raise Refused(f"the branch's head {head[:7]} is not held on the code host ({start.last(said) if code else 'no branch there holds it'}): nothing is removed. "
+                      "It is sent first (`write` and `open`)")
+    listing = keep_records(read, dest)
+    lines.append(f"The build's {len(listing)} records are kept in {pathlib.Path(dest).as_posix()} ({OUT} lists each).")
+    code, said = removing()
     if code != 0:
-        raise Refused(f"the project's VM is not known here ({name}): nothing is destroyed")
-    code, heads = machine.vm("git for-each-ref '--format=%(objectname)' refs/heads", timeout=120)
-    if code != 0 or not heads.strip():
-        raise Refused(f"the VM could not say which commits its copy holds ({start.last(heads)}): nothing is destroyed. The VM is started, and this is run again")
-    if inside:          # the commits were sent from the VM: each branch's head is held on the code host, as the VM's copy fetches it
-        code, said = machine.vm("git fetch -q origin && for s in $(git for-each-ref '--format=%(objectname)' refs/heads); do "
-                                "[ -n \"$(git branch -r --contains \"$s\")\" ] || echo \"$s\"; done", timeout=600)
-        if code != 0:
-            raise Refused(f"the VM could not say which of its commits the code host holds ({start.last(said)}): nothing is destroyed. This is run again")
-        missing = said.split()
-    else:
-        missing = [sha for sha in heads.split() if machine.git("cat-file", "-e", f"{sha}^{{commit}}")[0] != 0]
-    if missing:
-        raise Refused(f"{len(missing)} commits of the VM's copy are not held " + ("on the code host" if inside else "here") + f" (the first: {missing[0][:7]}): "
-                      "nothing is destroyed. They are " + ("sent first (`write` and `open` in the VM)" if inside else
-                                                         "written, copied out and fetched first (`write` in the VM, then `out` and `open` here)"))
-    listing = vm_listing(read, machine)
-    out_held = copied(dest)["files"]
-    wrong = sorted(set(listing) ^ set(out_held)) + [path for path in listing if path in out_held and listing[path] != out_held[path]]
-    if wrong:
-        raise Refused(f"{len(wrong)} files of the VM's {start.made_in(read)}/ are not in {dest} as the VM holds them (the first: {wrong[0]}): nothing is destroyed. "
-                      "They are copied out again into a new folder (`request.py out SLICE NEW`), and `merged` given that one")
-    code, said = destroying(name)
-    if code != 0:
-        raise Refused(f"the VM tool could not destroy {name} ({start.last(said)}): it is destroyed by hand with the VM tool")
-    lines.append(f"The VM {name} is destroyed: each of its {len(heads.split())} branches' commits is held " + ("on the code host" if inside else "here")
-                 + f", and each of its {len(listing)} records is in {dest}.")
+        raise Refused(said)
+    lines.append(said[:1].upper() + said[1:] + ".")
     return lines
 
 
@@ -1854,8 +1760,8 @@ def say_checks(found, out):
         print(f"- {'NO' if answer == NO else answer}: {name}: {said}", file=out)
 
 
-def main(arguments, out=sys.stdout, machine=None, gh=GH, destroying=None):
-    shapes = {"ready": 2, "write": 2, "owner": 4, "back": 3, "out": 3, "open": (2, 3), "comments": (2, 3), "merged": 3, "verdicts": 3}
+def main(arguments, out=sys.stdout, machine=None, gh=GH, removing=None):
+    shapes = {"ready": 2, "write": 2, "owner": 4, "back": 3, "open": 2, "comments": 2, "merged": 3, "verdicts": 3}
     if not arguments or arguments[0] not in (*shapes, "watch"):
         print(__doc__, file=out)
         return 2
@@ -1870,10 +1776,10 @@ def main(arguments, out=sys.stdout, machine=None, gh=GH, destroying=None):
                 print(__doc__, file=out)
                 return 2
             del rest[at:at + 2]
-        if len(rest) not in (1, 2):
+        if len(rest) != 1:
             print(__doc__, file=out)
             return 2
-    elif len(arguments) not in (shapes[command] if isinstance(shapes[command], tuple) else (shapes[command],)):
+    elif len(arguments) != shapes[command]:
         print(__doc__, file=out)
         return 2
     try:
@@ -1883,8 +1789,6 @@ def main(arguments, out=sys.stdout, machine=None, gh=GH, destroying=None):
         read = reading.loaded(rest[0])
         machine = machine or start.Machine(read["project"])
         if command in ("ready", "write", "owner"):
-            if machine.where() != "inside":
-                raise Refused(start.INSIDE_ONLY)
             kept = reading.register_of(read)
             machine.environ = {**machine.environ, builder.REGISTER_AT: str(read["register"])}
             if command == "owner":
@@ -1905,34 +1809,32 @@ def main(arguments, out=sys.stdout, machine=None, gh=GH, destroying=None):
                 raise Refused(f"{len(failing)} checks say no ({', '.join(failing)}): each is put right as it says, and `write` run again")
             lines, what = write_request(read, machine, kept, found)
             print(f"Written in {start.made_in(read)}: {TEXT} ({len(lines)} lines), {WHAT} and {BUNDLE} ({what['branch']} at {what['head'][:7]}, into {what['into']}). "
-                  "Next, on the owner's machine: `request.py out SLICE DEST`, then `request.py open SLICE DEST`.", file=out)
+                  "Next: `request.py open SLICE`.", file=out)
             return 0
         if command == "back":
             laid, kept, default, last, how = lay_back(read, machine, rest[1])
             print(f"{start.made_in(read)} is laid back from {rest[1]}: {len(laid)} files, the register with {len(kept.get('steps') or {})} steps, the last ({last[:7]}) held "
                   f"by {default}: {how}; kept out of the commits. Next: `fix.py lane SLICE NAME FINDING ...`.", file=out)
             return 0
-        if command == "out":
-            listing = copy_out(read, machine, rest[1])
-            print(f"{len(listing)} files of the VM's {start.made_in(read)}/ are in {rest[1]}, each as the VM holds it ({OUT}). Next: `request.py open SLICE {rest[1]}`.", file=out)
-            return 0
-        given = rest[1] if len(rest) > 1 else None
         if command == "open":
-            held = open_request(read, machine, given, gh)
+            held = open_request(read, machine, gh)
             print(f"{'Brought up to date' if held['again'] else 'Opened'}: {held['url']} ({held['branch']} at {held['head'][:7]} into {held['into']}), "
-                  f"with {len(held['issues'])} follow-up issues linked from it. Next: `request.py watch SLICE{' ' + given if given else ''}`.", file=out)
+                  f"with {len(held['issues'])} follow-up issues linked from it. Next: `request.py watch SLICE`.", file=out)
             return 0
         if command == "watch":
-            green, said = watch(read, machine, given, gh, minutes)
+            green, said = watch(read, machine, gh, minutes)
             print("\n".join(said), file=out)
             return 0 if green else 1
         if command == "comments":
-            found = fetch_comments(read, machine, given, gh)
-            kept_in = (pathlib.Path(given) if given else read["made"]) / COMMENTS
+            found = fetch_comments(read, machine, gh)
+            kept_in = read["made"] / COMMENTS
             print(f"{len(found)} comments of an outside reviewer kept in {kept_in}. Next: each is given a verdict against the code as it stands, "
                   f"one line a comment, checked by `request.py verdicts VERDICTS {kept_in}`.", file=out)
             return 0
-        lines = merged(read, machine, rest[1], gh, destroying or (lambda name: machine.tool("rm", "--force", name, timeout=600)))
+        if removing is None:
+            owners = owners_folder(machine)
+            removing = lambda: start.remove_worktree(read, start.Machine(owners, machine.environ)) if owners else (1, "the owner's folder is not known")   # noqa: E731
+        lines = merged(read, machine, rest[1], gh, removing)
         print("\n".join(lines), file=out)
         return 0
     except (Refused, start.Refused, builder.Refused, register.Unreadable) as error:
