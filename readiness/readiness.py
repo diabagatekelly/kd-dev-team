@@ -32,7 +32,7 @@ What no script can tell is the session's, written in `NNN_readiness.md` in the s
 
     ## Check needs          a line for each tool the checks name, and anything else the one check command runs:
     - ruff 0.14.1: locked: <the lockfile holds it, and the install command installs what is locked>
-    - a scanner 8.30.1: install: "<the words of the install command that install it>" | vm: "<the words of `## The VM` that do>" | nothing: <why>
+    - a scanner 8.30.1: install: "<the words of the install command that install it>" | machine: "<the words of `## The machine` that do>" | nothing: <why>
 
     ## Goes back            `- stack | screens | design | open facts | answers | security | questions | research | approach | slice | requirements: <what>`
                             anything else found reading the plan as a whole; a pick that does not hold goes back by itself
@@ -72,7 +72,7 @@ SAID = re.compile(r'(S\d+)\s+"([^"]+)"\s*\.?$')
 FIELD = re.compile(r"(" + "|".join(FIELDS) + r")\s*:\s*(.*)$")
 BACK = ("stack", "screens", "design", "open facts", "answers", "security", "questions", "research", "approach", "slice", "requirements")
 STAMP = "<!-- drawn from: %s; back: %d -->"
-HOWS = ("locked", "install", "vm", "nothing")
+HOWS = ("locked", "install", "machine", "nothing")
 NAMED = re.compile(r"(A\d+|[BCDT]\d+|limit \d+|[a-z0-9]+(?:-[a-z0-9]+)* / \d+)\b")
 TOOL = re.compile(r"(?<![\w.@/-])(@?[A-Za-z][\w.@/+-]*)\s+v?(\d+(?:\.\d+)+)")
 TIMED = re.compile(r"\b\d+(?:\.\d+)?\s*(?:ms|milliseconds?|seconds?|minutes?)\b", re.I)
@@ -471,13 +471,13 @@ def problems(read_):
     left = [name for name in stacked if name not in seen]
     wanted, given = tools(read_), needs(read_)
     install = answers.plain(stack.lines_of(read_["stacked"]["sections"].get("commands", []), "install"))
-    machine = answers.plain(" ".join(read_["stacked"]["sections"].get("the vm", [])))
+    machine = answers.plain(" ".join(read_["stacked"]["sections"].get(stack.MACHINE, [])))
     for name, (how, words, line) in given.items():
         if how not in HOWS or not words:
             found.append(f"`## Check needs`: '{line[:60]}' says how it gets onto the machine: `locked: <why>`, `install: \"<the install command's words>\"`, "
-                         "`vm: \"<the words of ## The VM>\"` or `nothing: <why nothing installs it>`")
-        elif how in ("install", "vm") and not any(quote in (install if how == "install" else machine) for quote in quoted(words)):
-            found.append(f"`## Check needs`: {name} is said installed by {'the install command' if how == 'install' else '`## The VM`'}, and its words in quotes "
+                         "`machine: \"<the words of ## The machine>\"` or `nothing: <why nothing installs it>`")
+        elif how in ("install", "machine") and not any(quote in (install if how == "install" else machine) for quote in quoted(words)):
+            found.append(f"`## Check needs`: {name} is said installed by {'the install command' if how == 'install' else '`## The machine`'}, and its words in quotes "
                          f"are not there as the stack writes it: quote them, or say `nothing:`")
     lacking = [said for name, said in wanted.items() if not any(name in each or each in name for each in given)]
     found += walk_problems(read_)[0]
@@ -582,7 +582,7 @@ def drawing(read_):
     known += [f"- a version no page says: {block['name']} ({one(block, 'Pick')} {one(block, 'Version')})" for block in stack.not_read(read_["stacked"]) if block["name"] in stacked]
     known += [f"- assumed of a pick and not known: {name} ({one(pick, 'Pick')}): {one(pick, 'Either way')}" for name, pick in stacked.items() if re.search(r"\bunknown\s*:", one(pick, "Meets"), re.I)]
     known += [f"- a pick nothing earlier speaks of: {name}: {line}" for name in stacked for thing, _quotes, line in held(read_, blocks.get(name, {"fields": {}})) if thing is None]
-    known += [f"- installed in the VM and not by the install command, so CI installs it too: {name}" for name, (how, _words, _line) in needs(read_).items() if how == "vm"]
+    known += [f"- on the machine and not installed by the install command, so CI installs it too: {name}" for name, (how, _words, _line) in needs(read_).items() if how == "machine"]
     if read_["skipped"]:
         known += [f"- does not hold, and accepted with the skip: {stage}: {text}" for stage, text in goes]
     lines += known or ["Nothing."]
@@ -695,7 +695,7 @@ def main(arguments, out=sys.stdout):
                   "libraries, a scanner): " + ", ".join(lacking), file=out)
             print("    install: " + stack.lines_of(read_["stacked"]["sections"].get("commands", []), "install"), file=out)
             print("    check: " + stack.lines_of(read_["stacked"]["sections"].get("commands", []), "check"), file=out)
-            print("    the VM: " + " ".join(read_["stacked"]["sections"].get("the vm", [])), file=out)
+            print("    the machine: " + " ".join(read_["stacked"]["sections"].get(stack.MACHINE, [])), file=out)
         wanted = walked(read_)
         unwalked = walk_problems(read_)[1] if read_["document"] and not read_["skipped"] else list(wanted)
         if wanted:

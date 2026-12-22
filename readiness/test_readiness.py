@@ -170,7 +170,7 @@ class Next(Slice):
                      "    C1: Renewal", "    A1: A repeated request: Every payment request carries a reference of the product's own",
                      "And against the design's decisions, listed again under a pick where one names what the pick is for: D1: Changes to one renewal payment are made one at a time: Each change names", "- P5: http.server and string templates (built-in, for C3)",
                      "Named by the checks, with no line under `## Check needs`", "ruff 0.8.0, gitleaks 8.21.2",
-                     "    install: uv sync --frozen && sh tools/fetch-gitleaks.sh 8.21.2", "    the VM: Runtime: there already: python3 answers 3.12"):
+                     "    install: uv sync --frozen && sh tools/fetch-gitleaks.sh 8.21.2", "    the machine: Runtime: Python 3.12; check: python3 --version"):
             self.assertIn(each, said)
         # What forces a pick comes first, then the part behind it and what has its home there, then the part that owns the boundary.
         self.assertLess(said.index("    C2: Card payments"), said.index("    C1: Renewal"))
@@ -344,12 +344,12 @@ class GoesBack(Slice):
         self.not_ready(self.changed('install: "sh tools/fetch-gitleaks.sh 8.21.2"', "nothing: the install command installs what is locked, and this is no package of the language"),
                        "- stack: the check command needs gitleaks 8.21.2 and nothing installs it: the install command installs what is locked")
 
-    def test_what_is_installed_in_the_vm_only_is_known_and_does_not_go_back(self):
-        self.stack(STACK.replace("Runtime: there already: python3 answers 3.12", "Runtime: there already: python3 answers 3.12; gitleaks 8.21.2 from its release page"))
-        code, said = self.hold("draw", self.changed('install: "sh tools/fetch-gitleaks.sh 8.21.2"', 'vm: "gitleaks 8.21.2 from its release page"'))
+    def test_what_is_installed_on_the_machine_only_is_known_and_does_not_go_back(self):
+        self.stack(STACK.replace("## The machine\n", "## The machine\nScanner: gitleaks 8.21.2; check: gitleaks version; install: brew install gitleaks\n"))
+        code, said = self.hold("draw", self.changed('install: "sh tools/fetch-gitleaks.sh 8.21.2"', 'machine: "Scanner: gitleaks 8.21.2; check: gitleaks version"'))
         self.assertEqual(code, 0, said)
         self.assertIn("ready: ", said)
-        self.assertIn("- installed in the VM and not by the install command, so CI installs it too: gitleaks 8.21.2", self.drawn())
+        self.assertIn("- on the machine and not installed by the install command, so CI installs it too: gitleaks 8.21.2", self.drawn())
 
     def test_a_quotation_that_is_not_on_its_page_goes_back_to_research_with_no_word_of_the_session(self):
         self.lay({"slice-001/pages/payright.txt": fixture.PAGES["slice-001/pages/payright.txt"]})
@@ -462,10 +462,10 @@ class Refused(Slice):
         self.refused(self.changed("ruff 0.8.0: locked: a development dependency", "ruff 0.8.0: with uv: a development dependency"),
                      "`## Check needs`: '- ruff 0.8.0: with uv: a development dependency", "says how it gets onto the machine")
 
-    def test_words_of_the_install_command_or_the_vm_that_are_not_there(self):
+    def test_words_of_the_install_command_or_the_machine_that_are_not_there(self):
         self.refused(self.changed('install: "sh tools/fetch-gitleaks.sh 8.21.2"', 'install: "brew install gitleaks"'),
                      "`## Check needs`: gitleaks 8.21.2 is said installed by the install command, and its words in quotes are not there as the stack writes it")
-        self.refused(self.changed('install: "sh tools/fetch-gitleaks.sh 8.21.2"', 'vm: "gitleaks from its release page"'), "is said installed by `## The VM`")
+        self.refused(self.changed('install: "sh tools/fetch-gitleaks.sh 8.21.2"', 'machine: "gitleaks from its release page"'), "is said installed by `## The machine`")
 
 
 class Walked(Slice):
