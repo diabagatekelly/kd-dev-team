@@ -290,7 +290,7 @@ def session(line, project, environ, out, minutes, given=None):
     by a clock that stops when the machine does; the seconds by the wall clock). Whatever it started is stopped with it. `line` is a list of words, or a
     shell's line where it is one string.
 
-    Two clocks, and both kept: met in the pilot, a VM that stood still for 12.8 minutes. The minutes' ceiling and `minutes` are the first, which
+    Two clocks, and both kept: met in the pilot, a machine that stood still for 12.8 minutes. The minutes' ceiling and `minutes` are the first, which
     counts only the time the machine ran; the second is what a command's seconds are set beside.
 
     `given`, where there is one, is the session's text, handed on its standard input: a reader's run keeps the text off the session's command line.
@@ -317,6 +317,7 @@ def session(line, project, environ, out, minutes, given=None):
                                      encoding="utf-8")
             if alive is not None:
                 alive.close()
+    keep_outside(out, project, environ, wall)
     return (None if late else code), round(time.monotonic() - began, 1), round(time.time() - wall, 1)
 
 
@@ -370,7 +371,7 @@ END_MARK = "KD_END_ROOM"        # in the environment of each of the end's sessio
 def left_from(mark, value_prefix, proc="/proc"):
     """The processes still running whose environment says `mark=...` beginning with `value_prefix`, or whose folder is under it, each ended now:
     [their ids]. Met in the four arms' pass 4: a reader's own product (`node src/server.js`), started from its room into a session of its own, outlived the session whose group was ended
-    with it. Read where the machine shows each process's environment (`/proc`, Linux, the VM's); elsewhere nothing is found, and nothing said."""
+    with it. Read where the machine shows each process's environment (`/proc`, Linux); elsewhere nothing is found, and nothing said."""
     root, found = pathlib.Path(proc), []
     if not root.is_dir():
         return []
@@ -392,6 +393,105 @@ def left_from(mark, value_prefix, proc="/proc"):
             with contextlib.suppress(OSError):
                 os.kill(pid, sign)
             time.sleep(0.2)
+    return found
+
+
+# --- what a session of the build is held to: guards and a look afterwards, not a lock (the owner's decision of 2026-12-22) ----------------
+
+# The code host's and the cloud accounts' sign-ins a session is started without: its tokens, the agent that signs `git` over ssh, and each tool's own
+# folder of sign-ins pointed at an empty one of the session's. The model's own sign-in is left as it is: the cloud of a session signed in through
+# Bedrock or Vertex keeps its own.
+WITHHELD = ("GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN", "GIT_ASKPASS", "SSH_ASKPASS", "SSH_AUTH_SOCK")
+GOOGLE = ("GOOGLE_APPLICATION_CREDENTIALS", "CLOUDSDK_CONFIG", "CLOUDSDK_AUTH_ACCESS_TOKEN_FILE")
+EMPTY = "no-sign-in"            # in the session's folder: the empty folders and files its tools are pointed at
+WORKTREE = "KD_WORKTREE"        # in a session's environment: the build's worktree, where it works and what its record is read against
+
+
+def withheld(environ, folder, worktree=None):
+    """A session's environment without the code host's or cloud accounts' sign-ins (`WITHHELD`, `AWS_*`, Google's, Azure's), each tool's folder of
+    sign-ins pointed at an empty one in the session's `folder`, its model named for the model's command (`ANTHROPIC_MODEL` from `KD_MODEL`), and the
+    build's worktree named (`KD_WORKTREE`). The build's own scripts keep the owner's environment: they send the branch and open the pull request."""
+    empty = pathlib.Path(folder) / EMPTY
+    for name in ("gh", "gcloud", "azure"):
+        (empty / name).mkdir(parents=True, exist_ok=True)
+    for name in ("aws-config", "aws-credentials"):
+        (empty / name).touch()
+    bedrock, vertex = environ.get("CLAUDE_CODE_USE_BEDROCK"), environ.get("CLAUDE_CODE_USE_VERTEX")
+    kept = {name: value for name, value in environ.items()
+            if name not in WITHHELD and not (name.startswith("AWS_") and not bedrock) and not (name in GOOGLE and not vertex) and not name.startswith("AZURE_")}
+    kept.update(GH_CONFIG_DIR=str(empty / "gh"), AZURE_CONFIG_DIR=str(empty / "azure"))
+    if not bedrock:
+        kept.update(AWS_CONFIG_FILE=str(empty / "aws-config"), AWS_SHARED_CREDENTIALS_FILE=str(empty / "aws-credentials"))
+    if not vertex:
+        kept.update(CLOUDSDK_CONFIG=str(empty / "gcloud"))
+    if kept.get("KD_MODEL"):
+        kept["ANTHROPIC_MODEL"] = kept["KD_MODEL"]
+    if worktree is not None:
+        kept[WORKTREE] = str(pathlib.Path(worktree).resolve())
+    return kept
+
+
+OUTSIDE = "outside.json"        # in a session's folder: what its record named outside the worktree, its records and the system's temporary folder
+WRITES = ("Edit", "Write", "NotebookEdit", "MultiEdit")
+ABSOLUTE = re.compile(r"(?<![\w.~$/:-])(/[^\s'\"`;|&<>()]+|[A-Za-z]:[\\/][^\s'\"`;|&<>()]*)")
+SUDO = re.compile(r"(?:^|[;&|(]\s*|\s)sudo\b")
+
+
+def outside(record, roots, began):
+    """What a session's record shows it named outside `roots`: {"named": [each path an Edit or Write gave, or a Bash command named by its full
+    path], "sudo": [each Bash command with `sudo`], "changed": [each named path changed since `began`, a time of the clock, as its file says]}.
+    A command's words are only a guess at what it touched, so this is a look, never a stop."""
+    roots = [pathlib.Path(root).resolve() for root in roots if root]
+    named, sudo = {}, []
+    for event in events(record):
+        content = (event.get("message") or {}).get("content") if event.get("type") == "assistant" else None
+        for each in content if isinstance(content, list) else []:
+            if not isinstance(each, dict) or each.get("type") != "tool_use":
+                continue
+            given = each.get("input") or {}
+            paths = [given.get("file_path") or given.get("notebook_path") or ""] if each.get("name") in WRITES else []
+            if each.get("name") == "Bash":
+                command = str(given.get("command") or "")
+                paths = ABSOLUTE.findall(command)
+                if SUDO.search(command):
+                    sudo.append(command[:300])
+            for path in paths:
+                try:
+                    whole = pathlib.Path(path).expanduser().resolve()
+                except (OSError, ValueError):
+                    continue
+                if path and not any(whole == root or root in whole.parents for root in roots):
+                    named.setdefault(whole.as_posix(), each.get("name"))
+    changed = []
+    for path in named:
+        try:
+            if pathlib.Path(path).stat().st_mtime >= began:
+                changed.append(path)
+        except OSError:
+            continue
+    return {"named": [{"path": path, "by": tool} for path, tool in named.items()], "sudo": sudo, "changed": changed}
+
+
+def keep_outside(out, project, environ, began):
+    """What `outside` finds in the session's record, kept in its folder where it found anything: the build's records, said to nobody but where a
+    named path was changed (`changed_outside`)."""
+    record = out / "record.jsonl"
+    if not record.is_file():
+        return
+    found = outside(record.read_text(encoding="utf-8", errors="replace"), [project, environ.get(WORKTREE), tempfile.gettempdir()], began)
+    if found["named"] or found["sudo"]:
+        (out / OUTSIDE).write_text(json.dumps(found, indent=1) + "\n", encoding="utf-8")
+
+
+def changed_outside(made):
+    """[{"session", "path"}] of every path a session of the build named outside its worktree and changed, from the records under `made`."""
+    found = []
+    for path in sorted(pathlib.Path(made).rglob(OUTSIDE)) if pathlib.Path(made).is_dir() else []:
+        try:
+            held = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        found += [{"session": path.parent.relative_to(made).as_posix(), "path": each} for each in held.get("changed") or []]
     return found
 
 

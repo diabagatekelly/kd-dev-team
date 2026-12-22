@@ -50,7 +50,7 @@ MODEL = sessions.MODELS["cut"]        # the planning stages' model, as the cut's
 
 def run_session(command, project, environ, folder, minutes, given):
     """The seam of the planner's sessions: (how it ended, its seconds). The unit tests put a stand-in here."""
-    code, seconds, _wall = sessions.session(command, project, environ, folder, minutes, given)
+    code, seconds, _wall = sessions.session(command, project, sessions.withheld(environ, folder, project), folder, minutes, given)
     return code, seconds
 
 
@@ -389,7 +389,7 @@ def unanswered(kept):
 
 
 def main(arguments, out=None):
-    """`python3 -I planner.py ask SLICE ROW STAGE QUESTION [FILE ...] --command COMMAND`: one gap asked of the planner by hand, inside the VM, as the
+    """`python3 -I planner.py ask SLICE ROW STAGE QUESTION [FILE ...] --command COMMAND`: one gap asked of the planner by hand, in the build's worktree, as the
     end asks one of its findings (nothing stamped on the register): what it answered, as JSON. For trying the planner on a plan as it stands."""
     import sys as _sys
     out = out or _sys.stdout
@@ -400,9 +400,6 @@ def main(arguments, out=None):
     command, words = arguments[at + 1], arguments[1:at] + arguments[at + 2:]
     read = start.load(words[0])
     machine = start.Machine(read["project"])
-    if machine.where() != "inside":
-        print(f"- REFUSED: {start.INSIDE_ONLY}", file=out)
-        return 1
     kept = register.load(read["register"])
     machine.environ = {**machine.environ, "KD_REGISTER": str(read["register"])}
     with start.settings_given(machine, kept):

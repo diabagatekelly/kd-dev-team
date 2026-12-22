@@ -127,7 +127,7 @@ def run_tests(read, machine, kept, tests, out, at=None):
     found = {}
     with open(read["made"] / LOG, "a", encoding="utf-8", newline="\n") as log:
         for test in tests:
-            code, said = machine.vm(builder.one_test(read, kept, test, proven=False), timeout=builder.WAIT, **({"at": at} if at else {}))
+            code, said = machine.shell(builder.one_test(read, kept, test, proven=False), timeout=builder.WAIT, **({"at": at} if at else {}))
             found[test] = code == 0
             log.write(json.dumps({"test": test, "passed": code == 0, "at": start.now(), "hash": digest(read, test), **({"before": True} if at else {})}) + "\n")
             print(f"- {test}: {'passed' if code == 0 else 'failed: ' + last(said)}", file=out)
@@ -298,7 +298,7 @@ def journeys_run(read, machine, kept, held, moved=None):
                 continue
             name = name or path
             with tempfile.TemporaryDirectory(prefix="kd-journey-") as folder:
-                code, said = machine.vm(builder.placed(value, path, folder), timeout=builder.WAIT)
+                code, said = machine.shell(builder.placed(value, path, folder), timeout=builder.WAIT)
                 videos, traces = start.journeys.recorded(folder)
                 unframed_ = unframed(path, text, rows, traces[0]) if code == 0 and traces else []
             runs[name] = {"file": path, "passed": code == 0, "video": bool(videos), "trace": bool(traces), "at": start.now()}
@@ -374,7 +374,7 @@ def check(read, machine, kept, out, record=True):
     number, held = open_step(kept)
     command = start.command_of(read, "check")
     machine.left = []
-    code, said = machine.vm(command, timeout=builder.WAIT)
+    code, said = machine.shell(command, timeout=builder.WAIT)
     print(f"`{command}`: " + ("passes" if code == 0 else f"fails: {last(said)}"), file=out)
     passed = run_tests(read, machine, kept, test_files(read, machine, kept), out)
     now = builder.tree(read, machine)
@@ -616,8 +616,6 @@ def main(arguments, out=sys.stdout, machine=None):
     read = start.load(folder)
     machine = machine or start.Machine(read["project"])
     try:
-        if machine.where() != "inside":
-            raise Refused(start.INSIDE_ONLY)
         kept = register.load(read["register"])
         if kept is None:
             raise Refused("the build has not started: there is no register yet")

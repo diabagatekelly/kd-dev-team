@@ -1,23 +1,22 @@
 ---
 name: conduct
-description: Conduct the build of a slice whose plan is merged, from the owner's machine, through the one script that steers it - it checks what the build needs, keeps the owner's one yes, and says the one next thing and the side it runs on; the session runs what it names, says what it printed, and speaks to the owner only where the script stops for their word. Use when the startup report names the stack proven as the next stage (the build's step 0, run before the plan's pull request), when it says a slice is planned and ready to build and the user says to build it, when the user says to go on with, pick up or check on a build, when they answer anything the build put to them (a yes, a line they ran, a grave defect, a gap, a pull request merged), and when they ask where a build stands or what it has cost.
+description: Conduct the build of a slice whose plan is merged, from the owner's machine, through the one script that steers it - it checks what the build needs, keeps the owner's one yes, and says the one next thing; the session runs what it names, says what it printed, and speaks to the owner only where the script stops for their word. Use when the startup report names the stack proven as the next stage (the build's step 0, run before the plan's pull request), when it says a slice is planned and ready to build and the user says to build it, when the user says to go on with, pick up or check on a build, when they answer anything the build put to them (a yes, a line they ran, a grave defect, a gap, a pull request merged), and when they ask where a build stands or what it has cost.
 ---
 
 # The build
 
 The plan is merged (at the stack's proof, below, not yet). The build
-makes the slice in a VM on the owner's machine, one step at a time,
-and ends in a pull request they merge.
-Scripts decide every step of it: what is next, where it runs, whether
+makes the slice in a git worktree of the project on the owner's
+machine, one step at a time, and ends in a pull request they merge.
+Scripts decide every step of it: what is next, whether
 it passed, when it stops. Your part is to run what they name, say
 what they printed, and put to the owner what is theirs.
 
 One script is your whole contact with the build. The report's build
 line gives it by its full path, with three of its commands:
 
-- `next SLICE` says where the build stands, the one next thing and
-  the side it runs on. It changes nothing and is safe to run at any
-  time.
+- `next SLICE` says where the build stands and the one next thing.
+  It changes nothing and is safe to run at any time.
 - `next SLICE --do` does that one thing, then says where it stands.
 - `preflight SLICE` checks everything the build needs, changing
   nothing. `yes SLICE` keeps the owner's one yes.
@@ -44,16 +43,14 @@ answer of the owner's, and whenever a run returns. It reads the
 build's records, so a build stopped yesterday, or by another session,
 is taken up where they say, never where you remember it.
 
-**Before the yes.** Where `next` says the yes is not given yet, or the
-VM tool is not ready, run `preflight`. Then tell the owner, in one
-answer, plainly:
+**Before the yes.** Where `next` says the yes is not given yet, run
+`preflight`. Then tell the owner, in one answer, plainly:
 
 - what was checked, and each no with why;
 - what will be made and installed, and where;
-- each site the VM may reach, and why;
-- that the VM will be able to act on GitHub as them: say preflight's
-  sentence as it prints it, whole. It is the one thing the yes gives
-  away that cannot be taken back while the VM runs;
+- that every session of the build runs on their machine as them: say
+  preflight's sentence as it prints it, whole. It is the one thing
+  the yes gives away;
 - each command only they can run, each as one line to paste in their
   own terminal, all together;
 - each thing to set up outside, as preflight says it: whether it is
@@ -69,9 +66,8 @@ preflight still says it. A plan not merged is the owner's to merge,
 and nothing is built before.
 
 Run `yes SLICE` only on the owner's own yes to this. Run none of their
-lines yourself: installing a tool, signing in, turning a lock on,
-allowing a site. Each changes their machine for more than this build,
-or acts as them, and is theirs.
+lines yourself: installing a tool, signing in. Each changes their
+machine for more than this build, or acts as them, and is theirs.
 
 **The stack proven, before the plan's pull request.** Where the report
 names this stage, the plan is not merged yet: step 0 of the build runs
@@ -80,30 +76,28 @@ Run `preflight SLICE --proof` and `prove SLICE`, which take the build's
 own way as `next` does and stop once step 0 is proven: read `prove`
 for `next` throughout. The yes asked here is the build's one yes; the
 build does not ask it again unless what it covers changes. Where the
-VM tool cannot run here, or the owner says no or not now, run `prove
-SLICE --not "WHY"` with their words, and go on. Where step 0 stops on
-a fault of the stack's (a site, a version, a download, a line that is
+owner says no or not now, run `prove SLICE --not "WHY"` with their
+words, and go on. Where step 0 stops on
+a fault of the stack's (a version, a download, a line that is
 no command, a check's settings), take it to the stack stage with its
 text, mend it there and draw the stack and readiness again; then `prove
 SLICE --do` lays the plan again and proves it, with no word of the
 owner's. Several faults said together are mended together. Put to the
-owner only what is theirs: a new site for the VM, a licence, a cost, a
+owner only what is theirs: a tool to install, a licence, a cost, a
 decision. Once proven, read the documents again: the plan's stage comes
 next and its pull request is opened as before, holding nothing step 0
-wrote. The VM stays for the build, destroyed only at the owner's word.
+wrote. The build's worktree stays for the build.
 
-**After the yes, one thing at a time.** Where `next` names a thing on
-this machine or in the VM, run `next SLICE --do`. In the VM it can
+**After the yes, one thing at a time.** Where `next` names a thing to
+do, run `next SLICE --do`. It can
 last hours: run it as a background command, the shell tool's own, and
 when it returns, read what it printed and run `next` again. Never two
 at once: while one runs, `next` says what is being done; wait for it.
 Asked to be told of each step, also run `watch SLICE` as a background
 command while it runs; when it returns, say its line and run it again.
 Between one thing and the next, ask nothing and say little: the yes
-covers it. When the VM is made, say once the line `next` prints of how
-to look inside it; again only if asked. Where `next` says the pull request is done from this
-machine because the VM does not reach the code host, that is the
-script's way on, not a stop: say so in a line and go on.
+covers it. Where `next` says a session changed something outside the
+build's worktree, say that line to the owner once.
 
 Where `next` says a thing was done at this same point and stopped, it
 is not done again unasked: `--again` starts its sessions again, and
@@ -139,8 +133,8 @@ is why it stopped.
   names a stage of the plan, holding is going back to that stage.
   Where it prints the `fix` command, holding is running it at their
   word, once every defect has its answer: one round, with the
-  findings of each defect they said to fix. It starts a session in
-  the VM, so run it as a background command, and say what it
+  findings of each defect they said to fix. It starts a session, so
+  run it as a background command, and say what it
   printed when it returns. Where the fixer met a gap in the plan, the
   defect comes back to the owner with the choice `next` now prints:
   say that plainly, as where the build stands and not as a failure.
@@ -154,5 +148,6 @@ is why it stopped.
 was built and for whom, each follow-up issue still standing, and the
 pull request's address. Merging it is theirs:
 never merge, and send nothing to the default branch. When they say it
-is merged, run `next`, then `next SLICE --do`: the records are copied
-out and the VM is destroyed. The build of this slice is then over.
+is merged, run `next`, then `next SLICE --do`: the records are kept
+in their project folder and the build's worktree removed. The build of
+this slice is then over.

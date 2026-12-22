@@ -109,7 +109,7 @@ def load(folder):
     named = {"slice": sorted(folder.glob("[0-9]*_slice.md")), "requirements": sorted(folder.parent.glob("[0-9]*_requirements.md")), "problem": problem}
     ready = text_of(read_["ready"])
     drawn = [read_["ready"], document]
-    proven = sorted(folder.glob("[0-9]*_proven.md"))        # the stack's proof in the VM, drawn by the build's script before the plan (0.1.34)
+    proven = sorted(folder.glob("[0-9]*_proven.md"))        # the stack's proof, drawn by the build's script before the plan (0.1.34)
     return {"folder": folder, "readiness": read_, "document": document, "plan": plan, "text": text, "story": story, "blocks": blocks,
             "ready": ready, "designed": text_of(read_["stacked"]["designed"]), "screened": text_of(read_["stacked"]["screened"]),
             "answered": text_of(read_["facts"]["answered"]), "stacked": text_of(read_["stacked"]["stacked"]),
@@ -126,7 +126,7 @@ def title(read_):
 
 
 # What readiness draws as known that asks nothing of the owner: it is carried into the plan as a note, and no block is written for it.
-NOTES = ("a pick nothing earlier speaks of", "installed in the VM and not by the install command")
+NOTES = ("a pick nothing earlier speaks of", "on the machine and not installed by the install command")
 
 
 def known(read_):
@@ -286,7 +286,7 @@ def drawing(read_):
     setup = listed(read_["stacked"], "Set up outside")
     if setup:
         lines += ["## Yours to set up before the build", "", *[f"- {line}" for line in setup], ""]
-    # Whether the stack was proven in the VM before this plan's pull request (0.1.34), as the proof's drawing says it; nothing for a plan drawn before.
+    # Whether the stack was proven before this plan's pull request (0.1.34), as the proof's drawing says it; nothing for a plan drawn before.
     proof = next((line.strip() for line in read_.get("proven", "").splitlines() if line.startswith(("The stack was proven", "The stack is not proven"))), "")
     if proof:
         lines += ["## The stack proven", "", proof, ""]

@@ -1,8 +1,7 @@
 #!/bin/sh
 # A file of the user's (a sheet, an export) stays where it is, on their own machine. This script is
-# run there, by a session planning there or by the user where the session is inside a VM: it prints
-# the file's shape and never a cell, and it finds where a value of the file has been written down,
-# saying where and never what.
+# run there: it prints the file's shape and never a cell, and it finds where a value of the file has
+# been written down, saying where and never what.
 #
 #   source.sh describe FILE [SHEET]  the file's columns, how many rows, what kind of cell each column holds
 #   source.sh scan FILE FOLDER [SHEET] [--since REF]  each place in FOLDER where a value of FILE is written: the file, the line
@@ -103,5 +102,5 @@ scan() {
 case "${1:-}" in
   describe) shift; describe "$@" ;;
   scan) scan "${2:-}" "${3:-}" "${4:-}" "${5:-}" "${6:-}" ;;
-  *) sed -n '7,10p' "$0" | sed 's/^# \{0,3\}//'; exit 2 ;;
+  *) sed -n '6,9p' "$0" | sed 's/^# \{0,3\}//'; exit 2 ;;
 esac

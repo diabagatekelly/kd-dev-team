@@ -93,15 +93,15 @@ scanner fetched as a release file.
 ## Check needs
 - ruff 0.14.1: locked: a development dependency the lockfile holds
 - gitleaks 8.30.1: nothing: a release file; no command of the stack fetches it
-- Chromium: install: "playwright install chromium"
-- Chromium's system libraries: vm: "apt-get install -y libnss3"
+- Chromium and its system libraries: install: "playwright install --with-deps chromium"
+- pnpm 9.15.0: machine: "Install tool: pnpm 9.15.0"
 ```
 
 `locked:` only for a package of the picked language's own registry.
-`install:` and `vm:` quote the words of the stack's install command
-or of its `## The VM` that put it there; the script looks for them.
-`nothing:` goes back to the stack. What only `## The VM` installs
-is drawn as known: CI must install it too.
+`install:` and `machine:` quote the words of the stack's install
+command or of its `## The machine` that put it there; the script
+looks for them. `nothing:` goes back to the stack. What only `## The
+machine` puts there is drawn as known: CI must install it too.
 
 **Each row, as its test would be written.** The build is handed a
 row for each criterion and for each answer the design gives a
@@ -211,5 +211,5 @@ is drawn as known and accepted. Do not start the next stage.
 
 **Then go on.** Write no code, no manifest and no workflow; install
 nothing; open no pull request. Drawn ready, the stack is proven next,
-in the VM, with the conduct text: the build's own step 0, before the
+with the conduct text: the build's own step 0, before the
 plan's pull request.

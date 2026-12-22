@@ -39,23 +39,12 @@
         ]
       }
     ],
-    "PostToolUse": [
-      {
-        "matcher": "Write|Edit|Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/startup/seen.sh\""
-          }
-        ]
-      }
-    ],
     "Stop": [
       {
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/startup/audit.sh\" keep; sh \"${CLAUDE_PLUGIN_ROOT}/startup/keep.sh\" commit; sh \"${CLAUDE_PLUGIN_ROOT}/startup/seen.sh\""
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/startup/audit.sh\" keep"
           }
         ]
       }

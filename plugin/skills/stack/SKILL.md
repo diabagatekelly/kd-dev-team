@@ -68,9 +68,7 @@ without deciding this? Yes: it is not picked.
     Where it answers with no page, `- parser: <why>`.
   - `For: journeys`: where the slice has a screen, Playwright, in a
     binding the project can run, with its own bundled browser and
-    never the system's, in a version whose page names the system the
-    VM runs (`Agrees with:` that system): its browser is installed
-    from that system's packages. It speaks to the running product only, so
+    never the system's. It speaks to the running product only, so
     its language may differ from the product's: a product in a
     language Playwright has no binding for takes Node's, in a
     manifest of its own beside the journeys, and the language says
@@ -79,9 +77,8 @@ without deciding this? Yes: it is not picked.
     no screen`.
 - How the product gets to where it runs, where a criterion, an open
   fact or the plan's first step needs it deployed: a pick `For:
-  deploy`, read like any other, and `Deploy:` under `## The VM`.
-  Recommend deploying from the owner's own machine, so that no
-  credential of theirs enters the VM; from which machine is theirs.
+  deploy`, read like any other, and `Deploy:` under `## The
+  machine`; from which machine is theirs.
   Never "picked then": a step that deploys with nothing picked stops
   the build.
 - Everything else is named under `## Not picked` with whose it is
@@ -119,8 +116,8 @@ Advisories: none listed: <where looked, and how many of how many were read>
   and what lost it. It says `Types:` the pick that gives its
   runtime's own types to the type checker, where they come as a
   package of their own (TypeScript on Node takes Node's), or `none:
-  <why>`. What happens to be installed on this machine or
-  in a VM is never a reason and is not said as one.
+  <why>`. What happens to be installed on this machine is never a
+  reason and is not said as one.
 - **The runtime's own first.** For everything past the first three,
   the pick is the runtime's own module, or the system's own tool
   called without a shell (`Kind: built-in`), unless something of
@@ -175,9 +172,11 @@ Advisories: none listed: <where looked, and how many of how many were read>
 - **What a pick needs on the machine.** Go through every pick and
   read, on its own install page, what it needs beyond its package:
   a browser and its system libraries, a compiler, a scanner fetched
-  as a file, a deploy tool. Each goes in the install command or a
-  line of `## The VM`, the journeys' browser by its own command, so
-  that the build and CI install it; readiness checks it again.
+  as a file, a deploy tool. Each goes in the install command, the
+  journeys' browser by its own command, so that the build and CI
+  install it; what must be there before the install runs is a line
+  of `## The machine`, and what needs a sign-in a row of `## Set up
+  outside`. Readiness checks it again.
 - **Decide, record, go on.** Which of two sound tools is never put
   to the user. `Instead of` is what stops it being argued again:
   "nothing here needs it" is a whole reason; no reason is worse
@@ -266,27 +265,19 @@ as left out of the format and the lint.
   journeys are not picked. `test` and `check` run the journeys too,
   the unit runner told to leave their folder to the journey tool.
   What a machine after this one runs is these, and no other.
-- `## The VM` (where it is built, not where it is planned):
-  `Runtime:` `installed with: <command>`, or, only where this
-  session is inside that VM and asked it, `there already: <what
-  answers here, and its version>`; then a line for each other thing
-  the machine needs. The build runs each `installed with:` as it
-  stands: the command alone, as typed, its parts joined by `&&`, what
-  it is for on a line of its own. Write it for the VM `next`
-  describes, its system, its processor and what it lacks; a file
-  downloaded is the one built for that processor, and CI's is named
-  apart. Before `draw`, run the report's `try`: it asks each download
-  address for its headers and says where it ends. `Hosts:` hosts and nothing else, separated by commas, a why
-  in brackets after one where wanted (`Hosts: nodejs.org (the
-  runtime), registry.npmjs.org, github.com,
-  release-assets.githubusercontent.com`): every host an address of those
-  lines names, the journey tool's browser download among them, and
-  the host a download is sent on to (GitHub's release files come from
-  `release-assets.githubusercontent.com`), each read on a page or
-  seen in an answer, none guessed. The VM is locked to its list
-  before a build, and adding a host is the user's to do. `Deploy:`
-  from which machine, with which pick, reaching which sites; or
-  `none: <why nothing of this slice is deployed>`.
+- `## The machine`: what must be on the machine the build runs on
+  (the owner's own, Linux, macOS or Windows) before the install
+  runs, a line each, which the owner installs: `Runtime: <name>
+  <version>; check: <a command that prints its version>; install:
+  <the one command the owner runs to install it>`, and the same for
+  each other thing, the install tool where it is not the runtime's
+  own (`Install tool: pnpm 9.15.0; check: pnpm --version; install:
+  corepack enable pnpm`). Each `check:` and `install:` is the command
+  alone, as typed, its parts joined by `&&`. Before `draw`, run the
+  report's `try`: it asks each download address for its headers and
+  says where it ends. `Deploy:` from which machine, with which pick,
+  reaching which sites; or `none: <why nothing of this slice is
+  deployed>`.
 - `## Set up outside`: a row for each thing the approach committed
   to and each pick that speaks to an outside system (its client, a
   deploy tool): what must exist before the build's first step that
@@ -298,8 +289,7 @@ as left out of the format and the lint.
   prints no secret>; secret: <NAME>`, or `- <thing>: nothing: <why>`.
   What signs in as the owner, makes an account or can cost money is
   theirs, always; `by: build` only for what the plan lets the build
-  make with a sign-in they already gave. Their own machine is
-  recommended, so that no credential of theirs enters the VM. A
+  make with a sign-in they already gave. A
   secret a test or the product needs is typed by them at the open
   facts' `key` prompt, never written in a file. The plan shows these
   rows to the owner, and preflight checks each before their yes.
@@ -313,8 +303,7 @@ as left out of the format and the lint.
   nothing is taken out of one that exists. `Systems:` the one the
   checks run on, where it is deployed (Linux for anything hosted);
   a second only where the requirements have a person run the
-  product itself on it, never for the user's own machine: the
-  build runs in the VM.
+  product itself on it, never for the machine the build runs on.
   `CI:` when it runs and what: the install, the `browser` command
   where the journeys are picked, and the `check` command,
   nothing they do not have, every action held to a commit, no

@@ -6501,3 +6501,72 @@ asking is listed apart, so it can be overturned.
       watches and says each step. Unit tests only, with the build's
       fakes; the planner's, the stack's and the conduct texts'
       evaluations are stale by their added sentences.
+
+148. **No VM: a build runs in a git worktree of the project, on the
+    owner's machine (2026-12-22, in 0.1.37).** The owner's decision,
+    after two real builds: "I want to get rid of the VM, it has been a
+    real source of headaches and complexity. Let's instead have the
+    build work in a worktree. Let's remove that from the build and fix
+    the evals that would fail, but let's not add any new evals." Most of
+    what went wrong in those builds was the VM's own: sites refused,
+    files for the wrong processor, a browser from the image's packages,
+    a stale copy of the plugin, records and journeys copied across.
+    - **What replaces the VM.** One worktree for a slice's build, on its
+      branch (`build/slice-NNN`), beside the project
+      (`<project>-builds/slice-NNN`, outside any folder git tracks),
+      made by the start with `git worktree add` and found again by git
+      (`start.worktree_of`), never by a remembered path. Its records are
+      in its own `building/SLICE-NAME/`, kept out of commits by the
+      repository's shared `.git/info/exclude`; the journeys are copied
+      into the owner's folder's `building/SLICE-NAME/journeys/` before
+      the pull request names them, and after the merge every record is
+      kept there and the worktree removed by `git worktree remove`,
+      never where it holds what is in no commit. Everything that ran in
+      the VM runs there as ordinary processes; the branch, the pull
+      request, its issues and checks are the owner's own `gh` and
+      `git`, run by the scripts alone. The proof (144) lays the plan by
+      plumbing in the owner's repository (`refs/kd/plan`), and after
+      the merge step 0 goes onto the default branch by name: no bundle.
+    - **Gone:** `startup/machine.sh`'s VM verbs, the allow list of sites
+      and every check of it, the sign-in secrets, the carried copy of
+      the plugin and its digest, the browser installed from system
+      packages, copying records out, the VM destroyed; the stack's
+      `Hosts:` line, forced downloads for the VM's processor and the
+      `xz` rule. The stack names `## The machine`: the runtime and what
+      else must be there, each with its version, a command that prints
+      it, and the owner's one command to install it. Preflight checks
+      each here and says that command where one is missing; the build
+      never installs anything for the whole system. A stack drawn before
+      0.1.37 is drawn as it was and names nothing there: what the
+      machine must have is then proven at step 0. The playhouse's
+      stacks are left so, since drawing them again moves every commit
+      of its reference build.
+    - **No longer protected.** Code a session writes or runs can reach
+      whatever the owner can on that machine, with their own sign-ins;
+      the sites it reaches are no longer limited. Preflight says so in
+      one sentence before the yes (`steer.AS_YOU`). What is left is
+      guards and detection, not a lock, each cheap and each with a unit
+      test: each session is started in the worktree without the code
+      host's or cloud accounts' sign-ins in its environment
+      (`sessions.withheld`); its file tools may write only under the
+      worktree (`--allowed-tools ... Edit(//WORKTREE/**)`, read from the
+      model's command's documented rules, not tried by a paid run); a
+      step's commit is refused where the owner's folder or another
+      worktree moved since the step opened (`start.moved_since`,
+      `builder.py still` for the owner's own moves); and each
+      session's record is read for paths it named outside the worktree,
+      kept in its folder, and said by `next` in one line only where one
+      of them was changed (`sessions.outside`). The builder's and
+      fixer's texts say in a sentence to write nothing outside the
+      folder but the tools' own caches, install nothing for the whole
+      system and touch no cloud account of the owner's.
+    - **Superseded by this:** decision 73 whole; the VM parts of 19,
+      52, 79, 132, 137, 142 to 147 (what they say of the VM, its sites,
+      its sign-in, its copy and its destruction). The evaluation rig's
+      own VM is not the build's and is unchanged.
+    - **Not proven without a paid run:** that a build goes through in a
+      worktree on a real machine, that the permission rule holds the
+      file tools as read, and that the guards say only what they
+      should. The texts changed (the conduct text, the builder's and
+      fixer's sentence, the stack's and readiness's) are stale for their
+      evaluations; no evaluation was added.

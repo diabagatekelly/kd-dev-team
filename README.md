@@ -1,8 +1,8 @@
 # kd-dev-team
 
 A Claude Code plugin that takes a person from an idea to a planned
-slice of software, and then builds that slice, test first, in a VM, to
-a pull request.
+slice of software, and then builds that slice, test first, in a git
+worktree of the project on the owner's machine, to a pull request.
 
 It is for someone who wants a small product built well and wants to
 decide only what is theirs to decide: the problem, the rules of their
@@ -52,7 +52,7 @@ order:
 | 11 | Screens | a design system once, then every state of every screen as a page |
 | 12 | Stack | what the slice forces to be picked, with exact versions, and the repository |
 | 13 | Readiness | every drawing read together, each criterion walked as its test would be written, and what does not hold sent back |
-| 13b | The stack proven | the build's step 0 run in the VM before the plan's pull request: install, checks, tests and journey proven, a fault of the stack mended at its stage |
+| 13b | The stack proven | the build's step 0 run in the build's worktree before the plan's pull request: install, checks, tests and journey proven, a fault of the stack mended at its stage |
 | 14 | Plan | the plan drawn as the text of one pull request, which the owner merges |
 
 [docs/phases.md](docs/phases.md) says what each stage is for, what it
@@ -62,15 +62,19 @@ leaves and what its script holds.
 
 Once the plan's pull request is merged, the session that planned the
 slice conducts its build with one script, `build/steer.py`: it says
-before anything starts what will be installed and every site the VM
-may reach, asks one yes, and then takes the slice through these
-steps. The product's code is written and run inside a VM made for the
-project, and the pull request is opened from there with the owner's
-own sign-in to the code host.
+before anything starts what will be made and installed, and that every
+session runs on the owner's machine as them, asks one yes, and then
+takes the slice through these steps. The product's code is written and
+run in a git worktree of the project beside it (`<project>-builds/
+slice-NNN`), and the pull request is opened with the owner's own
+sign-in to the code host. No session is handed that sign-in; what the
+scripts do to keep sessions to the worktree is guards, not a lock
+(decision 148).
 
 1. **The start.** Checks before any code (the plan merged and ready,
-   nothing blocking open, the VM locked down), then the branch and the
-   **register**: one row for each criterion of the plan.
+   nothing blocking open, the runtime at the stack's version), then the
+   worktree, its branch and the **register**: one row for each
+   criterion of the plan.
 2. **Step 0.** One session lays the manifest, the lockfile, one check
    command and a trivial test. The script proves the check passes,
    fails when the test is broken, and that each limit the stack names
@@ -86,10 +90,10 @@ own sign-in to the code host.
    accessibility). Their findings are matched into defects, tried
    once, sorted, and fixed in one round. What still stands is tried
    again, and only a grave defect is put to the owner.
-6. **The pull request.** Opened from the owner's machine with
-   follow-up issues for what still stands. Its checks are watched, an
-   outside reviewer's comments each get a verdict, and merging is the
-   owner's.
+6. **The pull request.** Opened with follow-up issues for what still
+   stands. Its checks are watched, an outside reviewer's comments each
+   get a verdict, and merging is the owner's. After the merge the
+   records are kept in the project folder and the worktree removed.
 
 [docs/phases.md](docs/phases.md) covers each of these in detail.
 
@@ -97,7 +101,7 @@ own sign-in to the code host.
 
 | What | Where | Released |
 |---|---|---|
-| Planning, stages 0 to 14: the stage texts as skills, the startup hooks and every planning script | `plugin/`, version 0.1.36 in `plugin/.claude-plugin/plugin.json` | yes |
+| Planning, stages 0 to 14: the stage texts as skills, the startup hooks and every planning script | `plugin/`, version 0.1.37 in `plugin/.claude-plugin/plugin.json` | yes |
 | The build: the skill that conducts it, its scripts, and the texts its sessions read | `plugin/skills/conduct/`, `plugin/build/` and `plugin/steps/`, from `build/` and the texts under `steps/17-build/`, `steps/20-readers/`, `steps/22-fix/`, `steps/23-request/`, `steps/24-conduct/` | yes, since 0.1.20 |
 
 `plugin/` is assembled from the adopted texts and scripts by
@@ -106,8 +110,9 @@ own sign-in to the code host.
 hand.
 
 Since 0.1.20 the released plugin builds what it planned (decision
-137). A build needs the VM tool the startup names, the owner's
-sign-in to their model and to their code host, and their one yes.
+137). A build needs git, the stack's runtime installed by the owner,
+the owner's sign-in to their model and to their code host, and their
+one yes.
 Two slices of made-up examples have been taken from a first message
 to a pull request, the second through the plugin itself, each opened
 with follow-up issues for what still stood. No real project has been

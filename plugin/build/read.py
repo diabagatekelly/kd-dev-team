@@ -53,7 +53,7 @@ gate has committed (its `commit` written) holds it and does not hold it as waiti
 row of the register no gated step holds, are not built; where every step is gated that is every row, as at a slice's end. A register cut to
 the rows its steps built (the fixture's end place) reads the same. Where no step is gated, `items`, `walk` and `handed` refuse: nothing is
 built. What `handed` lists of the gate's records is of the gated steps alone. These commands read files and run nothing a builder wrote, so they run anywhere:
-the register is read where it lies (`building/SLICE-NAME/register.json`), never asked of a VM. `cold` runs git, and only in DEST.
+the register is read where it lies (`building/SLICE-NAME/register.json`). `cold` runs git, and only in DEST.
 
 The estimate of what no reader found. Each reader is one look at the same build; a defect found by one reader alone says the readers miss
 things, one found by two says how often they overlap. Readers differ in power and defects in how easily they are seen, so an estimator that

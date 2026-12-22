@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Read a page of documentation as it is, and check that what was quoted from it is in it.
 
-Runs inside the project's VM. A page is fetched with `curl`, so the VM's list of allowed
-websites decides what can be reached; this script never goes round a refusal.
+A page is fetched with `curl`; this script never goes round a refusal.
 
     page.py fetch URL --to FOLDER          save the page as text in FOLDER and print it; a page already
                                            kept there is printed from its copy (--again asks its site)
@@ -152,16 +151,6 @@ def pages_raw(folder):
     return out
 
 
-def in_a_vm():
-    """Whether this is a VM the tool made, as the startup scripts tell it (`machine.sh where`)."""
-    try:
-        told = subprocess.run(["sh", str(pathlib.Path(__file__).resolve().parent.parent / "startup" / "machine.sh"), "where"],
-                              capture_output=True, text=True, timeout=30)
-        return told.stdout.strip() == "inside"
-    except (OSError, subprocess.SubprocessError):
-        return False
-
-
 def fetch(url, folder, curl="curl", again=False):
     """(exit code, what to print). The page is saved under FOLDER where that can be written. A page
     already kept is given from its copy and its site not asked, unless it is to be read again."""
@@ -180,16 +169,11 @@ def fetch(url, folder, curl="curl", again=False):
                               capture_output=True, text=True)
         code = (done.stdout or "").strip()[-3:] or "000"
         if code in ("000", "403", "407"):
-            if not in_a_vm():
-                # The user's own machine: nothing stands between it and the site but the site.
-                return 3, (f"- NOT OPENED: {url} (answered {code}: {host} did not answer, or refuses a reader that is not a browser)\n"
-                           f"  nothing may be stated from this page. Look for what it would say on another page of the\n"
-                           f"  same source, or by a search, before anything is asked of the user: a page only they can\n"
-                           f"  open (behind their own sign-in) is the one thing asked of them, by its address.\n")
-            return 3, (f"- NOT OPENED: {url} (answered {code}: the VM does not allow {host}, or it did not answer)\n"
-                       f"  nothing may be stated from this page. If {host} is needed, say which site and why, and the\n"
-                       f"  user allows it for this VM from a terminal on their own machine:\n"
-                       f"  sbx policy allow network --sandbox THIS-PROJECT'S-VM {host}\n")
+            # Nothing stands between this machine and the site but the site.
+            return 3, (f"- NOT OPENED: {url} (answered {code}: {host} did not answer, or refuses a reader that is not a browser)\n"
+                       f"  nothing may be stated from this page. Look for what it would say on another page of the\n"
+                       f"  same source, or by a search, before anything is asked of the user: a page only they can\n"
+                       f"  open (behind their own sign-in) is the one thing asked of them, by its address.\n")
         if code != "200":
             return 3, f"- NOT OPENED: {url} answered {code}; nothing may be stated from this page\n"
         text = as_text(body.read_text(encoding="utf-8", errors="replace"), url)

@@ -10,20 +10,17 @@ the registered address. It changes no document of the plan.
 
 Where each command is run:
 
-    on the user's own machine, in the project's folder, and nowhere else (the code host is signed in to there, and
-    the VM's locks and the hosts it may reach are set and read there):
+    in the owner's project folder:
     python3 -I start.py next SLICE      each check before the start: yes, no or later
-    python3 -I start.py start SLICE     refuse on any no; else the branch, the register, what exists and the hand-over,
-                                        made in the VM's copy of the project and committed nowhere; and the name and address
-                                        this folder's git commits as, set in the VM's copy
+    python3 -I start.py start SLICE     refuse on any no; else the build's worktree made on its branch, beside the project
+                                        (`<project>-builds/SLICE-NAME`, `git worktree add`), and in it the register, what exists
+                                        and the hand-over, committed nowhere
     python3 -I start.py start SLICE --proof            the start for the stack's proof, before the plan's merge (`steer.py prove`, 0.1.34): the plan
-                                        drawn ready and not merged; its documents as they stand here (and the project's `.gitignore`) laid
-                                        in the VM's copy as one commit on the default branch, by git's plumbing alone, and the branch made
-                                        from it; the register keeps `before the merge`. The other checks are as before
-    python3 -I start.py start SLICE --kept NAME...     the same, where the owner was asked of each file this folder holds that
-                                        the repository does not, and said to keep it there: each is named as the check named it
+                                        drawn ready and not merged; its documents as they stand here (and the project's `.gitignore`) made
+                                        one commit on the default branch by git's plumbing alone (`refs/kd/plan`), and the worktree's branch
+                                        made from it; the register keeps `before the merge`. The other checks are as before
 
-    inside the project's VM, in its copy of the project, and nowhere else (what a builder wrote is run nowhere else):
+    in the build's worktree, with SLICE as it is there (what a builder wrote is run nowhere else; refused from elsewhere):
     python3 -I start.py set SLICE ENTRY VALUE          the builder writes an entry of the register: start, address, load,
                                                        or another the project's tests from outside need. The value is kept
                                                        as written, its ends too
@@ -63,21 +60,20 @@ Where each command is run:
     python3 -I start.py register SLICE  the register, what exists and the hand-over made again from the plan as it stands
                                         (after a gap went back to planning), keeping what the build wrote
     python3 -I start.py onto SLICE REF [--merged]      a register the proof made before the merge: step 0 put on the commit REF names, the plan laid
-                                        again (`refs/kd/plan`) or merged (`refs/kd/merged`, with `--merged`): its commits rebased, or the
+                                        again (`refs/kd/plan`) or merged (the default branch, with `--merged`): its commits rebased, or the
                                         branch moved keeping what is in no commit; proven again where the stack's drawing changed since;
                                         the register made again
 
-    in either place (outside, the VM is asked):
+    in either place (from the owner's folder, the worktree's register is read):
     python3 -I start.py state SLICE     none | started, step 0 not proven | step 0 proven | stale
 
 SLICE is the slice's folder, for example planning/slice-001.
 
-What the start asks of the VM it asks from outside, as plain shell commands through the VM tool: no word is carried
-into the VM saying that the outside checks passed, and the start needs nothing of this plugin inside the VM. What it
-makes goes in building/SLICE-NAME of the VM's copy, beside the planning folder, and is kept out of every commit by a
-line of that copy's own `.git/info/exclude` (never the project's `.gitignore`): register.json (the record, written
-only by this script; see `register.py`), register.md (drawn from it, for reading), exists.md and handover.md. Nothing
-is written, switched or committed in the user's own folder.
+The build's worktree is found again by git (`git worktree list`, by its branch), never by a remembered path alone. What the start makes goes
+in building/SLICE-NAME of the worktree, beside the planning folder, and is kept out of every commit by a line of the repository's own
+`.git/info/exclude`, which its worktrees share (never the project's `.gitignore`): register.json (the record, written only by this script; see
+`register.py`), register.md (drawn from it, for reading), exists.md and handover.md. Nothing is written, switched or committed in the owner's
+own folder.
 
 Two files of the build's are in the commits, in `.kd/`, so that a test finds them in a clean copy, in a copy as a step
 found it, and in the project's own workflow, where there is no register. Neither is written by hand: each is drawn over,
@@ -111,15 +107,12 @@ journeys too, `.kd/journeys.json` is drawn beside the shown words, from the scre
 `register` and before every commit: the journeys step's builder writes one journey file a drawn journey.
 
 The helper that drives pages (a person at a browser that runs no script: `helper/drive.py` beside this file, with the two files it loads) is the
-build's own, one copy. The start lays it into the VM's copy as `tests/drive.py`, `tests/drive_page.py` and `tests/drive_wire.py`, in no commit (step
+build's own, one copy. The start lays it into the build's worktree as `tests/drive.py`, `tests/drive_page.py` and `tests/drive_wire.py`, in no commit (step
 0's commit holds it, as it holds `.kd/shown-words.json`), where the plan's stack serves pages such a browser can read: the slice has a screen, the
 stack's language is Python (the helper's own: a test of another language cannot load it), and no page of the plan loads a script. A file of one of
 those names the project holds already is left as it is, and then none is laid. The register says which (`helper`: the files laid and the one a test
 loads, or why there is none), and every text that names the helper is filled from there (`helper_said`): where none is laid, the place says so
 plainly, and why.
-
-Not settled here: how this plugin's `build` folder comes to be inside the VM, for the commands that run there. That
-belongs with how a builder is launched, and is decided with it. The start does not need it.
 
 Each limit the stack gives is proven at step 0 as the check is, by running it (`DECISIONS.md`, 110 and 111): no script can tell from a row's words
 that its rule counts what the row says. For each limit of a picked row that a file can be written to break (`PROVABLE`: the six size limits, a
@@ -188,33 +181,12 @@ OWN_FOLDERS = (BUILDING + "/", ".kd/")   # the build's records and what its scri
 KEPT_TEST = "test-as-it-was"        # the trivial test as the builder wrote it, kept while it is broken for the proof
 STAMP = "<!-- drawn from: %s -->"
 YES, NO, LATER = "yes", "no", "later"
-TOOL = "sbx"                        # the VM tool's own command (Docker Sandboxes)
+IN_THE_WORKTREE = ("set", "unset", "step0", "load", "register", "onto")      # run in the build's worktree, never from the owner's folder
 OWN_MACHINE = ("127.0.0.1", "localhost", "::1")
 HOST = re.compile(r"[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$", re.I)
 TESTS = re.compile(r"(^|[/_.-])(tests?|specs?|helpers?|fixtures?|conftest|testing)([/_.-]|$)", re.I)
 WORKFLOWS = (".github/workflows/*.yml", ".github/workflows/*.yaml", ".gitlab-ci.yml", ".circleci/config.yml")
-BROWSERS = "chromium chromium-browser google-chrome google-chrome-stable chrome msedge microsoft-edge brave-browser"
-# The VM's own system packages, where the browser the screens are checked in is installed from (`screens.INSTALL`) when a slice has screens and
-# the VM has none: the sites of the apt sources of the VM tool's image, Debian 13 (`http://deb.debian.org/debian`, `http://deb.debian.org/debian-security`,
-# `http://dhi.io/deb/debian/main`, as a VM made by `sbx` had them on 2026-12-15). Named here, never read from the VM: a list the VM gave would be
-# the VM naming what it may reach, which is what the VM's check holds it against.
-PACKAGE_SITES = ("deb.debian.org", "dhi.io")
-# What the VM tool adds to an answer and is no answer: a notice it boxes into anything, and the line it prints when it
-# had to start a stopped VM. No answer of its own starts a line with a box's edge.
-EDGES = "╭│├╰"
-WOKEN = re.compile(r"\s*✓ sandbox \S+ — started\s*")
-NO_REGISTER = "KD-NO-REGISTER"
 ANSWER_ONLY = "an answer with no criterion of its own: the screens stage was not asked which state shows it"
-# Run in the VM by `sh -c`, with the file's path as its one argument and the file's text on its standard input.
-PUT = 'mkdir -p "$(dirname "$1")" && cat > "$1"'
-# The build's own folder kept out of every commit of the VM's copy, by that copy's own list and never the project's.
-EXCLUDE = ('f=$(git rev-parse --git-path info/exclude) && mkdir -p "$(dirname "$f")" && if ! grep -qxF /%s/ "$f" 2>/dev/null; then '
-           '[ -z "$(tail -c 1 "$f" 2>/dev/null)" ] || echo >> "$f"; echo /%s/ >> "$f"; fi') % (BUILDING, BUILDING)
-OUTSIDE_ONLY = ("this session is inside a VM, and the VM's locks and the hosts it may reach are set and read outside it: "
-                "the start is run on the user's own machine, in the project's folder")
-INSIDE_ONLY = ("this command reads and writes the build's own records and runs what a builder wrote, and that is done inside the project's VM and nowhere else: "
-               "run it inside the VM, in its copy of the project")
-OUTSIDE, INSIDE = ("start",), ("set", "unset", "step0", "load", "register", "onto")
 GITIGNORE = ".gitignore"
 DRAWN = ".kd/"                      # what the scripts draw into the commits, and nothing else: no one's work, and never written by hand
 ENTRIES = DRAWN + "entries.json"     # the register's entries as the commits hold them
@@ -272,10 +244,14 @@ class Refused(Exception):
     """A command refuses: the words say what is wrong and what to do next."""
 
 
+def quoted(word):
+    """A word as this system's own shell reads it whole: the stack's commands are run by it."""
+    return subprocess.list2cmdline([word]) if os.name == "nt" else shlex.quote(word)
+
+
 def quiet(said):
-    """What a command said, without the lines the VM tool adds to any answer, and without empty lines."""
-    lines = said.replace("\r\n", "\n").split("\n")
-    return "\n".join(line for line in lines if line.strip() and line.lstrip()[:1] not in EDGES and not WOKEN.fullmatch(line)).rstrip()
+    """What a command said, without empty lines."""
+    return "\n".join(line for line in said.replace("\r\n", "\n").split("\n") if line.strip()).rstrip()
 
 
 def ended(process):
@@ -304,7 +280,7 @@ def ended(process):
 
 def left_behind(group):
     """How many processes a command left running in its own process group once it ended, each ended now; 0 where none. Met in the trial's second
-    round (2026-12-19): a test's helper started the product through a shell and stopped only the shell, and 895 servers left behind filled the VM's
+    round (2026-12-19): a test's helper started the product through a shell and stopped only the shell, and 895 servers left behind filled the machine's
     memory until the session was killed. On POSIX (Linux, macOS) the group is asked by `ps` and ended by a signal to it; on Windows none is looked
     for, as a process whose parent has ended cannot be found there by its tree."""
     if os.name == "nt":
@@ -332,7 +308,8 @@ def now():
 
 
 class Machine:
-    """Everything the start asks of the machine it is on, of the VM tool and of the project's VM: a command run, and what it said.
+    """Everything the build asks of the machine it is on, in the folder it is given (the owner's project, or the build's worktree): a command run,
+    and what it said.
 
     The one seam of this script. The tests put a machine of their own in its place; nothing else is stood in for."""
     wait = 30          # seconds a product is given to answer at its address
@@ -345,7 +322,7 @@ class Machine:
         """A command run on this machine, in the project's folder: (how it ended, what it said). `given` is bytes for its standard input.
         `at` is another folder to run it in: the clean copy the gate at a step's commit makes (`builder.py`).
 
-        A list of arguments, and no shell, for anything run on the user's own machine; a shell's line only inside the VM, which is Linux."""
+        A list of arguments, and no shell, for what the scripts run; a shell's line (`shell`) only for the stack's own commands."""
         # Started in a session of its own, so that a time run out ends all it started, not only its shell: a shell's line that ran the tests, killed
         # alone, left a test looping for ever at a full processor for up to an hour (a real build, 2026-12-15). As `apart.py` does.
         try:
@@ -369,56 +346,22 @@ class Machine:
     def git(self, *arguments):
         return self.here(["git", *arguments])
 
-    def where(self):
-        """inside | outside: whether this session is inside a VM the tool made, as the startup scripts tell it."""
-        code, said = self.here(["sh", str(STARTUP / "machine.sh"), "where"])
-        return "inside" if code == 0 and said == "inside" else "outside"
-
-    def inspect(self):
-        """What the startup's own script says of this machine: the VM tool, its locks, the project's VM."""
-        return self.here(["sh", str(STARTUP / "machine.sh"), "inspect"])
-
     def tracker(self):
         """What the startup's own script says is open on the project's tracker."""
         return self.here(["sh", str(STARTUP / "tracker.sh")])
 
-    def tool(self, *arguments, timeout=120, given=None):
-        """The VM tool, asked on this machine."""
-        return self.here([TOOL, *arguments], timeout, given=given)
+    def shell(self, command, timeout=1800, at=None):
+        """A shell's line run in the build's folder (or in the folder `at`), by this system's own shell: the stack's commands are written for it."""
+        return self.here(command, timeout, shell=True, at=at)
 
-    def named(self):
-        """(0, the name of the project's VM, as the startup's own script gives it), or (how the script ended, what it said)."""
-        code, name = self.here(["sh", str(STARTUP / "machine.sh"), "name"])
-        return code, name.strip()
+    def which(self, name):
+        """Where a command is on this machine's path, or None."""
+        return shutil.which(name, path=self.environ.get("PATH"))
 
-    def vm(self, command, timeout=1800, at=None):
-        """A shell command run in the project's VM, in its copy of the project (or in the folder `at`). Inside the VM that is here; outside it, through the VM tool."""
-        if self.where() == "inside":
-            return self.here(command, timeout, shell=True) if at is None else self.here(command, timeout, shell=True, at=at)
-        code, name = self.named()
-        if code != 0:
-            return code, name
-        # The copy sits in the VM at the path the project has on this machine; a login shell, so that what the VM installed is found.
-        return self.tool("exec", "-w", pathlib.Path(at or self.project).as_posix(), name, "bash", "-lc", command, timeout=timeout)
-
-    def put(self, path, text):
-        """A file written into the VM's copy of the project, at a path taken from the project's folder, its folder made where it is not there.
-
-        Written through the VM tool's `exec` with the text on its standard input, as UTF-8, so that the file is the VM user's own:
-        a file copied in with the tool's `cp` belongs to another user there, and a builder could not write it. Inside the VM it is written here."""
-        data = text.encode("utf-8")
-        if self.where() == "inside":
-            target = self.project / path
-            try:
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(data)
-            except OSError as error:
-                return 1, f"{path} could not be written ({error.strerror or error})"
-            return 0, ""
-        code, name = self.named()
-        if code != 0:
-            return code, name
-        return self.tool("exec", "-i", "-w", self.project.as_posix(), name, "sh", "-c", PUT, "sh", path, given=data)
+    def browser(self):
+        """The browser of Chrome's kind pages are opened with, as the screens stage finds it, or None."""
+        found = screens.browser()
+        return None if found == "none" else found
 
     def begin(self, command):
         """The product started by its command, in the project's folder; what it prints is kept, to be said if it does not answer."""
@@ -478,7 +421,7 @@ class Machine:
 
 def plan_mark(planning, name):
     """A number for the plan as it stands in this copy: every file of the planning folder but another slice's, by path and by what it holds.
-    An end of line is counted the same however a system writes it, so that the user's machine and the VM agree."""
+    An end of line is counted the same however a system writes it, so that a copy made on Windows and one made elsewhere agree."""
     held = []
     for path in sorted(planning.rglob("*")):
         inside = path.relative_to(planning).as_posix()
@@ -502,7 +445,7 @@ def relative(read, path):
 
 
 def made_in(read):
-    """The build's own folder, as a path taken from the project's folder: the same in the user's folder and in the VM's copy."""
+    """The build's own folder, as a path taken from the project's folder (the build's worktree)."""
     return f"{BUILDING}/{read['folder'].name}"
 
 
@@ -515,13 +458,6 @@ def command_of(read, name):
 
 def repository(read, name):
     return stack.lines_of(read["stacked_"]["sections"].get("repository", []), name)
-
-
-def hosts(read):
-    """The hosts the stack lists for an install to fetch from, read as its own script reads them (`stack.hosts_of`): each host its `Hosts:` line
-    names, whatever words stand between them (met on the owner's build: a line in prose, `nodejs.org (the runtime); registry.npmjs.org (...)`,
-    was read as no site at all, and preflight said the stack listed none)."""
-    return [each for each in stack.hosts_of(read["stacked_"]["sections"].get("the vm", [])) if HOST.match(each)]
 
 
 def pick_of(read, name):
@@ -637,7 +573,7 @@ def helper_of(read, machine, branch):
         return {"laid": [], "why": f"{HELPER_AT}/{other[0]} is there already and is not the build's helper, and what the project holds is left as it is"}
     paths = [f"{HELPER_AT}/{name}" for name in HELPER]
     return {"laid": paths, "uses": paths[0], "how": "there already, the build's copy byte for byte" if all(held.values())
-            else "laid by the start in the VM's copy, in no commit: step 0's commit holds it"}
+            else "laid by the start in the build's worktree, in no commit: step 0's commit holds it"}
 
 
 def helper_said(kept):
@@ -722,7 +658,7 @@ def tree(read, machine):
         for arguments in (("read-tree", "HEAD"), ("add", "-A", "--", "."), ("write-tree",)):
             code, said = machine.git(*arguments)
             if code != 0:
-                raise Refused(f"git could not say what the project holds (`git {' '.join(arguments)}`: {last(said)}): it is put right in the VM's copy, and the command run again")
+                raise Refused(f"git could not say what the project holds (`git {' '.join(arguments)}`: {last(said)}): it is put right in the build's worktree, and the command run again")
         return said.split()[-1]
     finally:
         machine.environ = environ
@@ -733,7 +669,7 @@ def changed(machine, old, new):
     """{a file: A, M or D} between two trees or commits."""
     code, said = machine.git("diff", "--name-status", "--no-renames", "-z", old, new)
     if code != 0:
-        raise Refused(f"git could not say what changed ({last(said)}): it is put right in the VM's copy, and the command run again")
+        raise Refused(f"git could not say what changed ({last(said)}): it is put right in the build's worktree, and the command run again")
     parts = said.split("\0")
     return {parts[at + 1]: parts[at].strip()[:1] for at in range(0, len(parts) - 1, 2)}
 
@@ -742,7 +678,7 @@ def added(machine, old, new, path):
     """The numbers of the lines a file gained between two trees, from 1."""
     code, said = machine.git("diff", "-U0", "--no-color", "--no-renames", "--no-ext-diff", old, new, "--", path)
     if code != 0:
-        raise Refused(f"git could not say which lines of {path} were added ({last(said)}): it is put right in the VM's copy, and the command run again")
+        raise Refused(f"git could not say which lines of {path} were added ({last(said)}): it is put right in the build's worktree, and the command run again")
     found = []
     for first, count in re.findall(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", said, re.M):
         found += range(int(first), int(first) + (1 if count == "" else int(count)))
@@ -764,7 +700,7 @@ def secrets(read, machine, kept, base, now, moved):
     code, listed = machine.git("ls-tree", "-r", "--name-only", "-z", now)
     if code != 0 or not patterns:
         return [("git could not list what the commit would hold" if code != 0 else "the stack's `Ignored:` line names nothing, so what is never committed cannot be told")
-                + ": cannot be answered, and a gate does not pass on a guess. " + ("It is put right in the VM's copy" if code != 0 else "That goes back to the stack stage")], ""
+                + ": cannot be answered, and a gate does not pass on a guess. " + ("It is put right in the build's worktree" if code != 0 else "That goes back to the stack stage")], ""
     ignored = {line.strip() for line in (text_of(read, ".gitignore") or "").splitlines()}
     for each in patterns:
         if not {each, each.rstrip("/"), "/" + each} & ignored:
@@ -839,7 +775,7 @@ def clean_check(read, machine, commit, tests=False, again=None):
             return code, f"a clean copy of the commit could not be made ({last(said)})"
         try:
             for command in (install, check, *([test] if tests else [])):
-                code, said = machine.vm(command, at=copy)
+                code, said = machine.shell(command, at=copy)
                 if code != 0 and again is not None and command == test:
                     unsteady = again(copy, said)         # each test that failed run again alone, once: [] where one fails alone too, or none is named
                     if unsteady:
@@ -862,7 +798,7 @@ def named(machine):
     return all(machine.git("config", name)[1].strip() for name in ("user.name", "user.email"))
 
 
-NO_NAME = ("the VM's copy has no name and address to commit as: the start sets them from the user's own folder; in a copy started before it did, they are set there with: "
+NO_NAME = ("the repository has no name and address to commit as: they are set in the owner's folder with: "
            "git config user.name \"...\" && git config user.email \"...\", as the stack's `Commits as:` says")
 
 
@@ -923,7 +859,7 @@ def check_merged(read, machine):
     inside = relative(read, read["folder"])
     if read.get("proof"):
         return YES, (f"the plan of {name} is not merged, and need not be for the stack's proof: its documents as they stand here are laid on the build's "
-                     f"branch in the VM as one commit of their own, which no pull request holds, and never on {default}")
+                     f"branch as one commit of their own, which no pull request holds, and never on {default}")
     changed = machine.git("status", "--porcelain", "--", inside)[1]
     if changed:
         return NO, (f"{len(changed.splitlines())} documents of the plan were changed here after it was committed (the first: {changed.splitlines()[0][3:]}): "
@@ -933,34 +869,6 @@ def check_merged(read, machine):
     if machine.git("diff", "--quiet", f"origin/{default}", "--", inside)[0] == 0:
         return NO, f"the plan of {name} is merged at the code host and {default} here does not hold it yet: bring it here with: git checkout {default} && git pull"
     return NO, f"the plan of {name} is not merged: {default} does not hold its documents as they stand here. Merging its pull request is the owner's, and nothing is built before"
-
-
-def check_folder(read, machine):
-    """Before a start, and never once a build is started: the user's own folder, which the VM can read, holds nothing the repository does not.
-    A file is named as git names it and never opened."""
-    if machine.where() == "inside":
-        return NO, "cannot be answered from here: " + OUTSIDE_ONLY
-    code, said = machine.git("status", "--porcelain", "--ignored")
-    if code != 0:
-        return NO, f"cannot be answered: git could not say what this folder holds that the repository does not ({last(said)}). It is asked again once git answers here"
-    plan = relative(read, read["planning"]) + "/"           # the plan's own documents are the checks' before this one: a change to one is never made under a build
-    # The build's own folder is its scripts' (the records, `steer.py did`'s acts.md): never the owner's to be asked of, on any path to the start (met on the
-    # owner's build on 0.1.32: acts.md, written before the start, stopped `next --do`, and the session ran the start by hand with `--kept building/`).
-    names = [line[3:].strip() for line in said.splitlines() if len(line) > 3 and not line[3:].strip().strip('"').startswith((plan, *OWN_FOLDERS))]
-    if read.get("proof"):       # the project's `.gitignore` goes with the plan's documents, as the plan's pull request carries it (`plan/open.sh`)
-        names = [name for name in names if name.strip('"') != GITIGNORE]
-    kept = [name for name in names if name in read.get("kept by the owner", [])]
-    unknown = [name for name in read.get("kept by the owner", []) if name not in names]
-    stray = [name for name in names if name not in kept]
-    if unknown:
-        return NO, (f"{', '.join(unknown)} is named as kept by the owner, and is no file this folder holds that the repository does not: each name after `--kept` is one this check "
-                    f"named, written as it named it ({', '.join(names) or 'it names none now'})")
-    if stray:
-        return NO, (f"{len(stray)} things are in this folder that the repository does not hold, or holds otherwise (the first: {stray[0]}; all: {', '.join(stray)}). None was opened. "
-                    "The VM can read this folder, so the owner is asked what each is before going on: it is committed, or moved out of the folder, or, where the owner says "
-                    "it stays, the start is run again with each named after `--kept`")
-    return YES, ("this folder holds nothing the repository does not hold" + (f", but for what the owner was asked of and said stays ({', '.join(kept)}), none of it opened" if kept else "")
-                 + ". Not held by this script: that the owner was in fact asked")
 
 
 def number(name):
@@ -998,174 +906,209 @@ def check_tracker(read, machine):
     return YES, f"no pull request of an earlier slice and no issue labelled critical, high or blocking is open ({pulls[2:]}; {issues[2:]})"
 
 
-def own_rules(machine, name, listed):
-    """What the VM tool lists of the rules made for this VM alone: (how many of them speak of a host, [(the host, its rule's kind, the resource as
-    the rule has it)] for each host somebody added that the stack does not list), or (None, why the list cannot be read)."""
-    asked = f"sbx policy ls {name} --json"
-    code, said = machine.tool("policy", "ls", name, "--json")
+# --- the build's worktree: one for a slice's build, on its branch, beside the project ---------------------------------------------
+
+BUILDS = "-builds"          # the folder beside the project the builds' worktrees are made in: `<project>-builds/slice-NNN`
+
+
+def worktree_place(read):
+    """Where the build's worktree is made: beside the project, `<project>-builds/<the slice's folder>`, outside the project and any folder git tracks."""
+    project = read["project"].resolve()
+    return project.parent / f"{project.name}{BUILDS}" / read["folder"].name
+
+
+def worktrees(machine):
+    """[{"path", "head", "branch"}] of every worktree of the project, as `git worktree list --porcelain` lists them, the project's own first; None
+    where git could not say."""
+    code, said = machine.git("worktree", "list", "--porcelain")
     if code != 0:
-        return None, f"`{asked}` failed ({last(said)})"
+        return None
+    found = []
+    for line in said.splitlines():
+        if line.startswith("worktree "):
+            found.append({"path": pathlib.Path(line[len("worktree "):]), "head": "", "branch": ""})
+        elif found and line.startswith("HEAD "):
+            found[-1]["head"] = line[len("HEAD "):].strip()
+        elif found and line.startswith("branch "):
+            found[-1]["branch"] = line[len("branch "):].strip()
+    return found
+
+
+def worktree_of(read, machine):
+    """The build's worktree, found among git's worktrees by its branch, or None: never by a remembered path alone."""
+    return next((each["path"] for each in worktrees(machine) or [] if each["branch"] == f"refs/heads/{read['branch']}"), None)
+
+
+def tracked_above(machine, place):
+    """The folder git tracks that `place` would be in, or None: asked of the nearest folder above it that is there."""
+    above = place.parent
+    while not above.exists() and above.parent != above:
+        above = above.parent
+    code, said = machine.here(["git", "-C", str(above), "rev-parse", "--show-toplevel"])
+    return said.strip() if code == 0 and said.strip() else None
+
+
+def make_worktree(read, machine, commit):
+    """The build's worktree made on its branch (from `commit` where the branch is not there yet): (its path, '') or (None, why)."""
+    place = worktree_place(read)
+    there = machine.git("rev-parse", "-q", "--verify", f"refs/heads/{read['branch']}")[0] == 0
+    place.parent.mkdir(parents=True, exist_ok=True)
+    code, said = machine.git("worktree", "add", *([str(place), read["branch"]] if there else ["-b", read["branch"], str(place), commit]))
+    if code != 0:
+        return None, f"git could not make the build's worktree at {place.as_posix()} ({last(said)})"
+    return place, ""
+
+
+def remove_worktree(read, machine):
+    """The build's worktree removed by git (`git worktree remove`, never a removal of the folder by hand), only where it holds nothing uncommitted but
+    what the build keeps out of its commits: (0, what was said) or (1, why not)."""
+    place = worktree_of(read, machine)
+    if place is None:
+        return 0, "no worktree of the build is there: nothing is removed"
+    code, said = machine.here(["git", "-C", str(place), "status", "--porcelain"])
+    if code != 0 or said.strip():
+        return 1, (f"the build's worktree at {place.as_posix()} holds what is in no commit ({said.splitlines()[0][3:] if said.strip() else last(said)}): "
+                   "it is not removed. What it is is looked at, and committed or taken away, by you")
+    code, said = machine.git("worktree", "remove", str(place))
+    if code != 0:
+        return 1, f"git did not remove the build's worktree at {place.as_posix()} ({last(said)})"
+    return 0, f"the build's worktree at {place.as_posix()} is removed (git's `worktree remove`); its branch stays"
+
+
+STILL = "still.json"        # in the build's records: the owner's folder and every other worktree as a step found them when it opened
+
+
+def still(read, machine):
+    """{a folder: {"head", "status", and for the owner's own folder "branches"}} of the owner's folder and every other worktree of the project but the
+    build's own and the clean copies the scripts make for a while (on no branch, in a temporary folder of theirs named `kd-...`), as git says them now."""
+    listed, own = worktrees(machine) or [], read["project"].resolve()
+    found = {}
+    for at, each in enumerate(listed):
+        path = each["path"].resolve()
+        if path == own or (at and not each["branch"] and path.parent.name.startswith("kd-")):
+            continue
+        held = {"head": each["head"], "status": machine.here(["git", "-C", str(path), "status", "--porcelain"])[1]}
+        if at == 0:
+            heads = machine.here(["git", "-C", str(path), "for-each-ref", "--format=%(refname) %(objectname)", "refs/heads"])[1].splitlines()
+            held["branches"] = sorted(line for line in heads if not line.startswith(f"refs/heads/{read['branch']} "))
+        found[path.as_posix()] = held
+    return found
+
+
+def keep_still(read, machine):
+    """The owner's folder and the other worktrees kept as they are now, for each step's commit to be held against (`moved_since`)."""
+    write(read["made"] / STILL, json.dumps({"at": now(), "folders": still(read, machine)}, indent=1) + "\n")
+
+
+def moved_since(read, machine):
+    """What moved in the owner's folder or another worktree since the step opened, a line each; [] where nothing did or nothing was kept. A guard of
+    the commit, not a lock: it is said, and the commit refused."""
     try:
-        rules = json.loads(said)["rules"]
-    except (ValueError, KeyError, TypeError):
-        return None, f"`{asked}` did not answer with its rules as JSON ({last(said, 80)})"
-    if not isinstance(rules, list) or not all(isinstance(rule, dict) for rule in rules):
-        return None, f"`{asked}` answered with rules in a form this script does not know"
-    wanted, read, beyond = {host.lower() for host in listed}, 0, []
-    for rule in rules:
-        if rule.get("scope") != f"sandbox:{name}" or rule.get("resource_type") not in ("network", "http"):
+        was = json.loads((read["made"] / STILL).read_text(encoding="utf-8"))["folders"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+    now_, found = still(read, machine), []
+    for folder, held in was.items():
+        there = now_.get(folder)
+        if there is None:
+            found.append(f"{folder} is no longer a worktree of the project")
             continue
-        via = rule["provenance"].get("created_via") if isinstance(rule.get("provenance"), dict) else None
-        resources = rule.get("resources")
-        if not all(isinstance(each, str) for each in (rule.get("decision"), rule.get("status"), via)) \
-                or not isinstance(resources, list) or not all(isinstance(each, str) for each in resources):
-            return None, f"`{asked}` answered with a rule of this VM's in a form this script does not know"
-        read += 1
-        if rule["decision"] != "allow" or rule["status"] != "active" or via != "added":
-            continue
-        for resource in resources:
-            host = re.sub(r":\d+$", "", resource).lower()
-            if host not in wanted:
-                beyond.append((host, rule["resource_type"], resource))
-    return read, beyond
+        found += [f"{folder}: its {what} moved" for what in ("head", "status", "branches") if held.get(what) != there.get(what)]
+    found += [f"{folder} is a new worktree of the project" for folder in now_ if folder not in was]
+    return found
 
 
-def check_vm(read, machine):
-    if machine.where() == "inside":
-        return NO, "cannot be answered from here: " + OUTSIDE_ONLY
-    code, said = machine.inspect()
-    lines = said.splitlines()
-    if code != 0 or any("REFUSED" in line for line in lines):
-        return NO, f"the machine could not be read ({last(said)}): nothing is guessed from an answer the startup's script cannot read"
-    stops = {"NOT supported by the VM tool": "the VM tool does not run on this system, and a build runs nowhere but in a VM",
-             "): not installed": "the VM tool is not installed: it is installed with the user's yes (the startup's machine script, `install`)",
-             "signed in to the VM tool: no": "the VM tool is not signed in: `sbx login`, in the user's own terminal"}
-    for words, what in stops.items():
-        if any(words in line for line in lines):
-            return NO, what
-    locks = next((line for line in lines if line.startswith("- locks: ")), "")
-    if not re.match(r"- locks: all \d+ on$", locks):
-        off = "; ".join(line.strip()[len("- OFF: "):] for line in lines if line.strip().startswith("- OFF: "))
-        return NO, f"a lock is off ({off or locks[2:] or 'the locks were not read'}): every lock is turned on first, by the startup's machine script, `secure`"
-    name = next((line.split(": ", 1)[1].split()[0] for line in lines if line.startswith("- VM for this project: ")), "none")
-    if name == "none":
-        return NO, "this project has no VM: it is made with the user's yes, by the startup's machine script, `create`"
-    if not any(line.startswith("- websites from this VM: only the few on its list") for line in lines):
-        return NO, ("the VM can still read any website, as it could while the project was planned: it is locked to its list before anything is built, "
-                    "by the startup's machine script, `web lock`")
-    listed, refused = hosts(read), []
-    for host in listed:
-        code, said = machine.tool("policy", "check", "http", "--sandbox", name, f"https://{host}/")
-        if "Allowed:" not in said:
-            refused.append(host)
-    if refused:
-        return NO, (f"the VM is refused {', '.join(refused)}, which the stack lists for its install: allowing a host is the owner's, on their own machine: "
-                    f"sbx policy allow network --sandbox {name} {','.join(refused)}")
-    # Where the slice has screens, the system's package sites too: the browser the screens are checked in is installed from them (`steer.py`).
-    packages = list(PACKAGE_SITES) if has_screens(read) else []
-    # And the journeys' tool's own download sites, which the build allows (`steer.wanted_hosts`): met on the owner's build on 0.1.32, the build allowed
-    # them and this check then refused them as no host of the stack's.
-    tool = str((journeys_of(read) or {}).get("pick", "")).lower()
-    packages += [host for kind, hosts in stack.JOURNEY_HOSTS.items() if kind in tool for host in hosts if host not in listed]
-    rules, beyond = own_rules(machine, name, listed + packages)
-    if rules is None:
-        return NO, (f"cannot be answered: whether the VM {name} may reach a host beyond the stack's is not known, since {beyond}. "
-                    "It is asked again once the VM tool answers with its rules; a build does not start on a guess")
-    also = f" and the system's package sites the browser the screens are checked in is installed from ({', '.join(packages)})" if packages else ""
-    if beyond:
-        removed = "; ".join(f"sbx policy rm {kind} --sandbox {name} --resource {resource} --force" for _host, kind, resource in beyond)
-        return NO, (f"the VM {name} is allowed {', '.join(host for host, _kind, _resource in beyond)} by a rule added for it alone, and the stack does not list "
-                    f"{'it' if len(beyond) == 1 else 'them'}: its hosts are the stack's{also} and no more. Removing a rule is the owner's, on their own machine: {removed}")
-    return YES, (f"the VM {name} is there with {locks[len('- locks: '):]}; it reaches " + (f"the stack's hosts ({', '.join(listed)})" if listed else "no host of the stack's, which lists none")
-                 + f", an address on no list is refused, and no host beyond the stack's{also} was added for this VM alone ({rules} of its own rules read). "
-                 "That it is up is shown by the checks that follow, which are answered from inside it")
+def exclude_building(machine):
+    """`building/` kept out of every commit by the repository's own list, which its worktrees share (never the project's `.gitignore`)."""
+    code, path = machine.git("rev-parse", "--git-path", "info/exclude")
+    if code != 0:
+        raise Refused(f"git could not say where this repository keeps what it leaves out ({last(path)})")
+    path = pathlib.Path(path.strip())
+    path = path if path.is_absolute() else machine.project / path
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    line = f"/{BUILDING}/"
+    if line not in text.splitlines():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text + ("" if not text or text.endswith("\n") else "\n") + line + "\n", encoding="utf-8", newline="\n")
 
 
-def check_copy(read, machine):
-    default = default_branch(read, machine)
-    if default is None:
-        return NO, "cannot be answered: no default branch is known here to hold the VM's copy against"
-    here = machine.git("rev-parse", default)[1]
-    code, said = machine.vm("git rev-parse --abbrev-ref HEAD && git rev-parse HEAD && git status --porcelain --ignored")
-    lines = said.splitlines()
-    if code != 0 or len(lines) < 2:
-        return NO, f"the VM's copy of the project could not be read ({last(said)}): it is asked again once the VM answers"
-    branch, commit, extra = lines[0].strip(), lines[1].strip(), [line[3:] for line in lines[2:]]
-    if extra:
-        return NO, (f"{len(extra)} things are in the VM's copy that the repository does not hold, or holds otherwise (the first: {extra[0]}): the product could be started on them. "
-                    "They are looked at and removed inside the VM (`git status --ignored` lists them, `git clean -xfd` removes what is not committed)")
-    if commit != here and branch != read["branch"]:
-        return NO, (f"the VM's copy is not the project as it stands here (it is on {branch} at {commit[:7]}; {default} here is at {here[:7]}): "
-                    f"brought there inside the VM with: git fetch /run/sandbox/source {default} && git checkout {default} && git merge --ff-only FETCH_HEAD "
-                    "(the user's own folder is there to be read; the VM's `origin` is the code host, which it is never signed in to)")
-    return YES, ("the VM's copy holds what the repository holds and nothing else: no settings file, no stored data and no log is there for the product to start on, "
-                 "so whatever it is started on, the build made. Not looked at: the VM's environment, and the user's own folder, which the VM can read at /run/sandbox/source")
+def check_worktree(read, machine):
+    found = worktree_of(read, machine)
+    if found is not None:
+        return YES, f"the build's worktree is there already, at {found.as_posix()}, on {read['branch']}"
+    if machine.git("--version")[0] != 0:
+        return NO, "git does not answer on this machine: the build's worktree is made with it"
+    place = worktree_place(read)
+    if place.exists():
+        return NO, f"{place.as_posix()} is there already and is no worktree of this build's: it is moved away by you, and this is asked again"
+    tracked = tracked_above(machine, place)
+    if tracked:
+        return NO, f"{place.as_posix()} would be inside {tracked}, a folder git tracks: the build's worktree is made outside any"
+    return YES, f"the build's worktree can be made at {place.as_posix()}, on the branch {read['branch']}, beside the project and in no folder git tracks"
+
+
+def machine_said(read, machine):
+    """[(each thing the stack says the machine has, whether its check printed its version, what it printed)], in the stack's order (`## The machine`)."""
+    found = []
+    for need in stack.machine_needs(read["stacked_"]["sections"]):
+        code, said = machine.shell(need["check"], timeout=120)
+        found.append((need, code == 0 and bool(need["version"]) and need["version"] in said, last(said, 120)))
+    return found
+
+
+def check_machine(read, machine):
+    found = machine_said(read, machine)
+    if not found:
+        return LATER, ("the stack names nothing under `## The machine`, as one drawn before 0.1.37 does: what the machine must have is proven at step 0, "
+                       "where the install and the check are run")
+    wrong = [f"{need['what']} {need['version']} (`{need['check']}` said: {said}; installing it is yours: `{need['install']}`)" for need, held, said in found if not held]
+    if wrong:
+        return NO, "not on this machine at the stack's version: " + "; ".join(wrong)
+    return YES, "on this machine at the stack's versions: " + ", ".join(f"{need['what']} {need['version']}" for need, _held, _said in found)
 
 
 def check_install(read, machine):
     install, check = command_of(read, "install"), command_of(read, "check")
     if not install or not check:
         return NO, "the stack names no " + ("install" if not install else "check") + " command under `## Commands`: that goes back to the stack stage"
+    tool = shlex.split(install)[0]
+    if not machine.which(tool):
+        return NO, f"`{tool}`, which the stack's install runs, is not on this machine: installing it is yours, as the stack's `## The machine` says"
     default = default_branch(read, machine)
     if not (built(read, machine, default) if default else []):
-        tool = shlex.split(install)[0]
-        code, _said = machine.vm(f"command -v {shlex.quote(tool)}")
-        if code != 0:
-            runtime = stack.lines_of(read["stacked_"]["sections"].get("the vm", []), "Runtime")
-            return NO, (f"`{tool}`, which the stack's install runs, does not answer in the VM: it is installed there first, as the stack says. "
-                        f"The stack says of the VM: {runtime or 'nothing'}")
-        return LATER, (f"nothing is built yet, so there is no lockfile to hold an install to: `{tool}` answers in the VM, and the install (`{install}`) "
+        return LATER, (f"nothing is built yet, so there is no lockfile to hold an install to: `{tool}` is on this machine, and the install (`{install}`) "
                        f"and the check (`{check}`) are proven at step 0, before any step leans on them")
-    code, said = machine.vm(install)
+    code, said = clean_check(read, machine, default)
     if code != 0:
-        return NO, (f"the stack's install (`{install}`) fails in the VM: {last(said)}. A host that was refused is allowed by the owner or the stack is changed at its stage: "
-                    "no builder finds a way round it")
-    changed = machine.vm("git status --porcelain")[1]
-    if changed:
-        return NO, (f"the stack's install (`{install}`) changed what the repository holds ({changed.splitlines()[0][3:]}): it is not held to the lockfile. "
-                    "The lockfile is made whole and merged first")
-    code, said = machine.vm(check)
-    if code != 0:
-        return NO, f"the stack's check (`{check}`) fails in the VM before anything is built: {last(said)}. What earlier slices left is put right first"
-    return YES, f"the stack's install (`{install}`) works in the VM and changes nothing the lockfile holds, and its check (`{check}`) passes"
-
-
-CAPTURE = ("b=${KD_BROWSER:-}; for each in %s; do [ -n \"$b\" ] || b=$(command -v \"$each\" 2>/dev/null); done; "
-           "[ -n \"$b\" ] || { echo KD-NO-BROWSER; exit 4; }; d=$(mktemp -d) || exit 5; "
-           "printf '<!doctype html><html lang=\"en\"><title>A page</title><h1>A page</h1></html>' > \"$d/page.html\"; "
-           "\"$b\" --headless --disable-gpu --no-sandbox --window-size=360,800 \"--user-data-dir=$d/profile\" \"--screenshot=$d/page.png\" \"file://$d/page.html\" > \"$d/said\" 2>&1; "
-           "if [ \"$(head -c 4 \"$d/page.png\" 2>/dev/null | tail -c 3)\" = PNG ]; then echo \"KD-CAPTURED $(wc -c < \"$d/page.png\" | tr -d ' ')\"; rm -rf \"$d\"; "
-           "else tail -1 \"$d/said\"; rm -rf \"$d\"; exit 6; fi") % BROWSERS
+        return NO, f"on {default} as it stands, before anything is built: {said}. What earlier slices left is put right first"
+    return YES, said
 
 
 def check_browser(read, machine):
     if not has_screens(read):
         return YES, "the slice has no screen, so no browser is asked for"
-    code, said = machine.vm(CAPTURE, timeout=180)
-    captured = re.search(r"KD-CAPTURED (\d+)", said)
-    if code == 0 and captured and int(captured.group(1)) > 0:
-        return YES, f"a real browser in the VM opened a page and captured it ({captured.group(1)} bytes of picture)"
-    if "KD-NO-BROWSER" in said:
-        return NO, f"the slice has screens and the VM has no browser: one is installed in the VM first, with: {screens.INSTALL}"
-    return NO, f"the slice has screens and the browser in the VM opened no page: {last(said)}. It is put right in the VM first: no browser, no start"
+    command = machine.browser()
+    if not command:
+        return NO, ("the slice has screens and no browser of Chrome's kind (Chrome, Edge, Chromium) is found on this machine: installing one is yours, "
+                    "or naming the one you have (`KD_BROWSER=<its command>`)")
+    with tempfile.TemporaryDirectory(prefix="kd-browser-") as folder:
+        folder = pathlib.Path(folder)
+        (folder / "page.html").write_text('<!doctype html><html lang="en"><title>A page</title><h1>A page</h1></html>', encoding="utf-8")
+        code, said = machine.here([command, "--headless", "--disable-gpu", "--no-sandbox", "--window-size=360,800", f"--user-data-dir={folder / 'profile'}",
+                                   f"--screenshot={folder / 'page.png'}", (folder / "page.html").as_uri()], timeout=180)
+        shot = folder / "page.png"
+        if shot.is_file() and shot.read_bytes()[1:4] == b"PNG":
+            return YES, f"a real browser on this machine ({command}) opened a page and captured it ({shot.stat().st_size} bytes of picture)"
+    return NO, f"the slice has screens and the browser {command} opened no page: {last(said)}. It is put right first: no browser, no start"
 
 
-CHECKS = (("the plan", check_ready), ("merged", check_merged), ("the user's own folder", check_folder), ("the tracker", check_tracker), ("the VM", check_vm),
-          ("made-up data", check_copy), ("install and check", check_install), ("a browser", check_browser))
-IN_THE_VM = ("made-up data", "install and check", "a browser")
+CHECKS = (("the plan", check_ready), ("merged", check_merged), ("the tracker", check_tracker), ("the worktree", check_worktree),
+          ("the machine", check_machine), ("install and check", check_install), ("a browser", check_browser))
 
 
 def checks(read, machine):
-    """[(the check, yes, no or later, the sentence)], in the order they are asked. What is asked of the VM is not asked while the VM's own check says no."""
-    found, vm = [], True
-    for name, check in CHECKS:
-        if name in IN_THE_VM and not vm:
-            found.append((name, NO, "not asked: it is asked of the VM, and the VM's own check comes first"))
-            continue
-        answer, said = check(read, machine)
-        vm = vm and (answer != NO or name != "the VM")
-        found.append((name, answer, said))
-    return found
+    """[(the check, yes, no or later, the sentence)], in the order they are asked."""
+    return [(name, *check(read, machine)) for name, check in CHECKS]
 
 
 def say_checks(found, out):
@@ -1218,23 +1161,10 @@ def parts(read):
     return {block["name"]: block["title"] for block in read["readiness"]["designed"]["blocks"] if block["letter"] == "C"}
 
 
-class Unasked(Exception):
-    """The VM could not be asked for the register; the words say why."""
-
-
-def kept_register(read, machine):
-    """The register as the build keeps it, or None where there is none: read here inside the VM, and asked of the VM from outside it.
-
-    A register that is not as the script wrote it is `register.Unreadable`, never taken for none; a VM that does not answer is `Unasked`."""
-    if machine.where() == "inside":
-        return register.load(read["register"])
-    path = f"{made_in(read)}/{register.NAME}"
-    code, said = machine.vm(f"if [ -f {shlex.quote(path)} ]; then cat {shlex.quote(path)}; else echo {NO_REGISTER}; fi", timeout=120)
-    if code != 0 or not said.strip():
-        raise Unasked(last(said) if said.strip() else "it answered nothing")
-    if said.strip() == NO_REGISTER:
-        return None
-    return register.parse(said, f"{path}, in the VM's copy of the project")
+def kept_register(read, machine=None):
+    """The register as the build keeps it in its worktree, or None where there is none. A register that is not as the script wrote it is
+    `register.Unreadable`, never taken for none."""
+    return register.load(read["register"])
 
 
 def state(read, kept):
@@ -1426,8 +1356,8 @@ def drawn(read, machine, branch, kept=None, said_at_start=None):
 def strays(read, machine, default):
     """The plan's documents the default branch does not hold as they stand here, or None where git could not say.
 
-    The VM's copy is that branch's commit, and the register is marked with every document of the plan as it stands here: one that differs
-    would make the register stale the moment it is read in the VM, and a builder would be handed a path that is not there."""
+    The build's worktree is made from that branch's commit, and the register is marked with every document of the plan as it stands here: one
+    that differs would make the register stale the moment it is read there, and a builder would be handed a path that is not there."""
     paths = [relative(read, read["folder"]), f":(glob){relative(read, read['planning'])}/*"]
     code, changed = machine.git("status", "--porcelain", "--", *paths)
     differs, said = machine.git("diff", "--name-only", default, "--", *paths)
@@ -1440,21 +1370,13 @@ def strays(read, machine, default):
 # --- the stack's proof, before the plan's merge (0.1.34) ---------------------------------------------------------------
 #
 # Step 0 is run as the last thing of planning, before the plan's pull request is opened (the owner's word, 2026-12-21: six plan pull requests in one
-# project before any step ran, each mending one fault step 0 met). The plan is not merged yet, so the build's branch in the VM is made from a commit of
-# the plan's documents as they stand here, laid on the default branch's commit there and never sent anywhere; once the plan is merged, step 0's commit
-# is put on the plan as merged (`onto`). Nothing is written, switched or committed in the user's own folder.
+# project before any step ran, each mending one fault step 0 met). The plan is not merged yet, so the build's branch is made from a commit of the
+# plan's documents as they stand in the owner's folder, laid on the default branch's commit by git's plumbing and never sent anywhere; once the plan
+# is merged, step 0's commit is put on the plan as merged (`onto`). Nothing is written, switched or committed in the owner's folder but that commit's
+# objects and its name, `refs/kd/plan`.
 
-LAID = "refs/kd/plan"           # in the VM's copy: the commit of the plan's documents as they stand on the user's machine
-MERGED = "refs/kd/merged"       # in the VM's copy: the default branch as the user's machine holds it once the plan is merged
+LAID = "refs/kd/plan"           # the commit of the plan's documents as they stand in the owner's folder
 LAID_MESSAGE = "The plan as it stood before its merge, laid for the stack's proof: in no pull request"
-# Run in the VM's copy: the plan's files, a gzipped tar written as base64 at {archive}, made a commit on {base} by git's own plumbing, with an index and
-# a folder of their own, so that the copy's files and index are not touched; its name kept at {ref}. Every file is added as it is, ignored or not: the
-# list is the one the user's own git would add.
-LAY = ('d=$(mktemp -d) && i="$d.index" && base64 -d < {archive} | tar -xzf - -C "$d" && GIT_INDEX_FILE="$i" git read-tree {base} '
-       '&& GIT_INDEX_FILE="$i" git rm -r -q --cached --ignore-unmatch -- {planning} && GIT_INDEX_FILE="$i" git --work-tree="$d" add -A -f -- {paths} '
-       '&& t=$(GIT_INDEX_FILE="$i" git write-tree) && c=$(git commit-tree "$t" -p {base} -m {message}) && git update-ref {ref} "$c" && echo "KD-LAID $c"; '
-       's=$?; rm -rf "$d" "$i" {archive}; exit $s')
-FETCH_BUNDLE = ('f=$(mktemp) && base64 -d < {archive} > "$f" && git fetch -q "$f" "+refs/heads/{branch}:{ref}"; s=$?; rm -f "$f" {archive}; exit $s')
 
 
 def stack_mark(read):
@@ -1477,62 +1399,55 @@ def restacked(read, kept):
 
 
 def plan_files(read, machine):
-    """{path from the project's folder: its bytes as a commit would hold them} of the plan's documents and the project's `.gitignore`, as the user's own
-    git would add them (`plan/open.sh` commits these and nothing else), or None and why. An end of line is written as git keeps a text file."""
+    """[paths from the project's folder] of the plan's documents and the project's `.gitignore`, as the owner's own git would add them (`plan/open.sh`
+    commits these and nothing else), or None and why."""
     planning = relative(read, read["planning"])
     code, said = machine.git("ls-files", "-z", "-co", "--exclude-standard", "--", planning, GITIGNORE)
     if code != 0:
         return None, f"git could not list the plan's documents here ({last(said)})"
-    found = {}
-    for name in dict.fromkeys(each for each in said.split("\0") if each):
-        path = read["project"] / name
-        if path.is_file():
-            data = path.read_bytes()
-            found[name] = data if b"\0" in data else data.replace(b"\r\n", b"\n")
-    return found, ""
+    return [name for name in dict.fromkeys(each for each in said.split("\0") if each) if (read["project"] / name).is_file()], ""
 
 
 def lay_plan(read, machine, base, out):
-    """The plan's documents as they stand here made one commit on `base` in the VM's copy (`LAY`), its name kept at `LAID`, and held against what is here,
-    file for file: (the commit, '') or (None, why)."""
+    """The plan's documents as they stand in the owner's folder made one commit on `base` by git's plumbing, with an index of its own (the folder's
+    index, files and branch untouched), its name kept at `LAID`, and held against the folder, file for file: (the commit, '') or (None, why)."""
     files, why = plan_files(read, machine)
     if files is None:
         return None, why
-    raw = io.BytesIO()
-    with tarfile.open(fileobj=raw, mode="w:gz") as tar:
-        for name, data in sorted(files.items()):
-            info = tarfile.TarInfo(name)
-            info.size, info.mode, info.mtime = len(data), 0o644, 0
-            tar.addfile(info, io.BytesIO(data))
-    archive = f"{made_in(read)}/plan-laid.b64"
-    code, said = machine.put(archive, base64.b64encode(raw.getvalue()).decode("ascii"))
-    if code != 0:
-        return None, f"the plan's documents could not be put in the VM's copy ({last(said)})"
     planning = relative(read, read["planning"])
-    paths = [planning] + ([GITIGNORE] if GITIGNORE in files else [])
-    code, said = machine.vm(LAY.format(archive=shlex.quote(archive), base=shlex.quote(base), planning=shlex.quote(planning), paths=shlex.join(paths),
-                                       message=shlex.quote(LAID_MESSAGE), ref=LAID), timeout=300)
-    laid = re.search(r"KD-LAID ([0-9a-f]{40})", said)
-    if code != 0 or not laid:
-        return None, f"the plan's documents could not be made a commit in the VM's copy ({last(said)})"
-    code, said = machine.vm(f"git -c core.quotePath=false ls-tree -r {laid.group(1)} -- {shlex.join(paths)}", timeout=120)
+    with tempfile.TemporaryDirectory(prefix="kd-laid-") as folder:
+        environ = machine.environ
+        machine.environ = {**environ, "GIT_INDEX_FILE": str(pathlib.Path(folder) / "index")}
+        try:
+            for arguments in (("read-tree", base), ("rm", "-r", "-q", "--cached", "--ignore-unmatch", "--", planning), ("add", "-f", "--", *files), ("write-tree",)):
+                code, said = machine.git(*arguments)
+                if code != 0:
+                    return None, f"the plan's documents could not be made a commit (`git {arguments[0]}`: {last(said)})"
+        finally:
+            machine.environ = environ
+    tree_ = said.split()[-1]
+    code, commit = machine.git("commit-tree", tree_, "-p", base, "-m", LAID_MESSAGE)
+    if code != 0 or machine.git("update-ref", LAID, commit.strip())[0] != 0:
+        return None, f"the plan's commit could not be made ({last(commit)})"
+    commit = commit.strip()
+    code, said = machine.git("-c", "core.quotePath=false", "ls-tree", "-r", commit, "--", planning, *([GITIGNORE] if GITIGNORE in files else []))
     there = {line.split("\t", 1)[1]: line.split()[2] for line in said.splitlines() if "\t" in line and len(line.split()) >= 3} if code == 0 else {}
-    there = {name: blob for name, blob in there.items() if name in files or name.startswith(planning + "/")}
-    wrong = sorted(name for name in files if there.get(name) != blob_of(files[name])) + sorted(set(there) - set(files))
+    held = {name: (read["project"] / name).read_bytes() for name in files}
+    wrong = sorted(name for name, data in held.items() if there.get(name) not in (blob_of(data), blob_of(data.replace(b"\r\n", b"\n")))) + sorted(set(there) - set(held))
     if code != 0 or wrong:
-        return None, (f"the plan laid in the VM's copy is not the plan as it stands here (the first: {wrong[0]})" if wrong else
-                      f"the plan laid in the VM's copy could not be read back ({last(said)})")
-    print(f"- the plan's documents as they stand here ({len(files)} files), laid in the VM's copy as one commit ({laid.group(1)[:7]}) on {base[:7]}, and found "
-          "there file for file: in no pull request, and nothing sent anywhere", file=out)
-    return laid.group(1), ""
+        return None, (f"the plan's commit is not the plan as it stands here (the first: {wrong[0]})" if wrong else f"the plan's commit could not be read back ({last(said)})")
+    print(f"- the plan's documents as they stand here ({len(files)} files), made one commit ({commit[:7]}) on {base[:7]} and found there file for file: "
+          "in no pull request, and nothing sent anywhere", file=out)
+    return commit, ""
 
 
-def start(read, machine, kept, unasked, out):
+def start(read, machine, kept, out, held=None):
+    """The start, from the owner's folder; `held` is the read of the build's worktree, where one is made already."""
     title = plan_.title(read)
     if kept is not None:
-        said = state(read, kept)
+        said = state(held or read, kept)
         print(f"The build of {title} has started already ({said}): nothing is made. What step 0 still lacks is said by the `next` command"
-              + ("; the plan changed since, and the register is made again inside the VM, with the `register` command" if said.startswith("stale") else "") + ".", file=out)
+              + ("; the plan changed since, and the register is made again in the build's worktree, with the `register` command" if said.startswith("stale") else "") + ".", file=out)
         return 0
     found = checks(read, machine)
     print(f"The checks before the build of {title}:", file=out)
@@ -1544,33 +1459,24 @@ def start(read, machine, kept, unasked, out):
         return 1
     print(f"\n{tally(found)}.", file=out)
     refuse = lambda text: (print(f"- REFUSED: {text}", file=out), 1)[1]   # noqa: E731
-    if unasked:
-        return refuse(f"whether a build of this slice is already started could not be asked of the VM ({unasked}): the start is run again once the VM answers")
     default = default_branch(read, machine)
     stray = [] if read.get("proof") else strays(read, machine, default)       # the proof lays the plan as it stands here: no branch need hold it
     if stray is None or stray:
         return refuse((f"{default} does not hold {len(stray)} of the plan's documents as they stand here (the first: {stray[0]})" if stray
                        else f"git could not say whether {default} holds the plan's documents as they stand here")
-                      + ", and the VM's copy is that branch's commit: a builder would be handed what is not there. The change is merged first, or taken back "
-                      f"(a plan with no pull request of its own is committed on {default} by its owner), and the start is run again")
+                      + ", and the build's worktree is made from that branch's commit: a builder would be handed what is not there. The change is merged "
+                      f"first, or taken back (a plan with no pull request of its own is committed on {default} by its owner), and the start is run again")
     commit = machine.git("rev-parse", default)[1]
     who = [machine.git("config", name)[1].strip() for name in ("user.name", "user.email")]
     if not all(who):
         return refuse("this folder's git has no " + " and no ".join(name for name, value in zip(("name", "address"), who) if not value) + " to commit as, and step 0's commit and every "
-                      f"step's is made in the VM's copy under them (the stack says: {repository(read, 'Commits as') or 'nothing of it'}): the owner sets them here "
+                      f"step's is made under them (the stack says: {repository(read, 'Commits as') or 'nothing of it'}): the owner sets them here "
                       "(git config user.name, git config user.email), and the start is run again")
-    kept_here = [name for name in read.get("kept by the owner", [])]
-    texts, said = drawn(read, machine, default, None, {"from": commit, **({"kept by the owner": kept_here} if kept_here else {})})
+    texts, said = drawn(read, machine, default, None, {"from": commit})
     if texts is None:        # before anything is made: a branch is not left behind for a register that cannot be
         return refuse("the register cannot be made from the plan as it stands:\n" + "\n".join(f"  - {line}" for line in said))
-    branch, folder = shlex.quote(read["branch"]), made_in(read)
+    folder = made_in(read)
     if read.get("proof"):
-        # The build's own folder kept out of every commit and the name to commit as set first: the plan's commit is made with them, then the branch from it.
-        for command, what in ((EXCLUDE, f"told to keep {BUILDING}/ out of its commits"), (f"git config user.name {shlex.quote(who[0])} && git config user.email "
-                                                                                       f"{shlex.quote(who[1])}", "given the name and address to commit as")):
-            code, answer = machine.vm(command, timeout=120)
-            if code != 0:
-                return refuse(f"the VM's copy could not be {what} ({last(answer)}): the start is run again once it can")
         laid, why = lay_plan(read, machine, commit, out)
         if laid is None:
             return refuse(f"{why}: nothing of the build is made, and the start is run again once it is put right")
@@ -1579,41 +1485,25 @@ def start(read, machine, kept, unasked, out):
         texts[register.NAME] = register.text(data)
         texts[register.PAGE] = register.drawing(data)
         commit = laid
-    code, answer = machine.vm(f"if git rev-parse -q --verify refs/heads/{branch} >/dev/null; then git checkout -q {branch} && echo KD-THERE; "
-                              f"else git checkout -q -b {branch} {shlex.quote(commit)} && echo KD-MADE; fi", timeout=120)
-    if code != 0:
-        return refuse(f"the VM's copy could not be put on the branch {read['branch']} ({last(answer)}): what stands in the way is looked at inside the VM, and the start is run again")
-    print(f"- the branch: {read['branch']}, in the VM's copy, " + (f"made from {default}" if "KD-MADE" in answer else "there already"), file=out)
-    code, answer = machine.vm(EXCLUDE, timeout=120)
-    if code != 0:
-        return refuse(f"the VM's copy could not be told to keep {BUILDING}/ out of its commits ({last(answer)}): the start is run again once it can")
-    code, answer = machine.vm(f"git config user.name {shlex.quote(who[0])} && git config user.email {shlex.quote(who[1])}", timeout=120)
-    if code != 0:
-        return refuse(f"the VM's copy could not be given the name and address to commit as ({last(answer)}): the start is run again once it can")
-    print("- commits as: the name and address this folder's git commits as, set in the VM's copy for step 0's commit and every step's", file=out)
+    place, why = make_worktree(read, machine, commit)
+    if place is None:
+        return refuse(f"{why}: what stands in the way is looked at, and the start is run again")
+    print(f"- the build's worktree: {place.as_posix()}, on the branch {read['branch']}, made from " + (f"the plan laid on {default}" if read.get("proof") else default), file=out)
+    exclude_building(machine)
     # What goes in the commits first (each state's sentences, and the helper where the start lays it), then the build's own folder, the register
     # last: a build is started once the register is there.
     helper = json.loads(texts[register.NAME])["helper"]
     laid = {path: (HELPER_FROM / pathlib.PurePosixPath(path).name).read_bytes().decode("utf-8") for path in helper["laid"]} if helper.get("how", "").startswith("laid") else {}
     paths = {**({SHOWN_WORDS: shown_words(read)} if has_screens(read) else {}), **laid, **{f"{folder}/{name}": text for name, text in texts.items()}}
     for path, text in paths.items():
-        code, answer = machine.put(path, text)
-        if code == 0 and path == f"{folder}/{register.NAME}":     # read back out of the VM: what a builder is given there is what was made here
-            try:
-                code, answer = (0, "") if kept_register(read, machine) == json.loads(text) else (1, "read back out of the VM, it is not what was written")
-            except (register.Unreadable, Unasked) as error:
-                code, answer = 1, f"read back out of the VM: {error}"
-        if code != 0:
-            written = shlex.join([folder, *(each for each in paths if not each.startswith(folder + "/"))])
-            gone = machine.vm(f"rm -rf {written}", timeout=120)[0] == 0
-            return refuse(f"{path} could not be written in the VM's copy ({last(answer)}). "
-                          + ("What was written of the start is taken out again" if gone else f"What was written of it is removed inside the VM (rm -rf {written})")
-                          + ", and the start is run again once the VM answers")
+        write(place / path, text)
+    keep_still({**read, "project": place, "made": place / folder}, machine)
     print("\n".join(f"- {line}" for line in said), file=out)
     in_zero = [SHOWN_WORDS] * has_screens(read) + list(laid)
-    print("- all of it is in the VM's copy of the project and in no commit" + (f" ({', '.join(in_zero)} go{'es' if len(in_zero) == 1 else ''} in step 0's)" if in_zero else "")
-          + "; nothing was written, switched or committed in this folder", file=out)
-    print(f"\nNext is step 0, inside the VM, by a builder handed {folder}/handover.md and nothing else: the manifest and the lockfile from the stack as drawn, "
+    print("- all of it is in the build's worktree and in no commit" + (f" ({', '.join(in_zero)} go{'es' if len(in_zero) == 1 else ''} in step 0's)" if in_zero else "")
+          + f"; {BUILDING}/ is kept out of every commit by the repository's own `.git/info/exclude`, and nothing was written, switched or committed in this folder",
+          file=out)
+    print(f"\nNext is step 0, in the build's worktree, by a builder handed {folder}/handover.md and nothing else: the manifest and the lockfile from the stack as drawn, "
           "the checks behind the one check command, the workflow, one trivial test, and the register's `start` and `address`. Then the `step0` command proves it, "
           "and the builder's `gate` command makes its commit.", file=out)
     return 0
@@ -1633,7 +1523,7 @@ def left(read, kept, out):
             print(f"- {name}: proven: {entry['proven']['how']}", file=out)
         else:
             print(f"- {name}: written (`{entry['value']}`), held as written: no script proves it", file=out)
-    print("- step 0: " + (kept["step 0"]["how"] if kept.get("step 0") else "not proven yet: a builder makes it inside the VM, writes `start` and `address` with the `set` command, "
+    print("- step 0: " + (kept["step 0"]["how"] if kept.get("step 0") else "not proven yet: a builder makes it in the build's worktree, writes `start` and `address` with the `set` command, "
                                                                       "and the `step0` command proves it there"), file=out)
     if kept.get(FOR_THE_OWNER):
         print(f"- step 0 stops for the owner: {kept[FOR_THE_OWNER]['why']}", file=out)
@@ -1795,21 +1685,21 @@ def settings_given(machine, kept):
     given the register's made-up settings, for that run alone: a setting the product needs fails nowhere that it passes elsewhere, and no command needs
     a setting written before it (met in the four arms' pass 3: `env DATA_DIR=data/ node src/load.js`, as the load's proof ran it without them). The
     machine's own environment, which the look for a secret reads, keeps none."""
-    vm, given = machine.vm, made_up_settings(kept) or {}
+    shell, given = machine.shell, made_up_settings(kept) or {}
 
     def run(command, *more, **named):
         environ = machine.environ
         machine.environ = {**environ, **given}
         try:
-            return vm(command, *more, **named)
+            return shell(command, *more, **named)
         finally:
             machine.environ = environ
 
-    machine.vm, machine.settings = run, given          # `settings`: what the audit hands each command it keeps apart, which it runs without `vm`
+    machine.shell, machine.settings = run, given          # `settings`: what the audit hands each command it keeps apart, which it runs without `shell`
     try:
         yield
     finally:
-        machine.vm = vm
+        machine.shell = shell
         del machine.settings
 
 
@@ -1917,8 +1807,8 @@ def covered_proven(read, machine, kept, test, out):
     project = read["project"].resolve()
     test = relative(read, project / test)
     with tempfile.TemporaryDirectory(prefix="kd-covered-") as folder:
-        command = value.replace("{file}", shlex.quote(test)).replace("{out}", shlex.quote(pathlib.Path(folder).as_posix()))
-        code, said = machine.vm(command, timeout=600)
+        command = value.replace("{file}", quoted(test)).replace("{out}", quoted(pathlib.Path(folder).as_posix()))
+        code, said = machine.shell(command, timeout=600)
         report = reports(folder)
     if code != 0:
         return (f"`{COVERED}`, run on {test} (`{command}`), fails ({last(said)}): the stack's own coverage settings must not fail the run, so a threshold is turned "
@@ -2177,7 +2067,7 @@ def run_row(machine, command):
     """A row's command, each of its parts in turn: (the part that refused, what it said), or (None, what the last said) where none did."""
     said = ""
     for part in (each.strip() for each in re.split(r";|&&", command) if each.strip()):
-        code, said = machine.vm(part)
+        code, said = machine.shell(part)
         if code != 0:
             return part, said
     return None, said
@@ -2241,7 +2131,7 @@ def install_held(read, machine, out):
     """Step 0's install run and held to the lockfile, and its check passing with nothing broken: None, each said, or why not."""
     install, check = command_of(read, "install"), command_of(read, "check")
     before = held_files(read, machine)
-    code, said = machine.vm(install)
+    code, said = machine.shell(install)
     if code != 0:
         return f"the stack's install (`{install}`) fails: {last(said)}. A host that was refused is allowed by the owner: no way round it is found here"
     after = held_files(read, machine)
@@ -2250,7 +2140,7 @@ def install_held(read, machine, out):
         return (f"the stack's install (`{install}`) changed {len(moved)} files the repository holds ({moved[0]}): an install held to the lockfile changes none. "
                 "The lockfile is made whole and committed first")
     print(f"- yes: the stack's install (`{install}`) works, and changes no file the repository holds: it is held to the lockfile", file=out)
-    code, said = machine.vm(check)
+    code, said = machine.shell(check)
     if code != 0:
         return f"`{check}` fails with nothing broken: {last(said)}. It is put right by a builder, and proven again"
     print(f"- yes: `{check}` passes", file=out)
@@ -2267,8 +2157,8 @@ def check_refuses(read, machine, test, old, new, out):
     try:
         path.write_bytes(whole.replace(old.encode("utf-8"), new.encode("utf-8")))
         moved_on(path)
-        broken, said = machine.vm(check)
-        alone, _said = machine.vm(tests) if tests else (1, "")
+        broken, said = machine.shell(check)
+        alone, _said = machine.shell(tests) if tests else (1, "")
     finally:
         put_back(read)
     if path.read_bytes() != whole:
@@ -2286,7 +2176,14 @@ def check_refuses(read, machine, test, old, new, out):
 # --- the running product's trivial tests, where the stack picks an integration client (the owner's method of 2026-12-17) ------------------------
 
 FOR_THE_OWNER = "for the owner"     # in the register while step 0 stops for the owner: {"at", "why"}: what no builder can put right
-BROWSER_SIZE = 'du -sm "${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}" 2>/dev/null | cut -f1'      # the journey tool's browsers, in the VM's user's cache
+def browsers_size(environ):
+    """The megabytes the journey tool's browsers take in this user's cache (Playwright's, where its own variable does not say elsewhere), or None."""
+    home = pathlib.Path.home()
+    cache = {"nt": pathlib.Path(environ.get("LOCALAPPDATA", home)) / "ms-playwright", "darwin": home / "Library" / "Caches" / "ms-playwright"}
+    folder = pathlib.Path(environ.get("PLAYWRIGHT_BROWSERS_PATH") or cache.get(os.name if os.name == "nt" else sys.platform, home / ".cache" / "ms-playwright"))
+    if not folder.is_dir():
+        return None
+    return round(sum(path.stat().st_size for path in folder.rglob("*") if path.is_file() and not path.is_symlink()) / 2 ** 20)
 _BUILDER = []
 
 
@@ -2301,8 +2198,8 @@ def placed(value, test, out=None):
     """A command of the register with a test file's places filled, and the folder `out` where it has {out}."""
     path = pathlib.PurePosixPath(test)
     for place, word in zip(PLACES, (test, path.parent.as_posix(), path.name, path.name.split(".")[0])):
-        value = value.replace(place, shlex.quote(word))
-    return value if out is None else value.replace("{out}", shlex.quote(pathlib.Path(out).as_posix()))
+        value = value.replace(place, quoted(word))
+    return value if out is None else value.replace("{out}", quoted(pathlib.Path(out).as_posix()))
 
 
 def broken_run(read, machine, test, old, new, command, timeout=600):
@@ -2314,7 +2211,7 @@ def broken_run(read, machine, test, old, new, command, timeout=600):
     try:
         path.write_bytes(whole.replace(old.encode("utf-8"), new.encode("utf-8")))
         moved_on(path)
-        return machine.vm(command, timeout=timeout)
+        return machine.shell(command, timeout=timeout)
     finally:
         put_back(read)
 
@@ -2373,18 +2270,17 @@ def browser_proven(read, machine, kept, out):
     """The journey tool's own browser installed by the stack's `browser` command, its time and size kept in the register: '' or why not."""
     command = command_of(read, "browser")
     began = time.monotonic()
-    code, said = machine.vm(command, timeout=1800)
+    code, said = machine.shell(command, timeout=1800)
     seconds = round(time.monotonic() - began)
     if code != 0:
         if code == 100 or re.search(r"^E: |Unable to locate package|has no installation candidate|Package '?[\w.+-]+'? has no", said, re.M):
             # Met in the trial's second round (2026-12-19): Playwright 1.49.1 asked Debian 13's apt for font packages it no longer has, and exited 100.
             return (f"the journey tool's browser could not be installed (`{command}` ended {code}: {last(said)}): the system's package manager does not "
-                    "have the packages this version of the journey tool asks for, so the version does not support the VM's system. That goes back to the "
-                    "stack stage: a version whose page names the VM's system (`Agrees with:`), and step 0 is proven again")
-        return (f"the journey tool's browser could not be installed (`{command}` ended {code}: {last(said)}): a host it is refused is allowed by the owner, "
-                "from the stack's `Hosts:` (preflight lists them); no way round it is found here")
-    code, size = machine.vm(BROWSER_SIZE, timeout=120)
-    megabytes = int(size.split()[0]) if code == 0 and size.strip()[:1].isdigit() else None
+                    "have the packages this version of the journey tool asks for, so the version does not support this machine's system. That goes back to "
+                    "the stack stage, and step 0 is proven again")
+        return (f"the journey tool's browser could not be installed (`{command}` ended {code}: {last(said)}): no way round it is found here; what it "
+                "needs of this machine is the owner's, or the stack's to change at its stage")
+    megabytes = browsers_size(machine.environ)
     kept[register.BROWSER] = {"at": now(), "command": command, "seconds": seconds, "megabytes": megabytes}
     print(f"- yes: the journey tool's browser is installed by `{command}` ({seconds} seconds" + (f", {megabytes} MB in its cache" if megabytes is not None else "")
           + ")", file=out)
@@ -2421,7 +2317,7 @@ def integration_proven(read, machine, kept, given, out):
     test, old, new = relative(read, read["project"].resolve() / given[0]), given[1], given[2]
     client, parser = client_of(read), parser_of(read)
     command = placed(kept["entries"][TEST_ONE]["value"], test)
-    code, said = machine.vm(command, timeout=600)
+    code, said = machine.shell(command, timeout=600)
     if code != 0:
         return f"the trivial integration test, run alone by `{TEST_ONE}` (`{command}`), fails as written: {last(said)}"
     code, said = broken_run(read, machine, test, old, new, command)
@@ -2458,7 +2354,7 @@ def journey_proven(read, machine, kept, given, out):
     value = kept["entries"][JOURNEY_ONE]["value"]
     with tempfile.TemporaryDirectory(prefix="kd-journey-") as folder:
         command = placed(value, test, folder)
-        code, said = machine.vm(command, timeout=900)
+        code, said = machine.shell(command, timeout=900)
         if code != 0:
             return f"the trivial journey, run alone by `{JOURNEY_ONE}` (`{command}`), fails as written: {last(said)}"
         videos, traces = journeys.recorded(folder)
@@ -2487,7 +2383,7 @@ def journey_proven(read, machine, kept, given, out):
     if code == 0:
         return f"the trivial journey still passes with \"{old}\" turned to \"{new}\": what it asserts is not what the browser shows"
     tests = command_of(read, "test")
-    code, said = machine.vm(tests, timeout=900)
+    code, said = machine.shell(tests, timeout=900)
     if code != 0:
         return f"the stack's test command (`{tests}`) fails with the trivial journey there ({last(said)}): the unit runner is told not to run `{kept['entries'][JOURNEYS_AT]['value']}`"
     at = now()
@@ -2632,7 +2528,7 @@ def load_proof(read, machine, kept, find, at, given, out):
         try:
             if aside:
                 shutil.move(str(data), str(aside))
-            code, said = machine.vm(re.sub(r"\{([A-Za-z0-9_-]+)\}", lambda name: shlex.quote(made[name.group(1)].as_posix()), command))
+            code, said = machine.shell(re.sub(r"\{([A-Za-z0-9_-]+)\}", lambda name: quoted(made[name.group(1)].as_posix()), command))
             if code != 0:
                 return refuse(f"the load command (`{command}`) refused the made-up files: {last(said)}. Where the value put in place of \"{find}\" ({token}: each letter "
                               "another letter, each figure another figure) is what it refused, as a day that is no day any more, another value is given to find: "
@@ -2733,7 +2629,7 @@ def healed(read, machine, kept, out):
 
 
 def make_again(read, machine, kept, out, checked=True):
-    """Inside the VM: the register, what exists and the hand-over made again from the plan as it stands, keeping what the build wrote. With `checked`
+    """In the build's worktree: the register, what exists and the hand-over made again from the plan as it stands, keeping what the build wrote. With `checked`
     false, the plan's readiness is not asked first: a gap answered mid-build by the plan's planner, its answers drawn again and its later stages
     carried as drawn (`planner.py`)."""
     read = {**read, "proof": bool((kept or {}).get(register.BEFORE_MERGE))}        # a proof's register before the merge: the plan is not drawn yet
@@ -2776,8 +2672,8 @@ def plan_arrived(read, machine, data):
 
 
 def onto(read, machine, kept, ref, merged, out):
-    """Inside the VM: step 0 put on the commit `ref` names, which holds the plan as it stands now: the plan as merged (`merged`, once its pull request
-    is merged: `MERGED`), or as laid again before its merge (`LAID`, a stage of the plan changed during the proof). Step 0's commits are carried onto it
+    """In the build's worktree: step 0 put on the commit `ref` names, which holds the plan as it stands now: the plan as merged (`merged`, once its pull
+    request is merged: the default branch), or as laid again before its merge (`LAID`, a stage of the plan changed during the proof). Step 0's commits are carried onto it
     (`git rebase --onto`), or, before step 0 has its commit, the branch is moved to it keeping what is in no commit (`git reset --keep`); the register's
     `from`, and step 0's base and commit, follow. Where the stack's drawing is not the one step 0 was proven on, step 0 is proven again, its commit kept
     (`step 0 commit`), as a builder's changed `start` does. Then the register is made again from the plan as it stands. 0 or 1."""
@@ -2790,7 +2686,7 @@ def onto(read, machine, kept, ref, merged, out):
     code, target = machine.git("rev-parse", "-q", "--verify", f"{ref}^{{commit}}")
     target = target.strip()
     if code != 0 or not target:
-        return refuse(f"{ref} names no commit in the VM's copy: it is laid or fetched there first (`steer.py` does it from the user's machine)")
+        return refuse(f"{ref} names no commit here: it is laid first (`steer.py` does it from the owner's folder)")
     base, zero = kept.get("from", ""), kept.get("step 0") or {}
     committed = zero.get("commit") or (kept.get(ZERO_COMMIT) or {}).get("commit")
     if committed:
@@ -2853,37 +2749,27 @@ def main(arguments, out=sys.stdout, machine=None):
         print(questions.absent(folder), file=out)
         return 1
     read = {**load(folder), "proof": proof}
-    if command in ("start", "next") and "--kept" in arguments:         # what the owner was asked of and said stays in their folder, each as the check named it
-        read["kept by the owner"] = arguments[arguments.index("--kept") + 1:]
     machine = machine or Machine(read["project"])
-    place = machine.where()
-    if command == "next" and place == "inside" and not read["register"].is_file():
-        print(f"- REFUSED: {OUTSIDE_ONLY}", file=out)
+    place = worktree_of(read, machine)
+    elsewhere = place is not None and place.resolve() != read["project"].resolve()
+    if command in IN_THE_WORKTREE and elsewhere:
+        print(f"- REFUSED: {command} reads and writes the build's own records and runs what a builder wrote: it is run in the build's worktree, "
+              f"{place.as_posix()}, with SLICE as it is there", file=out)
         return 1
-    if command in OUTSIDE and place == "inside":
-        print(f"- REFUSED: {OUTSIDE_ONLY}", file=out)
-        return 1
-    if command in INSIDE and place != "inside":
-        print(f"- REFUSED: {INSIDE_ONLY}", file=out)
-        return 1
-    if command in INSIDE:
+    if command in IN_THE_WORKTREE:
         machine.environ = {**machine.environ, REGISTER_AT: str(read["register"])}
         back = put_back(read)
         if back:
             print(f"- {back} had been left broken by a proof that was stopped: it is put back as it was", file=out)
         say_taken_away(read, out)
-    kept, unreadable, unasked = None, None, None
+    held = {**load(str(place / relative(read, read["folder"]))), "proof": proof} if elsewhere else read      # where the build's records are
+    kept, unreadable = None, None
     try:
-        kept = kept_register(read, machine)
+        kept = kept_register(held, machine)
     except register.Unreadable as error:
         unreadable = str(error)
-    except Unasked as error:
-        unasked = str(error)
     if command == "state":
-        if unasked:
-            print(f"not known: the VM could not be asked for the register ({unasked}): it is asked again once the VM answers", file=out)
-            return 1
-        print("stale: the register cannot be read, and is made again by the `register` command, inside the VM" if unreadable else state(read, kept), file=out)
+        print("stale: the register cannot be read, and is made again by the `register` command, in the build's worktree" if unreadable else state(held, kept), file=out)
         return 0
     if command == "register" and unreadable:
         aside = register.set_aside(read["register"])
@@ -2893,24 +2779,22 @@ def main(arguments, out=sys.stdout, machine=None):
         print(unreadable, file=out)
         return 1
     if command == "start":
-        return start(read, machine, kept, unasked, out)
+        return start(read, machine, kept, out, held)
     if command == "next":
         if kept is not None:
-            left(read, kept, out)
+            left(held, kept, out)
             return 0
         found = checks(read, machine)
         print(f"The checks before the build of {plan_.title(read)}:", file=out)
         say_checks(found, out)
         if any(answer == NO for _name, answer, _said in found):
             print(f"\n{tally(found)}. The build does not start until each says yes.", file=out)
-        elif unasked:
-            print(f"\n{tally(found)}. Whether a build of this slice is already started could not be asked of the VM ({unasked}): it is asked again once the VM answers.", file=out)
         else:
-            print(f"\n{tally(found)}. The build can start: the `start` command asks them again and makes the branch, the register, what exists and the hand-over, "
-                  "in the VM's copy of the project.", file=out)
+            print(f"\n{tally(found)}. The build can start: the `start` command asks them again and makes the build's worktree on its branch, and the register, "
+                  "what exists and the hand-over in it.", file=out)
         return 0
     if kept is None:
-        print(f"the build of {read['folder'].name} has not started: there is no register yet. The `start` command makes it, on the user's own machine, once every check says yes", file=out)
+        print(f"the build of {read['folder'].name} has not started: there is no register yet. The `start` command makes it, from the owner's folder, once every check says yes", file=out)
         return 1
     if command == "register":
         return make_again(read, machine, kept, out, checked=not answered_only(read, machine, kept))

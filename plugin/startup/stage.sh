@@ -52,10 +52,6 @@ BUILD="$(cd "$(dirname "$0")" && pwd)/../build/steer.py"
 store="${CLAUDE_PLUGIN_DATA:-$HOME/.kd-dev-team}/planning-folders"
 other="$HOME/.kd-dev-team/planning-folders"
 
-# Whether this session is inside a VM: a project is planned where the session is (decision 79), and three lines of the report still
-# said "this VM" on the user's own machine, one of them against the stack's own text (decision 80).
-in_a_vm() { [ "$(sh "$(dirname "$0")/machine.sh" where)" = inside ]; }
-
 inside() { case "$1" in /*|[A-Za-z]:*) say "$1" ;; *) say "$root/$1" ;; esac; }
 
 remember() {
@@ -144,10 +140,10 @@ merged() {
     [ -z "$(git status --porcelain -- . 2>/dev/null)" ] && git diff --quiet "$base" -- . 2>/dev/null )
 }
 
-# A VM made at the stack's proof is never left behind unsaid: where the proof's drawing says proven, its VM is named (0.1.34).
-kept_vm() {
+# The worktree made at the stack's proof is never left behind unsaid: where the proof's drawing says proven, it is named (0.1.34).
+kept_worktree() {
   [ -n "$pdone" ] && [ "$pdone" != before ] && grep -q "; proven: yes -->" "$dir/$pdone" 2>/dev/null || return 0
-  say "- the VM the stack was proven in, $(sed -n 's/^- It is kept in the VM \([^,]*\),.*/\1/p' "$dir/$pdone" | head -1), is kept for the build, which goes on in it once the plan is merged; it is destroyed only at the user's word"
+  say "- the build's worktree the stack was proven in, $root-builds/$slice, is kept for the build, which goes on in it once the plan is merged"
 }
 
 # What a drawing sends back to earlier stages: the lines under its "Goes back", as it wrote them.
@@ -724,9 +720,8 @@ report() {
           continue
         fi ;;
       "the stack proven")
-        # Step 0 of the build run in the VM as the last thing of planning, before the plan's pull request (0.1.34): proven.md is drawn by the build's
-        # script alone. Done while it carries the mark of the stack's drawing as it stands and says proven, or says not proven (the owner's word, or no
-        # VM here). A plan drawn before this stage was asked has none, and goes on as before.
+        # Step 0 of the build run in its worktree as the last thing of planning, before the plan's pull request (0.1.34): proven.md is drawn by the
+        # build's script alone. Done while it carries the mark of the stack's drawing as it stands and says proven, or says not proven (the owner's word). A plan drawn before this stage was asked has none, and goes on as before.
         if [ -n "$rdone" ] && [ -z "$next" ] && [ -z "$BUILD" ]; then
           pdone=before; continue        # no build beside these scripts: nothing here proves a stack, and the plan's stage comes next
         elif [ -n "$rdone" ] && [ -z "$next" ]; then
@@ -740,7 +735,7 @@ report() {
           fi
           missing="${missing:+$missing, }$name"
           if [ "$there" = yes ]; then owes="to prove again: the stack's drawing changed after $under$is was drawn"
-          else owes="not yet: step 0 of the build, run in the project's VM before the plan's pull request, so that a fault of the stack is mended at its stage before anything is merged"; fi
+          else owes="not yet: step 0 of the build, run in the build's worktree before the plan's pull request, so that a fault of the stack is mended at its stage before anything is merged"; fi
           next="$name (its document: $folder/$under${is:-${number}_proven.md}, drawn by the build's script, never by hand; $owes)"
           continue
         elif [ "$there" = yes ]; then
@@ -795,17 +790,11 @@ STAGES
   say "  and go straight on, in the same turn, with the stage it names, a line or two said of the one finished; stop only where something is"
   say "  the user's: a question a stage's text asks them, a cut of the slice, a refusal you cannot put right, a site to allow, the plan's pull request to merge"
   source="sh \"$(cd "$(dirname "$0")" && pwd)/source.sh\""
-  if in_a_vm; then
-    say "- a file of the user's (a sheet, an export) is not in this VM and is never brought into it: the user runs, in a terminal on their own"
-    say "  machine, this plugin's script there, found and run by this one line (a workbook's sheet is named after the file), and pastes what it prints:"
-    say "  sh \"\$(find ~/.claude/plugins -path '*kd-dev-team*/startup/source.sh' | sort | tail -1)\" describe FILE"
-  else
-    say "- a file of the user's (a sheet, an export, a screenshot) that they point to is read where it is, as any file is, and never copied into"
-    say "  the project. Nothing real of it is written in a document: an example is invented, and said to be. It is listed in $folder/sources.md"
-    say "  (what it is, its full path, the date). Before the plan's pull request is opened, each file listed is checked for, and what is found"
-    say "  (the place, never the value) is rewritten or shown to the user: $source scan FILE $folder"
-    say "  a plan drawn again after it was committed is scanned in the lines it changed alone: $source scan FILE $folder --since HEAD"
-  fi
+  say "- a file of the user's (a sheet, an export, a screenshot) that they point to is read where it is, as any file is, and never copied into"
+  say "  the project. Nothing real of it is written in a document: an example is invented, and said to be. It is listed in $folder/sources.md"
+  say "  (what it is, its full path, the date). Before the plan's pull request is opened, each file listed is checked for, and what is found"
+  say "  (the place, never the value) is rewritten or shown to the user: $source scan FILE $folder"
+  say "  a plan drawn again after it was committed is scanned in the lines it changed alone: $source scan FILE $folder --since HEAD"
   say "- found: ${found:-no planning document}"
   [ -z "$list" ] || count "$dir/$list" "$list"
   if [ -n "$ledger" ]; then
@@ -885,8 +874,7 @@ STAGES
     "tests of open facts"*)
       say "- the tests the answers leave, the gravest first, and the decisions for the owner not read yet: $OPEN next $folder/$slice"
       say "  a test is run, and what it printed kept, only by: $OPEN run $folder/$slice T1"
-      if in_a_vm; then say "  a key of a test environment is typed by the user at a hidden prompt, in a terminal of this VM, never in the conversation: $OPEN key NAME"
-      else say "  a key of a test environment is typed by the user at a hidden prompt, in a terminal of their own in the project's folder, never in the conversation: $OPEN key NAME"; fi
+      say "  a key of a test environment is typed by the user at a hidden prompt, in a terminal of their own in the project's folder, never in the conversation: $OPEN key NAME"
       say "  what a page would say is looked up as the answers' look-ups are: $ANSWERS lookups $folder/$slice"
       say "  each answer that speaks of a thing committed to is read against the words it quotes by a second reader, which costs a little: $OPEN read $folder/$slice"
       say "  the answers and the open facts are checked and drawn together by script: $OPEN draw $folder/$slice"
@@ -910,12 +898,10 @@ STAGES
       say "  a version, and what a boundary needs of a pick, are read from a page kept with the page command above, never remembered"
       say "  each download address asked for its headers alone from this machine, nothing downloaded or run, before drawing: $STACK try $folder/$slice"
       say "  the stack is checked and drawn by script, never written by hand: $STACK draw $folder/$slice"
-      if in_a_vm; then say "- this VM sends nothing while a project is planned: a remote is made by the user, on their own machine, never from here"
-      else say "- a remote the project lacks is made here at the user's word, with the code host's tool, which sends nothing yet; nothing else is sent while a project is planned"; fi
-      # A file the stack has the VM download is built for one processor: a plan named the Intel files for a VM that is ARM on the owner's machine.
+      say "- a remote the project lacks is made here at the user's word, with the code host's tool, which sends nothing yet; nothing else is sent while a project is planned"
+      # A file the stack downloads is built for one processor: a plan named the Intel files for a machine that is ARM.
       case "$(uname -m 2>/dev/null)" in arm64|aarch64) cpu=arm64 ;; x86_64|amd64) cpu=x64 ;; *) cpu=$(uname -m 2>/dev/null) ;; esac
-      if in_a_vm; then say "- this VM is Linux on $cpu: a file \`## The VM\` downloads is the one built for $cpu; CI's, on its own runners, is named apart"
-      else say "- the VM a build makes on this machine is Linux on $cpu, its processor: a file \`## The VM\` downloads is the one built for $cpu; CI's, on its own runners, is named apart"; fi
+      say "- a build runs on this machine, $(uname -s 2>/dev/null) on $cpu: a file the stack downloads for it is the one built for $cpu; CI's, on its own runners, is named apart"
       [ -z "$kbrought" ] || say "- a decision the owner takes on the stack's list is recorded on that decision in $folder/$kdone (\`Decided: <the choice> (the user, DATE: \"their words\")\`), and the stack drawn again: $STACK draw $folder/$slice"
       [ -z "$ddone" ] || say "- the design is changed only in $folder/$ddone, and drawn again by script: $DESIGN draw $folder/$slice"
       [ -z "$sdone" ] || say "- the screens are changed only in $folder/$sdone and their pages, and drawn again by script: $SCREENS draw $folder/$slice"
@@ -942,12 +928,12 @@ STAGES
         b="python3 -I \"$BUILD\""; s="$folder/$slice"
         say "- the stack's proof is the build's own step 0, steered by the build's text: $b preflight $s --proof says what it needs and makes, and asks nothing;"
         say "  on the user's one yes (the build's too), $b yes $s, then $b prove $s takes it one thing at a time ($b prove $s --do does each)"
-        say "  where no VM can be made here, or the user says no or not now: $b prove $s --not \"WHY\", and the build's first step proves it after the merge"
+        say "  where the user says no or not now: $b prove $s --not \"WHY\", and the build's first step proves it after the merge"
       else
         say "- the stack's proof is the build's: where this plugin has no build here, it is not proven, and the plan's stage comes next"
       fi ;;
     "the owner's list"*)
-      kept_vm
+      kept_worktree
       say "- what the plan leaves open with no word yet on what happens if it is left, and what does not hold in the list as written: $PLAN next $folder/$slice"
       say "  the plan is drawn by script, never written by hand, and its drawing is the text of its pull request: $PLAN draw $folder/$slice"
       say "  the pull request is opened, brought up to date or found merged by one command, never by hand: $OPENPLAN $folder/$slice"
@@ -962,7 +948,7 @@ STAGES
   fi
   if [ -n "$next" ]; then say "- next stage by the documents: $next"; return 0; fi
   # A slice fully planned goes to the build; it is built when merged work names its criteria.
-  kept_vm
+  kept_worktree
   say "- every planning document of slice ${chosen:-${slice#slice-}} exists"
   say "- next stage by the documents: none, slice ${chosen:-${slice#slice-}} is planned and ready to build"
   if [ -n "$BUILD" ]; then

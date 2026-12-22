@@ -7,9 +7,8 @@
 #
 # It commits the planning folder and the project's .gitignore and nothing else; never to the default
 # branch, but for the first commit of a repository that has none; it sends that one branch and never
-# forces. It runs the same inside the project's VM and on the user's own machine: where this machine
-# cannot send, it says the command for theirs. Exit 3 with a line starting "REFUSED" when it cannot
-# go on.
+# forces. Where this machine cannot send, it says the command for the user to run. Exit 3 with a line
+# starting "REFUSED" when it cannot go on.
 set -u
 
 say() { printf '%s\n' "$*"; }
@@ -45,8 +44,6 @@ title=$(sed -n '1s/^# //p' "$plan")
 branch="plan/$name"
 
 remote=""; git remote get-url origin >/dev/null 2>&1 && remote=origin
-# Inside a VM, origin is the VM tool's own read-only copy of the user's folder: no code host, and nothing is sent to it.
-case "$(git remote get-url origin 2>/dev/null)" in "${KD_VM_MARK:-/run/sandbox}/source"|"${KD_VM_MARK:-/run/sandbox}/source/") remote="" ;; esac
 [ -z "$remote" ] || git fetch -q origin >/dev/null 2>&1 || :
 known() { git rev-parse -q --verify "$1^{commit}" >/dev/null 2>&1; }
 current=$(git symbolic-ref -q --short HEAD) || refuse "this copy is on no branch: a plan's pull request is made from the default branch"
@@ -72,7 +69,7 @@ if [ -z "$default" ]; then
     if known "refs/remotes/origin/$each" || known "refs/heads/$each"; then default=$each; break; fi
   done
 fi
-[ -n "$default" ] || case "$current" in "$branch"|plan/drafting) ;; *) default=$current ;; esac
+[ -n "$default" ] || [ "$current" = "$branch" ] || default=$current
 [ -n "$default" ] || refuse "cannot tell which branch is the default one: the stack says it under \`## Repository\`, as \`Branch:\`"
 base=""
 if known "refs/remotes/origin/$default"; then base="origin/$default"; elif known "refs/heads/$default"; then base=$default; fi
@@ -85,11 +82,6 @@ fi
 
 [ -n "$(git config user.email)" ] || refuse "this copy has no address to commit as: the stack's \`Commits as:\` is set first, with: git config user.email ADDRESS"
 outside() { awk -v p="$planning/" 'index($0, p) != 1 && $0 != ".gitignore"'; }
-# The planning was committed as it went, on a branch of its own: it takes the slice's name here.
-if [ "$current" = plan/drafting ] && ! known "refs/heads/$branch"; then
-  said=$(git branch -m "$branch" 2>&1) || refuse "the planning branch could not be given the slice's name ($(first "$said"))"
-  current=$branch
-fi
 if [ "$current" != "$branch" ] && [ "$current" != "$default" ]; then
   refuse "this copy is on the branch $current, which is neither the default one ($default) nor the plan's ($branch): a plan's pull request carries no other work"
 fi
@@ -113,8 +105,8 @@ if [ "$born" = no ]; then
   fi
 fi
 
-# A repository started inside the VM as the planning was committed (keep.sh) has its default branch here and not yet on
-# the remote: it is sent first, since the pull request needs it to open into.
+# A repository started here has its default branch here and not yet on the remote: it is sent first, since the pull
+# request needs it to open into.
 if [ "$born" = yes ] && [ -n "$remote" ] && ! known "refs/remotes/origin/$default" && known "refs/heads/$default" && [ -z "$(git ls-remote --heads origin 2>/dev/null)" ]; then
   said=$(git push -q -u origin "$default" 2>&1) || refuse "this machine could not send to the remote ($(first "$said")); the user runs, in the project's folder on their own machine: $SELF $planning/$name"
 fi

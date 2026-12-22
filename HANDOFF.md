@@ -10,7 +10,7 @@ test holds it.
 ## Where it stands
 
 - **Planning, stages 0 to 14, is released** as the plugin
-  `kd-dev-team`, version 0.1.36 (`plugin/, named by
+  `kd-dev-team`, version 0.1.37 (`plugin/, named by
   `.claude-plugin/marketplace.json`; a test holds the two versions
   equal). Since 0.1.18 readiness walks each criterion as its test
   would be written (decision 134). Since 0.1.19 startup offers a
@@ -20,7 +20,8 @@ test holds it.
 - **The build is released in the plugin since 0.1.20** (decision
   137). The session that planned a slice conducts its build with
   `build/steer.py`: preflight, the owner's one yes, then `next` and
-  `next --do` until the pull request, in a VM made for the project.
+  `next --do` until the pull request, in a git worktree of the project
+  on the owner's machine (since 0.1.37, decision 148: no VM).
   It was tried on the made-up playhouse from first message to pull
   request, in a throwaway private repository of the owner's. The
   owner builds the first real project through it themselves. Since
