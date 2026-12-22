@@ -5,7 +5,22 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/report.sh\""
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/report.sh\" report"
+          },
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/report.sh\" table"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "for p in python3 python; do command -v \"$p\" >/dev/null 2>&1 && exec \"$p\" -I \"${CLAUDE_PLUGIN_ROOT}/startup/allow.py\"; done; exit 0"
           }
         ]
       }

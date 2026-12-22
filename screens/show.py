@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """Show the user the pages a stage drew, by a link they open in their own browser.
 
-A project's VM works on a private copy: a page written in it is not on the user's machine. One port of
-the VM is published on that machine only (`startup/machine.sh create`, or `door` for a VM made
-before), and its number is kept in the VM. This serves the planning folder's pages on that port and
+This serves the planning folder's pages on a port of this machine, answered on this machine only, and
 says the links.
 
     python3 -I show.py start SLICE [PAGE ...]   serve, and say a link for each page (all of the slice's, and the directions, when none is named)
@@ -26,7 +24,7 @@ import sys
 import time
 import urllib.parse
 
-PORT = 8765   # inside the VM; the user's side of it is the number in `shown-at`
+PORT = 8765
 SERVED = {".html": "text/html; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml"}
 # The page may style itself and show pictures of its own folder; it may not run a script, post a form or fetch anything.
 POLICY = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'none'; base-uri 'none'"
@@ -74,31 +72,19 @@ class Server(http.server.ThreadingHTTPServer):
         self.server_name, self.server_port = self.server_address[0], self.server_address[1]
 
 
-def in_a_vm():
-    """Whether this is a VM the tool made, as the startup scripts tell it (`machine.sh where`)."""
-    try:
-        told = subprocess.run(["sh", str(pathlib.Path(__file__).resolve().parent.parent / "startup" / "machine.sh"), "where"],
-                              capture_output=True, text=True, timeout=30)
-        return told.stdout.strip() == "inside"
-    except (OSError, subprocess.SubprocessError):
-        return False
-
-
 def port():
     return int(os.environ.get("KD_SHOW_PORT", str(PORT)))
 
 
 def door(planning=None):
-    """The port of the user's machine that leads here, or None when the VM was given none. On the user's own machine
-    (decision 79: a project is planned there) it is the port the pages are served on, which only that machine reaches."""
-    # Where the VM was told (`machine.sh`), then, in an evaluation scenario, where its made-up machine says.
-    places = [HOME / "shown-at", *((folder / ".cache" / "machine" / "shown-at") for folder in (pathlib.Path(planning).resolve().parents if planning else ()))]
-    for place in places:
+    """The port the user's browser opens the pages at: the one they are served on, which only this machine reaches; in an evaluation
+    scenario, the one its made-up machine says."""
+    for place in ((folder / ".cache" / "machine" / "shown-at") for folder in (pathlib.Path(planning).resolve().parents if planning else ())):
         try:
             return int(place.read_text(encoding="utf-8").strip())
         except (OSError, ValueError):
             continue
-    return None if in_a_vm() else port()
+    return port()
 
 
 def pages(folder, named):
@@ -128,10 +114,6 @@ def links(folder, named, out):
         return 1, pathlib.Path(folder).resolve().parent
     planning, found = pages(folder, named)
     at = door(planning)
-    if at is None:
-        print("this VM has no way to the user's browser yet. It is set outside the VM, by the user, in a terminal on their own machine, from the project's "
-              "folder: `sh <this plugin>/startup/machine.sh door`. Say so, with that command, and show nothing until they have run it.", file=out)
-        return 1, planning
     if not found:
         print("no page to show yet", file=out)
         return 1, planning
@@ -167,8 +149,8 @@ def stop(out=sys.stdout):
 
 def main(arguments, out=sys.stdout):
     if arguments[:1] == ["serve"] and len(arguments) == 3:
-        # Inside a VM the published port comes from outside it; on the user's own machine nothing but that machine is answered.
-        Server(("0.0.0.0" if in_a_vm() else "127.0.0.1", int(arguments[2])), handler(arguments[1])).serve_forever()
+        # Nothing but this machine is answered.
+        Server(("127.0.0.1", int(arguments[2])), handler(arguments[1])).serve_forever()
         return 0
     if arguments[:1] == ["stop"]:
         return stop(out)
@@ -186,7 +168,7 @@ def main(arguments, out=sys.stdout):
         HOME.mkdir(parents=True, exist_ok=True)
         (HOME / "show.pid").write_text(f"{served.pid}\n", encoding="utf-8")
     except OSError:
-        pass   # served all the same; `stop` will not find it, and it ends with the VM
+        pass   # served all the same; `stop` will not find it
     time.sleep(0.5)
     if served.poll() is not None:
         print(f"and the pages could not be served: the port {port()} is taken on this machine. Say so; give no link.", file=out)

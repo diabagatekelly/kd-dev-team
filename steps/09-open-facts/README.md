@@ -745,7 +745,9 @@ on them.
    open. For the two real plans this means the provider's own
    Sandbox keys in the evaluation VM and its sandbox address
    allowed: both are the owner's to give. Without them the real runs
-   sort, look up and read the list, and run nothing.
+   sort, look up and read the list, and run nothing. Since 2026-12-22
+   there is no VM: the key is typed at a hidden prompt in a terminal
+   of the user's own machine, in the project's folder.
 3. **The cost below**, and the pilot first.
 
 ## Arms, models, bar

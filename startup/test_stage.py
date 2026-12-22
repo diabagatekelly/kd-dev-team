@@ -578,9 +578,6 @@ class Stage(unittest.TestCase):
         self.assertRegex(out, r"- the tests the answers leave, the gravest first, and the decisions for the owner not read yet: (CLAUDE_PLUGIN_DATA=\"[^\"]+\" )?python3 \".*openfacts\.py\" next planning/slice-001")
         self.assertRegex(out, r"a test is run, and what it printed kept, only by: .*openfacts\.py\" run planning/slice-001 T1")
         self.assertRegex(out, r"typed by the user at a hidden prompt, in a terminal of their own in the project's folder, never in the conversation: CLAUDE_PLUGIN_DATA=\"[^\"]+\" python3 \".*openfacts\.py\" key NAME")
-        self.assertNotIn("this VM", out)   # the user's own machine (decision 79): the report said "a terminal of this VM" there until decision 80
-        self.machine.inside_vm()
-        self.assertIn("at a hidden prompt, in a terminal of this VM, never in the conversation", self.report())
         self.assertRegex(out, r"looked up as the answers' look-ups are: python3 \".*answers\.py\" lookups planning/slice-001")
         self.assertRegex(out, r"read against the words it quotes by a second reader, which costs a little: .*openfacts\.py\" read planning/slice-001")
         self.assertRegex(out, r"checked and drawn together by script: .*openfacts\.py\" draw planning/slice-001")
@@ -765,11 +762,7 @@ class Stage(unittest.TestCase):
         self.assertIn('research/page.py" fetch URL --to planning/slice-001/pages', out)
         # On the user's own machine the stack's text has the session make the remote at their word; the report said "never from here".
         self.assertIn("- a remote the project lacks is made here at the user's word, with the code host's tool, which sends nothing yet", out)
-        self.assertNotIn("this VM", out)
-        self.assertRegex(out, r"- the VM a build makes on this machine is Linux on \S+, its processor: a file `## The VM` downloads is the one built for ")
-        self.machine.inside_vm()
-        self.assertIn("- this VM sends nothing while a project is planned: a remote is made by the user, on their own machine, never from here", self.report())
-        self.assertRegex(self.report(), r"- this VM is Linux on \S+: a file `## The VM` downloads is the one built for ")
+        self.assertIn("- a build runs on this machine, Darwin on arm64: a file the stack downloads for it is the one built for arm64", out)
 
     def test_a_stack_written_and_not_drawn_keeps_the_stage_next(self):
         self.stacked(drawn=False)
@@ -856,7 +849,7 @@ class Stage(unittest.TestCase):
     def proven(self, folder, proven="yes"):
         """The stack's proof as the build's script draws it (0.1.34): the mark is of the stack's drawing, as `cksum` prints it."""
         mark = the_questions_script().cksum((folder / "012_stacked.md").read_bytes())
-        (folder / "014_proven.md").write_text(f"# The stack proven: Slice 1\n\n<!-- drawn from: {mark}; proven: {proven} -->\n\n- It is kept in the VM kd-made-up-1, on "
+        (folder / "014_proven.md").write_text(f"# The stack proven: Slice 1\n\n<!-- drawn from: {mark}; proven: {proven} -->\n\n- It is kept on "
                                               "the branch build/slice-001, as one commit (abc1234) on the plan as it stood here.\n", encoding="utf-8", newline="\n")
 
     def report_built(self):
@@ -870,19 +863,19 @@ class Stage(unittest.TestCase):
             (plugin / "skills" / "conduct" / "SKILL.md").write_text("---\nname: conduct\n---\n", encoding="utf-8")
         return self.machine.run((plugin / "startup" / "stage.sh").as_posix(), "report").stdout
 
-    def test_after_readiness_the_stack_is_proven_in_the_vm_before_the_plan_by_the_builds_own_script(self):
+    def test_after_readiness_the_stack_is_proven_in_the_builds_worktree_before_the_plan_by_the_builds_own_script(self):
         # The owner's word, 2026-12-21: step 0 of the build as the last thing of planning, so that a fault of the stack is mended before anything is merged.
         folder = self.readied()
         out = self.report_built()
         self.assertIn("- next stage by the documents: the stack proven (its document: planning/slice-001/014_proven.md, drawn by the build's script, never by hand; "
-                      "not yet: step 0 of the build, run in the project's VM before the plan's pull request", out)
+                      "not yet: step 0 of the build, run in the build's worktree before the plan's pull request", out)
         self.assertNotIn('plan/open.sh"', out)
         self.assertIn("preflight planning/slice-001 --proof says what it needs and makes", out)
         self.proven(folder)
         out = self.report_built()
         self.assertIn("the stack proven (slice-001/014_proven.md)", out)
-        self.assertIn("- the VM the stack was proven in, kd-made-up-1, is kept for the build, which goes on in it once the plan is merged; it is destroyed only at the "
-                      "user's word", out)
+        self.assertIn(f"- the build's worktree the stack was proven in, {self.machine.project.as_posix()}-builds/slice-001, is kept for the build, "
+                      "which goes on in it once the plan is merged", out)
         self.assertIn("- next stage by the documents: the owner's list (its document: planning/slice-001/015_owner-list.md)", out)
 
     def test_a_proof_drawn_before_the_stack_changed_is_proven_again_and_one_not_proven_at_the_users_word_stands(self):
@@ -1575,14 +1568,6 @@ class Stage(unittest.TestCase):
     def test_the_report_says_how_the_documents_are_read_again(self):
         self.chosen("000_problem.md")
         self.assertRegex(self.report(), r'- after a stage is finished, read the documents again: .*sh ".*stage\.sh" report')
-
-    def test_the_report_says_how_a_file_of_the_users_is_described(self):
-        self.chosen("000_problem.md")
-        self.machine.inside_vm()
-        out = self.report()
-        self.assertIn("- a file of the user's (a sheet, an export) is not in this VM and is never brought into it", out)
-        # The owner's own sessions, twice: the command was given as a bare path "from the plugin's folder", and did not run.
-        self.assertIn("""sh "$(find ~/.claude/plugins -path '*kd-dev-team*/startup/source.sh' | sort | tail -1)" describe FILE""", out)
 
     def test_on_the_users_own_machine_a_file_of_theirs_is_read_where_it_is_and_checked_for_before_the_plan(self):
         # The owner, 2026-12-03: "I just need to be able to point Claude at a file and it can read it like it reads any other file".

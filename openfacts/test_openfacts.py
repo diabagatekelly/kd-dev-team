@@ -1,7 +1,6 @@
 """Every branch of the open-facts script: what is left, what is run and kept, what is refused, what is drawn."""
 import io
 import os
-import shutil
 import pathlib
 import sys
 import tempfile
@@ -243,18 +242,6 @@ class Run(Folder):
         self.assertIn("- NOT RUN: T1: it needs PAYRIGHT_TEST_KEY, which this machine does not have", said)
         self.assertRegex(said, r"python3 .*openfacts\.py key PAYRIGHT_TEST_KEY\n")
         self.assertIn("never typed into the conversation", said)
-
-    def test_inside_a_vm_the_command_that_takes_a_key_is_given_whole_for_the_users_own_machine(self):
-        self.a_run(more=AGAINST + "Needs: PAYRIGHT_TEST_KEY\n")
-        mark = self.top / "inside-vm"
-        mark.mkdir()
-        bare = os.pathsep.join(each for each in os.environ["PATH"].split(os.pathsep)
-                               if each and not shutil.which("sbx", path=each))
-        environ = {**os.environ, "PATH": bare, "PAYRIGHT_TEST_KEY": "", "KD_VM_MARK": str(mark),
-                   "CLAUDE_PLUGIN_DATA": str(self.top / "data")}
-        said = self.go("run", "T1", environ=environ)[1]
-        self.assertRegex(said, r"  sbx exec -it kd-[a-z0-9-]+ python3 .*openfacts\.py key PAYRIGHT_TEST_KEY\n")
-        self.assertIn("in a terminal of their own machine, outside this VM", said)
 
     def test_a_key_typed_in_a_terminal_told_nothing_of_the_plugin_is_kept_where_a_run_finds_it(self):
         home = self.top / "home"

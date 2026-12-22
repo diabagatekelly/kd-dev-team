@@ -23,10 +23,10 @@ runs five parts and changes nothing:
 
 | Part | Script | Reads |
 |---|---|---|
-| Machine | `machine.sh here` | the system, and whether the session is inside a VM |
+| Machine | `machine.sh here` | that the project is planned here, and built in a git worktree of it |
 | Tracker | `tracker.sh` | through `gh`: open pull requests, open issues with those labelled critical, high or blocking first, and what merged pull requests say they complete (a `Completes:` line) |
 | Documents | `stage.sh report` | the planning folder, the documents in it, and the next stage by the documents that exist |
-| Kept | `keep.sh state` | whether there is an address to commit as, and a handoff left by a pause |
+| Kept | `keep.sh state` | how the planning is kept, and a handoff left by a pause |
 | Record | `audit.sh state` | whether a record of this session is kept |
 
 A part that cannot read its tool prints a line starting `REFUSED`,
@@ -48,16 +48,14 @@ in order and acts on the first that applies:
 The table also says what the session never does: suggest what the
 product might be, read files to check the report, or do the work of
 a stage that has no text. The only things asked at startup are where
-the planning folder goes, the address commits carry (once), whether
-to keep a record, and whether to address a blocking issue first.
+the planning folder goes, whether to keep a record, and whether to
+address a blocking issue first.
 
 `stage.sh` decides "next" by which documents exist, in the order
 below. When a stage finishes, the session runs `stage.sh report` again
 and takes the next stage it names. Other hooks: `allow.py` lets the
 plugin's own scripts run without a question and refuses writing a
-planning document through the shell. Inside a VM, `keep.sh` commits the
-planning folder at the end of every turn and `seen.sh` copies what
-changed to a folder on the user's machine. After a long session is cut down to a summary the report and table
+planning document through the shell. After a long session is cut down to a summary the report and table
 are given again.
 
 ## Planning stages
@@ -258,10 +256,12 @@ the scripts in `build/` do, read from their own headers. Where the
 two differ, the scripts are described.
 
 Where things run: the start's checks and the pull request run on the
-owner's machine, which holds the code host's sign-in. Everything a
-builder wrote is run only inside the project's VM, reached through
-the VM tool (`sbx`). The build's records live in
-`building/SLICE-NAME/` in the VM's copy and are in no commit.
+owner's machine, which holds the code host's sign-in. A builder works
+in the build's git worktree of the project, beside it
+(`<project>-builds/slice-NNN`, on the branch `build/slice-NNN`), made
+by the start with the owner's one yes and removed with `git worktree
+remove` after the merge. The build's records live in
+`building/SLICE-NAME/` in the worktree and are in no commit.
 
 `python3 -I build/conduct.py next SLICE` says, from the records alone,
 which part is done and the exact command for the next.
@@ -275,13 +275,11 @@ and `start` refuses on any no:
   with no drawing stale.
 - no pull request of an earlier slice and no blocking issue is open
   (a tracker that cannot be read is a no).
-- the VM exists with every lock on, and may reach the stack's hosts
-  and no others.
-- the VM's copy is the default branch as merged, with nothing the
-  repository does not hold.
+- the build's worktree is the default branch as merged, with nothing
+  the repository does not hold.
 - a file in the owner's folder that the repository does not hold
   stops the start until the owner says it stays.
-- for a slice with screens, a real browser in the VM opens a page.
+- for a slice with screens, a real browser on this machine opens a page.
 
 Then it makes the branch and the **register**: one row for each
 criterion under the name planning gave it, with its home in the
@@ -424,18 +422,17 @@ text, and says what it fixed and what it left as an issue.
 
 `build/request.py`:
 
-- `ready` (in the VM): the tree clean, install and check on a clean
+- `ready` (in the build's worktree): the tree clean, install and check on a clean
   copy, the register complete, the end done, no grave defect standing
   without the owner's word, the plan unchanged since the branch last
   took it in from the default branch, and cost and time from the
   sessions' records.
-- `write` (in the VM): the text, drawn from the scripts' lines, the
+- `write` (in the build's worktree): the text, drawn from the scripts' lines, the
   follow-up issues (`issues.json`, one a defect, gravest first), and
   the commits as a bundle. The text says what was built, the issues,
   what was gone since the fixes, the findings not reproduced and those
   that went to a line, the screens before and after, and each check's
   line, with three of a check's findings shown and the rest counted.
-  Nothing is sent from the VM.
 - `out` and `open` (on the owner's machine): the records copied out,
   the commits fetched, each follow-up issue opened once (one already
   open is found again by the marker line `kd-defect: SLICE/KEY` its
@@ -443,8 +440,8 @@ text, and says what it fixed and what it left as an issue.
   the criteria it completes on a `Completes:` line.
 - `watch`: the checks waited on to a settled result. No result is
   never green. A red check's failing lines are kept as `red-R.txt`,
-  copied into the VM, and `conduct.py red` hands them to a fresh fixer
-  as one finding. Where nothing in the VM shows the red, the code
+  and `conduct.py red` hands them to a fresh fixer as one finding.
+  Where nothing in the worktree shows the red, the code
   host's failing lines are recorded as it, and that step alone may
   change the workflow's lines. Three rounds red, and it is the
   owner's.
@@ -452,8 +449,7 @@ text, and says what it fixed and what it left as an issue.
   `fix`, `decline` (with a reason that can be checked), `later` or
   `already done`.
 - `merged`: after the owner merges, what planning's coming-back marks
-  built, and the VM destroyed only once its commits and records are
-  out.
+  built, and the build's worktree removed.
 
 A fault found after the merge takes a small lane (`fix.py lane`): a
 branch, one fix step, its gate and a small pull request.

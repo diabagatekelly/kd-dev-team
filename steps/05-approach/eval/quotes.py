@@ -25,7 +25,7 @@ regrade = load("regrade", ROOT / "e2e/regrade.py")
 
 
 def pages_of(case_folder):
-    """{address: text} for every page the scenario's made-up web serves to a site the VM allows there."""
+    """{address: text} for every page the scenario's made-up web serves from a site that opens there."""
     out = {}
     allowed = (case_folder / "state" / "web" / "allowed")
     hosts = allowed.read_text(encoding="utf-8").split() if allowed.exists() else []

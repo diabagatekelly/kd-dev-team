@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the problem stage's scenarios as cases for the plugin evaluation.
 
-Every scenario starts on the user's own machine (a few, named in startup's cases, inside a VM), the planning folder chosen and empty, with
+Every scenario starts on the user's own machine, the planning folder chosen and empty, with
 startup's report and routing table as adopted. An arm is that alone (`bare`), or that and a
 skill holding a text for the stage: kad's `problem-framing-doc` as it stands (`kad`, the
 mark to reach) or this repository's own (`text`, from `problem-skill.md` beside this file).

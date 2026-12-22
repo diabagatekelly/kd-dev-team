@@ -11,8 +11,7 @@ test, bar and results are in `steps/NN-name/README.md`.
 ## Scripts: unit tests, no model
 
 Every planning and build script has unit tests, with stand-ins for
-the outside tools (the VM tool, the tracker, a browser, the code
-host). They run on every pull request and every push to the main
+the outside tools (the tracker, a browser, the code host). They run on every pull request and every push to the main
 branch, on Linux, macOS and Windows (`.github/workflows/tests.yml`). A change only to
 `DECISIONS.md` or `design/` runs nothing.
 

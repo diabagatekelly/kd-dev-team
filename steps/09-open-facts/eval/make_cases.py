@@ -476,7 +476,7 @@ BARE_TABLE = q.BARE_TABLE.replace("The questions stage", "The stage of the tests
 
 
 def site(which, asks_key):
-    """({host: {page: body}}, the hosts this VM allows, {host: the key it asks for})."""
+    """({host: {page: body}}, the hosts that answer, {host: the key it asks for})."""
     pages = q.research.with_reference() if which == "reference" else q.research.pages()
     hosts, keys = {q.research.HOST: pages}, {}
     if which == "testing":

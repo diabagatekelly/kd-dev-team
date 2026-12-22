@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the slice stage's scenarios as cases for the plugin evaluation.
 
-Every scenario starts on the user's own machine (a few, named in startup's cases, inside a VM) with a problem document, a scope map and a
+Every scenario starts on the user's own machine with a problem document, a scope map and a
 requirements list in the planning folder, startup's report and table and every adopted text. The
 ten rows of the stage's test were seventeen cases and are twelve (decision 81): a case is for one
 rule and passes or fails by the one to three checks that hold it (`SUBJECT`); every other check is

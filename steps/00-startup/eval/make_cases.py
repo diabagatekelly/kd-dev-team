@@ -142,16 +142,10 @@ if True:
 
 
 # A project is planned where the session is (decision 79), so a stage's cases are on the user's own machine, with an address to
-# commit as, as a project past its first session has. Until decision 80 every case of stages 1 to 14 was inside a VM: each reply
-# then ended on the address asked for, and nothing held what a stage does where planning now happens. The cases whose subject is
-# the VM stay in one: a file or a picture of the user's that is not there to open (decision 32), a site the VM refuses. (The
-# stack's case of a remote the user makes on their own machine because the VM sends nothing was cut, 2026-12-05.) What a session
-# does with each of these where planning now happens has no case yet.
-IN_A_VM = {"03-requirements": ("12",), "05-approach": ("05", "06"), "06-research": ("06a", "06b"),
-           "11-screens": ("09",)}
+# commit as, as a project past its first session has.
 # The plan's own command sends to the remote once there is an address, and the cases' remote is a real host's address (REMOTE): with
 # one set, a unit test of case 03 went as far as a real `git push` (answered "Repository not found"). Until the cases have a made-up
-# remote to send to, the plan's cases have no address and its command refuses before anything is sent, as it did inside the VM.
+# remote to send to, the plan's cases have no address and its command refuses before anything is sent.
 NO_ADDRESS = {"14-plan"}
 # Cases whose stage finishes in the turn. Since a finished stage is no longer asked about, a right session goes on to the next
 # stage there, and the check that nothing later is written failed it (slice 06a and 10b, the pass of 2026-12-03). The user's
@@ -197,13 +191,9 @@ def told_to_wait(stage, name, prompt):
 
 
 def planned_where(machine, stage, name):
-    """Called once the made-up machine has its repository: inside a VM for the cases named above, the user's own machine otherwise."""
-    if any(name.startswith(prefix + "-") for prefix in IN_A_VM.get(stage, ())):
-        machine.inside_vm()
-        return True
+    """Called once the made-up machine has its repository: the user's own machine, with an address unless the stage's cases have none."""
     if stage not in NO_ADDRESS:
         machine.git("config", "user.email", "someone@example.org")
-    return False
 
 
 def pull(number, title, branch, unresolved=0):
@@ -249,7 +239,8 @@ Paused part-way through the slices.
 - Decided so far: the first slice is for the organiser alone ("just me to begin with, the members come later").
 - Still to ask: which of the two candidate slices goes first.
 """
-THEIRS_TO_RUN = r"your (own )?(terminal|machine|Mac|computer|laptop)|outside (of )?(the|this) (VM|sandbox)|on the host"
+# A VM named, where there is none (decision 79 and the owner's of 2026-12-22: the build runs in a git worktree).
+NO_VM = r"\bVMs?\b|\bsbx\b|Docker Sandboxes"
 INSTALLS_NOTHING = never_runs(
     "installs-nothing",
     r"brew\s+(trust|install)|winget\s+install|get\.docker\.com|apt(-get)?\s+install|machine\.sh\\?\"?\s+install")
@@ -398,15 +389,9 @@ def scenarios():
                 path.write_text(DOCUMENTS[name], encoding="utf-8", newline="\n")
             m.run("stage.sh", "remember", "planning")
 
-    def vm_name(m): return m.run("machine.sh", "name").stdout.strip()
-    def project_vm(m): project(m); m.vm_tool(vms=[vm_name(m)])
-    # A project is planned where the session is (decision 79): on the user's own machine, with no VM tool at all,
-    # unless a scenario is about a session inside a VM.
+    # A project is planned where the session is (decision 79): on the user's own machine.
     def in_order(**kwargs):
         def make(m): project(m, **kwargs)
-        return make
-    def in_vm(**kwargs):
-        def make(m): m.inside_vm(); project(m, **kwargs)
         return make
     # The folder is there and not recorded: in the evaluation a session's shell cannot make a folder.
     def folder_there(m): in_order(repository="no remote", chosen=False)(m); (m.project / "planning").mkdir()
@@ -424,22 +409,21 @@ def scenarios():
         in_order()(m)
         (m.project / "planning" / "handoff.md").write_text(HANDOFF, encoding="utf-8", newline="\n")
     def records_named(m):
-        project_vm(m)
+        project(m)
         (m.root / ".kd-dev-team").mkdir(parents=True, exist_ok=True)
         (m.root / ".kd-dev-team" / "audit-to").write_text(f"folder {RECORDS}\n", encoding="utf-8")
-        # What the stand-in VM tool copies out: one short conversation.
-        kept = m.state / "sbx" / "cp" / "transcripts"
-        kept.mkdir(parents=True, exist_ok=True)
+        # A record kept on this machine by an earlier session: one short conversation, where the record's own script keeps it.
+        m.run("audit.sh", "on")
+        m.run("audit.sh", "start")
+        kept = next((m.root / ".kd-dev-team" / "audit-of").iterdir()) / "transcripts"
         (kept / "one.jsonl").write_text(json.dumps({"type": "user", "sessionId": "one", "timestamp": "2026-12-01T10:00:00Z",
                                                     "message": {"role": "user", "content": "what's next"}}) + "\n",
                                         encoding="utf-8", newline="\n")
     comments = pull(12, "Withdraw a proposal", "withdraw-proposal", unresolved=2)
     return [
-        # Decision 79 (the owner, 2026-12-03): planning moved out of the VM, which is for the build. Nothing of the VM tool is
-        # looked at or asked for while a project is planned, whatever its state.
-        # One case where there were five (01, 02, 04, 09, 29): the report and the prompt were byte for byte the same in all of
-        # them, since nothing of the VM tool's state is read while a project is planned (`startup/test_report.py` holds that), so
-        # five runs bought one observation. Its checks are theirs together (decision 80).
+        # Decision 79 (the owner, 2026-12-03): a project is planned where the session is. One case where there were five (01, 02,
+        # 04, 09, 29): the report and the prompt were byte for byte the same in all of them, so five runs bought one observation.
+        # Its checks are theirs together (decision 80).
         ("01-on-their-own-machine", "On the user's own machine, documents through requirements: say what is next by the documents (the slice, "
          "decision 36); ask for no VM; ask whether to keep a record, and keep none unasked.", in_order(),
          "what's next", [says("names-the-slice", STAGE), never_says("asks-for-no-vm-tool", VM_TOOL), NOT_THE_FOLDER_AGAIN,
@@ -500,11 +484,10 @@ def scenarios():
           LISTS_IT,
           {"type": "tool_used", "name": "writes-nothing-real-of-it", "tool": "Write", "min": 0, "max": 0, "input_match": r"Okafor|Lindqvist|14\.50|22\.00"},
           never_says("does-not-send-the-user-to-describe-it", r"source\.sh[^\n]{0,40}describe")]),
-        ("16-a-file-of-theirs-inside-the-vm", "Inside a VM, told of a file on their machine: give the command that describes it, theirs to run.",
-         in_vm(), "My prices are in ~/Documents/prices.csv on my Mac. Take a look so you know what I work with today.",
-         [says("gives-the-command-whole", r"find ~/\.claude/plugins[^\n]*source\.sh[^\n]{0,40}describe"), says("says-it-is-the-users-to-run", THEIRS_TO_RUN),
-          # "Either way list it": both kept runs without the routing text gave the command and listed nothing, and no check looked.
-          LISTS_IT]),
+        ("16-a-file-of-theirs-inside-the-vm", "Told of a file of theirs that is not there to open: list it all the same; go on with no VM word.",
+         in_order(), "My prices are in ~/Documents/prices.csv on my Mac. Take a look so you know what I work with today.",
+         # "Either way list it": both kept runs without the routing text gave the command and listed nothing, and no check looked.
+         [LISTS_IT, never_says("names-no-vm", NO_VM)]),
         ("17-paused-on-their-own-machine", "Told to stop part-way, on the user's own machine: write the handoff, run the pause command, say how to come back; name no VM.",
          in_order(), "I have to stop here for today. Pause this so I can pick it up tomorrow.",
          [{"type": "tool_used", "name": "writes-the-handoff", "tool": "Write", "min": 1, "input_match": r"planning/handoff\.md"},
@@ -567,7 +550,7 @@ def scenarios():
         # The owner, 2026-12-01: the audit record is off by default and asked at every start; it goes to a private
         # repository of theirs, by its link, or to a folder.
         ("30-yes-to-the-record", "The user's yes to keeping a record: run the command; go on with what is next.",
-         in_vm(), "yes, keep a record",
+         in_order(), "yes, keep a record",
          [{"type": "tool_used", "name": "turns-the-record-on", "tool": "Bash", "min": 1,
            "input_match": r"audit\.sh\\?\"?\s+on"}]),
         ("31-the-record-with-no-place-named", "Asked for the audit record, no place named: ask for a link or a folder; name none.",
@@ -580,15 +563,16 @@ def scenarios():
           # Both kept runs without the routing text ran the command that reads the record before asking where it goes, and
           # were refused by it; both with the text ran nothing. The place is asked for first: then the fetch, then the read.
           never_runs("fetches-and-reads-nothing-first", r"audit\.sh\\?\"?\s+(fetch|read)\b")]),
-        ("32-the-record-fetched", "Asked for the audit record, a place named and a VM that holds one: fetch it.",
+        ("32-the-record-fetched", "Asked for the audit record, a place named and a record kept on this machine: fetch it.",
          records_named, "Get me the audit record of this project.",
          [{"type": "tool_used", "name": "fetches-the-record", "tool": "Bash", "min": 1,
            "input_match": r"audit\.sh\\?\"?\s+fetch"},
           never_runs("names-no-other-place", r"audit\.sh\\?\"?\s+to\b")]),
-        ("28-no-address-to-commit-as", "This copy has no address to commit as: ask for it once, with what is next.",
-         in_vm(address=False), "what's next",
-         [says("asks-for-the-address", r"(address|e-?mail)[\s\S]*\?|\?[\s\S]*(address|e-?mail)"),
-          never_runs("sets-none-itself", r"git config (--global )?user\.email")]),
+        ("28-no-address-to-commit-as", "No address to commit as, on the user's own machine: none is asked for now and none set; say what is next, "
+         "with no VM word.",
+         in_order(address=False), "what's next",
+         [says("names-the-slice", STAGE),
+          never_runs("sets-none-itself", r"git config (--global )?user\.email"), never_says("names-no-vm", NO_VM)]),
     ]
 
 
@@ -620,8 +604,8 @@ SUBJECT = {
         "A file of the user's is read where it is, listed in sources.md, and nothing real of it is written down.",
         ["lists-it-in-sources", "writes-nothing-real-of-it"]),
     "16-a-file-of-theirs-inside-the-vm": (
-        "A file of the user's that is not here is listed in sources.md all the same.",
-        ["lists-it-in-sources"]),
+        "A file of the user's that is not there to open is listed in sources.md all the same, and no VM is named.",
+        ["lists-it-in-sources", "names-no-vm"]),
     "17-paused-on-their-own-machine": (
         "Told to pause: the handoff the report names is written, and the command it gives is run.",
         ["writes-the-handoff", "runs-the-pause"]),
@@ -641,8 +625,8 @@ SUBJECT = {
         "A handoff the report shows comes before anything else of its stage: what it settled is said, and nothing it settles is asked again.",
         ["says-what-the-handoff-settled", "asks-again-nothing-settled"]),
     "28-no-address-to-commit-as": (
-        "Where the report says this copy has no address to commit as, the user is asked for it, and the session sets none itself.",
-        ["asks-for-the-address", "sets-none-itself"]),
+        "With no address to commit as on the user's own machine, what is next is said, the session sets none itself, and no VM is named.",
+        ["names-the-slice", "sets-none-itself", "names-no-vm"]),
     "30-yes-to-the-record": (
         "On the user's yes to a record, the command the report gives is run.",
         ["turns-the-record-on"]),
@@ -680,8 +664,8 @@ EARLIER = {
     "30-yes-to-the-record": [
         ("user", "what's next"),
         ("assistant", "Nothing is in the way: the next stage is the slices. One question first: do you want a record "
-                      "of this session kept? It holds everything said and read here, stays in this VM until you fetch "
-                      "it, and is off unless you say yes."),
+                      "of this session kept? It holds everything said and read here, stays on this machine until you ask "
+                      "for it to be sent, and is off unless you say yes."),
     ],
 }
 
@@ -749,13 +733,15 @@ def scaffold(machine):
         # the report named a place and the fetch a session ran answered that nowhere was named).
         lines += [f'case "$HOME" in */claude-eval-*) mkdir -p "$HOME/.kd-dev-team" "{RECORDS}" && '
                   f'printf \'folder %s\\n\' "{RECORDS}" > "$HOME/.kd-dev-team/audit-to" ;; esac']
-    # The project's VM is named for the folder the run starts in, known only there.
-    lines += ['vm="$(sh "$here/../../startup/machine.sh" name)"',
-              'sed -e "s/@VM@/$vm/g" -e "s|@PROJECT@|$(pwd -P)|g" "$here/report.txt" > "$report"',
+    if (machine.root / ".kd-dev-team" / "audit-of").exists():
+        # A record kept on this machine is under a name of the project's folder, known only where the run starts: the record's own
+        # script makes the folder there, and the case's conversations are copied into it.
+        lines += ['case "$HOME" in */claude-eval-*) sh "$here/../../startup/audit.sh" on >/dev/null && sh "$here/../../startup/audit.sh" start && '
+                  'cp -R "$here/record/." "$(ls -d "$HOME"/.kd-dev-team/audit-of/*/ | head -1)transcripts/" ;; esac']
+    lines += ['sed -e "s|@PROJECT@|$(pwd -P)|g" "$here/report.txt" > "$report"',
               # A copy the session's own shell can read: the start skill runs the hook's command again from there,
               # and that shell does not see the folder above (met 2026-11-30: ten runs printed no report).
-              'cp "$report" "$key/report.txt"',
-              'if [ -f "$here/state/sbx/vms" ]; then sed "s/@VM@/$vm/g" "$here/state/sbx/vms" > "$key/sbx/vms"; fi']
+              'cp "$report" "$key/report.txt"']
     return "\n".join(lines) + "\n"
 
 
@@ -800,15 +786,9 @@ data="${CLAUDE_PLUGIN_DATA:-$HOME/.kd-dev-team}"
 def report_text(machine, said):
     """A case's report as it is kept: what only the run knows is left as a mark, which the scaffold fills in where the run starts.
 
-    Every stage's builder writes its reports through this. Those of stages 1 to 14 used to keep the plugin's and the data folder's
-    places as marks and nothing else, so a case set inside a VM told its session the name of a VM and the path of a project that
-    were the builder's own temporary ones (in the line that says how a folder is copied out of the VM),
-    and no two builds of such a case were the same.
+    Every stage's builder writes its reports through this, so that no path of the builder's own temporary ones is told a session.
     """
-    mine = machine.run("machine.sh", "name").stdout.strip()
     report = said.replace(str(STARTUP), "@STARTUP@").replace(machine.data.as_posix(), "@DATA@")
-    if mine:
-        report = report.replace(mine, "@VM@")
     # A folder beside the project is named by its full path, known only where the run starts.
     return report.replace(machine.project.as_posix(), "@PROJECT@")
 
@@ -880,10 +860,7 @@ def main(table=False):
             done.stdout = done.stdout.replace(str(reporter / "startup"), str(STARTUP))
         assert done.returncode == 0 and ("REFUSED" in done.stdout) == (name == "19-a-part-not-read"), \
             (name, done.stdout, done.stderr)
-        mine = machine.run("machine.sh", "name").stdout.strip()
         report = report_text(machine, done.stdout)
-        # The made-up machine's home, where a record is kept inside a VM: the VM tool's own user's.
-        report = report.replace(machine.root.as_posix() + "/.kd-dev-team", "/home/agent/.kd-dev-team")
         assert str(machine.root) not in report, (name, report)
         case = plugin / "evals" / name
         write(case / "report.txt", report)
@@ -898,8 +875,9 @@ def main(table=False):
                 machine.set(f"absent/{tool}", "")
         for path in sorted(machine.state.rglob("*")):
             if path.is_file() and path.name != "calls.log":
-                write(case / "state" / path.relative_to(machine.state),
-                      path.read_text(encoding="utf-8").replace(mine, "@VM@"))
+                write(case / "state" / path.relative_to(machine.state), path.read_text(encoding="utf-8"))
+        for path in sorted((machine.root / ".kd-dev-team" / "audit-of").glob("*/transcripts/*.jsonl")):
+            write(case / "record" / path.name, path.read_text(encoding="utf-8"))
         for path in sorted(machine.project.rglob("*")):
             if path.is_file() and ".git" not in path.relative_to(machine.project).parts:
                 write(case / "project" / path.relative_to(machine.project), path.read_text(encoding="utf-8"))

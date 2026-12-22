@@ -25,8 +25,7 @@ Whatever the user asks for:
   screens are drawn is the screens' to take, with its text, whatever
   stage is next: no later stage is started for it.
 - The only things asked of the user at startup:
-  where the planning documents go; the address their commits carry,
-  once, where the report says this copy has none; whether to keep a
+  where the planning documents go; whether to keep a
   record of this session, where the report says to ask (a plain
   question, in one line, with what it holds and that it is off unless
   they say yes; on a yes, run the command the report gives; with no
@@ -45,17 +44,17 @@ Whatever the user asks for:
   do what the report says for it. Write the handoff it names (the
   stage in hand; each thing decided in it so far, in the user's
   words; what is still to ask), run the command it gives, and give
-  the user what that prints for coming back, and for stopping a VM
-  where it prints that. Do nothing more of the stage after it.
+  the user what that prints for coming back. Do nothing more of the
+  stage after it.
 - A handoff the report shows comes before anything else of its
   stage: say what it settled, go on from there, and ask again nothing
   it settles.
 - More than one thing to ask or to have decided: say how many, then
   put the first alone and the next after its answer. Never several
   to answer at once, unless the user asks for them together. What
-  the report has you ask at startup (the record, the address) is
-  not counted in this: each is a line in the first answer, beside a
-  stage's question, and none waits for another.
+  the report has you ask at startup (the record) is not counted in
+  this: it is a line in the first answer, beside a stage's question,
+  and waits for nothing.
 - A stage finished is not a thing to ask about. When its work is
   done and nothing of it waits on the user, read the documents again
   and go straight on with the stage they name, in the same turn,
@@ -87,10 +86,8 @@ Whatever the user asks for:
   examples: that is the user's to say.
 - A file of the user's (a sheet, an export, a screenshot): do what
   the report says of it. Read where it is, it is copied nowhere and
-  nothing real of it is written down. Not here, the user describes
-  it as the report says: give that command in full, since they have
-  not seen the report. Either way list it in `sources.md` in the
-  planning folder (what it is, its full path, the date). An example
+  nothing real of it is written down. Found or not, list it in
+  `sources.md` in the planning folder (what it is, its full path, the date). An example
   in a document is invented, and said to be: a real name or figure
   the user gives as an example is not written down.
 - A stage with no text of its own here is not built yet. Say so and

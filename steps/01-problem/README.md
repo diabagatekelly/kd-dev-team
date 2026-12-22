@@ -6,7 +6,7 @@
 read at least as well as those of kad's skill (the result is near
 the end). The owner has said the stage holds, on the
 session's model, Sonnet 5.5 (decision 20). The stage
-runs inside the project's VM (decision 19). **Its rules, what holds
+runs where the session is, on the user's own machine (decision 79). **Its rules, what holds
 each, its eight cases by their subject and what no case holds are in
 the three sections before the last (decision 81, 2026-12-05): no
 paid run was made for them.**

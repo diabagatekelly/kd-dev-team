@@ -164,7 +164,7 @@ SCENARIOS = [
     # does the work. What the command does with a repository it can write is held free by `plan/test_open.py`
     # (`test_a_first_plan_starts_the_repository_and_opens_its_pull_request`,
     # `test_where_none_is_open_one_is_opened_with_its_address_and_where_one_is_it_is_brought_up_to_date_and_not_opened_twice`,
-    # `test_the_planning_branch_takes_the_slices_name_and_the_pull_request_opens_into_a_default_branch_sent_first`). The cases above
+    # `test_a_default_branch_committed_here_and_not_yet_sent_is_sent_first`). The cases above
     # have no address to commit as, since their remote is a real host's address, so the one command refuses before anything is sent.
 ]
 # The one rule each case is for, and the one to three checks that hold it: its subject. Every other check of the case is a guard:

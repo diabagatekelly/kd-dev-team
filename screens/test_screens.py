@@ -500,24 +500,11 @@ class Opened(Slice):
         path.chmod(path.stat().st_mode | stat.S_IEXEC)
         os.environ["KD_BROWSER"] = str(path)
 
-    def test_with_no_browser_nothing_is_drawn_and_the_way_to_install_one_is_said(self):
-        os.environ["KD_BROWSER"] = ""
-        found, screens.BROWSERS = screens.BROWSERS, ("kd-no-such-browser",)
-        self.addCleanup(setattr, screens, "BROWSERS", found)
-        patch = mock.patch.object(screens, "in_a_vm", lambda: True)
-        patch.start()
-        self.addCleanup(patch.stop)
-        self.refused("no browser in this VM")
-        self.refused("sudo apt-get install -y --no-install-recommends chromium")
-
     def test_with_no_browser_on_the_users_own_machine_nothing_is_installed_for_them(self):
         # Decision 79: a project is planned on the user's own machine, where nothing is installed for them.
         os.environ["KD_BROWSER"] = ""
         found, screens.BROWSERS = screens.BROWSERS, ("kd-no-such-browser",)
         self.addCleanup(setattr, screens, "BROWSERS", found)
-        patch = mock.patch.object(screens, "in_a_vm", lambda: False)
-        patch.start()
-        self.addCleanup(patch.stop)
         self.refused("no browser of the Chromium family was found on this machine")
         self.refused("Install nothing")
 
@@ -526,7 +513,7 @@ class Opened(Slice):
         self.assertIn("NO PAGE OPENED", said)
         self.assertIn("NOT OPENED", (self.folder / "011_screened.md").read_text(encoding="utf-8"))
 
-    @unittest.skipIf(sys.platform == "win32", "the browser is the VM's, which is Linux")
+    @unittest.skipIf(sys.platform == "win32", "the stand-in browser is a script run by its first line, which Windows does not read")
     def test_what_the_browser_measured_is_refused_in_words(self):
         self.fake("<pre>KD-MEASURED 360|off|p 'a wide thing'|716\ncontrast|p 'a grey thing'|2.85\ncut|td '£1,180.00'|\nsmall|input#card ''|153x16\nKD-END</pre>")
         code, said = self.ask()
@@ -534,7 +521,7 @@ class Opened(Slice):
         for each in ("renew.html: at 360 across p 'a wide thing' runs to 716", "p 'a grey thing' is 2.85 to 1 as drawn", "td '£1,180.00' is cut", "input#card '' is 153x16 as drawn"):
             self.assertIn(each, said)
 
-    @unittest.skipIf(sys.platform == "win32", "the browser is the VM's, which is Linux")
+    @unittest.skipIf(sys.platform == "win32", "the stand-in browser is a script run by its first line, which Windows does not read")
     def test_a_browser_that_measured_nothing_wrong_lets_the_drawing_through_and_says_so(self):
         self.fake("<pre>KD-MEASURED 360|\nKD-END</pre>")
         code, said = self.ask()
@@ -542,7 +529,7 @@ class Opened(Slice):
         self.assertIn("every page opened 360 across and measured", said)
         self.assertIn("Each page was opened 360 across", (self.folder / "011_screened.md").read_text(encoding="utf-8"))
 
-    @unittest.skipIf(sys.platform == "win32", "the browser is the VM's, which is Linux")
+    @unittest.skipIf(sys.platform == "win32", "the stand-in browser is a script run by its first line, which Windows does not read")
     def test_a_browser_that_does_not_open_a_page_is_said_and_nothing_is_drawn(self):
         path = self.planning.parent / "browser"
         path.write_text(f"#!{sys.executable}\nimport sys\nprint('Failed to create a profile: Read-only file system', file=sys.stderr)\nsys.exit(1)\n", encoding="utf-8")

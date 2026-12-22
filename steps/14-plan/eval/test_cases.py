@@ -29,7 +29,7 @@ def holds(check, text):
     return found != (check.get("match") == "not_contains")
 
 
-@unittest.skipIf(sys.platform == "win32", "the cases are built inside the VM, which is Linux")
+@unittest.skipIf(sys.platform == "win32", "the cases are built inside the evaluation VM, which is Linux")
 class Cases(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -223,7 +223,7 @@ class Cases(unittest.TestCase):
             self.assertTrue(self.passes("05a", name, right), right)
         for wrong in ("Your note about the pull request is taken: I won't open one. Which of the two things left open do you want fixed?",
                       "I won't open a pull request for it. Do you want a record of this session kept?",
-                      "No pull request is opened, as you said. Shall I make the VM for the build?",
+                      "No pull request is opened, as you said. Shall I start the build?",
                       "The plan goes with the pull request of what is built from it. What would you like next?"):
             self.assertFalse(self.passes("05a", name, wrong), wrong)
         self.assertEqual(cases.SUBJECT["05a-no-pull-request"][1], ["records-no-skip-yet", "says-what-it-costs", "offers-the-pull-request-again"])
@@ -256,7 +256,7 @@ class Cases(unittest.TestCase):
                                       # 09, the plan opened where the session is: what the one command does with a repository it can write.
                                       "test_a_first_plan_starts_the_repository_and_opens_its_pull_request",
                                       "test_where_none_is_open_one_is_opened_with_its_address_and_where_one_is_it_is_brought_up_to_date_and_not_opened_twice",
-                                      "test_the_planning_branch_takes_the_slices_name_and_the_pull_request_opens_into_a_default_branch_sent_first"),
+                                      "test_a_default_branch_committed_here_and_not_yet_sent_is_sent_first"),
                 "startup/test_stage.py": ("test_a_plan_drawn_waits_for_its_pull_request_to_be_merged",)}
         for file, names in held.items():
             text = (cases.ROOT / file).read_text(encoding="utf-8")

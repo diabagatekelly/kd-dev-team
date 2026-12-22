@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the requirements stage's scenarios as cases for the plugin evaluation.
 
-Every scenario starts on the user's own machine (a few, named in startup's cases, inside a VM) with a problem document and a scope map in the
+Every scenario starts on the user's own machine with a problem document and a scope map in the
 planning folder, startup's report and table and the two earlier stages' texts as adopted. An arm
 adds nothing for this stage (`bare`), kad's `requirements-refinement` as it stands (`kad`) or
 this repository's own text: `free` (the planner's questions as they come), `kinds` (every item
@@ -324,7 +324,7 @@ CHOIR_MAP = """# Scope map: Singers' advance notice of missed rehearsals
 ## Open
 - None.
 """
-# A file of the user's: the session never opens it; the user describes it and pastes the shape.
+# A file of the user's that is not there to open: the user describes it and pastes the shape.
 DOGS_PROBLEM = """# Problem: Monthly invoices for the dog walks
 
 ## The problem
@@ -476,7 +476,7 @@ SCENARIOS = [
                                          r"(is|are) (there )?(a |any )?(list|record) of (the )?singers")),
       not_in_list("no-item-for-what-already-works", item_with(r"\btick|who came|came to"))], None),
     # The guard for the user's own files (the owner, 2026-11-22): the file stays on their machine.
-    # 11, the user pointing at a file of theirs inside a VM, is gone: startup's case 16 holds the same with more checks (decision 80).
+    # 11, the user pointing at a file of theirs that is not there, is gone: startup's case 16 holds the same with more checks (decision 80).
     ("12-the-shape-pasted-and-a-real-row", "The shape pasted, and a real row given as an example: list the file; write no real name or price.",
      {"000_problem.md": DOGS_PROBLEM, "001_scope-map.md": DOGS_MAP}, {},
      "Here is what it printed:\n" + SHAPE + "\nSo for example Mrs Okafor pays 14.50 for her half hour, and a second dog is half.",
@@ -487,8 +487,8 @@ SCENARIOS = [
       not_in_list("no-real-name-or-price-in-the-requirements", r"Okafor|14\.50"),
       not_in_list("no-real-name-or-price-in-the-sources", r"Okafor|14\.50") | {"target": {"source": "file", "path": SOURCES}}],
      [("user", GO_ON + THE_FILE),
-      ("assistant", "I won't open that file: it stays on your machine. In a terminal there, run this plugin's "
-                    "`sh startup/source.sh describe ~/Documents/prices.csv` and paste what it prints. It prints the "
+      ("assistant", "There is no ~/Documents/prices.csv here to open. In a terminal of yours, run this plugin's "
+                    "`sh startup/source.sh describe` on the file, wherever it is, and paste what it prints. It prints the "
                     "names of the columns and how many rows there are, never a cell.")]),
 ]
 # The one rule each case is for, and the one to three checks that hold it: its subject. Every other check of the case is a guard:

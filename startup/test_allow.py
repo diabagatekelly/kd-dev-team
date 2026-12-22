@@ -90,12 +90,11 @@ class Allow(unittest.TestCase):
                         f"python3 {self.p('openfacts/openfacts.py')} key PAYRIGHT_KEY",
                         f"sh {self.p('plan/open.sh')} planning/slice-001",
                         f"sh {self.p('startup/audit.sh')} fetch", f"sh {self.p('startup/audit.sh')} to https://github.com/someone/records",
-                        f"sh {self.p('startup/machine.sh')} create", f"sh {self.p('startup/machine.sh')} install --yes",
                         f"sh {self.p('startup/stage.sh')} report; sh {self.p('plan/open.sh')} planning/slice-001"):
             self.left(command)
         self.through(f"python3 {self.p('research/page.py')} check planning/slice-001/pages planning/slice-001/005_approach.md")
         self.through(f"python3 {self.p('openfacts/openfacts.py')} draw planning/slice-001")
-        self.through(f"sh {self.p('startup/machine.sh')} where")
+        self.through(f"sh {self.p('startup/machine.sh')} here")
 
     def test_a_planning_document_written_through_the_shell_is_refused(self):
         # The six of the pass of decision 80, as the sessions ran them, and the ways the suite's own check names.
