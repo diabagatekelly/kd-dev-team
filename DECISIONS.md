@@ -6372,3 +6372,57 @@ asking is listed apart, so it can be overturned.
     - **The texts.** The tests reader is no longer told it has about half
       an hour; it is still told to write each finding as soon as it is
       shown, since only what is in its file is kept, whatever ends it.
+
+146. **A row's journey step is found by its name, a journey's frames
+    are held where it is written, and the end mends its own checks
+    (2026-12-21, in 0.1.35).** A real build finished its steps and its
+    readers and stopped at the last check before its pull request: a
+    journey named a step with a title built at run time (a template
+    string), the scripts read the source's unexpanded title and looked
+    for it whole in the trace, which holds it expanded, and the row had
+    no frame. Nothing caught it at the journeys' step, and at the end no
+    script named anything a session could run: the conducting session
+    asked leave to edit the test by hand, could not commit it through the
+    gate, and edited the build's register by hand to undo a step it had
+    opened for the row.
+    - **By the row's name.** A step whose title opens with the row's name
+      and a colon is that row's, whatever follows: `journeys.step_of`,
+      `frame_of` and `moment` take the row, and the end, the walk's frames
+      and the pull request's text agree. From the source, a template, an
+      f-string, C#'s `$"..."` and a concatenation name their row by their
+      literal opening; of several steps so named, the last, as before.
+      The end keeps the title the trace holds.
+    - **Where the journey is written.** The journeys' step's check (the
+      principles way, the default) already ran each journey alone; it now
+      reads the trace that very run wrote and says each row whose step or
+      frame it lacks, naming the file, the row and what was looked for,
+      so that the step's builder mends it. A fix step that changes a
+      journey file runs that file and holds it so too. No second run. The
+      protocol's journeys step writes no trace at its red and green, and
+      is held here by nothing new.
+    - **No dead end at the end.** `request.py ready` keeps what it said
+      (`ready.json`), each no with whether a builder can mend it: the
+      clean clone (install, check, tests), the journeys (one fails, a
+      shown row has no frame), the screens (a capture fails, a screen no
+      row names changed), what the branch holds (a README, the workflow,
+      `assumed.md`), and a grave finding of the end's scripts but a secret
+      or the owner's own data in a commit. The end then mends: the checks'
+      words a finding each (`mend-N:K`, `mend-N.jsonl`), one fixer as the
+      end's others (the fix text's one added paragraph, filled only for a
+      mend), its step a fix committed through its gate and held by the
+      check that said no, never by a test or a trace of its own (on the
+      protocol's way, `red --check` takes the check's words as its red, as
+      for a red round); then `end.py all` on the head and the checks
+      again. Two mends, then the owner's with the checks' words; `next
+      --again` is their word for two more. The tree, the register, the
+      readers, the findings and the plan are said as before: none is a
+      builder's to mend. Once a reader is paid for, a grave finding of the
+      end's scripts a builder can mend no longer stops the end at its
+      scripts: the checks say it and a mend takes it.
+    - **The conduct text** says, in one sentence, that a check that says
+      no is answered by what `next` names, never by editing a test,
+      opening a step or touching the register by hand.
+    - **Not proven without a paid run:** that a fixer handed a check's
+      words mends a journey's step, and that the mend holds in a real VM.
+      Unit tests only, with the build's fakes; the conduct text's and the
+      fix texts' evaluations are stale by the added sentence and line.

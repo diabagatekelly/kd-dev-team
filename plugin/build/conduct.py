@@ -67,7 +67,7 @@ builder after another, a step each; and the end of the slice, from the end's scr
                                                          meets a conflict (it is taken back, and the conflict looked at by hand). `next` names it
                                                          where a gap stands, no step is open with its work in it, and the plan on the code host, as
                                                          last fetched, is newer than the branch's
-    python3 -I conduct.py end SLICE --command COMMAND [--light] [--kept KEPT] [--advisories FILE] [--readers NAMES] [--no-fix]
+    python3 -I conduct.py end SLICE --command COMMAND [--light] [--kept KEPT] [--advisories FILE] [--readers NAMES] [--no-fix] [--again]
                                                          the end of a built slice (stages 18 to 22), each session through COMMAND, and it stops where
                                                          the pull request is to be written (below). Run again after any stop, it goes on from what its
                                                          records hold, and repeats no session that ended and no script on a head it has read. --light:
@@ -76,7 +76,8 @@ builder after another, a step each; and the end of the slice, from the end's scr
                                                          are `end.py all`'s. --readers NAMES (`cold-1,cold-3,structure`) and --no-fix:
                                                          a reading alone, for a comparison (`e2e/arms.py`): those readers only, no
                                                          fixer, nothing matched or checked after them, a gap or a script's refusal said
-                                                         and read past
+                                                         and read past. --again: the owner's word for two more mends of the checks
+                                                         before the pull request, where two did not make them hold (step 11)
 
 SLICE is the slice's folder, for example planning/slice-001.
 
@@ -137,7 +138,15 @@ The end, in its order (`design/build-phase.md`, sections 5 to 7):
    slice and go back, or ship with it as an issue to be taken next. Their word is kept with `request.py owner SLICE FINDING WORDS`. Nothing else
    is put to them: every other defect that stands and is more than a line is a follow-up issue, opened with the pull request (`request.py write`
    and `open`).
-11. `request.py ready`, its result said. No pull request is written here: `request.py write SLICE` writes what is to be opened.
+11. `request.py ready`, its result said. No pull request is written here: `request.py write SLICE` writes what is to be opened. Where a check says no
+   for what a builder can mend (`request.py`'s `mendable`: the clean clone's install, check or tests; a journey that fails or a shown row with no
+   frame; a screen that fails; a README, the workflow or `assumed.md` lacking; a grave finding of the end's scripts but a secret or the owner's
+   data), a mend follows: the checks' words a finding each, `mend-N:K` (`mend-N.jsonl` in the build's folder), one fixer as at step 5 handed them
+   (its text's `[[end check]]`), its step a fix committed through its gate and held by the check that said no, never by a test of its own
+   (`builder.is_mend`); then `end.py all` on the head, and the checks again. Two mends at most; then the end stops for the owner with the checks'
+   words (`unmended` in its record), and `end ... --again` is their word for two more. A check no builder mends is said as before (met in a real
+   build, 2026-12-21: a row with no frame stopped the end, no script named a next thing, and the session edited a test and the register by hand).
+   Once a reader is paid for, a grave finding of the end's scripts a builder can mend no longer stops the end at `end.py all`: the checks say it.
 
 A session of the end is any shell's line, COMMAND, run in its room by `sessions.py room` (inside a namespace of processes of its own where the
 machine can make one, `unshare`; where it cannot, as on macOS and Windows, the output and the record say the session was not kept apart, and
@@ -1368,8 +1377,16 @@ def stands(read, machine, kept):
     head = machine.git("rev-parse", "HEAD")[1].strip()
     not_read = "".join(f"; {each}" for each in [*requesting.unread(read), *requesting.end_said(read, machine)])
     if ended.get("stopped") or not ready.get("holds"):
-        said("the end", "next", (f"it stopped: {ended['stopped']['why'][:300]}" if ended.get("stopped") else "not conducted" if not ended["sessions"] else
-                                 "conducted, and the checks before the pull request said no") + not_read)
+        failed = requesting.ready_failed(read) if ready else []
+        mended = [each["check"] for each in failed if each.get("mend")]
+        said("the end", "next", (f"it stopped: {ended['stopped']['why'][:600]}" if ended.get("stopped") else "not conducted" if not ended["sessions"] else
+                                 "conducted, and the checks before the pull request said no" + "".join(
+                                     f"; {each['check']}: {each['says'][:200]}" for each in failed[:4]) + (
+                                     f"; {', '.join(mended)} {'is' if len(mended) == 1 else 'are'} mended by the end run again, a fixer for it" if mended else ""))
+             + not_read)
+        if (ended.get("stopped") or {}).get("unmended"):
+            return found, (f"the owner's word: `{command('conduct.py', 'end')} --command COMMAND --again` tries two more mends (`steer.py next --again` on the "
+                           "owner's machine); nothing is mended by hand")
         return found, f"`{command('conduct.py', 'end')} --command COMMAND`" + (" (once what it said is put right)" if ended.get("stopped") else "")
     said("the end", "done", f"conducted, every check before the pull request held ({ready['at']})" + not_read)
     what = requesting.load_json(read["made"] / requesting.WHAT)
@@ -1589,6 +1606,9 @@ def away(folder):
 
 APART = []                                    # (whether a session can be kept apart here, why not), asked once
 Stop = type("Stop", (Exception,), {"__doc__": "The end stops here: the words say why, and what to do next."})
+Unmended = type("Unmended", (Stop,), {"__doc__": "A check of the end's own still says no after its mends: the owner's, with the check's words."})
+MENDS = 2                   # mends of the end's own checks that said no before the pull request, at most, before it is the owner's (`TheEnd.ready`)
+MEND = "mend-{number}.jsonl"     # in the build's folder: the checks a mend is handed, one finding a line, `mend-N:K` (`builder.is_mend`)
 
 
 def kind_of(name):
@@ -1803,12 +1823,22 @@ def given_files(files, folder, keep=None):
     return copied
 
 
-def reproductions(names, found, tried):
-    """Each finding's reproduction, one a line, for the fixer's `[[reproductions]]`: its lead reproduced, or the command its reader ran, or what the walk did."""
+END_CHECK = ("A finding named `mend-N:K` is no reader's: it is a check the end runs before the pull request, which said no in the words above, and "
+             "those words are the task. What it names is mended where it is (a journey's step, a file the branch lacks, what fails on a clean clone), and no "
+             "test is written for it: the end runs that check again after the commit, and that is what holds it.")
+
+
+def reproductions(names, found, tried, principled=True):
+    """Each finding's reproduction, one a line, for the fixer's `[[reproductions]]`: its lead reproduced, or the command its reader ran, or what the walk did;
+    for a check of the end's own (`mend-N:K`), that check, and on the protocol's way how its red is recorded."""
     lines = []
     for name in names:
         each, lead = found[name], tried.get(name)
-        if lead and lead["result"] == "reproduced":
+        if builder.is_mend(name):
+            lines.append(f"- `{name}`: `{each['command']}` said no ({each['place']}), as above; the end runs it again after the commit" + (
+                "" if principled else f". `python3 -I {_HERE.as_posix()}/builder.py red SLICE --check {name}` records its words as the red where the "
+                f"stack's check passes; then the mend, and `green SLICE --check {name}`"))
+        elif lead and lead["result"] == "reproduced":
             lines.append(f"- `{name}`: `{lead['command']}` gave: {lead['gave']}")
         elif builder.RED_ROUND.fullmatch(name.rsplit(":", 1)[0]):
             lines.append(f"- `{name}`: the pull request's check failed on the code host ({each['place']}), on what may run nowhere in the VM (a step of the "
@@ -2049,9 +2079,11 @@ class TheEnd:
 
     # --- the order --------------------------------------------------------------------------------------------------------
 
-    def scripts(self):
+    def scripts(self, halt=True):
         """Stages 18 and 19: `end.py all` on the slice as it stands, where its record is not of the head or holds what stopped the end; a grave finding
-        of the scripts or a check refused stops the end before any reader is paid for."""
+        of the scripts or a check refused stops the end before any reader is paid for. After a mend (`halt` false), a grave finding a builder can mend
+        does not stop it: the checks before the pull request say it, and the next mend takes it (a secret or the owner's own data in a commit, and a
+        refusal, still stop it)."""
         head = self.machine.git("rev-parse", "HEAD")[1].strip()
         held = requesting.end_record(self.read)
         if not held or held.get("commit") != head or troubled(held):
@@ -2065,6 +2097,10 @@ class TheEnd:
         if refused and not grave and not self.fixing:
             self.say("- the end's scripts refused, and the reading goes on (--no-fix): " + "; ".join(f"{each['check']}: {each['refused'][:200]}" for each in refused))
             refused = []
+        if grave and not halt and not refused and all(check != "scans" for check, _one in grave):
+            self.say(f"- the end's scripts at {head[:7]} found {len(grave)} grave, which the checks before the pull request say, and a mend takes: "
+                     + "; ".join(f"{check}: {one['place']}: {one['says'][:200]}" for check, one in grave))
+            return
         if grave or refused:
             raise Stop("before any session is started, the end's scripts stand in the way:\n"
                        + "\n".join(f"- grave: {check}: {one['place']}: {one['says'][:300]}" for check, one in grave)
@@ -2179,7 +2215,8 @@ class TheEnd:
                       "confirmed": sessions.listed({name: found[name] for name in names}) + (
                           f"\n\nThe plan's planner answered these findings in the plan, in {', '.join(rows_too)} (`{start.relative(read, read['folder'])}`): "
                           "the fix builds what that answer says, and its step holds it." if rows_too else ""),
-                      "reproductions": reproductions(names, found, tried),
+                      "reproductions": reproductions(names, found, tried, principled=builder.way_of_build(conducting(read)) == "principles"),
+                      "end check": END_CHECK if any(builder.is_mend(name) for name in names) else "",
                       "outside": outside_said(read, self.machine, kept), **journey_places(read, kept), **method_places(read, kept)}
             if builder.way_of_build(conducting(read)) == "principles":
                 return filled("principles fix", {**principles_values(read, kept, {"step": number, "rows": list(names)}, 0), **values})
@@ -2282,14 +2319,14 @@ class TheEnd:
         if held is None:            # every finding of the first fix met a gap: nothing was changed, so nothing is read
             return
         path = self.fix_read(step)
-        self.scripts()
+        self.scripts(halt=False)
         if fixes.get("the second fix") is None:
             broke = {f"{path.stem}:{at}": each for at, each in reading.read_findings(path) if each["ran"]} if path.is_file() else {}
             broke = {name: each for name, each in broke.items() if name not in requesting.fixed_findings(self.kept())}
             if broke:
                 second = self.fixer(list(broke), broke, {}, "the second fix")
                 if self.committed(second) is not None:
-                    self.scripts()
+                    self.scripts(halt=False)
                     self.say("- the second fix is committed and audited, and not read again: then it stops (`design/build-phase.md`, section 7)")
         else:
             self.committed(fixes["the second fix"]["step"])
@@ -2348,7 +2385,7 @@ class TheEnd:
         if not steps:
             return
         self.fix_read(steps[-1], first=steps[0])
-        self.scripts()
+        self.scripts(halt=False)
         # One round (the owner's word for 0.1.29): what the fix's reader finds is fixed in no further round; it stands, a grave one counted in
         # `grave-standing.md`, every one filed as an issue with the pull request.
         self.say("- the fixes are read once, and what that read finds is not fixed in a further round: it stands, and is filed as an issue")
@@ -2638,7 +2675,7 @@ class TheEnd:
         principled = builder.way_of_build(conducting(self.read)) == "principles"
         if principled and self.record.get("reviewed"):
             return self.after_review()
-        self.scripts()
+        self.scripts(halt=not self.record.get("sessions"))       # once a reader is paid for, a grave finding a builder can mend goes to a mend
         self.readers()
         if builder.way_of_build(conducting(self.read)) == "principles":
             # Made at once after the readers, before anything that may stop the end (met in the four arms' pass 3, where the owner's stop came first,
@@ -2685,16 +2722,49 @@ class TheEnd:
         return self.ready()
 
     def ready(self):
-        self.say("The checks before the pull request (`request.py ready`):")
-        code = requesting.main(["ready", str(self.read["folder"])], self.out, self.machine)
-        self.record["ready"] = {"at": start.now(), "holds": code == 0}
-        self.record.pop("stopped", None)
+        """`request.py ready`, its result said. Where a check of the end's own says no for what a builder can mend (`request.py`'s `mendable`), a mend
+        follows (`mend`): no dead end, and nothing done by hand (met in a real build, 2026-12-21: a row with no frame stopped the end, no script named a
+        next thing, and the session edited a test and the build's register by hand). Two mends at most; then the owner's, with the check's words."""
+        while True:
+            self.say("The checks before the pull request (`request.py ready`):")
+            code = requesting.main(["ready", str(self.read["folder"])], self.out, self.machine)
+            self.record["ready"] = {"at": start.now(), "holds": code == 0}
+            self.record.pop("stopped", None)
+            self.keep()
+            if code == 0:
+                self.say(f"The end is conducted, and every check holds: `python3 -I {_HERE.as_posix()}/request.py write {self.folder}` writes what is to be opened.")
+                return 0
+            failed = [each for each in requesting.ready_failed(self.read) if each.get("mend")]
+            if not failed or not self.fixing:
+                self.say("The end is conducted, and the checks above say no: each is put right as it says, and `request.py ready` run again.")
+                return 1
+            mends = self.record.setdefault("mends", [])
+            tries = len(mends) - self.record.get("mends from", 0)
+            if tries >= MENDS:
+                raise Unmended(f"the checks before the pull request still say no after {tries} mends: " + "; ".join(
+                    f"{each['check']}: {each['says'][:400]}" for each in failed) + ". Whether to try two more mends is the owner's word "
+                    "(`steer.py next --again`); nothing is mended by hand")
+            self.mend(failed, len(mends) + 1, tries + 1)
+
+    def mend(self, failed, number, attempt):
+        """One mend of the checks before the pull request that said no for what a builder can mend: their words a finding each (`mend-N:K`, kept as
+        `mend-N.jsonl` in the build's folder), handed to one fixer as any finding is, its step a fix of those findings, committed through its gate as a mend
+        (held by the check that said no, never by a test of its own: `builder.is_mend`); then the end's scripts again on the head. The checks are run
+        again by `ready`."""
+        read, ready = self.read, f"python3 -I {_HERE.as_posix()}/request.py ready {self.folder}"
+        lines = [{"place": f"the check before the pull request: {each['check']}", "meets": each["says"], "command": ready, "ran": True, "grave": False}
+                 for each in failed]
+        name = MEND.format(number=number)
+        start.write(read["made"] / name, "".join(json.dumps(each, ensure_ascii=False) + "\n" for each in lines))
+        found = {f"{name[:-len('.jsonl')]}:{at}": each for at, each in enumerate(lines, 1)}
+        self.record["mends"].append({"mend": number, "try": attempt, "checks": [each["check"] for each in failed], "findings": list(found), "at": start.now()})
         self.keep()
-        if code != 0:
-            self.say("The end is conducted, and the checks above say no: each is put right as it says, and `request.py ready` run again.")
-            return 1
-        self.say(f"The end is conducted, and every check holds: `python3 -I {_HERE.as_posix()}/request.py write {self.folder}` writes what is to be opened.")
-        return 0
+        self.say(f"- a mend of the checks that said no ({', '.join(each['check'] for each in failed)}), try {attempt} of {MENDS}: one fixer, its words the checks'")
+        step = self.fixer(list(found), found, {}, f"mend {number}")
+        held = self.committed(step)
+        self.record["mends"][-1].update(step=step, committed=bool(held and held.get("commit")))
+        self.keep()
+        self.scripts(halt=False)
 
     def nothing_left(self):
         """The end's last act: nothing it started is left running, a room's product, a reader's own, a fixer's (`sessions.left_from`, by the mark each of
@@ -2740,7 +2810,7 @@ def spent_so_far(read):
     return round(sum(sessions.spent(path.read_text(encoding="utf-8", errors="replace"))[0] or 0.0 for path in folder.glob("*/*/record.jsonl")), 2) if folder.is_dir() else 0.0
 
 
-def conduct_end(read, machine, command, out, light=False, options=(), readers=None, fixing_=True, stop_at=None):
+def conduct_end(read, machine, command, out, light=False, options=(), readers=None, fixing_=True, stop_at=None, again=False):
     if not command.strip():
         raise Refused("no session is named: end SLICE --command COMMAND, COMMAND the shell's line that starts one, its text on its standard input")
     every = readers_of(read, light)
@@ -2752,6 +2822,9 @@ def conduct_end(read, machine, command, out, light=False, options=(), readers=No
         raise Refused(f"{', '.join(wrong) or 'nothing'} is no reader of this slice: --readers names some of {', '.join(every)}, a comma between")
     the_end = TheEnd(read, machine, command, out, light, options)
     the_end.chosen, the_end.fixing, the_end.stop_at = readers, fixing_, stop_at
+    if again:           # the owner's word for two more mends of the checks before the pull request
+        the_end.record["mends from"] = len(the_end.record.get("mends", []))
+        the_end.keep()
     try:
         try:
             return the_end.conduct()
@@ -2759,7 +2832,7 @@ def conduct_end(read, machine, command, out, light=False, options=(), readers=No
             the_end.nothing_left()
     except (Stop, Refused, start.Refused, reading.Refused, register.Unreadable, OSError) as error:
         error = error if not isinstance(error, OSError) else f"a file of the end could not be laid or read ({error}): it is put right, and the end run again"
-        the_end.record["stopped"] = {"at": start.now(), "why": str(error)}
+        the_end.record["stopped"] = {"at": start.now(), "why": str(error), **({"unmended": True} if isinstance(error, Unmended) else {})}
         the_end.keep()
         print(f"The end stops: {error}", file=out)
         return 1
@@ -2854,7 +2927,7 @@ def conduct_red(read, machine, kept, path, command, out):
 
 
 COMMANDS = {"next": 2, "step0": 4, "cut": 3, "run": 2, "fix": 5, "end": 4, "red": 4, "bring": 2}
-END_OPTIONS = {"--command": 1, "--kept": 1, "--advisories": 1, "--light": 0, "--readers": 1, "--no-fix": 0, "--stop-at": 1}
+END_OPTIONS = {"--command": 1, "--kept": 1, "--advisories": 1, "--light": 0, "--readers": 1, "--no-fix": 0, "--stop-at": 1, "--again": 0}
 
 
 def end_options(rest):
@@ -2940,7 +3013,7 @@ def main(arguments, out=sys.stdout, machine=None):
             options = [word for name in ("--kept", "--advisories") if name in given for word in (name, given[name])]
             return conduct_end(read, machine, given["--command"], out, light=given.get("--light", False), options=options,
                                readers=[each.strip() for each in given["--readers"].split(",") if each.strip()] if "--readers" in given else None,
-                               fixing_=not given.get("--no-fix"), stop_at=dollars_of(given.get("--stop-at")))
+                               fixing_=not given.get("--no-fix"), stop_at=dollars_of(given.get("--stop-at")), again=bool(given.get("--again")))
         record = conducting(read)
         if way or not record.get("way"):          # the way kept for the slice: given, or the default where a build begins (`builder.way_of_build`)
             record["way"] = way or builder.way_of_build(record)

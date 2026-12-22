@@ -36,7 +36,8 @@ On the owner's machine, in the project's folder:
     python3 -I steer.py next SLICE --again           the same, where the same thing was done at the same point and stopped: done again only at
                                                      the owner's word, since it may start paid sessions again. For a step still open after a
                                                      session started again for it, the owner's word for one more session (the conductor's `run
-                                                     ... --again`)
+                                                     ... --again`); for a check before the pull request that still says no after two mends,
+                                                     their word for two more (the conductor's `end ... --again`)
     python3 -I steer.py preflight SLICE --proof [--json]
                                                      the same, for the stack's proof (0.1.34): the plan drawn ready and not merged yet, and what
                                                      the proof lays in the VM said too. The one yes it asks is the build's
@@ -949,6 +950,7 @@ def vm_state(read, machine):
     watched = requesting.watched_lines(read["made"])
     return {"register": "made", "head": head, "reaches": reached, "stands": [list(each) for each in found], "next": next_, "owners": owners, "gaps": gaps,
             "plan newer": bool(gaps) and conduct.newer_plan(read, machine), "stopped": (ended.get("stopped") or {}).get("why", ""),
+            "unmended": bool((ended.get("stopped") or {}).get("unmended")),
             "written": what.get("head", ""), "opened": requesting.load_json(read["made"] / requesting.OPENED), "watched": watched[-1] if watched else None,
             "reds": reds(read, machine, kept), "spent": spent(read), "stale": {name: stale[name] for name in ("step", "why", "wrong")} if stale else None,
             "open": left, "journeys": journeys_recorded(read), "running": conduct.running_now(read, kept), **proof}
@@ -1197,8 +1199,13 @@ def vm_thing(read, machine, state, latest):
                                  "round in the VM and says what is next; " if fixable else "") +
                                 f"to ship with it as an issue: {own('owner', read, 'FINDING', WORDS)} (FINDING any "
                                 f"one of the defect's), then: {own('next', read, '--do')}"), owners=state["owners"])
-        return thing("end", VM_SIDE, "the end: the end's scripts, the readers side by side, the findings matched, tried, sorted and fixed, and the checks before the "
-                     "pull request", at=at, stopped=state.get("stopped", ""))
+        if state.get("unmended"):
+            # A check of the end's own still said no after two mends (`conduct.py`, `TheEnd.ready`): theirs, with its words; never mended by hand.
+            return thing("unmended", THEIRS, "a check before the pull request still says no after two mends", at=at,
+                         theirs=f"{state['stopped']} Whether two more mends are tried is yours: each is a fixer in the VM, its words the check's",
+                         keeps=f"for two more mends: {own('next', read, '--again')}")
+        return thing("end", VM_SIDE, "the end: the end's scripts, the readers side by side, the findings matched, tried, sorted and fixed, the checks before the "
+                     "pull request, and a mend of any of them that says no for what a builder can mend", at=at, stopped=state.get("stopped", ""))
     return request_thing(read, machine, state, latest)
 
 
@@ -1605,7 +1612,7 @@ def do(read, machine, next_, out):
         elif name == "register":
             command = in_vm("start.py", "register", slice_)
         elif name in ("step0", "cut", "end"):
-            command = conductor(read, name)
+            command = conductor(read, name, *(["--again"] if name == "end" and next_.get("again") else []))
         elif name in ("run", "close"):
             # The principles way, a build's default, audits no step (its mutation is the slice's, at the end); the protocol's audits each.
             audited = conduct.builder.way_of_build(conduct.conducting(read)) == "protocol"
@@ -1716,6 +1723,9 @@ def do_next(read, machine, out, again=False):
         stands, next_, spent_ = the_next(read, machine, out)
         if next_["name"] == "never ran" and again:      # the owner's word that the check can run now: it is watched again, and nothing else
             next_ = thing("watch", next_["watch"], "the pull request's checks watched again, at the owner's word, after a check that never ran", at=next_["at"])
+        if next_["name"] == "unmended" and again:       # the owner's word for two more mends of the checks before the pull request
+            next_ = thing("end", VM_SIDE, "the end again, at the owner's word: two more mends of the checks before the pull request that say no", at=next_["at"],
+                          again=True)
         if next_["name"] == "open" and again:           # the owner's word for one more session for a step still open
             next_ = thing("close", VM_SIDE, f"{next_['says']}: one more session for it, at the owner's word, to finish it and gate it", at=next_["at"], again=True)
         before = twice(read, next_)

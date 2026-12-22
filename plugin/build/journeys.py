@@ -14,11 +14,14 @@ end runs each once and keeps its video, its trace and a still frame of each row.
                                  journey that passes it, and its rows are that journey's steps
     drawn(states, rows)          the text of `.kd/journeys.json`, which the start draws into every commit beside the shown words, never by hand:
                                  {"drawn": "...", "journeys": {...as flows...}}
-    step_marks(text, names)      [(the row, the step's title)] a journey file names as steps, read as text in any binding
+    step_marks(text, names)      [(the row, the step's title)] a journey file names as steps, read as text in any binding; a title built at run
+                                 time (a template, `${...}`, an f-string, a concatenation) is read by its literal opening, which names its row
     read_trace(path)             what a trace (`trace.zip`) holds that the build reads: its steps or groups, each with its title, start and end,
                                  and its screencast frames, each with its time and the picture's name in the zip; and when its context began
-    frame_of(trace, title)       the picture of the last frame at or before the end of the step of that title, as the trace holds it (JPEG)
-    moment(trace, title)         seconds from the context's start to the end of that step, rounded: about where the video shows it
+    step_of(trace, row)          the row's step in a trace: the last whose title opens with the row's name and a colon, whatever follows (or is
+                                 the very name given), so that a title the source builds at run time is found as the trace holds it expanded
+    frame_of(trace, row)         the picture of the last frame at or before the end of the row's step, as the trace holds it (JPEG)
+    moment(trace, row)           seconds from the context's start to the end of that step, rounded: about where the video shows it
     recorded(folder)             ([each video], [each trace]) the journey tool wrote under a folder, by path
 
 How a trace is read, and what is not known. A trace is a zip of lines of JSON (`*.trace`) and of the pictures they name (`resources/SHA1`). Each
@@ -42,7 +45,10 @@ import zipfile
 MOST = 12                   # states on one journey at most
 PATHS_AT_MOST = 5000        # paths looked at from one state, so that a large graph is drawn in bounded time
 DRAWN_NOTE = "drawn from the screens' states and the register's rows, by the build's script, at the start and before every commit: never written by hand"
-MARK = re.compile(r"""\.(?:step|[gG]roup(?:Async)?)\s*\(\s*(?:name\s*=\s*)?(["'`])((?:\\.|(?!\1).)*)\1""")
+# A step's or group's title, as its literal text: a template (`A3: ${said}`), an f-string or C#'s `$"..."` read as written, a concatenation by its first
+# literal (`"A3: " + said`). Met in a real build, 2026-12-21: `test.step(`A3: ${said}`, ...)` was read as that text and looked for whole in the trace,
+# which holds it expanded, and its row had no frame at the end; a row's step is found by its name and a colon alone (`step_of`).
+MARK = re.compile(r"""\.(?:step|[gG]roup(?:Async)?)\s*\(\s*(?:name\s*=\s*)?(?:[fF]|\$@?|@\$)?(["'`])((?:\\.|(?!\1).)*)\1""")
 
 
 def ways_out(states):
@@ -170,14 +176,20 @@ def read_trace(path):
             "began": min(began) if began else min(starts + [each["at"] for each in frames], default=0)}
 
 
-def step_of(trace, title):
-    """The step of that title (the last, where a title is used twice), or None."""
-    return next((each for each in reversed(trace["steps"]) if each["title"] == title), None)
+def names_row(title, row):
+    """Whether a step's title is a row's: it opens with the row's name and a colon, whatever follows; or it is the very name given."""
+    return title == row or title.startswith(row + ":")
 
 
-def frame_of(trace, title):
-    """The JPEG of the last frame at or before the end of the step of that title, as the trace holds it; None where there is none."""
-    step = step_of(trace, title)
+def step_of(trace, row):
+    """The row's step: the last whose title opens with the row's name and a colon (or is the very name given), or None. The source's title is not
+    looked for whole: one built at run time is held expanded in the trace."""
+    return next((each for each in reversed(trace["steps"]) if names_row(each["title"], row)), None)
+
+
+def frame_of(trace, row):
+    """The JPEG of the last frame at or before the end of the row's step, as the trace holds it; None where there is none."""
+    step = step_of(trace, row)
     if step is None:
         return None
     before = [each for each in trace["frames"] if each["at"] <= step["end"]]
@@ -187,9 +199,9 @@ def frame_of(trace, title):
         return archive.read(before[-1]["picture"])
 
 
-def moment(trace, title):
-    """Seconds from the context's start to the end of the step of that title, rounded; None where there is no such step."""
-    step = step_of(trace, title)
+def moment(trace, row):
+    """Seconds from the context's start to the end of the row's step, rounded; None where there is no such step."""
+    step = step_of(trace, row)
     return None if step is None else max(0, round((step["end"] - trace["began"]) / 1000))
 
 
