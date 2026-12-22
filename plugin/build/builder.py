@@ -56,7 +56,9 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
                                                         workflow, a setting of the host) runs nowhere in the VM. Its green is the check here, after a change;
                                                         the pull request's check, watched again, is what shows it mended. In that step alone the gate lets
                                                         the workflow's lines change (never a workflow added or taken out whole, nor a line taken out that
-                                                        runs the stack's check or test command)
+                                                        runs the stack's check or test command). The same for a mend of the end's own checks (`mend-N:K`,
+                                                        its file `mend-N.jsonl`, kept by `conduct.py end`): where the stack's check passes, the end's
+                                                        check's words are its red, and the end runs that check again after the commit
     python3 -I builder.py green SLICE --check FINDING   the check run again after the mend: it passes, and what changed since its red is recorded
     python3 -I builder.py gap SLICE ROW STAGE WORDS     record that the plan does not say what this row needs, and the planning stage whose it is
                                                         (in a fix step, ROW is the finding's name, and `design` the stage of a mend that would move a part).
@@ -1568,15 +1570,23 @@ def by_check(read, kept, words, what):
 
 
 RED_ROUND = re.compile(r"red-[1-9]\d*")      # a red round of the pull request's check, as `conduct.py red` names its file: red-1, red-2
-BY_HOST = "the code host"
+MEND_ROUND = re.compile(r"mend-[1-9]\d*")    # a check of the end's own that said no before the pull request, as `conduct.py end` names its file: mend-1
+BY_HOST, BY_END = "the code host", "the end's check"
+
+
+def is_mend(finding):
+    """Whether a finding is a check of the end's own that said no before the pull request (`mend-N:K`): held by that check, run again by the end after
+    the mend's commit, and by no test of its own."""
+    return bool(MEND_ROUND.fullmatch(finding.rpartition(":")[0]))
 
 
 def host_red(read, finding):
-    """What the code host's check printed for a red round's finding, kept in the build's folder as `red-R.jsonl` by `conduct.py red`, in a line; '' for any
-    other finding, or where no such file is kept."""
+    """What the code host's check printed for a red round's finding, kept in the build's folder as `red-R.jsonl` by `conduct.py red`, or what a check of
+    the end's own said before the pull request, kept as `mend-N.jsonl` by `conduct.py end`, in a line; '' for any other finding, or where no such file
+    is kept."""
     reader, _sep, line = finding.rpartition(":")
     path = read["made"] / f"{reader}.jsonl"
-    if not RED_ROUND.fullmatch(reader) or not path.is_file():
+    if not (RED_ROUND.fullmatch(reader) or MEND_ROUND.fullmatch(reader)) or not path.is_file():
         return ""
     try:
         held = [json.loads(each) for each in path.read_text(encoding="utf-8").splitlines() if each.strip()][int(line) - 1]
@@ -1597,6 +1607,13 @@ def red_check(read, machine, kept, words, out):
     now = tree(read, machine)
     code, said = machine.vm(command, timeout=WAIT)
     host = host_red(read, finding) if code == 0 else ""
+    if host and is_mend(finding):       # a check of the end's own said no, on what the stack's check does not run (a journey's frame, a file the branch lacks)
+        stamp(kept, finding, "red", kind=BY_CHECK, check=command, step=number, tree=now, said=host, shown=BY_END)
+        register.save(read["register"], kept)
+        print(f"red: `{command}` passes here, and a check of the end's own said no before the pull request ({host[:200]}): its words are recorded as the red "
+              f"of {finding}. Next: the least change that mends what it says (no test or check weakened), then `green SLICE {CHECKED} {finding}`; the end runs "
+              "its check again after the commit.", file=out)
+        return 0
     if host:            # the one allowance: the pull request's check was red on the code host, on what no run here shows (met on 2026-12-14: a step of the workflow)
         stamp(kept, finding, "red", kind=BY_CHECK, check=command, step=number, tree=now, said=host, shown=BY_HOST)
         register.save(read["register"], kept)
@@ -3527,6 +3544,14 @@ MEND = ("the code is mended so the check passes; where the check is wrong for th
         "`gap ROW stack what the check refuses and why it is wrong here`")
 
 
+# A line of a tool's settings or of the workflow a row needs (it says what the build, the checks or the workflow run, or how often) is the stack's, as
+# step 0 lays what the stack says: met in two real builds, 2026-12-22, where three sessions in turn met this refusal and worked around it.
+SETTINGS_SAID = "is the stack stage's to settle"
+SETTINGS_MEND = ("the code is mended so the check passes; where a row of the step needs the line (what the build, the checks or the workflow run, or how "
+                 f"often), it {SETTINGS_SAID}: `gap ROW stack <what the row needs, and what the stack runs>`, asked once. The planner settles it in the plan, "
+                 "and the line goes in once the stack says it; until then it is not worked around, and no other session tries it again")
+
+
 def host_red_in(kept, number, held):
     """Whether the step is a fix of a red round of the pull request's check, its red the code host's (`red SLICE --check red-R:1` where nothing here shows
     it): the one step whose workflow may change."""
@@ -3546,13 +3571,70 @@ def workflow_mended(read, kept, number, held, found):
                                            and not (each.get("how") != "added" and any(command in each["said"] for command in commands)))]
 
 
+def restack_mended(read, kept, found):
+    """The findings of `loosened` less every line of a tool's settings, the workflow's among them, where the stack's drawing is no longer the one step 0
+    was proven on (`start.restacked`): the step lays what step 0 would to match the stack as it now stands, and its commit proves step 0 again
+    (`step0_again`). Met in two real builds, 2026-12-22: a criterion asked a check at each build, the stack ran it once a slice, and three sessions met
+    the gate's refusal of the workflow's line in turn; nothing let the stack, once settled, be laid mid-build."""
+    if not start.restacked(read, kept):
+        return found
+    return [each for each in found if each["kind"] != "settings"]
+
+
 def gate_loosened(read, machine, kept, number, held, moved, now):
     """No new mark that silences a check, no line added to an ignore file but under the register's `data`, no tool's settings edited (but the workflow's
-    lines, in a fix of the code host's red: `workflow_mended`)."""
+    lines, in a fix of the code host's red: `workflow_mended`; and what step 0 lays, where the stack's drawing changed since it was proven:
+    `restack_mended`)."""
     let = len(held.get("unmet", []))
-    return (said_loosened(kept, workflow_mended(read, kept, number, held, excused(loosened(read, machine, kept, held["base"], now, moved), held))),
+    found = restack_mended(read, kept, workflow_mended(read, kept, number, held, excused(loosened(read, machine, kept, held["base"], now, moved), held)))
+    return (said_loosened(kept, found),
             "no mark that silences a check was added, no ignore line but under the register's `data`, and no tool's settings were edited"
-            + (f", but at most one mark naming its own rule for each of the {let} limits knowingly not met" if let else ""))
+            + (f", but at most one mark naming its own rule for each of the {let} limits knowingly not met" if let else "")
+            + ("; the stack's drawing changed since step 0 was proven, so the step lays what step 0 would, and its commit proves step 0 again"
+               if start.restacked(read, kept) else ""))
+
+
+SETTINGS_REFUSED = "settings refused"      # on a step: what its commit last refused of a tool's settings, with the stack's mark then
+
+
+def keep_refused(read, held, wrong):
+    """A step's commit refused for a line of a tool's settings (`said_loosened`'s words) kept on the step with the stack's mark (`SETTINGS_REFUSED`),
+    so that no session is started again on that refusal while the stack stands as it is (`conduct.left_open`); a commit refused otherwise, or made,
+    takes it out. Whether the step's record changed."""
+    lines = [each for each in wrong if SETTINGS_SAID in each]
+    was = held.get(SETTINGS_REFUSED)
+    if lines:
+        held[SETTINGS_REFUSED] = {"at": start.now(), "said": lines[:5], "stack": start.stack_mark(read)}
+    else:
+        held.pop(SETTINGS_REFUSED, None)
+    return bool(lines or was)
+
+
+def step0_again(read, machine, kept, out):
+    """Step 0's proofs made again at a step's commit, where the stack's drawing is no longer the one step 0 was proven on (`start.restacked`), with the
+    words step 0 was proven with: '' where they hold or none is needed, else why not. The mark is kept anew by the commit (`kept_anew`)."""
+    if not start.restacked(read, kept):
+        return ""
+    proved = (kept.get("step 0") or {}).get("proved with") or {}
+    if not proved.get("test"):
+        return ("the stack's drawing changed since step 0 was proven, and the register does not keep what step 0 was proven with: step 0 is proven again "
+                "by the start's `step0` command, as it was, before this commit")
+    said = io.StringIO()
+    code = start.step0(read, machine, kept, *proved["test"], said, proved.get("integration"), proved.get("journey"), again=True)
+    print("\n".join(f"  {line}" for line in said.getvalue().splitlines()), file=out)
+    if code == 0:
+        return ""
+    kept.pop(register.REFUSED, None)
+    register.save(read["register"], kept)
+    wrong = [line[len("- NO: "):] for line in said.getvalue().splitlines() if line.startswith(("- NO: ", "- STOPS FOR THE OWNER: "))]
+    return ("the stack's drawing changed since step 0 was proven, and step 0's proofs, made again on the step as it stands, say no: "
+            + ("; ".join(wrong) or last(said.getvalue())) + ". What the step lays for the stack is put right, then the commit again")
+
+
+def kept_anew(read, kept):
+    """The stack's mark step 0 is now proven on, kept with it once the step's commit is made."""
+    if start.restacked(read, kept):
+        kept["step 0"]["stack"] = start.stack_mark(read)
 
 
 def said_loosened(kept, found):
@@ -3568,12 +3650,12 @@ def said_loosened(kept, found):
                          + (f"only a path under `{data}/`, where the product keeps what it is given (the register's `data`), is added there by a step: "
                             if data else "the register names no `data` folder, so no step adds a line there: ") + MEND)
         elif each["line"] is None:
-            wrong.append(f"{at}, a file of a tool's settings, is {each['said']} by the step: it is put back as it was; {MEND}")
+            wrong.append(f"{at}, a file of a tool's settings, is {each['said']} by the step: it is put back as it was; {SETTINGS_MEND}")
         else:
             where = f" (in {each['where']})" if each["where"] else ""
             said = (f"adds `{each['said'][:160]}` to a tool's settings{where}" if each["how"] == "added"
                     else f"takes `{each['said'][:160]}` out of a tool's settings{where} (line {each['line']} as the step found it)")
-            wrong.append(f"{at if each['how'] == 'added' else each['file']} {said}: the settings are put back as they were; {MEND}")
+            wrong.append(f"{at if each['how'] == 'added' else each['file']} {said}: the settings are put back as they were; {SETTINGS_MEND}")
     return wrong
 
 
@@ -4626,11 +4708,16 @@ def gate(read, machine, kept, message, out):
         return gate_zero(read, machine, kept, message, out)       # before any step: step 0's commit, or what was changed of step 0 since it
     number, held = open_step(kept)
     a_sentence(message, "what the step now does")
+    refuse = lambda text: (print(f"- NO: {text}\nThe gate refuses step {number}: nothing is committed.", file=out), 1)[1]   # noqa: E731
+    again = step0_again(read, machine, kept, out)       # before the tree is taken: step 0's proofs draw what the commit holds
+    if again:
+        return refuse(again)
     start.keep_drawn(read, kept)            # the entries and each state's sentences as the commit holds them: drawn here, so never stale and never a hand's
     now = tree(read, machine)
     moved = changed(machine, held["base"], now)
-    refuse = lambda text: (print(f"- NO: {text}\nThe gate refuses step {number}: nothing is committed.", file=out), 1)[1]   # noqa: E731
     wrong = refused_by(read, machine, kept, number, held, moved, now, CHECKS, out)
+    if keep_refused(read, held, gate_loosened(read, machine, kept, number, held, moved, now)[0]):
+        register.save(read["register"], kept)
     if wrong:
         return refuse(wrong)
     fix = way_of(held) == "fix"
@@ -4669,6 +4756,7 @@ def gate(read, machine, kept, message, out):
     if commit is None:
         return refuse(said)
     print(f"- yes: {said}", file=out)
+    kept_anew(read, kept)
     waits = waiting(kept, number)
     held.update(commit=commit, at=start.now(), waits=waits, said=counts(read, machine, kept, number, held, moved, now),       # the figures are recorded, and not said to a builder
                 fakes=[{"file": path, "line": line, "says": says, "stands for": stands} for path, line, says, stands, _why in fakes(read, machine, kept)[0]],

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """How a session of a build is run, shared by the script that conducts a build (`conduct.py`: step 0, the cut, each step and the end) and the
-evaluation's runner (`e2e/build_run.py`): which model each kind runs on and its ceilings, the ports a run holds, a namespace of processes of its own, one session
+evaluation's runner (`e2e/build_run.py`): which model each kind runs on and its minutes' guard, the ports a run holds, a namespace of processes of its own, one session
 started and waited for with its text on its standard input, what it cost read from the tool's own result line, and the room a session is run in.
 
     python3 -I sessions.py room SPEC      the room of one session, as `conduct.py` starts it (inside a namespace of processes of its own where the
@@ -39,9 +39,12 @@ SONNET, OPUS = "claude-sonnet-5-5", "claude-opus-5-5"
 MODELS = {"cold": SONNET, "walk": SONNET, "tests": SONNET, "code": SONNET, "structure": SONNET, "security": OPUS, "reliability": SONNET,
           "accessibility": SONNET, "matching": SONNET, "lead": SONNET, "sorting": SONNET, "grave": SONNET, "fix": OPUS, "fix-read": SONNET,
           "build": SONNET, "step0": SONNET, "cut": SONNET}
-READER_MINUTES = 30                                                 # the ceilings of `design/end-evals.md` section 5, by model
-READER_COST = {"haiku": 1.0, "opus": 5.0}
-READER_COST_ELSE = 3.0
+# One ceiling of minutes for every kind of session the build starts, and no ceiling of money: a guard that ends a session that has hung, and no
+# limit on its work. Met in the owner's real build (2026-12-21): steps were cut at the minutes' ceiling (30, up to 90 for a large step) and the
+# money's that grew with it, each taken up again by a second session; the owner asked for the limits to go. Four hours is several times the
+# longest step a build has taken; what catches a hang sooner is the shell's own wait on each command (below) and the machine's clock beside the
+# wall's (`session`).
+STALL_MINUTES = 240
 # A builder's shell gives one command five minutes where the command asks no other, and thirty at most where it does. Met in the four arms' first
 # pass (2026-12-19): two sessions sat thirty minutes each on a bare `node --test` held open by a process a test left running, under a wait of an hour.
 # The commands that rightly take longer are the build's own: a step's gate or a principles commit (a clean copy installed and checked, each unit
@@ -75,24 +78,10 @@ class Taken(Exception):
         self.port, self.among = port, among
 
 
-# A builder's minutes grow with its step's rows. Met in the owner's real build (2026-12-17): a step of 18 rows had every row red and green and
-# one on a gap when its session was ended at the readers' 30 minutes, before its gate. 30 minutes hold a step of up to 6 rows; each row more is
-# given 4, about twice what that session took a row, so that the gate (the tests whole, the check from a clean state) still fits; 90 at most,
-# reached at 21 rows. The money's ceiling grows with the minutes, in the same proportion.
-BUILDER_ROWS, BUILDER_A_ROW, BUILDER_MOST = 6, 4, 90
-
-
-def builder_minutes(rows):
-    """The minutes' ceiling of a builder whose step holds `rows` rows."""
-    return min(BUILDER_MOST, READER_MINUTES + BUILDER_A_ROW * max(0, rows - BUILDER_ROWS))
-
-
-def ceilings(model, max_cost=None, max_minutes=None, rows=None):
-    """(the money's ceiling in dollars, the minutes'): `design/end-evals.md` section 5's where none is given: $3 and 30 minutes a session, $1 on Haiku,
-    $5 on Opus. For a builder, `rows` its step's rows: its minutes grow with them (`builder_minutes`), and its money in the same proportion."""
-    named = next((cost for word, cost in READER_COST.items() if word in model.lower()), READER_COST_ELSE)
-    minutes = READER_MINUTES if rows is None else builder_minutes(rows)
-    return (round(named * minutes / READER_MINUTES, 2) if max_cost is None else max_cost), (minutes if max_minutes is None else max_minutes)
+def ceilings(max_cost=None, max_minutes=None):
+    """(the money's ceiling in dollars, the minutes'): no money's ceiling unless one is given (None: the tool is handed none), and the stall guard
+    (`STALL_MINUTES`) for the minutes unless others are given. The same for every kind of session."""
+    return max_cost, (STALL_MINUTES if max_minutes is None else max_minutes)
 
 
 def quoted(word):
@@ -436,18 +425,16 @@ def spent(record):
     return cost, turns, result
 
 
-def ended(code, record, max_cost=None):
+def ended(code, record):
     """(how a session ended, in a few words), from how its command ended and the tool's result line where its record holds one; never from what the
-    session said."""
-    cost, _turns, result = spent(record)
+    session said. A money's ceiling is none of the scripts' own: only the tool's (`error_max_budget_usd`, where one was handed it by hand)."""
+    _cost, _turns, result = spent(record)
     if code is None:
         return MINUTES, "ended by the script that conducts at its minutes' ceiling"
     if code == NO_ANSWER and result is None:
         return "a fault of the room", "the product gave no answer at its port, so no session was started"
     if result is not None and result.get("subtype") in CEILINGS:
         return CEILINGS[result["subtype"]], f"the tool ended it: {result['subtype']}"
-    if cost is not None and max_cost is not None and cost > max_cost:
-        return MONEY, f"it cost ${cost:.2f}, past its ceiling of ${max_cost:.2f}"
     if code != 0:
         return "ended otherwise", f"its command ended {code}" + (f", the tool's result says {result.get('subtype')}" if result else "")
     return FINISHED, "its command ended 0" + (", and the tool said the session ended of itself" if result else "")

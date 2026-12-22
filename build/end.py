@@ -1423,9 +1423,12 @@ def journeys(read, machine, kept):
                     not_run.append(f"{name}'s trace could not be read: {error}")
                 text = (copy / path).read_text(encoding="utf-8", errors="replace")
                 for row, title in start.journeys.step_marks(text, names):
-                    frame = start.journeys.frame_of(trace, title) if trace else None
-                    held["rows"][row] = {"title": title, "at": start.journeys.moment(trace, title) if trace else None,
-                                         **({"frame": start.relative(read, kept_file(folder / FRAMES, f"{frame_name(row)}.jpg", frame))} if frame else {})}
+                    # the row's step by its name and a colon, as the trace holds it (a title built at run time is there expanded); its title the trace's
+                    step = start.journeys.step_of(trace, row) if trace else None
+                    frame = start.journeys.frame_of(trace, row) if step else None
+                    held["rows"][row] = {"title": step["title"] if step else title, "at": start.journeys.moment(trace, row) if step else None,
+                                         **({"frame": start.relative(read, kept_file(folder / FRAMES, f"{frame_name(row)}.jpg", frame))} if frame else {}),
+                                         **({} if step or trace is None else {"no step": f"the trace holds no step whose title opens with `{row}:`"})}
                 if code != 0:
                     harms = [shown[row]["harm"] for row in held["rows"] if row in shown]
                     findings.append(found(check, f"the journey {name} ({path}) fails: {last(said)}", "a person going this way through the screens meets "
@@ -1437,10 +1440,26 @@ def journeys(read, machine, kept):
     framed = {row for held in record["journeys run"].values() for row, each in held["rows"].items() if each.get("frame")}
     for row in shown:
         if row not in framed:
-            findings.append(found(check, f"{row} is shown at {', '.join(each['state'] for each in shown[row]['shown'])} and no journey kept a frame of it",
-                                  "what the row says is shown is seen by nobody before the merge", row=row, command=ours(read, check)))
+            findings.append(found(check, f"{row} is shown at {', '.join(each['state'] for each in shown[row]['shown'])} and no journey kept a frame of it"
+                                  + unframed_why(record, row), "what the row says is shown is seen by nobody before the merge", row=row, command=ours(read, check)))
     start.write(read["made"] / JOURNEYED, json.dumps(record, indent=2, ensure_ascii=False) + "\n")
     return result(check, findings, f"{len(record['journeys run'])} journeys run on {head[:7]}, {len(framed)} of {len(shown)} shown rows with a frame", not_run)
+
+
+def unframed_why(record, row):
+    """Why a shown row has no frame, from the journeys' record: the file that names its step and what was looked for in its trace, or that no journey
+    file names it as a step; '' where no journey ran."""
+    named = [(name, held) for name, held in (record.get("journeys run") or {}).items() if row in (held.get("rows") or {})]
+    if not named:
+        return ": no journey file names it as a step (`test.step('" + row + ": what she sees', ...)`)" if record.get("journeys run") else ""
+    name, held = named[-1]
+    each = held["rows"][row]
+    if each.get("no step"):
+        return (f": {held.get('file')} ({name}) names its step `{each.get('title')}`, and {each['no step']}" + ("" if held.get("passed") else
+                ", the journey failing before it") + "; a step's title opens with its row's name and a colon, as it runs")
+    if not held.get("trace"):
+        return f": {held.get('file')} ({name}) names its step, and its run left no trace to take a frame from"
+    return f": {held.get('file')} ({name}) names its step `{each.get('title')}`, and its trace holds no frame of the page"
 
 
 def frame_name(row):

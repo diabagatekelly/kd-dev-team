@@ -67,7 +67,7 @@ builder after another, a step each; and the end of the slice, from the end's scr
                                                          meets a conflict (it is taken back, and the conflict looked at by hand). `next` names it
                                                          where a gap stands, no step is open with its work in it, and the plan on the code host, as
                                                          last fetched, is newer than the branch's
-    python3 -I conduct.py end SLICE --command COMMAND [--light] [--kept KEPT] [--advisories FILE] [--readers NAMES] [--no-fix]
+    python3 -I conduct.py end SLICE --command COMMAND [--light] [--kept KEPT] [--advisories FILE] [--readers NAMES] [--no-fix] [--again]
                                                          the end of a built slice (stages 18 to 22), each session through COMMAND, and it stops where
                                                          the pull request is to be written (below). Run again after any stop, it goes on from what its
                                                          records hold, and repeats no session that ended and no script on a head it has read. --light:
@@ -76,7 +76,8 @@ builder after another, a step each; and the end of the slice, from the end's scr
                                                          are `end.py all`'s. --readers NAMES (`cold-1,cold-3,structure`) and --no-fix:
                                                          a reading alone, for a comparison (`e2e/arms.py`): those readers only, no
                                                          fixer, nothing matched or checked after them, a gap or a script's refusal said
-                                                         and read past
+                                                         and read past. --again: the owner's word for two more mends of the checks
+                                                         before the pull request, where two did not make them hold (step 11)
 
 SLICE is the slice's folder, for example planning/slice-001.
 
@@ -111,7 +112,8 @@ The end, in its order (`design/build-phase.md`, sections 5 to 7):
    slice for it), one fixer more takes it up.
 6. A late walk: where the walks kept leave items of the register unlisted (the plan drawn again during the end added them, and fix steps built
    them), one walk more handed only those (`walk-2`, its file `read/walk-2.jsonl` beside the first, checked as a walk is). What it finds stands as a
-   fix's reader's finding does. None where every item is listed.
+   fix's reader's finding does. None where every item is listed. Looked for again before each run of the checks at 11, so that an item a mend or a
+   commit after the end added is walked late by the end `next` names, never by hand (met in two real builds, 2026-12-22).
 7. Nothing stale is carried: where a fix step was committed after the leads were tried, every finding still standing but those that went to a
    line is tried once more on the product as it stands, by one session of the kind `lead` (`lead-again`, its file checked by `fix.py leads` and kept
    as `read/leads-again.jsonl`). One it does not reproduce is gone since the fixes. Not started again for the head it was tried at.
@@ -137,17 +139,25 @@ The end, in its order (`design/build-phase.md`, sections 5 to 7):
    slice and go back, or ship with it as an issue to be taken next. Their word is kept with `request.py owner SLICE FINDING WORDS`. Nothing else
    is put to them: every other defect that stands and is more than a line is a follow-up issue, opened with the pull request (`request.py write`
    and `open`).
-11. `request.py ready`, its result said. No pull request is written here: `request.py write SLICE` writes what is to be opened.
+11. `request.py ready`, its result said. No pull request is written here: `request.py write SLICE` writes what is to be opened. Where a check says no
+   for what a builder can mend (`request.py`'s `mendable`: the clean clone's install, check or tests; a journey that fails or a shown row with no
+   frame; a screen that fails; a README, the workflow or `assumed.md` lacking; a grave finding of the end's scripts but a secret or the owner's
+   data), a mend follows: the checks' words a finding each, `mend-N:K` (`mend-N.jsonl` in the build's folder), one fixer as at step 5 handed them
+   (its text's `[[end check]]`), its step a fix committed through its gate and held by the check that said no, never by a test of its own
+   (`builder.is_mend`); then `end.py all` on the head, and the checks again. Two mends at most; then the end stops for the owner with the checks'
+   words (`unmended` in its record), and `end ... --again` is their word for two more. A check no builder mends is said as before (met in a real
+   build, 2026-12-21: a row with no frame stopped the end, no script named a next thing, and the session edited a test and the register by hand).
+   Once a reader is paid for, a grave finding of the end's scripts a builder can mend no longer stops the end at `end.py all`: the checks say it.
 
 A session of the end is any shell's line, COMMAND, run in its room by `sessions.py room` (inside a namespace of processes of its own where the
 machine can make one, `unshare`; where it cannot, as on macOS and Windows, the output and the record say the session was not kept apart, and
 why), with its text on its standard input and in its environment: `KD_SESSION` (its name: cold-1, walk, security, matching, lead, sorting,
 walk-N, lead-again, cold-head, matching-head, grave, fix-read-N, or for a fixer fix-N), `KD_KIND`, `KD_MODEL` (the model of its kind, from the one table, `sessions.MODELS`: Opus for the security
-reader and the fixer, Sonnet for every other), `KD_MAX_COST` and `KD_MAX_MINUTES` (its ceilings, `sessions.ceilings`: $3 and 30 minutes on
-Sonnet, $5 on Opus), `KD_SLICE`, `KD_OUT` (the folder it writes its file in; scratch under `KD_OUT/work`) and `KD_REGISTER`; a fixer is handed
+reader and the fixer, Sonnet for every other), `KD_MAX_MINUTES` (the one guard against a session that hung, `sessions.STALL_MINUTES`: 240 minutes
+for every kind; no money's ceiling is handed), `KD_SLICE`, `KD_OUT` (the folder it writes its file in; scratch under `KD_OUT/work`) and `KD_REGISTER`; a fixer is handed
 `KD_STEP` and `KD_ROWS` as `fix` hands them. A reader's shell is told to give one command five minutes (`BASH_DEFAULT_TIMEOUT_MS`,
-`BASH_MAX_TIMEOUT_MS`), a fixer's an hour. A session past its minutes is ended, and said so; one the tool ended at its money's ceiling, or whose
-record says it cost more than its ceiling, is said so.
+`BASH_MAX_TIMEOUT_MS`), a fixer's five by default and thirty at most. A session past its minutes is ended, and said so; one the tool ended at a
+money's ceiling (handed it by hand, never by this script) is said so.
 
 What the end keeps, in `building/SLICE-NAME/` and in no commit: the readers' files as `read/NAME.jsonl` (the walk's as `read/walk.jsonl`, a late walk's as `read/walk-2.jsonl`), the
 matching's `read/groups.json`, the leads tried as `read/leads.jsonl` (and tried again after the fixes, `read/leads-again.jsonl`), the sorting as `read/sorted.jsonl` (where `request.py` and `fix.py kept`
@@ -168,13 +178,13 @@ The steps are numbered from 1 in the order given; step 0 is the start's. A row i
 
 The builder session is started by one seam, `session`: COMMAND, in the project's folder, with its text on its standard input and what the step is
 in its environment (`KD_SLICE`, `KD_STEP`, `KD_ROWS`, a row a line, `KD_REGISTER`, `KD_SESSION` as step-N, `KD_KIND` as build, `KD_MODEL`,
-`KD_MAX_COST`, `KD_MAX_MINUTES`, `KD_FAKE_PORT`, the port held for its fake of an outside system while it lasts, and `KD_OPEN_STEP`, empty but
+`KD_MAX_MINUTES`, `KD_FAKE_PORT`, the port held for its fake of an outside system while it lasts, and `KD_OPEN_STEP`, empty but
 for a session started again for a step left open, which it tells of). Its text is the builder's
 adopted text, `steps/17-build/eval/shape-text.md`, with every place filled from the build's records (`builder_values`: the step, its rows and as a
 shell's words, the slice, the build's folder, this folder, the helper the register names, the fake's port, and for a session started again for a
-step left open, what that is); a place with no value stops the build before any session is paid for. The model and the ceilings are the one
-table's (`sessions.MODELS`, `sessions.ceilings`: the builder on Sonnet, $3 and 30 minutes for a step of up to 6 rows, 4 minutes more for each row
-after, at most 90, its money in the same proportion; its shell gives one command an hour, as the gate may take many minutes). Step 0's session and the cut's are started the same way,
+step left open, what that is); a place with no value stops the build before any session is paid for. The model is the one
+table's and the minutes the one guard's (`sessions.MODELS`, `sessions.STALL_MINUTES`: the builder on Sonnet, 240 minutes whatever its step's size, no
+money's ceiling; its shell gives one command five minutes by default and thirty at most, as the gate may take many minutes). Step 0's session and the cut's are started the same way,
 each with its own text (`step0-text.md`, `cut-text.md`; `steps/17-build/eval/README.md` lists each one's places, what fills each, what the session
 must leave, and which command checks it), `KD_OUT` its own folder of `sessions/`. This script reads nothing a session says: what a step did is read
 from the register the builder's script keeps, and from git.
@@ -194,8 +204,7 @@ records showed (`step 0`, kept in `sessions/step-0/K/`) and the cut's (`cut`, in
 
 Not held by this script, and said: that the cut follows the design's parts and that each step ends in something that runs (a session's judgement,
 read by no script); how a row that waited on a gap finds its later step once the plan is drawn again (the cut is made again then, by a session or
-by hand); that the money's ceiling is kept (the command's own: `KD_MAX_COST` is handed to it, and a record that says it cost more is said so); a
-fix asked for alone (`fix`) before the end's readers have read, whose session is handed no text (after them it is handed the fixer's text as the end fills it); at the end, a script's own findings that are not grave (they are in the
+by hand); a fix asked for alone (`fix`) before the end's readers have read, whose session is handed no text (after them it is handed the fixer's text as the end fills it); at the end, a script's own findings that are not grave (they are in the
 pull request's text, from `end.json`, and are neither matched nor sorted); whether a slice is light (--light is given or not).
 
 No model, no cost: COMMAND is whatever is given.
@@ -365,12 +374,12 @@ def session(command, project, environ, folder=None, given=None, minutes=None):
     return code, seconds
 
 
-def of_the_record(folder, max_cost=None, code=0):
+def of_the_record(folder, code=0):
     """{cost usd, how, why} of a session kept in `folder`, read from the tool's own result line in its record where it holds one."""
     path = pathlib.Path(folder) / "record.jsonl"
     record = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
     cost, turns, _result = sessions.spent(record)
-    how, why = sessions.ended(code, record, max_cost)
+    how, why = sessions.ended(code, record)
     return {"cost usd": cost, "turns": turns, "how": how, "why": why}
 
 
@@ -418,7 +427,7 @@ def session_folder(read, name):
     return folder / str(number)
 
 
-def conducted(read, machine, step, command, said, audited, out, given=None, more=None, minutes=None, max_cost=None):
+def conducted(read, machine, step, command, said, audited, out, given=None, more=None, minutes=None):
     """One session for one step, its gate's result checked, and the audit run on its commit where it is asked for: (the register as the session left it,
     why the build stops, or '' where it goes on). What was done is kept in `said`, and what the session printed in `sessions/step-N/K/` of the build's
     folder, with what it cost where its record gives it. `given` is the session's text, `more` what else its environment is handed, `minutes` its ceiling."""
@@ -428,7 +437,7 @@ def conducted(read, machine, step, command, said, audited, out, given=None, more
     if given is not None:
         start.write(folder / "text.md", given)
     code, seconds = session(command, read["project"], environ, folder=folder, given=given, minutes=minutes)
-    said.update(ended=start.now(), session={"ended": code, "seconds": seconds, **of_the_record(folder, max_cost, code), "kept in": start.relative(read, folder)})
+    said.update(ended=start.now(), session={"ended": code, "seconds": seconds, **of_the_record(folder, code), "kept in": start.relative(read, folder)})
     if code is None:
         print(f"- the session was ended at its ceiling of {minutes} minutes: {start.relative(read, folder)} keeps what it printed", file=out)
     return gate_checked(read, machine, step, said, audited, out)
@@ -545,7 +554,7 @@ class Beside:
         self.collect(record, out)
 
 
-def fix(read, machine, kept, findings, command, out, audited=False, text=None, more=None, minutes=None, max_cost=None, rows_too=()):
+def fix(read, machine, kept, findings, command, out, audited=False, text=None, more=None, minutes=None, rows_too=()):
     """One fixer session for the findings that go to the fix (stage 22): the next step, opened by the session with `builder.py step SLICE N --fix
     FINDING ...`, checked as a step's gate is, and audited on its commit where it is asked for, as any step is. `text`, where the end hands one, is the
     fixer's text with its places filled (a function of the step's number), handed on its standard input."""
@@ -575,7 +584,7 @@ def fix(read, machine, kept, findings, command, out, audited=False, text=None, m
     said = record["steps"][number] = {"rows": list(findings), "fix": True, "began": start.now()}
     print(f"step {number}, a fix ({', '.join(findings)}): a fixer session is started", file=out)
     _kept, why = conducted(read, machine, {"step": number, "rows": list(findings), "fix": True}, command, said, audited, out,
-                           text(number) if text else None, more, minutes, max_cost)
+                           text(number) if text else None, more, minutes)
     keep(read, record)
     if why:
         print(f"The fix stops at step {number}: {why}", file=out)
@@ -590,12 +599,12 @@ def conducting(read):
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"conducted": 1, "steps": {}}
 
 
-def of_kind(kind, name, rows=None):
-    """(the model of a kind of session, its money's ceiling, its minutes', what its environment is handed of them): the one table, `sessions.MODELS`.
-    A builder's ceilings grow with its step's `rows` (`sessions.builder_minutes`)."""
+def of_kind(kind, name):
+    """(the model of a kind of session, its minutes' guard, what its environment is handed of them): the one table, `sessions.MODELS`, and the one
+    guard of every kind (`sessions.STALL_MINUTES`). No money's ceiling: none is handed."""
     model = sessions.MODELS[kind]
-    max_cost, minutes = sessions.ceilings(model, rows=rows)
-    return model, max_cost, minutes, {"KD_SESSION": name, "KD_KIND": kind, "KD_MODEL": model, "KD_MAX_COST": f"{max_cost:g}", "KD_MAX_MINUTES": f"{minutes:g}",
+    minutes = sessions.STALL_MINUTES
+    return model, minutes, {"KD_SESSION": name, "KD_KIND": kind, "KD_MODEL": model, "KD_MAX_MINUTES": f"{minutes:g}",
                                       "BASH_DEFAULT_TIMEOUT_MS": str(sessions.SHELL_WAIT_DEFAULT), "BASH_MAX_TIMEOUT_MS": str(sessions.SHELL_WAIT)}
 
 
@@ -732,6 +741,26 @@ def journey_places(read, kept):
 WAYS = ("principles", "protocol")
 
 
+def kept_in_mind_said(read):
+    """Every line the answers' drawing keeps in mind (0.1.35), for the walk, or `none.`."""
+    lines = [line for line in kept_in_mind_lines(read)]
+    return ("\n\n" + "\n".join(lines) + "\n\n") if lines else "none."
+
+
+def kept_in_mind_lines(read):
+    drawn = sorted(read["folder"].glob("[0-9]*_answered.md"))
+    text = drawn[-1].read_text(encoding="utf-8") if drawn else ""
+    lines = [line.strip() for line in text.split("## Kept in mind", 1)[1].split("\n## ", 1)[0].splitlines()] if "## Kept in mind" in text else []
+    return [line for line in lines if line.startswith("- ")]
+
+
+def kept_in_mind(read, kept, rows):
+    """The lines the answers' drawing keeps in mind (0.1.35) under the items of a step's rows, as notes for its builder, or `none`."""
+    items = {((start.register.row(kept, row) or {}).get("under") or row.split(" / ")[0]).strip() for row in rows}
+    found = [line for line in kept_in_mind_lines(read) if line[2:].split(":", 1)[0].strip() in items]
+    return ("\n\n" + "\n".join(found) + "\n\n") if found else "none."
+
+
 def principles_values(read, kept, step, fake_port):
     """The places of the principles way's text (`principles-text.md`), each a command of `principles.py` or a file of the build's records."""
     scripts, slice_ = _HERE.as_posix(), start.relative(read, read["folder"])
@@ -739,6 +768,7 @@ def principles_values(read, kept, step, fake_port):
     own = {row["name"] for row in kept.get("rows", []) if (row.get("from") or "the slice") == "the slice"}      # the slice's own criteria (0.1.30)
     return {**common_values(read, kept), "handover": f"{start.made_in(read)}/handover.md",
             "rows": ", ".join(f"`{row}`" + (" (a criterion of the slice)" if row in own else "") for row in step["rows"]),
+            "kept in mind": kept_in_mind(read, kept, step["rows"]),
             "client": f"`{client['pick']}`" if client else "the stack's own way of speaking to the running product",
             "check": f"`python3 -I {scripts}/principles.py check {slice_}`",
             "mutation": f"`python3 -I {scripts}/principles.py mutation {slice_}`",
@@ -814,9 +844,41 @@ def left_open(read, machine, kept, record=None):
     # and nothing waits on the owner's word; the build stops at the gap, as after a step committed with rows waiting (met in the trial's first
     # round, 2026-12-18: a session was started again for such a step, and the build then stopped for the owner).
     gaps = not found["lacking"] and not found["wrong"] and not found["files"] and bool(found["waits"])
+    # Its commit refused for a line of a tool's settings or the workflow while the stack stands as it did then: a session started again would meet
+    # the same refusal (met in two real builds, 2026-12-22: three sessions in turn). It is the stack stage's, asked of its planner (`stack_asked`).
+    walled = held.get(builder.SETTINGS_REFUSED) or {}
+    walled = (walled.get("said") or []) if walled.get("stack") == start.stack_mark(read) else []
     return {"step": number, "rows": list(held["rows"]), **{name: found[name] for name in ("held", "lacking", "waits", "wrong", "files")},
-            **({"principles": found["last check"]} if found.get("principles") else {}),
+            **({"principles": found["last check"]} if found.get("principles") else {}), "walled": walled,
             "ended": ended_words(said), "again": again, "gate alone": alone, "gaps alone": gaps, "owner": not alone and not gaps and again >= AGAIN}
+
+
+def stack_asked(read, machine, kept, left, command, said, out):
+    """A step left open whose commit was refused for a line of a tool's settings or the workflow its rows need (`left["walled"]`), asked of the stack
+    stage's planner by script, once, before any session is started again for it: (the register, the words its session is started with). Settled in
+    the stack, the line goes in at its commit, which proves step 0 again (`builder.step0_again`); else the session puts the lines back and commits
+    without them, the gap recorded unanswered for the end's scripts."""
+    number = left["step"]
+    if not said.get("stack asked"):
+        asked = [row for row in left["rows"] for each in (register.row(kept, row) or {"stamps": []})["stamps"]
+                 if each.get("what") in ("gap", "gap answered") and each.get("stage") == "stack" and each.get("step") == number]
+        row = (asked or left["rows"])[0]
+        question = (f"Step {number}'s commit is refused for what its rows need of the workflow or a tool's settings, which the stack as drawn does not run: "
+                    f"{left['walled'][0][:500]} Which is right, the criterion or the stack?")
+        print(f"- step {number}'s commit was refused for a line the stack does not run: the stack stage's planner is asked once, by script, before any "
+              "session is started again for it", file=out)
+        answer = planner.ask(read, machine, kept, row, "stack", question, [], number, out, command)
+        said["stack asked"] = {"at": start.now(), "row": row, **{name: answer.get(name) for name in ("says", "unanswered") if answer.get(name)}}
+        kept = register.load(read["register"])
+        if answer.get("commit"):        # the plan's answer is its own commit, under the step's work, and the step goes on under the plan as answered
+            kept["steps"][number].update(base=answer["commit"], plan=kept["plan"])
+            register.save(read["register"], kept)
+    if start.restacked(start.load(str(read["folder"])), kept):
+        return kept, (f"The stack stage settled what step {number}'s commit refused: the stack's drawing changed, so the step lays what it now says, as "
+                      "step 0 would, and its commit proves step 0 again.")
+    return kept, (f"Step {number}'s commit was refused for lines of the workflow or a tool's settings ({'; '.join(each[:200] for each in left['walled'][:2])}), "
+                  "and the stack stage's planner did not settle them in the stack: they are put back as they were and the step committed without them; "
+                  "what its rows lack of them stands recorded as a gap, for the end.")
 
 
 def gap_words(waits):
@@ -850,7 +912,12 @@ def lacks(left):
 
 def open_said(left):
     """A step left open with its work in it, as `next` says it: how many rows are held, how many lack, and whether its gate alone closes it or a
-    session is needed."""
+    session is needed; and where its commit was refused for a line the stack does not run, that the stack's planner is asked first."""
+    return held_open(left) + ("; its commit was refused for a line of the workflow or a tool's settings the stack does not run, which the stack "
+                              "stage's planner is asked of once, by script, before any session" if left.get("walled") else "")
+
+
+def held_open(left):
     n = left["step"]
     if "principles" in left:
         check = left["principles"]
@@ -875,7 +942,7 @@ def open_words(read, left):
     """What a builder session started again for a step left open is told (its text's `[[open step]]`, and `KD_OPEN_STEP`)."""
     return (f"Step {left['step']} is open already, with work in it from an earlier session that {left['ended']}: it is not opened again, and nothing "
             f"of it is undone. `python3 -I {_HERE.as_posix()}/builder.py next {start.relative(read, read['folder'])}` says what it still lacks "
-            f"({lacks(left)}); that is finished, and then the step is gated.")
+            f"({lacks(left)}); that is finished, and then the step is gated." + (f" {left['stack said']}" if left.get("stack said") else ""))
 
 
 def message_of(left):
@@ -918,11 +985,12 @@ def builder_session(read, machine, kept, command, out, audited, record, step, be
     """One builder session for a step: (what `conducted.json` keeps of it, the register, why the build stops or ''). Where `left` is a step left open
     with its work in it, the session is started again for it, told so (`open_words`), and the record of the sessions before it kept under `before`."""
     number = step["step"]
-    model, max_cost, minutes, more = of_kind("build", f"step-{number}", rows=len(step["rows"]))
+    model, minutes, more = of_kind("build", f"step-{number}")
     before = record["steps"].get(number) if left else None
-    said = record["steps"][number] = {"rows": step["rows"], "began": start.now(), "model": model, "ceilings": {"usd": max_cost, "minutes": minutes}}
+    said = record["steps"][number] = {"rows": step["rows"], "began": start.now(), "model": model, "ceilings": {"minutes": minutes}}
     if left:
-        said.update(again=left["again"] + 1, before=[*(before or {}).get("before", []), *([{k: v for k, v in before.items() if k != "before"}] if before else [])])
+        said.update(again=left["again"] + 1, before=[*(before or {}).get("before", []), *([{k: v for k, v in before.items() if k != "before"}] if before else [])],
+                    **({"stack asked": before["stack asked"]} if (before or {}).get("stack asked") else {}))      # asked once for the step, never again
     words = open_words(read, left) if left else ""
     principled = builder.way_of_build(record) == "principles"
     if principled and not (kept.get("steps") or {}).get(number):
@@ -948,7 +1016,7 @@ def builder_session(read, machine, kept, command, out, audited, record, step, be
         print(f"step {number} ({', '.join(step['rows'])}): a builder session is started" + (" again, for the step left open with its work in it" if left else "")
               + f" ({model}, {minutes:g} minutes at most, its fake's port {fake_port})", file=out)
         kept, wrong = conducted(read, machine, step, command, said, audited and beside is None, out, text,
-                                {**more, "KD_FAKE_PORT": str(fake_port), "KD_OPEN_STEP": words, planner.COMMAND: command}, minutes, max_cost)
+                                {**more, "KD_FAKE_PORT": str(fake_port), "KD_OPEN_STEP": words, planner.COMMAND: command}, minutes)
     except Stop as error:
         return said, kept, str(error)
     finally:
@@ -988,6 +1056,11 @@ def step_closed(read, machine, kept, command, out, audited, record, step, beside
                 return said, kept, owners_words(read, left)
             again = False                   # the owner's word: one session more
             print(f"- one more session for step {number}, at the owner's word", file=out)
+        if left and left.get("walled"):
+            said = record["steps"].setdefault(number, {"rows": step["rows"], "began": start.now()})
+            kept, words = stack_asked(read, machine, kept, left, command, said, out)
+            left = {**left, "stack said": words}
+            keep(read, record)
         said, kept, wrong = builder_session(read, machine, kept, command, out, audited, record, step, beside, left)
         started += 1
         if not wrong or kept is None or ((kept.get("steps") or {}).get(number) or {}).get("commit"):
@@ -1115,16 +1188,16 @@ def steps_run(read, machine, kept, command, out, audited, record, steps, beside,
 def one_session(read, machine, kept, kind, name, command, text_values, out, more=None):
     """One session of step 0 or of the cut, in the project's folder, its text filled from the build's records and handed on its standard input: (what
     was done, the folder its record is kept in). Its text, what it printed and its cost are kept in `sessions/NAME/K/`."""
-    model, max_cost, minutes, handed = of_kind(kind, name)
+    model, minutes, handed = of_kind(kind, name)
     folder = session_folder(read, name)
     text = filled(kind, text_values(folder))
     start.write(folder / "text.md", text)
     environ = {**machine.environ, "KD_SLICE": start.relative(read, read["folder"]), "KD_OUT": folder.resolve().as_posix(), builder.REGISTER_AT: str(read["register"]),
                **handed, **(more or {})}
     print(f"{name}: a session is started ({model})", file=out)
-    said = {"began": start.now(), "model": model, "ceilings": {"usd": max_cost, "minutes": minutes}}
+    said = {"began": start.now(), "model": model, "ceilings": {"minutes": minutes}}
     code, seconds = session(command, read["project"], environ, folder=folder, given=text, minutes=minutes)
-    said.update(ended=start.now(), session={"ended": code, "seconds": seconds, **of_the_record(folder, max_cost, code), "kept in": start.relative(read, folder)})
+    said.update(ended=start.now(), session={"ended": code, "seconds": seconds, **of_the_record(folder, code), "kept in": start.relative(read, folder)})
     if code is None:
         print(f"- the session was ended at its ceiling of {minutes} minutes: {start.relative(read, folder)} keeps what it printed", file=out)
     return said, folder
@@ -1144,8 +1217,10 @@ def zero_wrong(read, machine, kept):
         return [f"step 0 stops for the owner: {kept[start.FOR_THE_OWNER]['why']}"]
     if not done:
         unwritten = [name for name in ("start", "address") if not kept["entries"].get(name, {}).get("value")]
+        refused = (kept.get(register.REFUSED) or {}).get("said") or []      # each proof that failed in its last run, all together (0.1.34)
         return [("the register's " + " and ".join(f"`{name}`" for name in unwritten) + " is not written, and " if unwritten else "")
-                + "step 0 is not proven: `start.py step0 SLICE TEST OLD NEW` was not run to its end, or it refused"]
+                + "step 0 is not proven: `start.py step0 SLICE TEST OLD NEW` was not run to its end, or it refused"
+                + (f"; its last run refused {len(refused)} proofs:" if refused else ""), *[f"  {each}" for each in refused]]
     wrong = []
     if not done.get("commit"):
         wrong.append("step 0 is proven and not committed: `builder.py gate SLICE MESSAGE` was not run to its end, or it refused")
@@ -1345,9 +1420,19 @@ def stands(read, machine, kept):
     ready = ended.get("ready") or {}
     head = machine.git("rev-parse", "HEAD")[1].strip()
     not_read = "".join(f"; {each}" for each in [*requesting.unread(read), *requesting.end_said(read, machine)])
-    if ended.get("stopped") or not ready.get("holds"):
-        said("the end", "next", (f"it stopped: {ended['stopped']['why'][:300]}" if ended.get("stopped") else "not conducted" if not ended["sessions"] else
-                                 "conducted, and the checks before the pull request said no") + not_read)
+    # The checks run since the end held and saying no (`request.py ready`, met in two real builds, 2026-12-22: an item no walk lists, after a mend) are
+    # the end's again: it walks late what no walk lists, and mends what a builder can.
+    if ended.get("stopped") or not ready.get("holds") or requesting.ready_failed(read):
+        failed = requesting.ready_failed(read) if ready else []
+        mended = [each["check"] for each in failed if each.get("mend")]
+        said("the end", "next", (f"it stopped: {ended['stopped']['why'][:600]}" if ended.get("stopped") else "not conducted" if not ended["sessions"] else
+                                 "conducted, and the checks before the pull request said no" + "".join(
+                                     f"; {each['check']}: {each['says'][:200]}" for each in failed[:4]) + (
+                                     f"; {', '.join(mended)} {'is' if len(mended) == 1 else 'are'} mended by the end run again, a fixer for it" if mended else ""))
+             + not_read)
+        if (ended.get("stopped") or {}).get("unmended"):
+            return found, (f"the owner's word: `{command('conduct.py', 'end')} --command COMMAND --again` tries two more mends (`steer.py next --again` on the "
+                           "owner's machine); nothing is mended by hand")
         return found, f"`{command('conduct.py', 'end')} --command COMMAND`" + (" (once what it said is put right)" if ended.get("stopped") else "")
     said("the end", "done", f"conducted, every check before the pull request held ({ready['at']})" + not_read)
     what = requesting.load_json(read["made"] / requesting.WHAT)
@@ -1567,6 +1652,9 @@ def away(folder):
 
 APART = []                                    # (whether a session can be kept apart here, why not), asked once
 Stop = type("Stop", (Exception,), {"__doc__": "The end stops here: the words say why, and what to do next."})
+Unmended = type("Unmended", (Stop,), {"__doc__": "A check of the end's own still says no after its mends: the owner's, with the check's words."})
+MENDS = 2                   # mends of the end's own checks that said no before the pull request, at most, before it is the owner's (`TheEnd.ready`)
+MEND = "mend-{number}.jsonl"     # in the build's folder: the checks a mend is handed, one finding a line, `mend-N:K` (`builder.is_mend`)
 
 
 def kind_of(name):
@@ -1781,12 +1869,22 @@ def given_files(files, folder, keep=None):
     return copied
 
 
-def reproductions(names, found, tried):
-    """Each finding's reproduction, one a line, for the fixer's `[[reproductions]]`: its lead reproduced, or the command its reader ran, or what the walk did."""
+END_CHECK = ("A finding named `mend-N:K` is no reader's: it is a check the end runs before the pull request, which said no in the words above, and "
+             "those words are the task. What it names is mended where it is (a journey's step, a file the branch lacks, what fails on a clean clone), and no "
+             "test is written for it: the end runs that check again after the commit, and that is what holds it.")
+
+
+def reproductions(names, found, tried, principled=True):
+    """Each finding's reproduction, one a line, for the fixer's `[[reproductions]]`: its lead reproduced, or the command its reader ran, or what the walk did;
+    for a check of the end's own (`mend-N:K`), that check, and on the protocol's way how its red is recorded."""
     lines = []
     for name in names:
         each, lead = found[name], tried.get(name)
-        if lead and lead["result"] == "reproduced":
+        if builder.is_mend(name):
+            lines.append(f"- `{name}`: `{each['command']}` said no ({each['place']}), as above; the end runs it again after the commit" + (
+                "" if principled else f". `python3 -I {_HERE.as_posix()}/builder.py red SLICE --check {name}` records its words as the red where the "
+                f"stack's check passes; then the mend, and `green SLICE --check {name}`"))
+        elif lead and lead["result"] == "reproduced":
             lines.append(f"- `{name}`: `{lead['command']}` gave: {lead['gave']}")
         elif builder.RED_ROUND.fullmatch(name.rsplit(":", 1)[0]):
             lines.append(f"- `{name}`: the pull request's check failed on the code host ({each['place']}), on what may run nowhere in the VM (a step of the "
@@ -1830,6 +1928,8 @@ def values_of(read, place, kind, out_folder, room, given):
         if kind in ("tests", "code"):
             values["handed"] = "\n".join(reading.handed(copied, machine, kept, tests=kind == "tests"))
         values["outside"] = outside_said(copied, machine, kept, room)
+        if kind == "walk":
+            values["kept in mind"] = kept_in_mind_said(copied)
     else:       # a cold copy holds no plan and no register: the fakes are read in the project, the settings as the copy's drawn entries hold them
         values["outside"] = outside_said(read, start.Machine(read["project"]), register.load(read["register"]), entries=entries)
     if given.get("findings") is not None:
@@ -1944,7 +2044,7 @@ class TheEnd:
         read, kept = self.read, self.kept()
         attempt = len(self.tries(name)) + 1
         model = sessions.MODELS[kind]
-        max_cost, minutes = sessions.ceilings(model)
+        minutes = sessions.STALL_MINUTES
         folder = read["made"] / SESSIONS / name / str(attempt)
         shutil.rmtree(folder, ignore_errors=True)
         folder.mkdir(parents=True)
@@ -1984,7 +2084,7 @@ class TheEnd:
                     shutil.rmtree(target, ignore_errors=True) if target.is_dir() else target.unlink(missing_ok=True)
                 spec.update(start=copied["entries"]["start"]["value"], settings=start.made_up_settings(copied) or {}, port=ports[0], **room)
             can, why = kept_apart(self.machine.environ)
-            environ = {**self.machine.environ, "KD_SESSION": name, "KD_KIND": kind, "KD_MODEL": model, "KD_MAX_COST": f"{max_cost:g}", "KD_MAX_MINUTES": f"{minutes:g}",
+            environ = {**self.machine.environ, "KD_SESSION": name, "KD_KIND": kind, "KD_MODEL": model, "KD_MAX_MINUTES": f"{minutes:g}",
                        "KD_SLICE": self.folder, "KD_OUT": out_folder.resolve().as_posix(), builder.REGISTER_AT: str(read["register"]),
                        sessions.END_MARK: room_at.resolve().as_posix(),
                        "BASH_DEFAULT_TIMEOUT_MS": str(sessions.READER_SHELL_WAIT), "BASH_MAX_TIMEOUT_MS": str(sessions.READER_SHELL_WAIT)}
@@ -2001,13 +2101,12 @@ class TheEnd:
                 if (room_at / each).is_file():
                     shutil.copyfile(room_at / each, folder / each)
             entry = {"name": name, "kind": kind, "try": attempt, "model": model, "began": began, "ended": code, "seconds": seconds,
-                     **of_the_record(folder, max_cost, code), "ceilings": {"usd": max_cost, "minutes": minutes},
+                     **of_the_record(folder, code), "ceilings": {"minutes": minutes},
                      "apart": "yes" if can else f"no: {why}", "file": {"held": held, "said": said}, "kept in": start.relative(read, folder),
                      **({"kept as": start.relative(read, keep_as)} if held else {}), **({"head": head} if head else {})}
             with self.lock:
                 self.record["sessions"].append(entry)
             self.keep()
-            cost = f"${entry['cost usd']:.2f}" if entry["cost usd"] is not None else "its cost not said by its record"
             if entry["how"] == ROOM_FAULT:
                 # Met in the owner's build on 0.1.27: a fix made the product need a setting the register did not have, the rooms' product gave no
                 # answer, and sessions that never began were counted as the tries. No try is counted, and the end says why none started.
@@ -2015,7 +2114,7 @@ class TheEnd:
                 raise Stop(f"{name}'s room started no session: the product, started with the register's made-up settings, gave no answer at its port "
                            f"({printed[-1].strip() if printed else 'it printed nothing'}). Where it needs a setting the register lacks, it is written with "
                            "`start.py set SLICE made-up-settings \"NAME=VALUE ...\"` (every setting the product reads, each made up), and the end run again")
-            self.say(f"- {name}: {entry['how']} ({entry['why']}); {cost}, {round(seconds / 60, 1)} minutes"
+            self.say(f"- {name}: {entry['how']} ({entry['why']}); {round(seconds / 60, 1)} minutes"
                      + ("" if can else f"; not kept apart from the other sessions here ({why})")
                      + f"; its file {'holds' if held else 'does not hold'}: {said[:400]}")
             return held, said
@@ -2026,9 +2125,11 @@ class TheEnd:
 
     # --- the order --------------------------------------------------------------------------------------------------------
 
-    def scripts(self):
+    def scripts(self, halt=True):
         """Stages 18 and 19: `end.py all` on the slice as it stands, where its record is not of the head or holds what stopped the end; a grave finding
-        of the scripts or a check refused stops the end before any reader is paid for."""
+        of the scripts or a check refused stops the end before any reader is paid for. After a mend (`halt` false), a grave finding a builder can mend
+        does not stop it: the checks before the pull request say it, and the next mend takes it (a secret or the owner's own data in a commit, and a
+        refusal, still stop it)."""
         head = self.machine.git("rev-parse", "HEAD")[1].strip()
         held = requesting.end_record(self.read)
         if not held or held.get("commit") != head or troubled(held):
@@ -2042,8 +2143,12 @@ class TheEnd:
         if refused and not grave and not self.fixing:
             self.say("- the end's scripts refused, and the reading goes on (--no-fix): " + "; ".join(f"{each['check']}: {each['refused'][:200]}" for each in refused))
             refused = []
+        if grave and not halt and not refused and all(check != "scans" for check, _one in grave):
+            self.say(f"- the end's scripts at {head[:7]} found {len(grave)} grave, which the checks before the pull request say, and a mend takes: "
+                     + "; ".join(f"{check}: {one['place']}: {one['says'][:200]}" for check, one in grave))
+            return
         if grave or refused:
-            raise Stop("before any session is paid for, the end's scripts stand in the way:\n"
+            raise Stop("before any session is started, the end's scripts stand in the way:\n"
                        + "\n".join(f"- grave: {check}: {one['place']}: {one['says'][:300]}" for check, one in grave)
                        + ("\n" if grave and refused else "") + "\n".join(f"- refused: {each['check']}: {each['refused'][:300]}" for each in refused)
                        + "\nA secret or the owner's own data in a commit is taken out of the branch's history, anything else grave is fixed by a fix step, and a "
@@ -2144,7 +2249,7 @@ class TheEnd:
         self.stopped_at(f"the fixer of {which}")
         read, kept = self.read, self.kept()
         model = sessions.MODELS["fix"]
-        max_cost, minutes = sessions.ceilings(model)
+        minutes = sessions.STALL_MINUTES
         step = str(max(map(int, kept.get("steps") or {"0": None})) + 1)
         with self.lock:
             self.record["fixes"].append({"for": which, "step": step, "findings": list(names), "began": start.now()})
@@ -2156,16 +2261,17 @@ class TheEnd:
                       "confirmed": sessions.listed({name: found[name] for name in names}) + (
                           f"\n\nThe plan's planner answered these findings in the plan, in {', '.join(rows_too)} (`{start.relative(read, read['folder'])}`): "
                           "the fix builds what that answer says, and its step holds it." if rows_too else ""),
-                      "reproductions": reproductions(names, found, tried),
+                      "reproductions": reproductions(names, found, tried, principled=builder.way_of_build(conducting(read)) == "principles"),
+                      "end check": END_CHECK if any(builder.is_mend(name) for name in names) else "",
                       "outside": outside_said(read, self.machine, kept), **journey_places(read, kept), **method_places(read, kept)}
             if builder.way_of_build(conducting(read)) == "principles":
                 return filled("principles fix", {**principles_values(read, kept, {"step": number, "rows": list(names)}, 0), **values})
             return filled("fix", values)
 
-        more = {"KD_SESSION": f"fix-{step}", "KD_KIND": "fix", "KD_MODEL": model, "KD_MAX_COST": f"{max_cost:g}", "KD_MAX_MINUTES": f"{minutes:g}",
+        more = {"KD_SESSION": f"fix-{step}", "KD_KIND": "fix", "KD_MODEL": model, "KD_MAX_MINUTES": f"{minutes:g}",
                 "BASH_DEFAULT_TIMEOUT_MS": str(sessions.SHELL_WAIT_DEFAULT), "BASH_MAX_TIMEOUT_MS": str(sessions.SHELL_WAIT)}
         self.say(f"The fix ({which}, {model}): {', '.join(names)}")
-        if fix(read, self.machine, kept, list(names), self.command, self.out, audited=True, text=text, more=more, minutes=minutes, max_cost=max_cost,
+        if fix(read, self.machine, kept, list(names), self.command, self.out, audited=True, text=text, more=more, minutes=minutes,
                rows_too=rows_too) != 0:
             if step in self.left():
                 return None
@@ -2259,14 +2365,14 @@ class TheEnd:
         if held is None:            # every finding of the first fix met a gap: nothing was changed, so nothing is read
             return
         path = self.fix_read(step)
-        self.scripts()
+        self.scripts(halt=False)
         if fixes.get("the second fix") is None:
             broke = {f"{path.stem}:{at}": each for at, each in reading.read_findings(path) if each["ran"]} if path.is_file() else {}
             broke = {name: each for name, each in broke.items() if name not in requesting.fixed_findings(self.kept())}
             if broke:
                 second = self.fixer(list(broke), broke, {}, "the second fix")
                 if self.committed(second) is not None:
-                    self.scripts()
+                    self.scripts(halt=False)
                     self.say("- the second fix is committed and audited, and not read again: then it stops (`design/build-phase.md`, section 7)")
         else:
             self.committed(fixes["the second fix"]["step"])
@@ -2325,7 +2431,7 @@ class TheEnd:
         if not steps:
             return
         self.fix_read(steps[-1], first=steps[0])
-        self.scripts()
+        self.scripts(halt=False)
         # One round (the owner's word for 0.1.29): what the fix's reader finds is fixed in no further round; it stands, a grave one counted in
         # `grave-standing.md`, every one filed as an issue with the pull request.
         self.say("- the fixes are read once, and what that read finds is not fixed in a further round: it stands, and is filed as an issue")
@@ -2615,7 +2721,7 @@ class TheEnd:
         principled = builder.way_of_build(conducting(self.read)) == "principles"
         if principled and self.record.get("reviewed"):
             return self.after_review()
-        self.scripts()
+        self.scripts(halt=not self.record.get("sessions"))       # once a reader is paid for, a grave finding a builder can mend goes to a mend
         self.readers()
         if builder.way_of_build(conducting(self.read)) == "principles":
             # Made at once after the readers, before anything that may stop the end (met in the four arms' pass 3, where the owner's stop came first,
@@ -2662,16 +2768,51 @@ class TheEnd:
         return self.ready()
 
     def ready(self):
-        self.say("The checks before the pull request (`request.py ready`):")
-        code = requesting.main(["ready", str(self.read["folder"])], self.out, self.machine)
-        self.record["ready"] = {"at": start.now(), "holds": code == 0}
-        self.record.pop("stopped", None)
+        """`request.py ready`, its result said. Where a check of the end's own says no for what a builder can mend (`request.py`'s `mendable`), a mend
+        follows (`mend`): no dead end, and nothing done by hand (met in a real build, 2026-12-21: a row with no frame stopped the end, no script named a
+        next thing, and the session edited a test and the build's register by hand). Two mends at most; then the owner's, with the check's words. Before
+        each run of the checks, the late walk of any item no walk lists (`walk_late`)."""
+        while True:
+            self.walk_late()        # an item a mend or a late commit added, which no walk lists: walked late here, never by hand (two real builds, 2026-12-22)
+            self.say("The checks before the pull request (`request.py ready`):")
+            code = requesting.main(["ready", str(self.read["folder"])], self.out, self.machine)
+            self.record["ready"] = {"at": start.now(), "holds": code == 0}
+            self.record.pop("stopped", None)
+            self.keep()
+            if code == 0:
+                self.say(f"The end is conducted, and every check holds: `python3 -I {_HERE.as_posix()}/request.py write {self.folder}` writes what is to be opened.")
+                return 0
+            failed = [each for each in requesting.ready_failed(self.read) if each.get("mend")]
+            if not failed or not self.fixing:
+                self.say("The end is conducted, and the checks above say no: each is put right as it says, and `request.py ready` run again.")
+                return 1
+            mends = self.record.setdefault("mends", [])
+            tries = len(mends) - self.record.get("mends from", 0)
+            if tries >= MENDS:
+                raise Unmended(f"the checks before the pull request still say no after {tries} mends: " + "; ".join(
+                    f"{each['check']}: {each['says'][:400]}" for each in failed) + ". Whether to try two more mends is the owner's word "
+                    "(`steer.py next --again`); nothing is mended by hand")
+            self.mend(failed, len(mends) + 1, tries + 1)
+
+    def mend(self, failed, number, attempt):
+        """One mend of the checks before the pull request that said no for what a builder can mend: their words a finding each (`mend-N:K`, kept as
+        `mend-N.jsonl` in the build's folder), handed to one fixer as any finding is, its step a fix of those findings, committed through its gate as a mend
+        (held by the check that said no, never by a test of its own: `builder.is_mend`); then the end's scripts again on the head. The checks are run
+        again by `ready`."""
+        read, ready = self.read, f"python3 -I {_HERE.as_posix()}/request.py ready {self.folder}"
+        lines = [{"place": f"the check before the pull request: {each['check']}", "meets": each["says"], "command": ready, "ran": True, "grave": False}
+                 for each in failed]
+        name = MEND.format(number=number)
+        start.write(read["made"] / name, "".join(json.dumps(each, ensure_ascii=False) + "\n" for each in lines))
+        found = {f"{name[:-len('.jsonl')]}:{at}": each for at, each in enumerate(lines, 1)}
+        self.record["mends"].append({"mend": number, "try": attempt, "checks": [each["check"] for each in failed], "findings": list(found), "at": start.now()})
         self.keep()
-        if code != 0:
-            self.say("The end is conducted, and the checks above say no: each is put right as it says, and `request.py ready` run again.")
-            return 1
-        self.say(f"The end is conducted, and every check holds: `python3 -I {_HERE.as_posix()}/request.py write {self.folder}` writes what is to be opened.")
-        return 0
+        self.say(f"- a mend of the checks that said no ({', '.join(each['check'] for each in failed)}), try {attempt} of {MENDS}: one fixer, its words the checks'")
+        step = self.fixer(list(found), found, {}, f"mend {number}")
+        held = self.committed(step)
+        self.record["mends"][-1].update(step=step, committed=bool(held and held.get("commit")))
+        self.keep()
+        self.scripts(halt=False)
 
     def nothing_left(self):
         """The end's last act: nothing it started is left running, a room's product, a reader's own, a fixer's (`sessions.left_from`, by the mark each of
@@ -2717,7 +2858,7 @@ def spent_so_far(read):
     return round(sum(sessions.spent(path.read_text(encoding="utf-8", errors="replace"))[0] or 0.0 for path in folder.glob("*/*/record.jsonl")), 2) if folder.is_dir() else 0.0
 
 
-def conduct_end(read, machine, command, out, light=False, options=(), readers=None, fixing_=True, stop_at=None):
+def conduct_end(read, machine, command, out, light=False, options=(), readers=None, fixing_=True, stop_at=None, again=False):
     if not command.strip():
         raise Refused("no session is named: end SLICE --command COMMAND, COMMAND the shell's line that starts one, its text on its standard input")
     every = readers_of(read, light)
@@ -2729,6 +2870,9 @@ def conduct_end(read, machine, command, out, light=False, options=(), readers=No
         raise Refused(f"{', '.join(wrong) or 'nothing'} is no reader of this slice: --readers names some of {', '.join(every)}, a comma between")
     the_end = TheEnd(read, machine, command, out, light, options)
     the_end.chosen, the_end.fixing, the_end.stop_at = readers, fixing_, stop_at
+    if again:           # the owner's word for two more mends of the checks before the pull request
+        the_end.record["mends from"] = len(the_end.record.get("mends", []))
+        the_end.keep()
     try:
         try:
             return the_end.conduct()
@@ -2736,7 +2880,7 @@ def conduct_end(read, machine, command, out, light=False, options=(), readers=No
             the_end.nothing_left()
     except (Stop, Refused, start.Refused, reading.Refused, register.Unreadable, OSError) as error:
         error = error if not isinstance(error, OSError) else f"a file of the end could not be laid or read ({error}): it is put right, and the end run again"
-        the_end.record["stopped"] = {"at": start.now(), "why": str(error)}
+        the_end.record["stopped"] = {"at": start.now(), "why": str(error), **({"unmended": True} if isinstance(error, Unmended) else {})}
         the_end.keep()
         print(f"The end stops: {error}", file=out)
         return 1
@@ -2831,7 +2975,7 @@ def conduct_red(read, machine, kept, path, command, out):
 
 
 COMMANDS = {"next": 2, "step0": 4, "cut": 3, "run": 2, "fix": 5, "end": 4, "red": 4, "bring": 2}
-END_OPTIONS = {"--command": 1, "--kept": 1, "--advisories": 1, "--light": 0, "--readers": 1, "--no-fix": 0, "--stop-at": 1}
+END_OPTIONS = {"--command": 1, "--kept": 1, "--advisories": 1, "--light": 0, "--readers": 1, "--no-fix": 0, "--stop-at": 1, "--again": 0}
 
 
 def end_options(rest):
@@ -2917,7 +3061,7 @@ def main(arguments, out=sys.stdout, machine=None):
             options = [word for name in ("--kept", "--advisories") if name in given for word in (name, given[name])]
             return conduct_end(read, machine, given["--command"], out, light=given.get("--light", False), options=options,
                                readers=[each.strip() for each in given["--readers"].split(",") if each.strip()] if "--readers" in given else None,
-                               fixing_=not given.get("--no-fix"), stop_at=dollars_of(given.get("--stop-at")))
+                               fixing_=not given.get("--no-fix"), stop_at=dollars_of(given.get("--stop-at")), again=bool(given.get("--again")))
         record = conducting(read)
         if way or not record.get("way"):          # the way kept for the slice: given, or the default where a build begins (`builder.way_of_build`)
             record["way"] = way or builder.way_of_build(record)

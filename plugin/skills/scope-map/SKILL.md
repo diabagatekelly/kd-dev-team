@@ -54,5 +54,5 @@ comes first are the user's. Apply their correction to the document;
 what they take out goes under "Out", so its absence is not read as a
 gap.
 
-**Stop there.** Save it as the document the startup report names for
+**Then go on.** Save it as the document the startup report names for
 this stage. No requirements and no slice.

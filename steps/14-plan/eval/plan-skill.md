@@ -105,7 +105,9 @@ it could not.
 
 Then, once: who the slice is for and what they can do, in a sentence;
 each thing left open of high harm with what happens if it is left,
-and how many more there are; that merging the pull request accepts
+and how many more there are; what is theirs to set up before the
+build, as the drawing lists it; whether the stack was proven in the
+VM, as the drawing says; that merging the pull request accepts
 them as written, and that nothing is built before. Stop. Merging is
 theirs: never merge it, and never send anything to the default
 branch.

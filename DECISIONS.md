@@ -6158,3 +6158,346 @@ asking is listed apart, so it can be overturned.
       defect at a time fixers; the sorting's `breaks`; the principles
       text's gap paragraph as the owner last wrote it; a build of the
       owner's own through `steer.py` on this release.
+
+143. **Planning goes on by itself, questions its own slice, compares
+    where the product runs first, and writes a VM the build can read;
+    released as 0.1.34 (2026-12-21).** Two real planning sessions on
+    0.1.32 showed four faults, and the owner said how each should go.
+    - **A stage done goes straight on.** A session stopped after every
+      stage and waited for "Continue": every text ended "Stop there",
+      and the routing table's own word that this was no wait did not
+      hold against it. The rule is said once, in the routing table and
+      under the report's line for reading the documents again: with
+      nothing of a stage waiting on the user, read the documents again
+      and take the stage they name in the same turn, a line or two said
+      of the one finished. A session stops only where something is the
+      user's: a question a stage's text asks, a cut of the slice, a
+      refusal it cannot put right, a site to allow, their word to wait,
+      and before the plan's pull request is merged. What goes back is
+      taken up unasked. Each text ends "Then go on" with its limits;
+      a stage the user said to skip still stops.
+    - **The slice is questioned each time it grows.** The answers took
+      a slice of 4 criteria to 64, a whole group taken in, and nothing
+      asked again whether it could be a slice of its own; asked, the
+      session argued that the planning was done. The answers' `next`
+      and `draw` now say the size by group every time, and the slice
+      stage's question wherever a `new:` group exists, taken in or not,
+      or the answers add more criteria than the slice has of its own
+      (chosen so: the owner asked for the question to be asked
+      constantly, and the group that should have been cut had been
+      taken in, which silenced the old send-back). The answers, slice,
+      open-facts and design texts ask it; planning done and groundwork
+      reused are no reasons against a cut, and groundwork a person can
+      see working is a slice. A name cut out to another slice is read
+      from the slice's `## Left for later` by its name: it goes back no
+      more, and `draw` refuses its criteria until each answer is `not
+      here`; a slice built ahead of the one in hand is the one chosen,
+      and the other goes back to `open` with its documents kept.
+    - **The approach covers the field, and where it runs comes first.**
+      Three hosts were compared from a search while the owner already
+      had accounts with two of the largest, which nothing named since
+      no name could come from memory; and where the product runs was
+      decided at the answers and sent back by the stack five stages
+      late. Now the approach asks which accounts of the kind the user
+      has, may name the most widely used providers as leads to read,
+      searches with no yes on the user's own machine (a VM still asks),
+      keeps six a need and says which well-known ones it dropped. Every
+      cell is still the page's own words; nothing of a candidate is
+      stated from memory. Where the product runs and keeps its data is
+      a need of the slice until a document settles it, committed at the
+      approach and a fact for the answers after; the stack's send-back
+      stays the net.
+    - **The VM is written as the build reads it.** Preflight read a
+      prose `Hosts:` as no site, and called a Node stack Python (the
+      registry's line on every VM said "not used by a build of a
+      Python stack"). The hosts are read by name and address wherever
+      they stand on the line; `stack.py draw`, under a new mark of its
+      drawing, refuses a `Hosts:` that is no list, a host an install or
+      download names that the list lacks (a GitHub release file's
+      sent-on host among them), and the journeys' browser installed by
+      no line of `## The VM` or the install. The report names the
+      processor of the VM a build makes, so a downloaded file is the
+      one built for it; the stack text has each pick's needs on the
+      machine read from its install page, and the deploy said, from
+      which machine and with what, the owner's own recommended.
+      Readiness's check of what the check command needs stays the net.
+      Two sessions of two wrote `Hosts:` with semicolons and a note in
+      brackets after each site: it is read so (and as a list of lines),
+      the refusal prints the line as the build reads it, and preflight
+      names, per host, an address of an install the list lacks.
+    - **What is set up outside is said, by whom and where.** The plan
+      committed to an account of the owner's that its first step needed,
+      and nothing said what was to be set up; the owner had to ask. The
+      stack writes `## Set up outside`, a row for each thing committed to
+      and each pick that deploys: what must exist, by whom (the owner for
+      anything that signs in as them, makes an account or can cost
+      money), on which machine (their own recommended), its sites, the
+      step that first needs it, and a secret's name, typed at the open
+      facts' key prompt. `draw` refuses a thing with no row, or a row
+      that does not say who, where and when; readiness, which draws the
+      stack's checks again, sends it back; the plan's pull request lists
+      the rows for the owner before they merge; preflight says each
+      before the yes, with whether its tool is installed on the owner's
+      machine and its `check:` answers, reading only that it answered.
+    - **The stack stage catches what the build's start met.** Two real
+      builds each needed plan pull requests before any session ran. Now
+      `draw` refuses a line the build runs (`installed with:`, the
+      commands) that is no command: it must parse as the shell reads it,
+      begin with a program, a path, `NAME=value` or a word of the
+      shell's, and join its parts with `&&`, never with words. It
+      refuses the journeys' download sites missing from `Hosts:`, taken
+      from one list the build's allowing and start check read too, and a
+      language with no `Types:` (the pick of its runtime's types, or
+      `none:`). `next` says what the VM is: Debian 13 on this machine's
+      processor, with sudo, curl and tar and without xz, so a command is
+      written for it the first time (xz is said, not added to the base:
+      installing it would give every build the system's package sites).
+      `stack.py try` asks each download address for its headers alone,
+      follows it to its last host and reads its file's processor;
+      nothing is downloaded or run, and a network that refuses is said.
+      The text has each stated rule of the code held over all it speaks
+      of, or say what it leaves out. The build's own folder (`acts.md`)
+      is never counted by the start's check of the owner's folder.
+    - **The scan asks less.** A value joined by a dot or a colon to a
+      technical name is no find; a slash still counts, since a path may
+      hold a name of the owner's. A cell written in lower case, ten
+      letters or fewer, that the plugin's own texts use is an ordinary
+      word and not looked for; a name with its capital always is. A
+      plan drawn again is scanned in its added lines alone (`--since`).
+    - **Nothing of money is said to the owner** (their word: "I don't
+      care about that, make it stop"). `next` and `next --do` no longer
+      print what was spent, the yes no longer recites each session's
+      limit, and the conduct text says nothing of money or of sessions
+      counted. Each session's own limit holds as before, what was spent
+      stays in the build's records (`state`), and a session stopped at
+      its limit still says so.
+    - **Left as on main, at the owner's word:** a correction of the plan
+      during a build is a plan pull request for the owner to merge, and
+      a step stopped is done again only at their word.
+    - **A stack drawn before draws as it was;** answers drawn before
+      draw the same drawing (the size is said, never written into it).
+    - **The scan of a file of the user's** no longer finds a cell as
+      one part of a public host of three parts or more.
+    - **Not proven without a paid run:** that a session goes on, asks
+      the slice's question and proposes a cut, names the largest
+      providers and asks about existing accounts. Unit tests only.
+
+144. **The stack is proven in the VM before the plan's pull request
+    (2026-12-21, in 0.1.34).** Two real builds' step 0 found one fault
+    of the stack at a time (a sentence for an install line, a site the
+    VM lacked three times, files for the wrong processor, no types for
+    the runtime, a formatter and a scanner over the plan's folders, a
+    version younger than the package manager's own minimum age, a trace
+    the scripts could not read), each mended at the stack and each a
+    plan pull request: six in one project before a real step ran. The
+    owner: "Maybe step 0 of build needs to run as the last step of the
+    planning phase"; plan corrections during a build still go through
+    the plan's pull request.
+    - **A stage of its own, the build's way.** `the stack proven` comes
+      after readiness and before the owner's list (`stage.sh`); its
+      document, `NNN_proven.md`, is drawn by `steer.py prove` alone,
+      stamped with the stack drawing's mark: proven, or not proven with
+      why (`prove SLICE --not "WHY"`: no VM tool here, the owner's no or
+      not now). No new text: the conduct text carries it in a paragraph,
+      since its yes, its VM and its owner's lines are the build's; the
+      readiness and plan texts say a line each. A plan drawn before it
+      (an owner's list there and no proof), and startup scripts with no
+      build beside them, go on as before.
+    - **The same code path.** `prove` is `next` with the plan not merged:
+      the same preflight (with `--proof`), the same yes, VM, lock,
+      sign-in, carry, sites, browser, runtime and start, then step 0's
+      session and `start.py step0`. It stops once step 0 is committed and
+      draws the proof. The yes keeps what it holds (the sites, the
+      install, the runtime, the browser): the build asks it again only
+      where one of these changed, and says which.
+    - **Checks relaxed for the proof, each because the plan is laid,
+      not merged:** the plan's own drawing (readiness is still asked
+      drawn ready with nothing stale), the plan on the default branch
+      (`check_merged`, and `strays` at the start), and `.gitignore` in
+      the owner's folder (it goes with the plan, as `open.sh` sends it).
+      The folder, the tracker, the VM and its locks, the VM's copy, the
+      install tool and the browser are asked as before. The plan's
+      documents, as the owner's own git would add them, are made one
+      commit on the default branch in the VM's copy by git's plumbing
+      (an index and a folder of its own; `refs/kd/plan`), held file for
+      file, and the branch made from it. Nothing is written, switched or
+      committed in the owner's folder, and nothing is sent.
+    - **A fault goes back and the proof runs again by itself.** A stage
+      changed meanwhile changes the plan's mark: `prove` lays it again
+      and `start.py onto` puts step 0 on it (`git reset --keep` before
+      step 0's commit, keeping what its session wrote; `git rebase
+      --onto` after); a stack drawn again since step 0 was proven has it
+      proven again, its commit kept. `step0` now makes every proof it can
+      past a working install and says all that failed together, kept in
+      the register (`step 0 refused`), which `conduct.py` says.
+    - **After the merge.** `next` finds the register made before it and
+      first asks again the folder, the tracker, the VM and the plan held
+      on the default branch here, carries that branch in as a bundle
+      (`refs/kd/merged`), and `onto --merged` puts step 0's commit on
+      it; the register is made again and the build goes on to the cut.
+      What step 0 wrote stays on the build's branch, in no plan pull
+      request. The VM made at the proof is named in the report while the plan
+      waits and once the slice is ready to build, and destroyed only at the owner's word.
+    - **Looking inside.** When the VM is made, and in `next` while one is
+      there, a line says how the owner opens a shell in it from a
+      terminal of their own (`sbx exec -it -w FOLDER NAME bash`), that
+      looking is safe and that changing a file there disturbs the build.
+    - **Not proven without a paid run:** that a session takes the stage,
+      mends a fault at the stack and goes on unasked; that `sbx` takes
+      `exec -it -w`, and the plumbing, bundle and rebase in a real VM.
+      Unit tests only, with the build's fakes.
+
+145. **No money's ceiling on a build's sessions, and one guard of
+    minutes against a hang (2026-12-21, in 0.1.34).** A real build's
+    steps were cut at the minutes' ceiling (30 minutes, up to 90 for a
+    large step) and at the money's that grew with it, and each was taken
+    up by a second session; the owner asked for the limits to go, and
+    had said before that the cost does not matter to them.
+    - **No money's ceiling.** The one session command (`steer.SESSION`)
+      passes no `--max-budget-usd`, no session is handed `KD_MAX_COST`,
+      the records keep no money's ceiling, and the scripts give no
+      verdict of their own on what a session cost. What each cost is
+      still read from its record and kept as before; a session the tool
+      itself ended at a ceiling handed it by hand is still said so. A
+      caller that gives a ceiling (the evaluation's runner may) keeps it.
+    - **One guard of minutes, the same for every kind:** 240
+      (`sessions.STALL_MINUTES`), several times the longest step a build
+      has taken, whose only purpose is to end a session that has hung.
+      A builder's minutes no longer grow with its step's rows: nothing
+      needs that once the guard is this wide.
+    - **Kept, as they catch real hangs:** the shell's wait on each
+      command (five minutes by default, thirty at most; a reader's five),
+      the machine's clock beside the wall's, and a planner's ten minutes,
+      as it runs inside a builder's own command, which that shell ends.
+    - **The texts.** The tests reader is no longer told it has about half
+      an hour; it is still told to write each finding as soon as it is
+      shown, since only what is in its file is kept, whatever ends it.
+
+146. **A row's journey step is found by its name, a journey's frames
+    are held where it is written, and the end mends its own checks
+    (2026-12-21, in 0.1.35).** A real build finished its steps and its
+    readers and stopped at the last check before its pull request: a
+    journey named a step with a title built at run time (a template
+    string), the scripts read the source's unexpanded title and looked
+    for it whole in the trace, which holds it expanded, and the row had
+    no frame. Nothing caught it at the journeys' step, and at the end no
+    script named anything a session could run: the conducting session
+    asked leave to edit the test by hand, could not commit it through the
+    gate, and edited the build's register by hand to undo a step it had
+    opened for the row.
+    - **By the row's name.** A step whose title opens with the row's name
+      and a colon is that row's, whatever follows: `journeys.step_of`,
+      `frame_of` and `moment` take the row, and the end, the walk's frames
+      and the pull request's text agree. From the source, a template, an
+      f-string, C#'s `$"..."` and a concatenation name their row by their
+      literal opening; of several steps so named, the last, as before.
+      The end keeps the title the trace holds.
+    - **Where the journey is written.** The journeys' step's check (the
+      principles way, the default) already ran each journey alone; it now
+      reads the trace that very run wrote and says each row whose step or
+      frame it lacks, naming the file, the row and what was looked for,
+      so that the step's builder mends it. A fix step that changes a
+      journey file runs that file and holds it so too. No second run. The
+      protocol's journeys step writes no trace at its red and green, and
+      is held here by nothing new.
+    - **No dead end at the end.** `request.py ready` keeps what it said
+      (`ready.json`), each no with whether a builder can mend it: the
+      clean clone (install, check, tests), the journeys (one fails, a
+      shown row has no frame), the screens (a capture fails, a screen no
+      row names changed), what the branch holds (a README, the workflow,
+      `assumed.md`), and a grave finding of the end's scripts but a secret
+      or the owner's own data in a commit. The end then mends: the checks'
+      words a finding each (`mend-N:K`, `mend-N.jsonl`), one fixer as the
+      end's others (the fix text's one added paragraph, filled only for a
+      mend), its step a fix committed through its gate and held by the
+      check that said no, never by a test or a trace of its own (on the
+      protocol's way, `red --check` takes the check's words as its red, as
+      for a red round); then `end.py all` on the head and the checks
+      again. Two mends, then the owner's with the checks' words; `next
+      --again` is their word for two more. The tree, the register, the
+      readers, the findings and the plan are said as before: none is a
+      builder's to mend. Once a reader is paid for, a grave finding of the
+      end's scripts a builder can mend no longer stops the end at its
+      scripts: the checks say it and a mend takes it.
+    - **The conduct text** says, in one sentence, that a check that says
+      no is answered by what `next` names, never by editing a test,
+      opening a step or touching the register by hand.
+    - **Not proven without a paid run:** that a fixer handed a check's
+      words mends a journey's step, and that the mend holds in a real VM.
+      Unit tests only, with the build's fakes; the conduct text's and the
+      fix texts' evaluations are stale by the added sentence and line.
+
+147. **A criterion and the stack that disagree are settled in the plan,
+    the stack settled mid-build is laid by the step, and five smaller
+    faults of the build (2026-12-22, in 0.1.36).** Met in two real
+    builds, 2026-12-22, on an older release. A criterion said a check
+    runs at each build; the stack ran it once a slice. A step added the
+    workflow's line for it, and the gate refused it as a tool's
+    settings; the builder asked a gap, the planner answered that the
+    stack's document was at fault and changed nothing, an exception was
+    recorded, and three sessions in turn met the same refusal before the
+    owner was asked. Besides: step 0's journey stopped on a frame that
+    came just after its step's end; the owner's "tell me as each step
+    starts" was met by watchers each session built by hand; follow-up
+    issues were titled by a reader's name and a number, or by a note cut
+    mid-sentence; and an item a mend added after the end had finished
+    was walked by hand.
+    - **Settled where it is written.** The planner's text says, in a
+      sentence, that where a criterion and the stack disagree it changes
+      one of them in the plan; saying the other is at fault answers
+      nothing. For a gap of the stack stage the planner may change the
+      slice's criteria and the stack's document and drawing, and the
+      stack is drawn by its own script mid-build (`planner.drawn_by`);
+      an answer that changes neither a criterion nor the stack's drawing
+      does not hold (`planner.disagreeing`): once more to the planner,
+      then unanswered. The planner's commits may hold those documents
+      (`start.ANSWERED`).
+    - **Laid by the step, proven as step 0.** Step 0 keeps the mark of
+      the stack's drawing it was proven on and the words it was proven
+      with, in every register (`step 0`'s `stack` and `proved with`);
+      `start.restacked` is the one reading of whether the drawing moved,
+      which `onto` and the proof's next thing now use too. Where it did,
+      whether the planner changed the stack on the build's branch or the
+      owner's merged plan was brought in, the open step may change what
+      step 0 may (`builder.restack_mended`: a tool's settings, the
+      workflow's lines, the check command's files), and step 0's proofs
+      are made again before its commit (`builder.step0_again`, in the
+      protocol's gate and `principles.py commit`), its commit kept, the
+      mark kept anew once the step's commit is made.
+    - **Asked once, not tried again.** The gate's refusal of a settings
+      line says that a row needing it is the stack stage's, asked once
+      by `gap`, not worked around, and tried by no other session
+      (`SETTINGS_MEND`). The refusal is kept on the step with the
+      stack's mark (`settings refused`); a step left open on it, the
+      stack unchanged, is asked of the stack stage's planner by the
+      conductor, once (`conduct.stack_asked`), before any session is
+      started again: settled in the stack, the session lays it; else the
+      session is told to put the lines back and commit without them, the
+      gap recorded unanswered for the end.
+    - **Caught at the stack stage.** A criterion that says what the
+      build, its checks or the code host's workflow do, or how often, is
+      named by the row of `## Checks` (or `CI:`) that does it, or goes
+      back to the slice (`stack.build_problems`); the stack's text says
+      so in a paragraph.
+    - **A frame just after its step.** Where no frame is at or before a
+      row's step's end, the first after it is the step's
+      (`journeys.frame_of`); a frame before the end is still the last
+      such, as measured on 60 real steps (at most 240 ms old).
+    - **`steer.py watch SLICE`.** Run in the background while a `--do`
+      runs, it reads where the build stands as `next` does, a look a
+      minute, starts nothing, and ends with one line at a step committed
+      or opened or the `--do` ended, or by itself after its minutes (20
+      by default). The conduct text says it in a sentence.
+    - **Issues titled by what a person meets.** A matching's words that
+      are only its findings' names are no defect's name
+      (`request.nameless`), and a title is the words whole, else their
+      first sentence, else cut at a word's end (`request.named`).
+    - **The late walk after the end.** The end looks for items no walk
+      lists before each run of its checks (`TheEnd.ready`), and `next`
+      names the end again where the checks said no since it held.
+    - **Not proven without a paid run:** that a planner settles a real
+      disagreement in the stack and draws it, that step 0's proofs made
+      again at a step's commit hold in a real VM, and that a session
+      watches and says each step. Unit tests only, with the build's
+      fakes; the planner's, the stack's and the conduct texts'
+      evaluations are stale by their added sentences.

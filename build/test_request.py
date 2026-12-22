@@ -1193,6 +1193,25 @@ class Fixed(unittest.TestCase):
         stand = [{"finding": name, "meets": meets, "grave": False, "said": ""} for name, meets in (("reliability:4", "Refusals go to no log"), ("cold-1:4", "x"), ("cold-2:1", "y"))]
         self.assertEqual([each["defect"] for each in rq.defects_of({"made": made}, stand)], ["Refusals go to no log", "no reply"])
 
+    def test_a_defect_is_named_by_what_a_person_meets_never_by_its_readers_names_nor_a_note_cut_mid_sentence(self):
+        # Met in two real builds, 2026-12-22: issues titled "structure 1" to "structure 6", and one by the opening words of a walk's note.
+        import tempfile
+        made = pathlib.Path(tempfile.mkdtemp())
+        (made / rq.fixing.READ).mkdir()
+        (made / rq.fixing.READ / "groups.json").write_text(json.dumps([{"defect": "structure 1", "findings": ["structure:1"]},
+                                                                       {"defect": "Structure 2 and cold-1 3", "findings": ["structure:2", "cold-1:3"]}]), encoding="utf-8")
+        note = ("Opened the renewals page as Jo and pressed Pay. The page said nothing at all, and the season stayed unpaid after a reload of the page "
+                "and a second press of the button.")
+        long_one = "When the box office closes " + "and the season's last day passes " * 5 + "the renewal still shows as open"
+        stand = [{"finding": name, "meets": meets, "grave": False, "said": ""} for name, meets in (
+            ("structure:1", "Two modules each keep the season's prices"), ("structure:2", "The renewal page reads the database itself"), ("cold-1:3", "x"),
+            ("walk:4", note), ("walk:5", long_one))]
+        names = [each["defect"] for each in rq.defects_of({"made": made}, stand)]
+        self.assertEqual(names[:3], ["Two modules each keep the season's prices", "The renewal page reads the database itself",
+                                     "Opened the renewals page as Jo and pressed Pay."])
+        self.assertTrue(names[3].endswith("…") and long_one.startswith(names[3][:-1]) and len(names[3]) <= 100, names[3])
+        self.assertTrue(long_one[len(names[3]) - 1] == " ", "cut at a word's end, never inside one")
+
     def test_the_text_shows_three_of_a_checks_findings_and_counts_the_rest(self):
         import inspect
         source = inspect.getsource(rq.text_of_slice)
@@ -1239,7 +1258,13 @@ class TheJourneysTable(Requesting):
         self.journeyed(passed=False)
         self.no("the journeys", "1 journeys fail on the head: J1 (tests/journeys/test_j1.py)")
         self.journeyed(frame=False)
-        self.no("the journeys", f"1 rows a state shows have no frame of a journey ({ROW1})")
+        self.no("the journeys", f"1 rows a state shows have no frame of a journey: {ROW1}: tests/journeys/test_j1.py (J1) names its step `{ROW1}: her "
+                                "renewal is recorded`, and its trace holds no frame of the page")
+        record = json.loads((self.made / "journeys.json").read_text(encoding="utf-8"))
+        record["journeys run"]["J1"]["rows"][ROW1].update(title=f"{ROW1}: ${{said}}", at=None, **{"no step": f"the trace holds no step whose title opens with `{ROW1}:`"})
+        (self.made / "journeys.json").write_text(json.dumps(record), encoding="utf-8")
+        self.no("the journeys", f"{ROW1}: tests/journeys/test_j1.py (J1) names its step `{ROW1}: ${{said}}`, and the trace holds no step whose title opens "
+                                f"with `{ROW1}:`; a step's title opens with its row's name and a colon, as it runs")
         self.journeyed()
         answer, said = self.check("the journeys")
         self.assertEqual(answer, "yes", said)

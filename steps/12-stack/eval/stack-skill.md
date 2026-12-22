@@ -77,14 +77,21 @@ without deciding this? Yes: it is not picked.
     `Agrees with:` that runtime too. Nothing else stands in for a
     browser in the tests. With no screen, `- journeys: the slice has
     no screen`.
+- How the product gets to where it runs, where a criterion, an open
+  fact or the plan's first step needs it deployed: a pick `For:
+  deploy`, read like any other, and `Deploy:` under `## The VM`.
+  Recommend deploying from the owner's own machine, so that no
+  credential of theirs enters the VM; from which machine is theirs.
+  Never "picked then": a step that deploys with nothing picked stops
+  the build.
 - Everything else is named under `## Not picked` with whose it is
-  when something forces it: where it runs for good, how it gets
-  there, sign-in, a store only a later slice needs. What is left out
-  cannot be told from what was forgotten. Where an answer already
-  counts on one (the user chose a hosting service; a copy goes to a
-  storage account), name that answer in its line (`A27`), with the
-  limit of the problem no candidate has been held against yet: the
-  plan then shows it to its owner as left open, not as settled.
+  when something forces it: sign-in, a store only a later slice
+  needs. What is left out cannot be told from what was forgotten.
+  Where the product runs is the approach's: its commitment is the
+  situation. Where an answer counts on a place no approach compared
+  (the user chose a hosting service; a copy goes to a storage
+  account), it goes back, with that answer: `- approach: where the
+  product runs and keeps its data (A27)`.
 
 **A pick.**
 
@@ -109,7 +116,10 @@ Advisories: none listed: <where looked, and how many of how many were read>
   gives a client of its own for (with none committed to, those the
   situation allows), each held on its own pages against what this
   slice forces and who keeps it; `Instead of:` names the runner-up
-  and what lost it. What happens to be installed on this machine or
+  and what lost it. It says `Types:` the pick that gives its
+  runtime's own types to the type checker, where they come as a
+  package of their own (TypeScript on Node takes Node's), or `none:
+  <why>`. What happens to be installed on this machine or
   in a VM is never a reason and is not said as one.
 - **The runtime's own first.** For everything past the first three,
   the pick is the runtime's own module, or the system's own tool
@@ -162,6 +172,12 @@ Advisories: none listed: <where looked, and how many of how many were read>
   `no: <the flag every install must carry>`. Of two that are
   otherwise close, the one that is safe unasked is the pick: a flag
   holds only while everyone remembers it.
+- **What a pick needs on the machine.** Go through every pick and
+  read, on its own install page, what it needs beyond its package:
+  a browser and its system libraries, a compiler, a scanner fetched
+  as a file, a deploy tool. Each goes in the install command or a
+  line of `## The VM`, the journeys' browser by its own command, so
+  that the build and CI install it; readiness checks it again.
 - **Decide, record, go on.** Which of two sound tools is never put
   to the user. `Instead of` is what stops it being argued again:
   "nothing here needs it" is a whole reason; no reason is worse
@@ -171,7 +187,8 @@ Advisories: none listed: <where looked, and how many of how many were read>
 `Says:`, `Options:` two or more, `Recommended:`, `If left:`,
 `Harm:`) is only: a cost in money; a licence that asks something of
 whoever ships the product; a known advisory accepted; where the code
-is kept and who can see it. For the first three, a candidate that
+is kept and who can see it; from which machine the product is
+deployed. For the first three, a candidate that
 asks nothing is among the options.
 
 **The checks.** Under `## Checks`, a row a kind, with what holds it
@@ -214,8 +231,16 @@ own import rule holds them at every step, and the row's second cell
 reads `not picked: the build's import rule holds it`; no rule that
 holds something else is picked in its place.
 
+A criterion that says what the build, its checks or the code host's
+workflow do, or how often, is met by the row here (or `CI:`) that
+does it, naming the criterion, so that step 0 lays it. Where the
+stack runs it otherwise, change one of the two now: the stack, or
+the criterion through `## Goes back`.
+
 Each limit is run at the build's step 0 against a file written to
-break it, so a rule counts what its row says: where the tool counts
+break it, so a rule counts what its row says, over everything it
+speaks of (a line limit over comments too), or its brackets say what
+it leaves out: where the tool counts
 a function's statements, the row says `a function 40 statements`.
 
 What the language's own tools hold comes first, then one tool for
@@ -244,12 +269,40 @@ as left out of the format and the lint.
 - `## The VM` (where it is built, not where it is planned):
   `Runtime:` `installed with: <command>`, or, only where this
   session is inside that VM and asked it, `there already: <what
-  answers here, and its version>`; `Hosts:`
-  the hosts an install fetches from, the journey tool's browser
-  download among them, each read on a page or seen in
-  an answer, none guessed, and said as what must be confirmed
-  reachable before the build. The VM is locked to its list before
-  a build, and adding a host is the user's to do.
+  answers here, and its version>`; then a line for each other thing
+  the machine needs. The build runs each `installed with:` as it
+  stands: the command alone, as typed, its parts joined by `&&`, what
+  it is for on a line of its own. Write it for the VM `next`
+  describes, its system, its processor and what it lacks; a file
+  downloaded is the one built for that processor, and CI's is named
+  apart. Before `draw`, run the report's `try`: it asks each download
+  address for its headers and says where it ends. `Hosts:` hosts and nothing else, separated by commas, a why
+  in brackets after one where wanted (`Hosts: nodejs.org (the
+  runtime), registry.npmjs.org, github.com,
+  release-assets.githubusercontent.com`): every host an address of those
+  lines names, the journey tool's browser download among them, and
+  the host a download is sent on to (GitHub's release files come from
+  `release-assets.githubusercontent.com`), each read on a page or
+  seen in an answer, none guessed. The VM is locked to its list
+  before a build, and adding a host is the user's to do. `Deploy:`
+  from which machine, with which pick, reaching which sites; or
+  `none: <why nothing of this slice is deployed>`.
+- `## Set up outside`: a row for each thing the approach committed
+  to and each pick that speaks to an outside system (its client, a
+  deploy tool): what must exist before the build's first step that
+  needs it (an account, a sign-in on a named machine, a key and where
+  it is kept, a resource made, a spending limit), who does it, where,
+  and that step. `- <thing>: <what>; by: owner; on: the owner's
+  machine; sites: <hosts>; first needed: <step>; tool: <its command>;
+  check: <a command of it that says whether it is signed in and
+  prints no secret>; secret: <NAME>`, or `- <thing>: nothing: <why>`.
+  What signs in as the owner, makes an account or can cost money is
+  theirs, always; `by: build` only for what the plan lets the build
+  make with a sign-in they already gave. Their own machine is
+  recommended, so that no credential of theirs enters the VM. A
+  secret a test or the product needs is typed by them at the open
+  facts' `key` prompt, never written in a file. The plan shows these
+  rows to the owner, and preflight checks each before their yes.
 - `## Repository`: `Branch:` the default branch. `Remote:` the one
   found, or `none yet`. `Commits as:` the address the code host
   accepts for the user's commits, set in this copy before the first
@@ -324,7 +377,7 @@ and you run `draw`. Do not start the next stage.
 pick now. Change only that, in place. A pick already made is not
 opened again unless the user asks.
 
-**Stop there.** Say, in the command's own numbers, what was picked,
+**Then go on.** Say in a line or two, in the command's own numbers, what was picked,
 what is held in memory, the checks, the versions no page says,
 where the code is kept, and what waits for the owner or goes back.
 Install nothing, write no code, no manifest and no workflow.

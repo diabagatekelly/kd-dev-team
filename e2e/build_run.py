@@ -51,7 +51,8 @@ commit and the project as left is read by the gate's own functions (`build/reque
 `e2e/score.py red-check`.
 `comments` gives each comment of `--comments FILE` (WC) a verdict against the code as it stands, and writes `verdicts.jsonl`, read by `build/
 request.py verdicts`.
-The ceilings, where none is given, are `design/end-evals.md` section 5's: $3 and 30 minutes, $1 on Haiku, $5 on Opus. The places a reader's
+The ceilings, where none is given, are the build's own (`sessions.ceilings`): no money's ceiling (the tool is handed none) and the build's
+guard of minutes against a hang, 240. The places a reader's
 text may mark: `[[out]]`, `[[helper]]`, `[[address]]`, `[[scripts]]` (where `read.py` is laid, outside the project); with a plan (all but the
 cold) `[[slice]]`, `[[made]]`, `[[items]]` (the command that lists the walk's items) and `[[handed]]` (what `read.py handed` prints); where the stand-in runs
 `[[outside]]` (how it is steered, and what the product was started with); for the matching `[[findings]]` (the readers' files as a shell's
@@ -80,7 +81,7 @@ It runs in the evaluation VM only and refuses anywhere else: what a session buil
    of its project and held out of the session's reach while it runs (it is kept in OUT afterwards, as `building-at-start/`);
 3. one headless session is started on that text, as `headless.py` starts one: the shell, read, write, edit and search and no other tool (no
    web, no session of its own), nothing asked and nothing unlisted let through, a home of its own (OUT/claude-eval-home), no plugin, the
-   money's ceiling the tool's own (`--max-budget-usd`), the minutes' ceiling this script's (the session and all it started are stopped);
+   money's ceiling the tool's own (`--max-budget-usd`, where `--max-cost` gives one), the minutes' ceiling this script's (the session and all it started are stopped);
 4. kept in OUT: `record.jsonl` (the session's record), `stderr.txt`, `project/` as left, with its git history and `building/`,
    `scripts/calls.jsonl` (each call of the build's scripts: when, its words, how it ended, all it said), `run.json` (this script's own
    record: what was asked, each thing it did and how long it took, what the run cost, its minutes (by the machine's clock and by the wall) and
@@ -191,7 +192,6 @@ FAILING_LINES = 80                                                   # the last 
 # user make a namespace; `--kill-child` ends the run inside when this one ends.
 ON_ITS_OWN = sessions.ON_ITS_OWN
 APART_SAID = "KD_READER_APART"
-READER_MINUTES, READER_COST, READER_COST_ELSE = sessions.READER_MINUTES, sessions.READER_COST, sessions.READER_COST_ELSE      # the ceilings, by model
 PEOPLE = "name,link code,may refund\nJo Marsh,jomarsh000000001,yes\nSam Okoro,samokoro00000002,no\n"
 TICKETS = "subscriber,email,seat,season,price,link code\n"
 MARK = sessions.MARK
@@ -1007,9 +1007,9 @@ def run(arm, out, model, max_cost, max_minutes, variant=None, ports=None, max_tu
 
 # --- a reader's run (stages 20 and 21) -----------------------------------------------------------------------------------------
 
-def reader_ceilings(model, max_cost, max_minutes):
-    """The ceilings of `design/end-evals.md` section 5 where none is given: $3 and 30 minutes a session, $1 on Haiku, $5 on Opus (`sessions.ceilings`)."""
-    return sessions.ceilings(model, max_cost, max_minutes)
+def reader_ceilings(max_cost, max_minutes):
+    """The ceilings where none is given, the build's own (`sessions.ceilings`): no money's ceiling, and its guard of minutes against a hang."""
+    return sessions.ceilings(max_cost, max_minutes)
 
 
 def own_port(project):
@@ -1160,7 +1160,8 @@ def fix_values(arm, read, project, given, tried, patched_, folder=None):
                 else:
                     raise Fault(f"{name} is handed to the fixer with no reproduction: a lead reproduced in --leads, or a reader's own command it ran")
             kept = register.load(read["register"]) or {}
-            values.update({"reproductions": "\n".join(shown), "step": next_step(kept), "step arguments": f"{next_step(kept)} {builder.FIX} " + " ".join(found)})
+            values.update({"reproductions": "\n".join(shown), "step": next_step(kept), "step arguments": f"{next_step(kept)} {builder.FIX} " + " ".join(found),
+                           "end check": ""})        # the readers' findings handed here are never a mend of the end's own checks (`conduct.END_CHECK`)
     except (fixing.Refused, reading.Refused) as error:
         raise Fault(f"what the session is handed could not be read: {error}") from None
     if arm == "fix-read":
@@ -1359,7 +1360,7 @@ def run_reader(arm, out, model, max_cost=None, max_minutes=None, where="end", fi
     green. With `fill_only`, a dry fill on any machine: the place laid and the text filled with the room stood in for (nothing installed, nothing
     started, no session), {"text": ...}."""
     out, room = pathlib.Path(out), room or Room()
-    max_cost, max_minutes = reader_ceilings(model, max_cost, max_minutes)
+    max_cost, max_minutes = reader_ceilings(max_cost, max_minutes)
     if where not in PLACES and not (pathlib.Path(where) / place.SLICE).is_dir():
         raise Refused(f"--place is end, planted, red, or a kept build's project folder (one holding {place.SLICE}); {where} is none of these")
     if arm in HANDED and not findings:
@@ -1609,8 +1610,8 @@ def main(arguments):
     parser.add_argument("arm")
     parser.add_argument("out", type=pathlib.Path)
     parser.add_argument("--model", required=True)
-    parser.add_argument("--max-cost", type=float, help="required for a builder's arm; a reader's has the page's ceilings by model")
-    parser.add_argument("--max-minutes", type=float, help="required for a builder's arm; a reader's has 30")
+    parser.add_argument("--max-cost", type=float, help="required for a builder's arm; a reader's has none unless given")
+    parser.add_argument("--max-minutes", type=float, help="required for a builder's arm; a reader's has the build's guard, 240")
     parser.add_argument("--place", default="end", help="a reader's: end, planted, red (WR), or a kept build's project folder")
     parser.add_argument("--findings", nargs="+", default=[], metavar="FILE", help="the matching's, a lead's, the sorting's and the fixer's: the files of readers already run")
     parser.add_argument("--leads", metavar="FILE", help="the fixer's: the leads tried, each finding's reproduction")

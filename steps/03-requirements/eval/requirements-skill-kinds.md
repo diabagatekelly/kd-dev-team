@@ -89,6 +89,6 @@ left, ask whether anything is missing, unwanted or not for now. Make
 a correction in the document; the other items keep their names. An answer settles only what it speaks to: a question it
 passes over stays, and is asked again.
 
-**Stop there.** Save it as the document the startup report names for
+**Then go on.** Save it as the document the startup report names for
 this stage. No slice, no acceptance criteria, and the scope map is
 not changed.

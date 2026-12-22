@@ -264,16 +264,15 @@ ceiling or ended without a commit; it finishes and gates it. A second
 is never started on its own: the build stops for the owner, who may
 give their word for one more (`steer.py next --again`). `next` says, of
 such a step, how many rows are held, how many lack, and whether the
-gate alone closes it or a session is needed. A builder's ceiling now
-grows with its step: 30 minutes up to 6 rows, 4 more for each row
-after (about twice the pace that session kept, so that the gate still
-fits), 90 at most, its money in the same proportion ($7.80 and 78
-minutes for 18 rows on Sonnet). The cut caps no step's rows: it is two
-to eight steps, and its text asks only that a step be small enough
-for one builder to hold whole. A cap is not added: a plan of 120
-criteria in eight steps is 15 rows a step at the least, so a cap
-below that would refuse every cut of it; the grown ceiling is what
-holds a large step.
+gate alone closes it or a session is needed. A builder has no money's
+ceiling and the one guard of minutes every session has, 240, against
+a hang alone (decision 145; it had grown with its step's rows, 30
+minutes up to 6 rows and 90 at most, and steps were still cut at it).
+The cut caps no step's rows: it is two to eight steps, and its text
+asks only that a step be small enough for one builder to hold whole.
+A cap is not added: a plan of 120 criteria in eight steps is 15 rows a
+step at the least, so a cap below that would refuse every cut of it;
+the wide guard is what holds a large step.
 
 **The cycle, a criterion at a time.**
 

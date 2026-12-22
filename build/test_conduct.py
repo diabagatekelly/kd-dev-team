@@ -429,9 +429,9 @@ class TheStepLeftOpen(Conducted):
         self.does["1"], self.ends["1"] = self.built_not_gated, None
         code, said = self.conduct("run", "--command", "the builder")
         self.assertEqual(code, 1, said)
-        self.assertIn("- the session was ended at its ceiling of 30 minutes", said)
+        self.assertIn("- the session was ended at its ceiling of 240 minutes", said)
         message = f"Step 1 holds {ROW1} and {ROW2}"
-        self.assertIn(f"step 1 was left open with its work in it by a session that was ended at its ceiling of 30 minutes, and nothing lacking can be seen "
+        self.assertIn(f"step 1 was left open with its work in it by a session that was ended at its ceiling of 240 minutes, and nothing lacking can be seen "
                       f"without a run: its gate is run by script, with the message \"{message}\"", said)
         head = self.git("rev-parse", "HEAD")
         self.assertIn(f"- the gate committed step 1 at {head[:7]}", said)
@@ -515,6 +515,38 @@ class TheStepLeftOpen(Conducted):
         self.assertEqual(json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"]["again"], 2)
         self.assertEqual(self.conduct("fix", "cold-1:3", "--command", "x", "--again")[0], 2, "`--again` is the run's alone")
 
+    def test_a_commit_refused_for_a_workflow_line_is_asked_of_the_stacks_planner_once_and_no_session_meets_the_same_refusal_again(self):
+        # Met in two real builds, 2026-12-22: three builder sessions in turn met the gate's refusal of the workflow's line, then the owner was asked.
+        def walled():
+            if self.register().get("steps"):
+                return                  # the session started again does nothing
+            self.built_not_gated()
+            was = (self.project / ".github" / "workflows" / "check.yml").read_text(encoding="utf-8")
+            self.lay({".github/workflows/check.yml": was + "      - run: uv run pip-audit\n"})
+            self.assertEqual(self.build("gate", "Renewing, and the advisories at each push")[0], 1)
+        asked, original = [], conduct.planner.run_session
+        conduct.planner.run_session = lambda command, project, environ, folder, minutes, given: (asked.append(given), (0, 1.0))[1]
+        self.addCleanup(setattr, conduct.planner, "run_session", original)
+        self.does["1"], self.ends["1"] = walled, 0
+        code, said = self.conduct("run", "--command", "the builder")
+        self.assertEqual(len(asked), 1, said)
+        self.assertIn("which the stack stage would answer", asked[0])
+        self.assertIn("Step 1's commit is refused for what its rows need of the workflow or a tool's settings, which the stack as drawn does not run", asked[0])
+        self.assertIn("the stack stage's planner is asked once, by script, before any session is started again for it", said)
+        self.assertEqual([step for _command, step, *_rest in self.started], ["1", "1"], said)
+        words = self.handed[1]["KD_OPEN_STEP"]
+        self.assertIn("the stack stage's planner did not settle them in the stack: they are put back as they were and the step committed without them", words)
+        record = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"]
+        self.assertIn("unanswered", record["stack asked"])
+        self.started.clear()
+        code, said = self.conduct("run", "--command", "the builder", "--again")
+        self.assertEqual(len(asked), 1, "asked once, never again for the same refusal")
+        self.assertTrue(conduct.left_open(self.read(), self.machine, self.register())["walled"])
+        kept = self.register()
+        kept["steps"]["1"][conduct.builder.SETTINGS_REFUSED]["stack"] = "4040"
+        self.keep(kept)
+        self.assertEqual(conduct.left_open(self.read(), self.machine, self.register())["walled"], [], "the stack moved since that refusal")
+
     def test_a_gate_run_by_script_that_refuses_is_said_and_the_step_gets_its_one_session_again(self):
         def built_and_broken():
             if self.register().get("steps"):
@@ -528,14 +560,15 @@ class TheStepLeftOpen(Conducted):
         self.assertEqual([step for _command, step, *_rest in self.started], ["1", "1"], said)
         self.assertIn("The build stops at step 1: step 1 is still open after 1 session started again for it (the last was ended at its ceiling of", said)
 
-    def test_a_builders_ceiling_grows_with_its_steps_rows(self):
-        self.assertEqual([conduct.sessions.ceilings(conduct.sessions.SONNET, rows=rows) for rows in (1, 6, 7, 18, 21, 60)],
-                         [(3.0, 30), (3.0, 30), (3.4, 34), (7.8, 78), (9.0, 90), (9.0, 90)])
-        self.assertEqual(conduct.sessions.ceilings(conduct.sessions.SONNET), (3.0, 30), "a reader's is as it was")
-        self.assertEqual(conduct.of_kind("build", "step-4", rows=18)[3]["KD_MAX_MINUTES"], "78")
+    def test_every_kind_of_session_has_the_one_stall_guard_for_its_minutes_and_no_money_ceiling(self):
+        self.assertEqual(conduct.sessions.STALL_MINUTES, 240)
+        for kind in conduct.sessions.MODELS:
+            model, minutes, handed = conduct.of_kind(kind, f"a-{kind}")
+            self.assertEqual((minutes, handed["KD_MAX_MINUTES"]), (240, "240"), kind)
+            self.assertNotIn("KD_MAX_COST", handed, kind)
         self.does["1"] = self.renew_and_thank
         self.conduct("run", "--command", "the builder")
-        self.assertEqual([each["KD_MAX_MINUTES"] for each in self.handed], ["30", f"{conduct.sessions.builder_minutes(len(self.rest)):g}"])
+        self.assertEqual([each["KD_MAX_MINUTES"] for each in self.handed], ["240", "240"], "whatever the step's size")
 
 
 class TheAuditBeside(TheConductor):
@@ -708,13 +741,14 @@ class EachStep(Handed):
         self.assertNotEqual(environ["KD_FAKE_PORT"], "8000", "never the product's own port")
         self.assertEqual((first["folder"] / "text.md").read_text(encoding="utf-8"), text, "its text is kept beside its record")
         self.assertEqual(first["folder"], self.made / "sessions" / "step-1" / "1")
-        self.assertEqual({name: environ[name] for name in ("KD_SESSION", "KD_KIND", "KD_MODEL", "KD_MAX_COST", "KD_MAX_MINUTES", "KD_STEP")},
-                         {"KD_SESSION": "step-1", "KD_KIND": "build", "KD_MODEL": "claude-sonnet-5-5", "KD_MAX_COST": "3", "KD_MAX_MINUTES": "30", "KD_STEP": "1"})
-        self.assertEqual(first["minutes"], 30)
+        self.assertEqual({name: environ[name] for name in ("KD_SESSION", "KD_KIND", "KD_MODEL", "KD_MAX_MINUTES", "KD_STEP")},
+                         {"KD_SESSION": "step-1", "KD_KIND": "build", "KD_MODEL": "claude-sonnet-5-5", "KD_MAX_MINUTES": "240", "KD_STEP": "1"})
+        self.assertNotIn("KD_MAX_COST", environ, "no money's ceiling is handed")
+        self.assertEqual(first["minutes"], 240)
         self.assertEqual(environ["BASH_MAX_TIMEOUT_MS"], str(conduct.sessions.SHELL_WAIT), "a builder's one command may be its gate")
         self.assertEqual(environ["BASH_DEFAULT_TIMEOUT_MS"], str(conduct.sessions.SHELL_WAIT_DEFAULT), "and waits five minutes where it asks no longer")
         record = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"]
-        self.assertEqual((record["model"], record["ceilings"]), ("claude-sonnet-5-5", {"usd": 3.0, "minutes": 30}))
+        self.assertEqual((record["model"], record["ceilings"]), ("claude-sonnet-5-5", {"minutes": 240}))
         self.assertIn(f"builder.py step planning/slice-001 2 {' '.join(conduct.shlex.quote(row) for row in self.rest_of())}", self.started[1]["given"])
 
     def rest_of(self):
@@ -1240,7 +1274,8 @@ class TheJourneysStep(Conducted):
 class EachTextBothWays(RunningStack):
     """One text a kind, read right for a build whose stack picks the client and for one planned before it: each place the method changes is filled with
     the sentence that applies, and no `(none: ...)` stands in a sentence of the builder's, step 0's or the fixer's text."""
-    FIX = {"step": "4", "step arguments": "4 --fix cold-1:3", "confirmed": "- cold-1:3", "reproductions": "- ran", "outside": "- PayRight"}
+    FIX = {"step": "4", "step arguments": "4 --fix cold-1:3", "confirmed": "- cold-1:3", "reproductions": "- ran", "outside": "- PayRight",
+           "end check": ""}
 
     def texts(self, read, kept):
         common = conduct.common_values(read, kept)
@@ -1433,6 +1468,30 @@ class ThePrinciplesWay(TheConductor):
         self.assertIn(f"`{ROW1}` (a criterion of the slice), `{ROW2}`", text)
         self.assertIn("Each criterion of the slice also gets one test through the running product", text)
         self.assertIn("never waits in real time", text)
+
+    def test_what_the_answers_keep_in_mind_reaches_the_step_as_notes_and_not_rows(self):
+        # The owner's design for 0.1.35: an edge case kept in mind is handled where it is a line or two, with no test, nothing to prove, never a gap.
+        read, kept = self.read(), self.register()
+        drawn = sorted(read["folder"].glob("*_answered.md"))[-1]
+        drawn.write_text(drawn.read_text(encoding="utf-8") + "\n## Kept in mind\n\n- renew-and-pay: A950: A long name: a name of 200 letters is shown whole.\n"
+                         "- refund-a-renewal: A951: A slow refund: she is told it is on its way.\n", encoding="utf-8")
+        text = conduct.filled("principles", conduct.principles_values(read, kept, {"step": "1", "rows": [ROW1]}, 8600))
+        self.assertIn("- renew-and-pay: A950: A long name: a name of 200 letters is shown whole.", text)
+        self.assertNotIn("A951", text, "only what is under this step's items")
+        self.assertIn("no test is asked of it, nothing to prove, and it is never a gap", text)
+
+    def test_the_walk_is_handed_every_line_kept_in_mind_and_none_where_there_is_none(self):
+        read = self.read()
+        self.assertEqual(conduct.kept_in_mind_said(read), "none.")
+        drawn = sorted(read["folder"].glob("*_answered.md"))[-1]
+        drawn.write_text(drawn.read_text(encoding="utf-8") + "\n## Kept in mind\n\n- renew-and-pay: A950: A long name: a name of 200 letters is shown whole.\n"
+                         "- refund-a-renewal: A951: A slow refund: she is told it is on its way.\n", encoding="utf-8")
+        said = conduct.kept_in_mind_said(read)
+        self.assertIn("- renew-and-pay: A950: A long name", said)
+        self.assertIn("- refund-a-renewal: A951: A slow refund", said)
+        text = conduct.TEXT_OF["walk"].read_text(encoding="utf-8")
+        self.assertIn("[[kept in mind]]", text)
+        self.assertIn("graded as any other: grave only where the person's data or money is lost or exposed", " ".join(text.split()))
 
     def test_the_journeys_step_of_the_principles_way_is_handed_its_text_and_a_section_of_its_own(self):
         # The owner's choice of 2026-12-19: the journeys step is built the principles way too, its text the principles text and one section more.

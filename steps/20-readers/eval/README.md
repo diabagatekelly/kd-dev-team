@@ -82,8 +82,8 @@ the text as a session would be given it: `python3 -I e2e/build_run.py KIND OUT -
 ## The commands, in the evaluation VM
 
 Every command is run inside the evaluation VM, from this repository's root as checked out there (`REPO`), never on the owner's machine: a
-reader runs what a build wrote. Each run is paid; the ceilings are the page's unless given (`--max-cost`, `--max-minutes`): $3 and 30
-minutes on Sonnet, $1 on Haiku, $5 on Opus. The ten readers run side by side, each with ports, a product and a stand-in of its own,
+reader runs what a build wrote. Each run is paid; the ceilings are the build's unless given (`--max-cost`, `--max-minutes`): no money's
+ceiling and the guard of 240 minutes against a hang (decision 145; the rounds below ran under $3 and 30 minutes on Sonnet, $1 on Haiku, $5 on Opus). The ten readers run side by side, each with ports, a product and a stand-in of its own,
 and each inside a namespace of processes of its own where the VM allows one (`run.json`'s `apart` says whether it did): no session can
 end another run's processes, or the shell that launched them, by name or by port. The matching waits for them. The pilot, on P, one of each on Sonnet (eleven
 sessions: three cold readers):

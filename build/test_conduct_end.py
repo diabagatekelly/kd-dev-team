@@ -212,7 +212,7 @@ class TheWholeEnd(Ending):
         self.assertEqual([(step, names, model) for step, names, model, _text, _minutes in self.fixers], [("2", ["security:1"], sessions.OPUS)])
         for name, kind, _model, text, spec, minutes in (each for each in self.started if len(each) == 6):
             self.assertNotIn("[[", text, f"{name}'s text is filled whole")
-            self.assertEqual(minutes, 30)
+            self.assertEqual(minutes, sessions.STALL_MINUTES)
             self.assertEqual(spec["command"], "the session")
             self.assertEqual("start" in spec, kind in conduct.RUNNING, f"{name}: the product is started for the kinds that need it running, and no other")
         walk = next(each for each in self.started if each[0] == "walk")
@@ -248,7 +248,7 @@ class TheWholeEnd(Ending):
         self.assertEqual(len(record["sessions"]), 15, [each["name"] for each in record["sessions"]])
         for each in record["sessions"]:
             self.assertEqual((each["cost usd"], each["seconds"], each["how"], each["try"]), (0.25, 60.0, "finished", 1), each["name"])
-            self.assertEqual(each["ceilings"], {"usd": 5.0 if each["name"] == "security" else 3.0, "minutes": 30})
+            self.assertEqual(each["ceilings"], {"minutes": sessions.STALL_MINUTES}, "no money's ceiling is kept, and the minutes are the stall guard")
             self.assertTrue(each["apart"].startswith("no: "))
             self.assertTrue((self.top / "copy" / each["kept in"] / "text.md").is_file())
         fixed = json.loads((self.made / "conducted.json").read_text(encoding="utf-8"))["steps"]["2"]["session"]
@@ -390,6 +390,32 @@ class TheLateWalk(Ending):
         self.assertEqual(self.end()[0], 0)
         self.assertEqual(self.started, [], "every item is listed now: no walk more")
 
+    def test_an_item_no_walk_lists_after_the_end_has_finished_is_walked_late_by_the_end_that_next_names(self):
+        # Met in two real builds, 2026-12-22: after the end had finished, a mended check added a frame no walk had looked at; the checks said one item
+        # was listed by no walk, running them again changed nothing, and the item was walked by hand.
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        self.assertEqual(self.end()[0], 0)
+        self.assertTrue(self.record()["ready"]["holds"] and self.record().get("reviewed"))
+        kept = self.register()          # what the end's mend committed: an item no walk has looked at
+        kept["rows"].append({**kept["rows"][0], "name": "renew-and-pay / 9"})
+        kept["steps"]["2"] = {**kept["steps"]["1"], "rows": ["renew-and-pay / 9"], "commit": self.git("rev-parse", "HEAD")}
+        self.keep(kept)
+        (self.made / conduct.CUT).write_text(json.dumps({"cut": 1, "plan": kept["plan"], "steps": [{"step": number, "rows": kept["steps"][number]["rows"]}
+                                                                                                  for number in ("1", "2")]}), encoding="utf-8")
+        self.assertEqual(self.check("the readers")[0], "no")
+        read = start.load(self.folder)
+        tq.rq.main(["ready", str(self.folder)], io.StringIO(), self.machine)
+        found, then = conduct.stands(read, self.machine, self.register())
+        self.assertIn("conduct.py end", then, "the checks said no since the end held: the end is what is next")
+        self.walked = {"row renew-and-pay / 9": "holds"}
+        self.started.clear()
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.names(), ["walk-2"], "only the walk of what no walk lists")
+        self.assertIn("A late walk (walk-2) of the 1 items no walk lists: row renew-and-pay / 9", said)
+        self.assertIn("The end is conducted, and every check holds", said)
+        self.assertNotIn("by hand", said)
+
     def test_two_walks_that_list_one_item_twice_or_leave_one_unlisted_are_refused_together(self):
         folder = self.top / "walks"
         folder.mkdir()
@@ -508,14 +534,116 @@ class TheRedCheck(Ending):
         self.assertEqual(conduct.main(["red", str(self.folder), str(path)], io.StringIO(), self.machine), 2)
 
 
+class TheMend(Ending):
+    """A check of the end's own that says no before the pull request for what a builder can mend: a mend follows, one fixer handed the check's words,
+    committed through the gate as a mend of what it names, and the check run again; two at most, then the owner's. Met in a real build, 2026-12-21: a
+    row with no frame stopped the end, no script named a next thing, and the session edited a test and the build's register by hand."""
+
+    def lacks_assumed(self):
+        self.git("rm", "-q", "assumed.md")
+        self.git("commit", "-q", "-m", "assumed.md taken out")
+
+    def mends(self, lays=None, principled=False):
+        """A mending session: the mend's step opened (by the conductor on the principles way), what the check said mended, and the step's commit."""
+        def session(command, project, environ, folder=None, given=None, minutes=None):
+            step, names = environ["KD_STEP"], environ["KD_ROWS"].split("\n")
+            self.fixers.append((step, names, environ["KD_MODEL"], given, minutes))
+            pathlib.Path(folder).mkdir(parents=True, exist_ok=True)
+            (pathlib.Path(folder) / "record.jsonl").write_text(lines(RESULT), encoding="utf-8")
+            laid = lays(step) if lays else {"assumed.md": tq.ASSUMED}
+            if principled:
+                PRINCIPLES.started_elsewhere = lambda read, machine, kept: ""
+                self.lay(laid)
+                said = io.StringIO()
+                self.principled_said.append((PRINCIPLES.main(["commit", str(self.folder), "The branch holds what it lacked"], said, self.machine), said.getvalue()))
+                return 0, 10.0
+            self.ok("step", step, "--fix", *names)
+            for name in names:
+                self.ok("red", "--check", name)
+            self.lay(laid)
+            for name in names:
+                self.ok("green", "--check", name)
+            self.build("gate", "The branch holds what it lacked")
+            return 0, 10.0
+        return session
+
+    def never_holds(self):
+        """`what it holds` says no whatever is done, for what a builder could mend."""
+        checks = tuple(("what it holds", lambda read, machine, kept: (tq.rq.NO, "the branch holds no `made-up.md`: it is written and committed in a step"))
+                       if name == "what it holds" else (name, check) for name, check in tq.rq.SLICE_CHECKS)
+        self.addCleanup(setattr, tq.rq, "SLICE_CHECKS", tq.rq.SLICE_CHECKS)
+        tq.rq.SLICE_CHECKS = checks
+
+    def test_a_check_that_says_no_for_what_a_builder_can_mend_is_mended_by_a_fixer_and_run_again(self):
+        self.lacks_assumed()
+        conduct.session = self.mends()
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertIn("- NO: what it holds: the branch holds no `assumed.md`", said)
+        self.assertIn("a mend of the checks that said no (what it holds), try 1 of 2", said)
+        self.assertIn("The end is conducted, and every check holds", said)
+        (step, names, _model, text, _minutes), = self.fixers
+        self.assertEqual(names, ["mend-1:1"])
+        held = json.loads((self.made / "mend-1.jsonl").read_text(encoding="utf-8"))
+        self.assertEqual((held["place"], held["grave"]), ("the check before the pull request: what it holds", False))
+        self.assertIn("the branch holds no `assumed.md`", held["meets"])
+        self.assertIn("the branch holds no `assumed.md`", text, "the check's own words are its task")
+        self.assertIn("A finding named `mend-N:K` is no reader's", text)
+        self.assertIn("builder.py red SLICE --check mend-1:1` records its words as the red", text)
+        kept = self.register()
+        self.assertTrue(kept["steps"][step]["commit"], "committed through the gate")
+        self.assertEqual(conduct.builder.register.row(kept, "mend-1:1")["stamps"][0]["shown"], conduct.builder.BY_END)
+        self.assertEqual([(each["mend"], each["try"], each["checks"], each["committed"]) for each in self.record()["mends"]], [(1, 1, ["what it holds"], True)])
+        self.assertTrue(self.record()["ready"]["holds"])
+
+    def test_a_mend_on_the_principles_way_is_held_by_the_check_and_asks_no_test_of_its_own(self):
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        self.lacks_assumed()
+        conduct.session = self.mends(principled=True)
+        code, said = self.end()
+        self.assertEqual(code, 0, said + "".join(each for _code, each in self.principled_said))
+        (step, names, _model, text, _minutes), = self.fixers
+        self.assertEqual(self.principled_said[-1][0], 0, self.principled_said[-1][1])
+        held = self.register()["steps"][step]
+        self.assertEqual((held["way"], held.get("principles"), held["rows"]), ("fix", True, ["mend-1:1"]))
+        self.assertTrue(held["commit"])
+        self.assertIn("no test is written for it: the end runs that check again after the commit", text)
+        self.assertNotIn("records its words as the red", text, "the principles way records no red")
+
+    def test_two_mends_that_do_not_hold_stop_for_the_owner_with_the_checks_words_and_their_word_tries_two_more(self):
+        self.never_holds()
+        conduct.session = self.mends(lays=lambda step: {f"docs/tried-{step}.md": "a try\n"})
+        code, said = self.end()
+        self.assertEqual(code, 1, said)
+        self.assertEqual(len(self.fixers), 2, "two mends, then it stops")
+        self.assertIn("The end stops: the checks before the pull request still say no after 2 mends: what it holds: the branch holds no `made-up.md`", said)
+        self.assertIn("nothing is mended by hand", said)
+        self.assertTrue(self.record()["stopped"]["unmended"])
+        code, said = self.end()
+        self.assertEqual((code, len(self.fixers)), (1, 2), "no mend more without the owner's word")
+        code, said = self.end("--again")
+        self.assertEqual((code, len(self.fixers)), (1, 4), said)
+        self.assertEqual([each["try"] for each in self.record()["mends"]], [1, 2, 1, 2])
+
+    def test_a_check_no_builder_can_mend_is_said_as_before_and_starts_no_mend(self):
+        self.lay({"loose.md": "in no commit\n"})
+        code, said = self.end()
+        self.assertEqual(code, 1, said)
+        self.assertIn("- NO: the tree: 1 files are changed and in no commit", said)
+        self.assertEqual(self.fixers, [])
+        self.assertNotIn("mends", self.record())
+        failed = tq.rq.ready_failed(start.load(self.folder))
+        self.assertEqual([(each["check"], each["mend"]) for each in failed], [("the tree", False)])
+
+
 class TheStops(Ending):
     def test_a_grave_finding_of_the_scripts_stops_before_any_reader_and_once_it_is_gone_the_end_goes_on(self):
         self.grave = True
         code, said = self.end()
         self.assertEqual(code, 1, said)
-        self.assertIn("The end stops: before any session is paid for, the end's scripts stand in the way:\n- grave: scans: till.py:1", said)
+        self.assertIn("The end stops: before any session is started, the end's scripts stand in the way:\n- grave: scans: till.py:1", said)
         self.assertEqual(self.names(), ["scripts"])
-        self.assertIn("before any session is paid for", self.record()["stopped"]["why"])
+        self.assertIn("before any session is started", self.record()["stopped"]["why"])
         self.grave = False
         code, said = self.end()
         self.assertEqual(code, 0, said)
@@ -916,7 +1044,7 @@ class TheGraveHeldAgainstThePages(Ending):
         grave = [each for each in self.started if each[0] == "grave"]
         self.assertEqual(len(grave), 1)
         _name, kind, model, text, spec, minutes = grave[0]
-        self.assertEqual((kind, model, minutes), ("grave", sessions.SONNET, 30))
+        self.assertEqual((kind, model, minutes), ("grave", sessions.SONNET, sessions.STALL_MINUTES))
         self.assertNotIn("start", spec, "nothing runs in its room")
         self.assertFalse(self.rooms_read["grave"], "its room holds no reader's file")
         self.assertIn("1. `cold-1:1`: defect 1\n", text, "by the name of its first finding, then its title, the matching's words")
@@ -1421,7 +1549,7 @@ class TheRoom(unittest.TestCase):
         self.assertEqual(code, 0, (self.top / "kept" / "stderr.txt").read_text(encoding="utf-8"))
         self.assertGreaterEqual(seconds, 0)
         self.assertIn("the text, on its standard input made-up", (self.top / "out" / "findings.jsonl").read_text(encoding="utf-8"))
-        self.assertEqual(conduct.of_the_record(self.top / "kept", 3.0, code)["cost usd"], 0.12)
+        self.assertEqual(conduct.of_the_record(self.top / "kept", code)["cost usd"], 0.12)
         self.assertIn("started", (self.top / "printed.txt").read_text(encoding="utf-8"))
         self.assertFalse(sessions.answers(ports[0]), "the product is stopped once the session has ended")
 
@@ -1432,7 +1560,7 @@ class TheRoom(unittest.TestCase):
         code, _seconds = conduct.reading_session(spec, dict(os.environ), "text", 2, self.top / "kept")
         self.assertEqual(code, sessions.NO_ANSWER)
         self.assertIn("gave no answer at port", (self.top / "kept" / "stderr.txt").read_text(encoding="utf-8"))
-        self.assertEqual(conduct.of_the_record(self.top / "kept", 3.0, code)["how"], "a fault of the room")
+        self.assertEqual(conduct.of_the_record(self.top / "kept", code)["how"], "a fault of the room")
         self.assertFalse((self.top / "out" / "findings.jsonl").exists())
 
     def test_a_session_past_its_minutes_is_ended_and_said_so(self):
@@ -1440,13 +1568,14 @@ class TheRoom(unittest.TestCase):
         code, seconds = conduct.reading_session(spec, dict(os.environ), "text", 0.05, self.top / "kept")
         self.assertIsNone(code)
         self.assertLess(seconds, 50)
-        self.assertEqual(conduct.of_the_record(self.top / "kept", 3.0, code)["how"], sessions.MINUTES)
+        self.assertEqual(conduct.of_the_record(self.top / "kept", code)["how"], sessions.MINUTES)
 
-    def test_a_session_past_its_money_is_said_so_from_the_tools_own_result_line(self):
+    def test_a_session_the_tool_ended_at_a_money_ceiling_is_said_so_and_one_that_cost_much_is_not(self):
         (self.top / "kept" / "record.jsonl").write_text(json.dumps({"type": "result", "subtype": "error_max_budget_usd", "total_cost_usd": 3.02}) + "\n", encoding="utf-8")
-        self.assertEqual(conduct.of_the_record(self.top / "kept", 3.0, 1)["how"], sessions.MONEY)
-        (self.top / "kept" / "record.jsonl").write_text(json.dumps({"type": "result", "subtype": "success", "total_cost_usd": 3.5}) + "\n", encoding="utf-8")
-        self.assertEqual(conduct.of_the_record(self.top / "kept", 3.0, 0)["how"], sessions.MONEY)
+        self.assertEqual(conduct.of_the_record(self.top / "kept", 1)["how"], sessions.MONEY, "a ceiling handed the tool by hand is still reported")
+        (self.top / "kept" / "record.jsonl").write_text(json.dumps({"type": "result", "subtype": "success", "total_cost_usd": 35.5}) + "\n", encoding="utf-8")
+        found = conduct.of_the_record(self.top / "kept", 0)
+        self.assertEqual((found["how"], found["cost usd"]), (sessions.FINISHED, 35.5), "no money's verdict of the scripts' own; the cost kept as it was")
 
     def test_where_the_machine_cannot_keep_a_session_apart_it_says_why(self):
         self.assertEqual(sessions.apart(line=["no-such-tool-here", "--pid"]), (False, "`no-such-tool-here` is not on this machine"))
@@ -1468,8 +1597,8 @@ class TheModels(unittest.TestCase):
         self.assertEqual({kind for kind, model in sessions.MODELS.items() if model == sessions.OPUS}, {"security", "fix"})
         self.assertEqual(set(sessions.MODELS), {"cold", "walk", "tests", "code", "structure", "security", "reliability", "accessibility", "matching", "lead",
                                                  "sorting", "grave", "fix", "fix-read", "build", "step0", "cut"})
-        self.assertEqual(sessions.ceilings(sessions.OPUS), (5.0, 30))
-        self.assertEqual(sessions.ceilings(sessions.SONNET), (3.0, 30))
+        self.assertEqual(sessions.ceilings(), (None, sessions.STALL_MINUTES))
+        self.assertEqual(sessions.ceilings(2.0, 12), (2.0, 12), "a caller that gives its own keeps them")
         self.assertTrue(all(path.is_file() for path in conduct.TEXT_OF.values()), "the journeys step's text among them")
 
 

@@ -42,7 +42,7 @@ SKILLS = {"start": "steps/00-startup/eval/start-skill.md",
 # Texts on trial: loaded in the plugin built for the runs, never in the released one, until the owner says the stage holds. None now: the build's
 # text (stage 24) was adopted with the build's scripts and the texts its sessions read, which go with it.
 ON_TRIAL = {}
-RELEASE = {"name": "kd-dev-team", "version": "0.1.33",
+RELEASE = {"name": "kd-dev-team", "version": "0.1.36",
            "description": "Plans a product one slice at a time, from the problem to a plan its owner merges: "
                           "each stage's judgement is the session's, each drawing a script's.",
            "author": {"name": "Kelly Diabagate"}, "repository": "https://github.com/diabagatekelly/kd-dev-team",
@@ -128,6 +128,7 @@ def main(folder, trial=None, manifest=TRIAL):
     write(folder / "library" / "library.json", (ROOT / "library" / "library.json").read_text(encoding="utf-8"))
     # The script that says which questions no answer settles, and draws the answers.
     write(folder / "answers" / "answers.py", (ROOT / "answers" / "answers.py").read_text(encoding="utf-8"))
+    write(folder / "answers" / "reviewer.md", (ROOT / "answers" / "reviewer.md").read_text(encoding="utf-8"))
     # The script that sorts the tests the answers leave, runs one and draws them: the stage script names it once the answers are drawn.
     write(folder / "openfacts" / "openfacts.py", (ROOT / "openfacts" / "openfacts.py").read_text(encoding="utf-8"))
     write(folder / "openfacts" / "reader.md", (ROOT / "openfacts" / "reader.md").read_text(encoding="utf-8"))

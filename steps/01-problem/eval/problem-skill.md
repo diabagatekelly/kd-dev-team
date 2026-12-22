@@ -47,5 +47,6 @@ user's own document: write "we", never "the user".
 without the other, say so and ask whether each gets its own document
 and which comes first. Do not write one document for both.
 
-**Then stop.** Save it as the document the startup report names for
-this stage, say what is written and what is open, and go no further.
+**Then go on.** Save it as the document the startup report names for
+this stage, and say in a line what is written and what is open.
+Nothing of scope or of building here.

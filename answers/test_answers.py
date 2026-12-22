@@ -373,6 +373,41 @@ class Drawn(Folder):
         self.assertIn("- slice: \"Taken in\" there names keeping it safe, and the answers carry nothing under that name: "
                       "a thing is taken in by the name it was sent back under, letter for letter (keep-it-safe)\n", (self.slice / "008_answered.md").read_text())
 
+    def test_the_size_is_said_by_group_at_every_draw_and_a_slice_not_grown_asks_nothing(self):
+        code, said = self.run_it("draw")
+        self.assertEqual(code, 0, said)
+        self.assertIn("size by group, in criteria (the slice's own in brackets): renew-and-pay 2 (1), refund-a-renewal 1 (1); 3 in all, 2 the slice's own\n", said)
+        self.assertNotIn("has grown", said)
+        self.assertIn("size by group", self.run_it("next")[1])
+
+    def test_a_new_group_even_taken_in_asks_whether_it_could_be_a_slice_of_its_own(self):
+        # The owner's real plan: a slice of 4 reached 64, a whole group taken in, and nothing asked again whether it could be cut.
+        self.write(FACT.replace("Under: renew-and-pay", "Under: new: keep-it-safe") + REST)
+        (self.slice / "004_slice.md").write_text(SLICE + "\n## Taken in\n- keep-it-safe: nothing can be shown of a renewal without it (the user, 2026-12-02: \"keep it\")\n")
+        code, said = self.run_it("draw")
+        self.assertEqual(code, 0, said)
+        self.assertIn("renew-and-pay 1 (1), refund-a-renewal 1 (1), new: keep-it-safe 1 (taken in); 3 in all, 2 the slice's own", said)
+        self.assertIn("the slice has grown from 2 to 3 criteria: ask whether any group could be a slice of its own that a person can use and see working "
+                      "by itself, built before or after this one; where one can, propose that cut to the user at once", said)
+
+    def test_answers_that_add_more_than_the_slices_own_criteria_ask_it_too(self):
+        more = FACT.replace("## A1: Calls are bounded", "## A1: Calls are bounded").replace(
+            "Criterion: Given PayRight", "Criterion: Given a renewal, when she renews twice, then one is kept.\nCriterion: Given a refund, when it is sent, then it is shown.\nCriterion: Given PayRight")
+        self.write(more + REST)
+        code, said = self.run_it("draw")
+        self.assertEqual(code, 0, said)
+        self.assertIn("the slice has grown from 2 to 5 criteria", said)
+
+    def test_a_name_cut_out_to_another_slice_goes_back_no_more_and_its_criteria_are_refused(self):
+        self.write(FACT.replace("Under: renew-and-pay", "Under: new: keep-it-safe") + REST)
+        (self.slice / "004_slice.md").write_text(SLICE + "\n## Left for later\n- keep-it-safe: slice 3. Usable without it: she renews by hand.\n")
+        code, said = self.run_it("draw")
+        self.assertEqual(code, 1, said)
+        self.assertIn("A1 (line 3): its criteria are under `new: keep-it-safe`, which the slice cut out to another slice (its `## Left for later`): "
+                      "it is `not here`, saying which slice takes it, with no criterion", said)
+        self.assertIn("new: keep-it-safe 1 (cut out)", said)
+        self.assertEqual(answers.grown(answers.read((self.slice / "008_answers.md").read_text()), (self.slice / "004_slice.md").read_text())[0], [])
+
     def test_the_owners_list_is_ranked_by_harm_whatever_the_order_written(self):
         low = ("\n## A7: Wording\nKind: owner\nSays: The wording of a refusal is not said.\nOptions: plain | formal\n"
                "Recommended: plain.\nIf left: plain is used.\nHarm: low\nSettles: L.call-external-05.refund-request\n")
@@ -572,3 +607,107 @@ class TheStagesText(unittest.TestCase):
         text = " ".join((pathlib.Path(answers.__file__).resolve().parent.parent / "steps" / "04-slice" / "eval" / "slice-skill.md").read_text(encoding="utf-8").split())
         self.assertIn("Write each answer it lists as placed for later on the line of the slice that takes it, or as a new row, with its name as the report "
                       "gives it (`slice-001 A2`)", text)
+
+
+WEIGHED = (THIN.replace("Under: records-seen\nServes: records-seen / 1\nCriterion: Given the store gives no answer",
+                        "Under: records-seen\nWeight: core\nBecause: on the path: reading her records is the criterion's own call\nServes: records-seen / 1\nCriterion: Given the store gives no answer", 1)
+           .replace("Under: records-seen\nServes: records-seen / 1\nCriterion: Given her records are stored",
+                    "Under: records-seen\nWeight: in mind\nServes: records-seen / 1\nCriterion: Given her records are stored", 1))
+WEIGHED = WEIGHED.replace("Weight: in mind\nServes: records-seen / 1\nCriterion: Given her records are stored, when the store's file is read without the product, "
+                          "then none of her records can be read in it.\n", "Weight: in mind\n")
+REVIEWER = """import json, sys
+prompt = sys.argv[sys.argv.index("-p") + 1]
+assert "records-seen / 1" in prompt and "A4" in prompt and "A2" in prompt and "on the path" in prompt, prompt
+print(json.dumps({"result": "A2: stands\\nA3: stands\\nA4: core, because cannot be undone: a copy of the store taken away shows her records\\nA5: stands",
+                  "total_cost_usd": 0.02}))
+"""
+
+
+class KeptInMind(Folder):
+    """The owner's design for 0.1.35 (met on their real plan: 75, 86 and 95 criteria in three runs, whatever the questions): only what is core
+    becomes a criterion, a real edge case is kept in mind (answered, no criterion), and a second session argues everything not core into core."""
+
+    def setUp(self):
+        super().setUp()
+        (self.slice / "004_slice.md").write_text(THIN_SLICE)
+        (self.slice / "007_questions" / "questions.md").write_text(THIN_QUESTIONS)
+        script = self.top / "reviewer.py"
+        script.write_text(REVIEWER, encoding="utf-8")
+        self.reviewer = [sys.executable, "-I", str(script)]
+
+    def review(self):
+        out = io.StringIO()
+        code = answers.review(str(self.slice), out, command=self.reviewer)
+        return code, out.getvalue()
+
+    def test_a_core_answer_says_which_test_it_passes_and_one_kept_in_mind_carries_no_criterion(self):
+        said = self.refused(WEIGHED.replace("Because: on the path: reading her records is the criterion's own call\n", ""))
+        self.assertIn("A1 (line 3): a core answer says which test it passes: `Because: on the path` or `Because: cannot be undone`", said)
+        said = self.refused(WEIGHED.replace("Weight: in mind\n", "Weight: in mind\nCriterion: Given her records are stored, when it is read, then nothing shows.\n"))
+        self.assertIn("a criterion is written of a core answer alone: one kept in mind says in `Says` what the product does", said)
+        said = self.refused(WEIGHED.replace("Weight: in mind\n", ""))
+        self.assertIn("A4 (line 28): a chosen answer that arises in the slice is `Weight: core` or `Weight: in mind`", said)
+        said = self.refused(WEIGHED.replace("Slice: slice 2: devices\n", "Slice: slice 2: devices\nWeight: in mind\n"))
+        self.assertIn("A2 (line 14): a later answer has no weight: it is not in this slice", said)
+
+    def test_what_is_not_core_waits_for_the_review_and_what_the_review_moves_to_core_is_made_core(self):
+        self.write(WEIGHED)
+        code, said = self.run_it("draw")
+        self.assertEqual(code, 1, said)
+        self.assertIn("4 answers not core have no verdict of the review as they stand (A2, A3, A4, A5): `answers.py review`", said)
+        code, said = self.review()
+        self.assertEqual(code, 0, said)
+        self.assertIn("1 moved to core", said)
+        self.assertIn("- A4 [", (self.slice / "008_reviewed.md").read_text(encoding="utf-8"))
+        code, said = self.run_it("draw")
+        self.assertEqual(code, 1, said)
+        self.assertIn("A4: the review moved it to core (cannot be undone: a copy of the store taken away shows her records): make it core, with its "
+                      "`Because`, `Serves` and criterion", said)
+        self.write(WEIGHED.replace("Weight: in mind\n", "Weight: core\nBecause: cannot be undone: a copy of the store taken away shows her records\n"
+                                   "Serves: records-seen / 1\nCriterion: Given her records are stored, when the store's file is read without the product, then none of "
+                                   "her records can be read in it.\n"))
+        code, said = self.run_it("draw")
+        self.assertEqual(code, 0, said)
+        self.assertIn("2 core criteria, 0 kept in mind, 3 placed for later, 1 moved to core by the review", said)
+        text = (self.slice / "008_answered.md").read_text(encoding="utf-8")
+        self.assertIn(answers.WEIGHING, text)
+        self.assertIn("Moved to core by the review: 1 (A4).", text)
+
+    def test_what_is_kept_in_mind_is_drawn_a_line_each_under_its_item_and_never_a_criterion(self):
+        self.write(WEIGHED)
+        self.review_said = self.review()
+        (self.slice / "008_reviewed.md").write_text((self.slice / "008_reviewed.md").read_text(encoding="utf-8").replace(
+            ": core: cannot be undone: a copy of the store taken away shows her records", ": stands"), encoding="utf-8")
+        code, said = self.run_it("draw")
+        self.assertEqual(code, 0, said)
+        text = (self.slice / "008_answered.md").read_text(encoding="utf-8")
+        self.assertIn("## Kept in mind\n\n- records-seen: A4: Records encrypted where stored: Her records are encrypted where they are stored.\n", text)
+        self.assertNotIn("records-seen / A4.", text)
+        self.assertIn("1 core criteria, 1 kept in mind, 3 placed for later, 0 moved to core by the review", said)
+
+    def test_where_no_reviewer_can_be_run_it_is_said_and_the_drawing_says_it(self):
+        self.write(WEIGHED)
+        out = io.StringIO()
+        self.assertEqual(answers.review(str(self.slice), out, command=["kd-no-such-tool-anywhere"]), 0)
+        self.assertIn("NOT REVIEWED", out.getvalue())
+        code, said = self.run_it("draw")
+        self.assertEqual(code, 0, said)
+        self.assertIn("not reviewed: the review could not be run", said)
+
+    def test_answers_drawn_before_this_rule_draw_as_they_were(self):
+        self.write(THIN)
+        (self.slice / "008_answered.md").write_text("# Answered\n\n" + answers.SERVING + "\n", encoding="utf-8")
+        code, said = self.run_it("draw")
+        self.assertEqual(code, 0, said)
+        self.assertNotIn(answers.WEIGHING, (self.slice / "008_answered.md").read_text(encoding="utf-8"))
+
+    def test_the_answers_text_weighs_each_answer_and_hands_what_is_not_core_to_the_review(self):
+        text = " ".join((pathlib.Path(answers.__file__).resolve().parent.parent / "steps" / "08-answers" / "eval" / "answers-skill.md").read_text(encoding="utf-8").split())
+        for words in ("Weight: core | in mind", "Because: on the path | cannot be undone", "**Core or kept in mind.**", "**The review.**",
+                      "a thing only said is a thing nobody tests, so a core answer has its criterion", "run the report's `review` command"):
+            self.assertIn(words, text)
+
+    def test_a_slice_whose_questions_were_kept_under_0_1_32_is_weighed_whether_or_not_its_answers_weigh_any(self):
+        (self.slice / "007_questions" / "kept.md").write_text("# Kept\n\n## States reached\n- nothing\n", encoding="utf-8")
+        said = self.refused(THIN)
+        self.assertIn("A1 (line 3): a chosen answer that arises in the slice is `Weight: core` or `Weight: in mind`", said)

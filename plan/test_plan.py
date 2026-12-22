@@ -124,6 +124,25 @@ class Next(Slice):
                                        "against the free limit.")
 
 
+    def test_what_is_set_up_outside_is_shown_to_the_owner_before_they_merge(self):
+        # Met on the owner's build: an account of theirs the first step needed, seen first when the build began.
+        read_ = plan.load(self.folder)
+        self.assertIn("## Yours to set up before the build\n\n- PayRight: a test account and its test key; by: owner; on: the owner's machine; sites: none; "
+                      "first needed: step 1", plan.drawing(read_)[0])
+        read_["stacked"] = read_["stacked"].split("\n## Set up outside", 1)[0]       # a stack drawn before 0.1.34
+        self.assertNotIn("## Yours to set up before the build", plan.drawing(read_)[0])
+
+    def test_whether_the_stack_was_proven_in_the_vm_is_said_as_its_drawing_says_it(self):
+        # 0.1.34: step 0 of the build runs before the plan's pull request, and the pull request says so.
+        self.assertNotIn("## The stack proven", plan.drawing(plan.load(self.folder))[0], "a plan drawn before the proof was asked says nothing of it")
+        (self.folder / "014_proven.md").write_text("# The stack proven: Slice 1\n\n<!-- drawn from: 1; proven: yes -->\n\nDrawn by the build's script.\n\n"
+                                                   "The stack was proven in the VM on 2026-12-21: install, checks, tests, journey.\n", encoding="utf-8")
+        self.assertIn("## The stack proven\n\nThe stack was proven in the VM on 2026-12-21: install, checks, tests, journey.\n", plan.drawing(plan.load(self.folder))[0])
+        (self.folder / "014_proven.md").write_text("<!-- drawn from: 1; proven: no -->\n\nThe stack is not proven: the owner said not now. The build's first step "
+                                                   "proves it, after the merge.\n", encoding="utf-8")
+        self.assertIn("## The stack proven\n\nThe stack is not proven: the owner said not now.", plan.drawing(plan.load(self.folder))[0])
+
+
 class Refused(Slice):
     def test_a_story_says_who_what_and_why(self):
         self.refused(self.changed("Who: A subscriber who holds a season ticket\n", ""), "`## Story` says `Who:` (who is better off)")
@@ -243,6 +262,15 @@ class Drawn(Slice):
         with mock.patch.object(plan, "placed", return_value={"slice 2: devices": 2, "a new slice": 1}):
             self.go()
         self.assertRegex(self.plan(), r"\nSize: .*\. Placed for later: 3 \(slice 2: devices 2, a new slice 1\)\.\n")
+
+    def test_what_is_kept_in_mind_and_what_the_review_moved_to_core_are_counted_beside_the_size(self):
+        # The owner's design for 0.1.35: the plan says its criteria, what is kept in mind, what is placed for later and what the review moved to core.
+        answered = ("# Answered\n\n## Kept in mind\n\n- records-seen: A4: Encrypted: Her records are encrypted.\n- records-seen: A6: Slow: She is told to wait.\n\n"
+                    "Moved to core by the review: 1 (A7).\n\n## Goes back\n")
+        self.assertEqual(plan.minded(answered), (2, 1))
+        with mock.patch.object(plan, "minded", return_value=(2, 1)):
+            self.go()
+        self.assertRegex(self.plan(), r"\nSize: .*\. Kept in mind: 2; moved to core by the review: 1\.\n")
 
     def test_a_plan_drawn_already_is_not_written_again(self):
         self.go()

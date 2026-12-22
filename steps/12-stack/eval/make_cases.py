@@ -109,6 +109,7 @@ Because: everything the slice needs is in its own library, and the design names 
 Instead of: JavaScript on Node: nothing here needs it.
 Gives up: one language on the page and behind it.
 Agrees with: ruff 0.14.1, whose page says it reads Python 3.8 to 3.14.
+Types: none: Python's type checker reads the runtime's own types, which come with it
 
 ## P2: The runtime's own test runner
 For: tests
@@ -151,15 +152,15 @@ Gives up: a router written by hand.
 ## Checks
 | Check | With | Command | Limit or baseline |
 |---|---|---|---|
-| type-aware lint | ruff 0.14.1, a wide selection | uv run ruff check | new code: 0 |
+| type-aware lint | ruff 0.14.1, a wide selection, leaving out planning/, building/, .kd/ | uv run ruff check | new code: 0 |
 | strict types | not picked: nine functions; with the second slice | | |
 | size limits | ruff's rules, each named beside its number; a file's lines counted by check.sh | uv run ruff check; sh check.sh | complexity 10 (C901), depth 4 (PLR1702), parameters 4 (PLR0913), a function 40 statements (PLR0915: ruff counts a function's statements and has no rule for its lines), a file 300 lines (check.sh), a line 100 columns (E501) |
 | duplication | not picked: one module a part | | |
 | unused code | ruff F401, F841 | uv run ruff check | 0 |
 | coverage of changed lines | not picked: no earlier code to change | | |
 | test timeouts and order | not picked: unittest has no limit on a test's time and runs the tests in one order, by name; a limit and a shuffled order are each a plugin of pytest's, a package this slice takes for nothing else (P2); with pytest, when a slice takes it | | |
-| secrets and workflows | not picked: no workflow yet; with the first build | | |
-| format | ruff format | uv run ruff format --check | a line 100 |
+| secrets and workflows | not picked: no workflow yet; with the first build, leaving out planning/, building/, .kd/ | | |
+| format | ruff format, leaving out planning/, building/, .kd/ | uv run ruff format --check | a line 100 |
 | cognitive complexity | complexipy, a development dependency held in the lockfile | uv run complexipy . | 15 |
 | imports and cycles | not picked: the build's import rule holds it, from the design's parts | | |
 | unused and undeclared packages | deptry, a development dependency held in the lockfile | uv run deptry . | 0 |
@@ -178,7 +179,11 @@ Gives up: a router written by hand.
 
 ## The VM
 Runtime: there already: python3 answers 3.14
-Hosts: pypi.org, files.pythonhosted.org, cdn.playwright.dev, playwright.download.prss.microsoft.com
+Browser: installed with: uv run playwright install --with-deps chromium
+Hosts: pypi.org, files.pythonhosted.org, cdn.playwright.dev, playwright.download.prss.microsoft.com, storage.googleapis.com
+
+## Set up outside
+- PayRight: a test account and its test key; by: owner; on: the owner's machine; sites: none; first needed: step 1; secret: PAYRIGHT_TEST_KEY, typed at the key prompt
 
 ## Repository
 Branch: main

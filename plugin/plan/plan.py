@@ -109,12 +109,13 @@ def load(folder):
     named = {"slice": sorted(folder.glob("[0-9]*_slice.md")), "requirements": sorted(folder.parent.glob("[0-9]*_requirements.md")), "problem": problem}
     ready = text_of(read_["ready"])
     drawn = [read_["ready"], document]
+    proven = sorted(folder.glob("[0-9]*_proven.md"))        # the stack's proof in the VM, drawn by the build's script before the plan (0.1.34)
     return {"folder": folder, "readiness": read_, "document": document, "plan": plan, "text": text, "story": story, "blocks": blocks,
             "ready": ready, "designed": text_of(read_["stacked"]["designed"]), "screened": text_of(read_["stacked"]["screened"]),
             "answered": text_of(read_["facts"]["answered"]), "stacked": text_of(read_["stacked"]["stacked"]),
             "sources": {"slice": read_["slice"]["slice"], "requirements": read_["requirements"], "problem": text_of(problem[-1]) if problem else ""},
             "named": {name: found[-1].name if found else "" for name, found in named.items()},
-            "skipped": bool(answers.SKIPPED.search(text)),
+            "skipped": bool(answers.SKIPPED.search(text)), "proven": text_of(proven[-1]) if proven else "",
             "mark": str(questions.cksum(b"".join(path.read_bytes() for path in drawn if path is not None and path.is_file())))}
 
 
@@ -243,6 +244,13 @@ def placed(answered):
     return found
 
 
+def minded(answered):
+    """(how many answers are kept in mind, how many the review moved to core), from the answers' drawing (0.1.35); (0, 0) for one drawn before."""
+    kept = [line for line in under(answered or "", "Kept in mind") if re.match(r"^\s*[-*] .+?: A\d+: ", line)]
+    moved = re.search(r"^Moved to core by the review: (\d+)", answered or "", re.M)
+    return len(kept), int(moved.group(1)) if moved else 0
+
+
 def parts(read_):
     """The parts of the design (its `C` blocks), by name."""
     return [block["name"] for block in read_["readiness"]["designed"]["blocks"] if block.get("letter") == "C"]
@@ -268,9 +276,20 @@ def drawing(read_):
     path = [line for line in under(read_["sources"]["slice"], "Thin path") if line.strip()]
     size = f"Size: {len(own)} criteria of the slice, {len(added)} rows the answers add, {len(parts(read_))} parts of the design."    # its true size (0.1.30)
     later = placed(read_["answered"])
+    kept_in_mind, moved = minded(read_["answered"])
+    if "## Kept in mind" in (read_["answered"] or "") or kept_in_mind or moved:        # and what is kept in mind, and what the review moved (0.1.35)
+        size += f" Kept in mind: {kept_in_mind}; moved to core by the review: {moved}."
     if later:                    # and what the answers placed for a later slice, by slice (0.1.31)
         size += f" Placed for later: {sum(later.values())} (" + ", ".join(f"{where} {count}" for where, count in later.items()) + ")."
     lines += ["## What is built", "", *path, "", size, ""]
+    # What must exist outside before a step of the build needs it (0.1.34): the owner sees it here, before merging, and not first at the build.
+    setup = listed(read_["stacked"], "Set up outside")
+    if setup:
+        lines += ["## Yours to set up before the build", "", *[f"- {line}" for line in setup], ""]
+    # Whether the stack was proven in the VM before this plan's pull request (0.1.34), as the proof's drawing says it; nothing for a plan drawn before.
+    proof = next((line.strip() for line in read_.get("proven", "").splitlines() if line.startswith(("The stack was proven", "The stack is not proven"))), "")
+    if proof:
+        lines += ["## The stack proven", "", proof, ""]
     lines += [f"## Left open, by harm ({len(things)})", ""]
     # A real plan leaves twenty or more things open (the two read before the pilot: 23 and 26), most of them met and put right by whoever builds it:
     # those of low harm are one line of names, so that what the owner must read stays what could hurt someone.

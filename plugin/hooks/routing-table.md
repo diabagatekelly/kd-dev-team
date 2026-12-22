@@ -56,12 +56,19 @@ Whatever the user asks for:
   the report has you ask at startup (the record, the address) is
   not counted in this: each is a line in the first answer, beside a
   stage's question, and none waits for another.
-- A stage finished is not a thing to ask about: go on to the next
-  stage by the documents, with a line or two on what the last one
-  did. Stop only where something is asked of the user, waits for
-  them or is sent back, where they told you to wait, or where the
-  stage's text says not to start the next. A text's "stop there" is
-  what that stage does not do, not a wait.
+- A stage finished is not a thing to ask about. When its work is
+  done and nothing of it waits on the user, read the documents again
+  and go straight on with the stage they name, in the same turn,
+  saying of the one finished a line or two in its command's numbers.
+  Stop only where something is theirs: a question a stage's text has
+  you ask them (the problem, the map, the list, where to start, a
+  commitment, a direction, their list, a licence, the repository), a
+  cut of the slice proposed to them, a refusal of a script you cannot
+  put right, a site to allow, their word to wait, and always before
+  the plan's pull request is merged. Ask what you need once, and
+  after their answer go on again unasked. A text's "Then go on" ends
+  what that stage does, its limits with it; a stage they told you to
+  skip stops where its text says.
 - A command the report or a stage's command gives is run exactly as
   given, in a call of its own, with nothing joined to it but what
   cuts its output down: it then runs without a question to the user.
@@ -88,6 +95,9 @@ Whatever the user asks for:
   the user gives as an example is not written down.
 - A stage with no text of its own here is not built yet. Say so and
   stop: do not do its work some other way, and do not offer to.
+- The stack proven is a stage of planning, with the conduct text:
+  the build's step 0, run before the plan's pull request. Its one yes
+  is the user's, asked once; all else of it goes on unasked.
 - A slice planned and ready to build, with the build's commands: say
   so and offer the build. On the user's word, load its text before
   running anything of it; never start it unasked.

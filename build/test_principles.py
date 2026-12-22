@@ -27,6 +27,19 @@ ROW1, RENEW = tb.ROW1, tb.RENEW
 PLAIN = tb.A_TEST.replace("# kd-holds: renew-and-pay / 1\n", "")       # no mark: the principles way has none
 
 
+def journey_trace(path, titles, frame=b"\xff\xd8\xff\xe0 frame"):
+    """A trace of the journey tool's form, made up: a group a title, each with a frame before its end."""
+    import zipfile
+    events = [{"type": "context-options", "monotonicTime": 0}]
+    for at, title in enumerate(titles, 1):
+        events += [{"type": "before", "callId": f"g{at}", "startTime": at * 1000, "method": "tracingGroup", "params": {"name": title}},
+                   {"type": "screencast-frame", "sha1": f"f{at}", "timestamp": at * 1000 + 500}, {"type": "after", "callId": f"g{at}", "endTime": at * 1000 + 900}]
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("trace.trace", "\n".join(json.dumps(each) for each in events))
+        for at, _title in enumerate(titles, 1):
+            archive.writestr(f"resources/f{at}", frame)
+
+
 def setUpModule():
     tb.setUpModule()
 
@@ -190,10 +203,12 @@ class Principled(tb.Building):
         self.assertEqual(principles.journeys_run(self.read(), self.machine, kept, held),
                          ["the journey J1 (tests/journeys/test_j1.py) fails run alone by `journey-one`: FAILED: no renewal recorded"])
 
+        titles = [f"{ROW1}: her renewal is recorded"]
+
         def recorded(command, video=True):
             out = pathlib.Path(command.split("--output ")[-1].strip("'"))
             (out / "a").mkdir(parents=True, exist_ok=True)
-            (out / "a" / "trace.zip").write_bytes(b"PK")
+            journey_trace(out / "a" / "trace.zip", titles)
             if video:
                 (out / "a" / "video.webm").write_bytes(b"x")
             return 0, "1 passed"
@@ -204,6 +219,40 @@ class Principled(tb.Building):
         self.assertEqual(principles.journeys_run(self.read(), self.machine, kept, held), [])
         self.assertEqual({name: (each["passed"], each["video"], each["trace"]) for name, each in held["journeys run"].items()}, {"J1": (True, True, True)})
         self.assertEqual(principles.journeys_run(self.read(), self.machine, kept, {"way": "principles"}), [], "a step of rows has no journeys to run")
+        # Where the journey is written, never first at the slice's end (met in a real build, 2026-12-21): a row whose step its trace does not hold.
+        titles[:] = ["renew-and-pay / one: her renewal is recorded"]
+        self.assertEqual(principles.journeys_run(self.read(), self.machine, kept, held),
+                         [f"tests/journeys/test_j1.py names {ROW1}'s step `{ROW1}: her renewal is recorded`, and the trace of its run holds no step whose "
+                          f"title opens with `{ROW1}:` (its steps: renew-and-pay / one: her renewal is recorded): the step is named with its row's name and "
+                          f"a colon at the front, as it runs (`test.step('{ROW1}: what she sees', ...)`), so that the end finds its frame"])
+        titles[:] = [f"{ROW1}: her renewal of 2026 is recorded"]
+        self.assertEqual(principles.journeys_run(self.read(), self.machine, kept, held), [], "the title as it ran, opening with its row and a colon")
+
+    def test_a_fix_step_that_changes_a_journey_runs_it_and_holds_its_rows_frames(self):
+        for name, value in ((start.JOURNEYS_AT, "tests/journeys"), (start.JOURNEY_ONE, "uv run pytest {file} --output {out}")):
+            self.assertEqual(self.go("set", name, value)[0], 0)
+        self.lay({".kd/journeys.json": json.dumps({"drawn": "made up", "journeys": {"J1": {"states": ["S1", "S2"], "rows": {"S2": [ROW1]}}}}),
+                  "tests/journeys/test_j1.py": tb.JOURNEY_FILE.replace(f'"{ROW1}: her renewal is recorded"', f'f"{ROW1}: {{said}}"')})
+        self.git("add", ".kd/journeys.json", "tests/journeys/test_j1.py")
+        self.git("commit", "-q", "-m", "The journeys")
+        kept, held = self.register(), {"way": "fix", "principles": True, "rows": ["mend-1:1"], "base": self.git("rev-parse", "HEAD")}
+        titles = ["something else"]
+
+        def recorded(command):
+            out = pathlib.Path(command.split("--output ")[-1].strip("'"))
+            (out / "a").mkdir(parents=True, exist_ok=True)
+            journey_trace(out / "a" / "trace.zip", titles)
+            (out / "a" / "video.webm").write_bytes(b"x")
+            return 0, "1 passed"
+        self.machine.told.insert(0, ("uv run pytest", recorded))
+        self.assertEqual(principles.journeys_run(self.read(), self.machine, kept, held, {}), [], "a fix that changes no journey runs none")
+        self.assertNotIn("journeys run", held)
+        said = principles.journeys_run(self.read(), self.machine, kept, held, {"tests/journeys/test_j1.py": "M"})
+        self.assertEqual(len(said), 1, said)
+        self.assertIn(f"tests/journeys/test_j1.py names {ROW1}'s step `{ROW1}: {{said}}`, and the trace of its run holds no step whose title opens with `{ROW1}:`", said[0])
+        titles[:] = [f"{ROW1}: her renewal is recorded"]
+        self.assertEqual(principles.journeys_run(self.read(), self.machine, kept, held, {"tests/journeys/test_j1.py": "M"}), [], "the templated title found expanded")
+        self.assertEqual(held["journeys run"]["J1"]["passed"], True)
 
     def test_an_outside_systems_address_written_in_the_products_code_but_through_its_setting_is_refused(self):
         # Met in the four arms' pass 3: `const CARD_FORM = 'https://api.payright.example/card-form'`; its tests read the link and never followed it,
@@ -403,6 +452,38 @@ class Principled(tb.Building):
         self.assertIn(f"{first} is removed or changed", principles.planner.beyond_the_answer(read, {first: "x"}, {f"{first}x": "x"}, ["planning/slice-001/008_answers.md"], {}))
         self.assertEqual(principles.planner.beyond_the_answer(read, {first: "x"}, {first: "y"}, ["planning/slice-001/008_answers.md"], {"changes": first}), "",
                          "one existing answer the planner names may change")
+
+    def test_a_gap_of_the_stack_is_settled_in_the_criterion_or_the_stack_and_an_answer_that_changes_neither_does_not_hold(self):
+        # Met in two real builds, 2026-12-22: the planner answered that the stack's document was at fault, changed nothing, and the gate went on
+        # refusing the workflow's line three sessions in turn.
+        original = principles.planner.draw_stage
+        drawn = []
+        principles.planner.draw_stage = lambda read_, machine, stage: drawn.append(stage) or ""
+        self.addCleanup(setattr, principles.planner, "draw_stage", original)
+        original_stale = principles.planner.stale_stages
+        principles.planner.stale_stages = lambda read_: ["stack"] if not drawn else []
+        self.addCleanup(setattr, principles.planner, "stale_stages", original_stale)
+        answer = {"says": "answered", "where": "008_answers.md", "answer": "the criterion stands, and the stack's document is the one at fault", "costly": False,
+                  "criterion": ROW1}
+        question = "The criterion asks the advisories read at each push, and the stack reads them once a slice"
+        seen = self.planned((answer, ("planning/slice-001/008_answers.md", GAP_ANSWER)), (answer, None))
+        head = self.git("rev-parse", "HEAD")
+        code, said = self.principle("gap", ROW1, "stack", question)
+        self.assertEqual(len(seen), 2, said)
+        self.assertIn("a gap of the stack stage is settled in the plan: the criterion changed to what the stack does, or the stack's document changed", seen[1][2])
+        self.assertIn("unanswered", said)
+        self.assertEqual(self.git("rev-parse", "HEAD"), head, "nothing of the plan is committed")
+        self.assertIn("stack.py draw planning/slice-001", seen[0][2], "the stack's own draw is the planner's for a gap of the stack")
+        self.assertIn("Where a criterion and the stack disagree", seen[0][2])
+        drawn.clear()
+        settled = {**answer, "answer": "the stack reads the advisories at every push too, in its workflow", "where": "012_stack.md"}
+        self.planned((settled, ("planning/slice-001/012_stacked.md", "\n<!-- drawn again by the stack's own script -->\n")))
+        code, said = self.principle("gap", ROW1, "stack", question)
+        self.assertEqual(code, 0, said)
+        self.assertIn("The plan's change is committed on the branch", said)
+        self.assertIn("The stack's drawing changed: the step lays what it now says, as step 0 would", said)
+        self.assertEqual(drawn, ["stack"])
+        self.assertTrue(principles.start.restacked(self.read(), self.register()))
 
     def test_a_gap_the_planner_does_not_answer_is_recorded_unanswered_and_the_builder_goes_on(self):
         self.planned((None, None))

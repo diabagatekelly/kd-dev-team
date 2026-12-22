@@ -10,6 +10,8 @@ settles as many of the drawn questions as it truly answers.
     Rests on: <fact: the document and its line, fact or criterion; chosen: the reason>
     Settles: <ids of questions.md, separated by commas; `L.entry.*` is every thing of that entry>
     Under: <the slice's item a criterion belongs to, or `new: a-name`>
+    Weight: core | in mind                            (an answer that arises in the slice: not `later`, not `not here`)
+    Because: on the path | cannot be undone           (core: which test it passes, and how)
     Serves: <the criterion of the slice it is needed for, `item / n`>   (an answer with a criterion, and a test)
     Slice: <the slice of the set that takes it, or `a new slice`>   (later)
     Usable without it: <what the person does meanwhile>         (later)
@@ -24,6 +26,8 @@ settles as many of the drawn questions as it truly answers.
 Usage:
     python3 -I answers.py next SLICE [HOW-MANY]   the questions no answer settles yet, in the drawing's order
     python3 -I answers.py lookups SLICE           the answers that wait for research: what each needs to know
+    python3 -I answers.py review SLICE            hand every answer not core to a second session, which argues each into core if it can;
+                                                  its verdicts are kept beside the answers (NNN_reviewed.md)
     python3 -I answers.py draw SLICE              refuse what does not hold; else write NNN_answered.md beside it
     python3 -I answers.py state SLICE             none | written N of M | drawn | stale
 
@@ -38,9 +42,14 @@ words"`, and the drawing says that nothing is answered.
 No model, no cost.
 """
 import importlib.util
+import json
+import os
 import pathlib
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 
 _spec = importlib.util.spec_from_file_location("questions", pathlib.Path(__file__).resolve().parent.parent / "questions" / "questions.py")
 questions = importlib.util.module_from_spec(_spec)
@@ -50,12 +59,19 @@ KINDS = ("fact", "chosen", "owner", "test", "not here", "look up", "later")
 HARMS = ("high", "medium", "low")
 NEEDS = {"fact": ("Says", "Rests on"), "chosen": ("Says", "Rests on"), "owner": ("Says", "Options", "Recommended", "If left", "Harm"),
          "test": ("Says", "Test", "Harm"), "not here": ("Says",), "look up": ("Says",), "later": ("Says", "Slice", "Usable without it")}
-FIELDS = ("Kind", "Says", "Rests on", "Settles", "Under", "Serves", "Slice", "Usable without it", "Criterion", "Options", "Recommended", "If left", "Harm",
+FIELDS = ("Kind", "Says", "Rests on", "Settles", "Under", "Weight", "Because", "Serves", "Slice", "Usable without it", "Criterion", "Options", "Recommended", "If left", "Harm",
           "Test", "Decided", "Gap")
 # The owner's word for 0.1.31 ("for a slice, the facts and requirements we need at that time"; met on their real plan: 6 criteria, 91 answers, 56 rows
 # before the build began): what would carry a criterion or a test names the criterion of the slice it serves, and the rest is placed for a later slice.
 # A drawing made under that rule says so; answers drawn before it are drawn again as they were.
 SERVING = "<!-- each criterion and each test serves a criterion of the slice -->"
+# The owner's design for 0.1.35 (met on their real plan: 75, 86 and 95 criteria in three runs, whatever the count of questions): an answer that
+# arises in the slice is core where it is on a criterion's path or cannot be undone, and carries the criteria; else it is kept in mind, answered
+# with no criterion. A second session argues every answer not core into core if it can (`review`). A drawing made under that rule says so.
+WEIGHING = "<!-- only core answers carry criteria; the rest are kept in mind, each reviewed -->"
+WEIGHTS = ("core", "in mind")
+BECAUSE = ("on the path", "cannot be undone")
+WEIGHED = ("fact", "chosen", "test", "owner")            # the kinds that arise in the slice and are weighed; `look up` is weighed once it is looked up
 SKIPPED = re.compile(r"^skipped at the user's word", re.I | re.M)
 STAMP = "<!-- drawn from: %s -->"
 # A wait, a retry or a giving up with no number is a criterion nobody can check (kad's `numbers-on-waits`).
@@ -144,8 +160,15 @@ def sources(slice_read):
     return names
 
 
-def problems(answers, ids, slice_read, serving=False):
-    """Every reason the answers cannot be drawn from, a line each; none when they hold. `serving`: the rule of 0.1.31 holds (`SERVING`)."""
+def weight(answer):
+    """`core`, `in mind`, or '' where the answer names none."""
+    said = one(answer, "Weight").lower()
+    return next((each for each in WEIGHTS if said.startswith(each)), "")
+
+
+def problems(answers, ids, slice_read, serving=False, weighing=False):
+    """Every reason the answers cannot be drawn from, a line each; none when they hold. `serving`: the rule of 0.1.31 holds (`SERVING`);
+    `weighing`: that of 0.1.35 (`WEIGHING`)."""
     found, seen, taken = [], set(), {}
     own = questions.criteria(slice_read["slice"])
     items = {name.split(" / ")[0] for name in own}
@@ -155,6 +178,7 @@ def problems(answers, ids, slice_read, serving=False):
     facts = {name[:-3].lower(): set(re.findall(r"^- ([FOS]\d+)\b", text, re.M)) for name, text in slice_read["research"].items()}
     outside = {questions.slug(name): name for name in questions.committed(slice_read["approach"]) if questions.slug(name) in facts}
     words = said_by(slice_read)
+    cut = cut_out(slice_read["slice"])
     for answer in answers:
         name, kind = answer["name"], one(answer, "Kind").lower()
         say = lambda words: found.append(f"{name} (line {answer['line']}): {words}")   # noqa: E731
@@ -219,6 +243,18 @@ def problems(answers, ids, slice_read, serving=False):
             say("a decision for the owner has at least two options, separated by `|`: with one, it is chosen and recorded")
         written = answer["fields"].get("Criterion", [])
         serves = one(answer, "Serves").strip("`* ")
+        if weighing:
+            if kind in ("later", "not here") and one(answer, "Weight"):
+                say(f"a {kind} answer has no weight: it is not in this slice")
+            elif kind in WEIGHED and not weight(answer):
+                say(f"a {kind} answer that arises in the slice is `Weight: core` or `Weight: in mind`")
+            elif weight(answer) == "core" and not any(plain(one(answer, "Because")).startswith(each) for each in BECAUSE):
+                say("a core answer says which test it passes: `Because: on the path` or `Because: cannot be undone`, and how")
+            elif weight(answer) == "in mind":
+                if written:
+                    say("a criterion is written of a core answer alone: one kept in mind says in `Says` what the product does, in a line or two")
+                if not one(answer, "Under"):
+                    say("an answer kept in mind says which item of the slice it is under (`Under:`)")
         if kind == "later" and (written or one(answer, "Under") or serves):
             say("a placed answer carries no criterion, no `Under` and no `Serves`: it is built by the slice it names, and nothing of it here")
         elif serving and (written or kind == "test") and not serves:
@@ -239,6 +275,9 @@ def problems(answers, ids, slice_read, serving=False):
         under = one(answer, "Under")
         if under and not under.startswith("new:") and under.strip("`* ") not in items:
             say(f"Under names an item of the slice ({', '.join(sorted(items)) or 'it has none yet'}) or `new: a-name`; it says '{under}'")
+        if written and under.strip("`* ").startswith("new:") and under.strip("`* ")[4:].strip().lower() in cut:
+            say(f"its criteria are under `{under.strip('`* ')}`, which the slice cut out to another slice (its `## Left for later`): it is `not here`, "
+                "saying which slice takes it, with no criterion")
         for criterion in written:
             if not re.search(r"\bgiven\b.*\bwhen\b.*\bthen\b", criterion, re.I):
                 say(f"a criterion is one Given, when, then: '{criterion[:60]}'")
@@ -247,22 +286,65 @@ def problems(answers, ids, slice_read, serving=False):
     return found, taken
 
 
+def listed(slice_text, heading):
+    """The names a section of the slice's document gives at the start of its lines (`- keep-it-safe: ...`), in lower case."""
+    return {line.strip()[2:].split(":")[0].strip(" `*").lower()
+            for name, lines in questions.sections(slice_text).items() if name.lower().startswith(heading)
+            for line in lines if line.strip().startswith(("- ", "* "))}
+
+
+def cut_out(slice_text):
+    """The names sent back that the slice cut out to another slice: its `## Left for later` begins a line with each, letter for letter."""
+    return listed(slice_text, "left for later")
+
+
+def sizes(answers, slice_text):
+    """The slice's size by group, in criteria: {its item, or `new: a-name`: [all, the slice's own]}, the slice's items first."""
+    found = {}
+    for name in questions.criteria(slice_text):
+        entry = found.setdefault(name.split(" / ")[0], [0, 0])
+        entry[0] += 1
+        entry[1] += 1
+    for answer in answers:
+        under, count = one(answer, "Under").strip("`* "), len(answer["fields"].get("Criterion", []))
+        if count and under:
+            found.setdefault("new: " + under[4:].strip() if under.startswith("new:") else under, [0, 0])[0] += count
+    return found
+
+
+def size_lines(answers, slice_text):
+    """What `next` and `draw` say of the slice's size every time: each group with its count, and, where the slice has grown, the slice stage's
+    question. Grown is any `new:` group, taken in or not, or the answers adding more criteria than the slice has of its own: on the owner's real
+    plan a slice of 4 reached 64, a whole group taken in, and nothing asked whether it could be a slice of its own."""
+    groups = sizes(answers, slice_text)
+    if not any(each[0] for each in groups.values()):
+        return []
+    taken, cut = listed(slice_text, "taken in"), cut_out(slice_text)
+    own, total = sum(each[1] for each in groups.values()), sum(each[0] for each in groups.values())
+    said = lambda name: " (taken in)" if name[5:].lower() in taken else " (cut out)" if name[5:].lower() in cut else ""   # noqa: E731
+    lines = ["size by group, in criteria (the slice's own in brackets): " + ", ".join(
+        f"{name} {count}" + (f" ({mine})" if not name.startswith("new: ") else said(name)) for name, (count, mine) in groups.items())
+        + f"; {total} in all, {own} the slice's own"]
+    if any(name.startswith("new: ") for name in groups) or total - own > own:
+        lines.append(f"the slice has grown from {own} to {total} criteria: ask whether any group could be a slice of its own that a person can use and see "
+                     "working by itself, built before or after this one; where one can, propose that cut to the user at once, as the slice stage's text says")
+    return lines
+
+
 def grown(answers, slice_text):
     """What the answers add that no item of the slice holds: [(name, criteria, answers)], the largest first; and the names "Taken in" has that the answers do not.
 
     A criterion under `new: a-name` is behaviour the slice was not cut to hold (on the plans read, three
     criteria in five). Each name goes back to the slice stage, once, until the slice's own document
     takes it in under "Taken in" or the answers no longer carry it."""
-    taken_in = {line.strip()[2:].split(":")[0].strip(" `*").lower()
-                for heading, lines in questions.sections(slice_text).items() if heading.lower().startswith("taken in")
-                for line in lines if line.strip().startswith(("- ", "* "))}
+    taken_in, cut = listed(slice_text, "taken in"), cut_out(slice_text)
     found = {}
     for answer in answers:
         under, written = one(answer, "Under").strip("`* "), answer["fields"].get("Criterion", [])
         if not written or not under.startswith("new:"):
             continue
         name = under[4:].strip()
-        if name.lower() not in taken_in:
+        if name.lower() not in taken_in | cut:
             entry = found.setdefault(name, [0, []])
             entry[0] += len(written)
             entry[1].append(answer["name"])
@@ -270,12 +352,12 @@ def grown(answers, slice_text):
     return sorted(((name, count, names) for name, (count, names) in found.items()), key=lambda each: -each[1]), sorted(taken_in - carried)
 
 
-def drawing(answers, ids, taken, mark, slice_text="", serving=False):
+def drawing(answers, ids, taken, mark, slice_text="", serving=False, weighing=False, moved=(), unreviewed=""):
     """The text of NNN_answered.md: the criteria, the owner's list, what to test, what was chosen, what was placed for later."""
     by_kind = {kind: [answer for answer in answers if one(answer, "Kind").lower() == kind] for kind in KINDS}
     rank = lambda answer: HARMS.index(one(answer, "Harm").lower().split()[0].strip(".,:;"))   # noqa: E731
     count = lambda answer: sum(1 for owner in taken.values() if owner == answer["name"])   # noqa: E731
-    lines = ["# Answered", "", STAMP % mark, *([SERVING] if serving else []), "",
+    lines = ["# Answered", "", STAMP % mark, *([SERVING] if serving else []), *([WEIGHING] if weighing else []), "",
              "Drawn by script from the answers. Nothing here is written by hand: change the answers and draw again.", ""]
     lines += ["## Criteria", ""]
     number = 0
@@ -305,6 +387,11 @@ def drawing(answers, ids, taken, mark, slice_text="", serving=False):
     for answer in by_kind["chosen"]:
         lines.append(f"- {answer['name']}: {one(answer, 'Says')} Because: {one(answer, 'Rests on')}")
     lines += [""] if by_kind["chosen"] else ["Nothing.", ""]
+    minded = [answer for answer in answers if weight(answer) == "in mind"]
+    if weighing:
+        lines += ["## Kept in mind", ""]
+        lines += [f"- {one(answer, 'Under')}: {answer['name']}: {answer['title']}: {one(answer, 'Says')}" for answer in minded] or ["Nothing."]
+        lines += ["", f"Moved to core by the review: {len(moved)}" + (f" ({', '.join(moved)})." if moved else ".") + (f" {unreviewed}" if unreviewed else ""), ""]
     placed = placed_of(answers)
     if placed:
         lines += ["## Placed for later, by slice", ""]
@@ -323,6 +410,8 @@ def drawing(answers, ids, taken, mark, slice_text="", serving=False):
     said = (f"{len(answers)} answers settle {len(ids)} questions: {len(by_kind['fact'])} facts, {len(by_kind['chosen'])} chosen, "
             f"{len(waiting)} for the owner, {len(by_kind['owner']) - len(waiting)} decided by the owner, {len(by_kind['test'])} to test, {len(by_kind['not here'])} not here"
             + (f", {len(placed)} placed for later" if placed else "") + f"; {number} criteria"
+            + (f"; {number} core criteria, {len(minded)} kept in mind, {len(placed)} placed for later, {len(moved)} moved to core by the review"
+               + (f"; not reviewed: {unreviewed}" if unreviewed else "") if weighing else "")
             + (f"; {len(back)} things go back to the slice, with {sum(each[1] for each in back)} criteria" if back else ""))
     return "\n".join(lines), said
 
@@ -332,6 +421,116 @@ def placed_of(answers):
     found = [(one(answer, "Slice").strip(), answer) for answer in answers if one(answer, "Kind").lower() == "later"]
     order = list(dict.fromkeys(where for where, _answer in found))
     return sorted(found, key=lambda each: order.index(each[0]))
+
+
+REVIEWER = pathlib.Path(__file__).resolve().parent / "reviewer.md"
+REVIEW_STAMP = "<!-- reviewed by a second session: %s -->"
+VERDICT = re.compile(r"^[^\w\n]*(A\d+)[^\w\n]*:[^\w\n]*(stands|core)\b[,;: \t]*(?:because[ \t]*)?(.*)$", re.M | re.I)
+REVIEW_SESSION = {"KD_READER_SESSION": "1"}     # a session of its own, not the user's: this plugin's hooks do nothing in it, as for the open facts' reader
+
+
+def not_core(answers):
+    """The answers the review is handed: every one kept in mind or placed for later."""
+    return [answer for answer in answers if weight(answer) == "in mind" or one(answer, "Kind").lower() == "later"]
+
+
+def mark_of(answer):
+    """What an answer's verdict was given of: its own lines, as they compare."""
+    return str(questions.cksum(plain(" ".join(f"{name}: {one(answer, name)}" for name in FIELDS if one(answer, name))).encode("utf-8")))
+
+
+def review_file(written):
+    return written.with_name(written.name.replace("_answers.md", "_reviewed.md")) if written else None
+
+
+def verdicts(written):
+    """({answer: (its mark, `stands` or `core`, why)}, why the review was not run or '') as the review left them."""
+    path = review_file(written)
+    if path is None or not path.is_file():
+        return {}, ""
+    text = path.read_text(encoding="utf-8")
+    failed = re.search(r"^Not reviewed: (.*)$", text, re.M)
+    return ({name: (mark, verdict, why.strip()) for name, mark, verdict, why in re.findall(r"^- (A\d+) \[(\d+)\]: (stands|core):?(.*)$", text, re.M)},
+            failed.group(1).strip() if failed else "")
+
+
+def reviewed_problems(written, answers):
+    """(why the drawing waits on the review, the answers it moved to core and that are core now, why it was not run or ''). Only the answers not core
+    whose lines changed since their verdict are reviewed again."""
+    seen, failed = verdicts(written)
+    found, waiting = [], []
+    for answer in not_core(answers):
+        mark, verdict, why = seen.get(answer["name"], ("", "", ""))
+        if verdict == "core":
+            found.append(f"{answer['name']}: the review moved it to core ({why}): make it core, with its `Because`, `Serves` and criterion")
+        elif mark != mark_of(answer) and not failed:
+            waiting.append(answer["name"])
+    if waiting:
+        found.insert(0, f"{len(waiting)} answers not core have no verdict of the review as they stand ({', '.join(waiting)}): `answers.py review` hands them to it")
+    moved = [answer["name"] for answer in answers if weight(answer) == "core" and seen.get(answer["name"], ("", ""))[1] == "core"]
+    return found, moved, (f"the review could not be run ({failed})" if failed else "")
+
+
+def review(folder, out=sys.stdout, command=None, model=None):
+    """Hand every answer not core whose lines have no verdict yet to a fresh session, with the slice's criteria and the two tests, and keep what it
+    says of each. It never goes to the owner, and is one round: what it moves to core is made core by the answering session, with no argument."""
+    _drawn, written, _answered, _ids, answers, _mark = load(folder)
+    if written is None:
+        print("no answers yet: there is nothing to review", file=out)
+        return 1
+    slice_text = questions.read_slice(folder)["slice"]
+    seen, _failed = verdicts(written)
+    kept = {answer["name"]: seen[answer["name"]] for answer in not_core(answers) if answer["name"] in seen and seen[answer["name"]][0] == mark_of(answer)}
+    handed = [answer for answer in not_core(answers) if answer["name"] not in kept]
+    command = command or (os.environ.get("KD_REVIEWER") or "claude").split()
+    model = model or os.environ.get("KD_REVIEWER_MODEL") or "claude-sonnet-5-5"
+    cost, failed = 0.0, ""
+    if handed:
+        criteria = "\n".join(line for line in slice_text.splitlines() if re.match(r"^\s*[-*] \*\*[a-z0-9-]+ / \d+\*\*", line))
+        given = "\n\n".join(f"### {answer['name']}: {answer['title']}\n" + "\n".join(f"{name}: {one(answer, name)}" for name in ("Kind", "Weight", "Under", "Says", "Slice", "Usable without it")
+                                                                                         if one(answer, name)) for answer in handed)
+        prompt = REVIEWER.read_text(encoding="utf-8") + "\n\nThe slice's criteria:\n\n" + criteria + "\n\nThe answers:\n\n" + given
+        try:
+            if shutil.which(command[0]) is None:
+                raise OSError(f"{command[0]} is not on this machine")
+            with tempfile.TemporaryDirectory() as nowhere:          # a session of its own, with no document to look at
+                done = subprocess.run([*command, "-p", prompt, "--model", model, "--output-format", "json", "--max-turns", "1"], cwd=nowhere, capture_output=True,
+                                      text=True, encoding="utf-8", errors="replace", timeout=900, env={**os.environ, **REVIEW_SESSION})
+            said = json.loads(done.stdout)
+            text, cost = said.get("result") or "", said.get("total_cost_usd") or 0.0
+            if said.get("is_error") or not VERDICT.search(text):
+                failed = f"it answered with no verdict: {text[:120] or done.stderr[:120]}"
+            for name, verdict, why in VERDICT.findall(text):
+                if name in {answer["name"] for answer in handed}:
+                    kept[name] = (mark_of(next(answer for answer in handed if answer["name"] == name)), verdict.lower(), why.strip())
+        except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+            failed = f"{type(error).__name__}: {str(error)[:120]}"
+    order = [answer["name"] for answer in answers]
+    lines = ["# Reviewed", "", REVIEW_STAMP % model, "", "Kept by script from what a second session said of each answer not core. Never written by hand.", ""]
+    lines += [f"- {name} [{mark}]: {verdict}{': ' + why if why else ''}" for name, (mark, verdict, why) in sorted(kept.items(), key=lambda each: order.index(each[0]) if each[0] in order else 0)]
+    if failed:
+        lines += ["", f"Not reviewed: {failed}"]
+    path = review_file(written)
+    try:
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+        where = f"kept in {path}"
+    except OSError as error:
+        where = f"not kept ({path}: {error.strerror}): say so; it is never written by hand"
+    moved = sorted(name for name, (_mark, verdict, _why) in kept.items() if verdict == "core")
+    print(f"- reviewed: {len(handed)} answers handed to a second session ({model}); {len(kept)} have a verdict, {len(moved)} moved to core; {where}", file=out)
+    if failed:
+        print(f"- NOT REVIEWED: {failed}: say so; the drawing says it", file=out)
+    for name in moved:
+        print(f"- {name}: core, because {kept[name][2]}: make it core, with its `Because`, `Serves` and criterion, without arguing back", file=out)
+    return 0
+
+
+def weighing_for(answered, answers=(), folder=None):
+    """Whether the rule of 0.1.35 holds: answers that weigh any answer (`Weight:`), a drawing made under it, or a slice whose questions were kept in
+    0.1.32's form (`## States reached` in kept.md), as every plan made since is. Answers written before them weigh none, and are drawn as they were."""
+    kept = sorted(pathlib.Path(folder).glob("[0-9]*_questions/kept.md")) if folder is not None else []
+    return (any(one(answer, "Weight") for answer in answers) or (answered is not None and answered.is_file() and WEIGHING in answered.read_text(encoding="utf-8"))
+            or bool(kept and re.search(r"^## States reached", kept[-1].read_text(encoding="utf-8"), re.M)))
 
 
 def serving_for(answered):
@@ -373,7 +572,7 @@ def state(folder):
 
 
 def main(arguments, out=sys.stdout):
-    if len(arguments) < 2 or arguments[0] not in ("next", "lookups", "draw", "state"):
+    if len(arguments) < 2 or arguments[0] not in ("next", "lookups", "review", "draw", "state"):
         print(__doc__, file=out)
         return 2
     command, folder = arguments[0], arguments[1]
@@ -383,12 +582,14 @@ def main(arguments, out=sys.stdout):
     if command == "state":
         print(state(folder), file=out)
         return 0
+    if command == "review":
+        return review(folder, out)
     drawn, written, answered, ids, answers, mark = load(folder)
     if drawn is None:
         print("no questions.md in the slice's questions folder: there is nothing to answer yet", file=out)
         return 1
-    serving = serving_for(answered)
-    found, taken = problems(answers, ids, questions.read_slice(folder), serving) if answers else ([], {})
+    serving, weighing = serving_for(answered), weighing_for(answered, answers, folder)
+    found, taken = problems(answers, ids, questions.read_slice(folder), serving, weighing) if answers else ([], {})
     left = [name for name in ids if name not in taken]
     waiting = [answer for answer in answers if one(answer, "Kind").lower() == "look up"]
     if command == "lookups":
@@ -405,6 +606,8 @@ def main(arguments, out=sys.stdout):
             print(f"and {len(left) - many} more: answer these, then ask again.", file=out)
         if not left and waiting:
             print(f"{len(waiting)} answers are still to look up ({', '.join(answer['name'] for answer in waiting)}): `lookups` lists what each needs.", file=out)
+        for line in size_lines(answers, questions.read_slice(folder)["slice"]):
+            print(line, file=out)
         if found:
             print("\nNot holding in the answers as written:\n" + "\n".join(found), file=out)
         return 0
@@ -422,11 +625,21 @@ def main(arguments, out=sys.stdout):
                      "together, and each then becomes a fact, a choice or a test")
     if left:
         found.append(f"{len(left)} questions are settled by no answer (the first: {', '.join(left[:5])}): `next` lists them")
+    sized = size_lines(answers, questions.read_slice(folder)["slice"])
     if found:
-        print("\n".join(found), file=out)
+        print("\n".join(found + sized), file=out)
         return 1
-    text, said = drawing(answers, ids, taken, mark, questions.read_slice(folder)["slice"], serving)
-    return keep(answered, text, said, out)
+    moved, unreviewed = [], ""
+    if weighing:
+        found, moved, unreviewed = reviewed_problems(written, answers)
+        if found:
+            print("\n".join(found + sized), file=out)
+            return 1
+    text, said = drawing(answers, ids, taken, mark, questions.read_slice(folder)["slice"], serving, weighing, moved, unreviewed)
+    code = keep(answered, text, said, out)
+    for line in sized:
+        print(line, file=out)
+    return code
 
 
 if __name__ == "__main__":
